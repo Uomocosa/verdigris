@@ -59,7 +59,7 @@ pub fn r121_1_r121_2_draw(
 ) {
     let mut individual_draws: Vec<(events::Draw, u32)> = Vec::new();
     for draw in draws.read() {
-        let happened = **draw;
+        let happened = (**draw).clone();
         if let Some((_, count)) =
             individual_draws.iter_mut().find(|(first, _)| first.player == happened.player)
         {
@@ -93,7 +93,7 @@ pub fn r121_1_r121_2_draw(
                 let Ok((definition, owner, has_token)) = cards.get(*card) else {
                     continue;
                 };
-                zones::move_object(
+                let drawn_card = zones::move_object(
                     &mut commands,
                     *card,
                     definition.clone(),
@@ -101,7 +101,10 @@ pub fn r121_1_r121_2_draw(
                     has_token.then_some(cards::Token),
                     hand,
                 );
-                did_draws.write(Did(instruction));
+                did_draws.write(Did(events::Draw {
+                    drawn: vec![drawn_card],
+                    ..instruction.clone()
+                }));
             }
         }
         if let Some(mut record) = record {
@@ -117,6 +120,7 @@ pub fn r121_1_r121_2_draw(
 #[cfg(test)]
 mod tests {
     use crate::GRAVEYARD_ORDER;
+    use crate::MAY;
     use crate::actions;
     use crate::events;
     use crate::history;
@@ -715,6 +719,93 @@ mod tests {
             game.player(p1).cards_in(HAND).exactly::<2>(STINKWEED_IMP)?.len(),
             2
         );
+        Ok(())
+    }
+
+    #[test]
+    fn drawing_two_cards_with_one_instruction_triggers_jaces_erasure_twice() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DIVINATION])
+                .battlefield([JACES_ERASURE])
+                .library([GRIZZLY_BEARS, LIGHTNING_BOLT, MURDER, FOREST])
+                .mana_pool(mana![2, U]),
+            P2,
+        ]);
+        let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION)?;
+        game.play([p1.cast(divination).pass_priority(), p2.pass_priority()])?;
+        let mut idle_ticks = 0;
+        while idle_ticks < 200 && (game.stack().count() > 0 || game.pending_choice().is_some()) {
+            match game.pending_choice() {
+                Some(actions::Choice::Pick(pick)) if pick.id == MAY => {
+                    game.play([p1.accept()])?;
+                    idle_ticks = 0;
+                }
+                Some(actions::Choice::Pick(pick)) if pick.ordered => {
+                    let cards: Vec<_> =
+                        pick.fixed().expect("fixed trigger order").iter().copied().collect();
+                    game.act(p1, actions::Action::Choose(cards))?;
+                    idle_ticks = 0;
+                }
+                Some(actions::Choice::Pick(_)) if game.target_choice().is_some() => {
+                    game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+                    idle_ticks = 0;
+                }
+                _ => {
+                    idle_ticks += 1;
+                    if game.priority().holder.is_some() {
+                        game.pass_priority()?;
+                    } else {
+                        game.tick();
+                    }
+                }
+            }
+        }
+        game.tick();
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 10);
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 2);
+        Ok(())
+    }
+
+    #[test]
+    fn an_opponents_draw_does_not_trigger_jaces_erasure() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder().turn(2, turns::Step::Upkeep).players([
+            P1.battlefield([JACES_ERASURE]),
+            P2.active().library([GRIZZLY_BEARS, LIGHTNING_BOLT]),
+        ]);
+        let [jace] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(JACES_ERASURE)?;
+        let _ = jace;
+        game.play([p2.pass_priority(), p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.stack().count(), 0);
+        assert!(game.pending_choice().is_none());
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 1);
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn a_dredged_draw_does_not_trigger_jaces_erasure() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder().turn(2, turns::Step::Upkeep).players([
+            P1.battlefield([JACES_ERASURE]).graveyard([STINKWEED_IMP]).library([GRIZZLY_BEARS; 7]),
+            P2,
+        ]);
+        let [imp] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(STINKWEED_IMP)?;
+        game.play([p1.pass_priority(), p2.pass_priority(), p1.pass_priority()])?;
+        game.play([p1.choose_replacement(0)])?;
+        game.tick();
+        if let Some(actions::Choice::Pick(pick)) = game.pending_choice()
+            && pick.id == GRAVEYARD_ORDER
+        {
+            let cards: Vec<_> =
+                pick.fixed().expect("fixed graveyard order").iter().copied().collect();
+            game.act(p1, actions::Action::Choose(cards))?;
+        }
+        game.tick();
+        assert!(game.moved(imp).to(HAND).of(p1));
+        assert_eq!(game.stack().count(), 0);
+        assert!(game.pending_choice().is_none());
+        assert_eq!(game.player(p1).cards_in(LIBRARY).count(), 2);
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 12);
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 0);
         Ok(())
     }
 }

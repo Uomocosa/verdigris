@@ -101,6 +101,7 @@ mod tests {
         let player = p1.id;
         let other = p2.id;
         let event = events::Draw {
+            drawn: Vec::new(),
             player,
             amount: 1,
             cause: rules::EventId("121.1/draw"),
@@ -161,6 +162,7 @@ mod tests {
                 );
                 assert!(outputs.is_empty());
                 let named_event = events::Draw {
+                    drawn: Vec::new(),
                     player: other,
                     amount: 1,
                     cause: rules::EventId("121.1/draw"),

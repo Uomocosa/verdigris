@@ -95,6 +95,7 @@ mod tests {
         let player = p1.id;
         game.tick();
         let event = events::Draw {
+            drawn: Vec::new(),
             player,
             amount: 1,
             cause: rules::EventId("121.1/draw"),

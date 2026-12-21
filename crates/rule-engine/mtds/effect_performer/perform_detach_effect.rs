@@ -61,6 +61,7 @@ mod tests {
             p2.pass_priority(),
         ])?;
         let event = events::Draw {
+            drawn: Vec::new(),
             player: p1.id,
             amount: 1,
             cause: rules::EventId("121.1/draw"),

@@ -134,6 +134,7 @@ mod tests {
         let player = p1.id;
         let source = Entity::from(bears);
         let event = events::Draw {
+            drawn: Vec::new(),
             player,
             amount: 1,
             cause: rules::EventId("121.1/draw"),

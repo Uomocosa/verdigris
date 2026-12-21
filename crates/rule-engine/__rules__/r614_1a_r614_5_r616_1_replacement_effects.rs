@@ -1614,6 +1614,7 @@ mod tests {
         use super::queue_before_remaining;
 
         let draw = |cause: &'static str| events::Draw {
+            drawn: Vec::new(),
             player: players::PlayerId(Entity::PLACEHOLDER),
             amount: 1,
             cause: rules::EventId(cause),
@@ -1628,7 +1629,7 @@ mod tests {
             ],
         );
         let order: Vec<_> =
-            delayed.iter().map(|(event, applied)| (*event, applied.clone())).collect();
+            delayed.iter().map(|(event, applied)| (event.clone(), applied.clone())).collect();
         assert_eq!(
             order,
             [

@@ -77,6 +77,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::HAZARD_OF_THE_DUNES,
     testing::HIGH_GROUND,
     testing::ISAMARU_HOUND_OF_KONDA,
+    testing::JACES_ERASURE,
     testing::JOIN_THE_MAESTROS,
     testing::JOURNEY_TO_NOWHERE,
     testing::KHENRA_ETERNAL,

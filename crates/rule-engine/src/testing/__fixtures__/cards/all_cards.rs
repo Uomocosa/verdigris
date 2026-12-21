@@ -72,6 +72,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::FLOWERFOOT_SWORDMASTER,
     testing::FOREST,
     testing::ISLAND,
+    testing::JACES_ERASURE,
     testing::JOIN_THE_MAESTROS,
     testing::JOURNEY_TO_NOWHERE,
     testing::FORKED_BRANCH_GARAMI,

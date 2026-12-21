@@ -134,6 +134,7 @@ mod tests {
     fn test_usage() {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
         let event = events::Draw {
+            drawn: Vec::new(),
             player: p1.id,
             amount: 1,
             cause: rules::EventId("121.1/draw"),

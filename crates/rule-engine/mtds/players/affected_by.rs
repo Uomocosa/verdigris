@@ -43,6 +43,7 @@ mod tests {
                 };
                 assert!(affected_by(&all, &discard).is_empty());
                 let draw = events::Draw {
+                    drawn: Vec::new(),
                     player: p3.id,
                     amount: 1,
                     cause: rules::EventId("504.1/draw-step"),

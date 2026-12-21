@@ -58,6 +58,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let draw_two = events::Draw {
+            drawn: Vec::new(),
             player: terms::PlayerId(Entity::PLACEHOLDER),
             amount: 2,
             cause: terms::EventId("608.2/resolve"),
@@ -74,6 +75,7 @@ mod tests {
     #[test]
     fn bind_rewrites_event_field_against_the_event_amount() {
         let draw_two = events::Draw {
+            drawn: Vec::new(),
             player: terms::PlayerId(Entity::PLACEHOLDER),
             amount: 2,
             cause: terms::EventId("608.2/resolve"),

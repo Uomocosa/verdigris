@@ -25,6 +25,7 @@ pub fn perform_life_effects<E: Event>(
             for player in with_fallback(affected) {
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Draw(
                     events::Draw {
+                        drawn: Vec::new(),
                         player,
                         amount: amount(count.clone()),
                         cause,
@@ -106,6 +107,7 @@ mod tests {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
         let player = p1.id;
         let event = events::Draw {
+            drawn: Vec::new(),
             player,
             amount: 1,
             cause: rules::EventId("121.1/draw"),

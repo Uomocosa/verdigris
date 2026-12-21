@@ -19,6 +19,7 @@ pub fn r504_1_draw_step() -> ScheduleConfigs<ScheduleSystem> {
 fn draw_a_card(mut draws: MessageWriter<Attempt<events::Draw>>, game: Game) {
     if let Some(active_player) = game.active_player() {
         draws.write(Attempt(events::Draw {
+            drawn: Vec::new(),
             player: active_player.id,
             amount: 1,
             cause: CAUSE,

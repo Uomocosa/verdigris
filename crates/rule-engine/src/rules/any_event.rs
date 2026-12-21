@@ -249,6 +249,7 @@ mod tests {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
         let player = p1.id;
         let event = events::Draw {
+            drawn: Vec::new(),
             player,
             amount: 2,
             cause: rules::EventId("121.1/draw"),
@@ -264,7 +265,8 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |mut commands: Commands| {
-                AnyEvent::Draw(event).announce_with_applied(&mut commands, &applied_for_announce);
+                AnyEvent::Draw(event.clone())
+                    .announce_with_applied(&mut commands, &applied_for_announce);
             })
             .unwrap();
         game.app
