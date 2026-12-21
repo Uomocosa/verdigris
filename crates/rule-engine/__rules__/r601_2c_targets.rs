@@ -15,6 +15,27 @@ use crate::zones;
 use crate::{EXILE, GRAVEYARD, HAND, MAY, STACK, TARGET};
 use vocabulary::terms;
 
+fn cast_costs(
+    considered: &cards::CardDefinition,
+    alternative: Option<&stack::CastWithAlternativeCost>,
+    additional: Option<&stack::CastWithAdditionalCosts>,
+) -> (cards::Cost, Vec<stack::UnpaidCastCostPart>) {
+    let base_mana = alternative.map_or(considered.cost, |alternative| alternative.mana);
+    let mana = additional.map_or(base_mana, |additional| {
+        base_mana.increased_by(additional.mana)
+    });
+    let mut parts: Vec<stack::UnpaidCastCostPart> = alternative.map_or_else(Vec::new, |alt| {
+        unpaid_cast_cost_parts(&alt.parts, stack::CastCostOrigin::Alternative)
+    });
+    if let Some(additional) = additional {
+        parts.extend(unpaid_cast_cost_parts(
+            &additional.parts,
+            stack::CastCostOrigin::Additional,
+        ));
+    }
+    (mana, parts)
+}
+
 fn unpaid_cast_cost_parts(
     parts: &[terms::CastCostPart],
     origin: stack::CastCostOrigin,
@@ -148,19 +169,88 @@ type AskedSpell<'w, 's> = Query<
     ),
 >;
 
-fn chosen_mode_target(
+fn next_chosen_mode_target(
+    answers: &datalog::Answers,
     considered: &cards::CardDefinition,
     chosen: Option<&stack::ChosenModes>,
+    spell: Entity,
+    controller: players::PlayerId,
+    paid_alternative: stack::PaidAlternative,
+    paid_additional: stack::PaidAdditional<'_>,
 ) -> Option<effects::Target> {
     let modes = considered.spell_ability().and_then(|effect| effect.modes());
     match (modes, chosen) {
-        (Some(modes), Some(chosen)) => chosen
-            .entries
-            .first()
-            .and_then(|entry| modes.modes.get(entry.mode))
-            .and_then(|mode| mode.target.clone()),
+        (Some(modes), Some(chosen)) => {
+            chosen.entries.iter().filter(|entry| entry.target.is_none()).find_map(|entry| {
+                modes.modes.get(entry.mode).and_then(|mode| mode.target.clone()).filter(|target| {
+                    answers.rules.target_required(
+                        target,
+                        spell,
+                        controller,
+                        paid_alternative,
+                        paid_additional,
+                    )
+                })
+            })
+        }
+        (Some(_), None) => None,
         _ => spell_target(considered),
     }
+}
+
+fn pending_mode_entry(
+    answers: &datalog::Answers,
+    considered: &cards::CardDefinition,
+    chosen: &stack::ChosenModes,
+    spell: Entity,
+    controller: players::PlayerId,
+) -> Option<usize> {
+    let modes = considered.spell_ability().and_then(|effect| effect.modes())?;
+    chosen.entries.iter().position(|entry| {
+        entry.target.is_none()
+            && modes.modes.get(entry.mode).is_some_and(|mode| {
+                mode.target.as_ref().is_some_and(|target| {
+                    answers.rules.target_required(
+                        target,
+                        spell,
+                        controller,
+                        stack::PaidAlternative::InWorld,
+                        stack::PaidAdditional::InWorld,
+                    )
+                })
+            })
+    })
+}
+
+fn record_mode_target(
+    answers: &datalog::Answers,
+    considered: &cards::CardDefinition,
+    chosen: Option<&stack::ChosenModes>,
+    spell: Entity,
+    controller: players::PlayerId,
+    target: Entity,
+) -> (Option<stack::ChosenModes>, Option<effects::Target>) {
+    let updated = chosen.map(|modes| {
+        let mut modes = modes.clone();
+        if let Some(entry) = pending_mode_entry(answers, considered, &modes, spell, controller)
+            .and_then(|index| modes.entries.get_mut(index))
+        {
+            entry.target = Some(target);
+        }
+        modes
+    });
+    let next = updated.as_ref().and_then(|modes| {
+        next_chosen_mode_target(
+            answers,
+            considered,
+            Some(modes),
+            spell,
+            controller,
+            stack::PaidAlternative::InWorld,
+            stack::PaidAdditional::InWorld,
+        )
+    });
+    (updated, next)
 }
 
 /// 601.2c The player announces their choice of an appropriate object or player for each target the
@@ -254,12 +344,22 @@ fn chosen_mode_target(
 /// Modal triggered and activated abilities are not in this job: 700.2b says “The controller of
 /// a modal triggered ability chooses the mode(s) as part of putting that ability on the
 /// stack”, but no mode is asked for an ability here, and a modal ability's effect finds no
-/// `ChosenModes` on resolution and so performs nothing. Several modes with a target each
-/// (“Choose one or more”, “or both”) and Entwine and Escalate are the next jobs: this file asks
-/// for the target of the first chosen mode; asking each chosen mode's target in turn is that
-/// job's to add. A mode with a cost listed before its effect (700.2h: “Some modal spells have
+/// `ChosenModes` on resolution and so performs nothing. Entwine, Escalate, Spree and Tiered
+/// are later jobs. A mode with a cost listed before its effect (700.2h: “Some modal spells have
 /// one or more modes with a cost listed before the effect of that mode”) is likewise not yet
-/// modelled.
+/// modelled. Each chosen mode's target is asked in turn, in the order the modes are written
+/// (700.2c above; the mode answer is sorted before it is stored): a mode that needs no target,
+/// or none that is required now, is skipped, and the same object may be chosen for several
+/// modes (700.2d: “If that mode requires a target, the same player or object may be chosen as
+/// the target for each of those modes, or different targets may be chosen.”). One target is
+/// stored per mode entry, as today only the first picked target of a mode is kept
+/// (`ChosenTarget` holds the most recently chosen one for the readers that still read the
+/// single component; resolution follows each entry's own target). A later mode's target is
+/// asked without re-checking that a legal target exists: the mode was legal when chosen
+/// (700.2a), and nothing changes the game between the asks of one cast, so its choice opens
+/// with the same candidates. Checking several chosen
+/// modes' targets for legality on resolution, and dropping only the illegal ones, is in
+/// `r608_2b`'s notes.
 ///
 /// Known bug: a spell already on the stack is listed among the Play/Cast candidates, and
 /// trying its Illegal cast starts a new cast of that spell object instead of rejecting it
@@ -362,7 +462,15 @@ fn alternative_and_target(
         terms::CastForm::for_alternative_cost(definition, alternative.id)
     });
     let considered = form.considered_definition(definition);
-    let target = chosen_mode_target(&considered, chosen_modes);
+    let target = next_chosen_mode_target(
+        answers,
+        &considered,
+        chosen_modes,
+        spell,
+        controller,
+        stack::PaidAlternative::Settled(alternative.as_ref().map(|alternative| alternative.id)),
+        stack::PaidAdditional::InWorld,
+    );
     let mana = alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana);
     let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
     let target = required_target(
@@ -739,16 +847,7 @@ fn take_the_additional_cost_answer(
         let paid_additional = additional.paid.clone();
         let form = form_of_paid_alternative(definition, paid_alternative);
         let considered = form.considered_definition(definition);
-        let base_mana = alternative.map_or(considered.cost, |alternative| alternative.mana);
-        let mana = base_mana.increased_by(additional.mana);
-        let mut parts: Vec<stack::UnpaidCastCostPart> =
-            alternative.as_ref().map_or_else(Vec::new, |alternative| {
-                unpaid_cast_cost_parts(&alternative.parts, stack::CastCostOrigin::Alternative)
-            });
-        parts.extend(unpaid_cast_cost_parts(
-            &additional.parts,
-            stack::CastCostOrigin::Additional,
-        ));
+        let (mana, parts) = cast_costs(&considered, alternative, Some(&additional));
         commands.entity(spell).insert(additional);
         if !parts.is_empty() {
             commands.entity(spell).insert(stack::UnpaidCastCostParts {
@@ -758,7 +857,15 @@ fn take_the_additional_cost_answer(
             commands.entity(spell).remove::<stack::CastingStage>();
             continue;
         }
-        let target = chosen_mode_target(&considered, chosen_modes);
+        let target = next_chosen_mode_target(
+            &answers,
+            &considered,
+            chosen_modes,
+            spell,
+            controller,
+            stack::PaidAlternative::Settled(paid_alternative),
+            stack::PaidAdditional::Settled(&paid_additional),
+        );
         let target = required_target(
             &answers,
             target,
@@ -1030,7 +1137,15 @@ fn continue_casting(
     let considered = form.considered_definition(definition);
     let mana = alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana);
     let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
-    let target = chosen_mode_target(&considered, chosen_modes);
+    let target = next_chosen_mode_target(
+        answers,
+        &considered,
+        chosen_modes,
+        spell,
+        controller,
+        stack::PaidAlternative::Settled(paid_alternative),
+        stack::PaidAdditional::Settled(&[]),
+    );
     if let Some(alternative) = alternative {
         commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
     }
@@ -1081,17 +1196,17 @@ fn continue_casting(
 }
 
 fn take_the_chosen_targets(
-    mut answers: MessageReader<actions::Answered>,
+    mut answered_messages: MessageReader<actions::Answered>,
+    mut asks: MessageWriter<actions::Ask>,
     mut commands: Commands,
     mut became_target: MessageWriter<Did<events::BecomeTarget>>,
-    definitions: Query<&cards::CardDefinition>,
-    alternatives: Query<&stack::CastWithAlternativeCost>,
+    cards: AskedSpell<'_, '_>,
     additionals: Query<&stack::CastWithAdditionalCosts>,
     players: Query<(), With<players::Player>>,
     copies: Query<(), With<stack::SpellCopy>>,
-    chosen_modes: Query<&stack::ChosenModes>,
+    answers: datalog::Answers,
 ) {
-    for answered in answers.read() {
+    for answered in answered_messages.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
@@ -1110,7 +1225,8 @@ fn take_the_chosen_targets(
         if copies.get(spell).is_ok() {
             continue;
         }
-        let Ok(definition) = definitions.get(spell) else {
+        let Ok((_, definition, _, _, _, _, _, alternative, _, chosen_modes)) = cards.get(spell)
+        else {
             continue;
         };
         let target = if players.get(*first).is_ok() {
@@ -1122,35 +1238,19 @@ fn take_the_chosen_targets(
             target,
             targeted_by: spell,
         }));
-        let form = alternatives.get(spell).map_or(terms::CastForm::Normal, |alternative| {
+        let form = alternative.map_or(terms::CastForm::Normal, |alternative| {
             terms::CastForm::for_alternative_cost(definition, alternative.id)
         });
         let considered = form.considered_definition(definition);
-        let base_mana =
-            alternatives.get(spell).map_or(considered.cost, |alternative| alternative.mana);
-        let additional_mana = additionals
-            .get(spell)
-            .map_or_else(|_| cards::Cost::default(), |additional| additional.mana);
-        let mana = base_mana.increased_by(additional_mana);
-        let mut cost_parts: Vec<stack::UnpaidCastCostPart> = alternatives.get(spell).map_or_else(
-            |_| Vec::new(),
-            |alternative| {
-                unpaid_cast_cost_parts(&alternative.parts, stack::CastCostOrigin::Alternative)
-            },
+        let (mana, cost_parts) = cast_costs(&considered, alternative, additionals.get(spell).ok());
+        let (updated_modes, next_target) = record_mode_target(
+            &answers,
+            &considered,
+            chosen_modes,
+            spell,
+            choice.player,
+            *first,
         );
-        if let Ok(additional) = additionals.get(spell) {
-            cost_parts.extend(unpaid_cast_cost_parts(
-                &additional.parts,
-                stack::CastCostOrigin::Additional,
-            ));
-        }
-        let updated_modes = chosen_modes.get(spell).ok().map(|modes| {
-            let mut modes = modes.clone();
-            if let Some(entry) = modes.entries.iter_mut().find(|entry| entry.target.is_none()) {
-                entry.target = Some(*first);
-            }
-            modes
-        });
         if !cost_parts.is_empty() {
             let mut entity = commands.entity(spell);
             entity
@@ -1162,6 +1262,27 @@ fn take_the_chosen_targets(
                     },
                 ))
                 .remove::<stack::CastingStage>();
+            if let Some(modes) = updated_modes {
+                entity.insert(modes);
+            }
+            continue;
+        }
+        if let Some(next_target) = next_target {
+            bevy::log::trace!(
+                target: "verdigris::700.2c",
+                ?spell,
+                "700.2c: another chosen mode still needs its target, so it is asked next"
+            );
+            asks.write(actions::Ask(actions::Choice::Pick(target_choice(
+                spell,
+                choice.player,
+                &next_target,
+            ))));
+            let mut entity = commands.entity(spell);
+            entity.insert((
+                stack::ChosenTarget(*first),
+                stack::CastingStage::AwaitingTargets,
+            ));
             if let Some(modes) = updated_modes {
                 entity.insert(modes);
             }
@@ -1384,6 +1505,72 @@ mod tests {
         );
         assert!(game.moved(blast).to(HAND).of(p1));
         assert_eq!(game.mana_pool(p1), mana![R]);
+        Ok(())
+    }
+
+    #[test]
+    fn applied_biomancy_with_both_modes_targets_two_creatures_in_printed_order() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([APPLIED_BIOMANCY]).mana_pool(mana![G, U]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+        ]);
+        let [biomancy] = game.player(p1).cards_in(HAND).exactly::<1>(APPLIED_BIOMANCY)?;
+        let [bears_1, bears_2] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.assert_legal_actions_agree()?;
+        game.play([
+            p1.cast(biomancy)
+                .choose_modes(&[1, 0])
+                .targeting(bears_1)
+                .targeting(bears_2)
+                .pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(game.pt(bears_1), Some(crate::pt!(3, 3)));
+        assert!(game.moved(bears_2).to(HAND).of(p2));
+        assert!(game.moved(biomancy).to(GRAVEYARD).of(p1));
+        assert_eq!(game.stack().count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn applied_biomancy_with_both_modes_can_target_the_same_creature_twice() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([APPLIED_BIOMANCY]).mana_pool(mana![G, U]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [biomancy] = game.player(p1).cards_in(HAND).exactly::<1>(APPLIED_BIOMANCY)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(biomancy)
+                .choose_modes(&[0, 1])
+                .targeting(bears)
+                .targeting(bears)
+                .pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(HAND).of(p2));
+        assert!(game.moved(biomancy).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn applied_biomancy_with_only_its_second_mode_returns_a_creature_to_hand() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([APPLIED_BIOMANCY]).mana_pool(mana![G, U]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+        ]);
+        let [biomancy] = game.player(p1).cards_in(HAND).exactly::<1>(APPLIED_BIOMANCY)?;
+        let [bears_1, bears_2] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(biomancy).choose_modes(&[1]).targeting(bears_2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears_2).to(HAND).of(p2));
+        assert_eq!(game.pt(bears_1), Some(crate::pt!(2, 2)));
+        assert!(game.moved(biomancy).to(GRAVEYARD).of(p1));
         Ok(())
     }
 

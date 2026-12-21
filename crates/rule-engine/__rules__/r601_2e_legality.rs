@@ -247,9 +247,9 @@ fn spell_or_mode_target(
     ) {
         (Some(modes), Some(chosen)) => chosen
             .entries
-            .first()
-            .and_then(|entry| modes.modes.get(entry.mode))
-            .and_then(|mode| mode.target.clone()),
+            .iter()
+            .filter(|entry| entry.target.is_none())
+            .find_map(|entry| modes.modes.get(entry.mode).and_then(|mode| mode.target.clone())),
         (Some(_), None) => None,
         _ => considered
             .spell_ability()
@@ -351,7 +351,11 @@ pub fn r601_2e_legality(
                 stack::PaidAlternative::InWorld,
                 stack::PaidAdditional::InWorld,
             )
-        }) && chosen_target.is_none()
+        }) && (chosen_target.is_none()
+            || (considered.spell_ability().and_then(|effect| effect.modes()).is_some()
+                && chosen_modes.is_some_and(|chosen| {
+                    chosen.entries.iter().any(|entry| entry.target.is_none())
+                })))
             && unpaid_parts.chosen.is_empty()
         {
             let targets_to_ask = target_choice(spell, **controller, &target);

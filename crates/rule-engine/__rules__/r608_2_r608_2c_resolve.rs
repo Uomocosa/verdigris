@@ -42,6 +42,9 @@ use vocabulary::terms;
 /// Temporal Mastery") is performed first, and 608.2n then finds it no longer on the stack.
 /// An effect's `then` follow-up that no output carries (token creation returns it, a move or a
 /// choose carries it on its event) is run as the next instruction here instead of being dropped.
+/// A modal spell's modes are chained the same way: `expand_mode` puts the Modes effect after the
+/// current mode's own follow-ups, so every chosen mode runs in printed order, and the Modes
+/// effect's own `then` (instructions after every mode) runs when no chosen entry is left.
 ///
 /// 608.2d: "The player can’t choose an option that’s illegal or impossible" is checked only for a
 /// `MayOrElse` effect: its yes branch is dry-run through `EffectPerformer::can_perform`, and an
@@ -642,7 +645,7 @@ fn expand_mode(
             "every chosen mode has been followed"
         );
         commands.entity(spell).remove::<stack::ResolvingModes>();
-        return None;
+        return effect.then.map(|then| (*then, None));
     };
     let Some(mode_effect) = modes.modes.get(entry.mode).cloned() else {
         bevy::log::debug!(
@@ -663,7 +666,16 @@ fn expand_mode(
     commands.entity(spell).insert(stack::ResolvingModes {
         next: next.saturating_add(1),
     });
+    let mode_effect = chain_after(mode_effect, effect.clone());
     Some((mode_effect, entry.target))
+}
+
+fn chain_after(mut head: logic::Effect, tail: logic::Effect) -> logic::Effect {
+    match head.then.take() {
+        Some(then) => head.then = Some(Box::new(chain_after(*then, tail))),
+        None => head.then = Some(Box::new(tail)),
+    }
+    head
 }
 
 fn chosen_target_for(
