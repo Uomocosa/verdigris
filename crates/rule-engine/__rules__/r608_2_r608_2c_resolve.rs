@@ -37,7 +37,11 @@ use vocabulary::terms;
 /// `resolve_effects` runs one instruction, applies its deferred writes, then settles the move and
 /// state-based passes before it computes the next instruction's effect: the later instruction never
 /// runs before the earlier one's events happened. This is 608.2c's "in the order written", with
-/// 400.6's one move event and 603.2's detection inside the settle pass.
+/// 400.6's one move event and 603.2's detection inside the settle pass. The settle also runs
+/// after the final instruction, before 608.2n: a spell's own move (Temporal Mastery's "Exile
+/// Temporal Mastery") is performed first, and 608.2n then finds it no longer on the stack.
+/// An effect's `then` follow-up that no output carries (token creation returns it, a move or a
+/// choose carries it on its event) is run as the next instruction here instead of being dropped.
 ///
 /// 608.2d: "The player can’t choose an option that’s illegal or impossible" is checked only for a
 /// `MayOrElse` effect: its yes branch is dry-run through `EffectPerformer::can_perform`, and an
@@ -254,6 +258,12 @@ fn resolve_effects(world: &mut World) {
             bevy::log::trace!(target: "verdigris::608.2c", ?spell, "settle between instructions");
             rules::bevy_systems::settle_events::settle_events(world);
         }
+        bevy::log::trace!(
+            target: "verdigris::608.2c",
+            ?spell,
+            "settle after the final instruction, before 608.2n"
+        );
+        rules::bevy_systems::settle_events::settle_events(world);
         if resumed_choose {
             let may = world.resource::<stack::ResolutionMayState>();
             if may.pending != Some(spell) && may.pending_effect.is_none() {
@@ -354,6 +364,16 @@ fn may_waiting(may: &stack::ResolutionMayState, spell: Entity, is_first: bool) -
     is_first && may.pending == Some(spell) && may.decision.is_none() && may.choose_rest.is_none()
 }
 
+const fn carries_then(output: &rules::EffectOutput) -> bool {
+    match output {
+        rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(moved)) => moved.then.is_some(),
+        rules::EffectOutput::Event(rules::AnyEvent::RequestChoose(request)) => {
+            request.then.is_some()
+        }
+        _ => false,
+    }
+}
+
 fn write_outputs<E: Event>(
     effect: &logic::Effect,
     context: &rules::EffectContext<'_, E>,
@@ -363,7 +383,9 @@ fn write_outputs<E: Event>(
     let mut objects = Vec::new();
     let mut output_count = 0usize;
     let mut choose_requests = 0u32;
-    for output in rules::EffectPerformer.perform(effect, context) {
+    let outputs = rules::EffectPerformer.perform(effect, context);
+    let carried_on_an_event = outputs.iter().any(carries_then);
+    for output in outputs {
         output_count = output_count.saturating_add(1);
         if matches!(
             output,
@@ -377,6 +399,16 @@ fn write_outputs<E: Event>(
             objects = produced;
         }
     }
+    let then = then.or_else(|| {
+        let follow_up =
+            (!carried_on_an_event).then(|| effect.then.as_deref().cloned()).flatten()?;
+        bevy::log::trace!(
+            target: "verdigris::608.2c",
+            kind = ?effect.kind,
+            "then follow-up runs as the next instruction"
+        );
+        Some(follow_up)
+    });
     (then, objects, choose_requests, output_count)
 }
 

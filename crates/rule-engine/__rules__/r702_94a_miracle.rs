@@ -211,7 +211,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: its spell exiles itself during resolution (\"Exile Temporal Mastery\"), but r608_2n buries it in the graveyard in the same settle, before the exile move is performed; expected: the card ends in exile (its Oracle text; 608.2n puts a resolving spell in the graveyard only as its final part); fix: perform a resolving spell's own zone-change moves before r608_2n, or have r608_2n skip a spell that already has a pending move off the stack"]
     fn a_miracle_cast_temporal_mastery_exiles_itself_as_it_resolves() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::builder().turn(2, turns::Step::Upkeep).players([
             P1.library([TEMPORAL_MASTERY, GRIZZLY_BEARS, LIGHTNING_BOLT])

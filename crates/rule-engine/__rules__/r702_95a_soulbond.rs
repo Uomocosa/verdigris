@@ -156,6 +156,57 @@ mod tests {
     }
 
     #[test]
+    fn zoetic_cavern_cast_face_down_pairs_then_turning_it_face_up_ends_the_pair() -> TestResult {
+        let morph =
+            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3, 2]).battlefield([WOLFIR_SILVERHEART]),
+            P2,
+        ]);
+        let [cavern_card] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
+        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WOLFIR_SILVERHEART)?;
+        game.play([
+            p1.cast_in_form(cavern_card, morph).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        let [cavern] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ZOETIC_CAVERN)?;
+        assert_eq!(game.pt(wolf), Some(crate::pt!(8, 8)));
+        assert_eq!(
+            game.pt(cavern),
+            Some(crate::pt!(6, 6)),
+            "708.4: a face-down creature"
+        );
+        assert_eq!(
+            game.get::<cards::PairedWith>(cavern).map(|with| with.partner),
+            Some(Entity::from(wolf)),
+            "702.95a: the face-down creature pairs"
+        );
+        game.play([p1.turn_face_up(cavern)])?;
+        assert!(
+            !game.has::<cards::FaceDown>(cavern),
+            "702.37e: face up, a land again"
+        );
+        assert_eq!(game.pt(cavern), None, "702.95e: it stops being a creature");
+        assert!(
+            game.get::<cards::PairedWith>(cavern).is_none(),
+            "702.95e: the pair ends"
+        );
+        assert!(
+            game.get::<cards::PairedWith>(wolf).is_none(),
+            "702.95e: both become unpaired"
+        );
+        assert_eq!(game.pt(wolf), Some(crate::pt!(4, 4)));
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "the morph and turn-face-up costs were paid"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn declining_the_may_pairs_nobody() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([WOLFIR_SILVERHEART]).mana_pool(mana![3, G, G]).battlefield([GRIZZLY_BEARS]),

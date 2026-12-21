@@ -744,4 +744,63 @@ mod tests {
         assert!(game.player(p1).cards_in(HAND).has(ICEFALL));
         Ok(())
     }
+
+    #[test]
+    fn a_stolen_creature_dying_triggers_only_its_owners_recover() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ACT_OF_TREASON, MURDER])
+                .mana_pool(mana![3, R, B, B, R, R])
+                .graveyard([ICEFALL]),
+            P2.battlefield([GRIZZLY_BEARS]).graveyard([ICEFALL]).mana_pool(mana![R, R]),
+        ]);
+        let [treason] = game.player(p1).cards_in(HAND).exactly::<1>(ACT_OF_TREASON)?;
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [icefall_p1] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ICEFALL)?;
+        let [icefall_p2] = game.player(p2).cards_in(GRAVEYARD).exactly::<1>(ICEFALL)?;
+        game.play([
+            p1.cast(treason).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([
+            p1.cast(murder).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(
+            game.moved(bears).to(GRAVEYARD).of(p2),
+            "400.3: a creature you control but don't own goes to its owner's graveyard"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            matches!(
+                game.pending_choice(),
+                Some(crate::actions::Choice::Pick(pick)) if pick.player == p2.id
+            ),
+            "702.59a: only the owner's recover is asked (\"your graveyard\", 400.3)"
+        );
+        game.play([p2.accept()])?;
+        game.tick();
+        game.tick();
+        game.tick();
+        assert!(
+            game.moved(icefall_p2).to(HAND).of(p2),
+            "702.59a: the owner pays {{R}}{{R}} and returns their Icefall"
+        );
+        assert!(
+            game.card(icefall_p1).is_in(GRAVEYARD).of(p1),
+            "702.59a: the thief's recover never triggered"
+        );
+        assert_eq!(
+            game.mana_pool(p2),
+            mana![],
+            "the owner paid the recover cost"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![R, R],
+            "only Act of Treason and Murder were paid"
+        );
+        assert!(game.pending_choice().is_none());
+        Ok(())
+    }
 }

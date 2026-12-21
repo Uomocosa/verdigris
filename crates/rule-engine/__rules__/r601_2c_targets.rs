@@ -1262,6 +1262,47 @@ mod tests {
     }
 
     #[test]
+    fn gainsay_cannot_counter_a_face_down_glacial_stalker_but_counters_it_face_up() -> TestResult {
+        let morph =
+            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GLACIAL_STALKER, GLACIAL_STALKER]).mana_pool(mana![9, U, U]),
+            P2.hand([GAINSAY, GAINSAY]).mana_pool(mana![1, U]),
+        ]);
+        let [stalker_down, stalker_up] =
+            game.player(p1).cards_in(HAND).exactly::<2>(GLACIAL_STALKER)?;
+        let [gainsay_down, gainsay_up] = game.player(p2).cards_in(HAND).exactly::<2>(GAINSAY)?;
+        game.play([p1.cast_in_form(stalker_down, morph).pass_priority()])?;
+        let err = game.play([p2.cast(gainsay_down)]).unwrap_err();
+        assert!(
+            matches!(
+                err.rejection(),
+                Some(&actions::Rejected::NoLegalTargets { .. })
+            ),
+            "708.4: a face-down spell has no colour, so it is not a blue spell"
+        );
+        assert_eq!(
+            game.player(p2).cards_in(HAND).matching(GAINSAY).len(),
+            2,
+            "the rejected Gainsay stays in hand (and costs no mana)"
+        );
+        assert!(game.stack().has(GLACIAL_STALKER));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        game.play([p1.cast(stalker_up).pass_priority()])?;
+        let [on_stack] = game.stack().exactly::<1>(GLACIAL_STALKER)?;
+        game.play([
+            p2.cast(gainsay_up).targeting(on_stack).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(
+            game.moved(stalker_up).to(GRAVEYARD).of(p1),
+            "face up, Glacial Stalker is blue and its spell is countered"
+        );
+        assert!(game.moved(gainsay_up).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
     fn negate_cannot_target_a_creature_spell() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),

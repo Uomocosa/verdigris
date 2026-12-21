@@ -63,6 +63,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::FORKED_BRANCH_GARAMI,
     testing::FRENZY_SLIVER,
     testing::FROST_GIANT,
+    testing::GAINSAY,
     testing::GARY_CLONE,
     testing::GIANT_GROWTH,
     testing::GLACIAL_STALKER,
