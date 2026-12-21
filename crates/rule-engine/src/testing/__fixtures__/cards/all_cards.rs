@@ -68,6 +68,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::ESSENCE_SCATTER,
     testing::FAITHLESS_SALVAGING,
     testing::FIERY_TEMPER,
+    testing::ALLEY_ASSAILANT,
     testing::EZURIS_ARCHERS,
     testing::FELIDAR_SOVEREIGN,
     testing::FENCING_ACE,

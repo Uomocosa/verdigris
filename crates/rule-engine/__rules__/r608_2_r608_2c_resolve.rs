@@ -837,6 +837,19 @@ fn player_targets_for(
     effect: &effects::Effect,
     controller: players::PlayerId,
 ) -> Vec<players::PlayerId> {
+    if matches!(
+        effect.affected,
+        Some(rules::Subject::One(_) | rules::Subject::Each(_))
+    ) {
+        let targets = resolve_player_targets(lookups, effect, controller);
+        bevy::log::trace!(
+            target: "verdigris::608.2c",
+            chosen_target = ?chosen_target,
+            targets = ?targets,
+            "explicit affected wins over the chosen player target"
+        );
+        return targets;
+    }
     chosen_target.filter(|target| lookups.lives.get(*target).is_ok()).map_or_else(
         || resolve_player_targets(lookups, effect, controller),
         |target| vec![players::PlayerId(target)],

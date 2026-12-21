@@ -54,6 +54,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::FAITHLESS_SALVAGING,
     testing::FIERY_TEMPER,
     testing::AKRASAN_SQUIRE,
+    testing::ALLEY_ASSAILANT,
     testing::FLESHWRITHER,
     testing::BOG_WRAITH,
     testing::BOGGART_BRUTE,

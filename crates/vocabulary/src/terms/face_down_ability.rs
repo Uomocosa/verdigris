@@ -31,13 +31,17 @@ use crate::terms;
 /// “Interaction of Continuous Effects,” and rule 707, “Copying Objects.”)
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FaceDownAbility {
-    /// The keyword granting this face-down form (702.37a morph).
+    /// The keyword granting this face-down form (702.37a morph, 702.168a disguise).
     pub id: terms::KeywordId,
-    /// 702.37a: "by paying {3} rather than paying its mana cost".
+    /// 702.37a: "by paying {3} rather than paying its mana cost" (702.168a says the same
+    /// for disguise).
     pub cast_cost: logic::Cost,
     /// 702.37e: "show all players what the permanent’s morph cost would be if it were face up,
-    /// pay that cost, then turn the permanent face up".
+    /// pay that cost, then turn the permanent face up" (702.168d says the same for disguise).
     pub turn_up_cost: logic::Cost,
+    /// The cause written on `events::TurnFaceUp` when this cost is paid to turn the permanent
+    /// face up: the morph sub-rule's cause for morph, the disguise sub-rule's for disguise.
+    pub turn_up_cause: terms::EventId,
     /// 708.2: the characteristics listed by the ability that allowed the object to be face down.
     pub listed: terms::FaceDownCharacteristics,
 }
@@ -53,6 +57,7 @@ impl FaceDownAbility {
                 ..logic::Cost::default()
             },
             turn_up_cost,
+            turn_up_cause: terms::EventId("702.37e/turn-face-up"),
             listed: terms::FaceDownCharacteristics::default(),
         }
     }
@@ -81,6 +86,10 @@ mod tests {
         assert_eq!(ability.id, terms::KeywordId("702.37a/morph"));
         assert_eq!(ability.cast_cost, cost![3]);
         assert_eq!(ability.turn_up_cost, cost![2]);
+        assert_eq!(
+            ability.turn_up_cause,
+            terms::EventId("702.37e/turn-face-up")
+        );
         let face_down = ability.face_down_definition();
         assert!(face_down.name.is_empty(), "702.37a: no name");
         assert_eq!(

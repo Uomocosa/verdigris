@@ -10,7 +10,7 @@ pub use crate::keywords::{
     absorb, affinity_for, afflict, afterlife, amplify, annihilator, aura_swap, backup, bargain,
     battle_cry, blitz, bloodthirst, boast, bushido, buyback, champion, changeling,
     cumulative_upkeep, cycling, dash, deathtouch, defender, dethrone, devoid, devour,
-    devour_quality, double_strike, dredge, echo, embalm, enchant, encore, equip, escape,
+    devour_quality, disguise, double_strike, dredge, echo, embalm, enchant, encore, equip, escape,
     escapes_with, eternalize, evoke, evolve, exalted, exhaust, exploit, fabricate, fading, fear,
     first_strike, flanking, flash, flying, for_mirrodin, forecast, fortify, freerunning, frenzy,
     graft, haste, hexproof, hexproof_from, horsemanship, indestructible, infect, ingest,
