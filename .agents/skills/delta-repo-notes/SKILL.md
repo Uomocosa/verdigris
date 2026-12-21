@@ -43,6 +43,8 @@ disable-model-invocation: true
   and the CR alone, then compares. "Not covered" in a rare case is a known bug, not a reason for a round. Pay attention to WHEN something happens: triggered or immediate, uses the stack, layer
   order, "at the time". (2026-12-18: layer order, the speed trigger and Mayhem's discard condition were all wrong
   while the suite was green and the reports silent.)
+- **Test cards**: the report shows each new or changed test card's Scryfall text next to its definition, line by line. A difference
+  is an unmet goal (AGENTS.md rule 9). Twice on 2026-12-21 a card was merged-ready with a changed target or number.
 - CR text: `grep` the rule number in `docs/MagicCompRules-20250919.txt`.
 - Keep structured `bevy::log` lines.
 - Evidence: `.local-run/orchestrator/2026-12-17-delta-stress/` (`delta-report.md`, `run-k1-k3.md`).
