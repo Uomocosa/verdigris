@@ -57,8 +57,9 @@ use crate::zones;
 /// object’s characteristics for this determination. Continuous effects that would
 /// apply to that object once it has those characteristics are also considered.”):
 /// the verdict is `legality_or_illegal_in_form`, whose considered characteristics
-/// come from `CastForm::considered_definition` (the printed card for both of today's
-/// forms) with continuous effects applied, exactly as the listing and the Rust
+/// come from `CastForm::considered_definition` (the printed card for `Normal` and
+/// `Alternative`; the listed 708.2a definition for `FaceDown`, 702.37a) with continuous
+/// effects applied, exactly as the listing and the Rust
 /// evaluator judge the same form. A `Normal` cast from a zone where only an
 /// alternative cost allows casting (flashback from the graveyard, 702.34a) is
 /// refused there; the announced `Alternative` form is the cast that zone allows. A
@@ -67,7 +68,12 @@ use crate::zones;
 /// intentions to pay any or all of those costs” as the cast begins — and the
 /// zone-inference fallback there remains for a `Normal` cast another effect permits
 /// from a non-hand zone; every `NOT_IN_HAND` cast waiver in the vocabulary today
-/// belongs to an alternative-cost keyword, so no such cast exists yet.
+/// belongs to an alternative-cost keyword, so no such cast exists yet. A `FaceDown`
+/// cast (702.37a) records its ability's cast cost in the same
+/// `stack::CastWithAlternativeCost` marker (702.37c: “This follows the rules for
+/// paying alternative costs.”) and is turned face down before it goes on the stack
+/// (708.4: “Objects that are cast face down are turned face down before they are
+/// put onto the stack”), carrying its listed characteristics onto the spell.
 pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -102,8 +108,10 @@ pub fn r601_2a_cast(
         }
         let announced =
             announced_alternative_cost(&spells, &zone_lookup, &answers, spell, action.player, form);
-        if let vocabulary::terms::CastForm::Alternative(_) = form
-            && announced.is_none()
+        if matches!(
+            form,
+            vocabulary::terms::CastForm::Alternative(_) | vocabulary::terms::CastForm::FaceDown(_)
+        ) && announced.is_none()
         {
             bevy::log::trace!(
                 target: "verdigris::601.2b",
@@ -168,6 +176,11 @@ pub fn r601_2a_cast(
         if let Some(alternative) = announced {
             commands.entity(moved).insert(stack::CastWithAlternativeCost(alternative));
         }
+        if let vocabulary::terms::CastForm::FaceDown(_) = form
+            && let Some(ability) = form.face_down_ability(definition)
+        {
+            commands.entity(moved).insert(cards::FaceDown::new(ability.listed));
+        }
     }
 }
 fn announced_alternative_cost(
@@ -183,6 +196,21 @@ fn announced_alternative_cost(
     caster: players::PlayerId,
     form: vocabulary::terms::CastForm,
 ) -> Option<vocabulary::terms::AlternativeCost> {
+    if let vocabulary::terms::CastForm::FaceDown(keyword) = form {
+        return spells.get(spell).ok().and_then(|(definition, _, in_zone, _)| {
+            zone_lookup.get(**in_zone).ok().and_then(|(_, zone_name, _)| {
+                definition.face_down_ability(keyword).map(|ability| {
+                    vocabulary::terms::AlternativeCost {
+                        id: keyword,
+                        mana: ability.cast_cost,
+                        parts: Vec::new(),
+                        condition: None,
+                        from: *zone_name,
+                    }
+                })
+            })
+        });
+    }
     let vocabulary::terms::CastForm::Alternative(keyword) = form else {
         return None;
     };
@@ -204,6 +232,7 @@ mod tests {
     use crate::GRAVEYARD;
     use crate::HAND;
     use crate::actions;
+    use crate::cards;
     use crate::mana;
     use crate::testing::*;
     use crate::turns;
@@ -292,6 +321,143 @@ mod tests {
         );
         assert!(game.card(forest).is_in(HAND).of(p1));
         assert!(!game.card(forest).is_on_the_stack());
+        Ok(())
+    }
+
+    #[test]
+    fn zoetic_cavern_cast_face_down_is_a_face_down_creature_spell() -> TestResult {
+        let morph =
+            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3]), P2]);
+        let [cavern] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
+        game.play([p1.cast_in_form(cavern, morph)])?;
+        let [on_stack] = game.stack().exactly::<1>(ZOETIC_CAVERN)?;
+        assert_eq!(
+            game.mana_pool(p1),
+            cards::ManaPool::EMPTY,
+            "702.37a: morph cost was paid"
+        );
+        assert!(
+            game.has::<cards::FaceDown>(*on_stack),
+            "708.4: turned face down before the stack"
+        );
+        game.read_rules(|answers, _legal| {
+            assert_eq!(answers.rules.announced_form(*on_stack), morph);
+            let spell = answers.rules.characteristics(*on_stack, false);
+            assert_eq!(
+                spell.types,
+                vec![cards::CardType::Creature],
+                "708.4: a creature spell"
+            );
+            assert!(spell.name.is_empty(), "702.37a: no name");
+            assert_eq!(
+                spell.subtypes,
+                cards::Subtypes::EMPTY,
+                "702.37a: no subtypes"
+            );
+            assert!(spell.colors.is_empty(), "702.37a: no colour");
+            assert_eq!(spell.mana_value, 0, "702.37a: no mana cost");
+            assert_eq!(spell.power_toughness, Some(crate::pt!(2, 2)));
+            assert!(
+                spell.activated_abilities.is_empty(),
+                "702.37a: no text on the stack spell"
+            );
+            assert!(spell.spell_ability.is_none(), "708.2: no targets");
+        })
+        .unwrap();
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [on_battlefield] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ZOETIC_CAVERN)?;
+        assert!(
+            game.has::<cards::FaceDown>(*on_battlefield),
+            "708.4: the permanent it becomes is face down"
+        );
+        assert_eq!(game.pt(on_battlefield), Some(crate::pt!(2, 2)));
+        game.read_rules(|answers, _legal| {
+            let permanent = answers.rules.characteristics(*on_battlefield, false);
+            assert_eq!(permanent.types, vec![cards::CardType::Creature]);
+            assert!(permanent.name.is_empty(), "702.37a: no name");
+            assert_eq!(permanent.mana_value, 0, "702.37a: no mana cost");
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn zoetic_cavern_can_still_be_played_as_a_land() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([P1.hand([ZOETIC_CAVERN]), P2]);
+        let [cavern] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
+        game.play([p1.play_land(cavern)])?;
+        let [on_battlefield] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ZOETIC_CAVERN)?;
+        assert!(
+            !game.has::<cards::FaceDown>(*on_battlefield),
+            "played as a land, face up"
+        );
+        game.read_rules(|answers, _legal| {
+            let land = answers.rules.characteristics(*on_battlefield, false);
+            assert_eq!(land.types, vec![cards::CardType::Land]);
+            assert_eq!(&*land.name, "Zoetic Cavern");
+            assert!(
+                land.activated_abilities.iter().any(|ability| matches!(
+                    ability,
+                    vocabulary::terms::ActivatedAbility::Mana { .. }
+                )),
+                "305.1: the land's own mana ability is there face up"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn a_face_down_cast_must_obey_creature_spell_timing() -> TestResult {
+        let morph =
+            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .turn(2, turns::Step::PrecombatMain)
+            .players([P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3]), P2.active()]);
+        let [cavern] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
+        game.play([p2.pass_priority()])?;
+        let err = game.play([p1.cast_in_form(cavern, morph)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast {
+                spell: cavern.into()
+            }),
+            "702.37c: effects that would apply to casting a creature spell apply (601.3e)"
+        );
+        assert!(game.card(cavern).is_in(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![3]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_countered_face_down_spell_is_the_printed_card_in_the_graveyard() -> TestResult {
+        let morph =
+            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3]),
+            P2.hand([CANCEL]).mana_pool(mana![1, U, U]),
+        ]);
+        let [cavern] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
+        let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
+        game.play([p1.cast_in_form(cavern, morph).pass_priority()])?;
+        let [on_stack] = game.stack().exactly::<1>(ZOETIC_CAVERN)?;
+        game.play([
+            p2.cast(cancel).targeting(on_stack).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        let [in_graveyard] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ZOETIC_CAVERN)?;
+        assert!(
+            !game.has::<cards::FaceDown>(*in_graveyard),
+            "400.7: a new object, face up in the graveyard"
+        );
+        let definition = game.get::<cards::CardDefinition>(*in_graveyard).unwrap();
+        assert_eq!(
+            &*definition.name, "Zoetic Cavern",
+            "708.9: revealed as it moves"
+        );
+        assert_eq!(definition.type_line.types, vec![cards::CardType::Land]);
         Ok(())
     }
 

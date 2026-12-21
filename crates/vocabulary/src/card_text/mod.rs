@@ -55,9 +55,9 @@ pub use keywords::{
     first_strike, flanking, flash, flying, for_mirrodin, forecast, forestwalk, fortify,
     freerunning, frenzy, graft, haste, hexproof, hexproof_from, horsemanship, indestructible,
     infect, intimidate, islandwalk, job_select, landwalk, level_up, lifelink, living_weapon,
-    madness, melee, menace, mentor, modular, mountaincycling, mountainwalk, outlast, persist,
-    plainswalk, poisonous, protection, prowess, prowl, rampage, reach, reinforce, renown, riot,
-    saddle, scavenge, shadow, shroud, skulk, soulbond, soulshift, surge, swampwalk, toxic,
+    madness, melee, menace, mentor, modular, morph, mountaincycling, mountainwalk, outlast,
+    persist, plainswalk, poisonous, protection, prowess, prowl, rampage, reach, reinforce, renown,
+    riot, saddle, scavenge, shadow, shroud, skulk, soulbond, soulshift, surge, swampwalk, toxic,
     training, trample, transfigure, transmute, tribute, undying, unleash, vanishing, vigilance,
     ward, wither,
 };

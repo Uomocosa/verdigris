@@ -207,6 +207,18 @@ impl Rules<'_, '_> {
                 .usable_alternative_costs(spell, caster)
                 .iter()
                 .any(|alternative| alternative.id == keyword),
+            vocabulary::terms::CastForm::FaceDown(keyword) => {
+                self.definitions.get(spell).is_ok_and(|definition| {
+                    definition.face_down_ability(keyword).is_some()
+                        && (self.normal_zone_permission(spell, caster)
+                            || self.waived(
+                                &events::Cast { spell, caster },
+                                rules::Target::Restriction(events::cast::NOT_IN_HAND),
+                                false,
+                                None,
+                            ))
+                })
+            }
         }
     }
 }

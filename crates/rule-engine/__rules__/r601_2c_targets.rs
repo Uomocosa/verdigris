@@ -226,6 +226,14 @@ type AskedSpell<'w, 's> = Query<
 /// reinterpreted as the spell's own payment; no card has one today, and one landing must
 /// rework those arms rather than rely on them.
 ///
+/// The legal-actions listing sees no colour for a spell on the stack (its colour facts
+/// come only from last-known information or `EffectiveColors`), so a black spell whose
+/// only target has protection from black (702.16b: “A permanent or player with protection
+/// can’t be targeted by spells with the stated quality”) is listed as castable and is
+/// refused only when the target is chosen, although 601.2c asks for “an appropriate
+/// object or player for each target the spell requires”. Reading a stack spell's colours
+/// from `Rules::characteristics` (as its card types already are) is the fix.
+///
 /// # See also
 ///
 /// 702.11b “Hexproof” on a permanent means “This permanent can’t be the target of spells or
@@ -273,6 +281,15 @@ type AlternativeCostSpell<'w, 's> = Query<
     ),
 >;
 
+fn form_of_paid_alternative(
+    definition: &cards::CardDefinition,
+    paid_alternative: Option<terms::KeywordId>,
+) -> terms::CastForm {
+    paid_alternative.map_or(terms::CastForm::Normal, |id| {
+        terms::CastForm::for_alternative_cost(definition, id)
+    })
+}
+
 fn alternative_and_target(
     commands: &mut Commands,
     answers: &datalog::Answers,
@@ -291,7 +308,7 @@ fn alternative_and_target(
         marker.filter(|_| !declined).map(|stack::CastWithAlternativeCost(alternative)| alternative);
     commands.entity(spell).remove::<stack::CastWithAlternativeCost>();
     let form = alternative.as_ref().map_or(terms::CastForm::Normal, |alternative| {
-        terms::CastForm::Alternative(alternative.id)
+        terms::CastForm::for_alternative_cost(definition, alternative.id)
     });
     let considered = form.considered_definition(definition);
     let target = spell_target(&considered);
@@ -665,7 +682,7 @@ fn take_the_additional_cost_answer(
         }
         let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
         let paid_additional = additional.paid.clone();
-        let form = paid_alternative.map_or(terms::CastForm::Normal, terms::CastForm::Alternative);
+        let form = form_of_paid_alternative(definition, paid_alternative);
         let considered = form.considered_definition(definition);
         let base_mana = alternative.map_or(considered.cost, |alternative| alternative.mana);
         let mana = base_mana.increased_by(additional.mana);
@@ -784,7 +801,7 @@ fn ask_for_targets(
         }
         let alternative = announced_alternative.or_else(|| alternatives.into_iter().next());
         let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
-        let form = paid_alternative.map_or(terms::CastForm::Normal, terms::CastForm::Alternative);
+        let form = form_of_paid_alternative(definition, paid_alternative);
         let considered = form.considered_definition(definition);
         let mana = alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana);
         let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
@@ -889,7 +906,7 @@ fn take_the_chosen_targets(
             targeted_by: spell,
         }));
         let form = alternatives.get(spell).map_or(terms::CastForm::Normal, |alternative| {
-            terms::CastForm::Alternative(alternative.id)
+            terms::CastForm::for_alternative_cost(definition, alternative.id)
         });
         let considered = form.considered_definition(definition);
         let base_mana =
@@ -1196,6 +1213,55 @@ mod tests {
     }
 
     #[test]
+    fn essence_scatter_can_counter_a_face_down_spell() -> TestResult {
+        let morph =
+            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3]),
+            P2.hand([ESSENCE_SCATTER]).mana_pool(mana![1, U]),
+        ]);
+        let [cavern] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
+        let [scatter] = game.player(p2).cards_in(HAND).exactly::<1>(ESSENCE_SCATTER)?;
+        game.play([p1.cast_in_form(cavern, morph).pass_priority()])?;
+        let [on_stack] = game.stack().exactly::<1>(ZOETIC_CAVERN)?;
+        game.play([
+            p2.cast(scatter).targeting(on_stack).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(
+            game.moved(cavern).to(GRAVEYARD).of(p1),
+            "708.4: it is a creature spell"
+        );
+        assert!(game.moved(scatter).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn negate_cannot_counter_a_face_down_creature_spell() -> TestResult {
+        let morph =
+            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3]),
+            P2.hand([NEGATE]).mana_pool(mana![1, U]),
+        ]);
+        let [cavern] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
+        let [negate] = game.player(p2).cards_in(HAND).exactly::<1>(NEGATE)?;
+        game.play([p1.cast_in_form(cavern, morph).pass_priority()])?;
+        let err = game.play([p2.cast(negate)]).unwrap_err();
+        let [negate_back] = game.player(p2).cards_in(HAND).exactly::<1>(NEGATE)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::NoLegalTargets {
+                spell: negate_back.into()
+            }),
+            "708.4: a face-down spell is a creature spell, not a noncreature spell"
+        );
+        assert!(game.moved(negate).to(HAND).of(p2));
+        assert!(game.stack().has(ZOETIC_CAVERN));
+        Ok(())
+    }
+
+    #[test]
     fn negate_cannot_target_a_creature_spell() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),
@@ -1461,6 +1527,26 @@ mod tests {
                 why: actions::ChoiceWhy::NotAllowed(knight.into()),
             })
         );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: Murder with only a White Knight to target is listed as a legal cast and rejected only at the target choice, because the listing sees no colour for a stack spell; expected: 702.16b (with 601.2c) — no legal target, so the cast is not listed; fix: read an on-stack spell's colours from Rules::characteristics in entity_facts, as its card types already are"]
+    fn murder_with_only_a_protected_creature_is_not_listed_as_castable() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.hand([MURDER]).mana_pool(mana![1, B, B]),
+            P2.battlefield([WHITE_KNIGHT]),
+        ]);
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let err = game.play([p1.cast(murder)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::NoLegalTargets {
+                spell: murder.into()
+            }),
+            "702.16b: a permanent with protection can’t be targeted by spells with the stated quality"
+        );
+        assert!(game.moved(murder).to(HAND).of(p1));
         Ok(())
     }
 

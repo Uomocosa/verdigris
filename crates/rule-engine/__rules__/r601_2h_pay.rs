@@ -322,7 +322,7 @@ fn take_the_chosen_cost_cards(
             continue;
         };
         let form = alternative.map_or(terms::CastForm::Normal, |alternative| {
-            terms::CastForm::Alternative(alternative.id)
+            terms::CastForm::for_alternative_cost(definition, alternative.id)
         });
         let considered = form.considered_definition(definition);
         let base_mana = alternative.map_or(considered.cost, |alternative| alternative.mana);

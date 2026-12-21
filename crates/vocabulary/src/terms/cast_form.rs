@@ -37,34 +37,68 @@ pub enum CastForm {
     /// warp, 702.185a; ...). The cost data stays in that keyword's parameters
     /// (`terms::AlternativeCost`).
     Alternative(terms::KeywordId),
+    /// 702.37a: cast face down as a 2/2 creature with no text, no name, no subtypes, and no mana
+    /// cost, named by the face-down ability that grants it (morph, 702.37a). The {3} is an
+    /// alternative cost (702.37c), and the considered characteristics are the ones that ability
+    /// lists (708.4, 601.3e).
+    FaceDown(terms::KeywordId),
 }
 
-#[rustfmt::skip]
 impl CastForm {
     /// 601.3e: the definition whose characteristics are considered to determine if the
-    /// card is legal to cast in this form. `Normal` and `Alternative` both give the
-    /// printed card today (118.9c: "An alternative cost doesn’t change a spell’s mana
-    /// cost, only what its controller has to pay to cast it"); a later form
-    /// (face down, 708.4; a back face, 712.11c; a split half, 709.3a; prototype,
-    /// 718.3a; bestow, 702.103d) will give its own definition here, and legality,
-    /// listing and the cast all read it through this one seam. Adding such a
-    /// variant also means filling in the other places that match on the form:
-    /// the zone-permission facts in `form_facts`, `Rules::announced_form_usable`,
-    /// the Cast-only zone rules in `base_rules`, and the listing's `forms_for`;
-    /// those matches are exhaustive, so a new variant does not compile until
-    /// each one decides what the form may do.
+    /// card is legal to cast in this form. `Normal` and `Alternative` give the printed card
+    /// (118.9c: "An alternative cost doesn’t change a spell’s mana cost, only what its
+    /// controller has to pay to cast it"); `FaceDown` gives the definition the face-down
+    /// ability lists (708.4: "effects that care about the characteristics of a spell will
+    /// see only the face-down spell’s characteristics"). A later form (a back face,
+    /// 712.11c; a split half, 709.3a; prototype, 718.3a; bestow, 702.103d) will give its own
+    /// definition here, and legality, listing and the cast all read it through this one seam.
     #[must_use]
-    pub const fn considered_definition<'definition>(
+    pub fn considered_definition<'definition>(
         &self,
         printed: &'definition logic::CardDefinition,
     ) -> Cow<'definition, logic::CardDefinition> {
-        Cow::Borrowed(printed)
+        match self {
+            Self::Normal | Self::Alternative(_) => Cow::Borrowed(printed),
+            Self::FaceDown(id) => {
+                printed.face_down_ability(*id).map_or(Cow::Borrowed(printed), |ability| {
+                    Cow::Owned(ability.face_down_definition())
+                })
+            }
+        }
+    }
+
+    /// The form an announced alternative cost on a spell of this printed card is: `FaceDown`
+    /// when the cost's keyword is a face-down ability (702.37c: morph's {3} "follows the rules
+    /// for paying alternative costs"), `Alternative` otherwise. This is the one decode from the
+    /// one announced-form memory (`stack::CastWithAlternativeCost`).
+    #[must_use]
+    pub fn for_alternative_cost(printed: &logic::CardDefinition, id: terms::KeywordId) -> Self {
+        if printed.face_down_ability(id).is_some() {
+            Self::FaceDown(id)
+        } else {
+            Self::Alternative(id)
+        }
+    }
+
+    /// 702.37a: the face-down ability named by a `FaceDown` form on this printed card.
+    #[must_use]
+    pub fn face_down_ability(
+        &self,
+        printed: &logic::CardDefinition,
+    ) -> Option<terms::FaceDownAbility> {
+        match self {
+            Self::FaceDown(id) => printed.face_down_ability(*id),
+            Self::Normal | Self::Alternative(_) => None,
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::card_text::cards;
+    use crate::cost;
+    use crate::keywords;
     use crate::logic;
     use crate::terms;
 
@@ -93,8 +127,26 @@ mod tests {
             assert_eq!(
                 candidate.considered_definition(&printed).as_ref(),
                 &printed,
-                "601.3e: today's forms both consider the printed card"
+                "601.3e: Normal and Alternative both consider the printed card"
             );
         }
+        let morph = CastForm::FaceDown(terms::KeywordId("702.37a/morph"));
+        let with_morph = printed.keyword(keywords::morph(cost![2]));
+        let face_down = morph.considered_definition(&with_morph);
+        assert_eq!(face_down.type_line.types, vec![terms::CardType::Creature]);
+        assert!(face_down.name.is_empty(), "702.37a: no name");
+        assert_eq!(
+            CastForm::for_alternative_cost(&with_morph, terms::KeywordId("702.37a/morph")),
+            morph,
+            "702.37c: morph's alternative cost is the face-down form"
+        );
+        assert_eq!(
+            CastForm::for_alternative_cost(&with_morph, terms::KeywordId("702.34a/flashback")),
+            CastForm::Alternative(terms::KeywordId("702.34a/flashback"))
+        );
+        assert_eq!(
+            morph.face_down_ability(&with_morph).map(|ability| ability.cast_cost),
+            Some(cost![3])
+        );
     }
 }

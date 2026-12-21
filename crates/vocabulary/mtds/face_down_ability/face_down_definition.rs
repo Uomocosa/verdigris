@@ -1,0 +1,47 @@
+use crate::logic;
+use crate::terms;
+
+pub fn face_down_definition(ability: &terms::FaceDownAbility) -> logic::CardDefinition {
+    logic::CardDefinition {
+        name: terms::CardName(String::new()),
+        cost: logic::Cost::default(),
+        stated_colors: ability.listed.colors.clone(),
+        type_line: logic::TypeLine {
+            supertypes: Vec::new(),
+            types: ability.listed.listed_types(),
+            subtypes: ability.listed.subtypes.clone(),
+        },
+        power_toughness: Some(ability.listed.listed_pt()),
+        text: ability.listed.keywords.iter().cloned().map(logic::Ability::from).collect(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::logic;
+    use crate::terms;
+
+    use super::face_down_definition;
+
+    #[test]
+    fn test_usage() {
+        let ability = terms::FaceDownAbility::morph(terms::KeywordId("702.37a/morph"), cost![2]);
+        let face_down = face_down_definition(&ability);
+        assert!(face_down.name.is_empty(), "702.37a: no name");
+        assert_eq!(
+            face_down.cost,
+            logic::Cost::default(),
+            "702.37a: no mana cost"
+        );
+        assert_eq!(face_down.type_line.types, vec![terms::CardType::Creature]);
+        assert_eq!(
+            face_down.power_toughness,
+            Some(terms::PowerToughness {
+                power: 2,
+                toughness: 2
+            })
+        );
+        assert!(face_down.text.is_empty(), "702.37a: no text");
+    }
+}

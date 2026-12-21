@@ -4,6 +4,7 @@ use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, ResMut};
 use crate::BATTLEFIELD;
 use crate::Did;
 use crate::Resolve;
+use crate::STACK;
 use crate::StateBasedActionsPerformed;
 use crate::cards;
 use crate::effects;
@@ -20,6 +21,7 @@ type MovingObject<'w, 's> = Query<
         Has<cards::Token>,
         Has<stack::SpellCopy>,
         Option<&'static cards::Enchanting>,
+        Option<&'static cards::FaceDown>,
     ),
 >;
 
@@ -85,6 +87,14 @@ type MovingObject<'w, 's> = Query<
 /// Named stopgap (Z6-6). A spell copy moving to a non-battlefield zone keeps
 /// `stack::SpellCopy` on the new object, so 704.5e removes it at the next
 /// state-based check; entering the battlefield it loses the marker (707.10f).
+///
+/// 400.7: "An object that moves from one zone to another becomes a new object with no memory
+/// of, or relation to, its previous existence." A face-down object therefore does not stay
+/// face down on a zone change — this system removes `FaceDown` from the moving object on
+/// every move, with one exception: 708.4, "The permanent the spell becomes will be a
+/// face-down permanent." A face-down spell moving from the stack to the battlefield keeps
+/// its listed characteristics on the entering permanent; a countered face-down spell moving
+/// to any other zone is the printed card as a new object (708.9).
 pub fn r400_6_move_to_zone(
     mut moves: MessageReader<Resolve<events::MoveToZone>>,
     mut did_moves: MessageWriter<Did<events::MoveToZone>>,
@@ -97,7 +107,7 @@ pub fn r400_6_move_to_zone(
 ) {
     let world_since = cards::WorldSince(timestamp.advance());
     for event in moves.read() {
-        let Ok((definition, owner, controller, has_token, has_copy, enchanting)) =
+        let Ok((definition, owner, controller, has_token, has_copy, enchanting, face_down)) =
             objects.get(event.object)
         else {
             bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no object", ?event.object, "move");
@@ -113,6 +123,9 @@ pub fn r400_6_move_to_zone(
                 continue;
             }
         }
+        let from_stack = event.from.is_some_and(|from| zones.contains(STACK, from));
+        let face_down = face_down.cloned().filter(|_| from_stack);
+        commands.entity(event.object).remove::<cards::FaceDown>();
         if zones.contains(BATTLEFIELD, event.to) {
             bevy::log::trace!(
                 target: "verdigris::400.6",
@@ -125,7 +138,7 @@ pub fn r400_6_move_to_zone(
                 to_owner = ?zones.get(event.to).ok().and_then(|(_, _, owner)| owner.copied()),
                 "move"
             );
-            zones.enter_battlefield(
+            let entered = zones.enter_battlefield(
                 &mut commands,
                 event,
                 definition,
@@ -136,6 +149,11 @@ pub fn r400_6_move_to_zone(
                 event.to,
                 world_since,
             );
+            if let Some(face_down) = face_down {
+                commands.entity(entered).insert(face_down);
+            } else {
+                commands.entity(entered).remove::<cards::FaceDown>();
+            }
         } else {
             bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = false, ?event.object, to = ?event.to, "move");
             let new_object = zones::move_object(

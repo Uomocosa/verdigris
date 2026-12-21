@@ -180,6 +180,7 @@ mod white_knight;
 mod wings_of_the_guard;
 mod young_wolf;
 mod zhur_taa_goblin;
+mod zoetic_cavern;
 
 pub use adorned_pouncer::ADORNED_POUNCER;
 pub use ajanis_pridemate::AJANIS_PRIDEMATE;
@@ -215,6 +216,7 @@ pub use coastal_discovery::COASTAL_DISCOVERY;
 pub use crucible_of_worlds::CRUCIBLE_OF_WORLDS;
 pub use cyber_conversion::CYBER_CONVERSION;
 pub use dead_weight::DEAD_WEIGHT;
+pub use zoetic_cavern::ZOETIC_CAVERN;
 
 pub use arrogant_wurm::ARROGANT_WURM;
 pub use brotherhood_ambushers::BROTHERHOOD_AMBUSHERS;

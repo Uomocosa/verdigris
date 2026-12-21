@@ -402,6 +402,58 @@ mod tests {
     }
 
     #[test]
+    fn a_face_down_creature_exiled_by_changeling_hero_returns_face_up() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([WIND_DRAKE])
+                .hand([CYBER_CONVERSION, CHANGELING_HERO])
+                .mana_pool(mana![U, U, 4, W]),
+            P2.hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE)?;
+        let [conversion] = game.player(p1).cards_in(HAND).exactly::<1>(CYBER_CONVERSION)?;
+        let [hero_card] = game.player(p1).cards_in(HAND).exactly::<1>(CHANGELING_HERO)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p1.cast(conversion).targeting(drake).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(
+            game.has::<cards::FaceDown>(drake),
+            "face down before the Hero"
+        );
+        game.play([p1.cast(hero_card).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        assert!(game.moved(drake).to(crate::EXILE).of(p1));
+        let [hero] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CHANGELING_HERO)?;
+        game.play([
+            p1.pass_priority(),
+            p2.cast(murder).targeting(hero).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(hero).to(GRAVEYARD).of(p1));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [returned] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE)?;
+        assert!(
+            !game.has::<cards::FaceDown>(*returned),
+            "400.7: a new object on return — face up, not face down"
+        );
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let back = answers.characteristics(*returned, false);
+                assert_eq!(&*back.name, "Wind Drake", "400.7: the printed card again");
+                assert!(
+                    back.keywords.iter().any(|keyword| keyword.id == keywords::flying().id),
+                    "400.7: flying is back face up, got {:?}",
+                    back.keywords
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
     fn a_phased_out_face_down_permanent_phases_in_face_down() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([CYBER_CONVERSION, REALITY_RIPPLE, TIME_AND_TIDE])

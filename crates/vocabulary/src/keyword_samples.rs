@@ -74,6 +74,7 @@ macro_rules! for_each_keyword_sample {
             bargain => $crate::keywords::bargain(),
             rebound => $crate::keywords::rebound(),
             warp => $crate::keywords::warp($crate::cost![3]),
+            morph => $crate::keywords::morph($crate::cost![2]),
             awaken => $crate::keywords::awaken($crate::cost![5, U]),
             living_metal => $crate::keywords::living_metal(),
             evoke => $crate::keywords::evoke($crate::cost![2, U]),

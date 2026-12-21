@@ -29,9 +29,9 @@ use crate::terms;
 ///
 /// 110.5b ("Permanents enter the battlefield untapped, unflipped, face up, and phased in unless a
 /// spell or ability says otherwise.") and 110.5d ("Only permanents have status. Cards not on the
-/// battlefield do not.") are not modelled here: a face-down permanent that leaves the battlefield
-/// becomes a new object (400.7) and carries no `FaceDown`; entering face down (708.3/708.4) is a
-/// later job.
+/// battlefield do not.") are not modelled here: the zone move performs the status instead — a
+/// face-down permanent that leaves the battlefield becomes a new object (400.7) and carries no
+/// `FaceDown`, while a face-down spell entering from the stack keeps it (708.4).
 #[derive(Component, Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct FaceDown {
     /// 708.2: the characteristics the ability or rules that allowed this object to be face down

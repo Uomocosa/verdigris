@@ -1,0 +1,109 @@
+use atomic_delegate_macros::atomic_delegates;
+
+use crate::logic;
+use crate::terms;
+
+/// 702.37a
+///
+/// Morph is a static ability that functions in any zone from which you could play the card it’s
+/// on, and the morph effect works any time the card is face down. “Morph [cost]” means “You may
+/// cast this card as a 2/2 face-down creature with no text, no name, no subtypes, and no mana
+/// cost by paying {3} rather than paying its mana cost.” (See rule 708, “Face-Down Spells and
+/// Permanents.”)
+///
+/// # See also
+///
+/// 702.37c To cast a card using its morph ability, turn it face down and announce that you’re
+/// using a morph ability. It becomes a 2/2 face-down creature card with no text, no name, no
+/// subtypes, and no mana cost. Any effects or prohibitions that would apply to casting a card
+/// with these characteristics (and not the face-up card’s characteristics) are applied to casting
+/// this card. These values are the copiable values of that object’s characteristics. (See rule
+/// 613, “Interaction of Continuous Effects,” and rule 707, “Copying Objects.”) Put it onto the
+/// stack (as a face-down spell with the same characteristics), and pay {3} rather than pay its
+/// mana cost. This follows the rules for paying alternative costs. You can use a morph ability to
+/// cast a card from any zone from which you could normally cast it. When the spell resolves, it
+/// enters the battlefield with the same characteristics the spell had. The morph effect applies to
+/// the face-down object wherever it is, and it ends when the permanent is turned face up.
+///
+/// 708.2. Face-down spells and face-down permanents have no characteristics other than those
+/// listed by the ability or rules that allowed the spell or permanent to be face down. Any listed
+/// characteristics are the copiable values of that object’s characteristics. (See rule 613,
+/// “Interaction of Continuous Effects,” and rule 707, “Copying Objects.”)
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FaceDownAbility {
+    /// The keyword granting this face-down form (702.37a morph).
+    pub id: terms::KeywordId,
+    /// 702.37a: "by paying {3} rather than paying its mana cost".
+    pub cast_cost: logic::Cost,
+    /// 702.37e: "show all players what the permanent’s morph cost would be if it were face up,
+    /// pay that cost, then turn the permanent face up" (the next job pays this).
+    pub turn_up_cost: logic::Cost,
+    /// 708.2: the characteristics listed by the ability that allowed the object to be face down.
+    pub listed: terms::FaceDownCharacteristics,
+}
+
+impl FaceDownAbility {
+    /// Morph: cast face down for {3}; `turn_up_cost` is the printed morph cost.
+    #[must_use]
+    pub fn morph(id: terms::KeywordId, turn_up_cost: logic::Cost) -> Self {
+        Self {
+            id,
+            cast_cost: logic::Cost {
+                generic: 3,
+                ..logic::Cost::default()
+            },
+            turn_up_cost,
+            listed: terms::FaceDownCharacteristics::default(),
+        }
+    }
+}
+
+#[atomic_delegates]
+impl FaceDownAbility {
+    /// The 708.2a definition this ability lists for a face-down spell or permanent: a 2/2
+    /// face-down creature with no text, no name, no subtypes, and no mana cost, plus any
+    /// characteristics the ability lists.
+    #[must_use]
+    pub fn face_down_definition(&self) -> logic::CardDefinition {}
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::logic;
+    use crate::terms;
+
+    use super::FaceDownAbility;
+
+    #[test]
+    fn test_usage() {
+        let ability = FaceDownAbility::morph(terms::KeywordId("702.37a/morph"), cost![2]);
+        assert_eq!(ability.id, terms::KeywordId("702.37a/morph"));
+        assert_eq!(ability.cast_cost, cost![3]);
+        assert_eq!(ability.turn_up_cost, cost![2]);
+        let face_down = ability.face_down_definition();
+        assert!(face_down.name.is_empty(), "702.37a: no name");
+        assert_eq!(
+            face_down.cost,
+            logic::Cost::default(),
+            "702.37a: no mana cost"
+        );
+        assert_eq!(face_down.type_line.types, vec![terms::CardType::Creature]);
+        assert!(
+            face_down.type_line.subtypes.is_empty(),
+            "702.37a: no subtypes"
+        );
+        assert_eq!(
+            face_down.power_toughness,
+            Some(terms::PowerToughness {
+                power: 2,
+                toughness: 2
+            })
+        );
+        assert!(face_down.text.is_empty(), "702.37a: no text");
+        assert!(
+            face_down.stated_colors.is_empty(),
+            "702.37a: no colour listed"
+        );
+    }
+}

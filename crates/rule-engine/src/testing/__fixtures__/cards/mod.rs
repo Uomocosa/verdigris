@@ -264,6 +264,7 @@ mod wings_of_the_guard;
 mod woodland_changeling;
 mod young_wolf;
 mod zhur_taa_goblin;
+mod zoetic_cavern;
 
 pub use act_of_treason::ACT_OF_TREASON;
 pub use adorned_pouncer::ADORNED_POUNCER;
@@ -533,6 +534,7 @@ pub use wolfir_silverheart::WOLFIR_SILVERHEART;
 pub use woodland_changeling::WOODLAND_CHANGELING;
 pub use young_wolf::YOUNG_WOLF;
 pub use zhur_taa_goblin::ZHUR_TAA_GOBLIN;
+pub use zoetic_cavern::ZOETIC_CAVERN;
 
 mod all_cards;
 pub use all_cards::ALL_CARDS;

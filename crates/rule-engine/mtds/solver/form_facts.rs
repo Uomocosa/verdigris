@@ -29,21 +29,21 @@ pub fn form_facts(
     add!(datalog::Solver::CAST_FORM_CARD, vec![card_value]);
     let form_name = match form {
         vocabulary::terms::CastForm::Normal => "normal",
-        vocabulary::terms::CastForm::Alternative(keyword) => *keyword,
+        vocabulary::terms::CastForm::Alternative(keyword)
+        | vocabulary::terms::CastForm::FaceDown(keyword) => *keyword,
     };
     add_pair!(datalog::Solver::CAST_FORM, Value::Sym(form_name));
     match form {
-        vocabulary::terms::CastForm::Normal => {
-            if answers.normal_zone_permission(card, caster) {
-                add!(datalog::Solver::NORMAL_ZONE_PERMISSION, vec![card_value]);
-            }
+        vocabulary::terms::CastForm::Normal if answers.normal_zone_permission(card, caster) => {
+            add!(datalog::Solver::NORMAL_ZONE_PERMISSION, vec![card_value]);
         }
-        vocabulary::terms::CastForm::Alternative(_) => {
+        vocabulary::terms::CastForm::Alternative(_) | vocabulary::terms::CastForm::FaceDown(_) => {
             add!(datalog::Solver::CAST_FORM_ALTERNATIVE, vec![card_value]);
             if answers.announced_form_usable(card, caster, form) {
                 add!(datalog::Solver::ANNOUNCED_FORM_USABLE, vec![card_value]);
             }
         }
+        vocabulary::terms::CastForm::Normal => {}
     }
     let Ok(definition) = answers.definitions.get(card) else {
         return;

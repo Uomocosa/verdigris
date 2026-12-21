@@ -18,7 +18,7 @@ pub fn entity_definition_facts(answers: &rules::Rules, facts: &mut Facts, entity
         let found = answers.entities.get(entity).ok();
         let last_known = found.and_then(|found| found.get::<zones::LastKnown>());
         #[rustfmt::skip]
-        let card_types = last_known.map_or_else(|| found.filter(bevy::ecs::world::EntityRef::contains::<cards::OnBattlefield>).map_or_else(|| definition.type_line.types.clone(), |_| answers.characteristics(entity, false).types), |lk| lk.characteristics.types.clone());
+        let card_types = last_known.map_or_else(|| found.filter(|found| found.contains::<cards::OnBattlefield>() || answers.is_on_stack(entity)).map_or_else(|| definition.type_line.types.clone(), |_| answers.characteristics(entity, false).types), |lk| lk.characteristics.types.clone());
         for card_type in &card_types {
             let terms = vec![entity_value, Value::Sym(L::card_type_name(*card_type))];
             add(L::CARD_TYPE, terms);

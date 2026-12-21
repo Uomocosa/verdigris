@@ -307,6 +307,25 @@ mod tests {
     }
 
     #[test]
+    fn thalia_does_not_tax_a_face_down_spell() -> TestResult {
+        let morph =
+            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([THALIA_GUARDIAN_OF_THRABEN]).hand([ZOETIC_CAVERN]).mana_pool(mana![3]),
+            P2,
+        ]);
+        let [cavern] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
+        game.play([p1.cast_in_form(cavern, morph)])?;
+        assert!(game.stack().has(ZOETIC_CAVERN));
+        assert_eq!(
+            game.mana_pool(p1),
+            cards::ManaPool::EMPTY,
+            "morph cost exactly: no tax on a creature spell (601.3e/708.4)"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn sublime_exhalation_costs_one_less_for_each_opponent() -> TestResult {
         let (mut game, [p1, p2, p3]) = MockGame::new([
             P1.battlefield([GRIZZLY_BEARS]).hand([SUBLIME_EXHALATION]).mana_pool(mana![4, W]),

@@ -5,14 +5,19 @@ use crate::stack;
 use vocabulary::terms;
 
 pub fn announced_form(answers: &rules::Rules, entity: Entity) -> terms::CastForm {
-    let form = answers
+    let marker = answers
         .entities
         .get(entity)
         .ok()
-        .and_then(|found| found.get::<stack::CastWithAlternativeCost>())
-        .map_or(terms::CastForm::Normal, |alternative| {
-            terms::CastForm::Alternative(alternative.id)
-        });
+        .and_then(|found| found.get::<stack::CastWithAlternativeCost>());
+    let form = marker.map_or(terms::CastForm::Normal, |alternative| {
+        answers
+            .definitions
+            .get(entity)
+            .map_or(terms::CastForm::Alternative(alternative.id), |definition| {
+                terms::CastForm::for_alternative_cost(definition, alternative.id)
+            })
+    });
     bevy::log::trace!(
         target: "verdigris::601.2b",
         ?entity,

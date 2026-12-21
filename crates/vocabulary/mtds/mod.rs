@@ -18,6 +18,7 @@ pub mod deal_damage;
 pub mod definition;
 pub mod effect;
 pub mod event_rule;
+pub mod face_down_ability;
 pub mod filter;
 pub mod keyword;
 pub mod keyword_rule_change;

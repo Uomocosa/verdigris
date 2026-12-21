@@ -1,0 +1,39 @@
+use crate::prelude::*;
+
+/// 702.37a
+///
+/// Morph is a static ability that functions in any zone from which you could play the card it’s
+/// on, and the morph effect works any time the card is face down. “Morph [cost]” means “You may
+/// cast this card as a 2/2 face-down creature with no text, no name, no subtypes, and no mana
+/// cost by paying {3} rather than paying its mana cost.” (See rule 708, “Face-Down Spells and
+/// Permanents.”)
+///
+/// # See also
+///
+/// 702.37c To cast a card using its morph ability, turn it face down and announce that you’re
+/// using a morph ability. It becomes a 2/2 face-down creature card with no text, no name, no
+/// subtypes, and no mana cost. Any effects or prohibitions that would apply to casting a card
+/// with these characteristics (and not the face-up card’s characteristics) are applied to casting
+/// this card. These values are the copiable values of that object’s characteristics. (See rule
+/// 613, “Interaction of Continuous Effects,” and rule 707, “Copying Objects.”) Put it onto the
+/// stack (as a face-down spell with the same characteristics), and pay {3} rather than pay its
+/// mana cost. This follows the rules for paying alternative costs. You can use a morph ability to
+/// cast a card from any zone from which you could normally cast it. When the spell resolves, it
+/// enters the battlefield with the same characteristics the spell had. The morph effect applies to
+/// the face-down object wherever it is, and it ends when the permanent is turned face up.
+///
+/// # Notes
+///
+/// This job casts face down only: turning a face-down permanent face up by paying the morph cost
+/// (702.37e, a special action under 116.2b) is the next job. The keyword carries no normal
+/// `abilities()`: a face-up card has no morph ability in play; the face-down form is reached only
+/// through the announced `CastForm::FaceDown(702.37a/morph)` (601.2b), whose cost and listed
+/// characteristics are the `terms::FaceDownAbility` parameters here. The {3} cast cost is an
+/// alternative cost (702.37c: “This follows the rules for paying alternative costs”), so no other
+/// alternative cost can be paid with it (118.9a).
+#[must_use]
+pub fn morph(cost: logic::Cost) -> logic::Keyword {
+    logic::Keyword::from_params(ID, terms::FaceDownAbility::morph(ID, cost), |_| Vec::new())
+}
+
+pub const ID: terms::KeywordId = terms::KeywordId("702.37a/morph");

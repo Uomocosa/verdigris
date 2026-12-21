@@ -81,6 +81,10 @@ impl CardDefinition {
 
     pub fn keywords(&self) -> impl Iterator<Item = logic::Keyword> + '_ {}
 
+    /// 702.37a: every face-down ability printed on this card (morph today), in printed order.
+    #[must_use]
+    pub fn face_down_abilities(&self) -> Vec<terms::FaceDownAbility> {}
+
     #[must_use]
     pub fn alternative_cast_cost_from(
         &self,
@@ -114,6 +118,11 @@ impl CardDefinition {
 impl CardDefinition {
     #[must_use]
     pub fn has_keyword(&self, keyword: &logic::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
+
+    /// 702.37a: the face-down ability with this keyword id, if this card has one.
+    #[must_use]
+    pub fn face_down_ability(&self, id: terms::KeywordId) -> Option<terms::FaceDownAbility> { self.face_down_abilities().into_iter().find(|ability| ability.id == id) }
+
 
     #[must_use]
     pub fn at<E: logic::RoleSet, F, R>(self, trigger: impl Into<card_text::abilities::typed_trigger::TypedTrigger<E>>, effect: F) -> Self where E::Handle: Default, F: FnOnce(E::Handle) -> R, R: Into<logic::Effect> { self.whenever(trigger, effect) }

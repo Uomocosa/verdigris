@@ -26,7 +26,7 @@ pub use crate::terms::{
     CharacteristicOf, ChoiceId, Color, Continuous, Controller, Count, CounterAmount, CounterId,
     Creature, CurrentMarkers, CurrentMarkersItem, DealtByDeathtouch, DefendingPlayer, DefinitionId,
     Designation, DrawsPerTurn, Duration, EffectKind, EffectivePT, EnchantFilter, Enchanting,
-    EnteringModification, EventId, FaceDown, FaceDownCharacteristics, GameIsADraw,
+    EnteringModification, EventId, FaceDown, FaceDownAbility, FaceDownCharacteristics, GameIsADraw,
     HadFirstStrikeAsDamageBegan, Happened, If, InCombat, InZone, KeywordId, LandPlays, Layered,
     LeftTheGame, LeftZone, Legality, Life, LinkedObjects, Lost, LostOrGameIsADraw, LoyaltyCost,
     ManaSymbol, MaximumHandSize, Modification, NotManaSymbol, ObjectOrPlayer, OnBattlefield,
