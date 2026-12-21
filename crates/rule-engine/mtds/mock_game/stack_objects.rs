@@ -23,7 +23,7 @@ pub fn stack_objects(game: &testing::MockGame) -> Vec<testing::ZoneObject> {
                 let definition = entity.get::<cards::CardDefinition>()?;
                 Some(testing::ZoneObject::Card {
                     card: testing::TestCard(entity.id()),
-                    name: definition.name.clone(),
+                    names: definition.names().iter().map(|name| (*name).clone()).collect(),
                 })
             }
         })

@@ -37,13 +37,15 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let soldier: fn() -> logic::CardDefinition = || logic::CardDefinition {
-            name: terms::CardName::from("Soldier"),
-            cost: logic::Cost::default(),
-            stated_colors: Vec::new(),
-            type_line: logic::TypeLine::default(),
-            power_toughness: None,
-            text: Vec::new(),
+        let soldier: fn() -> logic::CardDefinition = || {
+            logic::CardDefinition::Single(logic::CardFace {
+                name: terms::CardName::from("Soldier"),
+                cost: logic::Cost::default(),
+                stated_colors: Vec::new(),
+                type_line: logic::TypeLine::default(),
+                power_toughness: None,
+                text: Vec::new(),
+            })
         };
         let token = TokenDefinition::from(soldier);
         assert_eq!(*token.definition().name, "Soldier");

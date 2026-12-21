@@ -68,7 +68,7 @@ pub fn copied_definition<E: Event>(
             .and_then(|found| found.get::<cards::FaceDown>().cloned())
     }) {
         let listed = &face_down.listed;
-        definition = logic::CardDefinition {
+        definition = logic::CardDefinition::Single(logic::CardFace {
             name: String::new().into(),
             cost: logic::Cost::default(),
             stated_colors: listed.colors.clone(),
@@ -79,7 +79,7 @@ pub fn copied_definition<E: Event>(
             },
             power_toughness: Some(listed.listed_pt()),
             text: listed.keywords.iter().cloned().map(logic::Ability::from).collect(),
-        };
+        });
     }
     if no_mana_cost {
         definition.cost = logic::Cost::default();

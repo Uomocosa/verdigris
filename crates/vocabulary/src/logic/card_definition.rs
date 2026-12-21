@@ -1,24 +1,79 @@
 use crate::card_text;
 use crate::logic;
 use crate::terms;
-use atomic_delegate_macros::atomic_delegates;
+use atomic_delegate_macros::{atomic_delegate, atomic_delegates};
 use bevy::prelude::Component;
 
-/// A card's printed parts: name, cost, type line, power and toughness, and text box.
+/// The kind of a double-faced card: which rules govern choosing and turning its faces.
+///
+/// 712.1. A double-faced card has a Magic card face on one side and either a Magic card
+/// face or half of an oversized card face on the other. (It does not have a Magic card
+/// back.) There are three kinds of double-faced cards: nonmodal double-faced cards
+/// (previously called “transforming double-faced cards”), modal double-faced cards, and
+/// meld cards.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DoubleFacedKind {
+    /// 712.2: cast front face up by default, cast or enter “transformed” (back face
+    /// up) only when an effect allows it (712.11a, 712.14a).
+    Nonmodal,
+    /// 712.3: the player chooses which face to cast (712.11b) or play as a land
+    /// (712.12) before the card leaves the hand.
+    Modal,
+    /// 712.4: melds with its counterpart into one permanent (701.42, 712.4a) and
+    /// cannot transform or convert (712.4c).
+    Meld,
+}
+
+/// A card's printed faces: each face's name, cost, type line, power and toughness,
+/// and text box.
+///
+/// 712.8. Each face of a double-faced card that isn’t a meld card has its own set of
+/// characteristics. The front face of each meld card and the combined face formed by a
+/// meld pair each has its own set of characteristics.
+///
+/// 712.8d While a double-faced permanent has its front face up, it has only the
+/// characteristics of its front face.
+///
+/// 712.8e While a nonmodal double-faced permanent has its back face up, it has only the
+/// characteristics of its back face. However, its mana value is calculated using the
+/// mana cost of its front face. If a permanent is copying the back face of a nonmodal
+/// double-faced permanent (even if the object representing that copy is itself a
+/// double-faced permanent), the mana value of that permanent is 0. See rule 202.3b.
+///
+/// Reading a face's fields (`name`, `cost`, `type_line`, …) goes through `Deref` to
+/// the face that's up, which is 712.8d/e for a permanent. The mana-value exception
+/// (712.8e) is not `Deref`'s: mana value is computed from the printed characteristics
+/// in the layers, and a back face's own cost is not its mana value.
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
-pub struct CardDefinition {
-    pub name: terms::CardName,
-    pub cost: logic::Cost,
-    pub stated_colors: Vec<terms::Color>,
-    pub type_line: logic::TypeLine,
-    pub power_toughness: Option<terms::PowerToughness>,
-    pub text: Vec<logic::Ability>,
+pub enum CardDefinition {
+    /// One printed face.
+    Single(logic::CardFace),
+    /// Two printed faces (712.1), with the face that's up. Which face is up is not
+    /// 110.5's face up / face down status.
+    DoubleFaced {
+        kind: logic::DoubleFacedKind,
+        front: Box<logic::CardFace>,
+        back: Box<logic::CardFace>,
+        up: terms::Face,
+    },
+}
+
+impl std::ops::Deref for CardDefinition {
+    type Target = logic::CardFace;
+
+    #[atomic_delegate(CardDefinition, Deref)]
+    fn deref(&self) -> &Self::Target {}
+}
+
+impl std::ops::DerefMut for CardDefinition {
+    #[atomic_delegate(CardDefinition, DerefMut)]
+    fn deref_mut(&mut self) -> &mut Self::Target {}
 }
 
 impl CardDefinition {
     #[must_use]
     pub fn from_artifact(name: impl Into<terms::CardName>, cost: logic::Cost) -> Self {
-        Self {
+        Self::Single(logic::CardFace {
             name: name.into(),
             cost,
             stated_colors: Vec::new(),
@@ -29,12 +84,12 @@ impl CardDefinition {
             },
             power_toughness: None,
             text: Vec::new(),
-        }
+        })
     }
 
     #[must_use]
     pub fn from_enchantment(name: impl Into<terms::CardName>, cost: logic::Cost) -> Self {
-        Self {
+        Self::Single(logic::CardFace {
             name: name.into(),
             cost,
             stated_colors: Vec::new(),
@@ -45,7 +100,7 @@ impl CardDefinition {
             },
             power_toughness: None,
             text: Vec::new(),
-        }
+        })
     }
 }
 
@@ -124,8 +179,82 @@ impl CardDefinition {
     pub fn enchant(&self) -> Option<logic::Filter> {}
 }
 
+impl CardDefinition {
+    /// The front printed face (712.8a: the only face outside the battlefield and
+    /// stack).
+    #[must_use]
+    pub fn front(&self) -> &logic::CardFace {
+        match self {
+            Self::Single(face) => face,
+            Self::DoubleFaced { front, .. } => front,
+        }
+    }
+
+    /// The back printed face, if this card has one (712.1).
+    #[must_use]
+    pub fn back(&self) -> Option<&logic::CardFace> {
+        match self {
+            Self::Single(_) => None,
+            Self::DoubleFaced { back, .. } => Some(back),
+        }
+    }
+
+    /// Which printed face is up (712.8d/e). A single-faced card's only face is up.
+    #[must_use]
+    pub const fn up(&self) -> terms::Face {
+        match self {
+            Self::Single(_) => terms::Face::Front,
+            Self::DoubleFaced { up, .. } => *up,
+        }
+    }
+
+    /// Turn the card so `face` is up. A single-faced card has no back to turn to, so
+    /// nothing changes (712.8a).
+    pub const fn set_up(&mut self, face: terms::Face) {
+        if let Self::DoubleFaced { up, .. } = self {
+            *up = face;
+        }
+    }
+
+    /// This card with its front face up, as it is outside the battlefield and stack
+    /// (712.8a).
+    #[must_use]
+    pub const fn front_face_up(mut self) -> Self {
+        self.set_up(terms::Face::Front);
+        self
+    }
+
+    /// The kind of double-faced card (712.1), if this card is double-faced.
+    #[must_use]
+    pub const fn kind(&self) -> Option<logic::DoubleFacedKind> {
+        match self {
+            Self::Single(_) => None,
+            Self::DoubleFaced { kind, .. } => Some(*kind),
+        }
+    }
+
+    /// 712.19. If an effect instructs a player to choose a card name, the player may
+    /// choose the name of either face of a double-faced card but not both.
+    ///
+    /// Every printed face's name, front first: one for a single-faced card, both for
+    /// a double-faced card. Which name applies is the caller's question (712.19
+    /// picks one face, 712.8d/e give only the up face's characteristics).
+    #[must_use]
+    pub fn names(&self) -> Vec<&terms::CardName> {
+        match self {
+            Self::Single(face) => vec![&face.name],
+            Self::DoubleFaced { front, back, .. } => vec![&front.name, &back.name],
+        }
+    }
+}
+
 #[rustfmt::skip]
 impl CardDefinition {
+    #[must_use] pub const fn is_front_face_up(&self) -> bool { matches!(self.up(), terms::Face::Front) }
+
+    /// 712.1: whether this card has two printed faces.
+    #[must_use] pub const fn is_double_faced(&self) -> bool { matches!(self, Self::DoubleFaced { .. }) }
+
     #[must_use]
     pub fn has_keyword(&self, keyword: &logic::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
 
@@ -178,7 +307,7 @@ impl CardDefinition {
     /// Printed values without the creature type (unlike `creature(..)`, which adds
     /// both).
     #[must_use]
-    pub const fn power_toughness(mut self, power_toughness: terms::PowerToughness) -> Self {
+    pub fn power_toughness(mut self, power_toughness: terms::PowerToughness) -> Self {
         self.power_toughness = Some(power_toughness);
         self
     }
@@ -225,6 +354,17 @@ mod tests {
         );
         assert_eq!(bears.type_line.types, vec![terms::CardType::Creature]);
         assert_eq!(bears.colors(), vec![terms::Color::Green]);
+        assert!(!bears.is_double_faced(), "712.1: one printed face");
+        assert_eq!(bears.kind(), None);
+        assert_eq!(bears.up(), terms::Face::Front);
+        assert!(bears.is_front_face_up());
+        assert_eq!(bears.back(), None);
+        assert_eq!(bears.names(), vec![&bears.front().name]);
+        assert_eq!(
+            bears.clone().front_face_up().names(),
+            vec![&bears.front().name],
+            "712.8a: outside the battlefield and stack only the front face"
+        );
         let indestructible =
             logic::Keyword::from_plain(terms::KeywordId("test/indestructible"), Vec::new);
         let myr = cards::artifact_creature(
@@ -245,6 +385,60 @@ mod tests {
         assert_eq!(
             spell.spell_ability(),
             Some(&card_text::destroy(card_text::target(1, creature())))
+        );
+        let creature_face = |name: &str, power: i32, toughness: i32| logic::CardFace {
+            name: name.into(),
+            cost: logic::Cost::default(),
+            stated_colors: Vec::new(),
+            type_line: logic::TypeLine {
+                supertypes: Vec::new(),
+                types: vec![terms::CardType::Creature],
+                subtypes: Vec::new(),
+            },
+            power_toughness: Some(terms::PowerToughness { power, toughness }),
+            text: Vec::new(),
+        };
+        let mut ludevic = logic::CardDefinition::DoubleFaced {
+            kind: logic::DoubleFacedKind::Nonmodal,
+            front: Box::new(creature_face("Ludevic's Test Subject", 0, 3)),
+            back: Box::new(creature_face("Ludevic's Abomination", 13, 13)),
+            up: terms::Face::Front,
+        };
+        assert!(ludevic.is_double_faced(), "712.1: a double-faced card");
+        assert_eq!(ludevic.kind(), Some(logic::DoubleFacedKind::Nonmodal));
+        assert_eq!(*ludevic.name, "Ludevic's Test Subject");
+        assert_eq!(
+            ludevic.power_toughness,
+            Some(terms::PowerToughness {
+                power: 0,
+                toughness: 3
+            })
+        );
+        assert_eq!(
+            ludevic.names().iter().map(|name| name.as_str()).collect::<Vec<_>>(),
+            vec!["Ludevic's Test Subject", "Ludevic's Abomination"],
+            "712.19: either face's name, not both at once"
+        );
+        ludevic.set_up(terms::Face::Back);
+        assert_eq!(ludevic.up(), terms::Face::Back);
+        assert!(!ludevic.is_front_face_up());
+        assert_eq!(*ludevic.name, "Ludevic's Abomination");
+        assert_eq!(
+            ludevic.power_toughness,
+            Some(terms::PowerToughness {
+                power: 13,
+                toughness: 13
+            })
+        );
+        assert_eq!(*ludevic.front().name, "Ludevic's Test Subject");
+        assert_eq!(
+            ludevic.back().map(|face| face.name.as_str()),
+            Some("Ludevic's Abomination")
+        );
+        assert_eq!(
+            *ludevic.front_face_up().name,
+            "Ludevic's Test Subject",
+            "712.8a: only the front face outside the battlefield and stack"
         );
     }
 

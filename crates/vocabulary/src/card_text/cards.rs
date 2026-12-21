@@ -6,7 +6,7 @@ pub fn creature(
     cost: logic::Cost,
     power_toughness: terms::PowerToughness,
 ) -> logic::CardDefinition {
-    logic::CardDefinition {
+    logic::CardDefinition::Single(logic::CardFace {
         name: name.into(),
         cost,
         stated_colors: Vec::new(),
@@ -17,19 +17,19 @@ pub fn creature(
         },
         power_toughness: Some(power_toughness),
         text: Vec::new(),
-    }
+    })
 }
 
 #[must_use]
 pub fn token(colors: impl IntoIterator<Item = terms::Color>) -> logic::CardDefinition {
-    logic::CardDefinition {
+    logic::CardDefinition::Single(logic::CardFace {
         name: terms::CardName::from(String::new()),
         cost: logic::Cost::default(),
         stated_colors: colors.into_iter().collect(),
         type_line: logic::TypeLine::default(),
         power_toughness: None,
         text: Vec::new(),
-    }
+    })
 }
 
 pub fn artifact_creature(
@@ -37,7 +37,7 @@ pub fn artifact_creature(
     cost: logic::Cost,
     power_toughness: terms::PowerToughness,
 ) -> logic::CardDefinition {
-    logic::CardDefinition {
+    logic::CardDefinition::Single(logic::CardFace {
         name: name.into(),
         cost,
         stated_colors: Vec::new(),
@@ -48,11 +48,11 @@ pub fn artifact_creature(
         },
         power_toughness: Some(power_toughness),
         text: Vec::new(),
-    }
+    })
 }
 
 pub fn instant(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::CardDefinition {
-    logic::CardDefinition {
+    logic::CardDefinition::Single(logic::CardFace {
         name: name.into(),
         cost,
         stated_colors: Vec::new(),
@@ -63,11 +63,11 @@ pub fn instant(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::Ca
         },
         power_toughness: None,
         text: Vec::new(),
-    }
+    })
 }
 
 pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::CardDefinition {
-    logic::CardDefinition {
+    logic::CardDefinition::Single(logic::CardFace {
         name: name.into(),
         cost,
         stated_colors: Vec::new(),
@@ -78,14 +78,14 @@ pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::Ca
         },
         power_toughness: None,
         text: Vec::new(),
-    }
+    })
 }
 
 pub fn land(
     name: impl Into<terms::CardName>,
     land_subtypes: impl IntoIterator<Item = logic::LandType>,
 ) -> logic::CardDefinition {
-    logic::CardDefinition {
+    logic::CardDefinition::Single(logic::CardFace {
         name: name.into(),
         cost: logic::Cost::default(),
         stated_colors: Vec::new(),
@@ -96,5 +96,5 @@ pub fn land(
         },
         power_toughness: None,
         text: Vec::new(),
-    }
+    })
 }

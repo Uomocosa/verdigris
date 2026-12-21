@@ -18,11 +18,11 @@ impl From<testing::TestCard> for CardQuery {
 
 impl CardQuery {
     pub(crate) fn matches(self, object: &testing::ZoneObject) -> Option<testing::TestCard> {
-        let testing::ZoneObject::Card { card, name } = object else {
+        let testing::ZoneObject::Card { card, names } = object else {
             return None;
         };
         let found = match self {
-            Self::Named(query) => name.as_str() == *query.name,
+            Self::Named(query) => names.iter().any(|name| name.as_str() == *query.name),
             Self::Exact(exact) => *card == exact,
         };
         found.then_some(*card)
@@ -51,7 +51,7 @@ mod tests {
         let entity = world.spawn_empty().id();
         let object = testing::ZoneObject::Card {
             card: testing::TestCard(entity),
-            name: cards::CardName("Lightning Bolt".to_string()),
+            names: vec![cards::CardName("Lightning Bolt".to_string())],
         };
         let query = CardQuery::from(testing::LIGHTNING_BOLT);
 

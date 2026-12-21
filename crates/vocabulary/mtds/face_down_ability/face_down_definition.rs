@@ -2,7 +2,7 @@ use crate::logic;
 use crate::terms;
 
 pub fn face_down_definition(ability: &terms::FaceDownAbility) -> logic::CardDefinition {
-    logic::CardDefinition {
+    logic::CardDefinition::Single(logic::CardFace {
         name: terms::CardName(String::new()),
         cost: logic::Cost::default(),
         stated_colors: ability.listed.colors.clone(),
@@ -13,7 +13,7 @@ pub fn face_down_definition(ability: &terms::FaceDownAbility) -> logic::CardDefi
         },
         power_toughness: Some(ability.listed.listed_pt()),
         text: ability.listed.keywords.iter().cloned().map(logic::Ability::from).collect(),
-    }
+    })
 }
 
 #[cfg(test)]

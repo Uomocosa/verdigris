@@ -8,7 +8,10 @@ pub const DECAYED_ZOMBIE_TOKEN: testing::ReferenceCard = testing::ReferenceCard 
             .creature(prelude::pt!(2, 2))
             .subtype(prelude::ZOMBIE);
         prelude::card! {
-            prelude::logic::CardDefinition { name: "Zombie Token".into(), ..token };
+            prelude::logic::CardDefinition::Single(prelude::logic::CardFace {
+                name: "Zombie Token".into(),
+                ..token.front().clone()
+            });
             crate::keywords::decayed(),
         }
     },

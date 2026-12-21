@@ -38,7 +38,7 @@ pub fn cards_in_zone(
             let definition = entity.get::<cards::CardDefinition>()?;
             Some(testing::ZoneObject::Card {
                 card: testing::TestCard(entity.id()),
-                name: definition.name.clone(),
+                names: definition.names().iter().map(|name| (*name).clone()).collect(),
             })
         })
         .collect();
@@ -62,7 +62,7 @@ mod tests {
         let names: Vec<_> = found
             .iter()
             .filter_map(|object| match object {
-                ZoneObject::Card { name, .. } => Some(name.as_str()),
+                ZoneObject::Card { names, .. } => names.first().map(|name| name.as_str()),
                 ZoneObject::Trigger { .. } => None,
             })
             .collect();

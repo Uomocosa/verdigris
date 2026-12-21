@@ -5,7 +5,7 @@ use crate::testing;
 pub enum ZoneObject {
     Card {
         card: testing::TestCard,
-        name: cards::CardName,
+        names: Vec<cards::CardName>,
     },
     Trigger {
         ability: testing::TestTrigger,

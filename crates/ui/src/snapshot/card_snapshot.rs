@@ -86,7 +86,7 @@ impl CardSnapshot {
     #[must_use] pub fn mana_cost(&self) -> Vec<cards::ManaSymbol> { self.definition.cost.printed_symbols() }
     #[must_use] pub fn type_line(&self) -> String { self.definition.type_line.to_string() }
     #[must_use] pub fn colors(&self) -> Vec<cards::Color> { self.definition.colors() }
-    #[must_use] pub const fn printed_power_toughness(&self) -> Option<cards::PowerToughness> { self.definition.power_toughness }
+    #[must_use] pub fn printed_power_toughness(&self) -> Option<cards::PowerToughness> { self.definition.power_toughness }
     #[must_use] pub fn power_toughness(&self) -> Option<cards::PowerToughness> { self.current_power_toughness.or_else(|| self.printed_power_toughness()) }
     #[must_use] pub const fn is_tapped(&self) -> bool { self.tapped }
     #[must_use] pub const fn is_playable(&self) -> bool { self.playable }
