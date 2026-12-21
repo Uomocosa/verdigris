@@ -36,7 +36,7 @@ pub struct FaceDownAbility {
     /// 702.37a: "by paying {3} rather than paying its mana cost".
     pub cast_cost: logic::Cost,
     /// 702.37e: "show all players what the permanent’s morph cost would be if it were face up,
-    /// pay that cost, then turn the permanent face up" (the next job pays this).
+    /// pay that cost, then turn the permanent face up".
     pub turn_up_cost: logic::Cost,
     /// 708.2: the characteristics listed by the ability that allowed the object to be face down.
     pub listed: terms::FaceDownCharacteristics,

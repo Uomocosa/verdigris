@@ -279,6 +279,14 @@ impl MockGame {
                     .is_ok()
                 })
                 .is_ok_and(|outcome| outcome),
+            actions::Action::TurnFaceUp(permanent) => self
+                .app
+                .world_mut()
+                .run_system_once(move |rules: rules::Rules| {
+                    datalog::Solver::turn_face_up_legality(&rules, permanent, holder)
+                        == rules::Legality::Legal
+                })
+                .is_ok_and(|outcome| outcome),
             actions::Action::ActivateAbility { .. }
             | actions::Action::ActivateManaAbility { .. }
             | actions::Action::PassPriority

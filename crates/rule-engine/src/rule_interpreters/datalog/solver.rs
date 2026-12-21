@@ -162,6 +162,19 @@ impl Solver {
         facts: &frogmyr::Facts,
     ) -> Result<(), datalog::TranslationError> {
     }
+    pub(crate) fn push_turn_face_up_actions(
+        answers: &datalog::Answers,
+        viewer: players::PlayerId,
+        legal: &mut actions::LegalActions,
+    ) {
+    }
+    #[must_use]
+    pub(crate) fn turn_face_up_legality(
+        answers: &rules::Rules,
+        permanent: bevy::prelude::Entity,
+        player: players::PlayerId,
+    ) -> rules::Legality {
+    }
     pub(crate) fn add_untranslated_only_if_violation(
         answers: &rules::Rules,
         facts: &mut frogmyr::Facts,

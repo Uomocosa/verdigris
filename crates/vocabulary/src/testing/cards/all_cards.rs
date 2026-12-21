@@ -64,6 +64,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::FROST_GIANT,
     testing::GARY_CLONE,
     testing::GIANT_GROWTH,
+    testing::GLACIAL_STALKER,
     testing::GLEEFUL_SABOTAGE,
     testing::GLINT_SLEEVE_ARTISAN,
     testing::GLOWERING_ROGON,

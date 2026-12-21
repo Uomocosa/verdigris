@@ -57,6 +57,7 @@ pub fn legal_actions(
         &mut legal,
     );
     datalog::Solver::push_activate_actions(answers, viewer, &mut legal, &facts)?;
+    datalog::Solver::push_turn_face_up_actions(answers, viewer, &mut legal);
     Ok(legal)
 }
 

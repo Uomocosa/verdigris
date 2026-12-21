@@ -329,15 +329,11 @@ mod tests {
         let morph =
             vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
         let (mut game, [p1, p2]) =
-            MockGame::new([P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3]), P2]);
+            MockGame::new([P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3, 2]), P2]);
         let [cavern] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
         game.play([p1.cast_in_form(cavern, morph)])?;
         let [on_stack] = game.stack().exactly::<1>(ZOETIC_CAVERN)?;
-        assert_eq!(
-            game.mana_pool(p1),
-            cards::ManaPool::EMPTY,
-            "702.37a: morph cost was paid"
-        );
+        assert_eq!(game.mana_pool(p1), mana![2], "702.37a: morph cost was paid");
         assert!(
             game.has::<cards::FaceDown>(*on_stack),
             "708.4: turned face down before the stack"
@@ -378,6 +374,31 @@ mod tests {
             assert_eq!(permanent.types, vec![cards::CardType::Creature]);
             assert!(permanent.name.is_empty(), "702.37a: no name");
             assert_eq!(permanent.mana_value, 0, "702.37a: no mana cost");
+        })
+        .unwrap();
+        game.play([p1.turn_face_up(on_battlefield)])?;
+        assert_eq!(
+            game.mana_pool(p1),
+            cards::ManaPool::EMPTY,
+            "702.37e: the morph cost was paid to turn it face up"
+        );
+        assert!(
+            game.last_rejection().is_none(),
+            "702.37e: turn face up accepted"
+        );
+        assert!(
+            !game.has::<cards::FaceDown>(*on_battlefield),
+            "702.37e: the morph effect ends, face up"
+        );
+        assert_eq!(
+            game.pt(on_battlefield),
+            None,
+            "702.37e: a land again, no P/T"
+        );
+        game.read_rules(|answers, _legal| {
+            let permanent = answers.rules.characteristics(*on_battlefield, false);
+            assert_eq!(permanent.types, vec![cards::CardType::Land]);
+            assert_eq!(&*permanent.name, "Zoetic Cavern");
         })
         .unwrap();
         Ok(())

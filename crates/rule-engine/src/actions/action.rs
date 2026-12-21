@@ -20,6 +20,7 @@ pub enum Action {
         form: vocabulary::terms::CastForm,
     },
     Play(Entity),
+    TurnFaceUp(Entity),
     Choose(Vec<Entity>),
     ChooseReplacement(usize),
     AssignCombatDamage(Vec<actions::DamageAssignment>),

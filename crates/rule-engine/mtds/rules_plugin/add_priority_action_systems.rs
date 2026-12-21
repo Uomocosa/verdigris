@@ -42,6 +42,7 @@ pub fn add_priority_action_systems(app: &mut App) {
                 comprehensive_rules::r509_3g_attacks_and_isnt_blocked::r509_3g_attacks_and_isnt_blocked,
             )
                 .chain(),
+            comprehensive_rules::r116_2b_turn_face_up::r116_2b_turn_face_up,
             comprehensive_rules::r305_1_r305_2_r305_3_play_land::r305_1_r305_2_r305_3_play_land,
             comprehensive_rules::r305_6_basic_land_mana_ability::r305_6_basic_land_mana_ability,
             (
@@ -77,8 +78,8 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(48),
-            "44 + take_the_chosen_delve_cards (702.66a) in the 601.2h chain; take_the_additional_cost_answer announcing additional costs (601.2b) in the 601.2c chain; r601_2e_legality checks and asks for cast-cost cards (601.2e); take_the_chosen_cost_cards moves from the 601.2c chain into the 601.2h chain; +2 enlist ask/pay in the r508_1a chain (508.1g); + take_the_chosen_tap_others (602.2) in the r602_2 chain"
+            Some(49),
+            "44 + take_the_chosen_delve_cards (702.66a) in the 601.2h chain; take_the_additional_cost_answer announcing additional costs (601.2b) in the 601.2c chain; r601_2e_legality checks and asks for cast-cost cards (601.2e); take_the_chosen_cost_cards moves from the 601.2c chain into the 601.2h chain; +2 enlist ask/pay in the r508_1a chain (508.1g); + take_the_chosen_tap_others (602.2) in the r602_2 chain; + r116_2b_turn_face_up (116.2b)"
         );
     }
 }

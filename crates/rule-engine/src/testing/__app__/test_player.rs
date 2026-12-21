@@ -59,6 +59,9 @@ impl TestPlayer {
     pub fn play_land(self, land: testing::TestCard) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).play_land(land) }
 
     #[must_use]
+    pub fn turn_face_up(self, permanent: testing::TestCard) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).turn_face_up(permanent) }
+
+    #[must_use]
     pub fn discard<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).discard(cards) }
 
     #[must_use]

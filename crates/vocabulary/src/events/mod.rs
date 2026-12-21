@@ -169,6 +169,8 @@ mod tap;
 pub use tap::Tap;
 mod turn_face_down;
 pub use turn_face_down::TurnFaceDown;
+pub mod turn_face_up;
+pub use turn_face_up::TurnFaceUp;
 mod become_blocked;
 pub use become_blocked::BecomeBlocked;
 mod become_blocking;

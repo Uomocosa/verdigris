@@ -1,0 +1,75 @@
+use crate::logic;
+use crate::logic::event::Event;
+use crate::terms;
+
+use bevy::prelude::Entity;
+use verdigris_event_derive::EventArgs;
+
+/// Restriction: the player does not have priority (CR 116.2b).
+pub const NO_PRIORITY: logic::RestrictionId = logic::RestrictionId::rule("116.2b/no-priority");
+/// Restriction: the permanent is not controlled by the player (CR 702.37e).
+pub const NOT_CONTROLLED: logic::RestrictionId =
+    logic::RestrictionId::rule("702.37e/not-controlled");
+/// Restriction: the permanent is not face down (CR 702.37e).
+pub const NOT_FACE_DOWN: logic::RestrictionId = logic::RestrictionId::rule("702.37e/not-face-down");
+/// Restriction: the permanent would have no morph cost if it were face up (CR 702.37e).
+pub const NO_MORPH_COST: logic::RestrictionId = logic::RestrictionId::rule("702.37e/no-morph-cost");
+/// Restriction: the object is not a permanent (CR 708.7).
+pub const NOT_A_PERMANENT: logic::RestrictionId =
+    logic::RestrictionId::rule("708.7/not-a-permanent");
+/// Restriction: the morph cost cannot be paid (CR 702.37e).
+pub const CANNOT_PAY: logic::RestrictionId = logic::RestrictionId::rule("702.37e/cannot-pay");
+
+/// The CR 708.8 game action of turning a face-down permanent face up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
+pub struct TurnFaceUp {
+    #[arg]
+    pub permanent: Entity,
+    #[arg]
+    pub cause: terms::EventId,
+}
+
+impl Event for TurnFaceUp {
+    const ID: terms::EventId = terms::EventId("708.8/turn-face-up");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PERMANENT);
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use super::TurnFaceUp;
+
+    #[test]
+    fn turn_face_up_args_are_bound() {
+        let permanent = Entity::PLACEHOLDER;
+        let event = TurnFaceUp {
+            permanent,
+            cause: terms::EventId("702.37e/turn-face-up"),
+        };
+        assert_eq!(
+            event.arg(TurnFaceUp::PERMANENT),
+            Some(logic::ArgValue::Entity(permanent))
+        );
+        assert_eq!(
+            event.arg(TurnFaceUp::CAUSE),
+            Some(logic::ArgValue::Event(terms::EventId(
+                "702.37e/turn-face-up"
+            )))
+        );
+        assert_eq!(TurnFaceUp::ID, terms::EventId("708.8/turn-face-up"));
+        assert_eq!(
+            TurnFaceUp::HOLDER,
+            terms::ArgRef::Arg(TurnFaceUp::PERMANENT)
+        );
+        assert_eq!(
+            TurnFaceUp::args(),
+            &[TurnFaceUp::PERMANENT, TurnFaceUp::CAUSE,]
+        );
+    }
+}
