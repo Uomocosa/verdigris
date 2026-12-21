@@ -132,7 +132,8 @@ impl Effect {
     /// # Notes
     ///
     /// It must follow a `may`: with no `may` no choice is asked and the performer never
-    /// unwraps it (it logs and does nothing).
+    /// unwraps it (it logs and does nothing). The yes branch's own follow-ups stay in the
+    /// branch; the may-or-else itself carries none, so `split_at_may` can hold it.
     #[must_use]
     pub fn otherwise(self, otherwise: impl Into<Self>) -> Self {
         let then = Self {
@@ -144,6 +145,7 @@ impl Effect {
                 then: Box::new(then),
                 otherwise: Box::new(otherwise.into()),
             },
+            follow_ups: [None, None, None, None],
             ..self
         }
     }
@@ -343,6 +345,21 @@ mod tests {
         assert_eq!(
             otherwise.kind,
             terms::EffectKind::GainLife(terms::Amount::Fixed(1))
+        );
+        let chained = YOU
+            .may(card_text::draw(1) & card_text::gain_life(1))
+            .otherwise(card_text::lose_life(1));
+        assert_eq!(
+            chained.follow_ups,
+            [None, None, None, None],
+            "the follow-ups are the yes branch's, not the may-or-else's own"
+        );
+        let terms::EffectKind::MayOrElse { then, .. } = &chained.kind else {
+            panic!("otherwise must build a may-or-else effect");
+        };
+        assert_eq!(
+            then.follow_ups[0],
+            Some(terms::EffectKind::GainLife(terms::Amount::Fixed(1)))
         );
     }
 

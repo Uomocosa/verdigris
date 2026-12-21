@@ -77,6 +77,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::HATEFLAYER,
     testing::HAZARD_OF_THE_DUNES,
     testing::HIGH_GROUND,
+    testing::ICEFALL,
     testing::ISAMARU_HOUND_OF_KONDA,
     testing::JACES_ERASURE,
     testing::JOIN_THE_MAESTROS,

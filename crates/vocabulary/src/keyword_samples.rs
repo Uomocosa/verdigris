@@ -147,6 +147,7 @@ macro_rules! for_each_keyword_sample {
             split_second => $crate::keywords::split_second(),
             cascade => $crate::keywords::cascade(),
             ripple => $crate::keywords::ripple(4),
+            recover => $crate::keywords::recover($crate::cost![R, R]),
             delve => $crate::keywords::delve(),
             convoke => $crate::keywords::convoke(),
             phasing => $crate::keywords::phasing(),

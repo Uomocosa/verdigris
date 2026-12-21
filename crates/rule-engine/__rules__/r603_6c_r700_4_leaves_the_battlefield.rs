@@ -2,10 +2,12 @@ use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
 use crate::BATTLEFIELD;
 use crate::Did;
+use crate::GRAVEYARD;
 use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::stack;
+use crate::zones;
 
 /// 603.6c Leaves-the-battlefield abilities trigger when a permanent moves from the battlefield to
 /// another zone, or when a phased-in permanent leaves the game because its owner leaves the game.
@@ -56,13 +58,21 @@ use crate::stack;
 /// still reads the live components. `Tapped`/`Token` stay live-only, a CR difference
 /// because look back is limited to what `Characteristics` carries. 400.6 is one move event now:
 /// this detector reads `Did<MoveToZone>` whose `from` is a battlefield zone, and the 603.10a
-/// look-back mark comes from the trigger's definition (`DIE`/`LEAVE_THE_BATTLEFIELD`).
+/// look-back mark comes from the trigger's definition (`DIE`/`LEAVE_THE_BATTLEFIELD`). It also
+/// passes cards in a graveyard as sources (702.59a recover functions only there); the 113.6b
+/// functions-in gate asked by `push_provided` keeps every other graveyard card's abilities off.
 pub fn r603_6c_r700_4_leaves_the_battlefield(
     mut moves: MessageReader<Did<events::MoveToZone>>,
     mut queue: ResMut<stack::TriggerQueue>,
     sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
+    cards_in_graveyards: Query<(Entity, &zones::InZone), With<cards::CardDefinition>>,
     answers: rules::Rules,
 ) {
+    let graveyard_cards: Vec<Entity> = cards_in_graveyards
+        .iter()
+        .filter(|(_, in_zone)| answers.zones.contains(GRAVEYARD, ***in_zone))
+        .map(|(card, _)| card)
+        .collect();
     let leaves: Vec<events::MoveToZone> = moves
         .read()
         .filter(|moved| moved.from.is_some_and(|from| answers.zones.contains(BATTLEFIELD, from)))
@@ -82,7 +92,11 @@ pub fn r603_6c_r700_4_leaves_the_battlefield(
             to = ?leave.to,
             "leave"
         );
-        queue.push_provided(leave, sources.iter().chain([leave.object]), &answers);
+        queue.push_provided(
+            leave,
+            sources.iter().chain([leave.object]).chain(graveyard_cards.iter().copied()),
+            &answers,
+        );
     }
 }
 
@@ -105,7 +119,7 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
     use crate::{
-        BATTLEFIELD, GRAVEYARD, HAND, LIBRARY, MINUS_ONE_MINUS_ONE, PLUS_ONE_PLUS_ONE, THIS,
+        BATTLEFIELD, EXILE, GRAVEYARD, HAND, LIBRARY, MINUS_ONE_MINUS_ONE, PLUS_ONE_PLUS_ONE, THIS,
     };
 
     #[test]
@@ -591,6 +605,143 @@ mod tests {
         );
         let [spirit, _] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(SPIRIT_TOKEN)?;
         assert!(game.has::<cards::Token>(spirit));
+        Ok(())
+    }
+
+    #[test]
+    fn recover_may_pay_to_return_the_card_from_the_graveyard() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.graveyard([ICEFALL]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![R, R]),
+                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+            ]);
+        let [icefall] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ICEFALL)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "702.59a: the recover may is asked as the trigger resolves"
+        );
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        game.tick();
+        assert!(
+            game.moved(icefall).to(HAND).of(p1),
+            "702.59a: paid, return this card from your graveyard to your hand"
+        );
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn declining_recover_exiles_the_card() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.graveyard([ICEFALL]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![R, R]),
+                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+            ]);
+        let [icefall] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ICEFALL)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        game.play([p1.decline()])?;
+        game.tick();
+        game.tick();
+        assert!(
+            game.moved(icefall).to(EXILE).of(p1),
+            "702.59a: otherwise, exile this card"
+        );
+        assert_eq!(game.mana_pool(p1), mana![R, R]);
+        Ok(())
+    }
+
+    #[test]
+    fn recover_without_mana_is_exiled_without_a_question() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.graveyard([ICEFALL]).battlefield([GRIZZLY_BEARS]),
+                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+            ]);
+        let [icefall] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ICEFALL)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        game.tick();
+        game.tick();
+        game.tick();
+        assert!(
+            game.pending_choice().is_none(),
+            "118.12: nothing can pay, so no question is asked"
+        );
+        assert!(
+            game.moved(icefall).to(EXILE).of(p1),
+            "702.59a/118.12: the cost can't be paid, so exile this card"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn an_opponents_creature_dying_does_not_trigger_your_recover() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.graveyard([ICEFALL]).hand([MURDER]).mana_pool(mana![1, B, B, R, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [_icefall] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ICEFALL)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p1.cast(murder).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_none(),
+            "702.59a: a creature put into an opponent's graveyard is not \"your graveyard\""
+        );
+        assert!(game.player(p1).cards_in(GRAVEYARD).has(ICEFALL));
+        Ok(())
+    }
+
+    #[test]
+    fn recover_does_not_trigger_while_the_card_is_in_hand() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.hand([ICEFALL]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![R, R]),
+                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+            ]);
+        let [_icefall] = game.player(p1).cards_in(HAND).exactly::<1>(ICEFALL)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_none(),
+            "702.59a/113.6b: recover functions only while the card is in a graveyard"
+        );
+        assert!(game.player(p1).cards_in(HAND).has(ICEFALL));
         Ok(())
     }
 }

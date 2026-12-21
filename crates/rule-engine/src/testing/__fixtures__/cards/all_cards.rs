@@ -97,6 +97,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::GUT_SHOT,
     testing::HATEFLAYER,
     testing::HIGH_GROUND,
+    testing::ICEFALL,
     testing::HOLY_STRENGTH,
     testing::HUMBLE_BUDOKA,
     testing::HYENA_UMBRA,

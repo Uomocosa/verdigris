@@ -21,6 +21,9 @@ use crate::zones;
 /// triggered, unless it’s a delayed triggered ability. To determine the controller of a delayed
 /// triggered ability, see rules 603.7d–f.
 ///
+/// 108.4a If anything asks for the controller of a card that doesn’t have one (because it’s not a
+/// permanent or spell), use its owner instead.
+///
 /// 603.3b If multiple abilities have triggered since the last time a player received priority, the
 /// abilities are placed on the stack in a two-part process. First, each player, in APNAP order,
 /// puts each triggered ability they control with a trigger condition that isn’t another ability
@@ -58,11 +61,16 @@ pub fn r603_3_triggers_on_stack(world: &mut World) {
     let pending = world.resource_mut::<stack::TriggerQueue>().take_pending();
     if !pending.is_empty() {
         let mut controllers = world.query::<&cards::Controller>();
+        let mut owners = world.query::<&cards::Owner>();
         for trigger in pending {
             bevy::log::trace!(target: "verdigris::603.3", source = ?trigger.source, controller = ?trigger.controller, event_args = ?trigger.event_args, effect = ?trigger.ability.effect.kind, "pending trigger taken from queue");
-            let Some(controller) = trigger.controller.or_else(|| {
-                controllers.get(world, trigger.source).ok().map(|controller| **controller)
-            }) else {
+            let Some(controller) = trigger
+                .controller
+                .or_else(|| {
+                    controllers.get(world, trigger.source).ok().map(|controller| **controller)
+                })
+                .or_else(|| owners.get(world, trigger.source).ok().map(|owner| **owner))
+            else {
                 continue;
             };
             world.spawn((cards::Controller(controller), trigger));
