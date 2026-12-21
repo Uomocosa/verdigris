@@ -15,6 +15,7 @@ pub use turn_state::TurnState;
 pub use turn_view::TurnView;
 pub use vocabulary::logic::TurnOrder;
 pub use vocabulary::logic::{Phase, Step};
+pub use vocabulary::terms::DayNight;
 pub use vocabulary::terms::Turn;
 
 mod beginning_of;

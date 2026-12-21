@@ -267,6 +267,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TIME_WARP,
     testing::TOMAKUL_HONOR_GUARD,
     testing::TOPAN_FREEBLADE,
+    testing::TAVERN_RUFFIAN,
     testing::TRAIN_OF_THOUGHT,
     testing::EMPTY_THE_WARRENS,
     testing::TOME_SCOUR,

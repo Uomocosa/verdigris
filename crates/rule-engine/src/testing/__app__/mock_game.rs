@@ -89,6 +89,9 @@ impl MockGame {
     pub fn turn(&self) -> &turns::Turn { &self.app.world().resource::<turns::TurnState>().turn }
 
     #[must_use]
+    pub fn day_night(&self) -> turns::DayNight { *self.app.world().resource::<turns::DayNight>() }
+
+    #[must_use]
     pub fn priority(&self) -> turns::Priority {
         self.app.world().resource::<turns::TurnState>().priority.clone()
     }

@@ -56,6 +56,8 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::GainControl::register(app);
     events::BecomeColor::register(app);
     events::BecomeDesignation::register(app);
+    events::BecomesDay::register(app);
+    events::BecomesNight::register(app);
     events::LinkObjects::register(app);
     events::Pair::register(app);
     events::IncreaseSpeed::register(app);
@@ -98,6 +100,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.init_resource::<actions::LegalActions>();
     app.init_resource::<actions::AskQueue>();
     app.init_resource::<turns::CombatDamageParticipants>();
+    app.init_resource::<turns::DayNight>();
     app.world_mut().spawn(history::GameHistory::default());
     app.init_resource::<StateBasedActionsPerformed>();
     app.init_resource::<EventsAnnounced>();

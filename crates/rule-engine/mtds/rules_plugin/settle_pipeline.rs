@@ -13,7 +13,9 @@ pub fn settle_pipeline(app: &mut App) {
         SettleEvents,
         (
             zones::bevy_systems::snapshot_last_known_in_settle_events::snapshot_last_known_in_settle_events,
-            (
+            ((
+                comprehensive_rules::r702_145d_daybound::r702_145d_daybound,
+                comprehensive_rules::r702_145g_nightbound::r702_145g_nightbound,
                 comprehensive_rules::r702_131b_ascend::r702_131b_ascend,
                 Attempt::<events::Destroy>::resolved_by(
                     comprehensive_rules::r701_8a_destroy::r701_8a_destroy,
@@ -33,6 +35,8 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::BecomeDesignation>::resolved_by(
                     comprehensive_rules::r702_112b_becomes_designation::r702_112b_becomes_designation(),
                 ),
+            )
+                .chain(), (
                 Attempt::<events::LinkObjects>::resolved_by(
                     comprehensive_rules::r607_2a_linked_abilities::r607_2a_linked_abilities(),
                 ),
@@ -69,6 +73,8 @@ pub fn settle_pipeline(app: &mut App) {
                     comprehensive_rules::r104_1_game_ends::r104_1_game_ends,
                 )
                     .chain(),
+            )
+                .chain(),
             )
                 .chain(),
             ApplyDeferred,

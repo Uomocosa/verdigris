@@ -34,6 +34,12 @@ pub use add_turn::AddTurn;
 mod become_color;
 pub use become_color::BecomeColor;
 
+mod becomes_day;
+pub use becomes_day::BecomesDay;
+
+mod becomes_night;
+pub use becomes_night::BecomesNight;
+
 mod become_designation;
 pub use become_designation::BecomeDesignation;
 

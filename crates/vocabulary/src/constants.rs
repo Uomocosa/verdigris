@@ -212,6 +212,7 @@ pub const VEHICLE: terms::SubtypeId = terms::SubtypeId("205.3g/vehicle");
 pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
 pub const WOLF: terms::SubtypeId = terms::SubtypeId("205.3m/wolf");
 pub const WURM: terms::SubtypeId = terms::SubtypeId("205.3m/wurm");
+pub const WEREWOLF: terms::SubtypeId = terms::SubtypeId("205.3m/werewolf");
 pub const ZOMBIE: terms::SubtypeId = terms::SubtypeId("205.3m/zombie");
 
 /// Every creature type named by a 205.3m subtype constant, for "is every creature type" facts.
@@ -280,6 +281,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     WIZARD,
     WOLF,
     WURM,
+    WEREWOLF,
     YETI,
     ZOMBIE,
 ];

@@ -171,6 +171,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::TOPAN_FREEBLADE,
     testing::EMPTY_THE_WARRENS,
     testing::TOME_SCOUR,
+    testing::TAVERN_RUFFIAN,
     testing::TRAIN_OF_THOUGHT,
     testing::TRAGIC_SLIP,
     testing::TUNDRA,

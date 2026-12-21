@@ -30,6 +30,13 @@ pub fn add_step_started_systems(app: &mut App) {
             Attempt::<events::PhaseIn>::resolved_by(
                 comprehensive_rules::r702_26c_phase_in::r702_26c_phase_in,
             ),
+            comprehensive_rules::r502_2_day_night::r502_2_day_night(),
+            Attempt::<events::BecomesDay>::resolved_by(
+                comprehensive_rules::r730_1_becomes_day::r730_1_becomes_day(),
+            ),
+            Attempt::<events::BecomesNight>::resolved_by(
+                comprehensive_rules::r730_1_becomes_night::r730_1_becomes_night(),
+            ),
             comprehensive_rules::r502_3_untap::r502_3_untap(),
             comprehensive_rules::r302_6_summoning_sickness::r302_6_summoning_sickness(),
         )
@@ -87,7 +94,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(34)
+            Some(49)
         );
     }
 }
