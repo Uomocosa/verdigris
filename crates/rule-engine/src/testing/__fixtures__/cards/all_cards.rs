@@ -46,6 +46,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::CONCLAVE_SLEDGE_CAPTAIN,
     testing::CRAGSMASHER_YETI,
     testing::CRUCIBLE_OF_WORLDS,
+    testing::CRY_OF_CONTRITION,
     testing::CYBER_CONVERSION,
     testing::ZOETIC_CAVERN,
     testing::CULLING_DRONE,

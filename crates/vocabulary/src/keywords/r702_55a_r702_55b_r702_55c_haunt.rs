@@ -16,9 +16,12 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Haunt on an instant or sorcery spell (the second sentence of 702.55a) is not modelled yet: no
-/// detector sources a spell put into a graveyard during its resolution. Nothing here stands in
-/// its way: the spell form will use the same `HAUNTING` link and the same exile trigger gate.
+/// The spell form (the second sentence of 702.55a) triggers only on the move 608.2n makes:
+/// `PUT_INTO_GRAVEYARD_DURING_RESOLUTION` is a stack-to-graveyard move caused by resolution,
+/// so a countered spell (701.6a), a spell put into the graveyard because its targets are
+/// illegal (608.2b), and a spell exiled instead of put into a graveyard (for example 702.88a
+/// rebound, or a replacement effect under 614.6) never match it. A copy of the spell is
+/// despawned by 608.2n without such a move, so nothing haunts.
 ///
 /// 702.55b “regardless of whether or not that object is still a creature”: the haunted filter
 /// is `permanent()` and `DIE`, not `creature()`, so a haunted object put into a graveyard as a
@@ -45,9 +48,19 @@ pub fn haunt() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.55/haunt");
 
 fn abilities() -> Vec<terms::Modification> {
-    modifications![when(THIS.provided(DIE), |died| {
-        exile(died.new_object())
-            .to(target(1, creature()))
-            .then(|created| linked(created.new_object(), terms::ArgRef::Chosen, HAUNTING))
-    })]
+    modifications![
+        when(THIS.provided(DIE), |died| {
+            exile(died.new_object())
+                .to(target(1, creature()))
+                .then(|created| linked(created.new_object(), terms::ArgRef::Chosen, HAUNTING))
+        }),
+        when(
+            THIS.provided(PUT_INTO_GRAVEYARD_DURING_RESOLUTION),
+            |moved| {
+                exile(moved.new_object())
+                    .to(target(1, creature()))
+                    .then(|created| linked(created.new_object(), terms::ArgRef::Chosen, HAUNTING))
+            }
+        )
+    ]
 }
