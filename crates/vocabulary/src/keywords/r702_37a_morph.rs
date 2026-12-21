@@ -25,8 +25,8 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// Turning a face-down permanent face up by paying the morph cost (702.37e, a special action
-/// under 116.2b) is `r116_2b_turn_face_up` (pay) and `r708_8_turn_face_up` (perform); abilities
-/// that trigger on turning face up are the next job. The keyword carries no normal
+/// under 116.2b) is `r116_2b_turn_face_up` (pay) and `r708_8_turn_face_up` (perform, then check
+/// turned-face-up triggers on the face-up permanent). The keyword carries no normal
 /// `abilities()`: a face-up card has no morph ability in play; the face-down form is reached only
 /// through the announced `CastForm::FaceDown(702.37a/morph)` (601.2b), whose cost and listed
 /// characteristics are the `terms::FaceDownAbility` parameters here. The {3} cast cost is an

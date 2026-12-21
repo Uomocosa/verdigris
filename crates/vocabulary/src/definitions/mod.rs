@@ -26,6 +26,7 @@ mod lose_life;
 mod move_to_zone;
 mod put_into_graveyard;
 mod regular_damage_step;
+mod turn_face_up;
 
 pub use attack::ATTACK;
 pub use attack_alone::ATTACK_ALONE;
@@ -55,3 +56,4 @@ pub use lose_life::LOSE_LIFE;
 pub use move_to_zone::MOVE_TO_ZONE;
 pub use put_into_graveyard::PUT_INTO_GRAVEYARD;
 pub use regular_damage_step::REGULAR_DAMAGE_STEP;
+pub use turn_face_up::TURN_FACE_UP;

@@ -23,6 +23,7 @@ use crate::LETHAL_DAMAGE;
 use crate::MOVE_TO_ZONE;
 use crate::PUT_INTO_GRAVEYARD;
 use crate::REGULAR_DAMAGE_STEP;
+use crate::TURN_FACE_UP;
 use crate::logic;
 use crate::terms;
 
@@ -309,6 +310,7 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             LETHAL_DAMAGE.into(),
             PUT_INTO_GRAVEYARD.into(),
             MOVE_TO_ZONE.into(),
+            TURN_FACE_UP.into(),
         ]
     });
 

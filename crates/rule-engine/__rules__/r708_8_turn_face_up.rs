@@ -1,9 +1,14 @@
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, With};
+use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
+use bevy::ecs::system::ScheduleSystem;
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut, With};
 
+use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::events;
+use crate::rules;
+use crate::stack;
 
 /// 708.8. As a face-down permanent is turned face up, its copiable values revert to its normal
 /// copiable values. Any effects that have been applied to the face-down permanent still apply to
@@ -34,6 +39,20 @@ use crate::events;
 /// the permanent reads its printed definition again — its normal copiable values — on the same
 /// entity, so counters, damage, attachments and continuous effects already applied stay.
 ///
+/// 603.2. Whenever a game event or game state matches a triggered ability’s trigger event, that
+/// ability automatically triggers. The ability doesn’t do anything at this point.
+///
+/// 603.3. Once an ability has triggered, its controller puts it on the stack as an object that’s
+/// not a card the next time a player would receive priority. See rule 117, “Timing and Priority.”
+/// The ability becomes the topmost object on the stack. It has the text of the ability that
+/// created it, and no other characteristics. It remains on the stack until it’s countered, it
+/// resolves, a rule causes it to be removed from the stack, or an effect moves it elsewhere.
+///
+/// 603.10. Normally, objects that exist immediately after an event are checked to see if the
+/// event matched any trigger conditions, and continuous effects that exist at that time are used
+/// to determine what the trigger conditions are and what the objects involved in the event look
+/// like.
+///
 /// 708.10. If a face-down permanent becomes a copy of another permanent, its copiable values
 /// become the copiable values of that permanent, as modified by its face-down status. Its
 /// characteristics therefore remain the same: the characteristics listed by the ability or rules
@@ -48,7 +67,18 @@ use crate::events;
 /// up” abilities, applied while being turned face up) is the megamorph job (J08.8); turning
 /// face up triggers (“whenever … is turned face up”, 702.37e’s own words in card text) are
 /// J08.5b — this system writes `Did<TurnFaceUp>` for them to read.
-pub fn r708_8_turn_face_up(
+///
+/// Turning face up is not one of 603.10’s look-back exceptions, so its triggers are checked on
+/// the permanent immediately after it is face up: the detector chained after the performer reads
+/// `Did<TurnFaceUp>` with the `FaceDown` status already removed, so a “when this creature is
+/// turned face up” ability exists on its source again at that point (603.10, 603.2). Putting the
+/// trigger on the stack and choosing its targets is the shared 603.3 machinery, at the next
+/// priority (603.3, 116.3), not part of the special action.
+pub fn r708_8_turn_face_up() -> ScheduleConfigs<ScheduleSystem> {
+    Attempt::<events::TurnFaceUp>::resolved_by((turn_face_up, push_turn_face_up_triggers).chain())
+}
+
+fn turn_face_up(
     mut turns: MessageReader<Resolve<events::TurnFaceUp>>,
     mut did_turns: MessageWriter<Did<events::TurnFaceUp>>,
     mut commands: Commands,
@@ -72,6 +102,25 @@ pub fn r708_8_turn_face_up(
         commands.entity(turn.permanent).remove::<cards::FaceDown>();
         did_turns.write(Did(**turn));
     }
+}
+
+fn push_turn_face_up_triggers(
+    mut turns: MessageReader<Did<events::TurnFaceUp>>,
+    mut queue: ResMut<stack::TriggerQueue>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
+    answers: rules::Rules,
+) {
+    let mut count = 0usize;
+    for turn in turns.read() {
+        count = count.saturating_add(1);
+        queue.push_provided(&**turn, sources.iter(), &answers);
+    }
+    bevy::log::trace!(
+        target: "verdigris::603.2",
+        event = "TurnFaceUp",
+        count,
+        "detector"
+    );
 }
 
 #[cfg(test)]
@@ -159,6 +208,120 @@ mod tests {
             })
             .count();
         assert_eq!(turned_up, 1, "702.37e: triggers read Did<TurnFaceUp>");
+        Ok(())
+    }
+
+    #[test]
+    fn echo_tracer_trigger_returns_a_target_creature_to_hand_when_turned_face_up() -> TestResult {
+        let morph =
+            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ECHO_TRACER]).mana_pool(mana![3, 2, U]),
+            P2.battlefield([GRIZZLY_BEARS, SOUL_WARDEN]),
+        ]);
+        let [tracer] = game.player(p1).cards_in(HAND).exactly::<1>(ECHO_TRACER)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast_in_form(tracer, morph).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [on_battlefield] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ECHO_TRACER)?;
+        assert!(
+            game.has::<cards::FaceDown>(*on_battlefield),
+            "cast face down"
+        );
+        for _ in 0..6 {
+            if game.stack().count() == 0 {
+                break;
+            }
+            game.pass_priority_all()?;
+        }
+        game.app.update();
+        assert_eq!(game.stack().count(), 0, "the face-down spell resolved");
+        let life_before_turn_up = game.life(p2);
+
+        game.play([p1.turn_face_up(on_battlefield)])?;
+        assert!(game.last_rejection().is_none(), "702.37e: accepted");
+        assert!(!game.has::<cards::FaceDown>(*on_battlefield), "face up");
+        assert_eq!(
+            game.stack().count(),
+            1,
+            "603.3: the turned-face-up trigger is on the stack, not resolved by the special action"
+        );
+        assert!(
+            game.player(p2).cards_in(BATTLEFIELD).has(GRIZZLY_BEARS),
+            "603.3: the trigger has not resolved yet"
+        );
+        game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.player(p2).cards_in(HAND).has(GRIZZLY_BEARS),
+            "Echo Tracer: the target creature is returned to its owner\'s hand"
+        );
+        assert_eq!(
+            game.life(p2),
+            life_before_turn_up,
+            "708.8: Soul Warden does not trigger on turning face up"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn echo_tracer_trigger_does_not_fire_when_another_permanent_is_turned_face_up() -> TestResult {
+        let morph =
+            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ECHO_TRACER, GLACIAL_STALKER]).mana_pool(mana![3, 3, 4, U]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [echo_tracer] = game.player(p1).cards_in(HAND).exactly::<1>(ECHO_TRACER)?;
+        let [glacial_stalker] = game.player(p1).cards_in(HAND).exactly::<1>(GLACIAL_STALKER)?;
+        game.play([
+            p1.cast_in_form(echo_tracer, morph).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([
+            p1.cast_in_form(glacial_stalker, morph).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [stalker_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GLACIAL_STALKER)?;
+        let [tracer_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ECHO_TRACER)?;
+        for _ in 0..6 {
+            if game.stack().count() == 0 {
+                break;
+            }
+            game.pass_priority_all()?;
+        }
+        game.app.update();
+        assert_eq!(game.stack().count(), 0, "both face-down spells resolved");
+
+        game.play([p1.turn_face_up(stalker_on_battlefield)])?;
+        assert!(game.last_rejection().is_none(), "702.37e: accepted");
+        assert!(
+            !game.has::<cards::FaceDown>(*stalker_on_battlefield),
+            "stalker face up"
+        );
+        assert!(
+            game.has::<cards::FaceDown>(*tracer_on_battlefield),
+            "Echo Tracer is still face down"
+        );
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.stack().count(),
+            0,
+            "603.2: Echo Tracer\'s trigger does not fire for another permanent"
+        );
+        assert!(
+            game.target_choice().is_none(),
+            "no trigger asks for a target"
+        );
+        assert!(
+            game.player(p2).cards_in(BATTLEFIELD).has(GRIZZLY_BEARS),
+            "nothing was returned to hand"
+        );
         Ok(())
     }
 

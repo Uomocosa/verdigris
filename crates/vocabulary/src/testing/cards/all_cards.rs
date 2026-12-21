@@ -45,6 +45,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::THINK_TWICE,
     testing::DREG_MANGLER,
     testing::DRYAD_ARBOR,
+    testing::ECHO_TRACER,
     testing::ELECTROS_BOLT,
     testing::DOOM_BLADE,
     testing::ENCHANTRESS_PRESENCE,

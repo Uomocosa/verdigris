@@ -60,6 +60,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::THINK_TWICE,
     testing::DREG_MANGLER,
     testing::DRYAD_ARBOR,
+    testing::ECHO_TRACER,
     testing::ELECTROS_BOLT,
     testing::DOOM_BLADE,
     testing::ENCHANTRESS_PRESENCE,
