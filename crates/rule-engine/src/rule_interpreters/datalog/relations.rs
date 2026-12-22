@@ -18,6 +18,7 @@ relations! {
     on_stack(Entity);
     stack_empty(Entity);
     land_play_available(Entity);
+    has_designation(Entity, Sym);
     has_keyword(Entity, Sym);
     characteristic(Entity, Sym, Int);
     points_to(Entity, Sym, Entity);

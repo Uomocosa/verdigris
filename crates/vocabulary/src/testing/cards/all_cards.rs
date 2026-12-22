@@ -68,6 +68,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::DOOM_BLADE,
     testing::ENCHANTRESS_PRESENCE,
     testing::ENDLESS_ONE,
+    testing::ENDLESS_SWARM,
     testing::ESSENCE_SCATTER,
     testing::EXPLOSIVE_DERAILMENT,
     testing::FAITHLESS_SALVAGING,

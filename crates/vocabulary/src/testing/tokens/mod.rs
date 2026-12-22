@@ -12,6 +12,7 @@ mod octopus_token;
 mod ogre_warrior_token;
 mod rabbit_token;
 mod rogue_token;
+mod snake_token;
 mod soldier_token;
 
 pub use bird_token::BIRD_TOKEN;
@@ -28,4 +29,5 @@ pub use octopus_token::OCTOPUS_TOKEN;
 pub use ogre_warrior_token::OGRE_WARRIOR_TOKEN;
 pub use rabbit_token::RABBIT_TOKEN;
 pub use rogue_token::ROGUE_TOKEN;
+pub use snake_token::SNAKE_TOKEN;
 pub use soldier_token::SOLDIER_TOKEN;

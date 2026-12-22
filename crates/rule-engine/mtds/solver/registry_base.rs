@@ -142,7 +142,7 @@ mod tests {
                 .iter()
                 .filter(|rule| *rule.head.rel == "violates")
                 .count(),
-            5,
+            6,
             "one translated violates rule per Cast restriction"
         );
         assert_eq!(

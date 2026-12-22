@@ -47,6 +47,10 @@ use vocabulary::logic;
 /// Mobilize's tokens attack the player named by the `Attack` event, which is the defending player
 /// (506.2, 508.4). With several defending players (802.2) the controller's choice is not modelled,
 /// and neither is attacking a planeswalker or battle.
+///
+/// A `BeginningOfStep` delayed triggered ability is not consumed when it queues: epic
+/// (702.50a, “at the beginning of each of your upkeeps for the rest of the game”) has a
+/// stated duration, so it triggers at every matching step beginning (603.7b).
 pub fn r603_7_delayed_triggered_abilities(
     mut steps: MessageReader<turns::StepStarted>,
     mut commands: Commands,
@@ -64,20 +68,26 @@ pub fn r603_7_delayed_triggered_abilities(
         for (entity, trigger) in delayed.iter() {
             bevy::log::trace!(target: "verdigris::603.7", entity = ?entity, source = ?trigger.source, controller = ?trigger.controller, objects = ?trigger.objects, step = ?*step, active = ?state.turn.active, event = ?trigger.ability.event, effect = ?trigger.ability.effect.kind, "delayed trigger considered at step");
         }
-        let ready: Vec<(Entity, stack::DelayedTrigger)> = delayed
+        let ready: Vec<(Entity, stack::DelayedTrigger, bool)> = delayed
             .iter()
-            .filter(|(_, trigger)| {
-                matches!(
-                    &trigger.ability.event,
-                    abilities::TriggerEvent::BeginningOfNext(expected)
-                        if *step == *expected && state.turn.active == trigger.controller
-                )
+            .filter_map(|(entity, trigger)| {
+                let consumed = match &trigger.ability.event {
+                    abilities::TriggerEvent::BeginningOfNext(expected) => (*step == *expected
+                        && state.turn.active == trigger.controller)
+                        .then_some(true),
+                    abilities::TriggerEvent::BeginningOfStep(expected, _) => (*step == *expected
+                        && state.turn.active == trigger.controller)
+                        .then_some(false),
+                    abilities::TriggerEvent::Provided { .. } => None,
+                }?;
+                Some((entity, trigger.clone(), consumed))
             })
-            .map(|(entity, trigger)| (entity, trigger.clone()))
             .collect();
-        for (entity, trigger) in ready {
-            bevy::log::trace!(target: "verdigris::603.7", entity = ?entity, source = ?trigger.source, controller = ?trigger.controller, objects = ?trigger.objects, "delayed trigger ready, queueing on stack");
-            commands.entity(entity).despawn();
+        for (entity, trigger, consumed) in ready {
+            bevy::log::trace!(target: "verdigris::603.7", entity = ?entity, source = ?trigger.source, controller = ?trigger.controller, objects = ?trigger.objects, consumed, "delayed trigger ready, queueing on stack");
+            if consumed {
+                commands.entity(entity).despawn();
+            }
             let event_args = stack::TriggerEventArgs {
                 args: vec![(
                     RESULT_OBJECTS,

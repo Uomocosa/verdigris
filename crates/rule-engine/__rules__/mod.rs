@@ -132,6 +132,7 @@ pub mod r702_22h_r702_22i_banding;
 pub mod r702_26b_phase_out;
 pub mod r702_26c_phase_in;
 pub mod r702_35a_madness;
+pub mod r702_50a_epic;
 pub mod r702_60a_ripple;
 pub mod r702_62a_suspend;
 pub mod r702_75a_hideaway;

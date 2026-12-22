@@ -1236,6 +1236,11 @@ impl Solver {
         for entity in Self::visible_entities(&answers.rules, viewer) {
             Self::entity_facts(&answers.rules, facts, entity);
         }
+        for entity in answers.rules.entities.iter() {
+            if entity.get::<players::Player>().is_some() {
+                Self::designation_facts(&answers.rules, facts, entity.id());
+            }
+        }
     }
 
     pub(crate) fn project_has_facts(

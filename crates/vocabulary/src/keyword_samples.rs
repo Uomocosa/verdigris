@@ -62,6 +62,7 @@ macro_rules! for_each_keyword_sample {
             deathtouch => $crate::keywords::deathtouch(),
             echo => $crate::keywords::echo($crate::cost![1]),
             embalm => $crate::keywords::embalm($crate::cost![1]),
+            epic => $crate::keywords::epic(),
             eternalize => $crate::keywords::eternalize($crate::cost![1]),
             encore => $crate::keywords::encore($crate::cost![1]),
             horsemanship => $crate::keywords::horsemanship(),
