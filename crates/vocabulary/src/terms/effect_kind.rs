@@ -149,6 +149,9 @@ pub enum EffectKind {
     /// Ripple N: reveal the top N cards, cast any with the same name as this spell
     /// without paying their mana costs (118.9), and put the rest on the bottom in any order.
     Ripple(u32),
+    /// 702.75a Hideaway N: look at the top N cards of your library, exile one of them face
+    /// down and put the rest on the bottom of your library in a random order.
+    Hideaway(u32),
     Draw(terms::Amount),
     Mill(terms::Amount),
     LoseLife(terms::Amount),

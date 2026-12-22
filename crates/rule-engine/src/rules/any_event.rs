@@ -59,6 +59,7 @@ pub enum AnyEvent {
     Cascade(events::Cascade),
     CastDuringResolution(events::CastDuringResolution),
     Ripple(events::Ripple),
+    Hideaway(events::Hideaway),
     IncreaseSpeed(events::IncreaseSpeed),
 }
 
@@ -171,9 +172,8 @@ impl AnyEvent {
                 Self::announce_event(commands, &happened, applied);
             }
             Self::Ripple(happened) => Self::announce_event(commands, &happened, applied),
-            Self::IncreaseSpeed(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::Hideaway(happened) => Self::announce_event(commands, &happened, applied),
+            Self::IncreaseSpeed(happened) => Self::announce_attempt(commands, happened),
         }
     }
 }

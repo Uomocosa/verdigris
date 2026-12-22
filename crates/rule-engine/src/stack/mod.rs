@@ -17,7 +17,10 @@ pub use basic::paid::Paid;
 pub use basic::paid_additional::PaidAdditional;
 pub use basic::paid_alternative::PaidAlternative;
 pub use basic::pending_free_cast::PendingFreeCast;
-pub use basic::resources::{PendingFreeCasts, ResolutionMayState, ResolutionPayment};
+pub use basic::pending_hideaway::PendingHideaway;
+pub use basic::resources::{
+    PendingFreeCasts, PendingHideaways, ResolutionMayState, ResolutionPayment,
+};
 pub use basic::structs::{
     ChosenMode, ContinuingCast, CostAnnouncer, ResolutionLookups, UnpaidCastCostPart,
 };

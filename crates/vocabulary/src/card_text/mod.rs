@@ -35,11 +35,11 @@ pub use effects::{
     cast_without_paying, choose, convert, copy_card, copy_spell, copy_spell_for_chosen_opponent,
     counter, creates, creates_copy_of, delayed, destroy, destroy_all, detach, discard,
     double_power, draw, exchange, exile, exile_objects, face_down, gain, gain_control_of,
-    gain_life, get, harness, increase_speed, linked, lose_life, lose_the_game, mill, monstrosity,
-    pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put, put_counters, regenerate,
-    regeneration_applied, remove_all_damage, remove_counters, ripple, sacrifice, sacrifice_object,
-    sacrifice_objects, search, set_life_total, shuffle, take_an_extra_turn, target, target_up_to,
-    transform, turn_face_down, win_the_game,
+    gain_life, get, harness, hideaway, increase_speed, linked, lose_life, lose_the_game, mill,
+    monstrosity, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put, put_counters,
+    regenerate, regeneration_applied, remove_all_damage, remove_counters, ripple, sacrifice,
+    sacrifice_object, sacrifice_objects, search, set_life_total, shuffle, take_an_extra_turn,
+    target, target_up_to, transform, turn_face_down, win_the_game,
 };
 pub use filters::{
     another_creature, another_permanent, any_source, any_target, artifact, attacking, aura, black,

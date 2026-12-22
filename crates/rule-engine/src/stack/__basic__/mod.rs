@@ -9,5 +9,6 @@ pub mod paid;
 pub mod paid_additional;
 pub mod paid_alternative;
 pub mod pending_free_cast;
+pub mod pending_hideaway;
 pub mod resources;
 pub mod structs;

@@ -1,13 +1,8 @@
 use bevy::prelude::App;
 
-use crate::EventsAnnounced;
-use crate::StateBasedActionsPerformed;
+use crate::RulesPlugin;
 use crate::actions;
-use crate::datalog;
-use crate::effects;
 use crate::events;
-use crate::history;
-use crate::rules;
 use crate::rules::traits::event_registration_ext::EventRegistrationExt;
 use crate::rules::traits::hook_event_registration_ext::HookEventRegistrationExt;
 use crate::stack;
@@ -45,6 +40,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.add_message::<events::OpponentCopyRequest>();
     events::Search::register(app);
     events::Cascade::register(app);
+    events::Hideaway::register(app);
     events::CastDuringResolution::register(app);
     events::Ripple::register(app);
     events::Shuffle::register(app);
@@ -95,24 +91,7 @@ pub fn register_messages_and_resources(app: &mut App) {
         .add_message::<turns::AllPlayersPassed>()
         .add_message::<turns::MulligansComplete>()
         .add_message::<turns::TurnStarted>();
-    app.init_resource::<actions::PendingChoice>();
-    app.init_resource::<rules::GameRng>();
-    app.world_mut().spawn(datalog::Ruleset::default());
-    app.init_resource::<datalog::TranslationFailures>();
-    app.init_resource::<actions::LegalActions>();
-    app.init_resource::<actions::AskQueue>();
-    app.init_resource::<turns::BandBlocksToAnnounce>();
-    app.init_resource::<turns::CombatDamageParticipants>();
-    app.init_resource::<turns::DayNight>();
-    app.world_mut().spawn(history::GameHistory::default());
-    app.init_resource::<StateBasedActionsPerformed>();
-    app.init_resource::<EventsAnnounced>();
-    app.init_resource::<effects::LayerChanged>();
-    app.init_resource::<effects::Timestamp>();
-    app.init_resource::<stack::TriggerQueue>();
-    app.init_resource::<stack::PendingFreeCasts>();
-    app.init_resource::<stack::ResolutionMayState>();
-    app.init_resource::<stack::ResolutionPayment>();
+    RulesPlugin::register_resources(app);
 }
 
 #[cfg(test)]

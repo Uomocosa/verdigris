@@ -25,3 +25,6 @@ pub struct ResolutionPayment(pub Option<(Entity, players::PlayerId, cards::Cost)
 
 #[derive(Resource, Debug, Clone, Default, Deref, DerefMut)]
 pub struct PendingFreeCasts(pub Vec<stack::PendingFreeCast>);
+
+#[derive(Resource, Debug, Clone, Default, Deref, DerefMut)]
+pub struct PendingHideaways(pub Vec<stack::PendingHideaway>);

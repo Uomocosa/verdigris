@@ -27,8 +27,8 @@ mod tests {
         resolution_pipeline(&mut app);
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(120),
-            "400.6 and 122.6 perform in the settle chain; the 701.3d detach system, the 701.12d exchange systems, the 701.21a sacrifice-trigger detector, the 608.2d untargeted-choice systems, the GainControl and ApplyModification replacement systems, the two 611.2a systems, the 701.23 search systems, the 701.24 shuffle systems, the 702.60 ripple and 702.85 cascade systems, the 702.88 rebound systems and the 707.10 copy-spell systems are added systems"
+            Some(125),
+            "400.6 and 122.6 perform in the settle chain; the 701.3d detach system, the 701.12d exchange systems, the 701.21a sacrifice-trigger detector, the 608.2d untargeted-choice systems, the GainControl and ApplyModification replacement systems, the two 611.2a systems, the 701.23 search systems, the 701.24 shuffle systems, the 702.60 ripple, 702.75 hideaway and 702.85 cascade systems, the 702.88 rebound systems and the 707.10 copy-spell systems are added systems"
         );
     }
 }

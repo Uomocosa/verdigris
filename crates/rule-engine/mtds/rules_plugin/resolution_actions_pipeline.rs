@@ -39,6 +39,9 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
         Attempt::<events::Cascade>::resolved_by(
             comprehensive_rules::r702_85a_cascade::r702_85a_cascade(),
         ),
+        Attempt::<events::Hideaway>::resolved_by(
+            comprehensive_rules::r702_75a_hideaway::r702_75a_hideaway(),
+        ),
         Attempt::<events::Ripple>::resolved_by(
             comprehensive_rules::r702_60a_ripple::r702_60a_ripple(),
         ),

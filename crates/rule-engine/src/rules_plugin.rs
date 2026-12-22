@@ -14,6 +14,8 @@ impl Plugin for RulesPlugin {
 impl RulesPlugin {
     pub fn register_messages_and_resources(app: &mut App) {}
 
+    pub fn register_resources(app: &mut App) {}
+
     pub fn configure_schedule_sets(app: &mut App) {}
 
     pub fn add_layers_systems(app: &mut App) {}

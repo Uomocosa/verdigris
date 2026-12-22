@@ -170,6 +170,7 @@ macro_rules! for_each_keyword_sample {
             provoke => $crate::keywords::provoke(),
             split_second => $crate::keywords::split_second(),
             cascade => $crate::keywords::cascade(),
+            hideaway => $crate::keywords::hideaway(4),
             ripple => $crate::keywords::ripple(4),
             recover => $crate::keywords::recover($crate::cost![R, R]),
             delve => $crate::keywords::delve(),

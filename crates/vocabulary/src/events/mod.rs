@@ -202,5 +202,8 @@ pub use cascade::Cascade;
 mod cast_during_resolution;
 pub use cast_during_resolution::CastDuringResolution;
 
+mod hideaway;
+pub use hideaway::{HIDEAWAY_CHOOSE, Hideaway};
+
 mod ripple;
 pub use ripple::{RIPPLE_CAST, Ripple};

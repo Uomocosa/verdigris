@@ -57,6 +57,16 @@ pub fn perform_game_effects<E: Event>(
                 },
             )));
         }
+        terms::EffectKind::Hideaway(amount) => {
+            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Hideaway(
+                events::Hideaway {
+                    player: context.controller,
+                    cause,
+                    source: context.source,
+                    amount: *amount,
+                },
+            )));
+        }
         terms::EffectKind::Ripple(amount) => {
             outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Ripple(
                 events::Ripple {

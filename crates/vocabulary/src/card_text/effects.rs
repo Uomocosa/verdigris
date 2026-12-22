@@ -724,6 +724,11 @@ pub const fn ripple(amount: u32) -> logic::Effect {
 }
 
 #[must_use]
+pub const fn hideaway(amount: u32) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::Hideaway(amount))
+}
+
+#[must_use]
 pub const fn copy_spell_for_chosen_opponent() -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::CopySpell {
