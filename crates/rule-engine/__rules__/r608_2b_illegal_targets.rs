@@ -1,7 +1,8 @@
 use crate::STACK;
-use bevy::prelude::{Commands, Has, MessageReader, Query};
+use bevy::prelude::{Commands, Entity, Has, MessageReader, Query};
 
 use crate::cards;
+use crate::effects;
 use crate::rules;
 use crate::stack;
 use crate::zones;
@@ -18,6 +19,7 @@ type FizzlingSpell<'w, 's> = Query<
         Option<&'static stack::ChosenTarget>,
         Has<cards::Token>,
         Option<&'static stack::ChosenModes>,
+        Option<&'static stack::ChosenTargets>,
     ),
 >;
 
@@ -28,6 +30,7 @@ type FizzlingAbility<'w, 's> = Query<
         &'static stack::AbilityOnStack,
         &'static zones::InZone,
         Option<&'static stack::ChosenTarget>,
+        Option<&'static stack::ChosenTargets>,
     ),
 >;
 
@@ -58,13 +61,20 @@ type FizzlingAbility<'w, 's> = Query<
 /// chosen it resolves normally, and with one legal target the untargeted modes happen. Two
 /// modes that chose the same target are two entries, so that target gone makes both illegal.
 ///
+/// A non-modal spell or ability with several chosen targets checks every target in
+/// `ChosenTargets` against its one target requirement: it does not resolve only when every
+/// chosen target is illegal, and otherwise the illegal entries are stripped (with
+/// `ChosenTarget` reset to the first legal remaining target) so resolution never affects
+/// them. Zero chosen targets under an up-to requirement resolve normally.
+///
 /// Known bug: dropping a mode also drops an untargeted follow-up instruction written inside
 /// that same mode; expected: “Other parts of the effect for which those targets are not illegal
 /// may still affect them.” No pool card reaches it: the only modal cards are Applied Biomancy
 /// and Red Elemental Blast, and each of their modes is a single targeted instruction. Fix: keep
 /// the mode but strip its target, once resolution can tell a stripped target from no target. A
-/// modal ability on the stack is not checked per mode here (the ability branch keeps its
-/// single-target check); no pool card is a modal ability.
+/// modal ability on the stack is not checked per mode here (the ability branch checks every
+/// chosen target against the ability's one target requirement); no pool card is a modal
+/// ability.
 pub fn r608_2b_illegal_targets(
     mut resolutions: MessageReader<stack::Resolution>,
     mut commands: Commands,
@@ -76,8 +86,9 @@ pub fn r608_2b_illegal_targets(
 ) {
     for resolution in resolutions.read() {
         let object = **resolution;
-        if let Ok((controller, _, in_zone, chosen, _, chosen_modes)) = cards.get(object) {
-            if !zones.contains(STACK, **in_zone) {
+        if let Ok((controller, _, in_zone, chosen, _, chosen_modes, all_chosen)) = cards.get(object)
+        {
+            if !is_on_stack(&zones, *in_zone) {
                 continue;
             }
             let characteristics = targeting.characteristics(object, false);
@@ -129,39 +140,105 @@ pub fn r608_2b_illegal_targets(
             let Some(requirement) = effect.target.as_ref() else {
                 continue;
             };
-            if chosen.is_none()
-                && !targeting.target_required(
-                    requirement,
-                    object,
-                    **controller,
-                    stack::PaidAlternative::InWorld,
-                    stack::PaidAdditional::InWorld,
-                )
-            {
+            let chosen_targets = chosen_targets_of(chosen, all_chosen);
+            if chosen_targets.is_empty() {
+                if requirement.min > 0
+                    && targeting.target_required(
+                        requirement,
+                        object,
+                        **controller,
+                        stack::PaidAlternative::InWorld,
+                        stack::PaidAdditional::InWorld,
+                    )
+                {
+                    burials.to_graveyard(object, CAUSE);
+                }
                 continue;
             }
-            let is_legal = chosen
-                .map(|chosen| **chosen)
-                .is_some_and(|target| targeting.is_legal_target(object, requirement, target));
-            if is_legal {
+            let legal_targets =
+                still_legal_targets(&targeting, object, requirement, &chosen_targets);
+            if legal_targets.is_empty() {
+                burials.to_graveyard(object, CAUSE);
                 continue;
             }
-            burials.to_graveyard(object, CAUSE);
+            strip_illegal_targets(&mut commands, object, legal_targets, chosen_targets.len());
             continue;
         }
-        let Ok((ability, in_zone, chosen)) = abilities.get(object) else {
+        let Ok((ability, in_zone, chosen, all_chosen)) = abilities.get(object) else {
             continue;
         };
-        if !zones.contains(STACK, **in_zone) {
+        if !is_on_stack(&zones, *in_zone) {
             continue;
         }
-        let (Some(requirement), Some(chosen)) = (ability.effect.target.as_ref(), chosen) else {
+        let Some(requirement) = ability.effect.target.as_ref() else {
             continue;
         };
-        if !targeting.is_legal_target(object, requirement, **chosen) {
+        let chosen_targets = chosen_targets_of(chosen, all_chosen);
+        if chosen_targets.is_empty() {
+            continue;
+        }
+        let legal_targets = still_legal_targets(&targeting, object, requirement, &chosen_targets);
+        if legal_targets.is_empty() {
             commands.entity(object).despawn();
+        } else {
+            strip_illegal_targets(&mut commands, object, legal_targets, chosen_targets.len());
         }
     }
+}
+
+fn is_on_stack(zones: &zones::ZoneLookup, in_zone: zones::InZone) -> bool {
+    zones.contains(STACK, *in_zone)
+}
+
+fn strip_illegal_targets(
+    commands: &mut Commands,
+    object: Entity,
+    legal_targets: Vec<Entity>,
+    chosen_count: usize,
+) {
+    if legal_targets.len() != chosen_count
+        && let Some(first_legal) = legal_targets.first().copied()
+    {
+        commands.entity(object).insert((
+            stack::ChosenTargets {
+                targets: legal_targets,
+            },
+            stack::ChosenTarget(first_legal),
+        ));
+    }
+}
+
+fn chosen_targets_of(
+    chosen: Option<&stack::ChosenTarget>,
+    all_chosen: Option<&stack::ChosenTargets>,
+) -> Vec<Entity> {
+    all_chosen.map_or_else(
+        || chosen.map_or_default(|chosen| vec![**chosen]),
+        |all| all.targets.clone(),
+    )
+}
+
+fn still_legal_targets(
+    targeting: &stack::Targeting,
+    object: Entity,
+    requirement: &effects::Target,
+    chosen_targets: &[Entity],
+) -> Vec<Entity> {
+    chosen_targets
+        .iter()
+        .copied()
+        .filter(|target| {
+            let is_legal = targeting.is_legal_target(object, requirement, *target);
+            bevy::log::trace!(
+                target: "verdigris::608.2b",
+                ?object,
+                target = ?target,
+                is_legal,
+                "608.2b: whether a chosen target is still legal"
+            );
+            is_legal
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -435,6 +512,70 @@ mod tests {
         assert_eq!(game.life(p1), 24);
         assert_eq!(game.player(p1).cards_in(HAND).count(), 1);
         assert!(game.moved(ojutais_command).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn saga_chapter_with_two_targets_still_resolves_when_the_first_target_is_gone() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LOVE_SONG_OF_NIGHT_AND_DAY, MURDER]).mana_pool(mana![2, W, 1, B, B]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+        ]);
+        let [song] = game.player(p1).cards_in(HAND).exactly::<1>(LOVE_SONG_OF_NIGHT_AND_DAY)?;
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [bears_1, bears_2] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(song).pass_priority(), p2.pass_priority()])?;
+        game.play([TestPlayerActions::of(p1).choose_modes(&[2])])?;
+        game.play([TestPlayerActions::of(p1).targeting(vec![bears_1.into(), bears_2.into()])])?;
+        game.play([
+            p1.cast(murder).targeting(bears_1).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears_1).to(GRAVEYARD).of(p2));
+
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.tick();
+        assert_eq!(
+            game.pt(bears_2),
+            Some(crate::pt!(3, 3)),
+            "608.2b: the surviving target still gets its +1/+1 counter"
+        );
+        assert!(game.moved(bears_1).to(GRAVEYARD).of(p2));
+        assert!(game.moved(song).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn saga_chapter_with_two_targets_does_nothing_when_both_targets_are_gone() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LOVE_SONG_OF_NIGHT_AND_DAY, MURDER, MURDER])
+                .mana_pool(mana![2, W, 1, B, B, 1, B, B]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+        ]);
+        let [song] = game.player(p1).cards_in(HAND).exactly::<1>(LOVE_SONG_OF_NIGHT_AND_DAY)?;
+        let [murder_1, murder_2] = game.player(p1).cards_in(HAND).exactly::<2>(MURDER)?;
+        let [bears_1, bears_2] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(song).pass_priority(), p2.pass_priority()])?;
+        game.play([TestPlayerActions::of(p1).choose_modes(&[2])])?;
+        game.play([TestPlayerActions::of(p1).targeting(vec![bears_1.into(), bears_2.into()])])?;
+        game.play([
+            p1.cast(murder_1).targeting(bears_1),
+            p1.cast(murder_2).targeting(bears_2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.tick();
+        assert!(game.moved(bears_1).to(GRAVEYARD).of(p2));
+        assert!(game.moved(bears_2).to(GRAVEYARD).of(p2));
+        assert!(
+            game.moved(song).to(GRAVEYARD).of(p1),
+            "608.2b/714.4: the chapter ability left the stack, so the Saga is sacrificed"
+        );
         Ok(())
     }
 
