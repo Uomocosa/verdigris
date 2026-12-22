@@ -597,6 +597,12 @@ impl Solver {
         context: events::AbilityContext,
     ) -> Result<Vec<Vec<frogmyr::Literal>>, datalog::TranslationError> {
     }
+    pub(crate) fn translate_negated_pick_condition(
+        answers: &rules::Rules,
+        inner: &rules::Condition,
+        context: events::AbilityContext,
+    ) -> Result<Vec<Vec<frogmyr::Literal>>, datalog::TranslationError> {
+    }
     pub(crate) fn grounded_holder(
         answers: &rules::Rules,
         reference: rules::ArgRef,

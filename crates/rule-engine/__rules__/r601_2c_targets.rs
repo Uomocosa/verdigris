@@ -430,8 +430,20 @@ fn has_a_legal_target(
     choice: &actions::PickChoice,
 ) -> bool {
     match datalog::Solver::pick_candidates(answers, choice, choice.player) {
-        Ok(listed) => listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal),
+        Ok(listed) => {
+            bevy::log::trace!(
+                target: "verdigris::601.2c",
+                ?listed,
+                "601.2c: target candidates for the spell being cast"
+            );
+            listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal)
+        }
         Err(error) => {
+            bevy::log::trace!(
+                target: "verdigris::601.2c",
+                ?error,
+                "601.2c: target candidates could not be computed"
+            );
             failures.push(error);
             false
         }

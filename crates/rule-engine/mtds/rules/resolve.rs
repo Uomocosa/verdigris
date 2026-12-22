@@ -32,6 +32,9 @@ pub fn resolve<E: EventArgs>(
     if let rules::ArgRef::TopCardOfLibrary { player } = reference {
         return answers.resolve_top_card_of_library(player, event);
     }
+    if reference == rules::ArgRef::GiftRecipient {
+        return answers.gift_recipient(event);
+    }
     let id = match reference {
         rules::ArgRef::Arg(id) => return event.arg(id),
         rules::ArgRef::ControllerOf(id)
@@ -44,6 +47,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::Entity(_)
         | rules::ArgRef::Created | rules::ArgRef::Chosen
+        | rules::ArgRef::GiftRecipient
         | rules::ArgRef::OtherOpponents => return None,
     };
     let fallback = (reference == rules::YOU).then_some(E::WOULD_BE_CONTROLLER).flatten();
@@ -102,6 +106,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::ControllerOfTriggerArg(_)
         | rules::ArgRef::Entity(_)
         | rules::ArgRef::Created | rules::ArgRef::Chosen
+        | rules::ArgRef::GiftRecipient
         | rules::ArgRef::OtherOpponents => None,
     }
 }

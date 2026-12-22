@@ -96,6 +96,17 @@ use vocabulary::terms;
 /// fallback on a carrying-type output having been produced, with a red Unearth test once a
 /// card can exile a graveyard card in response.
 ///
+/// Known bug: a token created by one instruction is only detected by the trigger detectors
+/// after the whole resolution settles, because the detectors run in the settle schedule
+/// before the `Create` → `MoveToZone` pipeline writes its `Did` (the same settle that runs
+/// between instructions sees count 0). So a source removed by a later instruction of the
+/// same resolution loses a trigger the first instruction caused, although 608.2c follows
+/// the instructions in order and 603.2 notices triggers as they occur: Into the Flood Maw
+/// gifting a Fish and bouncing a Soul Warden gains no life in `r601_2h_pay`'s ignored test
+/// `promising_gift_to_a_warden_that_the_spell_bounces_still_gains_the_life`. Fix: run the
+/// Create/MoveToZone pipeline before the trigger detectors in `settle_events`, or queue
+/// triggers with look-back sources (603.10a) for objects that left during the resolution.
+///
 /// # See also
 ///
 /// 700.2. A spell or ability is modal if it has two or more options in a bulleted list preceded

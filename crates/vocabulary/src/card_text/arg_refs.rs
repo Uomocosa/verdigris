@@ -35,6 +35,7 @@ pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
         | terms::ArgRef::Entity(_)
         | terms::ArgRef::Created
         | terms::ArgRef::Chosen
+        | terms::ArgRef::GiftRecipient
         | terms::ArgRef::OtherOpponents => return terms::ArgRef::Created,
     };
     terms::ArgRef::TopCardOfLibrary { player }

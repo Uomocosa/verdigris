@@ -67,6 +67,7 @@ pub fn perform<E: Event>(
             outputs.extend(performer.perform_special_effects(
                 &kind,
                 context,
+                &affected,
                 target,
                 cause,
                 effect.then.as_deref(),

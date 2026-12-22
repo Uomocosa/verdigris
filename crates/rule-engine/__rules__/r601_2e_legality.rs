@@ -33,9 +33,9 @@ fn cost_part_choice(
         terms::ZoneName::Stack => terms::Zone::Stack,
     };
     let check = match part {
-        terms::CastCostPart::Exile { .. } | terms::CastCostPart::Tap { .. } => {
-            actions::CandidateCheck::None
-        }
+        terms::CastCostPart::Exile { .. }
+        | terms::CastCostPart::Tap { .. }
+        | terms::CastCostPart::ChooseOpponent { .. } => actions::CandidateCheck::None,
         terms::CastCostPart::Sacrifice { .. } => actions::CandidateCheck::Sacrifice {
             cause: rules::EventId("601.2h/pay-cost"),
         },
@@ -54,6 +54,7 @@ fn cost_part_choice(
                 & effects::Filter::from(!rules::has::<cards::Tapped>())
                 & !effects::Filter::source()
         }
+        terms::CastCostPart::ChooseOpponent { .. } => part.filter().clone(),
         terms::CastCostPart::Sacrifice { .. } => {
             part.filter().clone()
                 & effects::Filter::controlled_by(rules::Players::You)

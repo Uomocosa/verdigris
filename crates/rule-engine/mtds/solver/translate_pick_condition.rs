@@ -60,17 +60,7 @@ pub fn translate_pick_condition(
             .flatten()
             .collect()),
         rules::Condition::Not(inner) => {
-            if let rules::Condition::Is(reference) = inner.as_ref() {
-                let Some(entity) = ground(reference) else {
-                    return Ok(vec![Vec::new()]);
-                };
-                Ok(cmp(CmpOp::Ne, entity))
-            } else {
-                match datalog::Solver::translate_subject_condition(inner, None, "X")?.as_deref() {
-                    Some([Literal::Pos(atom)]) => Ok(vec![vec![Literal::Neg(atom.clone())]]),
-                    _ => Err(untranslatable()),
-                }
-            }
+            datalog::Solver::translate_negated_pick_condition(answers, inner, context)
         }
         rules::Condition::Is(reference) => {
             Ok(ground(reference).map_or_default(|entity| cmp(CmpOp::Eq, entity)))
@@ -229,6 +219,23 @@ mod tests {
                     })]])
                 );
             }
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn negated_land_filter_translates_as_a_disjunction() {
+        let (mut game, [_p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let context = events::AbilityContext {
+            spell_or_ability: Entity::PLACEHOLDER,
+        };
+        game.read_rules(|answers, _| {
+            let filter = effects::permanent() & !effects::land();
+            let translated = translate_pick_condition(&answers.rules, &filter, context).unwrap();
+            assert!(
+                translated.iter().flatten().any(|literal| matches!(literal, Literal::Neg(_))),
+                "a negated land type is one of the pick bodies: {translated:?}"
+            );
         })
         .unwrap();
     }

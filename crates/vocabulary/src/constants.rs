@@ -178,6 +178,8 @@ pub const EQUIPMENT: terms::SubtypeId = terms::SubtypeId("205.3g/equipment");
 pub const INFINITY: terms::SubtypeId = terms::SubtypeId("205.3g/infinity");
 pub const FORTIFICATION: terms::SubtypeId = terms::SubtypeId("205.3g/fortification");
 pub const ELF: terms::SubtypeId = terms::SubtypeId("205.3m/elf");
+pub const FISH: terms::SubtypeId = terms::SubtypeId("205.3m/fish");
+pub const FOOD: terms::SubtypeId = terms::SubtypeId("205.3g/food");
 pub const FAERIE: terms::SubtypeId = terms::SubtypeId("205.3m/faerie");
 pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
 pub const GERM: terms::SubtypeId = terms::SubtypeId("205.3m/germ");
@@ -187,6 +189,7 @@ pub const HERO: terms::SubtypeId = terms::SubtypeId("205.3m/hero");
 pub const HORROR: terms::SubtypeId = terms::SubtypeId("205.3m/horror");
 pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
 pub const IMP: terms::SubtypeId = terms::SubtypeId("205.3m/imp");
+pub const OCTOPUS: terms::SubtypeId = terms::SubtypeId("205.3m/octopus");
 pub const INSECT: terms::SubtypeId = terms::SubtypeId("205.3m/insect");
 pub const VAMPIRE: terms::SubtypeId = terms::SubtypeId("205.3m/vampire");
 pub const WALL: terms::SubtypeId = terms::SubtypeId("205.3m/wall");
@@ -258,6 +261,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     ELEPHANT,
     ELF,
     FAERIE,
+    FISH,
     GERM,
     GOAT,
     GOBLIN,
@@ -278,6 +282,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     MUTANT,
     MYR,
     NINJA,
+    OCTOPUS,
     OGRE,
     OX,
     PEASANT,

@@ -38,6 +38,10 @@ pub enum ArgRef {
     /// reference (the applying ability's source) becomes a lasting requirement
     /// naming that object (702.39a: block _this_ creature).
     Entity(bevy::prelude::Entity),
+    /// 702.174a: the opponent chosen as the spell's gift cost was paid (“the chosen
+    /// player”, 702.174d–i). Resolves from the spell on the stack to the player recorded
+    /// when the gift cost was paid; a spell whose gift was not promised has none.
+    GiftRecipient,
 }
 
 /// The controller of the spell or ability being written.
@@ -86,6 +90,9 @@ pub const BLOCKING_CREATURE: terms::ArgRef = terms::ArgRef::Arg(events::DeclareB
 /// attacked.
 pub const DEFENDING_PLAYER: terms::ArgRef =
     terms::ArgRef::DefendingPlayerOf(events::AbilityContext::SPELL_OR_ABILITY);
+
+/// 702.174a/d: “the chosen player” of a gift — the opponent chosen as the spell's gift cost.
+pub const GIFT_RECIPIENT: terms::ArgRef = terms::ArgRef::GiftRecipient;
 
 #[rustfmt::skip]
 impl From<terms::ArgId> for ArgRef {
@@ -167,6 +174,7 @@ impl ArgRef {
             | Self::Entity(_)
             | Self::Created
             | Self::Chosen
+            | Self::GiftRecipient
             | Self::OtherOpponents => self,
         }
     }

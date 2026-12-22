@@ -13,7 +13,8 @@ pub use crate::keywords::{
     devour, devour_quality, disguise, disturb, double_strike, dredge, echo, embalm, enchant,
     encore, entwine, equip, escalate, escape, escapes_with, eternalize, evoke, evolve, exalted,
     exhaust, exploit, extort, fabricate, fading, fear, first_strike, flanking, flash, flying,
-    for_mirrodin, forecast, fortify, freerunning, frenzy, graft, haste, haunt, hexproof,
+    for_mirrodin, forecast, fortify, freerunning, frenzy, gift, gift_a_card, gift_a_food,
+    gift_a_tapped_fish, gift_an_extra_turn, gift_an_octopus, graft, haste, haunt, hexproof,
     hexproof_from, horsemanship, indestructible, infect, infinity, ingest, intimidate, job_select,
     kicker, landwalk, level_up, lifelink, living_weapon, madness, megamorph, melee, menace, mentor,
     miracle, mobilize, modular, more_than_meets_the_eye, morph, multikicker, nightbound, ninjutsu,
@@ -21,7 +22,7 @@ pub use crate::keywords::{
     read_ahead, reconfigure, recover, reinforce, renown, replicate, riot, saddle, scavenge, shadow,
     shroud, skulk, soulbond, soulshift, spree, squad, station, sunburst, surge, tiered, toxic,
     training, trample, transfigure, transmute, tribute, typecycling, undying, unleash, vanishing,
-    vigilance, ward, wither,
+    vigilance, ward, was_gift_promised, wither,
 };
 
 #[must_use]

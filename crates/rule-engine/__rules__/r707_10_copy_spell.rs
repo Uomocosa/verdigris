@@ -97,6 +97,7 @@ type CopiedSpell<'w, 's> = Query<
         Option<&'static stack::ChosenModes>,
         Option<&'static cards::Bestowed>,
         Option<&'static cards::Prototyped>,
+        Option<&'static stack::GiftPromisedTo>,
     ),
 >;
 
@@ -214,6 +215,7 @@ fn perform_copies(
             chosen_modes,
             bestowed,
             prototyped,
+            gift_promised_to,
         )) = spells.get(copy.spell)
         else {
             continue;
@@ -272,6 +274,9 @@ fn perform_copies(
                     pending: Vec::new(),
                     ..additional.clone()
                 });
+            }
+            if let Some(promised_to) = gift_promised_to {
+                bundle.insert(*promised_to);
             }
             if has_targets {
                 bundle.insert(stack::CastingStage::AwaitingNewTargets);

@@ -5,8 +5,8 @@ pub use basic::cast_with_additional_costs::CastWithAdditionalCosts;
 pub use basic::colors_of_mana_spent::ColorsOfManaSpent;
 pub use basic::components::{
     AbilityOnStack, CardCopy, CastDuringResolutionOutcome, CastFromZone, CastWithAlternativeCost,
-    CastingStage, ChosenModes, ChosenTarget, ChosenTargets, DelayedTrigger, PendingTrigger,
-    ResolvingModes, ReturnedChosen, SpellCopy, TapOthersChosen, TotalCostLockedIn,
+    CastingStage, ChosenModes, ChosenTarget, ChosenTargets, DelayedTrigger, GiftPromisedTo,
+    PendingTrigger, ResolvingModes, ReturnedChosen, SpellCopy, TapOthersChosen, TotalCostLockedIn,
     UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,
 };
 pub use basic::enums::{CastCostOrigin, PaymentChoice};

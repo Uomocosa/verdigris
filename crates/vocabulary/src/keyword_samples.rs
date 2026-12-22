@@ -77,6 +77,7 @@ macro_rules! for_each_keyword_sample {
             harmonize => $crate::keywords::harmonize($crate::cost![5, R, R]),
             mayhem => $crate::keywords::mayhem($crate::cost![1, R]),
             bargain => $crate::keywords::bargain(),
+            gift => $crate::keywords::gift(),
             entwine => $crate::keywords::entwine($crate::cost![2], vec![]),
             escalate => $crate::keywords::escalate($crate::cost![3], vec![]),
             spree => $crate::keywords::spree(),

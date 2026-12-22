@@ -108,6 +108,21 @@ impl AdditionalCost {
     /// An optional “you may sacrifice a [filter]” with no mana part (702.166a bargain:
     /// “As an additional cost to cast this spell, you may sacrifice an artifact,
     /// enchantment, or token”).
+    /// An optional “you may choose an opponent” with no mana part (702.174a gift:
+    /// “As an additional cost to cast this spell, you may choose an opponent”). The choice
+    /// itself is one `CastCostPart::ChooseOpponent` part, paid by recording the chosen
+    /// player on the spell.
+    #[must_use]
+    pub fn choose_opponent(id: terms::KeywordId, filter: logic::Filter) -> Self {
+        Self {
+            id,
+            mana: logic::Cost::default(),
+            parts: vec![terms::CastCostPart::ChooseOpponent { filter }],
+            when: terms::AdditionalCostWhen::Announced,
+            repeatable: false,
+        }
+    }
+
     #[must_use]
     pub fn sacrifice(id: terms::KeywordId, filter: logic::Filter) -> Self {
         Self {
@@ -174,5 +189,18 @@ mod tests {
         );
         assert_eq!(bargain_cost.when, terms::AdditionalCostWhen::Announced);
         assert!(!bargain_cost.repeatable);
+        let gift_cost = AdditionalCost::choose_opponent(
+            terms::KeywordId("702.174a/gift"),
+            logic::Filter::from_condition(logic::Condition::True),
+        );
+        assert_eq!(gift_cost.mana, logic::Cost::default());
+        assert_eq!(
+            gift_cost.parts,
+            vec![terms::CastCostPart::ChooseOpponent {
+                filter: logic::Filter::from_condition(logic::Condition::True),
+            }]
+        );
+        assert_eq!(gift_cost.when, terms::AdditionalCostWhen::Announced);
+        assert!(!gift_cost.repeatable);
     }
 }

@@ -310,6 +310,7 @@ impl EffectPerformer {
         &self,
         kind: &terms::EffectKind,
         context: &rules::EffectContext<'_, E>,
+        affected: &[players::PlayerId],
         permanent_target: Option<Entity>,
         cause: rules::EventId,
         then: Option<&logic::Effect>,

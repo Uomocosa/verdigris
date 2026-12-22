@@ -138,6 +138,13 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
+    pub fn gift_recipient<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        event: &E,
+    ) -> Option<rules::ArgValue> {
+    }
+
+    #[must_use]
     pub fn resolve_new_object_in<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         object: rules::ArgId,

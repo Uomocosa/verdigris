@@ -18,6 +18,7 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
             | rules::ArgRef::Entity(_)
             | rules::ArgRef::Created
             | rules::ArgRef::Chosen
+            | rules::ArgRef::GiftRecipient
             | rules::ArgRef::OtherOpponents => return None,
         },
     };

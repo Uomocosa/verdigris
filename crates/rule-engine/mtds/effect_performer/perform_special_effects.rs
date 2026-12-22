@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::events;
+use crate::players;
 use crate::rules;
 use vocabulary::logic;
 use vocabulary::logic::event::Event;
@@ -10,17 +11,19 @@ pub fn perform_special_effects<E: Event>(
     performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
+    affected: &[players::PlayerId],
     permanent_target: Option<Entity>,
     cause: rules::EventId,
     then: Option<&logic::Effect>,
 ) -> Vec<rules::EffectOutput> {
+    let creator = affected.first().copied().unwrap_or(context.controller);
     let mut outputs = Vec::new();
     match kind {
         terms::EffectKind::CreateTokens { count, definition } => {
             outputs.push(rules::EffectOutput::CreateTokens {
                 count: performer.resolve_amount(count, context),
                 definition: *definition,
-                owner: context.controller,
+                owner: creator,
                 then: then.map(|effect| Box::new(effect.clone())),
             });
         }
@@ -47,7 +50,7 @@ pub fn perform_special_effects<E: Event>(
                 outputs.push(rules::EffectOutput::CreateCopyTokens {
                     count: performer.resolve_amount(count, context),
                     definition,
-                    owner: context.controller,
+                    owner: creator,
                     then: then.map(|effect| Box::new(effect.clone())),
                 });
             }
@@ -143,6 +146,7 @@ mod tests {
                     &rules::EffectPerformer,
                     &terms::EffectKind::BeginTheGameOnTheBattlefield,
                     &context,
+                    &[player],
                     None,
                     rules::EventId("608.2/resolve"),
                     None,

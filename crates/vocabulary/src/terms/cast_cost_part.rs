@@ -53,6 +53,10 @@ pub enum CastCostPart {
     /// Sacrifice `count` permanents matching `filter` that the caster controls (701.21a
     /// sacrifice, 702.166a bargain).
     Sacrifice { count: u32, filter: logic::Filter },
+    /// Choose one opponent matching `filter` (702.174a gift: “As an additional cost to cast
+    /// this spell, you may choose an opponent”). The choice names no permanent and moves no
+    /// card: paying it records the chosen player on the spell (`GiftPromisedTo`).
+    ChooseOpponent { filter: logic::Filter },
 }
 
 impl CastCostPart {
@@ -121,6 +125,7 @@ impl CastCostPart {
             | Self::Discard { count, .. }
             | Self::Sacrifice { count, .. }
             | Self::Tap { count, .. } => *count,
+            Self::ChooseOpponent { .. } => 1,
         }
     }
 
@@ -130,6 +135,7 @@ impl CastCostPart {
     pub const fn min_count(&self) -> u32 {
         match self {
             Self::Tap { minimum, .. } => *minimum,
+            Self::ChooseOpponent { .. } => 1,
             Self::Exile { count, .. }
             | Self::Discard { count, .. }
             | Self::Sacrifice { count, .. } => *count,
@@ -142,6 +148,7 @@ impl CastCostPart {
             Self::Exile { from, .. } => *from,
             Self::Discard { .. } => terms::ZoneName::Hand,
             Self::Tap { .. } | Self::Sacrifice { .. } => terms::ZoneName::Battlefield,
+            Self::ChooseOpponent { .. } => terms::ZoneName::Stack,
         }
     }
 
@@ -151,7 +158,8 @@ impl CastCostPart {
             Self::Exile { filter, .. }
             | Self::Discard { filter, .. }
             | Self::Sacrifice { filter, .. }
-            | Self::Tap { filter, .. } => filter,
+            | Self::Tap { filter, .. }
+            | Self::ChooseOpponent { filter } => filter,
         }
     }
 }
@@ -199,5 +207,12 @@ mod tests {
         assert_eq!(sacrifice_part.min_count(), 1);
         assert_eq!(sacrifice_part.from_zone(), terms::ZoneName::Battlefield);
         assert_eq!(sacrifice_part.filter(), escape_part.filter());
+        let opponent_part = CastCostPart::ChooseOpponent {
+            filter: escape_part.filter().clone(),
+        };
+        assert_eq!(opponent_part.count(), 1);
+        assert_eq!(opponent_part.min_count(), 1);
+        assert_eq!(opponent_part.from_zone(), terms::ZoneName::Stack);
+        assert_eq!(opponent_part.filter(), escape_part.filter());
     }
 }

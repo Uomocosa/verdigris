@@ -65,6 +65,7 @@ pub mod r702_170a_plot;
 pub mod r702_171a_saddle;
 pub mod r702_172a_spree;
 pub mod r702_173a_freerunning;
+pub mod r702_174a_gift;
 pub mod r702_175a_offspring;
 pub mod r702_177a_exhaust;
 pub mod r702_178a_max_speed;
@@ -483,6 +484,12 @@ pub use r702_172a_spree as spree;
 pub use r702_172a_spree::spree;
 pub use r702_173a_freerunning as freerunning;
 pub use r702_173a_freerunning::freerunning;
+pub use r702_174a_gift as gift;
+pub use r702_174a_gift::gift;
+pub use r702_174a_gift::{
+    gift_a_card, gift_a_food, gift_a_tapped_fish, gift_an_extra_turn, gift_an_octopus,
+    was_gift_promised,
+};
 pub use r702_175a_offspring as offspring;
 pub use r702_175a_offspring::offspring;
 pub use r702_177a_exhaust as exhaust;

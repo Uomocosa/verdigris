@@ -50,6 +50,13 @@ pub fn pay_cast_cost_parts(
                 }
             }
             terms::CastCostPart::Tap { .. } => {}
+            terms::CastCostPart::ChooseOpponent { .. } => {
+                if let Some(chosen) = part_cards.first() {
+                    commands
+                        .entity(object)
+                        .insert(stack::GiftPromisedTo(players::PlayerId(*chosen)));
+                }
+            }
             terms::CastCostPart::Sacrifice { .. } => {
                 payment.announcer.sacrifices.write_batch(part_cards.into_iter().map(|permanent| {
                     Attempt(events::Sacrifice {
