@@ -10,7 +10,7 @@ pub struct PutEffect {
 }
 
 impl PutEffect {
-    /// 400.7. If the object isn't in this zone when the effect resolves, it does nothing.
+    /// If the object isn't in this zone when the effect resolves, it does nothing.
     #[must_use]
     pub fn from(mut self, zone: impl Into<terms::ZoneName>) -> Self {
         self.from = Some(zone.into());
