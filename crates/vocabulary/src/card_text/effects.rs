@@ -1,7 +1,7 @@
 use crate::events;
 use crate::logic;
 use crate::terms;
-use crate::{MONSTROUS, PLUS_ONE_PLUS_ONE, THIS};
+use crate::{HARNESSED, MONSTROUS, PLUS_ONE_PLUS_ONE, THIS};
 use derive_more::Deref;
 
 #[must_use]
@@ -767,6 +767,17 @@ impl Conditional {
             ..then
         }
     }
+}
+
+#[must_use]
+pub fn harness(object: impl Into<terms::ArgRef>) -> logic::Effect {
+    let arg: terms::ArgRef = object.into();
+    logic::Effect::from_kind(terms::EffectKind::Conditional {
+        when: !logic::Condition::HasDesignation(HARNESSED).of(arg),
+        then: Box::new(terms::EffectKind::BecomeDesignation(HARNESSED)),
+        otherwise: Box::new(terms::EffectKind::Nothing),
+    })
+    .object_from(arg)
 }
 
 #[must_use]

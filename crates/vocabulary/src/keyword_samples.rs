@@ -184,6 +184,9 @@ macro_rules! for_each_keyword_sample {
             daybound => $crate::keywords::daybound(),
             nightbound => $crate::keywords::nightbound(),
             ninjutsu => $crate::keywords::ninjutsu($crate::cost![1, U]),
+            infinity => $crate::keywords::infinity($crate::logic::Ability::from(
+                $crate::keywords::flying(),
+            )),
         }
     };
 }

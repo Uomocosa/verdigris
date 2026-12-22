@@ -97,6 +97,14 @@ pub const CHARGE: terms::CounterId = terms::CounterId("122.1/charge");
 /// Renowned is neither an ability nor part of the permanent’s copiable values.
 pub const RENOWNED: terms::Designation = terms::Designation("702.112/renowned");
 
+/// 701.64b
+///
+/// Harnessed is a designation that has no rules meaning other than to act as a marker that other
+/// spells and abilities can identify. Only permanents can be or become harnessed. Once a permanent
+/// becomes harnessed, it stays harnessed until it leaves the battlefield. Harnessed is neither an
+/// ability nor part of the permanent’s copiable values.
+pub const HARNESSED: terms::Designation = terms::Designation("701.64/harnessed");
+
 /// 701.37b
 ///
 /// Monstrous is a designation that has no rules meaning other than to act as a marker that
@@ -167,6 +175,7 @@ pub const DWARF: terms::SubtypeId = terms::SubtypeId("205.3m/dwarf");
 pub const ELDRAZI: terms::SubtypeId = terms::SubtypeId("205.3m/eldrazi");
 pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");
 pub const EQUIPMENT: terms::SubtypeId = terms::SubtypeId("205.3g/equipment");
+pub const INFINITY: terms::SubtypeId = terms::SubtypeId("205.3g/infinity");
 pub const FORTIFICATION: terms::SubtypeId = terms::SubtypeId("205.3g/fortification");
 pub const ELF: terms::SubtypeId = terms::SubtypeId("205.3m/elf");
 pub const FAERIE: terms::SubtypeId = terms::SubtypeId("205.3m/faerie");

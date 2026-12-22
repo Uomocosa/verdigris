@@ -79,14 +79,9 @@ pub fn translate_pick_condition(
             || Err(untranslatable()),
             |holder| Ok(in_zone(*zone, holder)),
         ),
-        rules::Condition::InZoneOf(
-            zone @ (ZoneName::Exile | ZoneName::Stack),
-            rules::Players::All,
-        ) => Ok(vec![datalog::Solver::shared_zone_literals(
-            *zone,
-            datalog::Solver::X_VAR,
-        )]),
-        rules::Condition::InZoneOf(_, _) => Err(untranslatable()),
+        rules::Condition::InZoneOf(zone, set) => {
+            datalog::Solver::translate_pick_in_zone_of(answers, *zone, *set, context)
+        }
         rules::Condition::True => Ok(vec![Vec::new()]),
         rules::Condition::Spell => Ok(vec![vec![
             pos(datalog::Solver::ON_STACK, vec![x]),
@@ -257,6 +252,33 @@ mod tests {
                     terms: vec![
                         Term::Val(Value::Entity((*bears).to_bits())),
                         Term::Val(Value::Sym(datalog::Solver::color_name(cards::Color::Green))),
+                    ],
+                })]])
+            );
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn in_zone_of_you_grounds_to_the_context_controllers_zone() {
+        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let context = events::AbilityContext {
+            spell_or_ability: *bears,
+        };
+        game.read_rules(|answers, _| {
+            assert_eq!(
+                translate_pick_condition(
+                    &answers.rules,
+                    &effects::Filter::from_in_zone(crate::GRAVEYARD.of(vocabulary::YOU)),
+                    context,
+                ),
+                Ok(vec![vec![Literal::Pos(Atom {
+                    rel: datalog::Solver::IN_ZONE,
+                    terms: vec![
+                        SUBJECT,
+                        Term::Val(Value::Sym("Graveyard")),
+                        Term::Val(Value::Entity(p1.id.to_bits())),
                     ],
                 })]])
             );

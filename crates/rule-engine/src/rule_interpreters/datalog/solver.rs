@@ -796,6 +796,14 @@ impl Solver {
     ) -> Result<Vec<Vec<frogmyr::Literal>>, datalog::TranslationError> {
     }
     #[must_use]
+    pub(crate) fn translate_pick_in_zone_of(
+        answers: &rules::Rules,
+        zone: vocabulary::terms::ZoneName,
+        set: rules::Players,
+        context: events::AbilityContext,
+    ) -> Result<Vec<Vec<frogmyr::Literal>>, datalog::TranslationError> {
+    }
+    #[must_use]
     pub(crate) fn translate_pick_characteristic(
         answers: &rules::Rules,
         condition: &rules::Condition,
