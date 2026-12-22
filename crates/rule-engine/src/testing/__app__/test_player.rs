@@ -68,6 +68,9 @@ impl TestPlayer {
     pub fn plot(self, card: testing::TestCard) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).plot(card) }
 
     #[must_use]
+    pub fn foretell(self, card: testing::TestCard) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).foretell(card) }
+
+    #[must_use]
     pub fn discard<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).discard(cards) }
 
     #[must_use]

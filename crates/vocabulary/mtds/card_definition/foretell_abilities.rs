@@ -1,0 +1,40 @@
+use crate::logic;
+use crate::terms;
+
+pub fn foretell_abilities(definition: &logic::CardDefinition) -> Vec<terms::ForetellAbility> {
+    definition
+        .keywords()
+        .filter_map(|keyword| keyword.params::<terms::ForetellAbility>().cloned())
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::card_text::cards;
+    use crate::cost;
+    use crate::keywords;
+    use crate::logic;
+    use crate::terms;
+
+    use super::foretell_abilities;
+
+    #[test]
+    fn test_usage() {
+        let plain = cards::creature(
+            "Grizzly Bears",
+            logic::Cost::default(),
+            terms::PowerToughness {
+                power: 2,
+                toughness: 2,
+            },
+        );
+        assert_eq!(foretell_abilities(&plain), Vec::new());
+        let with_foretell = plain.keyword(keywords::foretell(cost![1, U]));
+        let abilities = foretell_abilities(&with_foretell);
+        assert_eq!(abilities.len(), 1);
+        assert_eq!(abilities[0].id, terms::KeywordId("702.143a/foretell"));
+        assert_eq!(abilities[0].foretell_cost, cost![1, U]);
+        assert_eq!(abilities[0].cast.from, terms::ZoneName::Exile);
+        assert_eq!(abilities[0].cast.mana, cost![1, U]);
+    }
+}

@@ -17,6 +17,7 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
             actions::Action::Play(card)
             | actions::Action::Cast { spell: card, .. }
             | actions::Action::Plot(card)
+            | actions::Action::Foretell(card)
             | actions::Action::TurnFaceUp(card) => candidates.push((
                 action.clone(),
                 vec![*card],

@@ -88,6 +88,7 @@ macro_rules! for_each_keyword_sample {
             more_than_meets_the_eye =>
                 $crate::keywords::more_than_meets_the_eye($crate::cost![1, W]),
             plot => $crate::keywords::plot($crate::cost![3, U]),
+            foretell => $crate::keywords::foretell($crate::cost![1, U]),
             morph => $crate::keywords::morph($crate::cost![2]),
             megamorph => $crate::keywords::megamorph($crate::cost![1, G]),
             disguise => $crate::keywords::disguise($crate::cost![4, B, B]),

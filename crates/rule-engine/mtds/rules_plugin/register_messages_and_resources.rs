@@ -89,6 +89,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::TurnFaceUp::register(app);
     events::Play::register(app);
     events::Plot::register(app);
+    events::Foretell::register(app);
     app.add_message::<turns::StepStarted>()
         .add_message::<turns::NextStep>()
         .add_message::<turns::AllPlayersPassed>()

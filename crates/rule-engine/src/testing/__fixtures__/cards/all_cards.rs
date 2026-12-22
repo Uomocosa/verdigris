@@ -202,6 +202,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::SACRED_CAT,
     testing::RUSH_OF_ADRENALINE,
     testing::SAFEHOLD_ELITE,
+    testing::SAW_IT_COMING,
     testing::RELIQUARY_TOWER,
     testing::SCROLL_THIEF,
     testing::SCORN_BLADE_BERSERKER,

@@ -120,6 +120,10 @@ impl CardDefinition {
     #[must_use]
     pub fn face_down_abilities(&self) -> Vec<terms::FaceDownAbility> {}
 
+    /// 702.143a: every foretell ability printed on this card, in printed order.
+    #[must_use]
+    pub fn foretell_abilities(&self) -> Vec<terms::ForetellAbility> {}
+
     /// 702.170a: every plot ability printed on this card, in printed order.
     #[must_use]
     pub fn plot_abilities(&self) -> Vec<terms::PlotAbility> {}

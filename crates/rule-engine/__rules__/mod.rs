@@ -11,6 +11,7 @@ pub mod r104_4a_draw;
 pub mod r104_5_leaves_the_game;
 pub mod r106_4_lose_unspent_mana;
 pub mod r116_2b_turn_face_up;
+pub mod r116_2h_foretell_special_action;
 pub mod r116_2k_plot_special_action;
 pub mod r117_3a_r117_3c_r117_3d_priority;
 pub mod r117_4_priority;

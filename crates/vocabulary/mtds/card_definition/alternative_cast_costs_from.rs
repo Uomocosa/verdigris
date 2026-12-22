@@ -15,6 +15,9 @@ pub fn alternative_cast_costs_from(
                     keyword.params::<terms::PlotAbility>().map(|ability| ability.cast.clone())
                 })
                 .or_else(|| {
+                    keyword.params::<terms::ForetellAbility>().map(|ability| ability.cast.clone())
+                })
+                .or_else(|| {
                     keyword
                         .params::<terms::PrototypeAbility>()
                         .map(terms::PrototypeAbility::alternative_cost)
@@ -60,6 +63,13 @@ mod tests {
         assert_eq!(from_exile.len(), 1);
         assert_eq!(from_exile[0].id, terms::KeywordId("702.170a/plot"));
         assert_eq!(from_exile[0].mana, logic::Cost::default());
+        assert!(from_exile[0].condition.is_some());
+        let saw_it = cards::instant("Saw It Coming", logic::Cost::default())
+            .keyword(keywords::foretell(cost![1, U]));
+        let from_exile = alternative_cast_costs_from(&saw_it, terms::ZoneName::Exile);
+        assert_eq!(from_exile.len(), 1);
+        assert_eq!(from_exile[0].id, terms::KeywordId("702.143a/foretell"));
+        assert_eq!(from_exile[0].mana, cost![1, U]);
         assert!(from_exile[0].condition.is_some());
     }
 }
