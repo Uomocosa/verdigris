@@ -51,6 +51,11 @@ pub const fn spell() -> logic::Condition {
 }
 
 #[must_use]
+pub const fn represented_by_card() -> logic::Condition {
+    logic::Condition::RepresentedByCard
+}
+
+#[must_use]
 pub fn controlled_by(players: impl Into<logic::Players>) -> logic::Condition {
     logic::Condition::ControlledBy(players.into())
 }

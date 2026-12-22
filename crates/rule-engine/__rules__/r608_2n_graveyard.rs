@@ -29,6 +29,7 @@ pub fn r608_2n_graveyard(
     mut commands: Commands,
     abilities: Query<&zones::InZone, With<stack::AbilityOnStack>>,
     copies: Query<(), With<stack::SpellCopy>>,
+    card_copies: Query<&cards::CardDefinition, With<stack::CardCopy>>,
     spells: Query<(
         &cards::CardDefinition,
         &zones::InZone,
@@ -60,6 +61,18 @@ pub fn r608_2n_graveyard(
             continue;
         }
         if copies.get(spell).is_ok() {
+            commands.entity(spell).despawn();
+            game_and_answers.p0().resume_priority();
+            continue;
+        }
+        if let Ok(definition) = card_copies.get(spell)
+            && definition.type_line.types.iter().any(|card_type| {
+                matches!(
+                    card_type,
+                    cards::CardType::Instant | cards::CardType::Sorcery
+                )
+            })
+        {
             commands.entity(spell).despawn();
             game_and_answers.p0().resume_priority();
             continue;

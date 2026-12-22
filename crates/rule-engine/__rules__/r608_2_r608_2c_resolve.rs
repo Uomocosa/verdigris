@@ -980,7 +980,13 @@ fn effect_of(
 
 fn the_branch_for_yes(effect: logic::Effect) -> logic::Effect {
     match effect.kind {
-        terms::EffectKind::MayOrElse { then, .. } => *then,
+        terms::EffectKind::MayOrElse { then, .. } => {
+            let mut then = *then;
+            if then.may.is_none() {
+                then.may = effect.may;
+            }
+            then
+        }
         kind => logic::Effect { kind, ..effect },
     }
 }

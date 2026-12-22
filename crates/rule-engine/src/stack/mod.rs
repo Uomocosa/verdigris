@@ -3,7 +3,7 @@ mod basic;
 
 pub use basic::cast_with_additional_costs::CastWithAdditionalCosts;
 pub use basic::components::{
-    AbilityOnStack, CastDuringResolutionOutcome, CastFromZone, CastWithAlternativeCost,
+    AbilityOnStack, CardCopy, CastDuringResolutionOutcome, CastFromZone, CastWithAlternativeCost,
     CastingStage, ChosenModes, ChosenTarget, DelayedTrigger, PendingTrigger, ResolvingModes,
     SpellCopy, TapOthersChosen, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost,
     UnpaidPaymentChoices,

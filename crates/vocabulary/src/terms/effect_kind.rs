@@ -125,6 +125,15 @@ pub enum EffectKind {
         count: terms::SpellCopyCount,
         for_player: terms::SpellCopyPlayer,
     },
+    /// 707.12. An effect that instructs a player to cast a copy of an object (and not just copy a
+    /// spell) follows the rules for casting spells, except that the copy is created in the same
+    /// zone the object is in and then cast while another spell or ability is resolving.
+    ///
+    /// The effect's subject is the object to copy (702.99a: "you may copy the encoded card").
+    /// The copy is created in the subject's current zone, owned by the player who creates it
+    /// (707.10). If the subject is no longer in a zone when the effect is applied, there is
+    /// nothing to copy (608.2h) and no copy is created.
+    CopyCard,
     /// Cascade: exile from the top of the library until a nonland card with a
     /// smaller mana value turns up, cast it without paying its mana cost (118.9), and put
     /// the rest on the bottom in a random order.

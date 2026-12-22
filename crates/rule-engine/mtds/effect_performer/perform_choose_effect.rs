@@ -76,11 +76,7 @@ pub fn perform_choose_effect<E: Event>(
                 filter: filter.clone(),
                 purpose: *purpose,
                 then: then.map(|follow_up| {
-                    Box::new(performer.bind_then_source(
-                        follow_up,
-                        context.source,
-                        context.chosen_target,
-                    ))
+                    Box::new(performer.bind_then_source(follow_up, context.source, None))
                 }),
             }))
         })

@@ -33,22 +33,21 @@ use crate::prelude::*;
 /// The second ability of 702.99a is the static ability in `abilities` below: while this card
 /// is in exile it gives the creature it is encoded on the granted triggered ability, read from
 /// the `ENCODED` link at every moment (611.3a), so it ends when either object changes zones
-/// (702.99c) with no clean-up rule. The granted ability’s effect (“you may copy the encoded
-/// card and you may cast the copy without paying its mana cost”) is not modelled yet: it does
-/// nothing on resolution and casting a copy of a card (707.12) is the next job. That job must
-/// also carry which encoded card gave each granted ability: the two granted abilities are
-/// identical clones in the creature’s characteristics, while the exiled card that granted
-/// each is recorded only as the `ContinuousEffect`’s source.
-///
-/// “If this spell is represented by a card” (702.99a) is not modelled: a copy of a cipher spell
-/// carries the same spell ability (`r707_10_copy_spell` clones the definition onto the copy),
-/// so the copy is asked too, where 702.99a says only a spell represented by a card may encode.
-/// No test can reach that case today: searching the test cards for `copy_spell` finds only the
-/// storm, gravestorm, replicate, casualty, conspire and demonstrate keyword cards, none of
-/// which has cipher, and no Fork-like fixture copies a target instant or sorcery spell. Fix: a
-/// condition that reads “represented by a card” (a spell that is not a copy) in vocabulary
-/// terms, gating `encoded_on`, with a red test once a card can copy Last Thoughts.
+/// (702.99c) with no clean-up rule. The granted ability copies the encoded card that gave it
+/// ([`ENCODED_CARD`], substituted with that card when the continuous effect is read into the
+/// creature’s characteristics) and then casts the copy without paying its mana cost (707.12:
+/// the copy is created in exile, the same zone the encoded card is in, and cast while the
+/// granted ability resolves; through the shared cast-during-resolution path the second "may"
+/// is that path’s offer, with 601.2a–i following it). If the encoded card has left exile
+/// before the granted ability resolves, there is nothing to copy (608.2h) and no "may" is
+/// offered. A copy of a permanent spell cast this way is not modelled as becoming a token
+/// (707.10f is in the static ability’s rule file, `r704_5e_copy_outside_stack`); cipher
+/// appears only on instants and sorceries (702.99a).
 pub const ENCODED: terms::Designation = terms::Designation("702.99/encoded");
+
+/// The encoded card a granted ability copies: the granting card, substituted for this
+/// placeholder when characteristics are read from continuous effects (608.2h).
+pub const ENCODED_CARD: terms::ArgRef = terms::ArgRef::Entity(bevy::prelude::Entity::PLACEHOLDER);
 
 #[must_use]
 pub fn cipher() -> logic::Keyword {
@@ -58,7 +57,10 @@ pub fn cipher() -> logic::Keyword {
 fn abilities() -> Vec<terms::Modification> {
     let granted = whenever(
         THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
-        |_| logic::Effect::from_kind(terms::EffectKind::Nothing),
+        |_| {
+            YOU.may(copy_card(ENCODED_CARD))
+                .then(|created| cast_without_paying(created.new_object()))
+        },
     );
     modifications![
         terms::Continuous::new(
@@ -79,15 +81,22 @@ const ID: terms::KeywordId = terms::KeywordId("702.99/cipher");
 /// chooses a creature they control while the spell resolves (608.2d, chosen and not targeted,
 /// so shroud, hexproof and protection do not matter), and accepting exiles the spell card
 /// itself linked to that creature under [`ENCODED`] before 608.2n would put it into the
-/// graveyard. With no creature to choose, the `may` cannot be accepted and is not asked
+/// graveyard. Only a spell represented by a card may encode (108.2): a copy of a spell
+/// (707.10) or a cast copy of a card (707.12) is not represented by a card, so the choice is
+/// not offered for it. With no creature to choose, the `may` cannot be accepted and is not asked
 /// (608.2d: "The player can’t choose an option that’s illegal or impossible"). Resolution
 /// holds the spell on the stack until the creature is chosen (`r608_2_r608_2c_resolve` holds
 /// an unanswered `Choose` even when cipher is the spell's last instruction), so 608.2n runs
 /// only after the exile.
 #[must_use]
 pub fn encoded_on() -> logic::Effect {
-    YOU.may(choose(1, creature() & controlled_by(YOU)).then(|chosen| {
+    let encode = choose(1, creature() & controlled_by(YOU)).then(|chosen| {
         exile(THIS).then(|created| linked(created.new_object(), chosen.object(), ENCODED))
-    }))
+    });
+    YOU.may(
+        encode
+            .if_(represented_by_card().of(THIS))
+            .otherwise(logic::Effect::from_kind(terms::EffectKind::Nothing)),
+    )
     .otherwise(logic::Effect::from_kind(terms::EffectKind::Nothing))
 }

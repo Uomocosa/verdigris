@@ -21,6 +21,12 @@ pub enum EffectOutput {
         owner: players::PlayerId,
         then: Option<Box<logic::Effect>>,
     },
+    CreateCardCopy {
+        definition: logic::CardDefinition,
+        owner: players::PlayerId,
+        zone: Entity,
+        then: Option<Box<logic::Effect>>,
+    },
     CreateDelayedTrigger {
         source: Entity,
         controller: players::PlayerId,

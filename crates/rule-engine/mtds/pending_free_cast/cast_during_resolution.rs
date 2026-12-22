@@ -77,6 +77,14 @@ pub fn cast_during_resolution(
         stack::CastFromZone(cast.from_zone),
         stack::CastWithAlternativeCost(cast.alternative.clone()),
     ));
+    if answers
+        .rules
+        .entities
+        .get(cast.card)
+        .is_ok_and(|entity| entity.get::<stack::CardCopy>().is_some())
+    {
+        commands.entity(moved).insert(stack::CardCopy);
+    }
     if let Some(outcome) = &cast.outcome {
         commands.entity(moved).insert(outcome.clone());
     }

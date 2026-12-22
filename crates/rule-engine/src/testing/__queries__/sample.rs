@@ -56,6 +56,7 @@ pub fn sample(template: &rules::Condition) -> testing::Sample {
         rules::Condition::Subtype(_) => agreed_sample(testing::EventKind::Play, rules::subtype(vocabulary::FOREST).of(events::Play::CARD)),
         rules::Condition::Supertype(_) => agreed_sample(testing::EventKind::Play, rules::supertype(cards::Supertype::Legendary).of(events::Play::CARD)),
         rules::Condition::Spell => gap_sample(testing::EventKind::Play, "Spell", rules::spell().of(events::Play::CARD)),
+        rules::Condition::RepresentedByCard => gap_sample(testing::EventKind::Play, "RepresentedByCard", vocabulary::card_text::represented_by_card().of(events::Play::CARD)),
         rules::Condition::ControlledBy(_) => gap_sample(testing::EventKind::Play, "ControlledBy", rules::controlled_by(rules::Players::You).of(events::Play::CARD)),
         rules::Condition::OwnedBy(_) => gap_sample(testing::EventKind::Play, "OwnedBy", rules::owned_by(rules::Players::You).of(events::Play::CARD)),
         rules::Condition::Enchanted => gap_sample(testing::EventKind::Play, "Enchanted", rules::enchanted().of(events::Play::CARD)),

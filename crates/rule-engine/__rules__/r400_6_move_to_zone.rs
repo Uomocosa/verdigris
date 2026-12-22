@@ -20,6 +20,7 @@ type MovingObject<'w, 's> = Query<
         Option<&'static cards::Controller>,
         Has<cards::Token>,
         Has<stack::SpellCopy>,
+        Has<stack::CardCopy>,
         Option<&'static cards::Enchanting>,
         Option<&'static cards::FaceDown>,
     ),
@@ -125,8 +126,16 @@ pub fn r400_6_move_to_zone(
 ) {
     let world_since = cards::WorldSince(timestamp.advance());
     for event in moves.read() {
-        let Ok((definition, owner, controller, has_token, has_copy, enchanting, face_down)) =
-            objects.get(event.object)
+        let Ok((
+            definition,
+            owner,
+            controller,
+            has_token,
+            has_copy,
+            has_card_copy,
+            enchanting,
+            face_down,
+        )) = objects.get(event.object)
         else {
             bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no object", ?event.object, "move");
             continue;
@@ -184,6 +193,9 @@ pub fn r400_6_move_to_zone(
             );
             if has_copy {
                 commands.entity(new_object).insert(stack::SpellCopy);
+            }
+            if has_card_copy {
+                commands.entity(new_object).insert(stack::CardCopy);
             }
         }
         did_moves.write(Did((**event).clone()));

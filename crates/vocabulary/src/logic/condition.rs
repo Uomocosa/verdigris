@@ -32,6 +32,11 @@ pub enum Condition {
     Subtype(terms::SubtypeId),
     Supertype(terms::Supertype),
     Spell,
+    /// 108.2: when a rule or text refers to a "card", it means only a Magic card or an object
+    /// represented by a Magic card. 702.99a: "If this spell is represented by a card". A copy of
+    /// a spell (707.10) and a copy of a card cast as a spell (707.12) are not represented by a
+    /// card, so this is false for them.
+    RepresentedByCard,
     ControlledBy(logic::Players),
     OwnedBy(logic::Players),
     Enchanted,

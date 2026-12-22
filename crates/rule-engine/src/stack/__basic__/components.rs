@@ -56,6 +56,9 @@ pub enum CastingStage {
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SpellCopy;
 
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CardCopy;
+
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct AbilityOnStack {
     pub source: Entity,

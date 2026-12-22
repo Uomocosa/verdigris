@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use bevy::prelude::Entity;
 
 use crate::rules;
+use crate::stack;
 use crate::zones;
 
 #[rustfmt::skip]
@@ -30,9 +31,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::Has(component) => answers.eval_has(component, viewpoint, look_back),
         rules::Condition::HasKeyword(id) => answers.eval_has_keyword(*id, viewpoint, look_back),
         rules::Condition::HasDesignation(d) => answers.eval_has_designation(*d, viewpoint),
-        rules::Condition::PointsTo(component, reference) => {
-            answers.eval_points_to(component, *reference, event, viewpoint)
-        }
+        rules::Condition::PointsTo(component, reference) => answers.eval_points_to(component, *reference, event, viewpoint),
         rules::Condition::LinkedTo(d, r) => answers.eval_linked_to(*d, *r, event, viewpoint),
         rules::Condition::Is(reference) => match answers.resolve(*reference, event) {
             Some(rules::ArgValue::Entities(elements)) => {
@@ -45,6 +44,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::Subtype(subtype) => answers.eval_subtype(*subtype, viewpoint, look_back),
         rules::Condition::Supertype(supertype) => answers.eval_supertype(*supertype, viewpoint),
         rules::Condition::Spell => answers.eval_spell(viewpoint),
+        rules::Condition::RepresentedByCard => viewpoint.is_some_and(|s| answers.entities.get(s).is_ok_and(|e| e.get::<stack::SpellCopy>().is_none() && e.get::<stack::CardCopy>().is_none())),
         rules::Condition::ControlledBy(set) => answers.eval_controlled_by(*set, event, viewpoint),
         rules::Condition::OwnedBy(set) => answers.eval_owned_by(*set, event, viewpoint),
         rules::Condition::Enchanted => answers.eval_enchanted(event, viewpoint),

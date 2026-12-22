@@ -52,6 +52,19 @@ pub fn perform_special_effects<E: Event>(
                 });
             }
         }
+        terms::EffectKind::CopyCard => {
+            if let Some(object) = permanent_target
+                && let Ok(definition) = context.answers.definitions.get(object)
+                && let Ok(zone) = context.answers.in_zone.get(object)
+            {
+                outputs.push(rules::EffectOutput::CreateCardCopy {
+                    definition: definition.clone(),
+                    owner: context.controller,
+                    zone: **zone,
+                    then: then.map(|effect| Box::new(effect.clone())),
+                });
+            }
+        }
         terms::EffectKind::CopySpell { count, for_player } => {
             outputs.extend(performer.copy_spell_outputs(*count, *for_player, context, cause));
         }

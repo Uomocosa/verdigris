@@ -3,6 +3,7 @@ use bevy::prelude::Commands;
 use crate::cards;
 use crate::rules;
 use crate::stack;
+use crate::zones;
 
 pub fn write(
     output: rules::EffectOutput,
@@ -52,6 +53,29 @@ pub fn write(
                 ));
             }
             (created, then.map(|effect| *effect))
+        }
+        rules::EffectOutput::CreateCardCopy {
+            definition,
+            owner,
+            zone,
+            then,
+        } => {
+            let copy = commands
+                .spawn((
+                    definition,
+                    cards::Owner(owner),
+                    zones::InZone(zone),
+                    stack::CardCopy,
+                ))
+                .id();
+            bevy::log::trace!(
+                target: "verdigris::707.12",
+                ?copy,
+                player = ?owner,
+                zone = ?zone,
+                "707.12: a copy of a card is created in the same zone as the object"
+            );
+            (vec![copy], then.map(|effect| *effect))
         }
         rules::EffectOutput::CreateDelayedTrigger {
             source,

@@ -1,4 +1,4 @@
-use bevy::prelude::{Commands, Entity, Query, ResMut, With, Without};
+use bevy::prelude::{Commands, Entity, Query, Res, ResMut, With, Without};
 
 use crate::BATTLEFIELD;
 use crate::STACK;
@@ -22,10 +22,17 @@ type ZonelessCopy<'w, 's> = Query<
 ///
 /// # Notes
 ///
-/// The engine creates only copies of spells (`stack::SpellCopy`, put on the stack by
-/// 707.10); it has no "copy of a card" objects distinct from those, so the second
-/// sentence is covered only by leaving a `SpellCopy` on the battlefield alone. A copy
-/// of a permanent spell ceases being a copy as it resolves (707.10f, "As that copy
+/// Copies of spells (`stack::SpellCopy`, put on the stack by 707.10) cease to exist
+/// outside the stack. Copies of cards (`stack::CardCopy`, created by 707.12 in the same
+/// zone as the copied object) cease to exist outside the stack or the battlefield: the
+/// uncast copy left in exile when its cast is declined, and a countered copy put into a
+/// graveyard, are removed here. A copy whose cast is still offered during resolution
+/// (`PendingFreeCasts`) is not yet touched: state-based actions are not checked while
+/// another spell or ability is resolving.
+///
+/// # Notes
+///
+/// A copy of a permanent spell ceases being a copy as it resolves (707.10f, "As that copy
 /// resolves, it ceases being a copy of a spell and becomes a token permanent") and
 /// today enters the battlefield as a new object without `SpellCopy` (400.6), so no
 /// battlefield `SpellCopy` is expected; that half is not modelled as becoming a token.
@@ -34,6 +41,8 @@ pub fn r704_5e_copy_outside_stack(
     mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
     copies: Query<(Entity, &zones::InZone), With<stack::SpellCopy>>,
     zoneless_copies: ZonelessCopy<'_, '_>,
+    card_copies: Query<(Entity, &zones::InZone), With<stack::CardCopy>>,
+    pending_casts: Res<stack::PendingFreeCasts>,
     zones: zones::ZoneLookup,
 ) {
     for (copy, in_zone) in copies.iter() {
@@ -50,6 +59,24 @@ pub fn r704_5e_copy_outside_stack(
         **state_based_actions_performed = true;
     }
     for copy in &zoneless_copies {
+        commands.entity(copy).despawn();
+        **state_based_actions_performed = true;
+    }
+    let pending_found: Vec<Entity> =
+        pending_casts.into_inner().iter().filter_map(|pending| pending.found).collect();
+    for (copy, in_zone) in card_copies.iter() {
+        if zones.contains(STACK, **in_zone) || zones.contains(BATTLEFIELD, **in_zone) {
+            continue;
+        }
+        if pending_found.contains(&copy) {
+            continue;
+        }
+        bevy::log::trace!(
+            target: "verdigris::704.5e",
+            ?copy,
+            zone = ?in_zone,
+            "704.5e: a copy of a card outside the stack or battlefield ceases to exist"
+        );
         commands.entity(copy).despawn();
         **state_based_actions_performed = true;
     }
