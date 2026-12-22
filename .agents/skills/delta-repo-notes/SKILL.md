@@ -9,7 +9,7 @@ disable-model-invocation: true
 - Shared folder: `/home/uomocosa/Syncthing/[R] Rust/verdigris-delta`; integration branch `delta` (later `main`); push clone:
   `/home/uomocosa/Syncthing/[R] Rust/verdigris-push` (`land`).
 - Build dir per job: `CARGO_TARGET_DIR=~/.cache/cargo-target/verdigris-<epic>-<job>`, seeded from `verdigris-push`. Never let two
-  copies share one: Cargo then takes the other copy's build for its own and the tests check the wrong code (2026-12-20). `Cargo.lock` comes from `.agents/linked` (verdigris + leyline pin the yanked `serde =1.0.229`).
+  copies share one: Cargo then takes the other copy's build for its own and the tests check the wrong code (2026-12-20). `Cargo.lock` is tracked: without it nothing builds (verdigris + leyline pin the yanked `serde =1.0.229`).
 - Pin released tags in the committed `Cargo.toml` (Delta skips the `lele-pins` filter).
 - Workers iterate as in AGENTS.md "How to iterate" (start, check only, conclude); a brief names the section and doesn't copy it. Test builds queue, one at a
   time on the PC, so a quiet worker may be waiting for another one's build.

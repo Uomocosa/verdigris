@@ -21,8 +21,8 @@ never force-push. Run builds and the push at low priority:
 ## Steps
 
 1. **Fix the commit**: the brief names it, else the shared folder's HEAD. In the push clone (missing → `git clone` the GitHub
-   repo there, copy `Cargo.lock` from the shared folder, `just setup`): `git status --porcelain` is empty; then
-   `git fetch origin && git fetch "<shared folder>" delta && git checkout --detach <commit>`, and copy `Cargo.lock` again.
+   repo there, `just setup`): `git status --porcelain` is empty; then
+   `git fetch origin && git fetch "<shared folder>" delta && git checkout --detach <commit>`.
    The hook must exist: `ls "$(git rev-parse --git-path hooks)/pre-push"`; missing → `just setup`.
 2. **Checks**, all against `origin/delta`:
    - `git log --oneline HEAD..origin/delta` is empty; otherwise step 4;

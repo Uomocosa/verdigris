@@ -3,4 +3,3 @@ target/
 .env
 ui_preview/
 crates/casebook/downloads/
-Cargo.lock
