@@ -60,6 +60,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::CRY_OF_CONTRITION,
     testing::CYBER_CONVERSION,
     testing::CYCLONUS_THE_SABOTEUR,
+    testing::WEAR_TEAR,
     testing::ZOETIC_CAVERN,
     testing::CULLING_DRONE,
     testing::DAUTHI_MARAUDER,

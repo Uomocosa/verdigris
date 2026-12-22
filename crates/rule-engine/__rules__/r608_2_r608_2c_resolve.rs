@@ -7,6 +7,7 @@ use bevy::prelude::{
     Commands, Entity, MessageReader, MessageWriter, ParamSet, Query, Res, ResMut, World,
 };
 
+use crate::Attempt;
 use crate::MAY;
 use crate::RESOLUTION_CAUSE;
 use crate::actions;
@@ -14,6 +15,7 @@ use crate::cards;
 use crate::effects;
 use crate::players;
 use crate::rules;
+use crate::rust;
 use crate::stack;
 use crate::zones;
 use vocabulary::logic;
@@ -96,16 +98,12 @@ use vocabulary::terms;
 /// fallback on a carrying-type output having been produced, with a red Unearth test once a
 /// card can exile a graveyard card in response.
 ///
-/// Known bug: a token created by one instruction is only detected by the trigger detectors
-/// after the whole resolution settles, because the detectors run in the settle schedule
-/// before the `Create` → `MoveToZone` pipeline writes its `Did` (the same settle that runs
-/// between instructions sees count 0). So a source removed by a later instruction of the
-/// same resolution loses a trigger the first instruction caused, although 608.2c follows
-/// the instructions in order and 603.2 notices triggers as they occur: Into the Flood Maw
-/// gifting a Fish and bouncing a Soul Warden gains no life in `r601_2h_pay`'s ignored test
-/// `promising_gift_to_a_warden_that_the_spell_bounces_still_gains_the_life`. Fix: run the
-/// Create/MoveToZone pipeline before the trigger detectors in `settle_events`, or queue
-/// triggers with look-back sources (603.10a) for objects that left during the resolution.
+/// Tokens created by one instruction enter the battlefield before the next instruction
+/// (`enter_created_tokens` writes their move, the settle after it resolves it), so the
+/// detectors in that settle see them and a source removed by a later instruction keeps
+/// its trigger: Into the Flood Maw gifting a Fish and bouncing a Soul Warden still gains
+/// the life (`r601_2h_pay`'s
+/// `promising_gift_to_a_warden_that_the_spell_bounces_still_gains_the_life`).
 ///
 /// # See also
 ///
@@ -295,6 +293,9 @@ fn resolve_effects(world: &mut World) {
             next = Some(follow_up);
             bevy::log::trace!(target: "verdigris::608.2c", ?spell, "settle between instructions");
             rules::bevy_systems::settle_events::settle_events(world);
+            if enter_created_tokens(world, &created) {
+                rules::bevy_systems::settle_events::settle_events(world);
+            }
         }
         bevy::log::trace!(
             target: "verdigris::608.2c",
@@ -317,6 +318,47 @@ fn resolve_effects(world: &mut World) {
             break;
         }
     }
+}
+
+fn enter_created_tokens(world: &mut World, created: &[Entity]) -> bool {
+    if created.is_empty() {
+        return false;
+    }
+    let mut state = SystemState::<(
+        MessageWriter<Attempt<events::MoveToZone>>,
+        Query<&cards::Owner>,
+        Query<&zones::InZone>,
+        zones::ZoneLookup,
+    )>::new(world);
+    let Ok((mut entering, owners, in_zones, zones)) = state.get_mut(world) else {
+        state.apply(world);
+        return false;
+    };
+    let mut wrote = false;
+    for token in created {
+        if in_zones.get(*token).is_ok() {
+            continue;
+        }
+        let Ok(owner) = owners.get(*token) else {
+            continue;
+        };
+        let Some(battlefield) = zones.find(BATTLEFIELD, Some(**owner)) else {
+            continue;
+        };
+        entering.write(Attempt(events::MoveToZone {
+            object: *token,
+            to: battlefield,
+            from: None,
+            cause: events::Create::ID,
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            enters_face: None,
+            then: None,
+        }));
+        wrote = true;
+    }
+    state.apply(world);
+    wrote
 }
 
 fn settle_rest(
@@ -667,7 +709,7 @@ fn instruction_effect(
     };
     let (effect, held_rest) = split_choose(effect, holds_may, held.is_some());
     let (effect, chosen_target, chosen_targets) =
-        expanded_effect_and_target(lookups, commands, spell, effect, is_first, created)?;
+        expanded_effect_and_target(lookups, answers, commands, spell, effect, is_first, created)?;
     Some((
         effect,
         held_rest,
@@ -680,6 +722,7 @@ fn instruction_effect(
 
 fn expanded_effect_and_target(
     lookups: &stack::ResolutionLookups<'_, '_>,
+    answers: &rules::Rules<'_, '_>,
     commands: &mut Commands,
     spell: Entity,
     effect: logic::Effect,
@@ -687,19 +730,78 @@ fn expanded_effect_and_target(
     created: &[Entity],
 ) -> Option<(logic::Effect, Option<Entity>, Vec<Entity>)> {
     let (effect, mode_target) = expand_mode(lookups, commands, spell, effect)?;
-    let chosen_target =
-        mode_target.or_else(|| chosen_target_for(lookups, spell, is_first, created));
-    let chosen_targets = mode_target.map_or_else(
-        || {
+    let fused_targets = fused_targets_for(lookups, answers, commands, spell, &effect);
+    let fused_target = fused_targets.as_ref().and_then(|targets| targets.first().copied());
+    let chosen_target = mode_target
+        .or(fused_target)
+        .or_else(|| chosen_target_for(lookups, spell, is_first, created));
+    let chosen_targets = match (mode_target, fused_targets) {
+        (Some(mode_target), _) => vec![mode_target],
+        (None, Some(fused_targets)) => fused_targets,
+        (None, None) => {
             if is_first {
                 chosen_targets_for(lookups, spell)
             } else {
                 chosen_target.into_iter().collect()
             }
-        },
-        |mode_target| vec![mode_target],
-    );
+        }
+    };
     Some((effect, chosen_target, chosen_targets))
+}
+
+fn fused_targets_for(
+    lookups: &stack::ResolutionLookups<'_, '_>,
+    answers: &rules::Rules<'_, '_>,
+    commands: &mut Commands,
+    spell: Entity,
+    effect: &logic::Effect,
+) -> Option<Vec<Entity>> {
+    let split = lookups.split_casts.get(spell).ok().copied()?;
+    if *split != terms::CastForm::Fused {
+        return None;
+    }
+    let requirement = effect.target.as_ref()?;
+    let index = lookups.resolving_split.get(spell).map_or(0, |resolving| resolving.next);
+    let count = usize::try_from(requirement.count).unwrap_or(usize::MAX);
+    commands.entity(spell).insert(stack::ResolvingSplit {
+        next: index.saturating_add(count),
+    });
+    let targets = chosen_targets_for(lookups, spell);
+    let slice: Vec<Entity> = targets
+        .iter()
+        .skip(index)
+        .take(count)
+        .copied()
+        .filter(|target| fused_target_legal(answers, spell, requirement, *target))
+        .collect();
+    Some(slice)
+}
+
+fn fused_target_legal(
+    answers: &rules::Rules<'_, '_>,
+    spell: Entity,
+    requirement: &effects::Target,
+    target: Entity,
+) -> bool {
+    if target == spell {
+        return false;
+    }
+    let chosen =
+        if answers.entities.get(target).is_ok_and(|found| found.get::<players::Player>().is_some())
+        {
+            terms::ObjectOrPlayer::Player(terms::PlayerId(target))
+        } else {
+            terms::ObjectOrPlayer::Object(target)
+        };
+    let context = vocabulary::logic::EventWithSource {
+        event: events::BecomeTarget {
+            target: chosen,
+            targeted_by: spell,
+        },
+        source: spell,
+    };
+    answers.eval(&requirement.filter, &context, Some(target))
+        && rust::Evaluator::legal(answers, &context)
 }
 
 fn chosen_targets_for(lookups: &stack::ResolutionLookups<'_, '_>, spell: Entity) -> Vec<Entity> {

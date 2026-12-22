@@ -302,31 +302,21 @@ fn combined_face(
 }
 
 /// 702.102d: a fused spell’s effect is the left half’s effect with the right half’s
-/// instructions after it, so the controller follows the left half and then the right.
-/// An effect carries one target (and one affected/object): the combined effect keeps
-/// the left half’s, or the right half’s when the left has none — a second different
-/// target cannot be asked yet (recorded in the fuse keyword’s `# Notes`).
+/// effect as its `then` follow-up, after the left half’s own follow-ups and its own
+/// `then` chain (`chain_after`): resolution performs one instruction, settles, then
+/// the next, so the right half sees what the left half did. Each half keeps its own
+/// target, affected, object and may slots: casting asks a target for each half that
+/// has one, in order (601.2c), and resolution takes them in the same order.
 fn fused_effect(left: &logic::Effect, right: &logic::Effect) -> logic::Effect {
-    let mut fused = left.clone();
-    if fused.target.is_none() {
-        fused.target.clone_from(&right.target);
+    chain_after(left.clone(), right.clone())
+}
+
+fn chain_after(mut head: logic::Effect, tail: logic::Effect) -> logic::Effect {
+    match head.then.take() {
+        Some(then) => head.then = Some(Box::new(chain_after(*then, tail))),
+        None => head.then = Some(Box::new(tail)),
     }
-    if fused.affected.is_none() {
-        fused.affected = right.affected;
-    }
-    if fused.object.is_none() {
-        fused.object = right.object;
-    }
-    fused.may = right.may.or(fused.may);
-    let mut instructions = vec![right.kind.clone()];
-    instructions.extend(right.follow_ups.iter().flatten().cloned());
-    for instruction in instructions {
-        let Some(slot) = fused.follow_ups.iter_mut().find(|slot| slot.is_none()) else {
-            break;
-        };
-        *slot = Some(instruction);
-    }
-    fused
+    head
 }
 
 #[cfg(test)]
@@ -500,13 +490,21 @@ mod tests {
         );
         assert_eq!(
             fused.spell_ability().map(|effect| effect.follow_ups.clone()),
-            Some([
-                Some(terms::EffectKind::Draw(terms::Amount::Fixed(1))),
-                None,
-                None,
-                None
-            ]),
-            "702.102d: the left half’s instructions, then the right half’s"
+            Some([None, None, None, None]),
+            "702.102d: the right half is not folded into the left half’s follow-ups"
+        );
+        assert_eq!(
+            fused
+                .spell_ability()
+                .and_then(|effect| effect.then.as_deref())
+                .map(|effect| effect.kind.clone()),
+            Some(terms::EffectKind::Draw(terms::Amount::Fixed(1))),
+            "702.102d: the left half’s instructions, then the right half’s (its `then`)"
+        );
+        assert_eq!(
+            fused.spell_ability().map_or_else(Vec::new, terms::fused_target_requirements),
+            Vec::<logic::Target>::new(),
+            "neither half of this card has a target"
         );
         let combined = CastForm::Normal.considered_definition(&printed);
         assert_eq!(

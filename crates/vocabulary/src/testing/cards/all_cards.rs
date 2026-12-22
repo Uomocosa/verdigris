@@ -46,6 +46,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::CRY_OF_CONTRITION,
     testing::CYBER_CONVERSION,
     testing::CYCLONUS_THE_SABOTEUR,
+    testing::WEAR_TEAR,
     testing::ZOETIC_CAVERN,
     testing::DEAD_WEIGHT,
     testing::DEVOTED_RETAINER,

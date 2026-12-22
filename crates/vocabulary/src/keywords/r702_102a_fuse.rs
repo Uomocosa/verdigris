@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// combined (702.102b, 709.4d), so the total cost includes each half’s mana cost
 /// (702.102c) and, as the fused spell resolves, the left half’s instructions are followed
 /// and then the right half’s (702.102d) — the combined spell effect is the left effect
-/// with the right effect’s instructions after it. `Fused` is usable only from hand, only
+/// with the right effect as its `then` follow-up. `Fused` is usable only from hand, only
 /// on a split card that has fuse (702.102a).
 ///
 /// 702.102b A fused split spell has the combined characteristics of its two halves. (See
@@ -25,20 +25,22 @@ use crate::prelude::*;
 /// 702.102d As a fused split spell resolves, the controller of the spell follows the
 /// instructions of the left half and then follows the instructions of the right half.
 ///
-/// Differences from the CR, recorded not chased (rule 12):
+/// Each half keeps its own target requirement: casting a fused spell asks a target for
+/// each half that has one, in order, each against its own half’s restriction (601.2c),
+/// and resolution takes them in the same order, each re-checked at its own instruction
+/// (608.2b). Wear // Tear fused therefore destroys an artifact and an enchantment, and
+/// one half’s illegal target does not stop the other half. The right half is the left
+/// half’s `then` follow-up, so resolution settles between the halves and the right half
+/// reads the game as the left half left it (702.102d): fused Alive // Well’s Well counts
+/// Alive’s new Centaur. Tokens created by one instruction enter the battlefield before
+/// the next instruction of the same resolution (608.2c), not only between fused halves.
 ///
-/// - A fused spell asks at most one target requirement: the combined effect keeps the left half’s
-///   target, or the right half’s when the left has none, and a second, different target of the
-///   other half is dropped. The CR chooses targets per half (601.2c): e.g. Wear // Tear fused may
-///   destroy an artifact and an enchantment. No fused test card chooses two different targets today
-///   (Alive // Well needs none); the fix is the general multi-target asking of 601.2c, which no
-///   spell uses yet.
-/// - The instructions of one effect are performed in one batch, so a fused spell’s right half reads
-///   game information (a count, a filter) as it was before the left half’s instructions took
-///   effect, although 702.102d follows the left half and then the right. Ignored test
-///   `fused_left_then_right_counts_the_new_centaur` (`r601_2a_cast.rs`) records it: Alive’s Centaur
-///   is not counted by Well. This is the general batch performing of an effect’s instructions, not
-///   split-specific.
+/// Difference from the CR, recorded not chased (rule 12):
+///
+/// - A fused half with an “up to” target requirement (`min` 0) that chose fewer targets than its
+///   `count` cannot be told apart from the next half’s targets in the chosen list, so the halves’
+///   targets could be misassigned. No pool card has one (Wear // Tear: one target each, both
+///   required).
 /// - 709.5 (split cards with a shared type line: Rooms, unlocked halves) is not modelled: a shared
 ///   type line is carried on the definition and each half is considered with it, but there are no
 ///   unlocked designations and no unlock special action (709.5c–e). No Room card is in the pool

@@ -28,6 +28,11 @@ pub struct ResolvingModes {
     pub next: usize,
 }
 
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
+pub struct ResolvingSplit {
+    pub next: usize,
+}
+
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct PendingTrigger {
     pub source: Entity,

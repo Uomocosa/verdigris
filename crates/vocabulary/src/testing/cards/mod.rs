@@ -222,6 +222,7 @@ mod waning_wurm;
 mod watcher_for_tomorrow;
 mod watchwolf;
 mod waylay;
+mod wear_tear;
 mod wei_elite_companions;
 mod white_knight;
 mod wings_of_the_guard;
@@ -282,6 +283,7 @@ pub use cry_of_contrition::CRY_OF_CONTRITION;
 pub use cyber_conversion::CYBER_CONVERSION;
 pub use cyclonus_the_saboteur::CYCLONUS_THE_SABOTEUR;
 pub use dead_weight::DEAD_WEIGHT;
+pub use wear_tear::WEAR_TEAR;
 pub use zoetic_cavern::ZOETIC_CAVERN;
 
 pub use arrogant_wurm::ARROGANT_WURM;

@@ -24,12 +24,17 @@ pub fn r701_7a_create_tokens(
     mut entering: MessageWriter<Attempt<events::MoveToZone>>,
     mut did_creations: MessageWriter<Did<events::Create>>,
     owners: Query<&cards::Owner>,
+    in_zones: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
 ) {
     for request in requested.read() {
         let Ok(owner) = owners.get(request.token) else {
             continue;
         };
+        if in_zones.get(request.token).is_ok() {
+            did_creations.write(Did(**request));
+            continue;
+        }
         let Some(battlefield) = zones.find(BATTLEFIELD, Some(**owner)) else {
             continue;
         };

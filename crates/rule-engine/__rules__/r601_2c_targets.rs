@@ -186,6 +186,7 @@ type AskedSpell<'w, 's> = Query<
 fn next_chosen_mode_target(
     answers: &datalog::Answers,
     considered: &cards::CardDefinition,
+    form: terms::CastForm,
     chosen: Option<&stack::ChosenModes>,
     spell: Entity,
     controller: players::PlayerId,
@@ -208,8 +209,33 @@ fn next_chosen_mode_target(
             })
         }
         (Some(_), None) => None,
-        _ => spell_target(considered),
+        _ => match form {
+            terms::CastForm::Fused => fused_requirements(considered)
+                .into_iter()
+                .next()
+                .or_else(|| spell_target(considered)),
+            _ => spell_target(considered),
+        },
     }
+}
+
+fn fused_requirements(considered: &cards::CardDefinition) -> Vec<effects::Target> {
+    considered.spell_ability().map_or_else(Vec::new, terms::fused_target_requirements)
+}
+
+fn next_fused_requirement(
+    requirements: &[effects::Target],
+    assigned: usize,
+) -> Option<effects::Target> {
+    let mut span_end = 0usize;
+    for requirement in requirements {
+        span_end =
+            span_end.saturating_add(usize::try_from(requirement.count).unwrap_or(usize::MAX));
+        if assigned < span_end {
+            return Some(requirement.clone());
+        }
+    }
+    None
 }
 
 fn pending_mode_entry(
@@ -257,6 +283,7 @@ fn record_mode_target(
         next_chosen_mode_target(
             answers,
             considered,
+            terms::CastForm::Normal,
             Some(modes),
             spell,
             controller,
@@ -416,7 +443,12 @@ fn record_mode_target(
 /// the target for each of those modes, or different targets may be chosen.”). One target is
 /// stored per mode entry, as today only the first picked target of a mode is kept
 /// (`ChosenTarget` holds the most recently chosen one for the readers that still read the
-/// single component; resolution follows each entry's own target). Outside modes every picked
+/// single component; resolution follows each entry's own target). A fused split spell
+/// (702.102) asks a target for each half that has one, in the halves’ order, each against
+/// its own half’s restriction: the first ask reads the left half’s requirement, each
+/// answer is appended to `ChosenTargets`, and the next half’s requirement is asked until
+/// every half’s `count` is met (see `next_fused_requirement`); only then does payment begin.
+/// Outside modes every picked
 /// target is kept in `ChosenTargets`, and “up to” targets (`Target.min` 0) accept zero
 /// choices; a modal “up to” target still needs an asked-marker on its mode entry. A later mode's
 /// target is asked without re-checking that a legal target exists: the mode was legal when chosen
@@ -566,6 +598,7 @@ fn alternative_and_target(
     let target = next_chosen_mode_target(
         answers,
         &considered,
+        form,
         chosen_modes,
         spell,
         controller,
@@ -785,6 +818,36 @@ fn next_alternative_cost(
     );
     let offered = alternatives.iter().position(|alternative| alternative.id == current)?;
     alternatives.into_iter().nth(offered.saturating_add(1))
+}
+
+fn required_first_target(
+    answers: &datalog::Answers,
+    considered: &cards::CardDefinition,
+    form: terms::CastForm,
+    chosen_modes: Option<&stack::ChosenModes>,
+    spell: Entity,
+    controller: players::PlayerId,
+    paid_alternative: stack::PaidAlternative,
+    paid_additional: stack::PaidAdditional<'_>,
+) -> Option<effects::Target> {
+    let target = next_chosen_mode_target(
+        answers,
+        considered,
+        form,
+        chosen_modes,
+        spell,
+        controller,
+        paid_alternative,
+        paid_additional,
+    );
+    required_target(
+        answers,
+        target,
+        spell,
+        controller,
+        paid_alternative,
+        paid_additional,
+    )
 }
 
 fn required_target(
@@ -1192,18 +1255,11 @@ fn take_the_additional_cost_answer(
         if record_unpaid_parts(&mut commands, spell, parts) {
             continue;
         }
-        let target = next_chosen_mode_target(
+        let target = required_first_target(
             &answers,
             &considered,
+            form,
             chosen_modes,
-            spell,
-            controller,
-            stack::PaidAlternative::Settled(paid_alternative),
-            stack::PaidAdditional::Settled(&paid_additional),
-        );
-        let target = required_target(
-            &answers,
-            target,
             spell,
             controller,
             stack::PaidAlternative::Settled(paid_alternative),
@@ -1673,6 +1729,7 @@ fn continue_casting(
     let target = next_chosen_mode_target(
         answers,
         &considered,
+        form,
         chosen_modes,
         spell,
         controller,
@@ -1748,6 +1805,36 @@ fn announce_become_target(
     }
 }
 
+fn fused_after_pick(
+    form: terms::CastForm,
+    previous: &[Entity],
+    targets: &[Entity],
+    considered: &cards::CardDefinition,
+    answers: &datalog::Answers,
+    spell: Entity,
+    player: players::PlayerId,
+) -> (Vec<Entity>, Option<effects::Target>) {
+    if form != terms::CastForm::Fused {
+        return (targets.to_vec(), None);
+    }
+    let mut merged = previous.to_vec();
+    merged.extend(targets.iter().copied());
+    let requirements: Vec<effects::Target> = fused_requirements(considered)
+        .into_iter()
+        .filter(|requirement| {
+            answers.rules.target_required(
+                requirement,
+                spell,
+                player,
+                stack::PaidAlternative::InWorld,
+                stack::PaidAdditional::InWorld,
+            )
+        })
+        .collect();
+    let next = next_fused_requirement(&requirements, merged.len());
+    (merged, next)
+}
+
 fn take_the_chosen_targets(
     mut answered_messages: MessageReader<actions::Answered>,
     mut asks: MessageWriter<actions::Ask>,
@@ -1757,6 +1844,7 @@ fn take_the_chosen_targets(
     additionals: Query<&stack::CastWithAdditionalCosts>,
     players: Query<(), With<players::Player>>,
     copies: Query<(), With<stack::SpellCopy>>,
+    previous_targets: Query<&'static stack::ChosenTargets>,
     answers: datalog::Answers,
 ) {
     for answered in answered_messages.read() {
@@ -1808,40 +1896,37 @@ fn take_the_chosen_targets(
                 first,
             )
         });
+        let previous = previous_targets
+            .get(spell)
+            .map_or_else(|_| Vec::new(), |previous| previous.targets.clone());
+        let (merged_targets, next_fused) = fused_after_pick(
+            form,
+            &previous,
+            targets,
+            &considered,
+            &answers,
+            spell,
+            choice.player,
+        );
         let mut entity = commands.entity(spell);
         entity.insert(stack::ChosenTargets {
-            targets: targets.clone(),
+            targets: merged_targets,
         });
         if let Some(first) = first {
             entity.insert(stack::ChosenTarget(first));
         }
-        if !cost_parts.is_empty() {
-            entity
-                .insert((stack::UnpaidCastCostParts {
-                    parts: cost_parts,
-                    chosen: Vec::new(),
-                },))
-                .remove::<stack::CastingStage>();
-            if let Some(modes) = updated_modes {
-                entity.insert(modes);
-            }
+        if record_cost_parts(&mut entity, cost_parts, updated_modes.as_ref()) {
             continue;
         }
-        if let Some(next_target) = next_target {
-            bevy::log::trace!(
-                target: "verdigris::700.2c",
-                ?spell,
-                "700.2c: another chosen mode still needs its target, so it is asked next"
-            );
-            asks.write(actions::Ask(actions::Choice::Pick(target_choice(
-                spell,
-                choice.player,
-                &next_target,
-            ))));
-            entity.insert(stack::CastingStage::AwaitingTargets);
-            if let Some(modes) = updated_modes {
-                entity.insert(modes);
-            }
+        if ask_next_target(
+            &mut asks,
+            &mut entity,
+            spell,
+            choice.player,
+            next_fused,
+            next_target,
+            updated_modes.as_ref(),
+        ) {
             continue;
         }
         entity.insert((
@@ -1855,6 +1940,69 @@ fn take_the_chosen_targets(
             entity.insert(modes);
         }
     }
+}
+
+fn record_cost_parts(
+    entity: &mut bevy::prelude::EntityCommands<'_>,
+    cost_parts: Vec<stack::UnpaidCastCostPart>,
+    updated_modes: Option<&stack::ChosenModes>,
+) -> bool {
+    if cost_parts.is_empty() {
+        return false;
+    }
+    entity
+        .insert((stack::UnpaidCastCostParts {
+            parts: cost_parts,
+            chosen: Vec::new(),
+        },))
+        .remove::<stack::CastingStage>();
+    if let Some(modes) = updated_modes {
+        entity.insert(modes.clone());
+    }
+    true
+}
+
+fn ask_next_target(
+    asks: &mut MessageWriter<actions::Ask>,
+    entity: &mut bevy::prelude::EntityCommands<'_>,
+    spell: Entity,
+    player: players::PlayerId,
+    next_fused: Option<effects::Target>,
+    next_target: Option<effects::Target>,
+    updated_modes: Option<&stack::ChosenModes>,
+) -> bool {
+    if let Some(next_fused) = next_fused {
+        bevy::log::trace!(
+            target: "verdigris::601.2c",
+            ?spell,
+            "601.2c/702.102: the next half of the fused spell still needs its target, so it is asked next"
+        );
+        asks.write(actions::Ask(actions::Choice::Pick(target_choice(
+            spell,
+            player,
+            &next_fused,
+        ))));
+        entity.insert(stack::CastingStage::AwaitingTargets);
+        return true;
+    }
+    let Some(next_target) = next_target else {
+        return false;
+    };
+    bevy::log::trace!(
+        target: "verdigris::700.2c",
+        ?spell,
+        "700.2c: another chosen mode still needs its target, so it is asked next"
+    );
+    asks.write(actions::Ask(actions::Choice::Pick(target_choice(
+        spell,
+        player,
+        &next_target,
+    ))));
+    entity.insert(stack::CastingStage::AwaitingTargets);
+    if let Some(modes) = updated_modes {
+        entity.insert(modes.clone());
+    }
+    true
 }
 
 fn become_target_triggers(

@@ -20,6 +20,8 @@ pub struct ResolutionLookups<'w, 's> {
     pub all_chosen_targets: Query<'w, 's, &'static stack::ChosenTargets>,
     pub chosen_modes: Query<'w, 's, &'static stack::ChosenModes>,
     pub resolving_modes: Query<'w, 's, &'static stack::ResolvingModes>,
+    pub split_casts: Query<'w, 's, &'static cards::SplitCast>,
+    pub resolving_split: Query<'w, 's, &'static stack::ResolvingSplit>,
     pub lives: Query<'w, 's, (Entity, &'static players::Life)>,
 }
 

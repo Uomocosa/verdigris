@@ -2534,7 +2534,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a trigger source removed later in the same resolution loses its trigger from that resolution's first instruction, because token creation's MoveToZone is only detected after the resolution settles; expected: 608.2c instructions in order with 603.2 triggers noticed as they occur (the Warden bounced by Into the Flood Maw still sees the gifted Fish enter); fix: run the Create/MoveToZone pipeline before trigger detectors in settle_events"]
     fn promising_gift_to_a_warden_that_the_spell_bounces_still_gains_the_life() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([INTO_THE_FLOOD_MAW]).mana_pool(mana![U]),

@@ -20,6 +20,7 @@ type FizzlingSpell<'w, 's> = Query<
         Has<cards::Token>,
         Option<&'static stack::ChosenModes>,
         Option<&'static stack::ChosenTargets>,
+        Option<&'static cards::SplitCast>,
     ),
 >;
 
@@ -61,6 +62,12 @@ type FizzlingAbility<'w, 's> = Query<
 /// chosen it resolves normally, and with one legal target the untargeted modes happen. Two
 /// modes that chose the same target are two entries, so that target gone makes both illegal.
 ///
+/// A fused split spell (702.102) checks each half’s target against its own half’s
+/// requirement, in order (`count` chosen targets per half, as asked at 601.2c): if every
+/// targeted half’s targets are illegal it does not resolve, otherwise the chosen list is
+/// left in place and resolution re-checks each half’s target at its own instruction, so
+/// one illegal target does not stop the other half (see `fused_still_resolves`).
+///
 /// A non-modal spell or ability with several chosen targets checks every target in
 /// `ChosenTargets` against its one target requirement: it does not resolve only when every
 /// chosen target is illegal, and otherwise the illegal entries are stripped (with
@@ -86,7 +93,8 @@ pub fn r608_2b_illegal_targets(
 ) {
     for resolution in resolutions.read() {
         let object = **resolution;
-        if let Ok((controller, _, in_zone, chosen, _, chosen_modes, all_chosen)) = cards.get(object)
+        if let Ok((controller, _, in_zone, chosen, _, chosen_modes, all_chosen, split_cast)) =
+            cards.get(object)
         {
             if !is_on_stack(&zones, *in_zone) {
                 continue;
@@ -96,45 +104,18 @@ pub fn r608_2b_illegal_targets(
                 continue;
             };
             if let Some(modes) = effect.modes() {
-                let Some(chosen_modes) = chosen_modes else {
-                    continue;
-                };
-                if chosen_modes.entries.is_empty() {
-                    continue;
-                }
-                let mut staying = Vec::new();
-                let mut dropped_targeted = false;
-                let mut has_legal_target = false;
-                for entry in chosen_modes.entries.clone() {
-                    let requirement =
-                        modes.modes.get(entry.mode).and_then(|mode| mode.target.as_ref());
-                    let Some(requirement) = requirement else {
-                        staying.push(entry);
-                        continue;
-                    };
-                    let is_legal = entry.target.is_some_and(|target| {
-                        targeting.is_legal_target(object, requirement, target)
-                    });
-                    bevy::log::trace!(
-                        target: "verdigris::608.2b",
-                        ?object,
-                        mode = entry.mode,
-                        target = ?entry.target,
-                        is_legal,
-                        "608.2b: whether the chosen mode's target is still legal"
-                    );
-                    if is_legal {
-                        has_legal_target = true;
-                        staying.push(entry);
-                    } else {
-                        dropped_targeted = true;
-                    }
-                }
-                if dropped_targeted && !has_legal_target {
-                    burials.to_graveyard(object, CAUSE);
-                } else if dropped_targeted {
-                    commands.entity(object).insert(stack::ChosenModes { entries: staying });
-                }
+                modal_still_resolves(
+                    &mut commands,
+                    &mut burials,
+                    &targeting,
+                    object,
+                    modes,
+                    chosen_modes,
+                );
+                continue;
+            }
+            if split_cast.is_some_and(|split| **split == vocabulary::terms::CastForm::Fused) {
+                fused_still_resolves(&mut burials, &targeting, object, effect, chosen, all_chosen);
                 continue;
             }
             let Some(requirement) = effect.target.as_ref() else {
@@ -183,6 +164,87 @@ pub fn r608_2b_illegal_targets(
         } else {
             strip_illegal_targets(&mut commands, object, legal_targets, chosen_targets.len());
         }
+    }
+}
+
+fn modal_still_resolves(
+    commands: &mut Commands,
+    burials: &mut zones::MoveAnnouncer,
+    targeting: &stack::Targeting,
+    object: Entity,
+    modes: &vocabulary::terms::Modes,
+    chosen_modes: Option<&stack::ChosenModes>,
+) {
+    let Some(chosen_modes) = chosen_modes else {
+        return;
+    };
+    if chosen_modes.entries.is_empty() {
+        return;
+    }
+    let mut staying = Vec::new();
+    let mut dropped_targeted = false;
+    let mut has_legal_target = false;
+    for entry in chosen_modes.entries.clone() {
+        let requirement = modes.modes.get(entry.mode).and_then(|mode| mode.target.as_ref());
+        let Some(requirement) = requirement else {
+            staying.push(entry);
+            continue;
+        };
+        let is_legal = entry
+            .target
+            .is_some_and(|target| targeting.is_legal_target(object, requirement, target));
+        bevy::log::trace!(
+            target: "verdigris::608.2b",
+            ?object,
+            mode = entry.mode,
+            target = ?entry.target,
+            is_legal,
+            "608.2b: whether the chosen mode's target is still legal"
+        );
+        if is_legal {
+            has_legal_target = true;
+            staying.push(entry);
+        } else {
+            dropped_targeted = true;
+        }
+    }
+    if dropped_targeted && !has_legal_target {
+        burials.to_graveyard(object, CAUSE);
+    } else if dropped_targeted {
+        commands.entity(object).insert(stack::ChosenModes { entries: staying });
+    }
+}
+
+fn fused_still_resolves(
+    burials: &mut zones::MoveAnnouncer,
+    targeting: &stack::Targeting,
+    object: Entity,
+    effect: &effects::Effect,
+    chosen: Option<&stack::ChosenTarget>,
+    all_chosen: Option<&stack::ChosenTargets>,
+) {
+    let requirements = vocabulary::terms::fused_target_requirements(effect);
+    if requirements.is_empty() {
+        return;
+    }
+    let chosen_targets = chosen_targets_of(chosen, all_chosen);
+    let mut index = 0usize;
+    let mut any_targeted = false;
+    let mut any_legal = false;
+    for requirement in &requirements {
+        let count = usize::try_from(requirement.count).unwrap_or(usize::MAX);
+        let slice: Vec<Entity> = chosen_targets.iter().skip(index).take(count).copied().collect();
+        index = index.saturating_add(count);
+        if slice.is_empty() && requirement.min == 0 {
+            continue;
+        }
+        any_targeted = true;
+        if slice.iter().any(|target| targeting.is_legal_target(object, requirement, *target)) {
+            any_legal = true;
+        }
+    }
+    if any_targeted && !any_legal {
+        burials.to_graveyard(object, CAUSE);
     }
 }
 

@@ -816,16 +816,14 @@ mod tests {
         assert_eq!(game.pt(centaur), Some(crate::pt!(3, 3)), "Alive resolved");
         assert_eq!(
             game.life(p1),
-            22,
-            "Well resolved too (2 for the Bear); counting the new Centaur is the \
-             known bug in the next test"
+            24,
+            "702.102d: Well resolves after Alive, so it counts the Bear and the new Centaur"
         );
         game.assert_legal_actions_agree()?;
         Ok(())
     }
 
     #[test]
-    #[ignore = "known bug: the instructions of one effect are performed in one batch, so Well's count is read before Alive's Centaur exists; expected: 702.102d (left half, then right half) gives 24 life; fix: perform a fused spell's right half after the left half's events settle, as `then` follow-ups already sequence after their event"]
     fn fused_left_then_right_counts_the_new_centaur() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([GRIZZLY_BEARS]).hand([ALIVE_WELL]).mana_pool(mana![3, G, W]),
@@ -875,6 +873,67 @@ mod tests {
         );
         assert!(game.card(card).is_in(GRAVEYARD).of(p1));
         game.assert_legal_actions_agree()?;
+        Ok(())
+    }
+
+    #[test]
+    fn fused_wear_tear_asks_a_target_for_each_half_and_destroys_both() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([WEAR_TEAR]).mana_pool(mana![1, R, W]),
+            P2.battlefield([PERILOUS_MYR, RULE_OF_LAW]),
+        ]);
+        let [card] = game.player(p1).cards_in(HAND).exactly::<1>(WEAR_TEAR)?;
+        let [myr] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(PERILOUS_MYR)?;
+        let [rule] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(RULE_OF_LAW)?;
+        game.play([
+            p1.cast_in_form(card, vocabulary::terms::CastForm::Fused)
+                .targeting(myr)
+                .targeting(rule)
+                .pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(
+            game.moved(myr).to(GRAVEYARD).of(p2),
+            "Wear destroyed the artifact"
+        );
+        assert!(
+            game.moved(rule).to(GRAVEYARD).of(p2),
+            "Tear destroyed the enchantment"
+        );
+        assert!(game.moved(card).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn fused_wear_tear_still_destroys_the_enchantment_when_the_artifact_is_gone() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([WEAR_TEAR]).mana_pool(mana![1, R, W]),
+            P2.battlefield([PERILOUS_MYR, RULE_OF_LAW]).hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [card] = game.player(p1).cards_in(HAND).exactly::<1>(WEAR_TEAR)?;
+        let [myr] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(PERILOUS_MYR)?;
+        let [rule] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(RULE_OF_LAW)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p1.cast_in_form(card, vocabulary::terms::CastForm::Fused)
+                .targeting(myr)
+                .targeting(rule),
+            p1.pass_priority(),
+            p2.cast(murder).targeting(myr).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(myr).to(GRAVEYARD).of(p2));
+        assert!(
+            game.stack().has(WEAR_TEAR),
+            "the fused spell is still on the stack"
+        );
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        assert!(
+            game.moved(rule).to(GRAVEYARD).of(p2),
+            "608.2b: one illegal target does not stop the other half"
+        );
+        assert!(game.moved(card).to(GRAVEYARD).of(p1));
         Ok(())
     }
 }
