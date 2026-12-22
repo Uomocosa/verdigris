@@ -63,6 +63,7 @@ pub enum CastingStage {
     AwaitingNewTargets,
     AwaitingTapOthersChoice,
     AwaitingReturnChoice,
+    AwaitingMaterialsChoice,
     AwaitingAssistChoice,
     AwaitingAssistPayment,
 }
@@ -83,12 +84,13 @@ pub struct AbilityOnStack {
     pub activation: Option<events::Activate>,
 }
 
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Component, Debug, Clone, PartialEq, Eq, Default)]
 pub struct UnpaidCost {
     pub mana: cards::Cost,
     pub permanent: Option<abilities::PermanentActivation>,
     pub self_cost: Option<abilities::SelfCost>,
     pub tap_others: Option<terms::TapOthers>,
+    pub exile_materials: Option<terms::ExileMaterials>,
 }
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
@@ -98,6 +100,11 @@ pub struct TapOthersChosen {
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct ReturnedChosen(pub Entity);
+
+#[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
+pub struct ExiledMaterialsChosen {
+    pub objects: Vec<Entity>,
+}
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct CastFromZone(pub Entity);

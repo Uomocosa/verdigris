@@ -50,6 +50,7 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
                 self_cost: Some(reveal_this()),
                 tap_others: None,
                 return_to_hand: Some(unblocked_attacker()),
+                exile_materials: None,
             },
             put(THIS)
                 .from(HAND)

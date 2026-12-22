@@ -59,6 +59,7 @@ mod tests {
                 self_cost: None,
                 tap_others: None,
                 return_to_hand: None,
+                exile_materials: None,
             }
         );
         assert_eq!(

@@ -52,7 +52,7 @@ pub use filters::{
 };
 pub use keywords::{
     absorb, afflict, afterlife, aftermath, amplify, annihilator, backup, banding, bargain,
-    battle_cry, bestow, blitz, bloodthirst, boast, bushido, champion, changeling, cipher,
+    battle_cry, bestow, blitz, bloodthirst, boast, bushido, champion, changeling, cipher, craft,
     cumulative_upkeep, cycling, dash, daybound, deathtouch, defender, dethrone, devoid, devour,
     devour_quality, disguise, disturb, double_strike, dredge, echo, embalm, enchant, encore, equip,
     eternalize, evoke, evolve, exalted, exhaust, exploit, extort, fabricate, fading, fear,

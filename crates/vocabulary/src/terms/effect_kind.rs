@@ -40,6 +40,9 @@ pub enum EffectKind {
         /// 614.1c: the object enters the battlefield tapped (“put onto the battlefield
         /// tapped”, 702.49a). Only meaningful for a battlefield destination.
         tapped: bool,
+        /// 712.14a: the object enters with its other face up (“Return this card to the
+        /// battlefield transformed”, 702.167a). Only meaningful for a battlefield destination.
+        enters_face: Option<terms::Face>,
     },
     Counter,
     /// 701.3a To attach an Aura, Equipment, or Fortification to an object or player means to take

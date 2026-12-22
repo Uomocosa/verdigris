@@ -199,7 +199,10 @@ fn take_the_chosen_payment_cards(
             stack::CastingStage::AwaitingPayment
         };
         commands.entity(spell).insert((
-            stack::UnpaidCost { mana, ..*unpaid },
+            stack::UnpaidCost {
+                mana,
+                ..unpaid.clone()
+            },
             stage,
             stack::UnpaidPaymentChoices { remaining, tapped },
         ));
@@ -443,6 +446,7 @@ fn take_the_chosen_cost_cards(
                 permanent: None,
                 self_cost: None,
                 tap_others: None,
+                exile_materials: None,
             },
         ));
     }
@@ -469,6 +473,8 @@ type PayingObject<'w, 's> = Query<
         Option<&'static stack::AssistResolved>,
     ),
 >;
+
+type MaterialsChosen<'w, 's> = Query<'w, 's, &'static stack::ExiledMaterialsChosen>;
 
 /// 601.2h The player pays the total cost. First, they pay all costs that don’t involve random
 /// elements or moving objects from the library to a public zone, in any order. Then they pay all
@@ -712,7 +718,7 @@ fn take_the_assist_payment(
                     generic: unpaid.mana.generic.saturating_sub(paid),
                     ..unpaid.mana
                 },
-                ..*unpaid
+                ..unpaid.clone()
             },
             stack::AssistResolved,
             stack::CastingStage::AwaitingPayment,
@@ -730,11 +736,24 @@ fn assist_payment_pending(
         && definition.is_some_and(|definition| definition.has_keyword(&keywords::assist()))
 }
 
+const fn awaiting_a_cost_choice(stage: Option<&stack::CastingStage>) -> bool {
+    matches!(
+        stage,
+        Some(
+            stack::CastingStage::AwaitingPaymentChoice
+                | stack::CastingStage::AwaitingTapOthersChoice
+                | stack::CastingStage::AwaitingReturnChoice
+                | stack::CastingStage::AwaitingMaterialsChoice
+        )
+    )
+}
+
 fn pay_the_total_cost(
     mut rejected: MessageWriter<actions::Rejected>,
     mut sets: ParamSet<(stack::CostPayment<'_, '_>, rules::Rules<'_, '_>)>,
     mut commands: Commands,
     cards: PayingObject<'_, '_>,
+    materials_chosen: MaterialsChosen<'_, '_>,
     zones: zones::ZoneLookup,
 ) {
     for (
@@ -755,18 +774,12 @@ fn pay_the_total_cost(
         assist_resolved,
     ) in cards.iter()
     {
-        if stage == Some(&stack::CastingStage::AwaitingPaymentChoice) {
+        if awaiting_a_cost_choice(stage)
+            || assist_payment_pending(definition, unpaid.mana.generic, assist_resolved)
+        {
             continue;
         }
-        if stage == Some(&stack::CastingStage::AwaitingTapOthersChoice) {
-            continue;
-        }
-        if stage == Some(&stack::CastingStage::AwaitingReturnChoice) {
-            continue;
-        }
-        if assist_payment_pending(definition, unpaid.mana.generic, assist_resolved) {
-            continue;
-        }
+        let materials = materials_chosen.get(object).ok();
         if sets.p0().pay_total_cost(
             &mut commands,
             object,
@@ -776,6 +789,7 @@ fn pay_the_total_cost(
             paid_parts,
             tap_others,
             returned,
+            materials,
         ) {
             continue;
         }

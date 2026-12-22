@@ -282,8 +282,19 @@ impl EffectPerformer {
         counters: &[terms::CounterAmount],
         from: Option<&terms::ZoneName>,
         tapped: bool,
+        enters_face: Option<terms::Face>,
         cause: rules::EventId,
         then: Option<&logic::Effect>,
+    ) -> Option<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn single_object_output<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        permanent_target: Option<Entity>,
+        cause: rules::EventId,
     ) -> Option<rules::EffectOutput> {
     }
 

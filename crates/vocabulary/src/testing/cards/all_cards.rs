@@ -82,6 +82,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::FLOWERFOOT_SWORDMASTER,
     testing::FOREST,
     testing::ISLAND,
+    testing::IDOL_OF_THE_DEEP_KING,
     testing::FORKED_BRANCH_GARAMI,
     testing::FRENZY_SLIVER,
     testing::FROST_GIANT,

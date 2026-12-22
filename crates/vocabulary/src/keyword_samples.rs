@@ -69,6 +69,10 @@ macro_rules! for_each_keyword_sample {
             fading => $crate::keywords::fading(1),
             flashback => $crate::keywords::flashback($crate::cost![2, U]),
             disturb => $crate::keywords::disturb($crate::cost![1, W]),
+            craft => $crate::keywords::craft(
+                $crate::terms::ExileMaterials::exactly(1, $crate::card_text::artifact()),
+                $crate::cost![1],
+            ),
             prototype => $crate::keywords::prototype($crate::cost![3, G, G], $crate::pt!(3, 5)),
             fuse => $crate::keywords::fuse(),
             aftermath => $crate::keywords::aftermath(),

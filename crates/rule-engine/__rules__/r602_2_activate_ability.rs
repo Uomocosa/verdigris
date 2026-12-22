@@ -19,8 +19,10 @@ const TAP_OTHERS: actions::ChoiceId = actions::ChoiceId("602.2/tap-others");
 type CostChoices = (
     Option<(vocabulary::terms::TapOthers, u32)>,
     Option<vocabulary::logic::Filter>,
+    Option<vocabulary::terms::ExileMaterials>,
 );
 const RETURN_TO_HAND: actions::ChoiceId = actions::ChoiceId("602.2/return-to-hand");
+const MATERIALS: actions::ChoiceId = actions::ChoiceId("702.167a/materials");
 
 /// 602.2. To activate an ability is to put it onto the stack and pay its costs, so that it will
 /// eventually resolve and have its effect. Only an object’s controller (or its owner, if it doesn’t
@@ -139,13 +141,50 @@ const RETURN_TO_HAND: actions::ChoiceId = actions::ChoiceId("602.2/return-to-han
 /// enforced at submit (`mtds/pick_choice/check.rs`). Whether enough power is available
 /// counts only positive powers, while the submitted pick is summed as it is; both give the
 /// same answer, because leaving a negative-power creature out is always allowed.
+///
+/// A craft cost's materials (702.167a: “Exile [materials] from among permanents you control
+/// and/or cards in your graveyard”) likewise have no legal activation without enough of them,
+/// so this system asks `Solver::enough_exile_materials_candidates` before putting the ability
+/// on the stack. The chosen materials are left on the stack object as `ExiledMaterialsChosen`
+/// and exiled only when the cost is paid at 601.2h, together with the source itself
+/// (`SelfCost::Exile`). The source is never a material (`!source()` in the pick), even when
+/// it matches the description. If a chosen material stops being exilable before payment, the
+/// activation is illegal and rolls back (732).
 pub fn r602_2_activate_ability() -> ScheduleConfigs<ScheduleSystem> {
     (
         activate_ability,
         take_the_chosen_tap_others,
         take_the_chosen_return_to_hand,
+        take_the_chosen_materials,
     )
         .chain()
+}
+
+fn take_the_chosen_materials(
+    mut answers: MessageReader<actions::Answered>,
+    mut commands: Commands,
+) {
+    for answered in answers.read() {
+        let actions::Choice::Pick(choice) = &answered.choice else {
+            continue;
+        };
+        if choice.id != MATERIALS {
+            continue;
+        }
+        let actions::Action::Choose(chosen) = &answered.answer else {
+            continue;
+        };
+        let Some(ability) = choice.source else {
+            continue;
+        };
+        bevy::log::trace!(target: "verdigris::702.167a", ?ability, ?chosen, "craft materials chosen; recorded for payment at 601.2h");
+        commands
+            .entity(ability)
+            .insert(stack::ExiledMaterialsChosen {
+                objects: chosen.clone(),
+            })
+            .remove::<stack::CastingStage>();
+    }
 }
 
 fn take_the_chosen_return_to_hand(
@@ -269,7 +308,7 @@ fn activate_ability(
             rejected.write(reject());
             continue;
         }
-        let Some((tap_others, return_to_hand)) =
+        let Some((tap_others, return_to_hand, materials)) =
             activation_choices(&answers, permanent, action.player, cost)
         else {
             rejected.write(reject());
@@ -284,27 +323,41 @@ fn activate_ability(
             effect,
             activate,
         );
-        if let Some((spec, candidates)) = tap_others {
-            asks.write(actions::Ask(actions::Choice::Pick(
-                datalog::Solver::tap_others_choice(
-                    action.player,
-                    Some(ability),
-                    permanent,
-                    spec,
-                    candidates,
-                ),
-            )));
-        }
-        if let Some(filter) = return_to_hand {
-            asks.write(actions::Ask(actions::Choice::Pick(
-                datalog::Solver::return_to_hand_choice(
-                    action.player,
-                    Some(ability),
-                    permanent,
-                    filter,
-                ),
-            )));
-        }
+        ask_cost_choices(
+            &mut asks,
+            action.player,
+            ability,
+            permanent,
+            tap_others,
+            return_to_hand,
+            materials,
+        );
+    }
+}
+
+fn ask_cost_choices(
+    asks: &mut MessageWriter<actions::Ask>,
+    player: players::PlayerId,
+    ability: Entity,
+    permanent: Entity,
+    tap_others: Option<(vocabulary::terms::TapOthers, u32)>,
+    return_to_hand: Option<vocabulary::logic::Filter>,
+    materials: Option<vocabulary::terms::ExileMaterials>,
+) {
+    if let Some((spec, candidates)) = tap_others {
+        asks.write(actions::Ask(actions::Choice::Pick(
+            datalog::Solver::tap_others_choice(player, Some(ability), permanent, spec, candidates),
+        )));
+    }
+    if let Some(filter) = return_to_hand {
+        asks.write(actions::Ask(actions::Choice::Pick(
+            datalog::Solver::return_to_hand_choice(player, Some(ability), permanent, filter),
+        )));
+    }
+    if let Some(spec) = materials {
+        asks.write(actions::Ask(actions::Choice::Pick(
+            datalog::Solver::exile_materials_choice(player, Some(ability), permanent, &spec),
+        )));
     }
 }
 
@@ -328,7 +381,14 @@ fn activation_choices(
     if cost.tap_others.is_some() && tap_others.is_none() {
         return None;
     }
-    Some((tap_others, return_to_hand))
+    let materials = cost.exile_materials.as_ref().and_then(|spec| {
+        datalog::Solver::enough_exile_materials_candidates(answers, permanent, player, spec)
+            .map(|_candidates| spec.clone())
+    });
+    if cost.exile_materials.is_some() && materials.is_none() {
+        return None;
+    }
+    Some((tap_others, return_to_hand, materials))
 }
 
 fn put_ability_on_stack(
@@ -356,6 +416,7 @@ fn put_ability_on_stack(
             permanent: cost.permanent,
             self_cost: cost.self_cost,
             tap_others: cost.tap_others,
+            exile_materials: cost.exile_materials.clone(),
         },
     ));
     let ability = ability.id();
@@ -364,6 +425,9 @@ fn put_ability_on_stack(
     }
     if cost.return_to_hand.is_some() {
         commands.entity(ability).insert(stack::CastingStage::AwaitingReturnChoice);
+    }
+    if cost.exile_materials.is_some() {
+        commands.entity(ability).insert(stack::CastingStage::AwaitingMaterialsChoice);
     }
     if cost.permanent == Some(abilities::PermanentActivation::Untap) {
         commands.entity(source).remove::<cards::Tapped>();
@@ -2818,6 +2882,158 @@ mod tests {
             matches!(&listed, Some(rules::Legality::Illegal(reasons)) if reasons.contains(&rules::Why::Restriction(events::activate::TAP_OTHERS_UNPAYABLE))),
             "the station activation is listed illegal with no creature to tap: {listed:?}"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn craft_exiles_the_permanent_and_a_material_and_returns_it_transformed() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([IDOL_OF_THE_DEEP_KING, SKY_SKIFF, GRIZZLY_BEARS])
+                .mana_pool(mana![2, R]),
+            P2,
+        ]);
+        let [idol] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(IDOL_OF_THE_DEEP_KING)?;
+        let [skiff] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SKY_SKIFF)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(idol.activated_ability())])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "702.167a: choosing the material is asked while activating"
+        );
+        game.act(p1, actions::Action::Choose(vec![skiff.into()]))?;
+        assert_eq!(
+            game.last_rejection().cloned(),
+            None,
+            "the material choice is legal"
+        );
+        game.tick();
+        game.tick();
+        assert!(
+            game.moved(idol).to(EXILE).of(p1),
+            "702.167a: exile this permanent"
+        );
+        assert!(
+            game.moved(skiff).to(EXILE).of(p1),
+            "702.167a: exile the material"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.tick();
+        let crafted: Vec<_> = game
+            .player(p1)
+            .cards_in(BATTLEFIELD)
+            .objects
+            .iter()
+            .filter_map(|object| match object {
+                ZoneObject::Card { card, .. } => Some(*card),
+                ZoneObject::Trigger { .. } => None,
+            })
+            .filter(|card| {
+                game.get::<cards::CardDefinition>(*card)
+                    .is_some_and(|definition| definition.up() == terms::Face::Back)
+            })
+            .collect();
+        assert_eq!(crafted.len(), 1, "702.167a: the card returned transformed");
+        let crafted = crafted[0];
+        let definition = game.get::<cards::CardDefinition>(crafted).unwrap();
+        assert_eq!(
+            definition.up(),
+            terms::Face::Back,
+            "702.167a/712.14a: returned transformed, back face up"
+        );
+        assert_eq!(*definition.name, "Sovereign's Macuahuitl");
+
+        game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.get::<cards::Enchanting>(crafted),
+            Some(cards::Enchanting(*bears)),
+            "the back face's enters trigger attaches it"
+        );
+        assert_eq!(
+            game.pt(bears),
+            Some(crate::pt!(4, 2)),
+            "equipped creature gets +2/+0"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn craft_exiles_a_graveyard_card_as_the_material() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([IDOL_OF_THE_DEEP_KING])
+                .graveyard([BONESPLITTER])
+                .mana_pool(mana![2, R]),
+            P2,
+        ]);
+        let [idol] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(IDOL_OF_THE_DEEP_KING)?;
+        let [bonesplitter] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(BONESPLITTER)?;
+
+        game.play([p1.activate_ability(idol.activated_ability())])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "702.167b: a graveyard card is a material"
+        );
+        game.act(p1, actions::Action::Choose(vec![bonesplitter.into()]))?;
+        assert_eq!(
+            game.last_rejection().cloned(),
+            None,
+            "the graveyard material is legal"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.tick();
+
+        assert!(
+            game.moved(bonesplitter).to(EXILE).of(p1),
+            "the graveyard material is exiled"
+        );
+        let crafted: Vec<_> = game
+            .player(p1)
+            .cards_in(BATTLEFIELD)
+            .objects
+            .iter()
+            .filter_map(|object| match object {
+                ZoneObject::Card { card, .. } => Some(*card),
+                ZoneObject::Trigger { .. } => None,
+            })
+            .filter(|card| {
+                game.get::<cards::CardDefinition>(*card)
+                    .is_some_and(|definition| definition.up() == terms::Face::Back)
+            })
+            .collect();
+        assert_eq!(crafted.len(), 1, "702.167a: returned transformed");
+        Ok(())
+    }
+
+    #[test]
+    fn craft_without_materials_cannot_be_activated() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([IDOL_OF_THE_DEEP_KING]).mana_pool(mana![2, R]),
+            P2,
+        ]);
+        let [idol] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(IDOL_OF_THE_DEEP_KING)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: idol.into(),
+                ability: terms::AbilityIndex(0),
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection().cloned(),
+            Some(actions::Rejected::CannotActivateAbility {
+                permanent: idol.into()
+            }),
+            "702.167a/118.3: no other artifact to exile, so the cost cannot be paid"
+        );
+        assert!(game.stack().is_empty());
+        assert!(game.card(idol).is_in(BATTLEFIELD).of(p1));
+        assert!(game.pending_choice().is_none());
         Ok(())
     }
 }

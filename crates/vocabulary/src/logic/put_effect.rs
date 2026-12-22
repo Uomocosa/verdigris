@@ -7,6 +7,7 @@ pub struct PutEffect {
     pub object: logic::PutObject,
     pub from: Option<terms::ZoneName>,
     pub tapped: bool,
+    pub enters_face: Option<terms::Face>,
 }
 
 impl PutEffect {
@@ -21,6 +22,14 @@ impl PutEffect {
     #[must_use]
     pub const fn tapped(mut self) -> Self {
         self.tapped = true;
+        self
+    }
+
+    /// 712.14a: “Return this card to the battlefield transformed” (702.167a). The object
+    /// enters with its back face up.
+    #[must_use]
+    pub const fn transformed(mut self) -> Self {
+        self.enters_face = Some(terms::Face::Back);
         self
     }
 
@@ -53,6 +62,7 @@ impl PutEffect {
                 counters: Vec::new(),
                 from: self.from,
                 tapped: self.tapped,
+                enters_face: self.enters_face,
             },
             follow_ups: [None, None, None, None],
             then: None,
@@ -83,6 +93,7 @@ mod tests {
             object: logic::PutObject::Target(card_text::target(1, creature())),
             from: None,
             tapped: false,
+            enters_face: None,
         }
         .into(HAND.of(OWNER));
         assert_eq!(
@@ -92,6 +103,7 @@ mod tests {
                 counters: Vec::new(),
                 from: None,
                 tapped: false,
+                enters_face: None,
             }
         );
         assert_eq!(effect.target, Some(card_text::target(1, creature())));
@@ -102,6 +114,7 @@ mod tests {
             ))),
             from: None,
             tapped: false,
+            enters_face: None,
         }
         .into(HAND.of(OWNER));
         assert!(from_role.target.is_none());
@@ -110,6 +123,7 @@ mod tests {
             object: logic::PutObject::Target(card_text::target(1, creature())),
             from: None,
             tapped: false,
+            enters_face: None,
         }
         .from(GRAVEYARD)
         .into(HAND.of(OWNER));
@@ -121,6 +135,7 @@ mod tests {
             object: logic::PutObject::Target(card_text::target(1, creature())),
             from: None,
             tapped: false,
+            enters_face: None,
         }
         .tapped()
         .into(HAND.of(OWNER));

@@ -1,6 +1,5 @@
 use bevy::prelude::Entity;
 
-use crate::events;
 use crate::players;
 use crate::rules;
 use vocabulary::logic;
@@ -76,6 +75,7 @@ pub fn perform_special_effects<E: Event>(
             counters,
             from,
             tapped,
+            enters_face,
         } => outputs.extend(performer.move_to_zone(
             context,
             permanent_target,
@@ -83,33 +83,17 @@ pub fn perform_special_effects<E: Event>(
             counters,
             from.as_ref(),
             *tapped,
+            *enters_face,
             cause,
             then,
         )),
-        terms::EffectKind::RegenerationApplied => {
-            if let Some(permanent) = permanent_target {
-                outputs.push(rules::EffectOutput::Event(
-                    rules::AnyEvent::RegenerationApplied(events::RegenerationApplied {
-                        permanent,
-                        cause,
-                    }),
-                ));
-            }
-        }
-        terms::EffectKind::RemoveAllDamage => {
-            if let Some(permanent) = permanent_target {
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::RemoveDamage(
-                    events::RemoveDamage { permanent, cause },
-                )));
-            }
-        }
-        terms::EffectKind::BeginTheGameOnTheBattlefield => {
-            if let Some(card) = permanent_target.or(Some(context.source)) {
-                outputs.push(rules::EffectOutput::Event(
-                    rules::AnyEvent::BeginTheGameOnTheBattlefield(
-                        events::BeginTheGameOnTheBattlefield { card },
-                    ),
-                ));
+        terms::EffectKind::RegenerationApplied
+        | terms::EffectKind::RemoveAllDamage
+        | terms::EffectKind::BeginTheGameOnTheBattlefield => {
+            if let Some(output) =
+                performer.single_object_output(kind, context, permanent_target, cause)
+            {
+                outputs.push(output);
             }
         }
         _ => {}

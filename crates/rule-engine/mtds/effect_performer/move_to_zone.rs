@@ -3,6 +3,7 @@ use bevy::prelude::Entity;
 use crate::cards;
 use crate::events;
 use crate::rules;
+use crate::zones;
 use vocabulary::logic;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
@@ -15,10 +16,21 @@ pub fn move_to_zone<E: Event>(
     counters: &[terms::CounterAmount],
     from: Option<&terms::ZoneName>,
     tapped: bool,
+    enters_face: Option<terms::Face>,
     cause: rules::EventId,
     then: Option<&logic::Effect>,
 ) -> Option<rules::EffectOutput> {
-    let object = context.chosen_target.or(permanent_target)?;
+    let mut object = context.chosen_target.or(permanent_target)?;
+    while let Some(next) = context
+        .answers
+        .entities
+        .get(object)
+        .ok()
+        .and_then(|entity| entity.get::<zones::LeftZone>())
+        .map(|left| **left)
+    {
+        object = next;
+    }
     let owner = context
         .answers
         .entities
@@ -46,7 +58,7 @@ pub fn move_to_zone<E: Event>(
             cause,
             counters: counters.to_owned(),
             is_entering_tapped: tapped,
-            enters_face: None,
+            enters_face,
             then: then.map(|follow_up| {
                 Box::new(performer.bind_then_source(
                     follow_up,
@@ -92,6 +104,7 @@ mod tests {
                     &[],
                     None,
                     false,
+                    None,
                     rules::EventId("608.2/resolve"),
                     None,
                 );

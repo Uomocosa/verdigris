@@ -27,6 +27,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static stack::TapOthersChosen>,
         Option<&'static stack::CastDuringResolutionOutcome>,
         Option<&'static stack::ReturnedChosen>,
+        Option<&'static stack::ExiledMaterialsChosen>,
     ),
 >;
 
@@ -82,6 +83,7 @@ pub fn r601_2g_mana_abilities(
             tap_others,
             outcome,
             returned,
+            materials,
         ) in paying.iter()
         {
             let awaiting_choice = matches!(
@@ -90,6 +92,7 @@ pub fn r601_2g_mana_abilities(
                     stack::CastingStage::AwaitingPaymentChoice
                         | stack::CastingStage::AwaitingTapOthersChoice
                         | stack::CastingStage::AwaitingReturnChoice
+                        | stack::CastingStage::AwaitingMaterialsChoice
                         | stack::CastingStage::AwaitingAssistChoice
                         | stack::CastingStage::AwaitingAssistPayment
                 )
@@ -110,6 +113,7 @@ pub fn r601_2g_mana_abilities(
                     paid_parts,
                     tap_others,
                     returned,
+                    materials,
                 );
             } else if let Some(ability) = ability {
                 reject_ability_activation(&mut commands, object, unpaid, ability, &mut rejected);

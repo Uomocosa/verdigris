@@ -26,6 +26,11 @@ pub struct ActivationCost {
     /// activating (602.2, like `tap_others`); it is returned when the cost is
     /// paid (601.2h, applied to activations by 602.2b).
     pub return_to_hand: Option<logic::Filter>,
+    /// Exile the materials from among permanents the activator controls and/or cards in the
+    /// activator's graveyard (702.167a craft). The activator chooses the materials while
+    /// activating (602.2); they are exiled when the cost is paid (601.2h, applied to
+    /// activations by 602.2b), together with `self_cost`'s exile of the source itself.
+    pub exile_materials: Option<terms::ExileMaterials>,
 }
 
 impl From<logic::Cost> for ActivationCost {
@@ -36,6 +41,7 @@ impl From<logic::Cost> for ActivationCost {
             self_cost: None,
             tap_others: None,
             return_to_hand: None,
+            exile_materials: None,
         }
     }
 }

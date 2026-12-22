@@ -74,6 +74,7 @@ impl PendingFreeCast {
             permanent: None,
             self_cost: None,
             tap_others: None,
+            exile_materials: None,
         });
         if alternative.parts.is_empty() {
             commands.entity(moved).insert(stack::CastingStage::AwaitingPayment);

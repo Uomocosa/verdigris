@@ -153,6 +153,22 @@ impl Solver {
         filter: &vocabulary::logic::Filter,
     ) -> Option<u32> {
     }
+    #[must_use]
+    pub fn exile_materials_choice(
+        player: players::PlayerId,
+        pick_source: Option<Entity>,
+        source: Entity,
+        spec: &vocabulary::terms::ExileMaterials,
+    ) -> actions::PickChoice {
+    }
+    #[must_use]
+    pub fn enough_exile_materials_candidates(
+        answers: &datalog::Answers,
+        source: Entity,
+        player: players::PlayerId,
+        spec: &vocabulary::terms::ExileMaterials,
+    ) -> Option<u32> {
+    }
     pub fn cost_changes(
         answers: &datalog::Answers,
         spell: Entity,

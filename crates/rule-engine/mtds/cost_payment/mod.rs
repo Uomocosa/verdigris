@@ -1,10 +1,16 @@
 mod colors_spent;
+mod exile_materials;
+mod materials_still_payable;
 mod pay_cast_cost_parts;
 mod pay_total_cost;
 mod return_still_payable;
+mod return_the_chosen;
 mod tap_others_still_payable;
 pub use colors_spent::colors_spent;
+pub use exile_materials::exile_materials;
+pub use materials_still_payable::materials_still_payable;
 pub use pay_cast_cost_parts::pay_cast_cost_parts;
 pub use pay_total_cost::pay_total_cost;
 pub use return_still_payable::return_still_payable;
+pub use return_the_chosen::return_the_chosen;
 pub use tap_others_still_payable::tap_others_still_payable;

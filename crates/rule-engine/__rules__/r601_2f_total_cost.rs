@@ -122,7 +122,7 @@ pub fn r601_2f_total_cost(
         commands.entity(spell).insert((
             stack::UnpaidCost {
                 mana: total,
-                ..*unpaid
+                ..unpaid.clone()
             },
             stack::TotalCostLockedIn,
         ));

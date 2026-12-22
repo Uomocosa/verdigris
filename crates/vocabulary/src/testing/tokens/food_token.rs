@@ -13,6 +13,7 @@ pub const FOOD_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
                     self_cost: Some(prelude::sacrifice_this()),
                     tap_others: None,
                     return_to_hand: None,
+                    exile_materials: None,
                 },
                 prelude::YOU.gain_life(3),
             ),

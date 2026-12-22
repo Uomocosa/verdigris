@@ -11,6 +11,7 @@ pub const fn bit_and_bitand_tap_others(
         self_cost: None,
         tap_others: Some(tap_others),
         return_to_hand: None,
+        exile_materials: None,
     }
 }
 

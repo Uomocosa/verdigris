@@ -53,6 +53,7 @@ impl CostPayment<'_, '_> {
         paid_parts: Option<&stack::UnpaidCastCostParts>,
         tap_others: Option<&stack::TapOthersChosen>,
         returned: Option<&stack::ReturnedChosen>,
+        materials: Option<&stack::ExiledMaterialsChosen>,
     ) -> bool {
     }
     pub fn colors_spent(
@@ -72,6 +73,21 @@ impl CostPayment<'_, '_> {
     pub fn tap_others_still_payable(
         &self,
         chosen: &stack::TapOthersChosen,
+        player: players::PlayerId,
+    ) -> bool {
+    }
+    pub fn return_the_chosen(&mut self, chosen: stack::ReturnedChosen, cause: rules::EventId) {}
+    pub fn exile_materials(
+        &mut self,
+        chosen: &stack::ExiledMaterialsChosen,
+        cause: rules::EventId,
+    ) -> Vec<Entity> {
+    }
+    #[must_use]
+    pub fn materials_still_payable(
+        &self,
+        chosen: &stack::ExiledMaterialsChosen,
+        spec: &vocabulary::terms::ExileMaterials,
         player: players::PlayerId,
     ) -> bool {
     }
@@ -102,6 +118,7 @@ mod tests {
             permanent: None,
             self_cost: None,
             tap_others: None,
+            exile_materials: None,
         };
         let paid = game
             .app
@@ -113,6 +130,7 @@ mod tests {
                         object,
                         &unpaid,
                         p1.id,
+                        None,
                         None,
                         None,
                         None,
