@@ -11,6 +11,7 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
+use crate::turns;
 use crate::zones;
 use crate::{EXILE, GRAVEYARD, HAND, MAY, STACK, TARGET};
 use vocabulary::terms;
@@ -350,7 +351,11 @@ fn record_mode_target(
 /// to pay any or all of those costs”): each is put to the caster as a `MAY` pick before targets
 /// are asked, a repeatable one (multikicker, 702.33c; squad, 702.157a) is asked again after
 /// each payment until declined, and accepted mana and parts are added to the spell's total
-/// (601.2f) and paid marker (`stack::CastWithAdditionalCosts`, 702.33d). A target
+/// (601.2f) and paid marker (`stack::CastWithAdditionalCosts`, 702.33d). Declining offering
+/// (702.48a) at a moment sorcery timing forbids returns the cast (`CannotCast`, 601.2e/732.1):
+/// its instant-speed permission applies only “[i]f you chose to pay the additional cost”.
+/// The return is skipped in a sorcery window (main phase, active player, no other stack
+/// object), for an instant, or when another timing waiver already permits the cast. A target
 /// written `only_if` a condition (702.113b's awaken land, 702.33g's kicked target)
 /// is asked only when the condition holds at 601.2c
 /// (`Rules::target_required`); otherwise the spell is cast as though it
@@ -967,6 +972,126 @@ type AdditionalCostSpell<'w, 's> = Query<
     ),
 >;
 
+fn offering_decline_returns_the_cast(
+    answers: &datalog::Answers,
+    definition: &cards::CardDefinition,
+    spell: Entity,
+    controller: players::PlayerId,
+) -> bool {
+    if definition.type_line.types.contains(&cards::CardType::Instant) {
+        return false;
+    }
+    let Some(state) = answers.rules.state.single().ok() else {
+        return false;
+    };
+    let only_this_spell_on_the_stack = answers.rules.zones.find(STACK, None).is_some_and(|zone| {
+        answers.rules.in_zone.iter().filter(|in_zone| **in_zone == zones::InZone(zone)).count() <= 1
+    });
+    let in_sorcery_window = matches!(
+        state.turn.step,
+        turns::Step::PrecombatMain | turns::Step::PostcombatMain
+    ) && state.turn.active == controller
+        && only_this_spell_on_the_stack;
+    !in_sorcery_window && !has_another_timing_waiver(answers, spell, controller)
+}
+
+fn handle_declined_offering(
+    commands: &mut Commands,
+    rejected: &mut MessageWriter<actions::Rejected>,
+    answers: &datalog::Answers,
+    cards: &AdditionalCostSpell<'_, '_>,
+    cast_from: &Query<&stack::CastFromZone>,
+    zones: &zones::ZoneLookup,
+    spell: Entity,
+    declined_offering: bool,
+) -> bool {
+    if !declined_offering {
+        return false;
+    }
+    let Ok((definition, controller, owner, has_token, _, _, _, outcome)) = cards.get(spell) else {
+        return false;
+    };
+    if !offering_decline_returns_the_cast(answers, definition, spell, **controller) {
+        return false;
+    }
+    bevy::log::trace!(
+        target: "verdigris::702.48a",
+        ?spell,
+        "702.48a: offering declined where sorcery timing forbids the cast, so the cast is returned"
+    );
+    return_to_before_the_cast(
+        commands,
+        rejected,
+        outcome,
+        cast_from,
+        zones,
+        spell,
+        definition,
+        *owner,
+        has_token,
+        |spell| actions::Rejected::CannotCast { spell },
+    );
+    true
+}
+
+fn reask_additional_costs(
+    commands: &mut Commands,
+    asks: &mut MessageWriter<actions::Ask>,
+    spell: Entity,
+    controller: players::PlayerId,
+    additional: &stack::CastWithAdditionalCosts,
+) -> bool {
+    commands.entity(spell).insert(additional.clone());
+    asks.write(actions::Ask(actions::Choice::Pick(
+        actions::PickChoice::from_may(controller, spell, Some(spell)),
+    )));
+    true
+}
+
+fn waives_timing(modification: &effects::Modification) -> bool {
+    matches!(
+        modification,
+        effects::Modification::Rule(change)
+            if change.target == rules::Target::Restriction(events::cast::SORCERY_TIMING)
+                && matches!(change.change, rules::Change::AsThough { .. } | rules::Change::Allow { .. })
+    )
+}
+
+fn has_another_timing_waiver(
+    answers: &datalog::Answers,
+    spell: Entity,
+    controller: players::PlayerId,
+) -> bool {
+    answers.rules.mods(*controller).iter().any(waives_timing)
+        || answers.rules.mods(spell).iter().filter(|m| waives_timing(m)).count() > 1
+}
+
+fn record_unpaid_parts(
+    commands: &mut Commands,
+    spell: Entity,
+    parts: Vec<stack::UnpaidCastCostPart>,
+) -> bool {
+    if parts.is_empty() {
+        return false;
+    }
+    commands.entity(spell).insert(stack::UnpaidCastCostParts {
+        parts,
+        chosen: Vec::new(),
+    });
+    commands.entity(spell).remove::<stack::CastingStage>();
+    true
+}
+
+fn ask_targets(
+    commands: &mut Commands,
+    asks: &mut MessageWriter<actions::Ask>,
+    spell: Entity,
+    choice: actions::PickChoice,
+) {
+    asks.write(actions::Ask(actions::Choice::Pick(choice)));
+    commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
+}
+
 fn take_the_additional_cost_answer(
     mut answered: MessageReader<actions::Answered>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -1003,6 +1128,18 @@ fn take_the_additional_cost_answer(
             continue;
         };
         additional.pending.remove(0);
+        if handle_declined_offering(
+            &mut commands,
+            &mut rejected,
+            &answers,
+            &cards,
+            &cast_from,
+            &zones,
+            spell,
+            picked.is_empty() && current.id == terms::KeywordId("702.48a/offering"),
+        ) {
+            continue;
+        }
         if !picked.is_empty() {
             additional.paid.push(current.id);
             additional.mana = additional.mana.increased_by(current.mana);
@@ -1011,11 +1148,9 @@ fn take_the_additional_cost_answer(
                 additional.pending.insert(0, current);
             }
         }
-        if !additional.pending.is_empty() {
-            commands.entity(spell).insert(additional);
-            asks.write(actions::Ask(actions::Choice::Pick(
-                actions::PickChoice::from_may(controller, spell, Some(spell)),
-            )));
+        if !additional.pending.is_empty()
+            && reask_additional_costs(&mut commands, &mut asks, spell, controller, &additional)
+        {
             continue;
         }
         let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
@@ -1024,12 +1159,7 @@ fn take_the_additional_cost_answer(
         let considered = form.considered_definition(definition);
         let (mana, parts) = cast_costs(&considered, alternative, Some(&additional), chosen_x);
         commands.entity(spell).insert(additional);
-        if !parts.is_empty() {
-            commands.entity(spell).insert(stack::UnpaidCastCostParts {
-                parts,
-                chosen: Vec::new(),
-            });
-            commands.entity(spell).remove::<stack::CastingStage>();
+        if record_unpaid_parts(&mut commands, spell, parts) {
             continue;
         }
         let target = next_chosen_mode_target(
@@ -1075,8 +1205,7 @@ fn take_the_additional_cost_answer(
             );
             continue;
         }
-        asks.write(actions::Ask(actions::Choice::Pick(choice)));
-        commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
+        ask_targets(&mut commands, &mut asks, spell, choice);
     }
 }
 

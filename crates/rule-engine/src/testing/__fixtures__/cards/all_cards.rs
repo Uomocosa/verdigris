@@ -172,6 +172,8 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::OX_OF_AGONAS,
     testing::ORNITHOPTER,
     testing::NEGATE,
+    testing::NETWORK_DISRUPTOR,
+    testing::PATRON_OF_THE_MOON,
     testing::PERILOUS_MYR,
     testing::PHYREXIAN_GERM_TOKEN,
     testing::PLAGUE_STINGER,
@@ -318,6 +320,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::WIND_DRAKE,
     testing::WINGS_OF_THE_GUARD,
     testing::WOODLAND_CHANGELING,
+    testing::WRETCHED_GRYFF,
     testing::YOUNG_WOLF,
     testing::ZHUR_TAA_GOBLIN,
 ];

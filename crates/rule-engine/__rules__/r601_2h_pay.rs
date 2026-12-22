@@ -239,6 +239,99 @@ fn harmonize_tapped_creature(
     None
 }
 
+fn sacrificed_cost(
+    spell: Entity,
+    mana: cards::Cost,
+    alternative: Option<&stack::CastWithAlternativeCost>,
+    additional: Option<&stack::CastWithAdditionalCosts>,
+    parts: &[stack::UnpaidCastCostPart],
+    chosen: &[Entity],
+    permanents: &Query<Option<&cards::EffectivePT>>,
+    definitions: &Query<Option<&cards::CardDefinition>>,
+) -> cards::Cost {
+    let mut mana = mana;
+    if let Some(tapped) = harmonize_tapped_creature(parts, chosen)
+        && let Ok(effective) = permanents.get(tapped)
+    {
+        let power = effective.map_or(0, |effective| effective.power).max(0);
+        mana.generic = mana.generic.saturating_sub(u32::try_from(power).unwrap_or(u32::MAX));
+    }
+    let emerge = alternative.is_some_and(|alternative| {
+        alternative.id == terms::KeywordId("702.119a/emerge")
+            || alternative.id == terms::KeywordId("702.119b/emerge-from")
+    });
+    let offering = additional
+        .is_some_and(|additional| additional.paid.contains(&terms::KeywordId("702.48a/offering")));
+    if emerge
+        && let Some((sacrificed, cost)) = sacrificed_cost_of(
+            parts,
+            chosen,
+            stack::CastCostOrigin::Alternative,
+            definitions,
+        )
+    {
+        bevy::log::trace!(
+            target: "verdigris::702.119a",
+            ?spell,
+            ?sacrificed,
+            mana_value = cost.mana_value(),
+            "emerge: total cost reduced by the sacrificed permanent's mana value"
+        );
+        mana = mana.reduced_by(cards::Cost {
+            generic: cost.mana_value(),
+            ..cards::Cost::default()
+        });
+    }
+    if offering
+        && let Some((sacrificed, cost)) = sacrificed_cost_of(
+            parts,
+            chosen,
+            stack::CastCostOrigin::Additional,
+            definitions,
+        )
+    {
+        bevy::log::trace!(
+            target: "verdigris::702.48a",
+            ?spell,
+            ?sacrificed,
+            ?cost,
+            "offering: total cost reduced by the sacrificed permanent's mana cost"
+        );
+        mana = mana.reduced_by(cost);
+    }
+    mana
+}
+
+fn sacrificed_cost_of(
+    parts: &[stack::UnpaidCastCostPart],
+    chosen: &[Entity],
+    origin: stack::CastCostOrigin,
+    definitions: &Query<Option<&cards::CardDefinition>>,
+) -> Option<(Entity, cards::Cost)> {
+    let sacrificed = sacrificed_permanent(parts, chosen, origin)?;
+    let cost = match definitions.get(sacrificed) {
+        Ok(Some(definition)) => definition.cost,
+        _ => cards::Cost::default(),
+    };
+    Some((sacrificed, cost))
+}
+
+fn sacrificed_permanent(
+    parts: &[stack::UnpaidCastCostPart],
+    chosen: &[Entity],
+    origin: stack::CastCostOrigin,
+) -> Option<Entity> {
+    let mut segments = chosen.iter();
+    for entry in parts {
+        let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
+        let segment: Vec<Entity> = segments.by_ref().take(count).copied().collect();
+        if entry.origin == origin && matches!(entry.part, terms::CastCostPart::Sacrifice { .. }) {
+            return segment.first().copied();
+        }
+    }
+    None
+}
+
 fn take_the_chosen_cost_cards(
     mut answers: MessageReader<actions::Answered>,
     mut commands: Commands,
@@ -249,6 +342,7 @@ fn take_the_chosen_cost_cards(
         Option<&stack::CastWithAdditionalCosts>,
     )>,
     permanents: Query<Option<&cards::EffectivePT>>,
+    sacrificed_definitions: Query<Option<&cards::CardDefinition>>,
 ) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
@@ -329,12 +423,16 @@ fn take_the_chosen_cost_cards(
         let mut mana = base_mana.increased_by(
             additional.map_or_else(cards::Cost::default, |additional| additional.mana),
         );
-        if let Some(tapped) = harmonize_tapped_creature(&parts, &chosen)
-            && let Ok(effective) = permanents.get(tapped)
-        {
-            let power = effective.map_or(0, |effective| effective.power).max(0);
-            mana.generic = mana.generic.saturating_sub(u32::try_from(power).unwrap_or(u32::MAX));
-        }
+        mana = sacrificed_cost(
+            spell,
+            mana,
+            alternative,
+            additional,
+            &parts,
+            &chosen,
+            &permanents,
+            &sacrificed_definitions,
+        );
         commands.entity(spell).insert((
             stack::CastingStage::AwaitingPayment,
             stack::UnpaidCost {
@@ -382,7 +480,12 @@ type PayingObject<'w, 's> = Query<
 /// generic-mana reduction by the tapped creature's current power (`cards::EffectivePT`) is
 /// harmonize's own sentence (702.180a), applied only to the alternative cost's tap part when
 /// the answer is taken here, before 601.2f locks the total in; an additional cost's tap part
-/// (conspire, 702.78a) reduces nothing. Which cost a part came from is recorded on the part
+/// (conspire, 702.78a) reduces nothing. Emerge's reduction (702.119a: generic mana equal to the
+/// sacrificed creature's mana value) and offering's (702.48a/c: the sacrificed permanent's mana
+/// cost, read through rule 118.7) are applied the same way when the sacrifice answer is taken:
+/// emerge only when the announced alternative cost is emerge's, offering only when its
+/// additional cost was paid; a bargain sacrifice (702.166a) reduces nothing. Which cost a part
+/// came from is recorded on the part
 /// itself (`UnpaidCastCostPart.origin`: `Alternative`, `Additional` or `Base`) when the parts
 /// are flattened, and the record goes with an answered-empty part when it is removed, so a
 /// later additional tap part cannot slide into the removed part's place and reduce by its power.
@@ -1076,6 +1179,122 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.life(p2), 18);
         assert!(game.moved(dragonfire).to(EXILE).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_wretched_gryff_with_emerge_sacrificing_grizzly_bears_reduces_the_generic_cost()
+    -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([WRETCHED_GRYFF]).mana_pool(mana![3, U]),
+            P2,
+        ]);
+        let [gryff] = game.player(p1).cards_in(HAND).exactly::<1>(WRETCHED_GRYFF)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast_in_form(
+            gryff,
+            terms::CastForm::Alternative(terms::KeywordId("702.119a/emerge")),
+        )])?;
+        game.play([p1.sacrifice([bears])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "paying the emerge cost reduced by the sacrificed bears' mana value"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "{{5}}{{U}} reduced by {{2}} for the sacrificed bears' mana value"
+        );
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        assert!(game.stack().has(WRETCHED_GRYFF));
+        for _ in 0..4 {
+            game.pass_priority_all()?;
+        }
+        assert!(game.moved(gryff).to(BATTLEFIELD).of(p1));
+        let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        Ok(())
+    }
+
+    #[test]
+    fn casting_wretched_gryff_with_emerge_without_enough_mana_returns_it_and_keeps_the_creature()
+    -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([WRETCHED_GRYFF]).mana_pool(mana![2, U]),
+            P2,
+        ]);
+        let [gryff] = game.player(p1).cards_in(HAND).exactly::<1>(WRETCHED_GRYFF)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast_in_form(
+            gryff,
+            terms::CastForm::Alternative(terms::KeywordId("702.119a/emerge")),
+        )])?;
+        let err = game.play([p1.sacrifice([bears])]).unwrap_err();
+        let [gryff_back] = game.player(p1).cards_in(HAND).exactly::<1>(WRETCHED_GRYFF)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: gryff_back.into()
+            }),
+            "601.2h: an unpayable emerge cost returns the cast"
+        );
+        assert!(game.card(bears).is_in(BATTLEFIELD).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![2, U]);
+        Ok(())
+    }
+
+    #[test]
+    fn casting_patron_of_the_moon_with_offering_during_combat_sacrificing_a_moonfolk_reduces_its_cost()
+    -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::builder().turn(1, turns::Step::DeclareAttackers).players([
+                P1.battlefield([NETWORK_DISRUPTOR])
+                    .hand([PATRON_OF_THE_MOON])
+                    .mana_pool(mana![5, U]),
+                P2,
+            ]);
+        let [patron] = game.player(p1).cards_in(HAND).exactly::<1>(PATRON_OF_THE_MOON)?;
+        let [disruptor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NETWORK_DISRUPTOR)?;
+        game.play([p1.cast(patron).accept()])?;
+        game.play([p1.sacrifice([disruptor])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.48a: offering lets the patron cast at instant speed, paying the difference"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "{{5}}{{U}}{{U}} reduced by the sacrificed disruptor's {{U}}"
+        );
+        assert!(game.moved(disruptor).to(GRAVEYARD).of(p1));
+        assert!(game.stack().has(PATRON_OF_THE_MOON));
+        Ok(())
+    }
+
+    #[test]
+    fn declining_offering_at_instant_speed_returns_the_patron_to_hand() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::builder().turn(1, turns::Step::DeclareAttackers).players([
+                P1.battlefield([NETWORK_DISRUPTOR])
+                    .hand([PATRON_OF_THE_MOON])
+                    .mana_pool(mana![5, U, U]),
+                P2,
+            ]);
+        let [patron] = game.player(p1).cards_in(HAND).exactly::<1>(PATRON_OF_THE_MOON)?;
+        let [disruptor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NETWORK_DISRUPTOR)?;
+        let err = game.play([p1.cast(patron).decline()]).unwrap_err();
+        let [patron_back] = game.player(p1).cards_in(HAND).exactly::<1>(PATRON_OF_THE_MOON)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast {
+                spell: patron_back.into()
+            }),
+            "702.48a: the instant-speed permission applies only if the offering cost is paid"
+        );
+        assert!(game.card(disruptor).is_in(BATTLEFIELD).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![5, U, U]);
+        assert!(!game.card(patron_back).is_on_the_stack());
         Ok(())
     }
 

@@ -186,6 +186,7 @@ pub const GERM: terms::SubtypeId = terms::SubtypeId("205.3m/germ");
 pub const GOAT: terms::SubtypeId = terms::SubtypeId("205.3m/goat");
 pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
 pub const HERO: terms::SubtypeId = terms::SubtypeId("205.3m/hero");
+pub const HIPPOGRIFF: terms::SubtypeId = terms::SubtypeId("205.3m/hippogriff");
 pub const HORROR: terms::SubtypeId = terms::SubtypeId("205.3m/horror");
 pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
 pub const IMP: terms::SubtypeId = terms::SubtypeId("205.3m/imp");
@@ -202,6 +203,7 @@ pub const KITHKIN: terms::SubtypeId = terms::SubtypeId("205.3m/kithkin");
 pub const KOR: terms::SubtypeId = terms::SubtypeId("205.3m/kor");
 pub const KNIGHT: terms::SubtypeId = terms::SubtypeId("205.3m/knight");
 pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
+pub const MOONFOLK: terms::SubtypeId = terms::SubtypeId("205.3m/moonfolk");
 pub const MOUNT: terms::SubtypeId = terms::SubtypeId("205.3m/mount");
 pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
 pub const MUTANT: terms::SubtypeId = terms::SubtypeId("205.3m/mutant");
@@ -266,6 +268,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     GOAT,
     GOBLIN,
     HERO,
+    HIPPOGRIFF,
     HORROR,
     HUMAN,
     IMP,
@@ -278,6 +281,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     MINOTAUR,
     MITE,
     MONK,
+    MOONFOLK,
     MOUNT,
     MUTANT,
     MYR,
