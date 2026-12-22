@@ -298,10 +298,18 @@ fn record_mode_target(
 /// announced value folds into the generic part of the base mana cost in `cast_costs` and
 /// `continue_casting` (107.4b: “variable symbols (such as {X}) represent generic mana in
 /// costs”), each variable symbol taking the same announced value, and is recorded as
-/// `stack::ChosenX` for 107.3m. The choice is bounded by the mana in the caster's pool when
-/// it is asked, and an empty pool announces 0 without asking, so a value funded only by
-/// mana abilities activated at 601.2g cannot be announced yet (known bug, ignored test in
-/// `r122_6_put_counters.rs`). A spell cast for an alternative cost announces no variable
+/// `stack::ChosenX` for 107.3m. The announcement (601.2b) precedes the chance to activate
+/// mana abilities (601.2g: “If the total cost includes a mana payment, the player then has a
+/// chance to activate mana abilities”), so the Number choice is not bounded by the pool alone:
+/// its maximum is the pool total plus one mana per untapped permanent the caster controls
+/// that could activate a tap-cost mana ability at 601.2g (a land, 305.6, or a tap mana
+/// ability, 605.3a), the candidates `has_mana_source` asks about. A Number choice needs a
+/// finite maximum (its choices are enumerated), and one mana per source is every mana
+/// ability's amount in the pool today; a source that could produce more, or repeatedly
+/// without tapping, would need its amount counted instead. An announced X the caster then
+/// cannot pay returns the cast at 601.2h (732.1), as a kicker or mode announcement the pool
+/// cannot cover already does. With no mana in the pool and no untapped source, X is 0
+/// without asking. A spell cast for an alternative cost announces no variable
 /// (its mana cost is replaced), and a spell cast during resolution or an activated ability
 /// with {X} announces none either: no card in the pool reaches those (grep `cost!\[X` over
 /// the fixtures: Endless One and Jacked Rabbit, both cast from hand for their mana cost).
@@ -1523,6 +1531,40 @@ fn take_the_variable_answer(
     }
 }
 
+fn untapped_mana_sources(rules: &rules::Rules, controller: players::PlayerId) -> u32 {
+    let mut producible = 0u32;
+    for entity in rules.entities.iter() {
+        let caster_controls = entity.get::<cards::Controller>().is_some_and(|c| **c == controller);
+        let on_battlefield = entity.contains::<cards::OnBattlefield>();
+        let untapped = !entity.contains::<cards::Tapped>();
+        if !(caster_controls && on_battlefield && untapped) {
+            continue;
+        }
+        let characteristics = rules.characteristics(entity.id(), false);
+        let has_mana_ability = characteristics
+            .subtypes
+            .iter_known()
+            .any(|subtype| vocabulary::logic::LandType::from_subtype(subtype).is_some())
+            || characteristics.activated_abilities.iter().any(|ability| {
+                matches!(
+                    ability,
+                    crate::abilities::ActivatedAbility::Mana { cost, .. }
+                        if cost.permanent == Some(crate::abilities::PermanentActivation::Tap)
+                )
+            });
+        if has_mana_ability {
+            producible = producible.saturating_add(1);
+        }
+    }
+    bevy::log::trace!(
+        target: "verdigris::601.2b",
+        controller = ?controller,
+        producible,
+        "601.2b: mana the caster could produce at 601.2g, one per untapped mana source"
+    );
+    producible
+}
+
 fn offer_variable_choice(
     commands: &mut Commands,
     asks: &mut MessageWriter<actions::Ask>,
@@ -1534,7 +1576,7 @@ fn offer_variable_choice(
     }
     let spell = cast.spell;
     let controller = cast.controller;
-    let maximum = rules
+    let in_pool = rules
         .entities
         .get(*controller)
         .ok()
@@ -1547,6 +1589,8 @@ fn offer_variable_choice(
                 .saturating_add(pool.green)
                 .saturating_add(pool.colorless)
         });
+    let producible = untapped_mana_sources(rules, controller);
+    let maximum = in_pool.saturating_add(producible);
     if maximum == 0 {
         bevy::log::trace!(
             target: "verdigris::601.2b",
@@ -1559,6 +1603,8 @@ fn offer_variable_choice(
     bevy::log::trace!(
         target: "verdigris::601.2b",
         ?spell,
+        in_pool,
+        producible,
         maximum,
         "601.2b: the caster announces the value of the variable"
     );

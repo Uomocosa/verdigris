@@ -484,7 +484,17 @@ type PayingObject<'w, 's> = Query<
 /// sacrificed creature's mana value) and offering's (702.48a/c: the sacrificed permanent's mana
 /// cost, read through rule 118.7) are applied the same way when the sacrifice answer is taken:
 /// emerge only when the announced alternative cost is emerge's, offering only when its
-/// additional cost was paid; a bargain sacrifice (702.166a) reduces nothing. Which cost a part
+/// additional cost was paid; a bargain sacrifice (702.166a) reduces nothing. Known bug:
+/// these reductions are subtracted here, from the base cost plus additional costs, before
+/// 601.2f adds its cost increases, although 601.2f orders the total as “plus all additional
+/// costs and cost increases, and minus all cost reductions” and only then floors the mana
+/// component at {0} (“It can’t be reduced to less than {0}”). Where a reduction exceeds the
+/// base and additional costs but an increase would have covered part of it, the saturating
+/// subtraction here loses that part and 601.2f then adds the increase on top. No fixture
+/// reaches it: the only `costs_more` cards are Thalia (noncreature spells) and a graveyard
+/// test card, and emerge/offering spells are creatures cast from hand. Fix: defer the
+/// emerge/offering reduction into 601.2f's reductions, read from the chosen sacrifice.
+/// Which cost a part
 /// came from is recorded on the part
 /// itself (`UnpaidCastCostPart.origin`: `Alternative`, `Additional` or `Base`) when the parts
 /// are flattened, and the record goes with an answered-empty part when it is removed, so a

@@ -443,7 +443,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: the announced value of X is bounded by the mana in the pool when the choice is asked, so a value funded only by mana abilities at 601.2g cannot be announced; expected: 601.2b announcements are not limited to the pool at that moment; fix: bound the Number choice by producible mana (or ask after the 601.2g mana-ability chance)"]
     fn ravenous_x_funded_only_by_mana_abilities() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([LLANOWAR_ELVES, LLANOWAR_ELVES, LLANOWAR_ELVES])
@@ -452,8 +451,15 @@ mod tests {
             P2,
         ]);
         let [rabbit] = game.player(p1).cards_in(HAND).exactly::<1>(JACKED_RABBIT)?;
+        let [elves_1, elves_2, elves_3] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(LLANOWAR_ELVES)?;
         game.play([
-            p1.cast(rabbit).choose_number(2).pass_priority(),
+            p1.cast(rabbit)
+                .choose_number(2)
+                .activate_ability(elves_1.mana_ability(cards::ManaType::from(cards::Color::Green)))
+                .activate_ability(elves_2.mana_ability(cards::ManaType::from(cards::Color::Green)))
+                .activate_ability(elves_3.mana_ability(cards::ManaType::from(cards::Color::Green)))
+                .pass_priority(),
             p2.pass_priority(),
             p1.pass_priority(),
             p2.pass_priority(),
@@ -462,7 +468,42 @@ mod tests {
         let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(JACKED_RABBIT)?;
         let mut wanted = counters::Counters::default();
         wanted.add(PLUS_ONE_PLUS_ONE, 2);
+        assert_eq!(
+            game.get::<counters::Counters>(entered),
+            Some(wanted.clone())
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            cards::ManaPool::EMPTY,
+            "601.2g: the three Elves tapped for the announced X and the generic mana"
+        );
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TUNDRA, LLANOWAR_ELVES, LLANOWAR_ELVES, LLANOWAR_ELVES])
+                .hand([JACKED_RABBIT]),
+            P2,
+        ]);
+        let [rabbit] = game.player(p1).cards_in(HAND).exactly::<1>(JACKED_RABBIT)?;
+        let [tundra] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TUNDRA)?;
+        let [elves_1, elves_2, elves_3] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(LLANOWAR_ELVES)?;
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        game.play([
+            p1.cast(rabbit)
+                .choose_number(2)
+                .activate_ability(tundra.mana_ability(cards::ManaType::from(cards::Color::White)))
+                .activate_ability(elves_1.mana_ability(cards::ManaType::from(cards::Color::Green)))
+                .activate_ability(elves_2.mana_ability(cards::ManaType::from(cards::Color::Green)))
+                .activate_ability(elves_3.mana_ability(cards::ManaType::from(cards::Color::Green)))
+                .pass_priority(),
+            p2.pass_priority(),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(JACKED_RABBIT)?;
         assert_eq!(game.get::<counters::Counters>(entered), Some(wanted));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         Ok(())
     }
 }
