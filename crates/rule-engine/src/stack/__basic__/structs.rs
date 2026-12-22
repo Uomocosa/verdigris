@@ -17,6 +17,7 @@ pub struct ResolutionLookups<'w, 's> {
     pub owners: Query<'w, 's, &'static cards::Owner>,
     pub controllers: Query<'w, 's, &'static cards::Controller>,
     pub chosen_targets: Query<'w, 's, &'static stack::ChosenTarget>,
+    pub all_chosen_targets: Query<'w, 's, &'static stack::ChosenTargets>,
     pub chosen_modes: Query<'w, 's, &'static stack::ChosenModes>,
     pub resolving_modes: Query<'w, 's, &'static stack::ResolvingModes>,
     pub lives: Query<'w, 's, (Entity, &'static players::Life)>,

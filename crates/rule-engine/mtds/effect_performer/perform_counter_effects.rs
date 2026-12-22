@@ -19,17 +19,13 @@ pub fn perform_counter_effects<E: Event>(
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
     let is_put = matches!(kind, terms::EffectKind::PutCounters { .. });
+    let answers = context.answers;
     let can_have_counters = |entity: Entity| {
-        context
-            .answers
-            .entities
-            .get(entity)
-            .is_ok_and(|found| found.get::<players::Player>().is_some())
-            || context
-                .answers
+        answers.entities.get(entity).is_ok_and(|found| found.get::<players::Player>().is_some())
+            || answers
                 .in_zone
                 .get(entity)
-                .is_ok_and(|zone| context.answers.zones.contains(BATTLEFIELD, **zone))
+                .is_ok_and(|zone| answers.zones.contains(BATTLEFIELD, **zone))
     };
     match kind {
         terms::EffectKind::PutCounters {
@@ -40,11 +36,12 @@ pub fn perform_counter_effects<E: Event>(
             kind,
             amount: count,
         } => {
+            let mut seen = std::collections::HashSet::new();
             for target in affected
                 .iter()
                 .map(|player| **player)
                 .chain(recipient)
-                .filter(|target| can_have_counters(*target))
+                .filter(|target| can_have_counters(*target) && seen.insert(*target))
             {
                 let resolved = amount(count.clone());
                 let event = if is_put {

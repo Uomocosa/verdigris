@@ -47,6 +47,7 @@ pub fn for_event<'a, E: Event>(
         source,
         controller,
         chosen_target: None,
+        chosen_targets: Vec::new(),
         battlefield_target: None,
         created: Vec::new(),
         players,

@@ -153,6 +153,8 @@ pub mod r704_5z_start_your_engines;
 pub mod r707_10_copy_spell;
 pub mod r708_2a_r708_2b_turn_face_down;
 pub mod r708_8_turn_face_up;
+pub mod r714_3b_put_lore_counter;
+pub mod r714_4_sacrifice_saga;
 pub mod r730_1_becomes_day;
 pub mod r730_1_becomes_night;
 pub mod r800_4a_priority_of_a_player_who_left;

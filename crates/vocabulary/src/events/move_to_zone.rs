@@ -102,6 +102,7 @@ impl Event for MoveToZone {
             }
             terms::EnteringModification::Devour { .. }
             | terms::EnteringModification::Amplify { .. }
+            | terms::EnteringModification::ReadAhead
             | terms::EnteringModification::Tribute { .. } => None,
             terms::EnteringModification::Declined(otherwise) => {
                 Some(self.with_follow_up_after_move(otherwise.clone()))

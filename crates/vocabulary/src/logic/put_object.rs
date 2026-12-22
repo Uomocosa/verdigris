@@ -31,6 +31,7 @@ mod tests {
         assert_eq!(
             object,
             PutObject::Target(logic::Target {
+                min: 1,
                 count: 1,
                 filter: creature(),
                 when: None,

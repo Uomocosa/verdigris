@@ -74,6 +74,18 @@ pub fn enters_with(amount: terms::CounterAmount) -> terms::Replacement {
 }
 
 #[must_use]
+pub fn enters_with_read_ahead() -> terms::Replacement {
+    terms::Replacement::Rule(Box::new(terms::RuleChange {
+        target: terms::Target::event::<events::MoveToZone>(),
+        change: terms::Change::Modify {
+            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+            when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
+            modification: terms::EnteringModification::ReadAhead,
+        },
+    }))
+}
+
+#[must_use]
 pub fn as_turned_face_up(amount: terms::CounterAmount) -> terms::Replacement {
     terms::Replacement::Rule(Box::new(terms::RuleChange {
         target: terms::Target::event::<events::TurnFaceUp>(),

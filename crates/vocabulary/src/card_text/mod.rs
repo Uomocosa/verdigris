@@ -17,7 +17,7 @@ pub mod statics;
 pub mod turns;
 
 pub use abilities::{
-    activated, at, begin_the_game_with_it_on_the_battlefield, discard_this, exile_this,
+    activated, at, begin_the_game_with_it_on_the_battlefield, chapter, discard_this, exile_this,
     opening_hand_action, reveal_this, sacrifice_this, tap_add, tap_this, untap, when, whenever,
 };
 pub use arg_refs::{linked_objects, owner_of_linked, top_card_of};
@@ -38,8 +38,8 @@ pub use effects::{
     gain_life, get, increase_speed, linked, lose_life, lose_the_game, mill, monstrosity, pair, pay,
     phase_in, phase_in_all, phase_out, phase_out_all, put, put_counters, regenerate,
     regeneration_applied, remove_all_damage, remove_counters, ripple, sacrifice, sacrifice_object,
-    sacrifice_objects, search, set_life_total, shuffle, take_an_extra_turn, target, transform,
-    turn_face_down, win_the_game,
+    sacrifice_objects, search, set_life_total, shuffle, take_an_extra_turn, target, target_up_to,
+    transform, turn_face_down, win_the_game,
 };
 pub use filters::{
     another_creature, another_permanent, any_source, any_target, artifact, attacking, aura, black,
@@ -61,8 +61,8 @@ pub use keywords::{
     job_select, landwalk, level_up, lifelink, living_weapon, madness, megamorph, melee, menace,
     mentor, miracle, modular, more_than_meets_the_eye, morph, mountaincycling, mountainwalk,
     nightbound, ninjutsu, outlast, persist, plainswalk, poisonous, protection, prowess, prowl,
-    rampage, reach, recover, reinforce, renown, riot, saddle, scavenge, shadow, shroud, skulk,
-    soulbond, soulshift, station, surge, swampwalk, toxic, training, trample, transfigure,
+    rampage, reach, read_ahead, recover, reinforce, renown, riot, saddle, scavenge, shadow, shroud,
+    skulk, soulbond, soulshift, station, surge, swampwalk, toxic, training, trample, transfigure,
     transmute, tribute, undying, unleash, vanishing, vigilance, ward, wither,
 };
 pub use modes::{
@@ -81,7 +81,7 @@ pub use restrictions::{
 };
 pub use rules::may;
 pub use statics::{
-    all, amplifying, as_turned_face_up, devouring, each_opponent, enter_tapped, enters_with, if_,
-    if_a, if_a_player, if_an_opponent, if_you, this, tributing, you,
+    all, amplifying, as_turned_face_up, devouring, each_opponent, enter_tapped, enters_with,
+    enters_with_read_ahead, if_, if_a, if_a_player, if_an_opponent, if_you, this, tributing, you,
 };
 pub use turns::{beginning_of, the_next};

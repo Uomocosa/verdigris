@@ -205,7 +205,7 @@ fn ask_for_may(
             spell,
             &yes,
             **controller,
-            chosen_target,
+            chosen_targets_for(&lookups, spell),
             &player_targets,
             Vec::new(),
             true,
@@ -376,7 +376,7 @@ fn instruction_context<'a>(
     spell: Entity,
     effect: &'a logic::Effect,
     controller: players::PlayerId,
-    chosen_target: Option<Entity>,
+    chosen_targets: &[Entity],
     player_targets: &'a [players::PlayerId],
     is_first: bool,
     created: &[Entity],
@@ -388,7 +388,7 @@ fn instruction_context<'a>(
         spell,
         effect,
         controller,
-        chosen_target,
+        chosen_targets.to_vec(),
         player_targets,
         created.to_vec(),
         is_first,
@@ -535,16 +535,18 @@ fn resolve_instruction(
         state.apply(world);
         return None;
     }
-    let Some((effect, held_rest, holds_may, held, chosen_target)) = instruction_effect(
-        &mut may,
-        &lookups,
-        &answers,
-        &mut commands,
-        spell,
-        next,
-        is_first,
-        created,
-    ) else {
+    let Some((effect, held_rest, holds_may, held, chosen_target, chosen_targets)) =
+        instruction_effect(
+            &mut may,
+            &lookups,
+            &answers,
+            &mut commands,
+            spell,
+            next,
+            is_first,
+            created,
+        )
+    else {
         state.apply(world);
         return None;
     };
@@ -564,7 +566,7 @@ fn resolve_instruction(
         spell,
         &effect,
         controller,
-        chosen_target,
+        &chosen_targets,
         &player_targets,
         is_first,
         created,
@@ -609,6 +611,7 @@ type InstructionEffect = (
     bool,
     Option<logic::Effect>,
     Option<Entity>,
+    Vec<Entity>,
 );
 
 fn instruction_effect(
@@ -652,9 +655,16 @@ fn instruction_effect(
         (effect, holds_may)
     };
     let (effect, held_rest) = split_choose(effect, holds_may, held.is_some());
-    let (effect, chosen_target) =
+    let (effect, chosen_target, chosen_targets) =
         expanded_effect_and_target(lookups, commands, spell, effect, is_first, created)?;
-    Some((effect, held_rest, holds_may, held, chosen_target))
+    Some((
+        effect,
+        held_rest,
+        holds_may,
+        held,
+        chosen_target,
+        chosen_targets,
+    ))
 }
 
 fn expanded_effect_and_target(
@@ -664,11 +674,28 @@ fn expanded_effect_and_target(
     effect: logic::Effect,
     is_first: bool,
     created: &[Entity],
-) -> Option<(logic::Effect, Option<Entity>)> {
+) -> Option<(logic::Effect, Option<Entity>, Vec<Entity>)> {
     let (effect, mode_target) = expand_mode(lookups, commands, spell, effect)?;
     let chosen_target =
         mode_target.or_else(|| chosen_target_for(lookups, spell, is_first, created));
-    Some((effect, chosen_target))
+    let chosen_targets = mode_target.map_or_else(
+        || {
+            if is_first {
+                chosen_targets_for(lookups, spell)
+            } else {
+                chosen_target.into_iter().collect()
+            }
+        },
+        |mode_target| vec![mode_target],
+    );
+    Some((effect, chosen_target, chosen_targets))
+}
+
+fn chosen_targets_for(lookups: &stack::ResolutionLookups<'_, '_>, spell: Entity) -> Vec<Entity> {
+    lookups.all_chosen_targets.get(spell).map_or_else(
+        |_| lookups.chosen_targets.get(spell).ok().map(|chosen| **chosen).into_iter().collect(),
+        |targets| targets.targets.clone(),
+    )
 }
 
 fn expand_mode(
@@ -871,11 +898,12 @@ fn effect_context<'a, E: Event>(
     spell: Entity,
     effect: &logic::Effect,
     controller: players::PlayerId,
-    chosen_target: Option<Entity>,
+    chosen_targets: Vec<Entity>,
     players: &'a [players::PlayerId],
     created: Vec<Entity>,
     is_first: bool,
 ) -> rules::EffectContext<'a, E> {
+    let chosen_target = chosen_targets.first().copied();
     let target_zone = chosen_target.and_then(|target| lookups.in_zone.get(target).ok());
     let battlefield_target = battlefield_target_for(
         lookups,
@@ -902,6 +930,7 @@ fn effect_context<'a, E: Event>(
         source,
         controller,
         chosen_target,
+        chosen_targets,
         battlefield_target,
         created: if is_first { initial_created } else { created },
         players,

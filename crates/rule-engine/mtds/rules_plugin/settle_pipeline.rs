@@ -31,9 +31,7 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::MoveToZone>::resolved_by(
                     comprehensive_rules::r400_6_move_to_zone::r400_6_move_to_zone,
                 ),
-                Attempt::<events::PutCounters>::resolved_by(
-                    comprehensive_rules::r122_6_put_counters::r122_6_put_counters,
-                ),
+                comprehensive_rules::r122_6_put_counters::r122_6_put_counters(),
                 Attempt::<events::BecomeDesignation>::resolved_by(
                     comprehensive_rules::r702_112b_becomes_designation::r702_112b_becomes_designation(),
                 ),

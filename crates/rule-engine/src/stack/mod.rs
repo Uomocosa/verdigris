@@ -4,9 +4,9 @@ mod basic;
 pub use basic::cast_with_additional_costs::CastWithAdditionalCosts;
 pub use basic::components::{
     AbilityOnStack, CardCopy, CastDuringResolutionOutcome, CastFromZone, CastWithAlternativeCost,
-    CastingStage, ChosenModes, ChosenTarget, DelayedTrigger, PendingTrigger, ResolvingModes,
-    ReturnedChosen, SpellCopy, TapOthersChosen, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost,
-    UnpaidPaymentChoices,
+    CastingStage, ChosenModes, ChosenTarget, ChosenTargets, DelayedTrigger, PendingTrigger,
+    ResolvingModes, ReturnedChosen, SpellCopy, TapOthersChosen, TotalCostLockedIn,
+    UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,
 };
 pub use basic::enums::{CastCostOrigin, PaymentChoice};
 pub use basic::free_cast::FreeCast;

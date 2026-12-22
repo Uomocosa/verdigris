@@ -24,8 +24,14 @@ pub fn lasting_targets_for_created_objects<E: Event>(
             | terms::EffectKind::GainControl
             | terms::EffectKind::Untap
     );
+    let is_counter_effect_kind = matches!(
+        kind,
+        terms::EffectKind::PutCounters { .. } | terms::EffectKind::RemoveCounters { .. }
+    );
     if names_each_created_object && is_lasting_effect_kind {
         context.created.iter().map(|token| Some(*token)).collect()
+    } else if is_counter_effect_kind && !context.chosen_targets.is_empty() {
+        context.chosen_targets.iter().map(|target| Some(*target)).collect()
     } else {
         vec![permanent_target]
     }

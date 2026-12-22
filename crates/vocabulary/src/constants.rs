@@ -15,11 +15,13 @@ use crate::DIE;
 use crate::DRAW;
 use crate::DRAW_FROM_EMPTY_LIBRARY;
 use crate::ENTER;
+use crate::ENTER_WITH_LORE;
 use crate::EXPLOIT;
 use crate::FIRST_STRIKE_DAMAGE_STEP;
 use crate::GAIN_LIFE;
 use crate::LEAVE_THE_BATTLEFIELD;
 use crate::LETHAL_DAMAGE;
+use crate::LORE_COUNTER_PUT;
 use crate::MOVE_TO_ZONE;
 use crate::PUT_INTO_GRAVEYARD;
 use crate::REGULAR_DAMAGE_STEP;
@@ -79,6 +81,7 @@ pub const MINOTAUR: terms::SubtypeId = terms::SubtypeId("205.3m/minotaur");
 pub const MITE: terms::SubtypeId = terms::SubtypeId("205.3m/mite");
 pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
+pub const LORE: terms::CounterId = terms::CounterId("122.1/lore");
 pub const TIME: terms::CounterId = terms::CounterId("122.1/time");
 pub const HATCHLING: terms::CounterId = terms::CounterId("122.1/hatchling");
 pub const FADE: terms::CounterId = terms::CounterId("122.1/fade");
@@ -149,6 +152,7 @@ pub const BAT: terms::SubtypeId = terms::SubtypeId("205.3m/bat");
 pub const BEAR: terms::SubtypeId = terms::SubtypeId("205.3m/bear");
 pub const BEAST: terms::SubtypeId = terms::SubtypeId("205.3m/beast");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
+pub const SAGA: terms::SubtypeId = terms::SubtypeId("205.3h/saga");
 pub const BIRD: terms::SubtypeId = terms::SubtypeId("205.3m/bird");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
 pub const BERSERKER: terms::SubtypeId = terms::SubtypeId("205.3m/berserker");
@@ -316,11 +320,13 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             DRAW.into(),
             DRAW_FROM_EMPTY_LIBRARY.into(),
             ENTER.into(),
+            ENTER_WITH_LORE.into(),
             EXPLOIT.into(),
             FIRST_STRIKE_DAMAGE_STEP.into(),
             GAIN_LIFE.into(),
             LEAVE_THE_BATTLEFIELD.into(),
             LETHAL_DAMAGE.into(),
+            LORE_COUNTER_PUT.into(),
             PUT_INTO_GRAVEYARD.into(),
             MOVE_TO_ZONE.into(),
             TURN_FACE_UP.into(),

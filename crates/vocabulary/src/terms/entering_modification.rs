@@ -30,6 +30,10 @@ pub enum EnteringModification {
     ///
     /// Both choices are made before it enters (614.12a).
     Tribute { amount: terms::KeywordAmount },
+    /// 702.155b/714.3a: as this Saga enters, its controller chooses a number from one to its
+    /// final chapter number; it enters with that many lore counters. The choice is made before
+    /// it enters (614.12a).
+    ReadAhead,
     /// 614.12a: a modification the entering permanent's controller may choose before it enters.
     Optional {
         modification: Box<Self>,

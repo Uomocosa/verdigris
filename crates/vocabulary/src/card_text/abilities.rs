@@ -1,6 +1,10 @@
 #[path = "../terms/typed_trigger.rs"]
 pub mod typed_trigger;
 
+use crate::ENTER_WITH_LORE;
+use crate::LORE;
+use crate::LORE_COUNTER_PUT;
+use crate::THIS;
 use crate::card_text;
 use crate::events;
 use crate::logic;
@@ -49,6 +53,27 @@ where
     R: Into<logic::Effect>,
 {
     whenever(trigger, effect)
+}
+
+#[must_use]
+pub fn chapter<F, R>(n: u32, effect: F) -> terms::TriggeredAbility
+where
+    F: FnOnce(logic::NoRoles) -> R,
+    R: Into<logic::Effect>,
+{
+    let threshold = i32::try_from(n).unwrap_or(i32::MAX);
+    let put_on = LORE_COUNTER_PUT
+        & card_text::counters(LORE)
+            .of(events::PutCounters::RECIPIENT)
+            .is(card_text::exactly(threshold));
+    let entering_object = terms::ArgRef::NewObjectIn {
+        object: events::MoveToZone::OBJECT,
+        zone: events::MoveToZone::TO,
+    };
+    let entering = ENTER_WITH_LORE
+        & card_text::counters(LORE).of(entering_object).is(card_text::exactly(threshold));
+    let definition: logic::Definition<logic::NoRoles> = put_on.erase() | entering.erase();
+    whenever(THIS.provided(definition), effect)
 }
 
 #[must_use]

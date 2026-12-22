@@ -91,6 +91,7 @@ type CopiedSpell<'w, 's> = Query<
         &'static cards::CardDefinition,
         Option<&'static zones::InZone>,
         Option<&'static stack::ChosenTarget>,
+        Option<&'static stack::ChosenTargets>,
         Option<&'static stack::CastWithAlternativeCost>,
         Option<&'static stack::CastWithAdditionalCosts>,
         Option<&'static stack::ChosenModes>,
@@ -206,6 +207,7 @@ fn perform_copies(
             definition,
             in_zone,
             chosen_target,
+            chosen_targets,
             alternative,
             additional,
             chosen_modes,
@@ -247,6 +249,9 @@ fn perform_copies(
             ));
             if let Some(chosen) = chosen_target {
                 bundle.insert(*chosen);
+            }
+            if let Some(chosen) = chosen_targets {
+                bundle.insert(chosen.clone());
             }
             if let Some(modes) = chosen_modes {
                 bundle.insert(modes.clone());
@@ -315,17 +320,23 @@ fn take_new_targets(
         if stages.get(copy) != Ok(&stack::CastingStage::AwaitingTargets) {
             continue;
         }
-        if let Some(&first) = picked.first() {
-            let target = if targeted_players.get(first).is_ok() {
-                terms::ObjectOrPlayer::Player(terms::PlayerId(first))
+        for &chosen in picked {
+            let target = if targeted_players.get(chosen).is_ok() {
+                terms::ObjectOrPlayer::Player(terms::PlayerId(chosen))
             } else {
-                terms::ObjectOrPlayer::Object(first)
+                terms::ObjectOrPlayer::Object(chosen)
             };
             became_target.write(Did(events::BecomeTarget {
                 target,
                 targeted_by: copy,
             }));
-            commands.entity(copy).insert(stack::ChosenTarget(first));
+        }
+        let mut entity = commands.entity(copy);
+        entity.insert(stack::ChosenTargets {
+            targets: picked.clone(),
+        });
+        if let Some(&first) = picked.first() {
+            entity.insert(stack::ChosenTarget(first));
         }
         commands.entity(copy).remove::<stack::CastingStage>();
         bevy::log::debug!(
@@ -353,7 +364,7 @@ fn new_target_choice(
             },
             check: actions::CandidateCheck::BecomeTarget,
         },
-        count: actions::Count::exactly(target.count),
+        count: actions::Count::from_range(target.min, target.count),
         ordered: false,
     }
 }

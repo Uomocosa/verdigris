@@ -43,7 +43,7 @@ pub fn cast_during_resolution(
             },
             check: actions::CandidateCheck::BecomeTarget,
         },
-        count: actions::Count::exactly(target.count),
+        count: actions::Count::from_range(target.min, target.count),
         ordered: false,
     });
     if let Some(choice) = &choice {
@@ -54,7 +54,7 @@ pub fn cast_during_resolution(
                 false
             }
         };
-        if !has_legal {
+        if !has_legal && target.as_ref().is_some_and(|target| target.min > 0) {
             bevy::log::debug!(
                 target: "verdigris::601.2c",
                 card = ?cast.card,

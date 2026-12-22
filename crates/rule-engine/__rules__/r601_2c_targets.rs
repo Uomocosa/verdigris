@@ -375,8 +375,10 @@ fn record_mode_target(
 /// the target for each of those modes, or different targets may be chosen.”). One target is
 /// stored per mode entry, as today only the first picked target of a mode is kept
 /// (`ChosenTarget` holds the most recently chosen one for the readers that still read the
-/// single component; resolution follows each entry's own target). A later mode's target is
-/// asked without re-checking that a legal target exists: the mode was legal when chosen
+/// single component; resolution follows each entry's own target). Outside modes every picked
+/// target is kept in `ChosenTargets`, and “up to” targets (`Target.min` 0) accept zero
+/// choices; a modal “up to” target still needs an asked-marker on its mode entry. A later mode's
+/// target is asked without re-checking that a legal target exists: the mode was legal when chosen
 /// (700.2a), and nothing changes the game between the asks of one cast, so its choice opens
 /// with the same candidates. Checking several chosen
 /// modes' targets for legality on resolution, and dropping only the illegal ones, is in
@@ -596,7 +598,7 @@ fn take_the_alternative_cost_answer(
         };
         let choice = target_choice(spell, controller, &target);
         let has_legal = has_a_legal_target(&answers, &mut failures, &choice);
-        if !has_legal {
+        if !has_legal && target.min > 0 {
             return_no_legal_targets(
                 &mut commands,
                 &mut rejected,
@@ -730,7 +732,7 @@ fn target_choice(
             },
             check: actions::CandidateCheck::BecomeTarget,
         },
-        count: actions::Count::exactly(target.count),
+        count: actions::Count::from_range(target.min, target.count),
         ordered: false,
     }
 }
@@ -1005,7 +1007,7 @@ fn take_the_additional_cost_answer(
         };
         let choice = target_choice(spell, controller, &target);
         let has_legal = has_a_legal_target(&answers, &mut failures, &choice);
-        if !has_legal {
+        if !has_legal && target.min > 0 {
             return_no_legal_targets(
                 &mut commands,
                 &mut rejected,
@@ -1335,7 +1337,7 @@ fn continue_casting(
     };
     let choice = target_choice(spell, controller, &target);
     let has_legal = has_a_legal_target(answers, failures, &choice);
-    if !has_legal {
+    if !has_legal && target.min > 0 {
         return_no_legal_targets(
             commands, rejected, outcome, cast_from, zones, spell, definition, owner, has_token,
         );
@@ -1366,9 +1368,7 @@ fn take_the_chosen_targets(
         let actions::Action::Choose(targets) = &answered.answer else {
             continue;
         };
-        let Some(first) = targets.first() else {
-            continue;
-        };
+        let first = targets.first().copied();
         let Some(spell) = choice.source else {
             continue;
         };
@@ -1379,38 +1379,48 @@ fn take_the_chosen_targets(
         else {
             continue;
         };
-        let target = if players.get(*first).is_ok() {
-            terms::ObjectOrPlayer::Player(terms::PlayerId(*first))
-        } else {
-            terms::ObjectOrPlayer::Object(*first)
-        };
-        became_target.write(Did(events::BecomeTarget {
-            target,
-            targeted_by: spell,
-        }));
+        if first.is_none() && chosen_modes.is_some() {
+            continue;
+        }
+        for chosen in targets {
+            let target = if players.get(*chosen).is_ok() {
+                terms::ObjectOrPlayer::Player(terms::PlayerId(*chosen))
+            } else {
+                terms::ObjectOrPlayer::Object(*chosen)
+            };
+            became_target.write(Did(events::BecomeTarget {
+                target,
+                targeted_by: spell,
+            }));
+        }
         let form = alternative.map_or(terms::CastForm::Normal, |alternative| {
             terms::CastForm::for_alternative_cost(definition, alternative.id)
         });
         let considered = form.considered_definition(definition);
         let (mana, cost_parts) = cast_costs(&considered, alternative, additionals.get(spell).ok());
-        let (updated_modes, next_target) = record_mode_target(
-            &answers,
-            &considered,
-            chosen_modes,
-            spell,
-            choice.player,
-            *first,
-        );
+        let (updated_modes, next_target) = first.map_or((None, None), |first| {
+            record_mode_target(
+                &answers,
+                &considered,
+                chosen_modes,
+                spell,
+                choice.player,
+                first,
+            )
+        });
+        let mut entity = commands.entity(spell);
+        entity.insert(stack::ChosenTargets {
+            targets: targets.clone(),
+        });
+        if let Some(first) = first {
+            entity.insert(stack::ChosenTarget(first));
+        }
         if !cost_parts.is_empty() {
-            let mut entity = commands.entity(spell);
             entity
-                .insert((
-                    stack::ChosenTarget(*first),
-                    stack::UnpaidCastCostParts {
-                        parts: cost_parts,
-                        chosen: Vec::new(),
-                    },
-                ))
+                .insert((stack::UnpaidCastCostParts {
+                    parts: cost_parts,
+                    chosen: Vec::new(),
+                },))
                 .remove::<stack::CastingStage>();
             if let Some(modes) = updated_modes {
                 entity.insert(modes);
@@ -1428,19 +1438,13 @@ fn take_the_chosen_targets(
                 choice.player,
                 &next_target,
             ))));
-            let mut entity = commands.entity(spell);
-            entity.insert((
-                stack::ChosenTarget(*first),
-                stack::CastingStage::AwaitingTargets,
-            ));
+            entity.insert(stack::CastingStage::AwaitingTargets);
             if let Some(modes) = updated_modes {
                 entity.insert(modes);
             }
             continue;
         }
-        let mut entity = commands.entity(spell);
         entity.insert((
-            stack::ChosenTarget(*first),
             stack::CastingStage::AwaitingPayment,
             stack::UnpaidCost {
                 mana,

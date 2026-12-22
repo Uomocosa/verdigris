@@ -22,4 +22,8 @@ impl TriggeredAbility {
     /// 113.6b: this ability functions only from `zone` (702.59a graveyard, 702.94a hand).
     #[must_use]
     pub fn functions_in(self, zone: impl Into<terms::ZoneName>) -> Self {}
+
+    /// 714.2a: the Roman numeral of this chapter ability, if this is one.
+    #[must_use]
+    pub fn chapter_number(&self) -> Option<u32> {}
 }

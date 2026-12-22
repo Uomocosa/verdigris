@@ -17,6 +17,11 @@ impl Count {
     pub const fn up_to(count: u32) -> Self {
         Self { min: 0, max: count }
     }
+
+    #[must_use]
+    pub const fn from_range(min: u32, max: u32) -> Self {
+        Self { min, max }
+    }
 }
 
 #[cfg(test)]
@@ -27,5 +32,6 @@ mod tests {
     fn test_usage() {
         assert_eq!(Count::exactly(2), Count { min: 2, max: 2 });
         assert_eq!(Count::up_to(2), Count { min: 0, max: 2 });
+        assert_eq!(Count::from_range(1, 2), Count { min: 1, max: 2 });
     }
 }

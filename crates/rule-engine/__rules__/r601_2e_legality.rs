@@ -139,7 +139,7 @@ fn target_choice(
             },
             check: actions::CandidateCheck::BecomeTarget,
         },
-        count: actions::Count::exactly(target.count),
+        count: actions::Count::from_range(target.min, target.count),
         ordered: false,
     }
 }
@@ -359,7 +359,7 @@ pub fn r601_2e_legality(
             && unpaid_parts.chosen.is_empty()
         {
             let targets_to_ask = target_choice(spell, **controller, &target);
-            if !has_a_legal_target(&answers, &mut failures, &targets_to_ask) {
+            if target.min > 0 && !has_a_legal_target(&answers, &mut failures, &targets_to_ask) {
                 clear_cast_costs(&mut commands, spell);
                 untap_the_chosen_tap_cards(&mut commands, unpaid_parts);
                 return_to_before_the_cast(

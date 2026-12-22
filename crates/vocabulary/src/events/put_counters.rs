@@ -8,6 +8,7 @@ use verdigris_event_derive::EventArgs;
 pub struct PutCounters {
     #[arg]
     pub recipient: Entity,
+    #[arg]
     pub kind: terms::CounterId,
     #[arg]
     pub amount: u32,
@@ -52,8 +53,16 @@ mod tests {
             terms::ArgRef::Arg(PutCounters::RECIPIENT)
         );
         assert_eq!(
+            event.arg(PutCounters::KIND),
+            Some(logic::ArgValue::Counter(POISON))
+        );
+        assert_eq!(
             PutCounters::args(),
-            &[PutCounters::RECIPIENT, PutCounters::AMOUNT,]
+            &[
+                PutCounters::RECIPIENT,
+                PutCounters::KIND,
+                PutCounters::AMOUNT,
+            ]
         );
     }
 }

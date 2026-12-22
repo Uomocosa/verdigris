@@ -7,6 +7,9 @@ use crate::terms;
 /// The objects an effect applies to and how many to choose.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Target {
+    /// The fewest targets that must be chosen: `count` for “target”, 0 for “up to”.
+    pub min: u32,
+    /// The most targets that may be chosen.
     pub count: u32,
     pub filter: logic::Filter,
     /// 601.2c: this target is required only while the condition holds (a cost choice
@@ -17,6 +20,7 @@ pub struct Target {
 impl From<terms::This> for Target {
     fn from(_: terms::This) -> Self {
         Self {
+            min: 1,
             count: 1,
             filter: creature() & logic::Filter::source(),
             when: None,
@@ -28,6 +32,7 @@ impl From<terms::This> for Target {
 impl From<terms::ArgRef> for Target {
     fn from(reference: terms::ArgRef) -> Self {
         Self {
+            min: 1,
             count: 1,
             filter: logic::Condition::Is(reference).into(),
             when: None,
@@ -224,6 +229,9 @@ mod tests {
             created.filter,
             logic::Filter::from(logic::Condition::Is(terms::ArgRef::Created))
         );
+        let up_to = card_text::target_up_to(2, creature());
+        assert_eq!(up_to.min, 0);
+        assert_eq!(up_to.count, 2);
     }
 
     #[test]

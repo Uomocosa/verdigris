@@ -14,6 +14,11 @@ use vocabulary::terms;
 pub struct ChosenTarget(pub Entity);
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
+pub struct ChosenTargets {
+    pub targets: Vec<Entity>,
+}
+
+#[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
 pub struct ChosenModes {
     pub entries: Vec<stack::ChosenMode>,
 }

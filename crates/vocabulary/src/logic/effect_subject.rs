@@ -41,6 +41,7 @@ mod tests {
         assert_eq!(
             EffectSubject::from(card_text::target(1, creature())),
             EffectSubject::Target(logic::Target {
+                min: 1,
                 count: 1,
                 filter: creature(),
                 when: None,

@@ -28,6 +28,7 @@ pub const ALL: &[fn() -> logic::Keyword] = &[
     card_text::plainswalk,
     card_text::prowess,
     card_text::reach,
+    card_text::read_ahead,
     card_text::shadow,
     card_text::shroud,
     card_text::skulk,

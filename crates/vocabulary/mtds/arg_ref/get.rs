@@ -5,6 +5,7 @@ use crate::terms;
 
 pub fn get<G: logic::Gets>(who: terms::ArgRef, got: G) -> G::Output {
     G::build(logic::Effect::from_kind(got.kind()).to(logic::Target {
+        min: 1,
         count: 1,
         filter: creature() & logic::Filter::from_condition(card_text::is(who)),
         when: None,
@@ -30,6 +31,7 @@ mod tests {
         assert_eq!(
             get(role, pt!(-1, -1)).target,
             Some(logic::Target {
+                min: 1,
                 count: 1,
                 filter: creature() & logic::Filter::from_condition(card_text::is(role)),
                 when: None,

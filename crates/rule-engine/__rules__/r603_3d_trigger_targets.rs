@@ -66,7 +66,7 @@ fn ask_for_trigger_targets(
                 },
                 check: actions::CandidateCheck::BecomeTarget,
             },
-            count: actions::Count::exactly(target.count),
+            count: actions::Count::from_range(target.min, target.count),
             ordered: false,
         };
         let has_legal = match datalog::Solver::pick_candidates(&answers, &choice, choice.player) {
@@ -76,7 +76,7 @@ fn ask_for_trigger_targets(
                 false
             }
         };
-        if !has_legal {
+        if !has_legal && target.min > 0 {
             commands.entity(instance).despawn();
             continue;
         }
@@ -107,22 +107,25 @@ fn take_the_chosen_trigger_target(
         if instances.get(instance).is_err() {
             continue;
         }
-        let Some(first) = targets.first() else {
-            continue;
-        };
-        let target = if players.get(*first).is_ok() {
-            terms::ObjectOrPlayer::Player(terms::PlayerId(*first))
-        } else {
-            terms::ObjectOrPlayer::Object(*first)
-        };
-        became_target.write(Did(events::BecomeTarget {
-            target,
-            targeted_by: instance,
-        }));
-        commands
-            .entity(instance)
-            .insert(stack::ChosenTarget(*first))
-            .remove::<stack::CastingStage>();
+        for chosen in targets {
+            let target = if players.get(*chosen).is_ok() {
+                terms::ObjectOrPlayer::Player(terms::PlayerId(*chosen))
+            } else {
+                terms::ObjectOrPlayer::Object(*chosen)
+            };
+            became_target.write(Did(events::BecomeTarget {
+                target,
+                targeted_by: instance,
+            }));
+        }
+        let mut entity = commands.entity(instance);
+        entity.insert(stack::ChosenTargets {
+            targets: targets.clone(),
+        });
+        if let Some(first) = targets.first() {
+            entity.insert(stack::ChosenTarget(*first));
+        }
+        entity.remove::<stack::CastingStage>();
     }
 }
 

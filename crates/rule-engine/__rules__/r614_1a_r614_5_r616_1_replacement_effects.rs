@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 
 use crate::Attempt;
 use crate::Game;
+use crate::LORE;
 use crate::MAY;
 use crate::May;
 use crate::PLUS_ONE_PLUS_ONE;
@@ -45,6 +46,16 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
         Some(vocabulary::logic::ArgValue::Entity(entity)) => Some(entity),
         _ => None,
     }
+}
+
+const fn lore_counters(count: u32) -> Option<vocabulary::terms::CounterAmount> {
+    if count == 0 {
+        return None;
+    }
+    Some(vocabulary::terms::CounterAmount {
+        count: vocabulary::terms::Amount::Fixed(count),
+        kind: LORE,
+    })
 }
 
 fn plus_one_counters(count: i32) -> Option<vocabulary::terms::CounterAmount> {
@@ -152,6 +163,108 @@ fn entering_already_asked<E: Event>(
     })
 }
 
+fn ask_read_ahead_choice<E: Event>(
+    instance: rules::ReplacementInstance,
+    modification: vocabulary::terms::EnteringModification,
+    event: &E,
+    applied: Vec<rules::ReplacementInstance>,
+    answers_rules: &rules::Rules,
+    commands: &mut Commands,
+    entering: &mut Vec<rules::PendingEntering<E>>,
+    controller: players::PlayerId,
+    object: Entity,
+) {
+    let already_asked = entering.iter().any(|pending| {
+        matches!(&pending.choice, actions::Choice::Modes(asked) if asked.source == object)
+    });
+    if already_asked {
+        return;
+    }
+    let final_chapter = answers_rules
+        .characteristics(object, false)
+        .triggered_abilities
+        .iter()
+        .filter_map(vocabulary::terms::TriggeredAbility::chapter_number)
+        .max()
+        .unwrap_or(0);
+    if final_chapter == 0 {
+        finish_entering(
+            rules::PendingEntering {
+                choice: actions::Choice::Modes(actions::ModeChoice {
+                    player: controller,
+                    source: object,
+                    legal: std::collections::BTreeSet::new(),
+                    total: 0,
+                    count: actions::Count::exactly(1),
+                }),
+                event: (*event).clone(),
+                applied,
+                instance,
+                modification,
+            },
+            None,
+            None,
+            commands,
+        );
+        return;
+    }
+    let choice = actions::Choice::Modes(actions::ModeChoice {
+        player: controller,
+        source: object,
+        legal: (0..usize::try_from(final_chapter).unwrap_or(usize::MAX)).collect(),
+        total: usize::try_from(final_chapter).unwrap_or(usize::MAX),
+        count: actions::Count::exactly(1),
+    });
+    bevy::log::trace!(
+        target: "verdigris::614.12a",
+        final_chapter,
+        player = ?controller,
+        "ask read ahead entering choice"
+    );
+    commands.write_message(actions::Ask(choice.clone()));
+    entering.push(rules::PendingEntering {
+        choice,
+        event: (*event).clone(),
+        applied,
+        instance,
+        modification,
+    });
+}
+
+fn devour_creature_candidates(
+    answers_rules: &rules::Rules,
+    controller: players::PlayerId,
+    object: Entity,
+) -> actions::Candidates {
+    let candidates = fixed_entering_candidates(
+        answers_rules,
+        vocabulary::terms::ZoneName::Battlefield,
+        controller,
+        object,
+        |_, characteristics| characteristics.types.contains(&vocabulary::terms::CardType::Creature),
+    );
+    actions::Candidates::Fixed(candidates)
+}
+
+fn amplify_candidates(
+    answers_rules: &rules::Rules,
+    controller: players::PlayerId,
+    object: Entity,
+) -> actions::Candidates {
+    let subtypes: Vec<_> =
+        answers_rules.characteristics(object, false).subtypes.iter_known().collect();
+    let candidates = fixed_entering_candidates(
+        answers_rules,
+        vocabulary::terms::ZoneName::Hand,
+        controller,
+        object,
+        |_, characteristics| {
+            subtypes.iter().any(|subtype| characteristics.subtypes.contains(*subtype))
+        },
+    );
+    actions::Candidates::Fixed(candidates)
+}
+
 fn ask_entering_choice<E: Event>(
     instance: rules::ReplacementInstance,
     modification: vocabulary::terms::EnteringModification,
@@ -170,6 +283,23 @@ fn ask_entering_choice<E: Event>(
     let context = events::AbilityContext {
         spell_or_ability: *controller,
     };
+    if matches!(
+        modification,
+        vocabulary::terms::EnteringModification::ReadAhead
+    ) {
+        ask_read_ahead_choice(
+            instance,
+            modification,
+            event,
+            applied,
+            answers_rules,
+            commands,
+            entering,
+            controller,
+            object,
+        );
+        return;
+    }
     let Some(pick_id) = entering_pick_id(&modification) else {
         return;
     };
@@ -180,18 +310,9 @@ fn ask_entering_choice<E: Event>(
         vocabulary::terms::EnteringModification::Devour { quality, .. }
             if **quality == effects::creature() =>
         {
-            let candidates = fixed_entering_candidates(
-                answers_rules,
-                vocabulary::terms::ZoneName::Battlefield,
-                controller,
-                object,
-                |_, characteristics| {
-                    characteristics.types.contains(&vocabulary::terms::CardType::Creature)
-                },
-            );
             (
                 DEVOUR_PICK,
-                actions::Candidates::Fixed(candidates),
+                devour_creature_candidates(answers_rules, controller, object),
                 actions::Count::up_to(u32::MAX),
             )
         }
@@ -206,24 +327,11 @@ fn ask_entering_choice<E: Event>(
             },
             actions::Count::up_to(u32::MAX),
         ),
-        vocabulary::terms::EnteringModification::Amplify { .. } => {
-            let subtypes: Vec<_> =
-                answers_rules.characteristics(object, false).subtypes.iter_known().collect();
-            let candidates = fixed_entering_candidates(
-                answers_rules,
-                vocabulary::terms::ZoneName::Hand,
-                controller,
-                object,
-                |_, characteristics| {
-                    subtypes.iter().any(|subtype| characteristics.subtypes.contains(*subtype))
-                },
-            );
-            (
-                AMPLIFY_PICK,
-                actions::Candidates::Fixed(candidates),
-                actions::Count::up_to(u32::MAX),
-            )
-        }
+        vocabulary::terms::EnteringModification::Amplify { .. } => (
+            AMPLIFY_PICK,
+            amplify_candidates(answers_rules, controller, object),
+            actions::Count::up_to(u32::MAX),
+        ),
         vocabulary::terms::EnteringModification::Tribute { .. } => (
             TRIBUTE_PICK,
             actions::Candidates::Matching {
@@ -260,6 +368,36 @@ fn ask_entering_choice<E: Event>(
     });
 }
 
+fn apply_read_ahead_answer<E: Event>(
+    answered: &actions::Answered,
+    entering: &mut Vec<rules::PendingEntering<E>>,
+    commands: &mut Commands,
+) -> bool {
+    let actions::Choice::Modes(asked) = &answered.choice else {
+        return false;
+    };
+    let Some(index) = entering.iter().position(|pending| {
+        matches!(&pending.choice, actions::Choice::Modes(pending_asked)
+            if pending_asked.player == asked.player && pending_asked.source == asked.source)
+    }) else {
+        return true;
+    };
+    let actions::Action::ChooseModes(modes) = &answered.answer else {
+        return true;
+    };
+    let Some(&mode) = modes.first() else {
+        return true;
+    };
+    let pending = entering.remove(index);
+    finish_entering(
+        pending,
+        lore_counters(u32::try_from(mode.saturating_add(1)).unwrap_or(u32::MAX)),
+        None,
+        commands,
+    );
+    true
+}
+
 fn apply_entering_answers<E: Event>(
     answers: &[actions::Answered],
     entering: &mut Vec<rules::PendingEntering<E>>,
@@ -267,6 +405,9 @@ fn apply_entering_answers<E: Event>(
     commands: &mut Commands,
 ) {
     for answered in answers {
+        if apply_read_ahead_answer(answered, entering, commands) {
+            continue;
+        }
         let Some(index) = entering.iter().position(|pending| {
             let (actions::Choice::Pick(asked), actions::Choice::Pick(answered_pick)) =
                 (&pending.choice, &answered.choice)
@@ -563,6 +704,7 @@ fn apply_outcome<E: Event>(
                 modification,
                 vocabulary::terms::EnteringModification::Devour { .. }
                     | vocabulary::terms::EnteringModification::Amplify { .. }
+                    | vocabulary::terms::EnteringModification::ReadAhead
                     | vocabulary::terms::EnteringModification::Tribute { .. }
             ) {
                 ask_entering_choice(
@@ -913,7 +1055,9 @@ fn process_attempt<E: Event>(
 /// 702.82a), any number of hand cards sharing a creature type with the entering object, or an
 /// opponent who then decides with the shared `MAY` pick (702.104a). The move is paused in
 /// `PendingEntering` until the pick is answered; only then are the sacrifices announced, the
-/// counters added to the move (614.1c, 122.6a) and, for devour/tribute, the new object marked
+/// counters added to the move (614.1c, 122.6a), a read ahead (702.155b) asks its controller
+/// for one Modes index from 0 to its final chapter number minus one and enters with that
+/// many lore counters, and, for devour/tribute, the new object marked
 /// (`DEVOURED`, `TRIBUTE_PAID`) through the move's 400.7j follow-up.
 ///
 /// With several applicable `Instead` effects, the affected object’s controller or affected player
@@ -1420,6 +1564,55 @@ mod tests {
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SNAKE_OF_THE_GOLDEN_GROVE)?;
         assert_eq!(game.get::<counters::Counters>(entered), None);
         assert_eq!(game.life(p1), 24);
+        Ok(())
+    }
+
+    #[test]
+    fn read_ahead_choosing_the_second_chapter_skips_the_first() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::HAND;
+        use crate::LORE;
+        use crate::counters;
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LOVE_SONG_OF_NIGHT_AND_DAY]).mana_pool(mana![2, W]),
+            P2,
+        ]);
+        let [song] = game.player(p1).cards_in(HAND).exactly::<1>(LOVE_SONG_OF_NIGHT_AND_DAY)?;
+        game.play([p1.cast(song).pass_priority(), p2.pass_priority()])?;
+
+        let Some(actions::Choice::Modes(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose a starting chapter as the Saga enters");
+        };
+        assert_eq!(choice.player, p1.id);
+        assert_eq!(choice.legal, [0, 1, 2].into_iter().collect());
+        game.play([TestPlayerActions::of(p1).choose_modes(&[1])])?;
+
+        let [entered] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LOVE_SONG_OF_NIGHT_AND_DAY)?;
+        assert_eq!(
+            game.get::<counters::Counters>(entered).map_or(0, |held| held.get(LORE)),
+            2,
+            "702.155b: it enters with the chosen number of lore counters"
+        );
+        assert_eq!(game.stack().count(), 1, "714.2b: chapter II triggered");
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [bird] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BIRD_TOKEN)?;
+        assert_eq!(
+            game.pt(bird),
+            Some(crate::pt!(1, 1)),
+            "II: a 1/1 Bird token"
+        );
+        assert_eq!(
+            game.player(p1).cards_in(HAND).count(),
+            0,
+            "702.155a: chapter I does not trigger the turn it entered"
+        );
+        assert_eq!(game.player(p2).cards_in(HAND).count(), 0);
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has(LOVE_SONG_OF_NIGHT_AND_DAY));
         Ok(())
     }
 

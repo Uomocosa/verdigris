@@ -10,6 +10,7 @@ pub struct EffectContext<'a, E: Event> {
     pub source: Entity,
     pub controller: players::PlayerId,
     pub chosen_target: Option<Entity>,
+    pub chosen_targets: Vec<Entity>,
     pub battlefield_target: Option<Entity>,
     pub created: Vec<Entity>,
     pub players: &'a [players::PlayerId],

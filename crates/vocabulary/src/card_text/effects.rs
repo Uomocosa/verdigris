@@ -473,6 +473,17 @@ pub const fn take_an_extra_turn() -> logic::Effect {
 #[must_use]
 pub fn target(count: u32, filter: impl Into<logic::Filter>) -> logic::Target {
     logic::Target {
+        min: count,
+        count,
+        filter: filter.into(),
+        when: None,
+    }
+}
+
+#[must_use]
+pub fn target_up_to(count: u32, filter: impl Into<logic::Filter>) -> logic::Target {
+    logic::Target {
+        min: 0,
         count,
         filter: filter.into(),
         when: None,

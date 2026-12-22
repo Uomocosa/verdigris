@@ -1,9 +1,15 @@
 use crate::events;
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query};
+use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
+use bevy::ecs::system::ScheduleSystem;
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut, With};
 
+use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
+use crate::cards;
 use crate::counters;
+use crate::rules;
+use crate::stack;
 
 /// 122.6. Some spells and abilities refer to counters being put on an object. This refers to
 /// putting counters on that object while it’s on the battlefield and also to an object that’s
@@ -12,14 +18,29 @@ use crate::counters;
 /// # Notes
 ///
 /// 122.6: a reader of "counters put on" must also match a battlefield `MoveToZone` with counters;
-/// no such reader exists yet.
+/// the chapter trigger (714.2b) does, with its entering branch on the move.
 ///
 /// 122.6a: who puts entering counters is not modelled (the object's controller does).
+///
+/// 714.2b: the chapter trigger reads the lore count after the put, so it fires when that
+/// count is exactly its numeral — exact for the one counter at a time ordinary play puts
+/// on. A put of several lore counters that crosses a numeral without landing on it (or
+/// entering with more counters than the numeral) does not trigger that chapter; the
+/// crossing form (“was less than N and became at least N”) needs a before/after condition.
 ///
 /// The resolver runs in the settle pass, not the resolution-actions pipeline: 608.2c
 /// settles between instructions, so a following instruction (for example a “then if”
 /// condition, 608.2h) reads the counters after this put.
-pub fn r122_6_put_counters(
+///
+/// # See also
+///
+/// 714.2b “{rN}—[Effect]” means “When one or more lore counters are put onto this Saga, if
+/// the number of lore counters on it was less than N and became at least N, [effect].”
+pub fn r122_6_put_counters() -> ScheduleConfigs<ScheduleSystem> {
+    Attempt::<events::PutCounters>::resolved_by((put_counters, push_counter_put_triggers).chain())
+}
+
+fn put_counters(
     mut given: MessageReader<Resolve<events::PutCounters>>,
     mut did_counters: MessageWriter<Did<events::PutCounters>>,
     mut commands: Commands,
@@ -35,6 +56,20 @@ pub fn r122_6_put_counters(
         }
         did_counters.write(Did(**event));
     }
+}
+
+fn push_counter_put_triggers(
+    mut given: MessageReader<Did<events::PutCounters>>,
+    mut queue: ResMut<stack::TriggerQueue>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
+    answers: rules::Rules,
+) {
+    let mut count = 0usize;
+    for event in given.read() {
+        count = count.saturating_add(1);
+        queue.push_provided(&**event, sources.iter(), &answers);
+    }
+    bevy::log::trace!(target: "verdigris::603.2", event = "PutCounters", count, "detector");
 }
 
 #[cfg(test)]
