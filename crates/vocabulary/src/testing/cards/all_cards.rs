@@ -171,6 +171,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::LEDEV_GUARDIAN,
     testing::FOUNDRY_ASSEMBLER,
     testing::THOUGHT_REFLECTION,
+    testing::THUNDER_MAGIC,
     testing::TEMPORAL_MASTERY,
     testing::TIME_WARP,
     testing::TOPAN_FREEBLADE,

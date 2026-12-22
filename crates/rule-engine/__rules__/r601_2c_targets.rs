@@ -344,14 +344,13 @@ fn record_mode_target(
 /// Modal triggered and activated abilities are not in this job: 700.2b says “The controller of
 /// a modal triggered ability chooses the mode(s) as part of putting that ability on the
 /// stack", but no mode is asked for an ability here, and a modal ability's effect finds no
-/// `ChosenModes` on resolution and so performs nothing. Tiered is a later
-/// job. Entwine (702.42a: "You may choose all modes of this spell instead of just the number
-/// specified. If you do, you pay an additional [cost].”) is modelled as an additional cost
-/// whose `when` is `ToChooseAllModes`: choosing all modes is the announcement, so no `MAY` is
-/// asked for it; when every mode is chosen (and the printed count allowed fewer), its mana and
-/// parts join the paid marker before any alternative cost is put and before any announced
-/// additional cost (kicker, 702.33a) is put (the alternative answer then merges announced
-/// costs into the same marker instead of replacing it),
+/// `ChosenModes` on resolution and so performs nothing. Entwine (702.42a: "You may choose all modes
+/// of this spell instead of just the number specified. If you do, you pay an additional [cost].”)
+/// is modelled as an additional cost whose `when` is `ToChooseAllModes`: choosing all modes is the
+/// announcement, so no `MAY` is asked for it; when every mode is chosen (and the printed count
+/// allowed fewer), its mana and parts join the paid marker before any alternative cost is put and
+/// before any announced additional cost (kicker, 702.33a) is put (the alternative answer then
+/// merges announced costs into the same marker instead of replacing it),
 /// so 601.2f locks the total in with the usual increases and reductions and 608.2b drops only
 /// the modes whose targets became illegal. All modes are offered whenever every mode is legal
 /// (700.2a), whatever the pool holds, as kicker is always offered: the announcement (601.2b)
@@ -366,7 +365,9 @@ fn record_mode_target(
 /// place, from `Modes::mode_costs` at the chosen mode's own index, once per chosen mode:
 /// choosing the mode is itself the announcement, so no `MAY` is asked for it either, and spree
 /// (702.172a: “Choose one or more modes. As an additional cost to cast this spell, pay the costs
-/// associated with those modes.”) is that cost with the printed count `one or more`. Each
+/// associated with those modes.”) is that cost with the printed count `one or more`, while
+/// tiered (702.183a: “Choose one. As an additional cost to cast this spell, pay the cost
+/// associated with that mode”) is that cost with the printed count `one`. Each
 /// chosen mode's target is asked in turn, in the order the modes are written
 /// (700.2c above; the mode answer is sorted before it is stored): a mode that needs no target,
 /// or none that is required now, is skipped, and the same object may be chosen for several
@@ -867,12 +868,12 @@ fn charged_mode_costs(
         }
         charged = true;
         bevy::log::trace!(
-            target: "verdigris::702.172a",
+            target: "verdigris::700.2h",
             id = ?cost.id,
             mode = mode_index,
             mana = ?cost.mana,
             parts = cost.parts.len(),
-            "700.2h/702.172a: the chosen mode's own cost is charged as part of casting"
+            "700.2h: the chosen mode's own cost is charged as part of casting"
         );
         marker.paid.push(cost.id);
         marker.parts.extend(cost.parts.iter().cloned());
@@ -2096,6 +2097,116 @@ mod tests {
                 why: actions::ChoiceWhy::TooFew { min: 1 }
             }),
             "702.172a: spree means choose one or more modes, so zero modes is refused"
+        );
+        game.play([
+            TestPlayerActions::of(p1).choose_modes(&[0]).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn thunder_magic_with_the_cheap_mode_pays_only_the_base_cost_and_deals_two_damage() -> TestResult
+    {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([THUNDER_MAGIC]).mana_pool(mana![R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [thunder_magic] = game.player(p1).cards_in(HAND).exactly::<1>(THUNDER_MAGIC)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(thunder_magic).choose_modes(&[0])])?;
+        let [on_stack] = game.stack().exactly::<1>(THUNDER_MAGIC)?;
+        let additional = game
+            .get::<stack::CastWithAdditionalCosts>(on_stack)
+            .expect("702.183a: choosing the first mode records its tiered cost as paid");
+        assert_eq!(additional.paid, vec![terms::KeywordId("702.183a/tiered")]);
+        assert_eq!(additional.mana, cost![]);
+        game.play([
+            TestPlayerActions::of(p1).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert_eq!(game.mana_pool(p1), mana![]);
+        assert!(game.moved(thunder_magic).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn thunder_magic_with_the_expensive_mode_pays_that_modes_cost_and_deals_eight_damage()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([THUNDER_MAGIC]).mana_pool(mana![5, R, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [thunder_magic] = game.player(p1).cards_in(HAND).exactly::<1>(THUNDER_MAGIC)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(thunder_magic).choose_modes(&[2])])?;
+        let [on_stack] = game.stack().exactly::<1>(THUNDER_MAGIC)?;
+        let additional = game
+            .get::<stack::CastWithAdditionalCosts>(on_stack)
+            .expect("702.183a: choosing the third mode records its tiered cost as paid");
+        assert_eq!(additional.paid, vec![terms::KeywordId("702.183a/tiered")]);
+        assert_eq!(additional.mana, cost![5, R]);
+        game.play([
+            TestPlayerActions::of(p1).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert_eq!(game.mana_pool(p1), mana![]);
+        assert!(game.moved(thunder_magic).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn thunder_magic_without_mana_for_the_chosen_mode_returns_the_cast() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([THUNDER_MAGIC]).mana_pool(mana![R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [thunder_magic] = game.player(p1).cards_in(HAND).exactly::<1>(THUNDER_MAGIC)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let err =
+            game.play([p1.cast(thunder_magic).choose_modes(&[1]).targeting(bears)]).unwrap_err();
+        let [back] = game.player(p1).cards_in(HAND).exactly::<1>(THUNDER_MAGIC)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay { spell: back.into() }),
+            "601.2h/732.1: a cast whose tiered cost cannot be paid is returned whole"
+        );
+        assert!(game.card(back).is_in(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![R]);
+        assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
+        game.play([
+            p1.cast(back).choose_modes(&[0]).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn thunder_magic_with_two_modes_chosen_is_refused() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([THUNDER_MAGIC]).mana_pool(mana![R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [thunder_magic] = game.player(p1).cards_in(HAND).exactly::<1>(THUNDER_MAGIC)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let err = game.play([p1.cast(thunder_magic).choose_modes(&[0, 1])]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::InvalidChoice {
+                player: p1.id,
+                why: actions::ChoiceWhy::TooMany { max: 1 }
+            }),
+            "702.183a: tiered means choose one, so two modes is refused"
         );
         game.play([
             TestPlayerActions::of(p1).choose_modes(&[0]).targeting(bears).pass_priority(),

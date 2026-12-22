@@ -268,6 +268,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TEFERIS_PROTECTION,
     testing::THALIA_GUARDIAN_OF_THRABEN,
     testing::THOUGHT_REFLECTION,
+    testing::THUNDER_MAGIC,
     testing::TIME_AND_TIDE,
     testing::TEMPORAL_MASTERY,
     testing::TIME_WARP,

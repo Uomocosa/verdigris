@@ -65,8 +65,8 @@ pub use keywords::{
     ward, wither,
 };
 pub use modes::{
-    choose_modes, choose_one, choose_one_or_both, choose_one_or_more, choose_spree, choose_two,
-    choose_up_to,
+    choose_modes, choose_one, choose_one_or_both, choose_one_or_more, choose_spree, choose_tiered,
+    choose_two, choose_up_to,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};

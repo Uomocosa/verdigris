@@ -40,6 +40,25 @@ pub fn choose_modes<const N: usize>(
 }
 
 #[must_use]
+pub fn choose_tiered<const N: usize>(modes: [(logic::Cost, logic::Effect); N]) -> logic::Effect {
+    let (costs, effects): (Vec<logic::Cost>, Vec<logic::Effect>) = modes.into_iter().unzip();
+    logic::Effect::from_kind(terms::EffectKind::Modes(terms::Modes {
+        modes: effects,
+        count: terms::ModeCount::one(),
+        mode_costs: costs
+            .into_iter()
+            .map(|mana| {
+                terms::AdditionalCost::for_chosen_mode(
+                    keywords::r702_183a_tiered::ID,
+                    mana,
+                    Vec::new(),
+                )
+            })
+            .collect(),
+    }))
+}
+
+#[must_use]
 pub fn choose_spree<const N: usize>(modes: [(logic::Cost, logic::Effect); N]) -> logic::Effect {
     let (costs, effects): (Vec<logic::Cost>, Vec<logic::Effect>) = modes.into_iter().unzip();
     logic::Effect::from_kind(terms::EffectKind::Modes(terms::Modes {

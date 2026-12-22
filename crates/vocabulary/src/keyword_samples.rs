@@ -75,6 +75,7 @@ macro_rules! for_each_keyword_sample {
             entwine => $crate::keywords::entwine($crate::cost![2], vec![]),
             escalate => $crate::keywords::escalate($crate::cost![3], vec![]),
             spree => $crate::keywords::spree(),
+            tiered => $crate::keywords::tiered(),
             backup => $crate::keywords::backup(1),
             rebound => $crate::keywords::rebound(),
             warp => $crate::keywords::warp($crate::cost![3]),
