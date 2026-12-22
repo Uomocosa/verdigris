@@ -11,6 +11,7 @@ pub mod cards;
 pub mod cards_in_zone;
 pub mod characteristics;
 pub mod choice;
+pub mod colors_of_mana_spent;
 pub mod combat_damage_choice;
 pub mod cost_payment;
 pub mod declarations;

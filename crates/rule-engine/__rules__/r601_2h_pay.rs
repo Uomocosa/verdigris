@@ -424,6 +424,15 @@ type PayingObject<'w, 's> = Query<
 /// action is reversed and any payments already made are canceled"). 702.51c's "convoked" is
 /// not modelled: no card reads it yet.
 ///
+/// A spell's payment also records the colors taken from the caster's pool on the spell
+/// (`stack::ColorsOfManaSpent`, in `mtds/cost_payment/pay_total_cost.rs`), the record
+/// sunburst (702.44a) counts when the spell resolves onto the battlefield; an activated
+/// ability records nothing. The record is the pool difference only: mana already paid
+/// before the pool — a creature tapped for convoke/improvise (702.51a/702.126a), cards
+/// exiled for delve (702.66a, generic mana, no color), or life for a Phyrexian symbol
+/// (107.4f, `r119_4`) — is not in it, so a sunburst spell paid that way undercounts (see
+/// the sunburst keyword's # Notes; no sunburst card in the pool pays that way).
+///
 /// An activated ability's self cost is paid here: discarding the source card is announced as a
 /// `Discard` event, so the card reaches its owner's graveyard before the ability resolves. Exiling
 /// the source card (702.97a scavenge) is announced as a `MoveToZone` move to the exile zone

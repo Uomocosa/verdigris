@@ -33,14 +33,9 @@ pub fn pay_total_cost(
     {
         return false;
     }
-    {
-        let Ok(mut pool) = payment.pools.get_mut(*player) else {
-            return false;
-        };
-        if !pool.pay(unpaid.mana) {
-            return false;
-        }
-    }
+    let Some(spent_colors) = payment.colors_spent(player, unpaid.mana) else {
+        return false;
+    };
     if let Some(chosen) = tap_others {
         for creature in &chosen.creatures {
             commands.entity(*creature).insert(cards::Tapped);
@@ -51,6 +46,9 @@ pub fn pay_total_cost(
         .remove::<stack::UnpaidCost>()
         .remove::<stack::CastingStage>()
         .remove::<stack::UnpaidPaymentChoices>();
+    if ability.is_none() {
+        commands.entity(object).insert(spent_colors);
+    }
     if let Some(ability) = ability {
         match unpaid.self_cost {
             Some(abilities::SelfCost::Discard) => {

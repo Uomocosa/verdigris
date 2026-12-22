@@ -19,9 +19,9 @@ pub use crate::keywords::{
     miracle, mobilize, modular, more_than_meets_the_eye, morph, multikicker, nightbound, ninjutsu,
     offspring, outlast, persist, poisonous, protection, prototype, prowess, prowl, rampage, reach,
     read_ahead, reconfigure, recover, reinforce, renown, replicate, riot, saddle, scavenge, shadow,
-    shroud, skulk, soulbond, soulshift, spree, squad, station, surge, tiered, toxic, training,
-    trample, transfigure, transmute, tribute, typecycling, undying, unleash, vanishing, vigilance,
-    ward, wither,
+    shroud, skulk, soulbond, soulshift, spree, squad, station, sunburst, surge, tiered, toxic,
+    training, trample, transfigure, transmute, tribute, typecycling, undying, unleash, vanishing,
+    vigilance, ward, wither,
 };
 
 #[must_use]

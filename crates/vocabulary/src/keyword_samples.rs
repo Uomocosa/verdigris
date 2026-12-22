@@ -108,6 +108,7 @@ macro_rules! for_each_keyword_sample {
             demonstrate => $crate::keywords::demonstrate(),
             defender => $crate::keywords::defender(),
             modular => $crate::keywords::modular(1),
+            sunburst => $crate::keywords::sunburst(),
             bushido => $crate::keywords::bushido(1),
             soulshift => $crate::keywords::soulshift(1),
             double_strike => $crate::keywords::double_strike(),

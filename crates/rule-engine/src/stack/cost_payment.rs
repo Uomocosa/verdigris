@@ -55,6 +55,12 @@ impl CostPayment<'_, '_> {
         returned: Option<&stack::ReturnedChosen>,
     ) -> bool {
     }
+    pub fn colors_spent(
+        &mut self,
+        player: players::PlayerId,
+        mana: cards::Cost,
+    ) -> Option<stack::ColorsOfManaSpent> {
+    }
     #[must_use]
     pub fn return_still_payable(
         &self,

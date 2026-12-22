@@ -1,4 +1,5 @@
 pub mod cast_with_additional_costs;
+pub mod colors_of_mana_spent;
 pub mod components;
 pub mod enums;
 pub mod free_cast;

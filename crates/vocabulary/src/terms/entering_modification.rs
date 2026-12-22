@@ -34,6 +34,11 @@ pub enum EnteringModification {
     /// final chapter number; it enters with that many lore counters. The choice is made before
     /// it enters (614.12a).
     ReadAhead,
+    /// Sunburst: the counter kind follows the printed type line and the count follows the
+    /// spell's spent-colour record, both read when the move is replaced (614.1c), so
+    /// `modified` leaves the move unchanged and the 614 pipeline resolves this variant
+    /// first, like devour.
+    Sunburst,
     /// 614.12a: a modification the entering permanent's controller may choose before it enters.
     Optional {
         modification: Box<Self>,

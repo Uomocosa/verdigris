@@ -62,8 +62,8 @@ pub use keywords::{
     mentor, miracle, modular, more_than_meets_the_eye, morph, mountaincycling, mountainwalk,
     nightbound, ninjutsu, outlast, persist, plainswalk, poisonous, protection, prototype, prowess,
     prowl, rampage, reach, read_ahead, recover, reinforce, renown, riot, saddle, scavenge, shadow,
-    shroud, skulk, soulbond, soulshift, station, surge, swampwalk, toxic, training, trample,
-    transfigure, transmute, tribute, undying, unleash, vanishing, vigilance, ward, wither,
+    shroud, skulk, soulbond, soulshift, station, sunburst, surge, swampwalk, toxic, training,
+    trample, transfigure, transmute, tribute, undying, unleash, vanishing, vigilance, ward, wither,
 };
 pub use modes::{
     choose_modes, choose_one, choose_one_or_both, choose_one_or_more, choose_spree, choose_tiered,
@@ -82,6 +82,7 @@ pub use restrictions::{
 pub use rules::may;
 pub use statics::{
     all, amplifying, as_turned_face_up, devouring, each_opponent, enter_tapped, enters_with,
-    enters_with_read_ahead, if_, if_a, if_a_player, if_an_opponent, if_you, this, tributing, you,
+    enters_with_read_ahead, if_, if_a, if_a_player, if_an_opponent, if_you, sunburst_entering,
+    this, tributing, you,
 };
 pub use turns::{beginning_of, the_next};

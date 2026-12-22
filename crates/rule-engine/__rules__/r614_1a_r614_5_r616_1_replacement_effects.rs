@@ -684,6 +684,59 @@ fn choose<E: Event>(
     }
 }
 
+fn apply_sunburst<E: Event>(
+    instance: rules::ReplacementInstance,
+    event: &E,
+    mut applied: Vec<rules::ReplacementInstance>,
+    answers_rules: &rules::Rules,
+    commands: &mut Commands,
+) {
+    let object = entering_object(event);
+    let count = object
+        .and_then(|found| {
+            answers_rules
+                .entities
+                .get(found)
+                .ok()
+                .and_then(|entity| entity.get::<stack::ColorsOfManaSpent>().copied())
+        })
+        .map_or(0, stack::ColorsOfManaSpent::count);
+    let entering_as_creature = object.is_some_and(|found| {
+        answers_rules.definitions.get(found).is_ok_and(|definition| {
+            definition.type_line.types.contains(&vocabulary::terms::CardType::Creature)
+        })
+    });
+    let kind = if entering_as_creature {
+        PLUS_ONE_PLUS_ONE
+    } else {
+        vocabulary::CHARGE
+    };
+    let counters = (count > 0).then_some(vocabulary::terms::CounterAmount {
+        count: vocabulary::terms::Amount::Fixed(count),
+        kind,
+    });
+    bevy::log::trace!(
+        target: "verdigris::702.44a",
+        ?object,
+        entering_as_creature,
+        ?counters,
+        "sunburst: a counter for each color of mana spent, kind by the printed type line"
+    );
+    applied.push(instance);
+    let modified_event = counters.map_or_else(
+        || event.clone(),
+        |amount| {
+            event
+                .modified(&vocabulary::terms::EnteringModification::EntersWithCounters(amount))
+                .unwrap_or_else(|| event.clone())
+        },
+    );
+    commands.write_message(rules::ReplacedAttempt {
+        event: modified_event,
+        applied,
+    });
+}
+
 fn apply_outcome<E: Event>(
     (instance, outcome): (rules::ReplacementInstance, rules::ReplacementOutcome),
     event: &E,
@@ -700,6 +753,13 @@ fn apply_outcome<E: Event>(
             then.announce_with_applied(event, answers_rules, commands, asks, performed, &applied);
         }
         rules::ReplacementOutcome::Modified(modification) => {
+            if matches!(
+                modification,
+                vocabulary::terms::EnteringModification::Sunburst
+            ) {
+                apply_sunburst(instance, event, applied, answers_rules, commands);
+                return;
+            }
             if matches!(
                 modification,
                 vocabulary::terms::EnteringModification::Devour { .. }
@@ -1059,6 +1119,12 @@ fn process_attempt<E: Event>(
 /// for one Modes index from 0 to its final chapter number minus one and enters with that
 /// many lore counters, and, for devour/tribute, the new object marked
 /// (`DEVOURED`, `TRIBUTE_PAID`) through the move's 400.7j follow-up.
+///
+/// 702.44a sunburst needs no pick: the pipeline reads the entering spell's
+/// `stack::ColorsOfManaSpent` record (601.2h) and the printed type line of the face that
+/// enters (ignoring type-changing effects, as 702.44a says), then re-announces the move
+/// with that many +1/+1 or charge counters (614.1c). No record — not cast, a copy, or no
+/// colored mana spent (702.44b) — re-announces the move unchanged.
 ///
 /// With several applicable `Instead` effects, the affected object’s controller or affected player
 /// chooses one; the chosen `Then` reaches the performer through the same pipeline as a single
