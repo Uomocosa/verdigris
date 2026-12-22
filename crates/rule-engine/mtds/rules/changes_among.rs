@@ -6,14 +6,14 @@ use crate::events;
 use crate::rules;
 use crate::stack;
 
-pub fn changes(
+pub fn changes_among(
     answers: &rules::Rules,
     entity: Entity,
+    modifications: &[effects::Modification],
     target: rules::Target,
 ) -> Vec<rules::Change> {
-    answers
-        .mods(entity)
-        .into_iter()
+    modifications
+        .iter()
         .filter_map(|modification| {
             let effects::Modification::Rule(change) = modification else {
                 return None;
@@ -39,7 +39,7 @@ pub fn changes(
                     return None;
                 }
             }
-            Some(change.change)
+            Some(change.change.clone())
         })
         .collect()
 }
@@ -53,7 +53,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
 
-    use super::changes;
+    use super::changes_among;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -63,26 +63,43 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
+                let modifications = answers.mods(*waiver);
                 assert_eq!(
-                    changes(&answers, *waiver, rules::Target::Restriction(UNTAPPED)),
+                    changes_among(
+                        &answers,
+                        *waiver,
+                        &modifications,
+                        rules::Target::Restriction(UNTAPPED)
+                    ),
                     vec![rules::Change::AsThough {
                         holder: TestRule::ATTACKER.into()
                     }]
                 );
                 assert_eq!(
-                    changes(&answers, *waiver, rules::Target::event::<TestStep>()),
+                    changes_among(
+                        &answers,
+                        *waiver,
+                        &modifications,
+                        rules::Target::event::<TestStep>()
+                    ),
                     vec![rules::Change::Skip {
                         when: rules::Condition::True,
                     }]
                 );
                 assert_eq!(
-                    changes(&answers, *waiver, rules::Target::event::<TestRule>()),
+                    changes_among(
+                        &answers,
+                        *waiver,
+                        &modifications,
+                        rules::Target::event::<TestRule>()
+                    ),
                     vec![rules::Change::Must]
                 );
                 assert_eq!(
-                    changes(
+                    changes_among(
                         &answers,
                         Entity::from(p1),
+                        &answers.mods(Entity::from(p1)),
                         rules::Target::Restriction(UNTAPPED)
                     ),
                     Vec::new()

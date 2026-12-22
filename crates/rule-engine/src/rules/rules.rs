@@ -119,9 +119,6 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn changes(&self, entity: Entity, target: rules::Target) -> Vec<rules::Change> {}
-
-    #[must_use]
     pub fn value<V: ValueRule>(&self, entity: Entity) -> rules::Limit {}
 
     #[must_use]
@@ -274,6 +271,9 @@ impl Rules<'_, '_> {
 impl Rules<'_, '_> {
     #[must_use]
     pub fn activated_abilities(&self, entity: Entity) -> Vec<terms::ActivatedAbility> { self.characteristics(entity, false).activated_abilities }
+
+    #[must_use]
+    pub fn changes(&self, entity: Entity, target: rules::Target) -> Vec<rules::Change> { self.changes_among(entity, &self.mods(entity), target) }
 
     #[must_use]
     pub fn eval<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, false) }
@@ -685,6 +685,14 @@ impl Rules<'_, '_> {
     }
 
     pub(crate) fn mods(&self, entity: Entity) -> Vec<effects::Modification> {}
+
+    pub(crate) fn changes_among(
+        &self,
+        entity: Entity,
+        modifications: &[effects::Modification],
+        target: rules::Target,
+    ) -> Vec<rules::Change> {
+    }
 
     pub(crate) fn static_changes(&self, entity: Entity) -> Vec<rules::RuleChange> {}
 

@@ -22,35 +22,44 @@ pub fn build_all_program(
     let mut staged = datalog::Ruleset::default();
     for entity in answers.rules.entities.iter() {
         let id = entity.id();
+        let modifications = answers.rules.mods(id);
         if answers.rules.definitions.get(id).is_err()
             && !affected.contains(&id)
-            && answers.rules.mods(id).is_empty()
+            && modifications.is_empty()
         {
             continue;
         }
         staged.compile_source(
             id,
-            datalog::Solver::compile_card::<events::Activate>(&answers.rules, id)?,
+            datalog::Solver::compile_card::<events::Activate>(&answers.rules, id, &modifications)?,
         );
         staged.compile_source(
             id,
-            datalog::Solver::compile_card::<events::Play>(&answers.rules, id)?,
+            datalog::Solver::compile_card::<events::Play>(&answers.rules, id, &modifications)?,
         );
         staged.compile_source(
             id,
-            datalog::Solver::compile_card::<events::Cast>(&answers.rules, id)?,
+            datalog::Solver::compile_card::<events::Cast>(&answers.rules, id, &modifications)?,
         );
         staged.compile_source(
             id,
-            datalog::Solver::compile_card::<events::Attack>(&answers.rules, id)?,
+            datalog::Solver::compile_card::<events::Attack>(&answers.rules, id, &modifications)?,
         );
         staged.compile_source(
             id,
-            datalog::Solver::compile_card::<events::DeclareBlocker>(&answers.rules, id)?,
+            datalog::Solver::compile_card::<events::DeclareBlocker>(
+                &answers.rules,
+                id,
+                &modifications,
+            )?,
         );
         staged.compile_source(
             id,
-            datalog::Solver::compile_card::<events::MoveToZone>(&answers.rules, id)?,
+            datalog::Solver::compile_card::<events::MoveToZone>(
+                &answers.rules,
+                id,
+                &modifications,
+            )?,
         );
     }
     Ok(datalog::Ruleset::program_for_all(&staged))

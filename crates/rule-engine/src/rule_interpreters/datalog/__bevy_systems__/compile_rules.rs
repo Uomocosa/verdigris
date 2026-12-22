@@ -28,20 +28,25 @@ pub fn compile_rules(
     let mut seen = BTreeSet::new();
     for entity in answers.rules.entities.iter() {
         let id = entity.id();
+        let modifications = answers.rules.mods(id);
         if answers.rules.definitions.get(id).is_err()
             && !affected.contains(&id)
-            && answers.rules.mods(id).is_empty()
+            && modifications.is_empty()
         {
             continue;
         }
         seen.insert(id.to_bits());
         for compiled in [
-            datalog::Solver::compile_card::<events::Activate>(&answers.rules, id),
-            datalog::Solver::compile_card::<events::Play>(&answers.rules, id),
-            datalog::Solver::compile_card::<events::Cast>(&answers.rules, id),
-            datalog::Solver::compile_card::<events::Attack>(&answers.rules, id),
-            datalog::Solver::compile_card::<events::DeclareBlocker>(&answers.rules, id),
-            datalog::Solver::compile_card::<events::MoveToZone>(&answers.rules, id),
+            datalog::Solver::compile_card::<events::Activate>(&answers.rules, id, &modifications),
+            datalog::Solver::compile_card::<events::Play>(&answers.rules, id, &modifications),
+            datalog::Solver::compile_card::<events::Cast>(&answers.rules, id, &modifications),
+            datalog::Solver::compile_card::<events::Attack>(&answers.rules, id, &modifications),
+            datalog::Solver::compile_card::<events::DeclareBlocker>(
+                &answers.rules,
+                id,
+                &modifications,
+            ),
+            datalog::Solver::compile_card::<events::MoveToZone>(&answers.rules, id, &modifications),
         ] {
             match compiled {
                 Ok(compiled) => {

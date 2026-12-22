@@ -344,11 +344,13 @@ impl Solver {
     pub(crate) fn compile_card<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &rules::Rules,
         source: bevy::prelude::Entity,
+        modifications: &[effects::Modification],
     ) -> Result<datalog::CompiledCardRules, datalog::TranslationError> {
     }
     pub(crate) fn compile_card_restrictions<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         source: bevy::prelude::Entity,
+        modifications: &[effects::Modification],
         card: &rules::ArgRef,
         holder: &rules::ArgRef,
         candidate: &frogmyr::Atom,
@@ -361,6 +363,7 @@ impl Solver {
     pub(crate) fn compile_card_waivers<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         source: bevy::prelude::Entity,
+        modifications: &[effects::Modification],
         card: &rules::ArgRef,
         holder: &rules::ArgRef,
         candidate: &frogmyr::Atom,

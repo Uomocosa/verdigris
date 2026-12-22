@@ -6,12 +6,14 @@ use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
 use crate::datalog;
+use crate::effects;
 use crate::events;
 use crate::rules;
 
 pub fn compile_card_waivers<E: Event>(
     answers: &rules::Rules,
     source: bevy::prelude::Entity,
+    modifications: &[effects::Modification],
     card: &rules::ArgRef,
     holder: &rules::ArgRef,
     candidate: &Atom,
@@ -49,7 +51,7 @@ pub fn compile_card_waivers<E: Event>(
         .map(|restriction| restriction.id)
         .chain(restriction_ids)
     {
-        for change in answers.changes(source, rules::Target::Restriction(id)) {
+        for change in answers.changes_among(source, modifications, rules::Target::Restriction(id)) {
             match change.clone() {
                 rules::Change::AsThough {
                     holder: change_holder,
@@ -141,6 +143,7 @@ mod tests {
             compile_card_waivers::<events::Attack>(
                 &answers.rules,
                 *bears,
+                &answers.rules.mods(*bears),
                 &card,
                 &holder,
                 &candidate,

@@ -7,12 +7,14 @@ use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
 use crate::datalog;
+use crate::effects;
 use crate::events;
 use crate::rules;
 
 pub fn compile_card_restrictions<E: Event>(
     answers: &rules::Rules,
     source: Entity,
+    modifications: &[effects::Modification],
     card: &rules::ArgRef,
     holder: &rules::ArgRef,
     candidate: &Atom,
@@ -22,7 +24,7 @@ pub fn compile_card_restrictions<E: Event>(
     restriction_ids: &mut Vec<rules::RestrictionId>,
 ) -> Result<(), datalog::TranslationError> {
     let is_activation = E::ID == events::Activate::ID;
-    for change in answers.changes(source, rules::Target::event::<E>()) {
+    for change in answers.changes_among(source, modifications, rules::Target::event::<E>()) {
         let rules::Change::Restrict {
             holder: change_holder,
             restriction,
@@ -136,6 +138,7 @@ mod tests {
             compile_card_restrictions::<events::DeclareBlocker>(
                 &answers.rules,
                 *drake,
+                &answers.rules.mods(*drake),
                 &card,
                 &holder,
                 &candidate,

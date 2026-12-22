@@ -2,11 +2,13 @@ use bevy::prelude::Entity;
 
 use crate::datalog;
 use crate::datalog::traits::datalog_event::DatalogEvent;
+use crate::effects;
 use crate::rules;
 
 pub fn compile_card<E: DatalogEvent>(
     answers: &rules::Rules,
     source: Entity,
+    modifications: &[effects::Modification],
 ) -> Result<datalog::CompiledCardRules, datalog::TranslationError> {
     let (card, holder) = (E::X.arg, E::Y.arg);
     let Some(candidate) =
@@ -26,6 +28,7 @@ pub fn compile_card<E: DatalogEvent>(
     datalog::Solver::compile_card_restrictions::<E>(
         answers,
         source,
+        modifications,
         &card,
         &holder,
         &candidate,
@@ -37,6 +40,7 @@ pub fn compile_card<E: DatalogEvent>(
     datalog::Solver::compile_card_waivers::<E>(
         answers,
         source,
+        modifications,
         &card,
         &holder,
         &candidate,
@@ -81,14 +85,21 @@ mod tests {
         let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).unwrap();
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let blocking = compile_card::<events::DeclareBlocker>(&answers.rules, *drake).unwrap();
+            let blocking = compile_card::<events::DeclareBlocker>(
+                &answers.rules,
+                *drake,
+                &answers.rules.mods(*drake),
+            )
+            .unwrap();
             assert_eq!(blocking.event, *events::DeclareBlocker::ID);
             assert!(
                 blocking.rules.iter().any(|rule| *rule.head.rel == "violates"),
                 "the drake's flying is the only card restriction on this pair"
             );
             assert!(blocking.holds_used > 0);
-            let play = compile_card::<events::Play>(&answers.rules, *drake).unwrap();
+            let play =
+                compile_card::<events::Play>(&answers.rules, *drake, &answers.rules.mods(*drake))
+                    .unwrap();
             assert_eq!(play.rules, Vec::<frogmyr::Rule>::new());
             assert_eq!(play.holds_used, 0);
         })
@@ -100,15 +111,17 @@ mod tests {
                 let sources: Vec<_> =
                     answers.rules.entities.iter().map(|entity| entity.id()).collect();
                 for source in sources {
-                    compile_card::<events::Play>(&answers.rules, source)
+                    let modifications = answers.rules.mods(source);
+                    compile_card::<events::Play>(&answers.rules, source, &modifications)
                         .unwrap_or_else(|error| panic!("card {} Play: {error:?}", card.name));
-                    compile_card::<events::Cast>(&answers.rules, source)
+                    compile_card::<events::Cast>(&answers.rules, source, &modifications)
                         .unwrap_or_else(|error| panic!("card {} Cast: {error:?}", card.name));
-                    compile_card::<events::Attack>(&answers.rules, source)
+                    compile_card::<events::Attack>(&answers.rules, source, &modifications)
                         .unwrap_or_else(|error| panic!("card {} Attack: {error:?}", card.name));
-                    compile_card::<events::DeclareBlocker>(&answers.rules, source).unwrap_or_else(
-                        |error| panic!("card {} DeclareBlocker: {error:?}", card.name),
-                    );
+                    compile_card::<events::DeclareBlocker>(&answers.rules, source, &modifications)
+                        .unwrap_or_else(|error| {
+                            panic!("card {} DeclareBlocker: {error:?}", card.name)
+                        });
                 }
             })
             .unwrap();

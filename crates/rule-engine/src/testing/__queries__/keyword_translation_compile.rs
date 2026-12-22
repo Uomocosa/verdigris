@@ -20,37 +20,46 @@ macro_rules! keyword_translation_tests {
                 let sources: Vec<_> =
                     answers.rules.entities.iter().map(|entity| entity.id()).collect();
                 for source in sources {
+                    let modifications = answers.rules.mods(source);
                     crate::datalog::Solver::compile_card::<crate::events::Activate>(
                         &answers.rules,
                         source,
+                        &modifications,
                     )?;
                     crate::datalog::Solver::compile_card::<crate::events::Play>(
                         &answers.rules,
                         source,
+                        &modifications,
                     )?;
                     crate::datalog::Solver::compile_card::<crate::events::Cast>(
                         &answers.rules,
                         source,
+                        &modifications,
                     )?;
                     crate::datalog::Solver::compile_card::<crate::events::Attack>(
                         &answers.rules,
                         source,
+                        &modifications,
                     )?;
                     crate::datalog::Solver::compile_card::<crate::events::DeclareBlocker>(
                         &answers.rules,
                         source,
+                        &modifications,
                     )?;
                     crate::datalog::Solver::compile_card::<crate::events::MoveToZone>(
                         &answers.rules,
                         source,
+                        &modifications,
                     )?;
                     crate::datalog::Solver::compile_card::<crate::events::BecomeTarget>(
                         &answers.rules,
                         source,
+                        &modifications,
                     )?;
                     crate::datalog::Solver::compile_card::<crate::events::Destroy>(
                         &answers.rules,
                         source,
+                        &modifications,
                     )?;
                 }
                 Ok(())
