@@ -20,6 +20,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::BLIND_HUNTER,
     testing::BILIOUS_SKULLDWELLER,
     testing::BORDERLAND_MARAUDER,
+    testing::BORG_SCOUT_SPHERE,
     testing::BRAVE_THE_WILDS,
     testing::BRIARBLADE_ADEPT,
     testing::BURRENTON_BOMBARDIER,

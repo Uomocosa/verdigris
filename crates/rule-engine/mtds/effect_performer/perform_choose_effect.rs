@@ -111,6 +111,7 @@ mod tests {
             terms::Amount::Fixed(fixed) => fixed,
             terms::Amount::FromArg(_)
             | terms::Amount::Characteristic(_)
+            | terms::Amount::TappedCreaturePower
             | terms::Amount::Count(_)
             | terms::Amount::Minus(..)
             | terms::Amount::Times(..)

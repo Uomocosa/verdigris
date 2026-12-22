@@ -24,6 +24,9 @@ pub fn resolve_amount<E: Event>(
             terms::Amount::Characteristic(found) => {
                 context.answers.characteristic_amount(*found, context.event, context.source)
             }
+            terms::Amount::TappedCreaturePower => {
+                rules::EffectPerformer.tapped_creature_power(context)
+            }
             terms::Amount::Counters { kind, of } => {
                 let reference = *of;
                 let entity = context

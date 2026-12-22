@@ -28,6 +28,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::BONESPLITTER,
     testing::BORROWED_HOSTILITY,
     testing::BORDERLAND_MARAUDER,
+    testing::BORG_SCOUT_SPHERE,
     testing::BRAVE_THE_WILDS,
     testing::BREEZEKEEPER,
     testing::BRIARBLADE_ADEPT,

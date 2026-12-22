@@ -228,6 +228,11 @@ pub const fn counters(kind: terms::CounterId) -> terms::PlayerQuantity {
 }
 
 #[must_use]
+pub const fn tapped_creature_power() -> terms::Amount {
+    terms::Amount::TappedCreaturePower
+}
+
+#[must_use]
 pub fn counters_of(kind: terms::CounterId, object: impl Into<terms::ArgRef>) -> terms::Amount {
     terms::Amount::Counters {
         kind,

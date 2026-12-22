@@ -16,10 +16,10 @@ pub struct ActivationCost {
     pub mana: logic::Cost,
     pub permanent: Option<terms::PermanentActivation>,
     pub self_cost: Option<terms::SelfCost>,
-    /// Tap any number of other untapped creatures you control with at least this
-    /// total power (702.122a crew, 702.171a saddle). Not a {T}/{Q} symbol on the
-    /// source, so `permanent` stays `None`.
-    pub tap_others: Option<terms::TotalPower>,
+    /// Tap other untapped creatures you control (702.122a crew and 702.171a saddle tap any
+    /// number with a total power; 702.184a station taps exactly one). Not a {T}/{Q} symbol on
+    /// the source, so `permanent` stays `None`.
+    pub tap_others: Option<terms::TapOthers>,
 }
 
 impl From<logic::Cost> for ActivationCost {

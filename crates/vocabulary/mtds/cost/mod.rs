@@ -1,6 +1,6 @@
 mod bit_and_bitand_permanent_activation;
 mod bit_and_bitand_self_cost;
-mod bit_and_bitand_total_power;
+mod bit_and_bitand_tap_others;
 mod increased_by;
 mod mana_value;
 mod mul_count;
@@ -9,7 +9,7 @@ mod reduced_by;
 mod times;
 pub use bit_and_bitand_permanent_activation::bit_and_bitand_permanent_activation;
 pub use bit_and_bitand_self_cost::bit_and_bitand_self_cost;
-pub use bit_and_bitand_total_power::bit_and_bitand_total_power;
+pub use bit_and_bitand_tap_others::bit_and_bitand_tap_others;
 pub use increased_by::increased_by;
 pub use mana_value::mana_value;
 pub use mul_count::mul_count;

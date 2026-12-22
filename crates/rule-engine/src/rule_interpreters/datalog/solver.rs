@@ -105,7 +105,7 @@ impl Solver {
         player: players::PlayerId,
         pick_source: Option<Entity>,
         source: Entity,
-        at_least: u32,
+        spec: vocabulary::terms::TapOthers,
         candidates: u32,
     ) -> actions::PickChoice {
     }
@@ -114,7 +114,7 @@ impl Solver {
         answers: &datalog::Answers,
         source: Entity,
         player: players::PlayerId,
-        at_least: vocabulary::terms::TotalPower,
+        spec: vocabulary::terms::TapOthers,
     ) -> Option<u32> {
     }
     pub fn cost_changes(

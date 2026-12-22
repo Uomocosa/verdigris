@@ -54,7 +54,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.122/crew");
 
 fn abilities(total: terms::TotalPower) -> Vec<terms::Modification> {
     modifications![activated(
-        logic::Cost::default() & total,
+        logic::Cost::default() & terms::TapOthers::TotalPower(total),
         THIS.apply(terms::Modification::Characteristic(
             terms::Layered::BecomeTypes {
                 types: vec![ARTIFACT, CREATURE],

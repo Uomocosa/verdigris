@@ -324,6 +324,13 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn tapped_creature_power<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+    ) -> u32 {
+    }
+
+    #[must_use]
     pub(crate) fn paid_additional_count<E: Event>(
         &self,
         context: &rules::EffectContext<'_, E>,

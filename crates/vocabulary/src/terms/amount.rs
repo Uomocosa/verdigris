@@ -12,6 +12,12 @@ pub enum Amount {
     Fixed(u32),
     FromArg(terms::ArgId),
     Characteristic(terms::CharacteristicOf),
+    /// The power of the creature tapped to pay this ability's tap-others cost, read as the
+    /// ability resolves (608.2h), with last known information if it has left the battlefield
+    /// (113.7a). 702.184a station: “Put a number of charge counters on this permanent equal
+    /// to the tapped creature’s power.” A negative power counts as zero. When several
+    /// creatures were tapped their clamped powers are summed; station taps exactly one.
+    TappedCreaturePower,
     /// The number of counters of one kind on an object, read when the effect resolves.
     ///
     /// 608.2h If an effect requires information from the game (such as the number of creatures on

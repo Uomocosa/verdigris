@@ -21,6 +21,10 @@ const ID: terms::KeywordId = terms::KeywordId("702.171/saddle");
 
 fn abilities(total: terms::TotalPower) -> Vec<terms::Modification> {
     modifications![
-        activated(logic::Cost::default() & total, THIS.becomes(SADDLED)).only_as_a_sorcery()
+        activated(
+            logic::Cost::default() & terms::TapOthers::TotalPower(total),
+            THIS.becomes(SADDLED),
+        )
+        .only_as_a_sorcery()
     ]
 }

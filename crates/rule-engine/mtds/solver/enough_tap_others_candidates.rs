@@ -10,28 +10,33 @@ pub fn enough_tap_others_candidates(
     answers: &datalog::Answers,
     source: Entity,
     player: players::PlayerId,
-    at_least: terms::TotalPower,
+    spec: terms::TapOthers,
 ) -> Option<u32> {
-    let choice = datalog::Solver::tap_others_choice(player, None, source, *at_least, u32::MAX);
+    let choice = datalog::Solver::tap_others_choice(player, None, source, spec, u32::MAX);
     let candidates = datalog::Solver::pick_candidates(answers, &choice, player).ok()?;
     let legal: Vec<Entity> = candidates
         .into_iter()
         .filter_map(|(entity, legality)| (legality == rules::Legality::Legal).then_some(entity))
         .collect();
-    let total: i32 = legal
-        .iter()
-        .filter_map(|entity| {
-            answers
-                .rules
-                .entities
-                .get(*entity)
-                .ok()
-                .and_then(|found| found.get::<cards::EffectivePT>().copied())
-        })
-        .map(|pt| pt.power.max(0))
-        .sum();
-    (total >= i32::try_from(*at_least).unwrap_or(i32::MAX))
-        .then(|| u32::try_from(legal.len()).unwrap_or(u32::MAX))
+    match spec {
+        terms::TapOthers::TotalPower(at_least) => {
+            let total: i32 = legal
+                .iter()
+                .filter_map(|entity| {
+                    answers
+                        .rules
+                        .entities
+                        .get(*entity)
+                        .ok()
+                        .and_then(|found| found.get::<cards::EffectivePT>().copied())
+                })
+                .map(|pt| pt.power.max(0))
+                .sum();
+            (total >= i32::try_from(*at_least).unwrap_or(i32::MAX))
+                .then(|| u32::try_from(legal.len()).unwrap_or(u32::MAX))
+        }
+        terms::TapOthers::OneOther => (!legal.is_empty()).then_some(1),
+    }
 }
 
 #[cfg(test)]
@@ -54,12 +59,32 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: datalog::Answers| {
                 assert_eq!(
-                    enough_tap_others_candidates(&answers, *skiff, p1.id, terms::TotalPower(1)),
+                    enough_tap_others_candidates(
+                        &answers,
+                        *skiff,
+                        p1.id,
+                        terms::TapOthers::TotalPower(terms::TotalPower(1))
+                    ),
                     Some(1)
                 );
                 assert_eq!(
-                    enough_tap_others_candidates(&answers, *skiff, p1.id, terms::TotalPower(3)),
+                    enough_tap_others_candidates(
+                        &answers,
+                        *skiff,
+                        p1.id,
+                        terms::TapOthers::TotalPower(terms::TotalPower(3))
+                    ),
                     None
+                );
+                assert_eq!(
+                    enough_tap_others_candidates(
+                        &answers,
+                        *skiff,
+                        p1.id,
+                        terms::TapOthers::OneOther
+                    ),
+                    Some(1),
+                    "702.184a: one other creature is enough, whatever its power"
                 );
             })
             .unwrap();

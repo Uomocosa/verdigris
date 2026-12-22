@@ -232,10 +232,10 @@ impl BitAnd<terms::SelfCost> for Cost {
 }
 
 #[atomic_delegates]
-impl BitAnd<terms::TotalPower> for Cost {
+impl BitAnd<terms::TapOthers> for Cost {
     type Output = terms::ActivationCost;
 
-    fn bitand(self, total: terms::TotalPower) -> Self::Output {}
+    fn bitand(self, tap_others: terms::TapOthers) -> Self::Output {}
 }
 
 #[cfg(test)]
@@ -328,8 +328,11 @@ mod tests {
         let self_cost = cost![W] & terms::SelfCost::Discard;
         assert_eq!(self_cost.mana, cost![W]);
         assert_eq!(self_cost.self_cost, Some(terms::SelfCost::Discard));
-        let tap_others = cost![2] & terms::TotalPower(1);
-        assert_eq!(tap_others.tap_others, Some(terms::TotalPower(1)));
+        let tap_others = cost![2] & terms::TapOthers::TotalPower(terms::TotalPower(1));
+        assert_eq!(
+            tap_others.tap_others,
+            Some(terms::TapOthers::TotalPower(terms::TotalPower(1)))
+        );
         assert_eq!(tap_others.permanent, None);
         assert_eq!(terms::ActivationCost::from(cost![1]).permanent, None);
     }

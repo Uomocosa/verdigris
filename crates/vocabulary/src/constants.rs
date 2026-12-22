@@ -84,6 +84,7 @@ pub const HATCHLING: terms::CounterId = terms::CounterId("122.1/hatchling");
 pub const FADE: terms::CounterId = terms::CounterId("122.1/fade");
 pub const AGE: terms::CounterId = terms::CounterId("122.1/age");
 pub const LEVEL: terms::CounterId = terms::CounterId("122.1/level");
+pub const CHARGE: terms::CounterId = terms::CounterId("122.1/charge");
 
 /// 702.112b
 ///
@@ -210,6 +211,7 @@ pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
 pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
 pub const WARRIOR: terms::SubtypeId = terms::SubtypeId("205.3m/warrior");
 pub const VEHICLE: terms::SubtypeId = terms::SubtypeId("205.3g/vehicle");
+pub const SPACECRAFT: terms::SubtypeId = terms::SubtypeId("205.3g/spacecraft");
 pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
 pub const WOLF: terms::SubtypeId = terms::SubtypeId("205.3m/wolf");
 pub const WURM: terms::SubtypeId = terms::SubtypeId("205.3m/wurm");

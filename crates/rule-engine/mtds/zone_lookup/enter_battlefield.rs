@@ -75,6 +75,7 @@ pub fn enter_battlefield(
             | terms::Amount::Minus(..)
             | terms::Amount::Times(..)
             | terms::Amount::PaidAdditionalCost { .. }
+            | terms::Amount::TappedCreaturePower
             | terms::Amount::Counters { .. } => 0,
         }
     };

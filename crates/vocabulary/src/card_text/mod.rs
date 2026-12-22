@@ -26,7 +26,8 @@ pub use conditions::{
     count, counters, counters_of, damage, day_night_is, each, enchanted, equipped, exactly, forbid,
     greater_than, happened, has, has_keyword, has_priority, haunted_by, in_zone, is,
     land_play_available, less_than, life, linked_to, main_phase, mana_value, never, points_to,
-    power, represented_by_card, speed, stack_empty, step_is, toughness, zone_is,
+    power, represented_by_card, speed, stack_empty, step_is, tapped_creature_power, toughness,
+    zone_is,
 };
 pub use effects::{
     ChooseEffect, CreatesCopyEffect, CreatesEffect, RESULT_OBJECTS, additional_phase, attach,
@@ -60,9 +61,9 @@ pub use keywords::{
     job_select, landwalk, level_up, lifelink, living_weapon, madness, megamorph, melee, menace,
     mentor, miracle, modular, morph, mountaincycling, mountainwalk, nightbound, outlast, persist,
     plainswalk, poisonous, protection, prowess, prowl, rampage, reach, recover, reinforce, renown,
-    riot, saddle, scavenge, shadow, shroud, skulk, soulbond, soulshift, surge, swampwalk, toxic,
-    training, trample, transfigure, transmute, tribute, undying, unleash, vanishing, vigilance,
-    ward, wither,
+    riot, saddle, scavenge, shadow, shroud, skulk, soulbond, soulshift, station, surge, swampwalk,
+    toxic, training, trample, transfigure, transmute, tribute, undying, unleash, vanishing,
+    vigilance, ward, wither,
 };
 pub use modes::{
     choose_modes, choose_one, choose_one_or_both, choose_one_or_more, choose_spree, choose_tiered,

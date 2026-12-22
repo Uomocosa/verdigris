@@ -34,10 +34,10 @@ pub use crate::terms::{
     PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness, ReplacedAttempt, Replacement,
     ReplacementInstance, ReplacementOutcome, Restriction, ResultId, RuleChange, RuleId, ScaledCost,
     SelfCost, Speed, Statement, StaticAbility, Status, StatusItem, StillInTheGame, Subject,
-    SubtypeId, SummoningSick, Supertype, Symbol, Tapped, Then, This, Timing, Token, TotalPower,
-    Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn, TurnedUpModification,
-    UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness, Why, Window, Won,
-    WorldSince, Zone, ZoneContents, ZoneName,
+    SubtypeId, SummoningSick, Supertype, Symbol, TapOthers, Tapped, Then, This, Timing, Token,
+    TotalPower, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn,
+    TurnedUpModification, UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness, Why,
+    Window, Won, WorldSince, Zone, ZoneContents, ZoneName,
 };
 pub use crate::terms::{activate, cast};
 #[cfg(feature = "testing")]
