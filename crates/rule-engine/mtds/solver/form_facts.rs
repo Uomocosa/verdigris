@@ -36,11 +36,10 @@ pub fn form_facts(
     };
     add_pair!(datalog::Solver::CAST_FORM, Value::Sym(form_name));
     let is_split_form = matches!(form, CastForm::SplitHalf(_) | CastForm::Fused);
-    if form == CastForm::Normal || is_split_form {
-        if answers.normal_zone_permission(card, caster) {
-            add!(datalog::Solver::NORMAL_ZONE_PERMISSION, vec![card_value]);
-        }
-    } else {
+    if (form == CastForm::Normal || is_split_form) && answers.normal_zone_permission(card, caster) {
+        add!(datalog::Solver::NORMAL_ZONE_PERMISSION, vec![card_value]);
+    }
+    if form != CastForm::Normal {
         add!(datalog::Solver::CAST_FORM_ALTERNATIVE, vec![card_value]);
     }
     if form != CastForm::Normal && answers.announced_form_usable(card, caster, form) {

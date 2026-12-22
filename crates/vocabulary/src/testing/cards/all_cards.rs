@@ -42,6 +42,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::COASTAL_DISCOVERY,
     testing::COLLECTIVE_RESISTANCE,
     testing::CONCLAVE_SLEDGE_CAPTAIN,
+    testing::CONSIGN_OBLIVION,
     testing::CRAGSMASHER_YETI,
     testing::CRUCIBLE_OF_WORLDS,
     testing::CRY_OF_CONTRITION,

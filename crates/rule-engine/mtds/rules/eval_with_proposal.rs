@@ -48,9 +48,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::OwnedBy(set) => answers.eval_owned_by(*set, event, viewpoint),
         rules::Condition::Enchanted => answers.eval_enchanted(event, viewpoint),
         rules::Condition::Characteristic(c, comparison) => characteristic(*c, comparison),
-        rules::Condition::PlayerValue(quantity, comparison) => {
-            answers.eval_player_value(*quantity, comparison, event, viewpoint, look_back)
-        }
+        rules::Condition::PlayerValue(quantity, comparison) => answers.eval_player_value(*quantity, comparison, event, viewpoint, look_back),
         rules::Condition::Of(reference, inner) => match answers.resolve(*reference, event) {
             Some(rules::ArgValue::Entities(elements)) => elements.iter().all(|candidate| {
                 answers.eval_with_proposal(inner, event, Some(*candidate), proposal, look_back)
@@ -65,13 +63,9 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::Any(conditions) => conditions.iter().any(&eval),
         rules::Condition::Not(inner) => !eval(inner),
         rules::Condition::True => true,
-        rules::Condition::InZone(zone, reference) => {
-            answers.eval_in_zone(*zone, *reference, event, viewpoint)
-        }
+        rules::Condition::InZone(zone, reference) => answers.eval_in_zone(*zone, *reference, event, viewpoint),
         rules::Condition::ZoneIs(zone) => answers.eval_zone_is(*zone, viewpoint),
-        rules::Condition::InZoneOf(zone, players) => {
-            answers.eval_in_zone_of(*zone, *players, event, viewpoint)
-        }
+        rules::Condition::InZoneOf(zone, players) => answers.eval_in_zone_of(*zone, *players, event, viewpoint),
         rules::Condition::StepIs(step) => state.is_some_and(|state| state.turn.step == *step),
         rules::Condition::DayNightIs(day_night) => answers.eval_day_night(*day_night),
         rules::Condition::StackEmpty => answers.eval_stack_empty(),
@@ -91,21 +85,16 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         }
         #[rustfmt::skip]
         rules::Condition::CausedBy(cause) => E::args().iter().any(|id| event.arg(*id) == Some(rules::ArgValue::Event(*cause))),
-        rules::Condition::Happened(pattern, window) => {
-            answers.eval_happened(pattern, *window, event, viewpoint)
-        }
-        rules::Condition::EventIs(id, holder) => {
-            answers.eval_event_is(*id, *holder, event, viewpoint)
-        }
+        rules::Condition::Happened(pattern, window) => answers.eval_happened(pattern, *window, event, viewpoint),
+        rules::Condition::EventIs(id, holder) => answers.eval_event_is(*id, *holder, event, viewpoint),
         rules::Condition::Defines(named) => answers.eval_defines(*named, event, viewpoint),
         rules::Condition::EachAssigned(filter, definition) => {
             answers.eval_each_assigned(filter, *definition, event, proposal)
         }
         rules::Condition::PaidAlternativeCost(id) => answers.paid_alternative_cost(*id, viewpoint),
+        rules::Condition::CastFromZone(zone) => answers.was_cast_from(*zone, viewpoint),
         rules::Condition::PaidAdditionalCost(id) => answers.paid_additional_cost(*id, viewpoint),
-        rules::Condition::ChosenVariable(variable, comparison) => {
-            answers.chosen_variable(*variable, comparison, viewpoint)
-        }
+        rules::Condition::ChosenVariable(variable, comparison) => answers.chosen_variable(*variable, comparison, viewpoint),
         #[rustfmt::skip]
         c @ (rules::Condition::ActivationIsManaAbility(_)
         | rules::Condition::ActivationTiming(_, _)

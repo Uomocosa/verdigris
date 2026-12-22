@@ -79,7 +79,10 @@ use crate::zones;
 /// its back face up”). A split card announced as a chosen half
 /// (`CastForm::SplitHalf`, 709.3a) or fused (`CastForm::Fused`, 702.102a) carries
 /// that form on the spell as `cards::SplitCast`; a split card announced with no
-/// half, or a half/fused form on a card that is not split, is refused here.
+/// half, or a half/fused form on a card that is not split, is refused here. A half
+/// with aftermath (702.127a) is announced the same way, but the zone gate is in
+/// `split_half_usable`: “This half of this split card can’t be cast from any zone
+/// other than a graveyard.”
 pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -330,6 +333,7 @@ fn announced_alternative_cost(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
+    use crate::EXILE;
     use crate::GRAVEYARD;
     use crate::HAND;
     use crate::actions;
@@ -934,6 +938,115 @@ mod tests {
             "608.2b: one illegal target does not stop the other half"
         );
         assert!(game.moved(card).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn consign_from_hand_then_oblivion_from_the_graveyard_exiles_the_card() -> TestResult {
+        let consign = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Front);
+        let oblivion = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Back);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CONSIGN_OBLIVION]).mana_pool(mana![1, U, 4, B]),
+            P2.battlefield([GRIZZLY_BEARS]).hand([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+        ]);
+        let [card] = game.player(p1).cards_in(HAND).exactly::<1>(CONSIGN_OBLIVION)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [discard_1, discard_2] = game.player(p2).cards_in(HAND).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast_in_form(card, consign).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(
+            game.moved(bears).to(HAND).of(p2),
+            "Consign bounced the Bears"
+        );
+        assert!(
+            game.moved(card).to(GRAVEYARD).of(p1),
+            "702.127a: the left half was cast from hand, so it goes to the graveyard"
+        );
+        let [card] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CONSIGN_OBLIVION)?;
+        game.play([
+            p1.cast_in_form(card, oblivion).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([p2.discard([discard_1, discard_2])])?;
+        assert!(
+            game.moved(discard_1).to(GRAVEYARD).of(p2),
+            "Oblivion resolved"
+        );
+        assert!(
+            game.moved(discard_2).to(GRAVEYARD).of(p2),
+            "Oblivion resolved"
+        );
+        assert!(
+            game.moved(card).to(EXILE).of(p1),
+            "702.127a: cast from a graveyard, exiled instead of the graveyard"
+        );
+        assert!(!game.player(p1).cards_in(GRAVEYARD).has(CONSIGN_OBLIVION));
+        game.assert_legal_actions_agree()?;
+        Ok(())
+    }
+
+    #[test]
+    fn oblivion_cannot_be_cast_from_hand() -> TestResult {
+        let oblivion = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Back);
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.hand([CONSIGN_OBLIVION]).mana_pool(mana![4, B]), P2]);
+        let [card] = game.player(p1).cards_in(HAND).exactly::<1>(CONSIGN_OBLIVION)?;
+        game.act(
+            p1,
+            actions::Action::from_cast_in_form(card.into(), oblivion),
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotCast { spell: card.into() }),
+            "702.127a: this half can’t be cast from any zone other than a graveyard"
+        );
+        assert!(game.card(card).is_in(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![4, B]);
+        game.assert_legal_actions_agree()?;
+        Ok(())
+    }
+
+    #[test]
+    fn consign_cannot_be_cast_from_the_graveyard() -> TestResult {
+        let consign = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Front);
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.graveyard([CONSIGN_OBLIVION]).mana_pool(mana![1, U]), P2]);
+        let [card] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CONSIGN_OBLIVION)?;
+        game.act(p1, actions::Action::from_cast_in_form(card.into(), consign))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotCast { spell: card.into() }),
+            "702.127a: only the aftermath half may be cast from the graveyard"
+        );
+        assert!(game.card(card).is_in(GRAVEYARD).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![1, U]);
+        game.assert_legal_actions_agree()?;
+        Ok(())
+    }
+
+    #[test]
+    fn a_countered_oblivion_is_exiled_instead_of_the_graveyard() -> TestResult {
+        let oblivion = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Back);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.graveyard([CONSIGN_OBLIVION]).mana_pool(mana![4, B]),
+            P2.hand([CANCEL]).mana_pool(mana![1, U, U]),
+        ]);
+        let [card] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CONSIGN_OBLIVION)?;
+        let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
+        game.play([p1.cast_in_form(card, oblivion).targeting(p2).pass_priority()])?;
+        let [on_stack] = game.stack().exactly::<1>(CONSIGN_OBLIVION)?;
+        game.play([
+            p2.cast(cancel).targeting(on_stack).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(
+            game.moved(card).to(EXILE).of(p1),
+            "702.127a: exiled any time it would leave the stack, countered included"
+        );
+        assert!(!game.player(p1).cards_in(GRAVEYARD).has(CONSIGN_OBLIVION));
+        game.assert_legal_actions_agree()?;
         Ok(())
     }
 

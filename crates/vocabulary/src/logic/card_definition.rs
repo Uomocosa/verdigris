@@ -371,6 +371,23 @@ impl CardDefinition {
         }
     }
 
+    /// 702.127a: whether the named half of this split card has aftermath. Aftermath is
+    /// found on the half it applies to (709.3a: only the chosen half is evaluated), so
+    /// the other half does not gain its graveyard-only restriction or its exile instead.
+    #[must_use]
+    pub fn aftermath_on(&self, face: terms::Face) -> bool {
+        let has_aftermath = |half: &logic::CardFace| {
+            half.text.iter().any(|ability| {
+                matches!(ability, logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) if keyword.id == keywords::aftermath::ID)
+            })
+        };
+        match self {
+            Self::Split { left, .. } if face == terms::Face::Front => has_aftermath(left),
+            Self::Split { right, .. } if face == terms::Face::Back => has_aftermath(right),
+            _ => false,
+        }
+    }
+
     #[must_use]
     pub fn with_enter_tapped(mut self) -> Self {
         self.text.push(logic::Ability::from(card_text::statics::enter_tapped()));

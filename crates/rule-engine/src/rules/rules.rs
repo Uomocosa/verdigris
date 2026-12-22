@@ -240,7 +240,9 @@ impl Rules<'_, '_> {
                             ))
                 })
             }
-            vocabulary::terms::CastForm::SplitHalf(_) => self.split_half_usable(spell, caster),
+            vocabulary::terms::CastForm::SplitHalf(face) => {
+                self.split_half_usable(spell, caster, face)
+            }
             vocabulary::terms::CastForm::Fused => self.fused_usable(spell, caster),
         }
     }
@@ -406,10 +408,19 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
+    pub(crate) fn was_cast_from(&self, zone: terms::ZoneName, viewpoint: Option<Entity>) -> bool {}
+
+    #[must_use]
     pub(crate) fn visible_entities(&self, viewer: players::PlayerId) -> Vec<Entity> {}
 
     #[must_use]
-    pub(crate) fn split_half_usable(&self, spell: Entity, caster: players::PlayerId) -> bool {}
+    pub(crate) fn split_half_usable(
+        &self,
+        spell: Entity,
+        caster: players::PlayerId,
+        face: vocabulary::terms::Face,
+    ) -> bool {
+    }
 
     #[must_use]
     pub(crate) fn fused_usable(&self, spell: Entity, caster: players::PlayerId) -> bool {}

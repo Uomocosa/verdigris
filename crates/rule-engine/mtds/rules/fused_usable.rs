@@ -16,10 +16,12 @@ pub fn fused_usable(answers: &rules::Rules, spell: Entity, caster: players::Play
             })
         });
     in_hand_of_caster
-        && answers
-            .definitions
-            .get(spell)
-            .is_ok_and(|definition| definition.is_split() && definition.has_fuse())
+        && answers.definitions.get(spell).is_ok_and(|definition| {
+            definition.is_split()
+                && definition.has_fuse()
+                && !definition.aftermath_on(vocabulary::terms::Face::Front)
+                && !definition.aftermath_on(vocabulary::terms::Face::Back)
+        })
 }
 
 #[cfg(test)]
