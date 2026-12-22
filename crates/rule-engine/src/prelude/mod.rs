@@ -18,8 +18,8 @@ pub use crate::events::{
     OpeningHandAction, Untap, attack, declare_blocker,
 };
 pub use crate::keywords::{
-    ascend, aura_swap, changeling, deathtouch, decayed, defender, devoid, double_strike, enchant,
-    enlist, equip, first_strike, flash, flying, forecast, haste, hexproof, hexproof_from,
+    ascend, aura_swap, banding, changeling, deathtouch, decayed, defender, devoid, double_strike,
+    enchant, enlist, equip, first_strike, flash, flying, forecast, haste, hexproof, hexproof_from,
     indestructible, infect, ingest, lifelink, max_speed, menace, mobilize, myriad, persist,
     phasing, protection, reach, reconfigure, shadow, shroud, soulshift, start_your_engines,
     trample, umbra_armor, undying, vigilance, ward, wither,

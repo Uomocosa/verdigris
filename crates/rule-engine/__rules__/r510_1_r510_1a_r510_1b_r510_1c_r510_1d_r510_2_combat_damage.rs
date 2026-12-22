@@ -11,6 +11,7 @@ use crate::actions;
 use crate::cards;
 use crate::cards::traits::blocked_damage_ext::BlockedDamageExt;
 use crate::damage;
+use crate::keywords;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -54,6 +55,26 @@ use crate::turns::traits::step_begins_ext::StepBeginsExt;
 /// controller chooses (510.1d). Trample: a single blocker is assigned lethal damage first
 /// (toughness minus damage already marked on it) and any excess goes to the defending player;
 /// a blocked attacker with no blockers left assigns all its damage to the defending player.
+///
+/// 702.22j During the combat damage step, if an attacking creature is being blocked by a
+/// creature with banding, or by both a [quality] creature with “bands with other [quality]”
+/// and another [quality] creature, the defending player (rather than the active player)
+/// chooses how the attacking creature’s damage is assigned. That player can divide that
+/// creature’s combat damage as they choose among any creatures blocking it. This is an
+/// exception to the procedure described in rule 510.1c.
+///
+/// 702.22k During the combat damage step, if a blocking creature is blocking a creature with
+/// banding, or both a [quality] creature with “bands with other [quality]” and another
+/// [quality] creature, the active player (rather than the defending player) chooses how the
+/// blocking creature’s damage is assigned. That player can divide that creature’s combat
+/// damage as they choose among any creatures it’s blocking. This is an exception to the
+/// procedure described in rule 510.1d.
+///
+/// Only the plain-banding clauses of 702.22j/k route the choice here; the “bands with other
+/// [quality]” clauses are not covered (no `bands with other` card in
+/// `crates/vocabulary/src/testing/cards/`). Banding is read from current characteristics, so
+/// a creature that lost banding after bands were announced (702.22e keeps the band) does not
+/// reroute the choice.
 pub fn r510_1_r510_1a_r510_1b_r510_1c_r510_1d_r510_2_combat_damage()
 -> ScheduleConfigs<ScheduleSystem> {
     (
@@ -121,11 +142,35 @@ fn announce_combat_damage(
             }
         }
     }
-    if !needed.is_empty() {
+    let has_banding = |creature: Entity| {
+        answers.characteristics(creature, false).keywords.contains(&keywords::banding())
+    };
+    let mut defending_needed: Vec<actions::RequiredCombatDamage> = Vec::new();
+    let mut active_needed: Vec<actions::RequiredCombatDamage> = Vec::new();
+    for required in needed {
+        let blocked_by_banding = lookups.iter().any(|(blocker, blocking, ..)| {
+            blocking.attackers().contains(&required.source) && has_banding(blocker)
+        });
+        if blocked_by_banding {
+            bevy::log::trace!(target: "verdigris::702.22j", source = ?required.source, "defending player chooses this attacker's damage");
+            defending_needed.push(required);
+        } else {
+            active_needed.push(required);
+        }
+    }
+    if !active_needed.is_empty() {
         asks.write(actions::Ask(actions::Choice::CombatDamage(
             actions::CombatDamageChoice {
                 player: state.turn.active,
-                needed,
+                needed: active_needed,
+            },
+        )));
+    }
+    if !defending_needed.is_empty() {
+        asks.write(actions::Ask(actions::Choice::CombatDamage(
+            actions::CombatDamageChoice {
+                player: players::PlayerId(defending),
+                needed: defending_needed,
             },
         )));
     }
@@ -137,7 +182,13 @@ fn announce_combat_damage(
         let Ok(controller) = controllers.get(needed.source) else {
             continue;
         };
-        blocker_needed_by_controller.entry(**controller).or_default().push(needed);
+        let chooser = if needed.legal.iter().any(|attacker| has_banding(*attacker)) {
+            bevy::log::trace!(target: "verdigris::702.22k", source = ?needed.source, "active player chooses this blocker's damage");
+            state.turn.active
+        } else {
+            **controller
+        };
+        blocker_needed_by_controller.entry(chooser).or_default().push(needed);
     }
     for (controller, needed) in blocker_needed_by_controller {
         asks.write(actions::Ask(actions::Choice::CombatDamage(
@@ -437,6 +488,10 @@ mod tests {
         assert_eq!(game.player(p2).life(), 19);
         assert!(game.moved(rats_1).to(GRAVEYARD).of(p2));
         assert!(game.moved(rats_2).to(GRAVEYARD).of(p2));
+        assert!(
+            game.moved(companion).to(GRAVEYARD).of(p1),
+            "704.5h: damage from a deathtouch source destroys it in the same state-based pass"
+        );
         Ok(())
     }
 
@@ -543,6 +598,94 @@ mod tests {
 
         assert_eq!(game.player(p2).life(), 20);
         assert!(game.card(myr).is_in(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn the_active_player_divides_a_blockers_damage_among_a_band_it_blocks() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::GRAVEYARD;
+
+        const BENALISH_HERO: Card = Card::from_reference(vocabulary::testing::BENALISH_HERO);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BENALISH_HERO, BENALISH_HERO, GRIZZLY_BEARS]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [hero_1, hero_2] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(BENALISH_HERO)?;
+        let [bears_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bears_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers_in_bands([[hero_1, hero_2, bears_1]]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority(), p2.declare_blockers([(bears_2, hero_1)])])?;
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+        ])?;
+
+        game.play([p1.assign_combat_damage([(hero_1.into(), 1), (hero_2.into(), 1)])])?;
+        game.play([p1.pass_priority()])?;
+
+        assert!(
+            game.moved(hero_1).to(GRAVEYARD).of(p1),
+            "702.22k: 1 divided to it"
+        );
+        assert!(
+            game.moved(hero_2).to(GRAVEYARD).of(p1),
+            "702.22k: 1 divided to it"
+        );
+        assert!(game.card(bears_1).is_in(BATTLEFIELD).of(p1));
+        assert!(game.moved(bears_2).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn a_banding_blocker_lets_the_defending_player_divide_the_attackers_damage() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::GRAVEYARD;
+
+        const BENALISH_HERO: Card = Card::from_reference(vocabulary::testing::BENALISH_HERO);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([BENALISH_HERO, GRIZZLY_BEARS]),
+        ]);
+        let [bears_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [hero] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(BENALISH_HERO)?;
+        let [bears_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears_1]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([
+            p1.pass_priority(),
+            p2.declare_blockers([(hero, bears_1), (bears_2, bears_1)]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+        ])?;
+
+        game.play([p2.assign_combat_damage([(hero.into(), 2)])])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        assert!(
+            game.moved(hero).to(GRAVEYARD).of(p2),
+            "702.22j: all 2 divided to it"
+        );
+        assert!(game.card(bears_2).is_in(BATTLEFIELD).of(p2));
+        assert_eq!(game.damage(bears_1), 3, "hero 1 + bears 2");
+        assert!(game.moved(bears_1).to(GRAVEYARD).of(p1));
         Ok(())
     }
 }

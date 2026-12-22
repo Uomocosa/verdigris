@@ -9,6 +9,12 @@ use crate::turns::traits::step_begins_ext::StepBeginsExt;
 /// 511.3. As soon as the end of combat step ends, all creatures, battles, and planeswalkers are
 /// removed from combat. After the end of combat step ends, the combat phase is over and the
 /// postcombat main phase begins (see rule 505).
+///
+/// # See also
+///
+/// 702.22e Once an attacking band has been announced, it lasts for the rest of combat, even if
+/// something later removes banding or “bands with other” from one or more of the creatures in
+/// the band.
 pub fn r511_3_end_of_combat_ends() -> ScheduleConfigs<ScheduleSystem> {
     remove_all_from_combat.run_if(turns::Step::PostcombatMain.begins())
 }
@@ -20,6 +26,7 @@ fn remove_all_from_combat(mut commands: Commands, in_combat: Query<Entity, cards
             cards::Blocking,
             cards::Blocked,
             cards::BlockedBy,
+            cards::Band,
             cards::HadFirstStrikeAsDamageBegan,
         )>();
     }

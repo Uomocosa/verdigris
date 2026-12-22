@@ -8,7 +8,7 @@ pub use basic::card_text::{at_end_of_combat, beginning_of};
 pub use basic::messages::{
     AllPlayersPassed, MulligansComplete, NextStep, StepStarted, TurnStarted,
 };
-pub use basic::resources::{CleanupReentry, CombatDamageParticipants};
+pub use basic::resources::{BandBlocksToAnnounce, CleanupReentry, CombatDamageParticipants};
 pub use beginning_of::BeginningOf;
 pub use priority::Priority;
 pub use turn_state::TurnState;

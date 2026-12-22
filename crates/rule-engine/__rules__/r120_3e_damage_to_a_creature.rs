@@ -1,5 +1,7 @@
 use crate::events;
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, ResMut};
+use std::collections::BTreeMap;
+
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::DAMAGE_MARKED;
 use crate::May;
@@ -27,6 +29,9 @@ use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 ///
 /// # Notes
 ///
+/// Several sources can deal damage to the same creature in one pass (510.2: simultaneously);
+/// the pass accumulates per creature or each deferred insert would overwrite the last.
+///
 /// The deathtouch question names `DealDamage::SOURCE`; 608.2h uses that object’s last known
 /// information when it has left the zone, so the check uses the look-back mode.
 pub fn r120_3e_damage_to_a_creature(
@@ -38,6 +43,7 @@ pub fn r120_3e_damage_to_a_creature(
     answers: rules::Rules,
     targets: Query<Option<&damage::Damage>>,
 ) {
+    let mut marked_totals: BTreeMap<Entity, u32> = BTreeMap::new();
     for event in damage_dealt.read() {
         bevy::log::trace!(
             target: "verdigris::120.3e",
@@ -57,10 +63,12 @@ pub fn r120_3e_damage_to_a_creature(
                 &mut state_based_actions_performed,
             );
         } else {
-            let marked = targets.get(event.recipient).ok().flatten().map_or(0, |damage| **damage);
-            commands
-                .entity(event.recipient)
-                .insert(damage::Damage(marked.saturating_add(event.amount)));
+            let marked = *marked_totals.entry(event.recipient).or_insert_with(|| {
+                targets.get(event.recipient).ok().flatten().map_or(0, |damage| **damage)
+            });
+            let total = marked.saturating_add(event.amount);
+            marked_totals.insert(event.recipient, total);
+            commands.entity(event.recipient).insert(damage::Damage(total));
             if answers.eval_for_trigger(
                 &rules::has_keyword(keywords::deathtouch().id).of(events::DealDamage::SOURCE),
                 &**event,

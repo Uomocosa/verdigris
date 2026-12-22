@@ -1,5 +1,6 @@
 pub mod ability;
 pub mod arg_value;
+pub mod band;
 pub mod blocked_by;
 pub mod blocking;
 pub mod cant_restriction;
@@ -65,6 +66,7 @@ pub mod you;
 
 pub use ability::Ability;
 pub use arg_value::ArgValue;
+pub use band::Band;
 pub use blocked_by::BlockedBy;
 pub use blocking::Blocking;
 pub use cant_restriction::CantRestriction;

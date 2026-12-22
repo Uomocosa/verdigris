@@ -26,6 +26,13 @@ impl TestPlayerActions {
     pub fn declare_attackers<const N: usize>(self, attackers: [testing::TestCard; N]) -> Self {}
 
     #[must_use]
+    pub fn declare_attackers_in_bands<const A: usize, const B: usize>(
+        self,
+        bands: [[testing::TestCard; A]; B],
+    ) -> Self {
+    }
+
+    #[must_use]
     pub fn declare_blockers<const N: usize>(
         self,
         blocks: [(testing::TestCard, testing::TestCard); N],

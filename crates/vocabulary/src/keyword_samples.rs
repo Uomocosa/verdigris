@@ -51,6 +51,7 @@ macro_rules! for_each_keyword_sample {
             trample => $crate::keywords::trample(),
             vigilance => $crate::keywords::vigilance(),
             ward => $crate::keywords::ward($crate::cost![1]),
+            banding => $crate::keywords::banding(),
             rampage => $crate::keywords::rampage(1),
             cumulative_upkeep => $crate::keywords::cumulative_upkeep($crate::cost![1]),
             flanking => $crate::keywords::flanking(),

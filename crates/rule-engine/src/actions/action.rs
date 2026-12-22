@@ -27,6 +27,10 @@ pub enum Action {
     ChooseReplacement(usize),
     AssignCombatDamage(Vec<actions::DamageAssignment>),
     DeclareAttackers(Vec<Entity>),
+    DeclareAttackersInBands {
+        attackers: Vec<Entity>,
+        bands: Vec<Vec<Entity>>,
+    },
     DeclareBlockers(Vec<actions::BlockAssignment>),
     PassPriority,
     Concede,
@@ -44,6 +48,15 @@ impl Action {
     #[must_use]
     pub const fn from_cast_in_form(spell: Entity, form: vocabulary::terms::CastForm) -> Self {
         Self::Cast { spell, form }
+    }
+
+    #[must_use]
+    pub fn declared_attackers(&self) -> Option<(&[Entity], &[Vec<Entity>])> {
+        match self {
+            Self::DeclareAttackers(attackers) => Some((attackers, &[])),
+            Self::DeclareAttackersInBands { attackers, bands } => Some((attackers, bands)),
+            _ => None,
+        }
     }
 
     #[must_use]

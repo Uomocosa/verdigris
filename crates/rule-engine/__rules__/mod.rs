@@ -126,6 +126,7 @@ pub mod r702_145g_nightbound;
 pub mod r702_151b_reconfigure_stops_being_a_creature;
 pub mod r702_171b_saddled;
 pub mod r702_179d_speed_increases;
+pub mod r702_22h_r702_22i_banding;
 pub mod r702_26b_phase_out;
 pub mod r702_26c_phase_in;
 pub mod r702_35a_madness;

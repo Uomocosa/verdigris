@@ -4,6 +4,9 @@ use bevy::prelude::{Entity, Resource};
 use derive_more::{Deref, DerefMut};
 
 #[derive(Resource, Debug, Default, Deref, DerefMut)]
+pub struct BandBlocksToAnnounce(pub Vec<Entity>);
+
+#[derive(Resource, Debug, Default, Deref, DerefMut)]
 pub struct CombatDamageParticipants(pub BTreeSet<Entity>);
 
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]

@@ -100,6 +100,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.init_resource::<datalog::TranslationFailures>();
     app.init_resource::<actions::LegalActions>();
     app.init_resource::<actions::AskQueue>();
+    app.init_resource::<turns::BandBlocksToAnnounce>();
     app.init_resource::<turns::CombatDamageParticipants>();
     app.init_resource::<turns::DayNight>();
     app.world_mut().spawn(history::GameHistory::default());

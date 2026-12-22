@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, With};
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
 use crate::Game;
@@ -47,6 +47,30 @@ use vocabulary::terms;
 /// 702.10b If a creature has haste, it can attack even if it hasn’t been controlled by its
 /// controller continuously since their most recent turn began. (See rule 302.6.)
 ///
+/// 508.1e If any of the chosen creatures have banding or a “bands with other” ability, the
+/// active player announces which creatures, if any, are banded with which. (See rule 702.22,
+/// “Banding.”)
+///
+/// 702.22c As a player declares attackers, they may declare that one or more attacking
+/// creatures with banding and up to one attacking creature without banding (even if it has
+/// “bands with other”) are all in a “band.” They may also declare that one or more attacking
+/// [quality] creatures with “bands with other [quality]” and any number of other attacking
+/// [quality] creatures are all in a band. A player may declare as many attacking bands as
+/// they want, but each creature may be a member of only one of them. (Defending players can’t
+/// declare bands but may use banding in a different way; see rule 702.22j.)
+///
+/// 702.22d All creatures in an attacking band must attack the same player, planeswalker, or
+/// battle.
+///
+/// # Notes
+///
+/// The announcement (508.1e) is recorded as a `cards::Band` on each member by `announce_bands`
+/// below; its composition is refused by `validate_attackers_in_bands` with `Why::NotMatching`
+/// (a declaration rule, not an event restriction). “Bands with other [quality]” bands
+/// (702.22c second sentence) are not covered — no test card has one (grep `bands with other`
+/// in `crates/vocabulary/src/testing/cards/` finds none) — and 702.22d holds trivially while
+/// every attacker attacks the one defending player.
+///
 /// 508.1c The active player checks each creature they control to see whether it’s affected by
 /// any restrictions (effects that say a creature can’t attack, or that it can’t attack unless
 /// some condition is met). If any restrictions are being disobeyed, the declaration of
@@ -89,7 +113,56 @@ use vocabulary::terms;
 /// refused by the Tap event (702.154c: a creature enlists another, and only once per
 /// declaration here). Multiple instances of enlist on one creature ask once (702.154d).
 pub fn r508_1a_declare_attackers() -> ScheduleConfigs<ScheduleSystem> {
-    (declare_attackers, ask_enlist_costs, pay_enlist_costs).chain()
+    (
+        declare_attackers,
+        ask_enlist_costs,
+        pay_enlist_costs,
+        announce_bands,
+    )
+        .chain()
+}
+
+fn validate_declaration(
+    answers: &datalog::Answers,
+    game: &Game,
+    player: players::PlayerId,
+    attackers: &[Entity],
+    bands: &[Vec<Entity>],
+) -> Result<(), Vec<actions::DeclarationWhy>> {
+    if bands.is_empty() {
+        declarations::Declarations::validate_attackers(answers, game, player, attackers)
+    } else {
+        declarations::Declarations::validate_attackers_in_bands(
+            answers, game, player, attackers, bands,
+        )
+    }
+}
+
+fn announce_bands(
+    mut actions: MessageReader<actions::PlayerAction>,
+    mut commands: Commands,
+    game: Game,
+    answers: datalog::Answers,
+) {
+    for action in actions.read() {
+        let Some((attackers, bands)) = action.action.declared_attackers() else {
+            continue;
+        };
+        if bands.is_empty()
+            || validate_declaration(&answers, &game, action.player, attackers, bands).is_err()
+        {
+            continue;
+        }
+        for band in bands {
+            let Some(band) = cards::Band::from_members(band.iter().copied().collect()) else {
+                continue;
+            };
+            bevy::log::trace!(target: "verdigris::702.22c", members = ?band.members(), "band announced");
+            for member in band.members() {
+                commands.entity(member).insert(band.clone());
+            }
+        }
+    }
 }
 
 const ENLIST_CHOICE: actions::ChoiceId = actions::ChoiceId("702.154a/enlist");
@@ -104,24 +177,19 @@ fn declare_attackers(
     defending: Query<Entity, With<players::DefendingPlayer>>,
 ) {
     for action in actions.read() {
-        let actions::Action::DeclareAttackers(attackers) = &action.action else {
+        let Some((attackers, bands)) = action.action.declared_attackers() else {
             continue;
         };
-        if let Err(why) = declarations::Declarations::validate_attackers(
-            &answers,
-            &game,
-            action.player,
-            attackers,
-        ) {
+        if let Err(why) = validate_declaration(&answers, &game, action.player, attackers, bands) {
             rejected.write(actions::Rejected::CannotAttack {
-                attackers: attackers.clone(),
+                attackers: attackers.to_vec(),
                 why,
             });
             continue;
         }
         let Some(defending) = defending.iter().next() else {
             rejected.write(actions::Rejected::CannotAttack {
-                attackers: attackers.clone(),
+                attackers: attackers.to_vec(),
                 why: vec![actions::DeclarationWhy {
                     creature: None,
                     why: rules::Why::WrongTiming,
@@ -158,12 +226,10 @@ fn ask_enlist_costs(
     creatures: Bodies<'_, '_>,
 ) {
     for action in actions.read() {
-        let actions::Action::DeclareAttackers(attackers) = &action.action else {
+        let Some((attackers, bands)) = action.action.declared_attackers() else {
             continue;
         };
-        if declarations::Declarations::validate_attackers(&answers, &game, action.player, attackers)
-            .is_err()
-        {
+        if validate_declaration(&answers, &game, action.player, attackers, bands).is_err() {
             continue;
         }
         let enlist_attackers: Vec<Entity> = attackers
@@ -835,6 +901,81 @@ mod tests {
 
         game.play([p1.declare_attackers([bears_1])])?;
         assert!(game.is_attacking(bears_1));
+        assert!(!game.is_attacking(bears_2));
+        Ok(())
+    }
+
+    #[test]
+    fn a_band_without_a_legal_composition_is_refused() -> TestResult {
+        const BENALISH_HERO: Card = Card::from_reference(vocabulary::testing::BENALISH_HERO);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BENALISH_HERO, GRIZZLY_BEARS, GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [hero] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BENALISH_HERO)?;
+        let [bears_1, bears_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+        ])?;
+
+        game.act(
+            p1,
+            actions::Action::DeclareAttackersInBands {
+                attackers: vec![hero.into(), bears_1.into(), bears_2.into()],
+                bands: vec![vec![hero.into(), bears_1.into(), bears_2.into()]],
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotAttack {
+                attackers: vec![hero.into(), bears_1.into(), bears_2.into()],
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(bears_2.into()),
+                    why: rules::Why::NotMatching,
+                }],
+            }),
+            "702.22c: a band holds at most one creature without banding"
+        );
+        assert!(!game.is_attacking(hero));
+        assert!(!game.is_attacking(bears_1));
+        assert!(!game.is_attacking(bears_2));
+
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]), P2]);
+        let [bears_1, bears_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+        ])?;
+
+        game.act(
+            p1,
+            actions::Action::DeclareAttackersInBands {
+                attackers: vec![bears_1.into(), bears_2.into()],
+                bands: vec![vec![bears_1.into(), bears_2.into()]],
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotAttack {
+                attackers: vec![bears_1.into(), bears_2.into()],
+                why: vec![
+                    actions::DeclarationWhy {
+                        creature: Some(bears_1.into()),
+                        why: rules::Why::NotMatching,
+                    },
+                    actions::DeclarationWhy {
+                        creature: Some(bears_2.into()),
+                        why: rules::Why::NotMatching,
+                    },
+                ],
+            }),
+            "702.22c: a band needs at least one creature with banding"
+        );
+        assert!(!game.is_attacking(bears_1));
         assert!(!game.is_attacking(bears_2));
         Ok(())
     }

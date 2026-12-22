@@ -11,21 +11,42 @@ use crate::events;
 /// (see rule 701.19), stops being a creature, or becomes a battle. A creature that’s removed from
 /// combat stops being an attacking, blocking, blocked, and/or unblocked creature. A planeswalker or
 /// battle that’s removed from combat stops being attacked.
+///
+/// # See also
+///
+/// 702.22f An attacking creature that’s removed from combat is also removed from the band it
+/// was in.
 pub fn r506_4_leaves_the_battlefield(
     mut commands: Commands,
     left_the_battlefield: Query<Entity, (cards::InCombat, Without<cards::OnBattlefield>)>,
     mut gained: MessageReader<Did<events::GainControl>>,
     mut phased_out: MessageReader<Did<events::PhaseOut>>,
+    bands: Query<&cards::Band>,
 ) {
-    for permanent in left_the_battlefield
+    let removed_from_combat: Vec<Entity> = left_the_battlefield
         .iter()
         .chain(gained.read().map(|gain| gain.object))
         .chain(phased_out.read().map(|phase| phase.permanent))
-    {
-        commands.entity(permanent).remove::<(
+        .collect();
+    for permanent in &removed_from_combat {
+        if let Ok(band) = bands.get(*permanent) {
+            for member in band.others(*permanent) {
+                let remaining: std::collections::BTreeSet<Entity> =
+                    band.members().into_iter().filter(|other| *other != *permanent).collect();
+                if remaining.len() >= 2 {
+                    commands.entity(member).insert(cards::Band {
+                        creatures: remaining,
+                    });
+                } else {
+                    commands.entity(member).remove::<cards::Band>();
+                }
+            }
+        }
+        commands.entity(*permanent).remove::<(
             cards::Attacking,
             cards::Blocking,
             cards::Blocked,
+            cards::Band,
             cards::HadFirstStrikeAsDamageBegan,
         )>();
     }

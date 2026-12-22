@@ -31,6 +31,7 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
             | actions::Action::ChooseReplacement(_)
             | actions::Action::AssignCombatDamage(_)
             | actions::Action::DeclareAttackers(_)
+            | actions::Action::DeclareAttackersInBands { .. }
             | actions::Action::DeclareBlockers(_) => {}
         }
     }

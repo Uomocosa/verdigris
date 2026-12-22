@@ -21,6 +21,16 @@ impl Declarations {
     }
 
     #[must_use]
+    pub fn validate_attackers_in_bands(
+        answers: &datalog::Answers,
+        game: &Game,
+        player: players::PlayerId,
+        attackers: &[Entity],
+        bands: &[Vec<Entity>],
+    ) -> Result<(), Vec<actions::DeclarationWhy>> {
+    }
+
+    #[must_use]
     pub fn validate_blockers(
         answers: &datalog::Answers,
         game: &Game,

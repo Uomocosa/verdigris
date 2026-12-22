@@ -11,11 +11,26 @@ use crate::events;
 use crate::players;
 use crate::turns;
 
+type Attackers<'w, 's> = Query<
+    'w,
+    's,
+    (Entity, Has<cards::Blocked>, Option<&'static cards::Band>),
+    With<cards::Attacking>,
+>;
+
 /// 509.1h An attacking creature with one or more creatures declared as blockers for it becomes a
 /// blocked creature; one with no creatures declared as blockers for it becomes an unblocked
 /// creature. This remains unchanged until the creature is removed from combat, an effect says that
 /// it becomes blocked or unblocked, or the combat phase ends, whichever comes first. A creature
 /// remains blocked even if all the creatures blocking it are removed from combat.
+///
+/// # Notes
+///
+/// 702.22h If an attacking creature becomes blocked by a creature, each other creature in the
+/// same band as the attacking creature becomes blocked by that same blocking creature.
+///
+/// Bandmates of a blocked attacker are excluded from the unblocked set below; the propagation
+/// itself is `r702_22h_r702_22i_banding`, reading the `BecomeBlocked` written here.
 pub fn r509_1h_becomes_blocked(
     mut declared: MessageReader<Did<events::DeclareBlocker>>,
     mut actions: MessageReader<actions::PlayerAction>,
@@ -23,7 +38,7 @@ pub fn r509_1h_becomes_blocked(
     mut became_unblocked: MessageWriter<Did<events::BecomeUnblocked>>,
     mut commands: Commands,
     blocked_by: Query<&cards::BlockedBy>,
-    attackers: Query<(Entity, Has<cards::Blocked>), With<cards::Attacking>>,
+    attackers: Attackers<'_, '_>,
     defenders: Query<Entity, With<players::DefendingPlayer>>,
     game: Game,
 ) {
@@ -33,7 +48,7 @@ pub fn r509_1h_becomes_blocked(
         commands.entity(declaration.attacker).insert(cards::Blocked);
     }
     for (attacker, mut blockers) in by_attacker {
-        if !attackers.get(attacker).is_ok_and(|(_, was_blocked)| was_blocked) {
+        if !attackers.get(attacker).is_ok_and(|(_, was_blocked, _band)| was_blocked) {
             became_blocked.write(Did(events::BecomeBlocked {
                 creature: attacker,
                 cause: events::DeclareBlocker::ID,
@@ -66,10 +81,20 @@ pub fn r509_1h_becomes_blocked(
     if !blockers_are_declared {
         return;
     }
+    let mut band_blocked: BTreeSet<Entity> = BTreeSet::new();
+    for (attacker, _blocked, band) in attackers.iter() {
+        if with_blockers.contains(&attacker)
+            && let Some(band) = band
+        {
+            band_blocked.extend(band.members());
+        }
+    }
     let unblocked: Vec<Did<events::BecomeUnblocked>> = attackers
         .iter()
-        .filter(|(attacker, blocked)| !blocked && !with_blockers.contains(attacker))
-        .map(|(attacker, _)| {
+        .filter(|(attacker, blocked, _band)| {
+            !blocked && !with_blockers.contains(attacker) && !band_blocked.contains(attacker)
+        })
+        .map(|(attacker, _, _)| {
             Did(events::BecomeUnblocked {
                 creature: attacker,
                 cause: events::DeclareBlockers::ID,

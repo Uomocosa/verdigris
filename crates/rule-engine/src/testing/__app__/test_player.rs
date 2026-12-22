@@ -53,6 +53,9 @@ impl TestPlayer {
     pub fn declare_attackers<const N: usize>(self, attackers: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).declare_attackers(attackers) }
 
     #[must_use]
+    pub fn declare_attackers_in_bands<const A: usize, const B: usize>(self, bands: [[testing::TestCard; A]; B]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).declare_attackers_in_bands(bands) }
+
+    #[must_use]
     pub fn declare_blockers<const N: usize>(self, blocks: [(testing::TestCard, testing::TestCard); N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).declare_blockers(blocks) }
 
     #[must_use]

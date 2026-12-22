@@ -259,6 +259,16 @@ impl MockGame {
                     )
                 })
                 .is_ok_and(|outcome| outcome),
+            actions::Action::DeclareAttackersInBands { attackers, bands } => self
+                .app
+                .world_mut()
+                .run_system_once(move |turn: Game, answers: datalog::Answers| {
+                    declarations::Declarations::validate_attackers_in_bands(
+                        &answers, &turn, holder, &attackers, &bands,
+                    )
+                    .is_ok()
+                })
+                .is_ok_and(|outcome| outcome),
             actions::Action::DeclareAttackers(attackers) => self
                 .app
                 .world_mut()

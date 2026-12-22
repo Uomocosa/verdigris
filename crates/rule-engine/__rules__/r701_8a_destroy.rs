@@ -1,6 +1,8 @@
 use crate::events;
 use crate::zones;
-use bevy::prelude::{MessageReader, MessageWriter, Query, With};
+use std::collections::BTreeSet;
+
+use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, With};
 
 use crate::Did;
 use crate::Resolve;
@@ -24,6 +26,10 @@ use vocabulary::logic::event::Event;
 ///
 /// # Notes
 ///
+/// Two destructions of one permanent in one pass (lethal damage and deathtouch damage checked
+/// in the same state-based pass, 704.3) are one destruction: the second finds the permanent
+/// already gone and is skipped.
+///
 /// `Did<Destroy>` is written here, at the burial announcement: 701.8b makes a destroy a matter of
 /// cause, not destination — an effect that uses “destroy” (or lethal damage) destroys the
 /// permanent, while “If a permanent is put into its owner’s graveyard for any other reason, it
@@ -37,8 +43,11 @@ pub fn r701_8a_destroy(
     mut did_destructions: MessageWriter<Did<events::Destroy>>,
     permanents: Query<(), With<cards::OnBattlefield>>,
 ) {
+    let mut destroyed: BTreeSet<Entity> = BTreeSet::new();
     for destruction in destructions.read() {
-        if permanents.get(destruction.permanent).is_err() {
+        if permanents.get(destruction.permanent).is_err()
+            || !destroyed.insert(destruction.permanent)
+        {
             continue;
         }
         moves_to_graveyard.to_graveyard(destruction.permanent, events::Destroy::ID);

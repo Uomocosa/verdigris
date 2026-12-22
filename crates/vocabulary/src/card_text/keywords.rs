@@ -7,19 +7,19 @@ use crate::card_text;
 use crate::logic;
 
 pub use crate::keywords::{
-    absorb, affinity_for, afflict, afterlife, amplify, annihilator, aura_swap, backup, bargain,
-    battle_cry, bestow, blitz, bloodthirst, boast, bushido, buyback, champion, changeling, cipher,
-    cumulative_upkeep, cycling, dash, daybound, deathtouch, defender, dethrone, devoid, devour,
-    devour_quality, disguise, disturb, double_strike, dredge, echo, embalm, enchant, encore,
-    entwine, equip, escalate, escape, escapes_with, eternalize, evoke, evolve, exalted, exhaust,
-    exploit, extort, fabricate, fading, fear, first_strike, flanking, flash, flying, for_mirrodin,
-    forecast, fortify, freerunning, frenzy, graft, haste, haunt, hexproof, hexproof_from,
-    horsemanship, indestructible, infect, ingest, intimidate, job_select, kicker, landwalk,
-    level_up, lifelink, living_weapon, madness, megamorph, melee, menace, mentor, miracle,
-    mobilize, modular, morph, multikicker, nightbound, offspring, outlast, persist, poisonous,
-    protection, prowess, prowl, rampage, reach, reconfigure, recover, reinforce, renown, replicate,
-    riot, saddle, scavenge, shadow, shroud, skulk, soulbond, soulshift, spree, squad, surge,
-    tiered, toxic, training, trample, transfigure, transmute, tribute, typecycling, undying,
+    absorb, affinity_for, afflict, afterlife, amplify, annihilator, aura_swap, backup, banding,
+    bargain, battle_cry, bestow, blitz, bloodthirst, boast, bushido, buyback, champion, changeling,
+    cipher, cumulative_upkeep, cycling, dash, daybound, deathtouch, defender, dethrone, devoid,
+    devour, devour_quality, disguise, disturb, double_strike, dredge, echo, embalm, enchant,
+    encore, entwine, equip, escalate, escape, escapes_with, eternalize, evoke, evolve, exalted,
+    exhaust, exploit, extort, fabricate, fading, fear, first_strike, flanking, flash, flying,
+    for_mirrodin, forecast, fortify, freerunning, frenzy, graft, haste, haunt, hexproof,
+    hexproof_from, horsemanship, indestructible, infect, ingest, intimidate, job_select, kicker,
+    landwalk, level_up, lifelink, living_weapon, madness, megamorph, melee, menace, mentor,
+    miracle, mobilize, modular, morph, multikicker, nightbound, offspring, outlast, persist,
+    poisonous, protection, prowess, prowl, rampage, reach, reconfigure, recover, reinforce, renown,
+    replicate, riot, saddle, scavenge, shadow, shroud, skulk, soulbond, soulshift, spree, squad,
+    surge, tiered, toxic, training, trample, transfigure, transmute, tribute, typecycling, undying,
     unleash, vanishing, vigilance, ward, wither,
 };
 
