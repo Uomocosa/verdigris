@@ -14,7 +14,8 @@ disable-model-invocation: true
 - Workers iterate as in AGENTS.md "How to iterate" (start, check only, conclude); a brief names the section and doesn't copy it. Test builds queue, one at a
   time on the PC, so a quiet worker may be waiting for another one's build.
 - Checks before every hand-back (after solving conflicts: `delta-worker` "After a refresh"): `just fmt`, `just clippy`, `just lint`, `just test` (the last one
-  catches system counts, keyword_samples, CREATURE_TYPES). Not repeated after the merge into the shared folder: the advisor runs the suite once per milestone.
+  catches system counts, keyword_samples, CREATURE_TYPES). `just test` gets a time limit of one hour (3600): the queue
+  counts too, and two runs were killed just before their end (2026-12-22). Not repeated after the merge into the shared folder: the advisor runs the suite once per milestone.
 - `merge.env` (`delta-orchestrator` §4):
   ```bash
   export PATH="/home/uomocosa/Syncthing/[R] Rust/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
