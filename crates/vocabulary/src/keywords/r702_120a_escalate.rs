@@ -9,6 +9,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
+/// Spree (702.172a) charges each mode's own cost instead, from `Modes::mode_costs` with
+/// `AdditionalCostWhen::ForChosenMode`, in the same place (`charged_mode_costs`).
+///
 /// The cost is carried as keyword data (`terms::AdditionalCost::for_each_mode_beyond_first`):
 /// the number of modes chosen beyond the first decides how many times it is paid, with no
 /// question of its own and no affordability check of its own, as for entwine (702.42a) and

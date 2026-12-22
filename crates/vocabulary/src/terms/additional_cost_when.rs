@@ -11,6 +11,10 @@
 /// spell with escalate is on the stack. “Escalate [cost]” means “For each mode you choose beyond
 /// the first as you cast this spell, you pay an additional [cost].” Paying a spell’s escalate
 /// cost follows the rules for paying additional costs in rules 601.2f–h.
+///
+/// 702.172a Spree is a static ability found on some modal spells (see rule 700.2) that applies
+/// while the spell on the stack. Spree means “Choose one or more modes. As an additional cost to
+/// cast this spell, pay the costs associated with those modes.”
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AdditionalCostWhen {
     /// Announced as the spell is cast, whether or not any cost is paid (601.2b: “the player
@@ -24,6 +28,9 @@ pub enum AdditionalCostWhen {
     /// Paid once for each mode chosen beyond the first (702.120a escalate): charged
     /// `chosen.len() - 1` times, mana and parts repeated.
     ForEachModeBeyondFirst,
+    /// Paid when the one mode whose cost it is is chosen (700.2h spree, 702.172a): charged once,
+    /// for that mode only, from `terms::Modes::mode_costs` at the same index.
+    ForChosenMode,
 }
 
 #[cfg(test)]
@@ -40,6 +47,10 @@ mod tests {
         assert_ne!(
             AdditionalCostWhen::ForEachModeBeyondFirst,
             AdditionalCostWhen::ToChooseAllModes
+        );
+        assert_ne!(
+            AdditionalCostWhen::ForChosenMode,
+            AdditionalCostWhen::ForEachModeBeyondFirst
         );
     }
 }

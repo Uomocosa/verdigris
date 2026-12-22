@@ -74,6 +74,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::ENCHANTRESS_PRESENCE,
     testing::ENDLESS_ONE,
     testing::ESSENCE_SCATTER,
+    testing::EXPLOSIVE_DERAILMENT,
     testing::FAITHLESS_SALVAGING,
     testing::FIERY_TEMPER,
     testing::ALLEY_ASSAILANT,

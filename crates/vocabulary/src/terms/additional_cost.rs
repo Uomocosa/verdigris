@@ -21,8 +21,9 @@ use crate::terms;
 /// and the non-mana parts (`parts`, chosen and paid at 601.2h), plus `repeatable` for a cost
 /// that may be paid any number of times (multikicker, 702.33c; squad, 702.157a) and `when`
 /// for when the cost is announced: an announced cost (601.2b) is put to the caster as a `MAY`,
-/// entwine's cost (702.42a) is paid when all modes are chosen instead, and escalate's
-/// (702.120a) once for each mode beyond the first. Whether it was paid is read back from the
+/// entwine's cost (702.42a) is paid when all modes are chosen instead, escalate's
+/// (702.120a) once for each mode beyond the first, and a spree mode's own cost (700.2h,
+/// 702.172a) when that mode is chosen. Whether it was paid is read back from the
 /// spell's paid marker by `Condition::PaidAdditionalCost` (702.33d: “If a spell’s controller
 /// declares the intention to pay any of that spell’s kicker costs, that spell has been
 /// “kicked.””).
@@ -87,6 +88,23 @@ impl AdditionalCost {
         }
     }
 
+    /// One spree mode's own cost (700.2h, 702.172a): paid when that mode is chosen, never put to
+    /// the caster as a separate `MAY`; `terms::Modes::mode_costs` holds one at the mode's index.
+    #[must_use]
+    pub const fn for_chosen_mode(
+        id: terms::KeywordId,
+        mana: logic::Cost,
+        parts: Vec<terms::CastCostPart>,
+    ) -> Self {
+        Self {
+            id,
+            mana,
+            parts,
+            when: terms::AdditionalCostWhen::ForChosenMode,
+            repeatable: false,
+        }
+    }
+
     /// An optional “you may sacrifice a [filter]” with no mana part (702.166a bargain:
     /// “As an additional cost to cast this spell, you may sacrifice an artifact,
     /// enchantment, or token”).
@@ -135,6 +153,13 @@ mod tests {
             escalate.when,
             terms::AdditionalCostWhen::ForEachModeBeyondFirst
         );
+        let spree_mode = AdditionalCost::for_chosen_mode(
+            terms::KeywordId("702.172a/spree"),
+            logic::Cost::default(),
+            Vec::new(),
+        );
+        assert_eq!(spree_mode.when, terms::AdditionalCostWhen::ForChosenMode);
+        assert!(!spree_mode.repeatable);
         let bargain_cost = AdditionalCost::sacrifice(
             terms::KeywordId("702.166a/bargain"),
             logic::Filter::from_condition(logic::Condition::True),

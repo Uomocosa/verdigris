@@ -18,7 +18,7 @@ pub use crate::keywords::{
     living_weapon, madness, megamorph, melee, menace, mentor, miracle, mobilize, modular, morph,
     multikicker, nightbound, offspring, outlast, persist, poisonous, protection, prowess, prowl,
     rampage, reach, reconfigure, recover, reinforce, renown, replicate, riot, saddle, scavenge,
-    shadow, shroud, skulk, soulbond, soulshift, squad, surge, toxic, training, trample,
+    shadow, shroud, skulk, soulbond, soulshift, spree, squad, surge, toxic, training, trample,
     transfigure, transmute, tribute, typecycling, undying, unleash, vanishing, vigilance, ward,
     wither,
 };

@@ -12,6 +12,10 @@ use crate::terms;
 pub struct Modes {
     pub modes: Vec<logic::Effect>,
     pub count: terms::ModeCount,
+    /// The cost listed before each mode (700.2h: “Some modal spells have one or more modes with a
+    /// cost listed before the effect of that mode”), parallel to `modes`: `mode_costs[i]` is paid
+    /// when mode `i` is chosen. Empty for a modal spell with no per-mode costs.
+    pub mode_costs: Vec<terms::AdditionalCost>,
 }
 
 #[cfg(test)]
@@ -27,8 +31,10 @@ mod tests {
         let modes = Modes {
             modes: vec![card_text::draw(1), card_text::gain_life(1)],
             count: terms::ModeCount::one(),
+            mode_costs: Vec::new(),
         };
         assert_eq!(modes.modes.len(), 2);
+        assert_eq!(modes.mode_costs, Vec::<terms::AdditionalCost>::new());
         assert_eq!(
             modes.modes[0].kind,
             terms::EffectKind::Draw(terms::Amount::Fixed(1))

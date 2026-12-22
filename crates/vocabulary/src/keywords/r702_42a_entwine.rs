@@ -28,6 +28,8 @@ use crate::prelude::*;
 /// every mode, choosing all modes is not “instead of just the number specified”, so no entwine
 /// cost is charged. Escalate (702.120a) is the same data with
 /// `AdditionalCostWhen::ForEachModeBeyondFirst`, charged once per mode beyond the first.
+/// Spree (702.172a) charges each mode's own cost instead, from `Modes::mode_costs` with
+/// `AdditionalCostWhen::ForChosenMode`.
 #[must_use]
 pub fn entwine(mana: logic::Cost, parts: Vec<terms::CastCostPart>) -> logic::Keyword {
     logic::Keyword::from_params(
