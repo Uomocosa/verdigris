@@ -282,6 +282,13 @@ impl MockGame {
                     .is_ok()
                 })
                 .is_ok_and(|outcome| outcome),
+            actions::Action::Plot(card) => self
+                .app
+                .world_mut()
+                .run_system_once(move |rules: rules::Rules| {
+                    datalog::Solver::plot_legality(&rules, card, holder) == rules::Legality::Legal
+                })
+                .is_ok_and(|outcome| outcome),
             actions::Action::TurnFaceUp(permanent) => self
                 .app
                 .world_mut()

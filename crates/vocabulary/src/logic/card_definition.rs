@@ -120,6 +120,10 @@ impl CardDefinition {
     #[must_use]
     pub fn face_down_abilities(&self) -> Vec<terms::FaceDownAbility> {}
 
+    /// 702.170a: every plot ability printed on this card, in printed order.
+    #[must_use]
+    pub fn plot_abilities(&self) -> Vec<terms::PlotAbility> {}
+
     /// 708.11: what is applied while this permanent is being turned face up under `cause`
     /// (702.37b megamorph's counter when its cost was paid; a printed “As [this permanent] is
     /// turned face up” replacement for any cause).

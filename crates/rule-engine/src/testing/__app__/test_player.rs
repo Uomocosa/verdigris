@@ -62,6 +62,9 @@ impl TestPlayer {
     pub fn turn_face_up(self, permanent: testing::TestCard) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).turn_face_up(permanent) }
 
     #[must_use]
+    pub fn plot(self, card: testing::TestCard) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).plot(card) }
+
+    #[must_use]
     pub fn discard<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).discard(cards) }
 
     #[must_use]

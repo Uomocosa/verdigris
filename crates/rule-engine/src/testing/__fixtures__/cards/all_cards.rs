@@ -61,6 +61,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::DEMYSTIFY,
     testing::DIABOLIC_EDICT,
     testing::DIMIR_INFILTRATOR,
+    testing::DJINN_OF_FOOLS_FALL,
     testing::DISFIGURE,
     testing::DISPEL,
     testing::DISOWNED_ANCESTOR,

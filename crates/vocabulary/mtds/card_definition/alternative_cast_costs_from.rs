@@ -7,7 +7,11 @@ pub fn alternative_cast_costs_from(
 ) -> Vec<terms::AlternativeCost> {
     definition
         .keywords()
-        .filter_map(|keyword| keyword.params::<terms::AlternativeCost>().cloned())
+        .filter_map(|keyword| {
+            keyword.params::<terms::AlternativeCost>().cloned().or_else(|| {
+                keyword.params::<terms::PlotAbility>().map(|ability| ability.cast.clone())
+            })
+        })
         .filter(|alternative| alternative.from == zone)
         .collect()
 }
@@ -15,6 +19,7 @@ pub fn alternative_cast_costs_from(
 #[cfg(test)]
 mod tests {
     use crate::card_text::cards;
+    use crate::cost;
     use crate::keywords;
     use crate::logic;
     use crate::terms;
@@ -34,5 +39,19 @@ mod tests {
             alternative_cast_costs_from(&definition, terms::ZoneName::Hand),
             Vec::new()
         );
+        let djinn = cards::creature(
+            "Djinn of Fool's Fall",
+            logic::Cost::default(),
+            terms::PowerToughness {
+                power: 4,
+                toughness: 3,
+            },
+        )
+        .keyword(keywords::plot(cost![3, U]));
+        let from_exile = alternative_cast_costs_from(&djinn, terms::ZoneName::Exile);
+        assert_eq!(from_exile.len(), 1);
+        assert_eq!(from_exile[0].id, terms::KeywordId("702.170a/plot"));
+        assert_eq!(from_exile[0].mana, logic::Cost::default());
+        assert!(from_exile[0].condition.is_some());
     }
 }

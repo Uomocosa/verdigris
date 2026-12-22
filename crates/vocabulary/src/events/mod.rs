@@ -151,6 +151,9 @@ pub use declare_attackers::DeclareAttackers;
 pub mod play;
 pub use play::Play;
 
+pub mod plot;
+pub use plot::Plot;
+
 mod regenerate;
 pub use regenerate::Regenerate;
 

@@ -44,6 +44,9 @@ pub enum Rejected {
     CannotPlay {
         card: Entity,
     },
+    CannotPlot {
+        card: Entity,
+    },
     CannotTurnFaceUp {
         permanent: Entity,
     },

@@ -87,6 +87,9 @@ impl TestPlayerActions {
     pub fn turn_face_up(self, permanent: testing::TestCard) -> Self { self.act(actions::Action::TurnFaceUp(permanent.into())) }
 
     #[must_use]
+    pub fn plot(self, card: testing::TestCard) -> Self { self.act(actions::Action::Plot(card.into())) }
+
+    #[must_use]
     pub fn choose_defending_player(self, defender: testing::TestPlayer) -> Self { self.act(actions::Action::Choose(vec![defender.into()])) }
 
     #[must_use]

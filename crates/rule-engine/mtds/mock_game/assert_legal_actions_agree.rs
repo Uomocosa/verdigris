@@ -16,6 +16,7 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
         match action {
             actions::Action::Play(card)
             | actions::Action::Cast { spell: card, .. }
+            | actions::Action::Plot(card)
             | actions::Action::TurnFaceUp(card) => candidates.push((
                 action.clone(),
                 vec![*card],
@@ -51,15 +52,11 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
     game.check_pick_previews(&mut disagreements);
     for (action, involved, listed) in candidates {
         let engine = game.oracle_engine_accepts(holder, &action);
-        if listed && !engine {
+        if listed != engine {
             disagreements.push(format!(
-                "{action:?} is listed Legal but the engine rejects it"
-            ));
-            continue;
-        }
-        if !listed && engine {
-            disagreements.push(format!(
-                "{action:?} is listed Illegal but the engine accepts it"
+                "{action:?} is listed {} but the engine {} it",
+                if listed { "Legal" } else { "Illegal" },
+                if engine { "accepts" } else { "rejects" }
             ));
             continue;
         }

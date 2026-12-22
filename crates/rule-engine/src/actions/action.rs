@@ -20,6 +20,7 @@ pub enum Action {
         form: vocabulary::terms::CastForm,
     },
     Play(Entity),
+    Plot(Entity),
     TurnFaceUp(Entity),
     Choose(Vec<Entity>),
     ChooseModes(Vec<usize>),
