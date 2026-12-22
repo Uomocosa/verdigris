@@ -14,7 +14,7 @@ pub use vocabulary::terms::LinkedObjects;
 pub use vocabulary::terms::PairedWith;
 pub use vocabulary::terms::SubtypeId;
 pub use vocabulary::terms::{
-    Attacking, Blocked, Controller, Creature, Enchanting, EnteredUnder, FaceDown,
+    Attacking, Bestowed, Blocked, Controller, Creature, Enchanting, EnteredUnder, FaceDown,
     FaceDownCharacteristics, HadFirstStrikeAsDamageBegan, OnBattlefield, Owner, PhasedOut,
     PhasedOutIndirectly, SummoningSick, Tapped, Token, WorldSince,
 };

@@ -23,6 +23,7 @@ type MovingObject<'w, 's> = Query<
         Has<stack::CardCopy>,
         Option<&'static cards::Enchanting>,
         Option<&'static cards::FaceDown>,
+        Option<&'static cards::Bestowed>,
     ),
 >;
 
@@ -104,7 +105,9 @@ type MovingObject<'w, 's> = Query<
 /// every move, with one exception: 708.4, "The permanent the spell becomes will be a
 /// face-down permanent." A face-down spell moving from the stack to the battlefield keeps
 /// its listed characteristics on the entering permanent; a countered face-down spell moving
-/// to any other zone is the printed card as a new object (708.9).
+/// to any other zone is the printed card as a new object (708.9). 702.103b is the same
+/// shape: "the permanent it becomes as it resolves will be a bestowed Aura", so `Bestowed`
+/// is carried from the stack to the battlefield and removed on every other move.
 ///
 /// 712.8a/712.13/712.14: which face the new object has is decided in one place,
 /// `zones::move_object`, which always spawns the front face up, so a transformed permanent
@@ -142,6 +145,7 @@ pub fn r400_6_move_to_zone(
             has_card_copy,
             enchanting,
             face_down,
+            bestowed,
         )) = objects.get(event.object)
         else {
             bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no object", ?event.object, "move");
@@ -172,7 +176,9 @@ pub fn r400_6_move_to_zone(
             continue;
         }
         let face_down = face_down.cloned().filter(|_| from_stack);
+        let bestowed = bestowed.copied().filter(|_| from_stack);
         commands.entity(event.object).remove::<cards::FaceDown>();
+        commands.entity(event.object).remove::<cards::Bestowed>();
         if zones.contains(BATTLEFIELD, event.to) {
             bevy::log::trace!(
                 target: "verdigris::400.6",
@@ -200,6 +206,9 @@ pub fn r400_6_move_to_zone(
                 commands.entity(entered).insert(face_down);
             } else {
                 commands.entity(entered).remove::<cards::FaceDown>();
+            }
+            if let Some(bestowed) = bestowed {
+                commands.entity(entered).insert(bestowed);
             }
         } else {
             bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = false, ?event.object, to = ?event.to, "move");

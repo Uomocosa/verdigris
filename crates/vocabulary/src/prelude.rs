@@ -21,7 +21,7 @@ pub use crate::terms::arg_ref::{
 };
 pub use crate::terms::{
     ALL, ActivatedAbility, ActivationCost, All, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,
-    Attacking, AttemptedDrawFromEmptyLibrary, BattlefieldName, BeginningOf, Blocked,
+    Attacking, AttemptedDrawFromEmptyLibrary, BattlefieldName, BeginningOf, Bestowed, Blocked,
     BlocksPerCreature, CardId, CardName, CardType, ChampionFilter, Change, Characteristic,
     CharacteristicOf, ChoiceId, Color, Continuous, Controller, Count, CounterAmount, CounterId,
     Creature, CurrentMarkers, CurrentMarkersItem, DealtByDeathtouch, DefendingPlayer, DefinitionId,

@@ -1,5 +1,9 @@
 use std::borrow::Cow;
 
+use crate::AURA;
+use crate::CREATURE_TYPES;
+use crate::card_text;
+use crate::keywords;
 use crate::logic;
 use crate::terms;
 
@@ -42,6 +46,12 @@ pub enum CastForm {
     /// alternative cost (702.37c), and the considered characteristics are the ones that ability
     /// lists (708.4, 601.3e).
     FaceDown(terms::KeywordId),
+    /// 702.103a: cast bestowed, named by the keyword that grants it (bestow, 702.103a). The
+    /// cost data stays in that keyword's parameters (`terms::AlternativeCost`); the spell
+    /// becomes an Aura enchantment with enchant creature as it is put on the stack (702.103b),
+    /// and only its characteristics as modified by bestow are evaluated to determine if it
+    /// can be cast (702.103d, 601.3e).
+    Bestowed(terms::KeywordId),
 }
 
 impl CastForm {
@@ -50,9 +60,12 @@ impl CastForm {
     /// (118.9c: "An alternative cost doesn’t change a spell’s mana cost, only what its
     /// controller has to pay to cast it"); `FaceDown` gives the definition the face-down
     /// ability lists (708.4: "effects that care about the characteristics of a spell will
-    /// see only the face-down spell’s characteristics"). A later form (a back face,
-    /// 712.11c; a split half, 709.3a; prototype, 718.3a; bestow, 702.103d) will give its own
-    /// definition here, and legality, listing and the cast all read it through this one seam.
+    /// see only the face-down spell’s characteristics"); `Bestowed` gives the printed card
+    /// as bestow modifies it (702.103d: "only its characteristics as modified by the bestow
+    /// ability are evaluated"): no longer a creature, an Aura enchantment with enchant
+    /// creature and no power/toughness (702.103b, 208.3). A later form (a back face,
+    /// 712.11c; a split half, 709.3a; prototype, 718.3a) will give its own definition here,
+    /// and legality, listing and the cast all read it through this one seam.
     #[must_use]
     pub fn considered_definition<'definition>(
         &self,
@@ -60,6 +73,7 @@ impl CastForm {
     ) -> Cow<'definition, logic::CardDefinition> {
         match self {
             Self::Normal | Self::Alternative(_) => Cow::Borrowed(printed),
+            Self::Bestowed(_) => Cow::Owned(bestowed_definition(printed)),
             Self::FaceDown(id) => {
                 printed.face_down_ability(*id).map_or(Cow::Borrowed(printed), |ability| {
                     Cow::Owned(ability.face_down_definition())
@@ -68,14 +82,30 @@ impl CastForm {
         }
     }
 
+    /// The keyword that grants this form, if any: `None` for `Normal`, the keyword id for
+    /// `Alternative`, `FaceDown` and `Bestowed`.
+    #[must_use]
+    pub const fn keyword_id(&self) -> Option<terms::KeywordId> {
+        match self {
+            Self::Normal => None,
+            Self::Alternative(keyword) | Self::FaceDown(keyword) | Self::Bestowed(keyword) => {
+                Some(*keyword)
+            }
+        }
+    }
+
     /// The form an announced alternative cost on a spell of this printed card is: `FaceDown`
     /// when the cost's keyword is a face-down ability (702.37c: morph's {3} "follows the rules
-    /// for paying alternative costs"), `Alternative` otherwise. This is the one decode from the
-    /// one announced-form memory (`stack::CastWithAlternativeCost`).
+    /// for paying alternative costs"), `Bestowed` when the cost's keyword is bestow
+    /// (702.103b: the spell cast bestowed becomes an Aura spell), `Alternative` otherwise.
+    /// This is the one decode from the one announced-form memory
+    /// (`stack::CastWithAlternativeCost`).
     #[must_use]
     pub fn for_alternative_cost(printed: &logic::CardDefinition, id: terms::KeywordId) -> Self {
         if printed.face_down_ability(id).is_some() {
             Self::FaceDown(id)
+        } else if id == keywords::bestow::ID {
+            Self::Bestowed(id)
         } else {
             Self::Alternative(id)
         }
@@ -89,13 +119,38 @@ impl CastForm {
     ) -> Option<terms::FaceDownAbility> {
         match self {
             Self::FaceDown(id) => printed.face_down_ability(*id),
-            Self::Normal | Self::Alternative(_) => None,
+            Self::Normal | Self::Alternative(_) | Self::Bestowed(_) => None,
         }
     }
 }
 
+/// 702.103b: the printed card as bestow modifies it. It becomes an Aura enchantment and
+/// gains enchant creature; it is no longer a creature (its creature subtypes go with the
+/// creature type, 205.1a) and, not a creature, it has no power/toughness (208.3). Its mana
+/// cost is unchanged (118.9c), so its mana value is the printed one.
+fn bestowed_definition(printed: &logic::CardDefinition) -> logic::CardDefinition {
+    let mut bestowed = printed.clone();
+    bestowed.type_line.types.retain(|card_type| *card_type != terms::CardType::Creature);
+    if !bestowed.type_line.types.contains(&terms::CardType::Enchantment) {
+        bestowed.type_line.types.push(terms::CardType::Enchantment);
+    }
+    bestowed.type_line.subtypes.retain(|subtype| !CREATURE_TYPES.contains(subtype));
+    if !bestowed.type_line.subtypes.contains(&AURA) {
+        bestowed.type_line.subtypes.push(AURA);
+    }
+    bestowed.power_toughness = None;
+    let enchant = keywords::enchant(card_text::creature());
+    if !bestowed.keywords().any(|keyword| keyword == enchant) {
+        bestowed.text.push(logic::Ability::from(enchant));
+    }
+    bestowed
+}
+
 #[cfg(test)]
 mod tests {
+    use crate::AURA;
+    use crate::WOLF;
+    use crate::card_text;
     use crate::card_text::cards;
     use crate::cost;
     use crate::keywords;
@@ -107,6 +162,11 @@ mod tests {
     #[test]
     fn test_usage() {
         let form = CastForm::Alternative(terms::KeywordId("702.34a/flashback"));
+        assert_eq!(
+            form.keyword_id(),
+            Some(terms::KeywordId("702.34a/flashback"))
+        );
+        assert_eq!(CastForm::Normal.keyword_id(), None);
         assert_eq!(CastForm::default(), CastForm::Normal);
         assert_ne!(form, CastForm::Normal);
         assert_eq!(
@@ -147,6 +207,43 @@ mod tests {
         assert_eq!(
             morph.face_down_ability(&with_morph).map(|ability| ability.cast_cost),
             Some(cost![3])
+        );
+        let bestow = CastForm::Bestowed(terms::KeywordId("702.103a/bestow"));
+        let with_bestow = cards::creature(
+            "Test Wolf",
+            logic::Cost::default(),
+            terms::PowerToughness {
+                power: 3,
+                toughness: 1,
+            },
+        )
+        .keyword(keywords::bestow(logic::Cost {
+            generic: 4,
+            green: 1,
+            ..logic::Cost::default()
+        }))
+        .subtype(WOLF);
+        let bestowed = bestow.considered_definition(&with_bestow);
+        assert_eq!(
+            bestowed.type_line.types,
+            vec![terms::CardType::Enchantment],
+            "702.103b: a bestowed spell becomes an Aura enchantment, not a creature"
+        );
+        assert_eq!(
+            bestowed.type_line.subtypes,
+            vec![AURA],
+            "702.103b: Aura replaces the creature subtypes"
+        );
+        assert_eq!(bestowed.power_toughness, None, "208.3: no creature, no P/T");
+        assert_eq!(
+            bestowed.enchant(),
+            Some(card_text::creature()),
+            "702.103b: gains enchant creature"
+        );
+        assert_eq!(
+            CastForm::for_alternative_cost(&with_bestow, terms::KeywordId("702.103a/bestow")),
+            bestow,
+            "702.103a: bestow's alternative cost is the bestowed form"
         );
     }
 }

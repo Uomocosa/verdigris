@@ -110,7 +110,9 @@ pub fn r601_2a_cast(
             announced_alternative_cost(&spells, &zone_lookup, &answers, spell, action.player, form);
         if matches!(
             form,
-            vocabulary::terms::CastForm::Alternative(_) | vocabulary::terms::CastForm::FaceDown(_)
+            vocabulary::terms::CastForm::Alternative(_)
+                | vocabulary::terms::CastForm::FaceDown(_)
+                | vocabulary::terms::CastForm::Bestowed(_)
         ) && announced.is_none()
         {
             bevy::log::trace!(
@@ -176,6 +178,9 @@ pub fn r601_2a_cast(
         if let Some(alternative) = announced {
             commands.entity(moved).insert(stack::CastWithAlternativeCost(alternative));
         }
+        if let vocabulary::terms::CastForm::Bestowed(keyword) = form {
+            commands.entity(moved).insert(cards::Bestowed(keyword));
+        }
         if let vocabulary::terms::CastForm::FaceDown(_) = form
             && let Some(ability) = form.face_down_ability(definition)
         {
@@ -211,8 +216,12 @@ fn announced_alternative_cost(
             })
         });
     }
-    let vocabulary::terms::CastForm::Alternative(keyword) = form else {
-        return None;
+    let keyword = match form {
+        vocabulary::terms::CastForm::Alternative(keyword)
+        | vocabulary::terms::CastForm::Bestowed(keyword) => keyword,
+        vocabulary::terms::CastForm::Normal | vocabulary::terms::CastForm::FaceDown(_) => {
+            return None;
+        }
     };
     spells.get(spell).ok().and_then(|(definition, _, in_zone, _)| {
         zone_lookup.get(**in_zone).ok().and_then(|(_, zone_name, _)| {

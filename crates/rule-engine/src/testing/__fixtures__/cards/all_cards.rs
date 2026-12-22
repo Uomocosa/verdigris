@@ -156,6 +156,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::MURK_DWELLERS,
     testing::NEARHEATH_PILGRIM,
     testing::NESSIAN_ASP,
+    testing::NYXBORN_WOLF,
     testing::OX_OF_AGONAS,
     testing::ORNITHOPTER,
     testing::NEGATE,

@@ -123,6 +123,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::MURK_DWELLERS,
     testing::NEARHEATH_PILGRIM,
     testing::NESSIAN_ASP,
+    testing::NYXBORN_WOLF,
     testing::OMINOUS_HARVEST,
     testing::OPTIMUS_PRIME_AUTOBOT_LEADER,
     testing::OX_OF_AGONAS,

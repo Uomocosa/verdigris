@@ -8,7 +8,7 @@ use crate::logic;
 
 pub use crate::keywords::{
     absorb, affinity_for, afflict, afterlife, amplify, annihilator, aura_swap, backup, bargain,
-    battle_cry, blitz, bloodthirst, boast, bushido, buyback, champion, changeling, cipher,
+    battle_cry, bestow, blitz, bloodthirst, boast, bushido, buyback, champion, changeling, cipher,
     cumulative_upkeep, cycling, dash, daybound, deathtouch, defender, dethrone, devoid, devour,
     devour_quality, disguise, double_strike, dredge, echo, embalm, enchant, encore, entwine, equip,
     escalate, escape, escapes_with, eternalize, evoke, evolve, exalted, exhaust, exploit,

@@ -50,7 +50,7 @@ pub use filters::{
     white, with,
 };
 pub use keywords::{
-    absorb, afflict, afterlife, amplify, annihilator, backup, bargain, battle_cry, blitz,
+    absorb, afflict, afterlife, amplify, annihilator, backup, bargain, battle_cry, bestow, blitz,
     bloodthirst, boast, bushido, champion, changeling, cipher, cumulative_upkeep, cycling, dash,
     daybound, deathtouch, defender, dethrone, devoid, devour, devour_quality, disguise,
     double_strike, dredge, echo, embalm, enchant, encore, equip, eternalize, evoke, evolve,

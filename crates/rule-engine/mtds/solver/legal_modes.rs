@@ -22,7 +22,9 @@ pub fn legal_modes(
 ) -> BTreeSet<usize> {
     let paid_alternative = match form {
         terms::CastForm::Normal => None,
-        terms::CastForm::Alternative(id) | terms::CastForm::FaceDown(id) => Some(id),
+        terms::CastForm::Alternative(id)
+        | terms::CastForm::FaceDown(id)
+        | terms::CastForm::Bestowed(id) => Some(id),
     };
     let mut legal = BTreeSet::new();
     for (index, mode) in modes.modes.iter().enumerate() {

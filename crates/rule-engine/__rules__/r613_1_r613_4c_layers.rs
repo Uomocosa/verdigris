@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use bevy::prelude::{Commands, Entity, Query, ResMut, With};
 
 use crate::BATTLEFIELD;
@@ -18,6 +20,7 @@ type LayerCard<'w, 's> = Query<
         Option<&'static cards::Controller>,
         Option<&'static cards::EnteredUnder>,
         Option<&'static cards::FaceDown>,
+        Option<&'static cards::Bestowed>,
     ),
 >;
 
@@ -153,8 +156,17 @@ pub fn r613_1_r613_4c_layers(
     zones: zones::ZoneLookup,
     mut layer_changed: ResMut<effects::LayerChanged>,
 ) {
-    for (card, definition, in_zone, current, held, controller, entered_under, face_down) in
-        cards.iter()
+    for (
+        card,
+        definition,
+        in_zone,
+        current,
+        held,
+        controller,
+        entered_under,
+        face_down,
+        bestowed,
+    ) in cards.iter()
     {
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
         let applicable: Vec<effects::ContinuousEffect> = if current.phased_out {
@@ -169,7 +181,10 @@ pub fn r613_1_r613_4c_layers(
                 .cloned()
                 .collect()
         };
-        let characteristics = cards::Characteristics::from_printed(definition, on_battlefield)
+        let considered = bestowed.map_or(Cow::Borrowed(definition), |bestowed| {
+            vocabulary::terms::CastForm::Bestowed(**bestowed).considered_definition(definition)
+        });
+        let characteristics = cards::Characteristics::from_printed(&considered, on_battlefield)
             .with_face_down(face_down)
             .with_effects(&applicable)
             .with_counters(held)

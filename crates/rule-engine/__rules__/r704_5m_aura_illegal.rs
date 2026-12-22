@@ -89,6 +89,49 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "known bug: a bestowed Aura whose creature dies is put into its owner's graveyard like any Aura instead of ceasing to be bestowed, becoming unattached and staying on the battlefield as a creature; expected: 702.103f (an exception to 704.5m); fix: in this system, skip a still-bestowed Aura, remove Bestowed and Enchanting, and keep it on the battlefield (the next job, ceasing to be bestowed)"]
+    fn bestowed_aura_whose_creature_dies_stays_as_a_creature() -> TestResult {
+        let bestow = terms::CastForm::Bestowed(terms::KeywordId("702.103a/bestow"));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([NYXBORN_WOLF]).mana_pool(mana![4, G]),
+            P2.hand([MURDER]).mana_pool(mana![1, B, B]).battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [wolf] = game.player(p1).cards_in(HAND).exactly::<1>(NYXBORN_WOLF)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([
+            p1.cast_in_form(wolf, bestow).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NYXBORN_WOLF)?;
+        assert_eq!(
+            game.get::<cards::Enchanting>(wolf).map(|enchanting| enchanting.0),
+            Some(*bears),
+            "setup: the bestowed wolf is attached to the bears"
+        );
+
+        game.play([
+            p1.pass_priority(),
+            p2.cast(murder).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+
+        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NYXBORN_WOLF)?;
+        assert!(
+            !game.has::<cards::Bestowed>(wolf),
+            "702.103f: it ceased to be bestowed when it became unattached"
+        );
+        assert!(
+            game.has::<cards::Creature>(wolf),
+            "702.103f: it stays as a creature"
+        );
+        assert_eq!(game.pt(wolf), Some(crate::pt!(3, 1)));
+        Ok(())
+    }
+
+    #[test]
     fn an_enchant_creature_aura_on_a_permanent_that_stops_being_a_creature_goes_to_the_graveyard()
     -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
