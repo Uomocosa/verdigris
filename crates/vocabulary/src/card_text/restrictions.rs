@@ -44,6 +44,22 @@ pub const fn destroyed() -> logic::CantRestriction {
 }
 
 #[must_use]
+pub const fn transformed() -> logic::CantRestriction {
+    logic::CantRestriction::from_roles::<events::Transform>(
+        events::Transform::PERMANENT,
+        events::Transform::CAUSE,
+    )
+}
+
+#[must_use]
+pub const fn converted() -> logic::CantRestriction {
+    logic::CantRestriction::from_roles::<events::Convert>(
+        events::Convert::PERMANENT,
+        events::Convert::CAUSE,
+    )
+}
+
+#[must_use]
 pub const fn targeted() -> logic::CantRestriction {
     logic::CantRestriction::from_roles::<events::BecomeTarget>(
         events::BecomeTarget::TARGET,

@@ -74,8 +74,8 @@ pub use replacements::{
     damage_amount, deals_damage, its_controller, recipient, spell_or_ability, tap,
 };
 pub use restrictions::{
-    SpellsOrAbilities, activating, attached, attack, block, blocked, destroyed,
-    spells_or_abilities, targeted,
+    SpellsOrAbilities, activating, attached, attack, block, blocked, converted, destroyed,
+    spells_or_abilities, targeted, transformed,
 };
 pub use rules::may;
 pub use statics::{

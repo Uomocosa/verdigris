@@ -1,0 +1,187 @@
+use bevy::prelude::{Entity, MessageWriter, Query, Res, With};
+
+use crate::Attempt;
+use crate::cards;
+use crate::events;
+use crate::keywords;
+use crate::rules;
+use crate::turns;
+use vocabulary::terms;
+
+/// 702.145c Any time a player controls a permanent that is front face up with daybound and it’s
+/// night, that player transforms that permanent. This happens immediately and isn’t a
+/// state-based action.
+///
+/// # Notes
+///
+/// WHEN: this system runs in `SettleEvents`, in the settle pass that follows whatever made it
+/// night, put a front-face-up permanent with daybound on the battlefield, gave it daybound or
+/// changed who controls it — the same settle slot as 702.145d. For a permanent that enters,
+/// gains daybound or changes controller, `settle_events` runs to a fixpoint inside the same
+/// frame, before the next player action is read; the transform it announces is performed by
+/// 701.27a in the same settle pipeline, so all such
+/// permanents transform at the same time. It is the one system for both 702.145c here and
+/// 702.145b’s “As it becomes night, if this permanent is front face up, transform it”: running
+/// at every settle covers the “becomes night” moment and “enters, gains daybound or changes
+/// controller while it is night” with no second system. Nothing is put on the stack and it is
+/// not a state-based action. Known timing difference: “becomes night” at the untap step is
+/// performed in `StepStarted`, after that frame’s settle, so the transform runs in the next
+/// frame’s settle — the first priority window of the new step can still see the front face,
+/// where 702.145c says “This happens immediately”; no card in the pool can act on the
+/// difference (no live test reaches it). Cost: at every settle this runs only while it is
+/// night, and `characteristics` is recomputed only for a permanent whose up face prints
+/// daybound or that a continuous effect or static ability somewhere grants daybound (the
+/// same skip as `controls_a_permanent_with`, which 702.145d/g use while neither), so a game
+/// with no daybound permanent does no recompute here. The transform’s `cause` is daybound’s
+/// own, which is what
+/// daybound’s “can’t transform except due to its daybound ability” (702.145b, in the keyword
+/// file) excepts. A permanent that enters at night first enters front face up and is then
+/// transformed here; 702.145b’s “it enters transformed” (entering with a face) is not modelled
+/// yet — see the keyword file’s `# Notes`. Daybound’s “can’t transform” ban has no live
+/// `MockGame` test: no card in the pool transforms a permanent another way while modelling its
+/// whole text (the `transform(target)` cards found on Scryfall 2026-12-21 target only Incubator
+/// tokens, and Moonmist’s “Transform all Humans” also needs a combat-damage prevention effect
+/// the pool cannot model yet); the ban is asserted in the keyword file’s `test_usage`.
+pub fn r702_145c_daybound(
+    mut transforms: MessageWriter<Attempt<events::Transform>>,
+    day_night: Res<turns::DayNight>,
+    permanents: Query<(Entity, &cards::CardDefinition), With<cards::OnBattlefield>>,
+    answers: rules::Rules,
+) {
+    let day_night = day_night.into_inner();
+    if *day_night != turns::DayNight::Night {
+        return;
+    }
+    let keyword = keywords::daybound().id;
+    let grants = |modification: &terms::Modification| {
+        let gained = |modification: &terms::Modification| {
+            matches!(
+                modification,
+                terms::Modification::Characteristic(terms::Layered::GainKeyword(granted))
+                    if granted.id == keyword
+            )
+        };
+        gained(modification)
+            || matches!(modification, terms::Modification::Continuous(inner) if gained(&inner.modification))
+    };
+    let granted_somewhere = answers.effects.iter().any(|effect| grants(&effect.modification))
+        || permanents.iter().any(|(_, definition)| {
+            definition.continuous_abilities().any(|ability| grants(&ability.modification))
+                || definition
+                    .keywords()
+                    .flat_map(|candidate| candidate.abilities())
+                    .any(|modification| grants(&modification))
+        });
+    let to_transform: Vec<Entity> = permanents
+        .iter()
+        .filter(|(entity, definition)| {
+            definition.is_front_face_up()
+                && (granted_somewhere
+                    || definition.keywords().any(|candidate| candidate.id == keyword))
+                && answers
+                    .characteristics(*entity, false)
+                    .keywords
+                    .iter()
+                    .any(|candidate| candidate.id == keyword)
+        })
+        .map(|(entity, _)| entity)
+        .collect();
+    bevy::log::trace!(
+        target: "verdigris::702.145c",
+        granted_somewhere,
+        to_transform = ?to_transform,
+        "front-face-up permanents with daybound at night transform"
+    );
+    for permanent in to_transform {
+        transforms.write(Attempt(events::Transform {
+            permanent,
+            cause: keywords::daybound::DAYBOUND_CAUSE,
+        }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::cards;
+    use crate::pt;
+    use crate::testing::*;
+    use crate::turns;
+    use vocabulary::terms;
+
+    #[test]
+    fn a_daybound_permanent_cast_at_night_is_its_back_face_at_once() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TAVERN_RUFFIAN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+                .hand([TAVERN_RUFFIAN]),
+            P2,
+        ]);
+        let [cast_tavern] = game.player(p1).cards_in(HAND).exactly::<1>(TAVERN_RUFFIAN)?;
+        let [mountain_1, mountain_2, mountain_3, mountain_4] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<4>(MOUNTAIN)?;
+        game.pass_priority()?;
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.play([p2.pass_to(turns::Step::Upkeep)])?;
+        assert_eq!(
+            game.day_night(),
+            turns::DayNight::Night,
+            "702.145c: it is night"
+        );
+        game.pass_priority()?;
+        game.play([p2.end_turn(), p1.end_turn()])?;
+        game.play([
+            p1.pass_to(turns::Step::PrecombatMain),
+            p2.pass_to(turns::Step::PrecombatMain),
+        ])?;
+        assert_eq!(
+            game.day_night(),
+            turns::DayNight::Night,
+            "502.2: P2 cast no spells, so it stays night"
+        );
+        game.play([
+            p1.activate_ability(mountain_1.ability()),
+            p1.activate_ability(mountain_2.ability()),
+            p1.activate_ability(mountain_3.ability()),
+            p1.activate_ability(mountain_4.ability()),
+            p1.cast(cast_tavern).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [tavern_1, tavern_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(TAVERN_RUFFIAN)?;
+        for tavern in [tavern_1, tavern_2] {
+            let definition = game.get::<cards::CardDefinition>(tavern).unwrap();
+            assert_eq!(
+                definition.up(),
+                terms::Face::Back,
+                "702.145c: cast front face up at night, transformed at once"
+            );
+            assert_eq!(*definition.name, "Tavern Smasher");
+            assert_eq!(game.pt(tavern), Some(pt!(6, 5)), "Tavern Smasher is 6/5");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn every_players_daybound_permanent_transforms_together() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TAVERN_RUFFIAN]),
+            P2.battlefield([TAVERN_RUFFIAN]),
+        ]);
+        let [p1_tavern] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAVERN_RUFFIAN)?;
+        let [p2_tavern] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TAVERN_RUFFIAN)?;
+        game.pass_priority()?;
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.play([p2.pass_to(turns::Step::Upkeep)])?;
+        game.pass_priority()?;
+        for tavern in [p1_tavern, p2_tavern] {
+            assert_eq!(
+                game.get::<cards::CardDefinition>(tavern).unwrap().up(),
+                terms::Face::Back,
+                "702.145c: any player’s front-face-up daybound permanent transforms at night"
+            );
+            assert_eq!(game.pt(tavern), Some(pt!(6, 5)));
+        }
+        Ok(())
+    }
+}

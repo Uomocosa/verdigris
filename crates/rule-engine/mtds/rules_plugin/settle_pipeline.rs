@@ -16,6 +16,8 @@ pub fn settle_pipeline(app: &mut App) {
             ((
                 comprehensive_rules::r702_145d_daybound::r702_145d_daybound,
                 comprehensive_rules::r702_145g_nightbound::r702_145g_nightbound,
+                comprehensive_rules::r702_145c_daybound::r702_145c_daybound,
+                comprehensive_rules::r702_145f_nightbound::r702_145f_nightbound,
                 comprehensive_rules::r702_131b_ascend::r702_131b_ascend,
                 Attempt::<events::Destroy>::resolved_by(
                     comprehensive_rules::r701_8a_destroy::r701_8a_destroy,

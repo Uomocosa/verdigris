@@ -56,7 +56,7 @@ mod tests {
     use crate::turns;
 
     #[test]
-    #[ignore = "needs entering transformed / a way to put a back face up: nightbound is only on back faces (702.145e), Tavern Smasher cannot be face up through MockGame actions until transforming as it becomes night/day or entering transformed exists; expected: 702.145g makes it night while neither and no daybound permanent is on the battlefield"]
+    #[ignore = "needs entering transformed: nightbound is only on back faces (702.145e), and a back face up while the game is neither day nor night cannot arise through MockGame actions (730.1: once day or night, always exactly one; a front face up while neither becomes day under 702.145d first, and it can’t transform except due to nightbound); expected: 702.145g makes it night while neither and no daybound permanent is on the battlefield"]
     fn a_nightbound_permanent_makes_it_night_while_neither_and_no_daybound_exists() {
         let (mut game, [_p1, _p2]) = MockGame::new([P1.battlefield([TAVERN_RUFFIAN]), P2]);
         game.pass_priority().unwrap();

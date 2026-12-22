@@ -90,9 +90,13 @@ fn day_night_check(
 
 #[cfg(test)]
 mod tests {
+    use crate::BATTLEFIELD;
     use crate::HAND;
+    use crate::cards;
+    use crate::pt;
     use crate::testing::*;
     use crate::turns;
+    use vocabulary::terms;
 
     #[test]
     fn daybound_makes_it_day_then_no_spells_make_night_and_two_spells_make_day() -> TestResult {
@@ -100,6 +104,7 @@ mod tests {
             P1.battlefield([TAVERN_RUFFIAN]),
             P2.hand([ORNITHOPTER, ORNITHOPTER]),
         ]);
+        let [tavern] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAVERN_RUFFIAN)?;
         game.pass_priority()?;
         assert_eq!(
             game.day_night(),
@@ -113,6 +118,17 @@ mod tests {
             turns::DayNight::Night,
             "502.2: the previous turn’s active player cast no spells"
         );
+        game.pass_priority()?;
+        assert_eq!(
+            game.get::<cards::CardDefinition>(tavern).unwrap().up(),
+            terms::Face::Back,
+            "702.145c: it’s night, so the front-face-up daybound permanent transforms"
+        );
+        assert_eq!(
+            *game.get::<cards::CardDefinition>(tavern).unwrap().name,
+            "Tavern Smasher"
+        );
+        assert_eq!(game.pt(tavern), Some(pt!(6, 5)), "Tavern Smasher is 6/5");
         let [ornithopter_1, ornithopter_2] =
             game.player(p2).cards_in(HAND).exactly::<2>(ORNITHOPTER)?;
         game.play([
@@ -129,6 +145,17 @@ mod tests {
             turns::DayNight::Day,
             "502.2: the previous turn’s active player cast two spells"
         );
+        game.pass_priority()?;
+        assert_eq!(
+            game.get::<cards::CardDefinition>(tavern).unwrap().up(),
+            terms::Face::Front,
+            "702.145f: it’s day, so the back-face-up nightbound permanent transforms"
+        );
+        assert_eq!(
+            *game.get::<cards::CardDefinition>(tavern).unwrap().name,
+            "Tavern Ruffian"
+        );
+        assert_eq!(game.pt(tavern), Some(pt!(2, 5)), "Tavern Ruffian is 2/5");
         Ok(())
     }
 

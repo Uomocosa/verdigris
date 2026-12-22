@@ -8,8 +8,35 @@ pub fn controls_a_permanent_with(
     keyword: terms::KeywordId,
     answers: &rules::Rules,
 ) -> bool {
-    view.players.permanents.iter().any(|(entity, controller, _)| {
+    let grants = |modification: &terms::Modification| {
+        let gained = |modification: &terms::Modification| {
+            matches!(
+                modification,
+                terms::Modification::Characteristic(terms::Layered::GainKeyword(granted))
+                    if granted.id == keyword
+            )
+        };
+        gained(modification)
+            || matches!(modification, terms::Modification::Continuous(inner) if gained(&inner.modification))
+    };
+    let granted_somewhere = answers.effects.iter().any(|effect| grants(&effect.modification))
+        || answers.static_sources.iter().any(|(_, definition, _)| {
+            definition.continuous_abilities().any(|ability| grants(&ability.modification))
+                || definition
+                    .keywords()
+                    .flat_map(|candidate| candidate.abilities())
+                    .any(|modification| grants(&modification))
+        });
+    bevy::log::trace!(
+        target: "verdigris::controls_a_permanent_with",
+        player = ?view.id,
+        keyword = ?keyword,
+        granted_somewhere,
+        "permanent-with-keyword check"
+    );
+    view.players.permanents.iter().any(|(entity, controller, definition)| {
         ***controller == *view.id
+            && (granted_somewhere || definition.keywords().any(|candidate| candidate.id == keyword))
             && answers
                 .characteristics(entity, false)
                 .keywords

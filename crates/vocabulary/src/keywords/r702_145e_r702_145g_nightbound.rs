@@ -16,34 +16,57 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Nightbound is a marker keyword here: its presence is checked by `r702_145g_nightbound`,
-/// which announces `BecomesNight` while the game has neither designation and no permanent has
-/// daybound (702.145g). Not modelled yet: “As it becomes day, if this permanent is back face
-/// up, transform it” (702.145e) and 702.145f (“Any time a player controls a permanent that is
-/// back face up with nightbound and it’s day, that player transforms that permanent. This
-/// happens immediately and isn’t a state-based action.”), and “This permanent can’t transform
-/// except due to its nightbound ability” (702.145e) — transforming as it becomes day is the
-/// next job.
+/// The transform part is an engine rule, not an ability here: `r702_145f_nightbound` announces
+/// the transform with `cause` [`NIGHTBOUND_CAUSE`] while it’s day (702.145f), and
+/// `r702_145g_nightbound` announces `BecomesNight` while neither and no permanent has daybound
+/// (702.145g). This file carries the “can’t transform except due to its nightbound ability”
+/// static ability (702.145e) and, per 701.28f (“If a spell or ability states that a permanent
+/// can’t transform, that permanent also can’t convert”), the matching convert ban. A permanent
+/// that has lost nightbound has neither ban.
 #[must_use]
 pub fn nightbound() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.145/nightbound");
+pub const CANT_TRANSFORM: logic::RestrictionId =
+    logic::RestrictionId::rule("702.145e/cant-transform");
+pub const CANT_CONVERT: logic::RestrictionId = logic::RestrictionId::rule("702.145e/cant-convert");
+pub const NIGHTBOUND_CAUSE: terms::EventId = terms::EventId("702.145f/nightbound");
 
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
+fn abilities() -> Vec<terms::Modification> {
+    modifications![
+        THIS.cant_be(transformed())
+            .unless(&logic::Condition::CausedBy(NIGHTBOUND_CAUSE))
+            .per(CANT_TRANSFORM),
+        THIS.cant_be(converted()).per(CANT_CONVERT)
+    ]
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::events;
+    use crate::logic;
     use crate::terms;
 
+    use super::CANT_CONVERT;
+    use super::CANT_TRANSFORM;
+    use super::NIGHTBOUND_CAUSE;
     use super::nightbound;
 
     #[test]
     fn test_usage() {
         assert_eq!(nightbound().id, terms::KeywordId("702.145/nightbound"));
-        assert_eq!(nightbound().abilities(), Vec::<terms::Modification>::new());
+        assert_eq!(
+            nightbound().abilities(),
+            vec![
+                logic::EventRule::new::<events::Transform>(events::Transform::PERMANENT)
+                    .forbid(!logic::Condition::CausedBy(NIGHTBOUND_CAUSE))
+                    .citing(CANT_TRANSFORM),
+                logic::EventRule::new::<events::Convert>(events::Convert::PERMANENT)
+                    .forbid(logic::Condition::True)
+                    .citing(CANT_CONVERT),
+            ]
+        );
     }
 }
