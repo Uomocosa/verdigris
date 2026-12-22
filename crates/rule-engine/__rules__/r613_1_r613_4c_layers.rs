@@ -1,5 +1,3 @@
-use std::borrow::Cow;
-
 use bevy::prelude::{Commands, Entity, Query, ResMut, With};
 
 use crate::BATTLEFIELD;
@@ -22,6 +20,7 @@ type LayerCard<'w, 's> = Query<
         Option<&'static cards::FaceDown>,
         Option<&'static cards::Bestowed>,
         Option<&'static cards::Prototyped>,
+        Option<&'static cards::SplitCast>,
     ),
 >;
 
@@ -168,6 +167,7 @@ pub fn r613_1_r613_4c_layers(
         face_down,
         bestowed,
         prototyped,
+        split_cast,
     ) in cards.iter()
     {
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
@@ -185,10 +185,21 @@ pub fn r613_1_r613_4c_layers(
         };
         let considered = prototyped.map_or_else(
             || {
-                bestowed.map_or(Cow::Borrowed(definition), |bestowed| {
-                    vocabulary::terms::CastForm::Bestowed(**bestowed)
-                        .considered_definition(definition)
-                })
+                bestowed.map_or_else(
+                    || {
+                        split_cast.map_or_else(
+                            || {
+                                vocabulary::terms::CastForm::Normal
+                                    .considered_definition(definition)
+                            },
+                            |split_cast| (**split_cast).considered_definition(definition),
+                        )
+                    },
+                    |bestowed| {
+                        vocabulary::terms::CastForm::Bestowed(**bestowed)
+                            .considered_definition(definition)
+                    },
+                )
             },
             |prototyped| {
                 vocabulary::terms::CastForm::Prototype(**prototyped)

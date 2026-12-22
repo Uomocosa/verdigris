@@ -510,6 +510,25 @@ fn form_of_paid_alternative(
     })
 }
 
+fn form_for_cast(
+    answers: &datalog::Answers,
+    spell: Entity,
+    definition: &cards::CardDefinition,
+    paid_alternative: Option<terms::KeywordId>,
+) -> terms::CastForm {
+    if let Some(split) = answers
+        .rules
+        .entities
+        .get(spell)
+        .ok()
+        .and_then(|found| found.get::<cards::SplitCast>())
+        .copied()
+    {
+        return *split;
+    }
+    form_of_paid_alternative(definition, paid_alternative)
+}
+
 fn alternative_and_target(
     commands: &mut Commands,
     answers: &datalog::Answers,
@@ -529,9 +548,12 @@ fn alternative_and_target(
     let alternative =
         marker.filter(|_| !declined).map(|stack::CastWithAlternativeCost(alternative)| alternative);
     commands.entity(spell).remove::<stack::CastWithAlternativeCost>();
-    let form = alternative.as_ref().map_or(terms::CastForm::Normal, |alternative| {
-        terms::CastForm::for_alternative_cost(definition, alternative.id)
-    });
+    let form = form_for_cast(
+        answers,
+        spell,
+        definition,
+        alternative.as_ref().map(|a| a.id),
+    );
     let considered = form.considered_definition(definition);
     let target = next_chosen_mode_target(
         answers,
@@ -1155,7 +1177,7 @@ fn take_the_additional_cost_answer(
         }
         let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
         let paid_additional = additional.paid.clone();
-        let form = form_of_paid_alternative(definition, paid_alternative);
+        let form = form_for_cast(&answers, spell, definition, paid_alternative);
         let considered = form.considered_definition(definition);
         let (mana, parts) = cast_costs(&considered, alternative, Some(&additional), chosen_x);
         commands.entity(spell).insert(additional);
@@ -1258,7 +1280,7 @@ fn ask_for_targets(
         let controller = **controller;
         if chosen_modes.is_none() && stage != Some(&stack::CastingStage::AwaitingModeChoice) {
             let announced_id = announced.map(|alternative| alternative.id);
-            let form = form_of_paid_alternative(definition, announced_id);
+            let form = form_for_cast(&answers, spell, definition, announced_id);
             let considered = form.considered_definition(definition);
             let cast = stack::ContinuingCast {
                 spell,
@@ -1595,7 +1617,7 @@ fn continue_casting(
     }
     let alternative = announced_alternative.or_else(|| alternatives.into_iter().next());
     let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
-    let form = form_of_paid_alternative(definition, paid_alternative);
+    let form = form_for_cast(answers, spell, definition, paid_alternative);
     let considered = form.considered_definition(definition);
     let mana = with_announced_x(
         alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana),
@@ -1717,9 +1739,12 @@ fn take_the_chosen_targets(
             continue;
         }
         announce_become_target(&mut became_target, &players, spell, targets);
-        let form = alternative.map_or(terms::CastForm::Normal, |alternative| {
-            terms::CastForm::for_alternative_cost(definition, alternative.id)
-        });
+        let form = form_for_cast(
+            &answers,
+            spell,
+            definition,
+            alternative.as_ref().map(|alternative| alternative.id),
+        );
         let considered = form.considered_definition(definition);
         let (mana, cost_parts) = cast_costs(
             &considered,

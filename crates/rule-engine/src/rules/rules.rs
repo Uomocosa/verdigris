@@ -200,6 +200,19 @@ impl Rules<'_, '_> {
 
 impl Rules<'_, '_> {
     #[must_use]
+    pub fn functions_in_zone(
+        &self,
+        ability: &terms::Continuous,
+        in_zone: Entity,
+        default: &[terms::ZoneName],
+    ) -> bool {
+        if let Some(zone) = ability.functions_in {
+            return self.zones.contains(zone, in_zone);
+        }
+        default.iter().any(|zone| self.zones.contains(*zone, in_zone))
+    }
+
+    #[must_use]
     pub fn announced_form_usable(
         &self,
         spell: Entity,
@@ -227,22 +240,9 @@ impl Rules<'_, '_> {
                             ))
                 })
             }
+            vocabulary::terms::CastForm::SplitHalf(_) => self.split_half_usable(spell, caster),
+            vocabulary::terms::CastForm::Fused => self.fused_usable(spell, caster),
         }
-    }
-}
-
-impl Rules<'_, '_> {
-    #[must_use]
-    pub fn functions_in_zone(
-        &self,
-        ability: &terms::Continuous,
-        in_zone: Entity,
-        default: &[terms::ZoneName],
-    ) -> bool {
-        if let Some(zone) = ability.functions_in {
-            return self.zones.contains(zone, in_zone);
-        }
-        default.iter().any(|zone| self.zones.contains(*zone, in_zone))
     }
 
     #[must_use]
@@ -407,6 +407,12 @@ impl Rules<'_, '_> {
 
     #[must_use]
     pub(crate) fn visible_entities(&self, viewer: players::PlayerId) -> Vec<Entity> {}
+
+    #[must_use]
+    pub(crate) fn split_half_usable(&self, spell: Entity, caster: players::PlayerId) -> bool {}
+
+    #[must_use]
+    pub(crate) fn fused_usable(&self, spell: Entity, caster: players::PlayerId) -> bool {}
 
     pub(crate) fn base_restrictions<E: vocabulary::logic::event::Event>() -> Vec<rules::Restriction>
     {

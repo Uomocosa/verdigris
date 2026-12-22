@@ -1,10 +1,22 @@
 use bevy::prelude::Entity;
 
+use crate::cards;
 use crate::rules;
 use crate::stack;
 use vocabulary::terms;
 
 pub fn announced_form(answers: &rules::Rules, entity: Entity) -> terms::CastForm {
+    if let Some(split) =
+        answers.entities.get(entity).ok().and_then(|found| found.get::<cards::SplitCast>())
+    {
+        bevy::log::trace!(
+            target: "verdigris::709.3",
+            ?entity,
+            form = ?*split,
+            "announced form read from the spell’s split-cast marker"
+        );
+        return **split;
+    }
     let marker = answers
         .entities
         .get(entity)

@@ -24,6 +24,15 @@ pub fn characteristics(
                 .copied()
                 .map(|bestowed| vocabulary::terms::CastForm::Bestowed(*bestowed))
         })
+        .or_else(|| {
+            answers
+                .entities
+                .get(entity)
+                .ok()
+                .and_then(|found| found.get::<cards::SplitCast>())
+                .copied()
+                .map(|split| *split)
+        })
         .unwrap_or_else(|| {
             if answers.is_on_stack(entity) {
                 answers.announced_form(entity)

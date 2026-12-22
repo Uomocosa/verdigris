@@ -65,6 +65,16 @@ pub enum CastForm {
     /// alternative mana cost, power and toughness (718.3a–b), and prototyped is a state
     /// on the spell (`terms::Prototyped`) carried to the permanent it becomes (718.3b).
     Prototype(terms::KeywordId),
+    /// 709.3a: cast as one half of a split card, named by the half (`Face::Front`
+    /// is the left half, `Face::Back` the right). Only the chosen half is evaluated
+    /// to see if it can be cast and only that half is put on the stack (709.3a–b), so
+    /// the considered definition is that half alone.
+    SplitHalf(terms::Face),
+    /// 702.102a: cast both halves of a split card with fuse from hand. The resulting
+    /// fused split spell has the combined characteristics of its two halves
+    /// (702.102b, 709.4d), so the considered definition is the halves combined and
+    /// the total cost includes each half’s mana cost (702.102c).
+    Fused,
 }
 
 impl CastForm {
@@ -87,7 +97,12 @@ impl CastForm {
         printed: &'definition logic::CardDefinition,
     ) -> Cow<'definition, logic::CardDefinition> {
         match self {
+            Self::Normal | Self::Alternative(_) if printed.is_split() => {
+                Cow::Owned(combined_definition(printed))
+            }
             Self::Normal | Self::Alternative(_) => Cow::Borrowed(printed),
+            Self::SplitHalf(face) => Cow::Owned(split_half_definition(printed, *face)),
+            Self::Fused => Cow::Owned(combined_definition(printed)),
             Self::BackFace(_) => Cow::Owned(back_face_definition(printed)),
             Self::Bestowed(_) => Cow::Owned(bestowed_definition(printed)),
             Self::Prototype(id) => {
@@ -103,17 +118,19 @@ impl CastForm {
         }
     }
 
-    /// The keyword that grants this form, if any: `None` for `Normal`, the keyword id for
-    /// `Alternative`, `FaceDown` and `Bestowed`.
+    /// The keyword that grants this form, if any: `None` for `Normal` and `SplitHalf`,
+    /// the keyword id for `Alternative`, `FaceDown`, `Bestowed`, `BackFace`,
+    /// `Prototype` and `Fused` (fuse, 702.102a).
     #[must_use]
     pub const fn keyword_id(&self) -> Option<terms::KeywordId> {
         match self {
-            Self::Normal => None,
+            Self::Normal | Self::SplitHalf(_) => None,
             Self::Alternative(keyword)
             | Self::FaceDown(keyword)
             | Self::Bestowed(keyword)
             | Self::BackFace(keyword)
             | Self::Prototype(keyword) => Some(*keyword),
+            Self::Fused => Some(keywords::fuse::ID),
         }
     }
 
@@ -150,7 +167,9 @@ impl CastForm {
             | Self::Alternative(_)
             | Self::Bestowed(_)
             | Self::BackFace(_)
-            | Self::Prototype(_) => None,
+            | Self::Prototype(_)
+            | Self::SplitHalf(_)
+            | Self::Fused => None,
         }
     }
 }
@@ -183,6 +202,131 @@ fn bestowed_definition(printed: &logic::CardDefinition) -> logic::CardDefinition
         bestowed.text.push(logic::Ability::from(enchant));
     }
     bestowed
+}
+
+/// 709.3a: the half being cast, alone. On the stack only the characteristics of the
+/// half being cast exist (709.3b). A split card with a shared type line shares its
+/// types and subtypes into each half (709.5a). A card that is not a split card has no
+/// half to cast, so it stays as printed.
+fn split_half_definition(
+    printed: &logic::CardDefinition,
+    face: terms::Face,
+) -> logic::CardDefinition {
+    let logic::CardDefinition::Split {
+        left,
+        right,
+        shared_type_line,
+    } = printed
+    else {
+        return printed.clone();
+    };
+    let mut half = match face {
+        terms::Face::Front => (**left).clone(),
+        terms::Face::Back => (**right).clone(),
+    };
+    if let Some(shared) = shared_type_line {
+        half.type_line = shared.clone();
+    }
+    logic::CardDefinition::Single(half)
+}
+
+/// 709.4/702.102b: the two halves combined — in every zone except the stack (709.4),
+/// and for a fused split spell on the stack too (709.4d). The mana cost is the
+/// combined mana costs of the halves (709.4b); the card has each type specified on
+/// either half and each ability in either half’s text box (709.4c). The single name
+/// is the left half’s: a split card has two names (709.4a), which `names()` lists;
+/// characteristics carry one name, as they do for a double-faced card’s up face.
+fn combined_definition(printed: &logic::CardDefinition) -> logic::CardDefinition {
+    let logic::CardDefinition::Split {
+        left,
+        right,
+        shared_type_line,
+    } = printed
+    else {
+        return printed.clone();
+    };
+    logic::CardDefinition::Single(combined_face(left, right, shared_type_line.as_ref()))
+}
+
+fn combined_face(
+    left: &logic::CardFace,
+    right: &logic::CardFace,
+    shared_type_line: Option<&logic::TypeLine>,
+) -> logic::CardFace {
+    fn union<T: Clone + PartialEq>(left: &[T], right: &[T]) -> Vec<T> {
+        let mut combined: Vec<T> = left.to_vec();
+        for item in right {
+            if !combined.contains(item) {
+                combined.push(item.clone());
+            }
+        }
+        combined
+    }
+    let spell_of = |face: &logic::CardFace| {
+        face.text.iter().find_map(|ability| match ability {
+            logic::Ability::Spell(effect) => Some((**effect).clone()),
+            _ => None,
+        })
+    };
+    let fused_spell = match (spell_of(left), spell_of(right)) {
+        (Some(left_spell), Some(right_spell)) => Some(fused_effect(&left_spell, &right_spell)),
+        (left_spell, right_spell) => left_spell.or(right_spell),
+    };
+    let mut text: Vec<logic::Ability> = Vec::new();
+    let mut spell_emitted = false;
+    for ability in left.text.iter().chain(right.text.iter()) {
+        if matches!(ability, logic::Ability::Spell(_)) {
+            if spell_emitted {
+                continue;
+            }
+            spell_emitted = true;
+            if let Some(spell) = &fused_spell {
+                text.push(logic::Ability::Spell(Box::new(spell.clone())));
+            }
+        } else {
+            text.push(ability.clone());
+        }
+    }
+    logic::CardFace {
+        name: left.name.clone(),
+        cost: left.cost.increased_by(right.cost),
+        stated_colors: union(&left.stated_colors, &right.stated_colors),
+        type_line: shared_type_line.cloned().unwrap_or_else(|| logic::TypeLine {
+            supertypes: union(&left.type_line.supertypes, &right.type_line.supertypes),
+            types: union(&left.type_line.types, &right.type_line.types),
+            subtypes: union(&left.type_line.subtypes, &right.type_line.subtypes),
+        }),
+        power_toughness: left.power_toughness.or(right.power_toughness),
+        text,
+    }
+}
+
+/// 702.102d: a fused spell’s effect is the left half’s effect with the right half’s
+/// instructions after it, so the controller follows the left half and then the right.
+/// An effect carries one target (and one affected/object): the combined effect keeps
+/// the left half’s, or the right half’s when the left has none — a second different
+/// target cannot be asked yet (recorded in the fuse keyword’s `# Notes`).
+fn fused_effect(left: &logic::Effect, right: &logic::Effect) -> logic::Effect {
+    let mut fused = left.clone();
+    if fused.target.is_none() {
+        fused.target.clone_from(&right.target);
+    }
+    if fused.affected.is_none() {
+        fused.affected = right.affected;
+    }
+    if fused.object.is_none() {
+        fused.object = right.object;
+    }
+    fused.may = right.may.or(fused.may);
+    let mut instructions = vec![right.kind.clone()];
+    instructions.extend(right.follow_ups.iter().flatten().cloned());
+    for instruction in instructions {
+        let Some(slot) = fused.follow_ups.iter_mut().find(|slot| slot.is_none()) else {
+            break;
+        };
+        *slot = Some(instruction);
+    }
+    fused
 }
 
 #[cfg(test)]
@@ -325,6 +469,53 @@ mod tests {
             CastForm::BackFace(terms::KeywordId("702.162a/more-than-meets-the-eye")),
             "702.162a: the converted cost is the back-face form"
         );
+    }
+
+    #[test]
+    fn split_half_and_fused_forms_consider_their_halves() {
+        let printed = cards::split(
+            cards::sorcery("Alive", cost![3, G]).spell(card_text::gain_life(2)),
+            cards::sorcery("Well", cost![W]).spell(card_text::draw(1)),
+        );
+        assert!(printed.is_split(), "709.1: two halves on one card");
+        assert_eq!(
+            printed.names().iter().map(|name| name.as_str()).collect::<Vec<_>>(),
+            vec!["Alive", "Well"],
+            "709.4a: each split card has two names"
+        );
+        let left = CastForm::SplitHalf(terms::Face::Front).considered_definition(&printed);
+        assert_eq!((left.name.as_str(), left.cost), ("Alive", cost![3, G]));
+        assert_eq!(
+            left.spell_ability().map(|effect| effect.kind.clone()),
+            Some(terms::EffectKind::GainLife(terms::Amount::Fixed(2))),
+            "709.3a/b: only the chosen half is considered"
+        );
+        let right = CastForm::SplitHalf(terms::Face::Back).considered_definition(&printed);
+        assert_eq!((right.name.as_str(), right.cost), ("Well", cost![W]));
+        let fused = CastForm::Fused.considered_definition(&printed);
+        assert_eq!(
+            fused.cost,
+            cost![3, G, W],
+            "702.102c/709.4b: the combined mana costs of the halves"
+        );
+        assert_eq!(
+            fused.spell_ability().map(|effect| effect.follow_ups.clone()),
+            Some([
+                Some(terms::EffectKind::Draw(terms::Amount::Fixed(1))),
+                None,
+                None,
+                None
+            ]),
+            "702.102d: the left half’s instructions, then the right half’s"
+        );
+        let combined = CastForm::Normal.considered_definition(&printed);
+        assert_eq!(
+            combined.cost,
+            cost![3, G, W],
+            "709.4: combined outside the stack"
+        );
+        assert_eq!(CastForm::Fused.keyword_id(), Some(keywords::fuse::ID));
+        assert_eq!(CastForm::SplitHalf(terms::Face::Front).keyword_id(), None);
     }
 
     #[test]

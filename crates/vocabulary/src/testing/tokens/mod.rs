@@ -1,4 +1,5 @@
 mod bird_token;
+mod centaur_token;
 mod decayed_zombie_token;
 mod fish_token;
 mod food_token;
@@ -14,6 +15,7 @@ mod rogue_token;
 mod soldier_token;
 
 pub use bird_token::BIRD_TOKEN;
+pub use centaur_token::CENTAUR_TOKEN;
 pub use decayed_zombie_token::DECAYED_ZOMBIE_TOKEN;
 pub use fish_token::FISH_TOKEN;
 pub use food_token::FOOD_TOKEN;

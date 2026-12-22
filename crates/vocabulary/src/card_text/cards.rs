@@ -100,6 +100,29 @@ pub fn double_faced(
     }
 }
 
+#[must_use]
+pub fn split(left: logic::CardDefinition, right: logic::CardDefinition) -> logic::CardDefinition {
+    split_with_shared_type_line(left, right, None)
+}
+
+#[must_use]
+pub fn split_with_shared_type_line(
+    left: logic::CardDefinition,
+    right: logic::CardDefinition,
+    shared_type_line: Option<logic::TypeLine>,
+) -> logic::CardDefinition {
+    match (left, right) {
+        (logic::CardDefinition::Single(left_face), logic::CardDefinition::Single(right_face)) => {
+            logic::CardDefinition::Split {
+                left: Box::new(left_face),
+                right: Box::new(right_face),
+                shared_type_line,
+            }
+        }
+        (left_half_up, _) => left_half_up,
+    }
+}
+
 pub fn land(
     name: impl Into<terms::CardName>,
     land_subtypes: impl IntoIterator<Item = logic::LandType>,

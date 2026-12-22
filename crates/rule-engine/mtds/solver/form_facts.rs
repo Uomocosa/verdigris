@@ -7,6 +7,8 @@ use crate::datalog;
 use crate::players;
 use crate::rules;
 use crate::zones;
+use vocabulary::terms::CastForm;
+use vocabulary::terms::Face;
 
 pub fn form_facts(
     answers: &rules::Rules,
@@ -27,17 +29,22 @@ pub fn form_facts(
         };
     }
     add!(datalog::Solver::CAST_FORM_CARD, vec![card_value]);
-    let form_name = form.keyword_id().map_or("normal", |keyword| *keyword);
+    let form_name = match form {
+        CastForm::SplitHalf(Face::Front) => "split-left",
+        CastForm::SplitHalf(Face::Back) => "split-right",
+        _ => form.keyword_id().map_or("normal", |keyword| *keyword),
+    };
     add_pair!(datalog::Solver::CAST_FORM, Value::Sym(form_name));
-    if form == vocabulary::terms::CastForm::Normal {
+    let is_split_form = matches!(form, CastForm::SplitHalf(_) | CastForm::Fused);
+    if form == CastForm::Normal || is_split_form {
         if answers.normal_zone_permission(card, caster) {
             add!(datalog::Solver::NORMAL_ZONE_PERMISSION, vec![card_value]);
         }
     } else {
         add!(datalog::Solver::CAST_FORM_ALTERNATIVE, vec![card_value]);
-        if answers.announced_form_usable(card, caster, form) {
-            add!(datalog::Solver::ANNOUNCED_FORM_USABLE, vec![card_value]);
-        }
+    }
+    if form != CastForm::Normal && answers.announced_form_usable(card, caster, form) {
+        add!(datalog::Solver::ANNOUNCED_FORM_USABLE, vec![card_value]);
     }
     let Ok(definition) = answers.definitions.get(card) else {
         return;

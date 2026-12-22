@@ -56,7 +56,7 @@ pub use keywords::{
     dash, daybound, deathtouch, defender, dethrone, devoid, devour, devour_quality, disguise,
     disturb, double_strike, dredge, echo, embalm, enchant, encore, equip, eternalize, evoke,
     evolve, exalted, exhaust, exploit, extort, fabricate, fading, fear, first_strike, flanking,
-    flash, flying, for_mirrodin, forecast, forestwalk, fortify, freerunning, frenzy, gift,
+    flash, flying, for_mirrodin, forecast, forestwalk, fortify, freerunning, frenzy, fuse, gift,
     gift_a_card, gift_a_food, gift_a_tapped_fish, gift_an_extra_turn, gift_an_octopus, graft,
     haste, haunt, hexproof, hexproof_from, horsemanship, indestructible, infect, infinity,
     intimidate, islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, madness,

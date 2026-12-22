@@ -1,4 +1,5 @@
 use crate::card_text;
+use crate::keywords;
 use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::{atomic_delegate, atomic_delegates};
@@ -35,6 +36,27 @@ pub enum CardDefinition {
         front: Box<logic::CardFace>,
         back: Box<logic::CardFace>,
         up: terms::Face,
+    },
+    /// 709.1. Split cards have two card faces on a single card. The back of a split
+    /// card is the normal Magic card back.
+    ///
+    /// `left` is the front (top) half, `right` the back (bottom) half;
+    /// `front()`/`back()` return them.
+    /// `shared_type_line` is 709.5’s shared type line (Rooms): each half shares the
+    /// types and subtypes listed on it (709.5a). Outside the stack the card’s
+    /// characteristics are those of its two halves combined (709.4), read through
+    /// `CastForm::considered_definition`; direct field reads through `Deref` see the
+    /// left half, so a rule that needs the CR characteristics of a split card reads
+    /// the considered definition, as it does for a cast form (601.3e).
+    ///
+    /// # Notes
+    ///
+    /// The unlocked designations of 709.5c–e (Rooms) are not modelled yet: no Room
+    /// card is in the pool today.
+    Split {
+        left: Box<logic::CardFace>,
+        right: Box<logic::CardFace>,
+        shared_type_line: Option<logic::TypeLine>,
     },
 }
 
@@ -185,6 +207,7 @@ impl CardDefinition {
         match self {
             Self::Single(face) => face,
             Self::DoubleFaced { front, .. } => front,
+            Self::Split { left, .. } => left,
         }
     }
 
@@ -194,6 +217,7 @@ impl CardDefinition {
         match self {
             Self::Single(_) => None,
             Self::DoubleFaced { back, .. } => Some(back),
+            Self::Split { right, .. } => Some(right),
         }
     }
 
@@ -201,7 +225,7 @@ impl CardDefinition {
     #[must_use]
     pub const fn up(&self) -> terms::Face {
         match self {
-            Self::Single(_) => terms::Face::Front,
+            Self::Single(_) | Self::Split { .. } => terms::Face::Front,
             Self::DoubleFaced { up, .. } => *up,
         }
     }
@@ -226,7 +250,7 @@ impl CardDefinition {
     #[must_use]
     pub const fn kind(&self) -> Option<logic::DoubleFacedKind> {
         match self {
-            Self::Single(_) => None,
+            Self::Single(_) | Self::Split { .. } => None,
             Self::DoubleFaced { kind, .. } => Some(*kind),
         }
     }
@@ -242,6 +266,7 @@ impl CardDefinition {
         match self {
             Self::Single(face) => vec![&face.name],
             Self::DoubleFaced { front, back, .. } => vec![&front.name, &back.name],
+            Self::Split { left, right, .. } => vec![&left.name, &right.name],
         }
     }
 }
@@ -252,6 +277,10 @@ impl CardDefinition {
 
     /// 712.1: whether this card has two printed faces.
     #[must_use] pub const fn is_double_faced(&self) -> bool { matches!(self, Self::DoubleFaced { .. }) }
+
+    /// 709.1: whether this card is a split card (two halves on one card).
+    #[must_use] pub const fn is_split(&self) -> bool { matches!(self, Self::Split { .. }) }
+
 
     #[must_use]
     pub fn has_keyword(&self, keyword: &logic::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
@@ -322,6 +351,22 @@ impl CardDefinition {
         self
     }
 
+    /// 702.102a: whether any half of this card has fuse. Fuse is printed in each
+    /// half’s text, so either half carrying it puts it on the card.
+    #[must_use]
+    pub fn has_fuse(&self) -> bool {
+        let has_fuse = |face: &logic::CardFace| {
+            face.text.iter().any(|ability| {
+                matches!(ability, logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) if keyword.id == keywords::fuse::ID)
+            })
+        };
+        match self {
+            Self::Split { left, right, .. } => has_fuse(left) || has_fuse(right),
+            Self::Single(face) => has_fuse(face),
+            Self::DoubleFaced { front, back, .. } => has_fuse(front) || has_fuse(back),
+        }
+    }
+
     #[must_use]
     pub fn with_enter_tapped(mut self) -> Self {
         self.text.push(logic::Ability::from(card_text::statics::enter_tapped()));
@@ -332,6 +377,7 @@ impl CardDefinition {
 #[cfg(test)]
 mod tests {
     use crate::card_text::cards;
+    use crate::keywords;
     use crate::logic;
     use crate::terms;
 
@@ -441,6 +487,27 @@ mod tests {
             *ludevic.front_face_up().name,
             "Ludevic's Test Subject",
             "712.8a: only the front face outside the battlefield and stack"
+        );
+    }
+
+    #[test]
+    fn a_split_card_has_two_names_and_fuse_from_either_half() {
+        let printed = cards::split(
+            cards::sorcery("Alive", logic::Cost::default()),
+            cards::sorcery("Well", logic::Cost::default()).keyword(keywords::fuse()),
+        );
+        assert!(printed.is_split(), "709.1");
+        assert!(!printed.is_double_faced(), "709.1 is not 712.1");
+        assert_eq!(printed.front().name.as_str(), "Alive");
+        assert_eq!(printed.back().map(|face| face.name.as_str()), Some("Well"));
+        assert_eq!(
+            printed.names().iter().map(|name| name.as_str()).collect::<Vec<_>>(),
+            vec!["Alive", "Well"],
+            "709.4a: two names, either may be chosen, not both"
+        );
+        assert!(
+            printed.has_fuse(),
+            "702.102a: fuse printed on either half is on the card"
         );
     }
 

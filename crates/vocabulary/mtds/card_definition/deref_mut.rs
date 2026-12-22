@@ -10,6 +10,7 @@ pub fn deref_mut(definition: &mut logic::CardDefinition) -> &mut logic::CardFace
             terms::Face::Front => front,
             terms::Face::Back => back,
         },
+        logic::CardDefinition::Split { left, .. } => left,
     }
 }
 

@@ -97,6 +97,7 @@ type CopiedSpell<'w, 's> = Query<
         Option<&'static stack::ChosenModes>,
         Option<&'static cards::Bestowed>,
         Option<&'static cards::Prototyped>,
+        Option<&'static cards::SplitCast>,
         Option<&'static stack::GiftPromisedTo>,
     ),
 >;
@@ -215,6 +216,7 @@ fn perform_copies(
             chosen_modes,
             bestowed,
             prototyped,
+            split_cast,
             gift_promised_to,
         )) = spells.get(copy.spell)
         else {
@@ -229,9 +231,16 @@ fn perform_copies(
         let bestowed_enchant = bestowed.copied().and_then(|keyword| {
             terms::CastForm::Bestowed(*keyword).considered_definition(definition).enchant()
         });
-        let has_targets = definition
-            .spell_ability()
-            .and_then(|effect| effect.target.clone())
+        let has_targets = split_cast
+            .map_or_else(
+                || definition.spell_ability().and_then(|effect| effect.target.clone()),
+                |split| {
+                    (**split)
+                        .considered_definition(definition)
+                        .spell_ability()
+                        .and_then(|effect| effect.target.clone())
+                },
+            )
             .or_else(|| bestowed_enchant.map(|filter| effects::target(1, filter)))
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)))
             .is_some();
@@ -264,6 +273,9 @@ fn perform_copies(
                 bundle.insert(*held);
             }
             if let Some(held) = prototyped {
+                bundle.insert(*held);
+            }
+            if let Some(held) = split_cast {
                 bundle.insert(*held);
             }
             if let Some(alternative) = alternative {

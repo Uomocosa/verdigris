@@ -1,5 +1,6 @@
 pub mod r702_100a_evolve;
 pub mod r702_101a_extort;
+pub mod r702_102a_fuse;
 pub mod r702_103a_r702_103b_r702_103d_bestow;
 pub mod r702_104a_r702_104b_tribute;
 pub mod r702_105a_dethrone;
@@ -374,6 +375,8 @@ pub use r702_100a_evolve as evolve;
 pub use r702_100a_evolve::evolve;
 pub use r702_101a_extort as extort;
 pub use r702_101a_extort::extort;
+pub use r702_102a_fuse as fuse;
+pub use r702_102a_fuse::fuse;
 pub use r702_103a_r702_103b_r702_103d_bestow as bestow;
 pub use r702_103a_r702_103b_r702_103d_bestow::bestow;
 pub use r702_104a_r702_104b_tribute as tribute;

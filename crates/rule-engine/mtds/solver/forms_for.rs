@@ -9,6 +9,23 @@ pub fn forms_for(answers: &rules::Rules, card: Entity) -> Vec<terms::CastForm> {
     let Ok(definition) = answers.definitions.get(card) else {
         return forms;
     };
+    if definition.is_split() {
+        let mut forms = vec![
+            terms::CastForm::SplitHalf(terms::Face::Front),
+            terms::CastForm::SplitHalf(terms::Face::Back),
+        ];
+        let origin = answers
+            .entities
+            .get(card)
+            .ok()
+            .and_then(|found| found.get::<zones::InZone>())
+            .and_then(|in_zone| answers.zones.get(**in_zone).ok())
+            .map(|(_, name, _)| *name);
+        if definition.has_fuse() && origin == Some(terms::ZoneName::Hand) {
+            forms.push(terms::CastForm::Fused);
+        }
+        return forms;
+    }
     let Some(origin) = answers
         .entities
         .get(card)

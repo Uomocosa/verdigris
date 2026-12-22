@@ -4,6 +4,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::AJANIS_PRIDEMATE,
     testing::AINOK_SURVIVALIST,
     testing::ALACRIAN_JAGUAR,
+    testing::ALIVE_WELL,
     testing::APPLIED_BIOMANCY,
     testing::ARCBOUND_WORKER,
     testing::ARROGANT_WURM,

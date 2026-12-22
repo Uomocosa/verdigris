@@ -21,7 +21,7 @@ pub fn legal_modes(
     failures: &mut datalog::TranslationFailures,
 ) -> BTreeSet<usize> {
     let paid_alternative = match form {
-        terms::CastForm::Normal => None,
+        terms::CastForm::Normal | terms::CastForm::SplitHalf(_) | terms::CastForm::Fused => None,
         terms::CastForm::Alternative(id)
         | terms::CastForm::FaceDown(id)
         | terms::CastForm::Bestowed(id)

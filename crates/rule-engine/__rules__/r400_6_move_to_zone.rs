@@ -25,6 +25,7 @@ type MovingObject<'w, 's> = Query<
         Option<&'static cards::FaceDown>,
         Option<&'static cards::Bestowed>,
         Option<&'static cards::Prototyped>,
+        Option<&'static cards::SplitCast>,
     ),
 >;
 
@@ -112,6 +113,10 @@ type MovingObject<'w, 's> = Query<
 /// 718.4 are the same shape for prototype: "Both a prototyped spell and the permanent it
 /// becomes" have the alternative characteristics, and in every other zone the card has only
 /// its normal characteristics, so `Prototyped` is carried stack-to-battlefield only.
+/// 709.3b/709.4 are the same shape for a split spell’s `SplitCast`: the half it was
+/// cast as (or both halves, fused) is its characteristics on the stack, in every
+/// other zone the card is both halves combined, and the permanent a half-spell
+/// becomes keeps its half.
 ///
 /// 712.8a/712.13/712.14: which face the new object has is decided in one place,
 /// `zones::move_object`, which always spawns the front face up, so a transformed permanent
@@ -151,6 +156,7 @@ pub fn r400_6_move_to_zone(
             face_down,
             bestowed,
             prototyped,
+            split_cast,
         )) = objects.get(event.object)
         else {
             bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no object", ?event.object, "move");
@@ -180,12 +186,12 @@ pub fn r400_6_move_to_zone(
             );
             continue;
         }
-        let face_down = face_down.cloned().filter(|_| from_stack);
-        let bestowed = bestowed.copied().filter(|_| from_stack);
-        let prototyped = prototyped.copied().filter(|_| from_stack);
+        let (face_down, bestowed, prototyped, split_cast) =
+            carried_from_stack(face_down, bestowed, prototyped, split_cast, from_stack);
         commands
             .entity(event.object)
-            .remove::<(cards::FaceDown, cards::Bestowed, cards::Prototyped)>();
+            .remove::<(cards::FaceDown, cards::Bestowed, cards::Prototyped)>()
+            .remove::<cards::SplitCast>();
         if zones.contains(BATTLEFIELD, event.to) {
             bevy::log::trace!(
                 target: "verdigris::400.6",
@@ -209,7 +215,14 @@ pub fn r400_6_move_to_zone(
                 event.to,
                 world_since,
             );
-            insert_entered_forms(&mut commands, entered, face_down, bestowed, prototyped);
+            insert_entered_forms(
+                &mut commands,
+                entered,
+                face_down,
+                bestowed,
+                prototyped,
+                split_cast,
+            );
         } else {
             bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = false, ?event.object, to = ?event.to, "move");
             let new_object = zones::move_object(
@@ -232,12 +245,33 @@ pub fn r400_6_move_to_zone(
     }
 }
 
+fn carried_from_stack(
+    face_down: Option<&cards::FaceDown>,
+    bestowed: Option<&cards::Bestowed>,
+    prototyped: Option<&cards::Prototyped>,
+    split_cast: Option<&cards::SplitCast>,
+    from_stack: bool,
+) -> (
+    Option<cards::FaceDown>,
+    Option<cards::Bestowed>,
+    Option<cards::Prototyped>,
+    Option<cards::SplitCast>,
+) {
+    (
+        face_down.cloned().filter(|_| from_stack),
+        bestowed.copied().filter(|_| from_stack),
+        prototyped.copied().filter(|_| from_stack),
+        split_cast.copied().filter(|_| from_stack),
+    )
+}
+
 fn insert_entered_forms(
     commands: &mut Commands,
     entered: Entity,
     face_down: Option<cards::FaceDown>,
     bestowed: Option<cards::Bestowed>,
     prototyped: Option<cards::Prototyped>,
+    split_cast: Option<cards::SplitCast>,
 ) {
     if let Some(face_down) = face_down {
         commands.entity(entered).insert(face_down);
@@ -249,6 +283,9 @@ fn insert_entered_forms(
     }
     if let Some(prototyped) = prototyped {
         commands.entity(entered).insert(prototyped);
+    }
+    if let Some(split_cast) = split_cast {
+        commands.entity(entered).insert(split_cast);
     }
 }
 

@@ -163,6 +163,7 @@ pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
 pub const SAGA: terms::SubtypeId = terms::SubtypeId("205.3h/saga");
 pub const BIRD: terms::SubtypeId = terms::SubtypeId("205.3m/bird");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
+pub const CENTAUR: terms::SubtypeId = terms::SubtypeId("205.3m/centaur");
 pub const BERSERKER: terms::SubtypeId = terms::SubtypeId("205.3m/berserker");
 pub const CLERIC: terms::SubtypeId = terms::SubtypeId("205.3m/cleric");
 pub const CONSTRUCT: terms::SubtypeId = terms::SubtypeId("205.3m/construct");
@@ -250,6 +251,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     BERSERKER,
     BIRD,
     CAT,
+    CENTAUR,
     CLERIC,
     CONSTRUCT,
     CYBERMAN,
