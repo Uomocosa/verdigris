@@ -205,7 +205,8 @@ impl Rules<'_, '_> {
         match form {
             vocabulary::terms::CastForm::Normal => self.normal_zone_permission(spell, caster),
             vocabulary::terms::CastForm::Alternative(keyword)
-            | vocabulary::terms::CastForm::Bestowed(keyword) => self
+            | vocabulary::terms::CastForm::Bestowed(keyword)
+            | vocabulary::terms::CastForm::BackFace(keyword) => self
                 .usable_alternative_costs(spell, caster)
                 .iter()
                 .any(|alternative| alternative.id == keyword),

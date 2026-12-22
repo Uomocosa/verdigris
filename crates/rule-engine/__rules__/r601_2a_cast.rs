@@ -73,7 +73,10 @@ use crate::zones;
 /// `stack::CastWithAlternativeCost` marker (702.37c: “This follows the rules for
 /// paying alternative costs.”) and is turned face down before it goes on the stack
 /// (708.4: “Objects that are cast face down are turned face down before they are
-/// put onto the stack”), carrying its listed characteristics onto the spell.
+/// put onto the stack”), carrying its listed characteristics onto the spell. A
+/// `BackFace` cast (disturb, 702.146a) records its cost in the same marker and is
+/// put on the stack with its back face up (712.11a: “it’s put on the stack with
+/// its back face up”).
 pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -113,6 +116,7 @@ pub fn r601_2a_cast(
             vocabulary::terms::CastForm::Alternative(_)
                 | vocabulary::terms::CastForm::FaceDown(_)
                 | vocabulary::terms::CastForm::Bestowed(_)
+                | vocabulary::terms::CastForm::BackFace(_)
         ) && announced.is_none()
         {
             bevy::log::trace!(
@@ -178,9 +182,7 @@ pub fn r601_2a_cast(
         if let Some(alternative) = announced {
             commands.entity(moved).insert(stack::CastWithAlternativeCost(alternative));
         }
-        if let vocabulary::terms::CastForm::Bestowed(keyword) = form {
-            commands.entity(moved).insert(cards::Bestowed(keyword));
-        }
+        insert_cast_form(&mut commands, moved, definition, form);
         if let vocabulary::terms::CastForm::FaceDown(_) = form
             && let Some(ability) = form.face_down_ability(definition)
         {
@@ -188,6 +190,27 @@ pub fn r601_2a_cast(
         }
     }
 }
+fn insert_cast_form(
+    commands: &mut Commands,
+    moved: bevy::prelude::Entity,
+    definition: &cards::CardDefinition,
+    form: vocabulary::terms::CastForm,
+) {
+    match form {
+        vocabulary::terms::CastForm::Bestowed(keyword) => {
+            commands.entity(moved).insert(cards::Bestowed(keyword));
+        }
+        vocabulary::terms::CastForm::BackFace(_) => {
+            let mut back_face_up = definition.clone();
+            back_face_up.set_up(vocabulary::terms::Face::Back);
+            commands.entity(moved).insert(back_face_up);
+        }
+        vocabulary::terms::CastForm::Normal
+        | vocabulary::terms::CastForm::Alternative(_)
+        | vocabulary::terms::CastForm::FaceDown(_) => {}
+    }
+}
+
 fn announced_alternative_cost(
     spells: &Query<(
         &cards::CardDefinition,
@@ -218,7 +241,8 @@ fn announced_alternative_cost(
     }
     let keyword = match form {
         vocabulary::terms::CastForm::Alternative(keyword)
-        | vocabulary::terms::CastForm::Bestowed(keyword) => keyword,
+        | vocabulary::terms::CastForm::Bestowed(keyword)
+        | vocabulary::terms::CastForm::BackFace(keyword) => keyword,
         vocabulary::terms::CastForm::Normal | vocabulary::terms::CastForm::FaceDown(_) => {
             return None;
         }

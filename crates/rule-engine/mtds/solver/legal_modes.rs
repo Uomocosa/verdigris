@@ -24,7 +24,8 @@ pub fn legal_modes(
         terms::CastForm::Normal => None,
         terms::CastForm::Alternative(id)
         | terms::CastForm::FaceDown(id)
-        | terms::CastForm::Bestowed(id) => Some(id),
+        | terms::CastForm::Bestowed(id)
+        | terms::CastForm::BackFace(id) => Some(id),
     };
     let mut legal = BTreeSet::new();
     for (index, mode) in modes.modes.iter().enumerate() {

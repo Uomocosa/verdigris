@@ -14,11 +14,18 @@ pub fn from_printed(
             _ => None,
         })
         .collect();
+    let mana_value_from_front_face = definition.kind()
+        == Some(vocabulary::logic::DoubleFacedKind::Nonmodal)
+        && definition.up() == vocabulary::terms::Face::Back;
     let mut characteristics = cards::Characteristics {
         on_battlefield,
         name: definition.name.clone(),
         supertypes: definition.type_line.supertypes.clone(),
-        mana_value: definition.cost.mana_value(),
+        mana_value: if mana_value_from_front_face {
+            definition.front().cost.mana_value()
+        } else {
+            definition.cost.mana_value()
+        },
         types: definition.type_line.types.clone(),
         subtypes: cards::Subtypes::from(definition.type_line.subtypes.clone()),
         colors: definition.colors(),

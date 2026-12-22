@@ -52,6 +52,12 @@ pub enum CastForm {
     /// and only its characteristics as modified by bestow are evaluated to determine if it
     /// can be cast (702.103d, 601.3e).
     Bestowed(terms::KeywordId),
+    /// 702.146a: cast transformed, named by the keyword that grants it (disturb,
+    /// 702.146a). The cost data stays in that keyword's parameters
+    /// (`terms::AlternativeCost`); the spell is put on the stack with its back face up
+    /// (712.11a) and has only the characteristics of its back face (712.8c), and a
+    /// resolving permanent spell enters with its back face up (702.146b).
+    BackFace(terms::KeywordId),
 }
 
 impl CastForm {
@@ -73,6 +79,7 @@ impl CastForm {
     ) -> Cow<'definition, logic::CardDefinition> {
         match self {
             Self::Normal | Self::Alternative(_) => Cow::Borrowed(printed),
+            Self::BackFace(_) => Cow::Owned(back_face_definition(printed)),
             Self::Bestowed(_) => Cow::Owned(bestowed_definition(printed)),
             Self::FaceDown(id) => {
                 printed.face_down_ability(*id).map_or(Cow::Borrowed(printed), |ability| {
@@ -88,9 +95,10 @@ impl CastForm {
     pub const fn keyword_id(&self) -> Option<terms::KeywordId> {
         match self {
             Self::Normal => None,
-            Self::Alternative(keyword) | Self::FaceDown(keyword) | Self::Bestowed(keyword) => {
-                Some(*keyword)
-            }
+            Self::Alternative(keyword)
+            | Self::FaceDown(keyword)
+            | Self::Bestowed(keyword)
+            | Self::BackFace(keyword) => Some(*keyword),
         }
     }
 
@@ -106,6 +114,8 @@ impl CastForm {
             Self::FaceDown(id)
         } else if id == keywords::bestow::ID {
             Self::Bestowed(id)
+        } else if id == keywords::disturb::ID {
+            Self::BackFace(id)
         } else {
             Self::Alternative(id)
         }
@@ -119,9 +129,17 @@ impl CastForm {
     ) -> Option<terms::FaceDownAbility> {
         match self {
             Self::FaceDown(id) => printed.face_down_ability(*id),
-            Self::Normal | Self::Alternative(_) | Self::Bestowed(_) => None,
+            Self::Normal | Self::Alternative(_) | Self::Bestowed(_) | Self::BackFace(_) => None,
         }
     }
+}
+
+/// 712.8c: the printed card with its back face up, for a card cast transformed. A
+/// single-faced card has no back to turn to, so it stays as printed.
+fn back_face_definition(printed: &logic::CardDefinition) -> logic::CardDefinition {
+    let mut back = printed.clone();
+    back.set_up(terms::Face::Back);
+    back
 }
 
 /// 702.103b: the printed card as bestow modifies it. It becomes an Aura enchantment and
@@ -244,6 +262,38 @@ mod tests {
             CastForm::for_alternative_cost(&with_bestow, terms::KeywordId("702.103a/bestow")),
             bestow,
             "702.103a: bestow's alternative cost is the bestowed form"
+        );
+    }
+
+    #[test]
+    fn back_face_form_considered_definition_is_the_back_face() {
+        let disturb = CastForm::BackFace(terms::KeywordId("702.146a/disturb"));
+        let front = cards::creature(
+            "Test Bear",
+            logic::Cost::default(),
+            terms::PowerToughness {
+                power: 2,
+                toughness: 2,
+            },
+        );
+        let mut phantom = front.front().clone();
+        phantom.name = "Test Phantom".into();
+        let two_faced = logic::CardDefinition::DoubleFaced {
+            kind: logic::DoubleFacedKind::Nonmodal,
+            front: Box::new(front.front().clone()),
+            back: Box::new(phantom),
+            up: terms::Face::Front,
+        };
+        let back_face = disturb.considered_definition(&two_faced);
+        assert_eq!(
+            (back_face.name.as_str(), back_face.up()),
+            ("Test Phantom", terms::Face::Back),
+            "712.8c: cast transformed, only the back face, back face up"
+        );
+        assert_eq!(
+            CastForm::for_alternative_cost(&two_faced, terms::KeywordId("702.146a/disturb")),
+            disturb,
+            "702.146a: disturb's alternative cost is the back-face form"
         );
     }
 }
