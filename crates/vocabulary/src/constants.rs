@@ -197,6 +197,7 @@ pub const PHYREXIAN: terms::SubtypeId = terms::SubtypeId("205.3m/phyrexian");
 pub const PLAINS: terms::SubtypeId = terms::SubtypeId("205.3i/plains");
 pub const PLANT: terms::SubtypeId = terms::SubtypeId("205.3m/plant");
 pub const RABBIT: terms::SubtypeId = terms::SubtypeId("205.3m/rabbit");
+pub const ROBOT: terms::SubtypeId = terms::SubtypeId("205.3m/robot");
 pub const REBEL: terms::SubtypeId = terms::SubtypeId("205.3m/rebel");
 pub const ROGUE: terms::SubtypeId = terms::SubtypeId("205.3m/rogue");
 pub const SHAMAN: terms::SubtypeId = terms::SubtypeId("205.3m/shaman");
@@ -269,6 +270,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     PLANT,
     RABBIT,
     REBEL,
+    ROBOT,
     ROGUE,
     SAMURAI,
     SCOUT,

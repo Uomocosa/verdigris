@@ -83,6 +83,8 @@ macro_rules! for_each_keyword_sample {
             backup => $crate::keywords::backup(1),
             rebound => $crate::keywords::rebound(),
             warp => $crate::keywords::warp($crate::cost![3]),
+            more_than_meets_the_eye =>
+                $crate::keywords::more_than_meets_the_eye($crate::cost![1, W]),
             plot => $crate::keywords::plot($crate::cost![3, U]),
             morph => $crate::keywords::morph($crate::cost![2]),
             megamorph => $crate::keywords::megamorph($crate::cost![1, G]),

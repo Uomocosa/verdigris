@@ -49,6 +49,7 @@ mod cragsmasher_yeti;
 mod crucible_of_worlds;
 mod cry_of_contrition;
 mod cyber_conversion;
+mod cyclonus_the_saboteur;
 mod dead_weight;
 mod demystify;
 mod devoted_retainer;
@@ -264,6 +265,7 @@ pub use cragsmasher_yeti::CRAGSMASHER_YETI;
 pub use crucible_of_worlds::CRUCIBLE_OF_WORLDS;
 pub use cry_of_contrition::CRY_OF_CONTRITION;
 pub use cyber_conversion::CYBER_CONVERSION;
+pub use cyclonus_the_saboteur::CYCLONUS_THE_SABOTEUR;
 pub use dead_weight::DEAD_WEIGHT;
 pub use zoetic_cavern::ZOETIC_CAVERN;
 

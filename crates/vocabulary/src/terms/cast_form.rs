@@ -53,10 +53,11 @@ pub enum CastForm {
     /// can be cast (702.103d, 601.3e).
     Bestowed(terms::KeywordId),
     /// 702.146a: cast transformed, named by the keyword that grants it (disturb,
-    /// 702.146a). The cost data stays in that keyword's parameters
-    /// (`terms::AlternativeCost`); the spell is put on the stack with its back face up
-    /// (712.11a) and has only the characteristics of its back face (712.8c), and a
-    /// resolving permanent spell enters with its back face up (702.146b).
+    /// 702.146a, or `more_than_meets_the_eye`, 702.162a). The cost data stays in that
+    /// keyword's parameters (`terms::AlternativeCost`); the spell is put on the stack
+    /// with its back face up (712.11a) and has only the characteristics of its back
+    /// face (712.8c), and a resolving permanent spell enters with its back face up
+    /// (702.146b, 712.13).
     BackFace(terms::KeywordId),
 }
 
@@ -114,7 +115,7 @@ impl CastForm {
             Self::FaceDown(id)
         } else if id == keywords::bestow::ID {
             Self::Bestowed(id)
-        } else if id == keywords::disturb::ID {
+        } else if id == keywords::disturb::ID || id == keywords::more_than_meets_the_eye::ID {
             Self::BackFace(id)
         } else {
             Self::Alternative(id)
@@ -294,6 +295,14 @@ mod tests {
             CastForm::for_alternative_cost(&two_faced, terms::KeywordId("702.146a/disturb")),
             disturb,
             "702.146a: disturb's alternative cost is the back-face form"
+        );
+        assert_eq!(
+            CastForm::for_alternative_cost(
+                &two_faced,
+                terms::KeywordId("702.162a/more-than-meets-the-eye")
+            ),
+            CastForm::BackFace(terms::KeywordId("702.162a/more-than-meets-the-eye")),
+            "702.162a: the converted cost is the back-face form"
         );
     }
 }
