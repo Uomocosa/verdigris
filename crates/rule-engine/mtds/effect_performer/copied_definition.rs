@@ -78,6 +78,7 @@ pub fn copied_definition<E: Event>(
                 subtypes: listed.subtypes.clone(),
             },
             power_toughness: Some(listed.listed_pt()),
+            loyalty: None,
             text: listed.keywords.iter().cloned().map(logic::Ability::from).collect(),
         });
     }
@@ -108,9 +109,7 @@ pub fn copied_definition<E: Event>(
             definition.type_line.subtypes.push(*subtype);
         }
     }
-    if let Some(power_toughness) = power_toughness {
-        definition.power_toughness = Some(*power_toughness);
-    }
+    definition.power_toughness = power_toughness.copied().or(definition.power_toughness);
     definition.text.extend(keyword_grants.iter().cloned().map(logic::Ability::from));
     if enters_tapped {
         definition = definition.with_enter_tapped();

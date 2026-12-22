@@ -30,6 +30,7 @@ pub fn from_printed(
         subtypes: cards::Subtypes::from(definition.type_line.subtypes.clone()),
         colors: definition.colors(),
         power_toughness: definition.power_toughness,
+        loyalty: definition.loyalty,
         keywords,
         triggered_abilities: definition.triggered_abilities().collect(),
         activated_abilities: definition.activated_abilities().cloned().collect(),

@@ -50,6 +50,7 @@ pub fn characteristics_in_form(
                 subtypes: cards::Subtypes::EMPTY,
                 colors: Vec::new(),
                 power_toughness: None,
+                loyalty: None,
                 keywords: Vec::new(),
                 triggered_abilities: Vec::new(),
                 activated_abilities: Vec::new(),

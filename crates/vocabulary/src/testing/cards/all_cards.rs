@@ -198,6 +198,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::TRAIN_OF_THOUGHT,
     testing::TRAGIC_SLIP,
     testing::TUNDRA,
+    testing::TAMIYO_COMPLEATED_SAGE,
     testing::ULAMOGS_CRUSHER,
     testing::UNLEASH_FURY,
     testing::UNSUMMON,

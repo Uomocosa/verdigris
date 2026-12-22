@@ -297,6 +297,7 @@ fn combined_face(
             subtypes: union(&left.type_line.subtypes, &right.type_line.subtypes),
         }),
         power_toughness: left.power_toughness.or(right.power_toughness),
+        loyalty: left.loyalty.or(right.loyalty),
         text,
     }
 }

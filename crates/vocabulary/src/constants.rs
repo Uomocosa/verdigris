@@ -88,6 +88,12 @@ pub const FADE: terms::CounterId = terms::CounterId("122.1/fade");
 pub const AGE: terms::CounterId = terms::CounterId("122.1/age");
 pub const LEVEL: terms::CounterId = terms::CounterId("122.1/level");
 pub const CHARGE: terms::CounterId = terms::CounterId("122.1/charge");
+/// 306.5b A planeswalker has the intrinsic ability “This permanent enters with a number of
+/// loyalty counters on it equal to its printed loyalty number.”
+///
+/// 306.5c The loyalty of a planeswalker on the battlefield is equal to the number of loyalty
+/// counters on it.
+pub const LOYALTY: terms::CounterId = terms::CounterId("306.5b/loyalty");
 
 /// 702.112b
 ///
@@ -231,6 +237,9 @@ pub const SNAKE: terms::SubtypeId = terms::SubtypeId("205.3m/snake");
 pub const SOLDIER: terms::SubtypeId = terms::SubtypeId("205.3m/soldier");
 pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
 pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
+/// 205.3j Planeswalkers have their own unique set of subtypes; these subtypes are called
+/// planeswalker types.
+pub const TAMYIO: terms::SubtypeId = terms::SubtypeId("205.3j/tamiyo");
 pub const WARRIOR: terms::SubtypeId = terms::SubtypeId("205.3m/warrior");
 pub const VEHICLE: terms::SubtypeId = terms::SubtypeId("205.3g/vehicle");
 pub const SPACECRAFT: terms::SubtypeId = terms::SubtypeId("205.3g/spacecraft");

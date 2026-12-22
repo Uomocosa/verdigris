@@ -7,6 +7,9 @@ pub fn with_counters(
     mut characteristics: cards::Characteristics,
     held: Option<&counters::Counters>,
 ) -> cards::Characteristics {
+    if characteristics.on_battlefield && characteristics.loyalty.is_some() {
+        characteristics.loyalty = Some(held.map_or(0, |held| held.get(vocabulary::LOYALTY)));
+    }
     let Some(held) = held else {
         return characteristics;
     };

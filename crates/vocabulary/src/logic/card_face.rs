@@ -13,5 +13,8 @@ pub struct CardFace {
     pub stated_colors: Vec<terms::Color>,
     pub type_line: logic::TypeLine,
     pub power_toughness: Option<terms::PowerToughness>,
+    /// 306.5a The loyalty of a planeswalker card not on the battlefield is equal to the number
+    /// printed in its lower right corner.
+    pub loyalty: Option<u32>,
     pub text: Vec<logic::Ability>,
 }

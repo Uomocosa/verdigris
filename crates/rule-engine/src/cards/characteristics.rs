@@ -18,6 +18,7 @@ pub struct Characteristics {
     pub subtypes: cards::Subtypes,
     pub colors: Vec<cards::Color>,
     pub power_toughness: Option<cards::PowerToughness>,
+    pub loyalty: Option<u32>,
     pub keywords: Vec<logic::Keyword>,
     pub triggered_abilities: Vec<abilities::TriggeredAbility>,
     pub activated_abilities: Vec<abilities::ActivatedAbility>,
@@ -121,6 +122,10 @@ mod tests {
         assert_eq!(characteristics.subtypes, cards::Subtypes::EMPTY);
         assert_eq!(characteristics.colors, vec![cards::Color::Green]);
         assert_eq!(characteristics.power_toughness, Some(pt!(2, 2)));
+        assert_eq!(
+            characteristics.loyalty, None,
+            "306.5: only planeswalkers have loyalty"
+        );
         assert_eq!(characteristics.keywords, Vec::new());
         assert_eq!(characteristics.triggered_abilities, Vec::new());
         assert_eq!(characteristics.activated_abilities, Vec::new());

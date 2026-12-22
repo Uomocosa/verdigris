@@ -133,6 +133,82 @@ mod tests {
     }
 
     #[test]
+    fn tamiyo_cast_enters_with_five_loyalty_counters() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([TAMIYO_COMPLEATED_SAGE]).mana_pool(mana![2, G, G, U]),
+            P2,
+        ]);
+        let [tamiyo] = game.player(p1).cards_in(HAND).exactly::<1>(TAMIYO_COMPLEATED_SAGE)?;
+        let printed = game.get::<cards::CardDefinition>(tamiyo).unwrap();
+        assert_eq!(
+            printed.loyalty,
+            Some(5),
+            "306.5a: the loyalty of a planeswalker card not on the battlefield is equal to the number printed in its lower right corner"
+        );
+        game.play([p1.cast(tamiyo).pass_priority(), p2.pass_priority()])?;
+
+        let [entered] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAMIYO_COMPLEATED_SAGE)?;
+        let mut expected = counters::Counters::default();
+        expected.add(vocabulary::LOYALTY, 5);
+        assert_eq!(
+            game.get::<counters::Counters>(entered),
+            Some(expected),
+            "306.5b: a planeswalker enters with a number of loyalty counters on it equal to its printed loyalty number"
+        );
+        assert!(
+            game.did_rows::<events::PutCounters>().is_empty(),
+            "614.1c/122.6: the counters arrive with the move, not as a later PutCounters event"
+        );
+        game.read_rules(|answers, _legal| {
+            let permanent = answers.rules.characteristics(*entered, false);
+            assert_eq!(
+                permanent.loyalty,
+                Some(5),
+                "306.5c: the loyalty of a planeswalker on the battlefield is equal to the number of loyalty counters on it"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn tamiyo_put_onto_the_battlefield_without_casting_enters_with_five_loyalty_counters()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([THE_MIND_STONE, TAMIYO_COMPLEATED_SAGE]).mana_pool(mana![5, W]),
+            P2,
+        ]);
+        let [mind_stone] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(THE_MIND_STONE)?;
+        let [tamiyo] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAMIYO_COMPLEATED_SAGE)?;
+        game.play([
+            p1.activate_ability(mind_stone.activated_ability()).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        for _ in 0..200 {
+            if game.target_choice().is_some() {
+                break;
+            }
+            game.pass_priority()?;
+        }
+        game.play([TestPlayerActions::of(p1).targeting(tamiyo)])?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+
+        let [returned_tamiyo] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAMIYO_COMPLEATED_SAGE)?;
+        let mut expected = counters::Counters::default();
+        expected.add(vocabulary::LOYALTY, 5);
+        assert_eq!(
+            game.get::<counters::Counters>(returned_tamiyo),
+            Some(expected),
+            "306.5b: put onto the battlefield without being cast, a planeswalker still enters with its printed loyalty"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn graft_moves_a_counter_onto_an_entering_creature() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([SIMIC_INITIATE, GRIZZLY_BEARS]).mana_pool(mana![1, G, G]),

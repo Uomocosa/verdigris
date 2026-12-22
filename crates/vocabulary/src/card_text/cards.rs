@@ -16,6 +16,7 @@ pub fn creature(
             subtypes: Vec::new(),
         },
         power_toughness: Some(power_toughness),
+        loyalty: None,
         text: Vec::new(),
     })
 }
@@ -28,6 +29,7 @@ pub fn token(colors: impl IntoIterator<Item = terms::Color>) -> logic::CardDefin
         stated_colors: colors.into_iter().collect(),
         type_line: logic::TypeLine::default(),
         power_toughness: None,
+        loyalty: None,
         text: Vec::new(),
     })
 }
@@ -47,7 +49,30 @@ pub fn artifact_creature(
             subtypes: Vec::new(),
         },
         power_toughness: Some(power_toughness),
+        loyalty: None,
         text: Vec::new(),
+    })
+}
+
+pub fn planeswalker(
+    name: impl Into<terms::CardName>,
+    cost: logic::Cost,
+    loyalty: u32,
+) -> logic::CardDefinition {
+    logic::CardDefinition::Single(logic::CardFace {
+        name: name.into(),
+        cost,
+        stated_colors: Vec::new(),
+        type_line: logic::TypeLine {
+            supertypes: Vec::new(),
+            types: vec![terms::CardType::Planeswalker],
+            subtypes: Vec::new(),
+        },
+        power_toughness: None,
+        loyalty: Some(loyalty),
+        text: vec![logic::Ability::from(
+            crate::card_text::statics::enters_with(loyalty * crate::LOYALTY),
+        )],
     })
 }
 
@@ -62,6 +87,7 @@ pub fn instant(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::Ca
             subtypes: Vec::new(),
         },
         power_toughness: None,
+        loyalty: None,
         text: Vec::new(),
     })
 }
@@ -77,6 +103,7 @@ pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::Ca
             subtypes: Vec::new(),
         },
         power_toughness: None,
+        loyalty: None,
         text: Vec::new(),
     })
 }
@@ -137,6 +164,7 @@ pub fn land(
             subtypes: land_subtypes.into_iter().map(logic::LandType::subtype).collect(),
         },
         power_toughness: None,
+        loyalty: None,
         text: Vec::new(),
     })
 }

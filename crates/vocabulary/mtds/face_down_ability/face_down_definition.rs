@@ -12,6 +12,7 @@ pub fn face_down_definition(ability: &terms::FaceDownAbility) -> logic::CardDefi
             subtypes: ability.listed.subtypes.clone(),
         },
         power_toughness: Some(ability.listed.listed_pt()),
+        loyalty: None,
         text: ability.listed.keywords.iter().cloned().map(logic::Ability::from).collect(),
     })
 }

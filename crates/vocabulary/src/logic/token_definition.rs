@@ -44,6 +44,7 @@ mod tests {
                 stated_colors: Vec::new(),
                 type_line: logic::TypeLine::default(),
                 power_toughness: None,
+                loyalty: None,
                 text: Vec::new(),
             })
         };

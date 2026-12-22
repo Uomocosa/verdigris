@@ -85,6 +85,7 @@ impl CardDefinition {
                 subtypes: Vec::new(),
             },
             power_toughness: None,
+            loyalty: None,
             text: Vec::new(),
         })
     }
@@ -101,7 +102,43 @@ impl CardDefinition {
                 subtypes: Vec::new(),
             },
             power_toughness: None,
+            loyalty: None,
             text: Vec::new(),
+        })
+    }
+
+    /// 306.5a The loyalty of a planeswalker card not on the battlefield is equal to the number
+    /// printed in its lower right corner.
+    ///
+    /// 306.5b A planeswalker has the intrinsic ability “This permanent enters with a number of
+    /// loyalty counters on it equal to its printed loyalty number.” This ability creates a
+    /// replacement effect (see rule 614.1c).
+    ///
+    /// # Notes
+    ///
+    /// 306.5d loyalty abilities (rule 606) are not modelled yet: no loyalty ability can be
+    /// written on a card today. 306.8 damage to a planeswalker removing loyalty counters is
+    /// not modelled yet, and neither is the 704.5i state-based action for loyalty 0.
+    #[must_use]
+    pub fn from_planeswalker(
+        name: impl Into<terms::CardName>,
+        cost: logic::Cost,
+        loyalty: u32,
+    ) -> Self {
+        Self::Single(logic::CardFace {
+            name: name.into(),
+            cost,
+            stated_colors: Vec::new(),
+            type_line: logic::TypeLine {
+                supertypes: Vec::new(),
+                types: vec![terms::CardType::Planeswalker],
+                subtypes: Vec::new(),
+            },
+            power_toughness: None,
+            loyalty: Some(loyalty),
+            text: vec![logic::Ability::from(card_text::statics::enters_with(
+                loyalty * crate::LOYALTY,
+            ))],
         })
     }
 }
@@ -455,17 +492,14 @@ mod tests {
             spell.spell_ability(),
             Some(&card_text::destroy(card_text::target(1, creature())))
         );
-        let creature_face = |name: &str, power: i32, toughness: i32| logic::CardFace {
-            name: name.into(),
-            cost: logic::Cost::default(),
-            stated_colors: Vec::new(),
-            type_line: logic::TypeLine {
-                supertypes: Vec::new(),
-                types: vec![terms::CardType::Creature],
-                subtypes: Vec::new(),
-            },
-            power_toughness: Some(terms::PowerToughness { power, toughness }),
-            text: Vec::new(),
+        let creature_face = |name: &str, power: i32, toughness: i32| {
+            cards::creature(
+                name,
+                logic::Cost::default(),
+                terms::PowerToughness { power, toughness },
+            )
+            .front()
+            .clone()
         };
         let mut ludevic = logic::CardDefinition::DoubleFaced {
             kind: logic::DoubleFacedKind::Nonmodal,
