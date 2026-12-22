@@ -173,6 +173,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::SWAMP,
     testing::SPIKE_FEEDER,
     testing::SPIRIT_OF_THE_LABYRINTH,
+    testing::SPIDER_MAN_WEB_SLINGER,
     testing::SUNHOME_STALWART,
     testing::SURGING_FLAME,
     testing::SPORE_CRAWLER,

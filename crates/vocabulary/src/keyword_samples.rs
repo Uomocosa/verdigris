@@ -100,6 +100,7 @@ macro_rules! for_each_keyword_sample {
             bestow => $crate::keywords::bestow($crate::cost![4, G]),
             blitz => $crate::keywords::blitz($crate::cost![3, G]),
             surge => $crate::keywords::surge($crate::cost![1, R]),
+            web_slinging => $crate::keywords::web_slinging($crate::cost![W]),
             escape => $crate::keywords::escape(
                 $crate::cost![R, R],
                 vec![$crate::terms::CastCostPart::exile_from_graveyard(8)]

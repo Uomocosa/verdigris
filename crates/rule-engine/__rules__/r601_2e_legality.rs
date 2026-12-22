@@ -34,6 +34,7 @@ fn cost_part_choice(
     };
     let check = match part {
         terms::CastCostPart::Exile { .. }
+        | terms::CastCostPart::ReturnToHand { .. }
         | terms::CastCostPart::Tap { .. }
         | terms::CastCostPart::ChooseOpponent { .. } => actions::CandidateCheck::None,
         terms::CastCostPart::Sacrifice { .. } => actions::CandidateCheck::Sacrifice {
@@ -58,6 +59,12 @@ fn cost_part_choice(
         terms::CastCostPart::Sacrifice { .. } => {
             part.filter().clone()
                 & effects::Filter::controlled_by(rules::Players::You)
+                & !effects::Filter::source()
+        }
+        terms::CastCostPart::ReturnToHand { .. } => {
+            part.filter().clone()
+                & effects::Filter::controlled_by(rules::Players::You)
+                & effects::Filter::from(rules::has::<cards::Tapped>())
                 & !effects::Filter::source()
         }
         _ => {

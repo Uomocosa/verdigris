@@ -53,6 +53,10 @@ pub enum CastCostPart {
     /// Sacrifice `count` permanents matching `filter` that the caster controls (701.21a
     /// sacrifice, 702.166a bargain).
     Sacrifice { count: u32, filter: logic::Filter },
+    /// Return `count` permanents matching `filter` that the caster controls to their owner's
+    /// hand (702.188a web-slinging: "returning a tapped creature you control to its owner's
+    /// hand"). Paid at 601.2h as a zone change to the owner's hand.
+    ReturnToHand { count: u32, filter: logic::Filter },
     /// Choose one opponent matching `filter` (702.174a gift: “As an additional cost to cast
     /// this spell, you may choose an opponent”). The choice names no permanent and moves no
     /// card: paying it records the chosen player on the spell (`GiftPromisedTo`).
@@ -108,6 +112,14 @@ impl CastCostPart {
         }
     }
 
+    /// Return exactly `count` permanents matching `filter` to their owner's hand
+    /// (web-slinging, 702.188a: the creature returned is tapped, which the engine adds when
+    /// it asks for the choice, as it adds "you control" for a tap part).
+    #[must_use]
+    pub const fn return_to_hand(count: u32, filter: logic::Filter) -> Self {
+        Self::ReturnToHand { count, filter }
+    }
+
     /// Tap exactly `count` permanents matching `filter` (conspire, 702.78a).
     #[must_use]
     pub const fn tap_exactly(count: u32, filter: logic::Filter) -> Self {
@@ -124,6 +136,7 @@ impl CastCostPart {
             Self::Exile { count, .. }
             | Self::Discard { count, .. }
             | Self::Sacrifice { count, .. }
+            | Self::ReturnToHand { count, .. }
             | Self::Tap { count, .. } => *count,
             Self::ChooseOpponent { .. } => 1,
         }
@@ -138,6 +151,7 @@ impl CastCostPart {
             Self::ChooseOpponent { .. } => 1,
             Self::Exile { count, .. }
             | Self::Discard { count, .. }
+            | Self::ReturnToHand { count, .. }
             | Self::Sacrifice { count, .. } => *count,
         }
     }
@@ -147,7 +161,9 @@ impl CastCostPart {
         match self {
             Self::Exile { from, .. } => *from,
             Self::Discard { .. } => terms::ZoneName::Hand,
-            Self::Tap { .. } | Self::Sacrifice { .. } => terms::ZoneName::Battlefield,
+            Self::Tap { .. } | Self::Sacrifice { .. } | Self::ReturnToHand { .. } => {
+                terms::ZoneName::Battlefield
+            }
             Self::ChooseOpponent { .. } => terms::ZoneName::Stack,
         }
     }
@@ -158,6 +174,7 @@ impl CastCostPart {
             Self::Exile { filter, .. }
             | Self::Discard { filter, .. }
             | Self::Sacrifice { filter, .. }
+            | Self::ReturnToHand { filter, .. }
             | Self::Tap { filter, .. }
             | Self::ChooseOpponent { filter } => filter,
         }
@@ -207,6 +224,11 @@ mod tests {
         assert_eq!(sacrifice_part.min_count(), 1);
         assert_eq!(sacrifice_part.from_zone(), terms::ZoneName::Battlefield);
         assert_eq!(sacrifice_part.filter(), escape_part.filter());
+        let return_part = CastCostPart::return_to_hand(1, escape_part.filter().clone());
+        assert_eq!(return_part.count(), 1);
+        assert_eq!(return_part.min_count(), 1);
+        assert_eq!(return_part.from_zone(), terms::ZoneName::Battlefield);
+        assert_eq!(return_part.filter(), escape_part.filter());
         let opponent_part = CastCostPart::ChooseOpponent {
             filter: escape_part.filter().clone(),
         };

@@ -2,6 +2,8 @@ use bevy::prelude::{Commands, Entity};
 
 use crate::Attempt;
 use crate::EXILE;
+use crate::HAND;
+use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
@@ -55,6 +57,31 @@ pub fn pay_cast_cost_parts(
                     commands
                         .entity(object)
                         .insert(stack::GiftPromisedTo(players::PlayerId(*chosen)));
+                }
+            }
+            terms::CastCostPart::ReturnToHand { .. } => {
+                for card in part_cards {
+                    let owner = payment
+                        .chosen_returned
+                        .get(card)
+                        .ok()
+                        .and_then(|(_controller, owner, _attacking, _blocked)| owner.copied());
+                    if let (Ok(in_zone), Some(cards::Owner(_)), Some(hand)) = (
+                        payment.in_zones.get(card),
+                        owner,
+                        owner.and_then(|cards::Owner(owner)| payment.zones.find(HAND, Some(owner))),
+                    ) {
+                        payment.announcer.zone_moves.write(Attempt(events::MoveToZone {
+                            object: card,
+                            from: Some(**in_zone),
+                            to: hand,
+                            cause,
+                            counters: Vec::new(),
+                            is_entering_tapped: false,
+                            enters_face: None,
+                            then: None,
+                        }));
+                    }
                 }
             }
             terms::CastCostPart::Sacrifice { .. } => {
