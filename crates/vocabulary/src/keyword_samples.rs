@@ -131,6 +131,8 @@ macro_rules! for_each_keyword_sample {
             cipher => $crate::keywords::cipher(),
             enchant => $crate::keywords::enchant($crate::card_text::creature()),
             vanishing => $crate::keywords::vanishing(1),
+            suspend => $crate::keywords::suspend(1, $crate::cost![U]),
+            impending => $crate::keywords::impending(1, $crate::cost![1]),
             absorb => $crate::keywords::absorb(1),
             fortify => $crate::keywords::fortify($crate::cost![1]),
             frenzy => $crate::keywords::frenzy(1),

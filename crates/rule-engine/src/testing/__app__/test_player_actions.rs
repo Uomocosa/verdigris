@@ -103,6 +103,9 @@ impl TestPlayerActions {
     pub fn foretell(self, card: testing::TestCard) -> Self { self.act(actions::Action::Foretell(card.into())) }
 
     #[must_use]
+    pub fn suspend(self, card: testing::TestCard) -> Self { self.act(actions::Action::Suspend(card.into())) }
+
+    #[must_use]
     pub fn choose_defending_player(self, defender: testing::TestPlayer) -> Self { self.act(actions::Action::Choose(vec![defender.into()])) }
 
     #[must_use]

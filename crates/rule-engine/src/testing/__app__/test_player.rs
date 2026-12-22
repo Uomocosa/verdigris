@@ -71,6 +71,9 @@ impl TestPlayer {
     pub fn foretell(self, card: testing::TestCard) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).foretell(card) }
 
     #[must_use]
+    pub fn suspend(self, card: testing::TestCard) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).suspend(card) }
+
+    #[must_use]
     pub fn discard<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).discard(cards) }
 
     #[must_use]

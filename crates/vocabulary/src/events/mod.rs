@@ -157,6 +157,9 @@ pub use foretell::Foretell;
 pub mod plot;
 pub use plot::Plot;
 
+pub mod suspend;
+pub use suspend::Suspend;
+
 mod regenerate;
 pub use regenerate::Regenerate;
 

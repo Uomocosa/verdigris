@@ -2,6 +2,7 @@ use crate::prelude::*;
 pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::ADORNED_POUNCER,
     testing::AJANIS_PRIDEMATE,
+    testing::ANCESTRAL_VISION,
     testing::AINOK_SURVIVALIST,
     testing::ALACRIAN_JAGUAR,
     testing::ALIVE_WELL,
@@ -60,6 +61,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::THINK_TWICE,
     testing::DREG_MANGLER,
     testing::DRYAD_ARBOR,
+    testing::DURKWOOD_BALOTH,
     testing::ECHO_TRACER,
     testing::ELECTROS_BOLT,
     testing::DOOM_BLADE,
@@ -135,6 +137,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::NYXBORN_WOLF,
     testing::OMINOUS_HARVEST,
     testing::OPTIMUS_PRIME_AUTOBOT_LEADER,
+    testing::OVERLORD_OF_THE_BOILERBILGES,
     testing::OX_OF_AGONAS,
     testing::NEGATE,
     testing::OJUTAIS_COMMAND,

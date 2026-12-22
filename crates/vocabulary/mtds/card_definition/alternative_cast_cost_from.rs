@@ -9,7 +9,13 @@ pub fn alternative_cast_cost_from(
         .keywords()
         .filter_map(|keyword| {
             keyword.params::<terms::AlternativeCost>().cloned().or_else(|| {
-                keyword.params::<terms::PlotAbility>().map(|ability| ability.cast.clone())
+                keyword.params::<terms::PlotAbility>().map(|ability| ability.cast.clone()).or_else(
+                    || {
+                        keyword
+                            .params::<terms::ImpendingAbility>()
+                            .map(|ability| ability.cast.clone())
+                    },
+                )
             })
         })
         .find(|alternative| alternative.from == zone)

@@ -18,6 +18,7 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
             | actions::Action::Cast { spell: card, .. }
             | actions::Action::Plot(card)
             | actions::Action::Foretell(card)
+            | actions::Action::Suspend(card)
             | actions::Action::TurnFaceUp(card) => candidates.push((
                 action.clone(),
                 vec![*card],
@@ -66,15 +67,14 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
         if listed {
             continue;
         }
-        let safe = matches!(
+        if !matches!(
             &action,
             actions::Action::DeclareAttackers(_)
                 | actions::Action::DeclareBlockers(_)
                 | actions::Action::Play(_)
                 | actions::Action::TurnFaceUp(_)
                 | actions::Action::Cast { .. }
-        );
-        if !safe {
+        ) {
             continue;
         }
         let snapshot_of = |game: &testing::MockGame| {

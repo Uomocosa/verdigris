@@ -156,6 +156,7 @@ pub const ALLY: terms::SubtypeId = terms::SubtypeId("205.3m/ally");
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
 pub const ARTIFICER: terms::SubtypeId = terms::SubtypeId("205.3m/artificer");
 pub const ASSASSIN: terms::SubtypeId = terms::SubtypeId("205.3m/assassin");
+pub const AVATAR: terms::SubtypeId = terms::SubtypeId("205.3m/avatar");
 pub const BAT: terms::SubtypeId = terms::SubtypeId("205.3m/bat");
 pub const BEAR: terms::SubtypeId = terms::SubtypeId("205.3m/bear");
 pub const BEAST: terms::SubtypeId = terms::SubtypeId("205.3m/beast");
@@ -245,6 +246,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     ANGEL,
     ARTIFICER,
     ASSASSIN,
+    AVATAR,
     BAT,
     BEAR,
     BEAST,

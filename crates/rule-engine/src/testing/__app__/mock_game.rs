@@ -231,6 +231,19 @@ impl MockGame {
         holder: players::PlayerId,
         action: &actions::Action,
     ) -> bool {
+        let legal_by = |app: &mut App,
+                        card: Entity,
+                        legality: fn(
+            &rules::Rules,
+            Entity,
+            players::PlayerId,
+        ) -> rules::Legality| {
+            app.world_mut()
+                .run_system_once(move |rules: rules::Rules| {
+                    legality(&rules, card, holder) == rules::Legality::Legal
+                })
+                .is_ok_and(|outcome| outcome)
+        };
         match action.clone() {
             actions::Action::Play(card) => self
                 .app
@@ -292,29 +305,20 @@ impl MockGame {
                     .is_ok()
                 })
                 .is_ok_and(|outcome| outcome),
-            actions::Action::Foretell(card) => self
-                .app
-                .world_mut()
-                .run_system_once(move |rules: rules::Rules| {
-                    datalog::Solver::foretell_legality(&rules, card, holder)
-                        == rules::Legality::Legal
-                })
-                .is_ok_and(|outcome| outcome),
-            actions::Action::Plot(card) => self
-                .app
-                .world_mut()
-                .run_system_once(move |rules: rules::Rules| {
-                    datalog::Solver::plot_legality(&rules, card, holder) == rules::Legality::Legal
-                })
-                .is_ok_and(|outcome| outcome),
-            actions::Action::TurnFaceUp(permanent) => self
-                .app
-                .world_mut()
-                .run_system_once(move |rules: rules::Rules| {
-                    datalog::Solver::turn_face_up_legality(&rules, permanent, holder)
-                        == rules::Legality::Legal
-                })
-                .is_ok_and(|outcome| outcome),
+            actions::Action::Foretell(card) => {
+                legal_by(&mut self.app, card, datalog::Solver::foretell_legality)
+            }
+            actions::Action::Suspend(card) => {
+                legal_by(&mut self.app, card, datalog::Solver::suspend_legality)
+            }
+            actions::Action::Plot(card) => {
+                legal_by(&mut self.app, card, datalog::Solver::plot_legality)
+            }
+            actions::Action::TurnFaceUp(permanent) => legal_by(
+                &mut self.app,
+                permanent,
+                datalog::Solver::turn_face_up_legality,
+            ),
             actions::Action::ActivateAbility { .. }
             | actions::Action::ActivateManaAbility { .. }
             | actions::Action::PassPriority

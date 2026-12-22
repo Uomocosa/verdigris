@@ -22,6 +22,9 @@ pub fn alternative_cast_costs_from(
                         .params::<terms::PrototypeAbility>()
                         .map(terms::PrototypeAbility::alternative_cost)
                 })
+                .or_else(|| {
+                    keyword.params::<terms::ImpendingAbility>().map(|ability| ability.cast.clone())
+                })
         })
         .filter(|alternative| alternative.from == zone)
         .collect()

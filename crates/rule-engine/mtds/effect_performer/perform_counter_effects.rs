@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::BATTLEFIELD;
+use crate::EXILE;
 use crate::counters;
 use crate::events;
 use crate::players;
@@ -22,10 +23,9 @@ pub fn perform_counter_effects<E: Event>(
     let answers = context.answers;
     let can_have_counters = |entity: Entity| {
         answers.entities.get(entity).is_ok_and(|found| found.get::<players::Player>().is_some())
-            || answers
-                .in_zone
-                .get(entity)
-                .is_ok_and(|zone| answers.zones.contains(BATTLEFIELD, **zone))
+            || answers.in_zone.get(entity).is_ok_and(|zone| {
+                answers.zones.contains(BATTLEFIELD, **zone) || answers.zones.contains(EXILE, **zone)
+            })
     };
     match kind {
         terms::EffectKind::PutCounters {
@@ -37,12 +37,12 @@ pub fn perform_counter_effects<E: Event>(
             amount: count,
         } => {
             let mut seen = std::collections::HashSet::new();
-            for target in affected
-                .iter()
-                .map(|player| **player)
-                .chain(recipient)
-                .filter(|target| can_have_counters(*target) && seen.insert(*target))
-            {
+            for target in affected.iter().map(|player| **player).chain(recipient).filter(|target| {
+                if !can_have_counters(*target) {
+                    bevy::log::trace!(target: "verdigris::122.1", recipient = ?*target, "counter effect skipped");
+                }
+                can_have_counters(*target) && seen.insert(*target)
+            }) {
                 let resolved = amount(count.clone());
                 let event = if is_put {
                     rules::AnyEvent::PutCounters(events::PutCounters {

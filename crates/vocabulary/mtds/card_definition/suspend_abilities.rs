@@ -1,0 +1,41 @@
+use crate::logic;
+use crate::terms;
+
+pub fn suspend_abilities(definition: &logic::CardDefinition) -> Vec<terms::SuspendAbility> {
+    definition
+        .keywords()
+        .filter_map(|keyword| keyword.params::<terms::SuspendAbility>().cloned())
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::card_text::cards;
+    use crate::cost;
+    use crate::keywords;
+    use crate::logic;
+    use crate::terms;
+
+    use super::suspend_abilities;
+
+    #[test]
+    fn test_usage() {
+        let plain = cards::creature(
+            "Grizzly Bears",
+            logic::Cost::default(),
+            terms::PowerToughness {
+                power: 2,
+                toughness: 2,
+            },
+        );
+        assert_eq!(suspend_abilities(&plain), Vec::new());
+        let with_suspend = plain.keyword(keywords::suspend(4, cost![U]));
+        let abilities = suspend_abilities(&with_suspend);
+        assert_eq!(abilities.len(), 1);
+        assert_eq!(abilities[0].id, terms::KeywordId("702.62a/suspend"));
+        assert_eq!(abilities[0].amount, terms::KeywordAmount(4));
+        assert_eq!(abilities[0].suspend_cost, cost![U]);
+        assert_eq!(abilities[0].cast.from, terms::ZoneName::Exile);
+        assert_eq!(abilities[0].cast.mana, logic::Cost::default());
+    }
+}

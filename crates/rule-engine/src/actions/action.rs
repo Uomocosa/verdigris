@@ -22,6 +22,7 @@ pub enum Action {
     Play(Entity),
     Foretell(Entity),
     Plot(Entity),
+    Suspend(Entity),
     TurnFaceUp(Entity),
     Choose(Vec<Entity>),
     ChooseModes(Vec<usize>),

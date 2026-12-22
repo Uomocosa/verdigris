@@ -7,6 +7,7 @@ use crate::Resolve;
 use crate::STACK;
 use crate::StateBasedActionsPerformed;
 use crate::cards;
+use crate::counters;
 use crate::effects;
 use crate::stack;
 use crate::zones;
@@ -86,7 +87,8 @@ type MovingObject<'w, 's> = Query<
 ///
 /// 614.1c "enters with . . ." is a replacement effect on this move: "enters tapped" and "enters
 /// with counters" are `Modify` changes applied to the event before it is performed (616.1f), and
-/// the entry helper reads only `is_entering_tapped` and `event.counters`.
+/// the entry helper reads only `is_entering_tapped` and `event.counters`. A move’s own counters
+/// are put on the new object in any zone (702.62a: “exile it with N time counters on it”).
 ///
 /// 400.7/111.1/103.6a: a created object has no prior zone, so its `from` is absent; the entry
 /// helper inserts it into the battlefield without a second move.
@@ -233,15 +235,41 @@ pub fn r400_6_move_to_zone(
                 has_token.then_some(cards::Token),
                 event.to,
             );
-            if has_copy {
-                commands.entity(new_object).insert(stack::SpellCopy);
-            }
-            if has_card_copy {
-                commands.entity(new_object).insert(stack::CardCopy);
-            }
+            insert_move_counters(&mut commands, new_object, &event.counters);
+            insert_copy_markers(&mut commands, new_object, has_copy, has_card_copy);
         }
         did_moves.write(Did((**event).clone()));
         **state_based_actions_performed = true;
+    }
+}
+
+fn insert_copy_markers(
+    commands: &mut Commands,
+    new_object: Entity,
+    has_copy: bool,
+    has_card_copy: bool,
+) {
+    if has_copy {
+        commands.entity(new_object).insert(stack::SpellCopy);
+    }
+    if has_card_copy {
+        commands.entity(new_object).insert(stack::CardCopy);
+    }
+}
+
+fn insert_move_counters(
+    commands: &mut Commands,
+    new_object: Entity,
+    amounts: &[vocabulary::terms::CounterAmount],
+) {
+    let mut held = counters::Counters::default();
+    for amount in amounts {
+        if let vocabulary::terms::Amount::Fixed(count) = amount.count {
+            held.add(amount.kind, count);
+        }
+    }
+    if !held.is_empty() {
+        commands.entity(new_object).insert(held);
     }
 }
 
@@ -264,7 +292,6 @@ fn carried_from_stack(
         split_cast.copied().filter(|_| from_stack),
     )
 }
-
 fn insert_entered_forms(
     commands: &mut Commands,
     entered: Entity,

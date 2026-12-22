@@ -150,6 +150,10 @@ impl CardDefinition {
     #[must_use]
     pub fn plot_abilities(&self) -> Vec<terms::PlotAbility> {}
 
+    /// 702.62a: every suspend ability printed on this card, in printed order.
+    #[must_use]
+    pub fn suspend_abilities(&self) -> Vec<terms::SuspendAbility> {}
+
     /// 702.160a: every prototype ability printed on this card, in printed order.
     #[must_use]
     pub fn prototype_abilities(&self) -> Vec<terms::PrototypeAbility> {}

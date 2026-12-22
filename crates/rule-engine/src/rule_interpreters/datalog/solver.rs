@@ -207,6 +207,19 @@ impl Solver {
         legal: &mut actions::LegalActions,
     ) {
     }
+    pub(crate) fn push_suspend_actions(
+        answers: &datalog::Answers,
+        viewer: players::PlayerId,
+        legal: &mut actions::LegalActions,
+    ) {
+    }
+    #[must_use]
+    pub(crate) fn suspend_legality(
+        answers: &rules::Rules,
+        card: bevy::prelude::Entity,
+        player: players::PlayerId,
+    ) -> rules::Legality {
+    }
     #[must_use]
     pub(crate) fn plot_legality(
         answers: &rules::Rules,

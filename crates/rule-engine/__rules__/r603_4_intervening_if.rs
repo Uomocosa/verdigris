@@ -1,11 +1,13 @@
 use bevy::prelude::{Entity, MessageReader, Query, Res, ResMut, With};
 
+use crate::EXILE;
 use crate::abilities;
 use crate::cards;
 use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::turns;
+use crate::zones;
 
 /// 603.4. A triggered ability may read “When/Whenever/At [trigger event], if [condition],
 /// [effect].” When the trigger event occurs, the ability checks whether the stated condition is
@@ -25,6 +27,12 @@ use crate::turns;
 /// resolves, that player’s life total is checked again. If that player has 39 or less life at
 /// this time, the ability is removed from the stack and has no effect. If that player has 40 or
 /// more life at this time, the ability resolves and that player wins the game.
+///
+/// # Notes
+///
+/// 702.62a’s upkeep ability functions in exile, where a suspended card has no battlefield
+/// marker and no controller; the exile branch reads exiled cards’ beginning-of-step abilities
+/// with the owner as controller (603.3a).
 pub fn r603_4_intervening_if(
     mut steps: MessageReader<turns::StepStarted>,
     mut queue: ResMut<stack::TriggerQueue>,
@@ -32,6 +40,7 @@ pub fn r603_4_intervening_if(
         (Entity, &cards::Controller, &cards::TriggeredAtStep),
         With<cards::OnBattlefield>,
     >,
+    exiled: Query<(Entity, &cards::Owner, &zones::InZone), With<cards::CardDefinition>>,
     lives: Query<(Entity, &players::Life)>,
     state: Res<turns::TurnState>,
     answers: rules::Rules,
@@ -65,6 +74,38 @@ pub fn r603_4_intervening_if(
             }
             let ability = (**at_step).clone();
             queue.push_checked(source, ability, &answers, stack::TriggerEventArgs::EMPTY);
+        }
+        let player_ids: Vec<players::PlayerId> =
+            lives.iter().map(|(player, _)| players::PlayerId(player)).collect();
+        for (source, owner, in_zone) in exiled.iter() {
+            if !answers.zones.contains(EXILE, **in_zone) {
+                continue;
+            }
+            for ability in answers.characteristics(source, true).triggered_abilities {
+                let abilities::TriggerEvent::BeginningOfStep(expected, who) = ability.event else {
+                    continue;
+                };
+                let triggered = **step == expected
+                    && who.resolve(Some(**owner), &player_ids).contains(&state.turn.active)
+                    && answers.triggered_ability_functions_in_zone(&ability, source);
+                bevy::log::trace!(
+                    target: "verdigris::603.2",
+                    source = ?source,
+                    owner = ?**owner,
+                    step = ?**step,
+                    triggered,
+                    "exile step trigger check"
+                );
+                if triggered {
+                    queue.push_checked_with_controller(
+                        source,
+                        Some(**owner),
+                        ability,
+                        &answers,
+                        stack::TriggerEventArgs::EMPTY,
+                    );
+                }
+            }
         }
     }
 }
@@ -342,6 +383,116 @@ mod tests {
         game.play([p2.accept()])?;
         game.play([p2.activate_ability(forest.ability())])?;
         assert!(game.card(jaguar).is_in(BATTLEFIELD).of(p2));
+        Ok(())
+    }
+
+    const IMPENDING_FORM: vocabulary::terms::CastForm = vocabulary::terms::CastForm::Alternative(
+        vocabulary::terms::KeywordId("702.176a/impending"),
+    );
+
+    #[test]
+    fn impending_cast_enters_with_time_counters_and_is_not_a_creature_until_the_last_is_removed()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([OVERLORD_OF_THE_BOILERBILGES]).mana_pool(mana![2, R, R]),
+            P2,
+        ]);
+        let [overlord] =
+            game.player(p1).cards_in(HAND).exactly::<1>(OVERLORD_OF_THE_BOILERBILGES)?;
+        game.play([
+            p1.cast_in_form(overlord, IMPENDING_FORM).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [entered] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OVERLORD_OF_THE_BOILERBILGES)?;
+        let time_counters = |game: &MockGame| {
+            game.get::<counters::Counters>(entered).map_or(0, |held| held.get(vocabulary::TIME))
+        };
+        assert_eq!(
+            time_counters(&game),
+            4,
+            "702.176a: if you chose to pay this permanent’s impending cost, it enters with four time counters"
+        );
+        assert!(
+            !game.has::<cards::Creature>(entered),
+            "702.176a: as long as its impending cost was paid and it has a time counter, it’s not a creature"
+        );
+        assert_eq!(
+            game.pt(entered),
+            None,
+            "702.176a: not a creature, so no power or toughness"
+        );
+
+        game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.life(p2),
+            16,
+            "702.176a: the enters ability still triggers while it is not a creature"
+        );
+
+        for remaining in [3, 2, 1, 0] {
+            loop {
+                game.play([p1.pass_to(turns::Step::End), p2.pass_to(turns::Step::End)])?;
+                if game.turn().step == turns::Step::End && game.turn().active == p1.id {
+                    break;
+                }
+                game.pass_priority()?;
+                game.pass_priority()?;
+            }
+            game.pass_priority()?;
+            game.pass_priority()?;
+            assert_eq!(
+                time_counters(&game),
+                remaining,
+                "702.176a: at the beginning of your end step, remove a time counter from it"
+            );
+        }
+        assert!(
+            game.has::<cards::Creature>(entered),
+            "702.176a: with no time counter left, it is a creature again"
+        );
+        assert_eq!(game.pt(entered), Some(crate::pt!(5, 5)));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_for_the_mana_cost_enters_as_a_creature_with_no_time_counters() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([OVERLORD_OF_THE_BOILERBILGES]).mana_pool(mana![4, R, R]),
+            P2,
+        ]);
+        let [overlord] =
+            game.player(p1).cards_in(HAND).exactly::<1>(OVERLORD_OF_THE_BOILERBILGES)?;
+        game.play([p1.cast(overlord).decline()])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.176a: declining the impending cost"
+        );
+        for _ in 0..20 {
+            if game.stack().has_trigger(OVERLORD_OF_THE_BOILERBILGES.trigger()) {
+                break;
+            }
+            game.pass_priority()?;
+        }
+        let [entered] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OVERLORD_OF_THE_BOILERBILGES)?;
+        assert!(
+            game.has::<cards::Creature>(entered),
+            "702.176a: cast for its mana cost, it is a creature as it enters"
+        );
+        assert_eq!(game.pt(entered), Some(crate::pt!(5, 5)));
+        assert_eq!(
+            game.get::<counters::Counters>(entered).map_or(0, |held| held.get(vocabulary::TIME)),
+            0,
+            "702.176a: no time counters without paying the impending cost"
+        );
+        game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p2), 16, "the enters ability deals 4 damage");
         Ok(())
     }
 }
