@@ -21,6 +21,10 @@ pub fn choice_label(board: &BoardSnapshot) -> Option<String> {
         actions::Choice::CombatDamage(_) => Some(format!("{label}: assign combat damage")),
         actions::Choice::Replacement(_) => Some(format!("{label}: choose replacement")),
         actions::Choice::Modes(_) => Some(format!("{label}: choose a mode")),
+        actions::Choice::Number(choice) => Some(format!(
+            "{label}: announce a number up to {}",
+            choice.maximum
+        )),
     }
 }
 

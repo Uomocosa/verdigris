@@ -31,6 +31,12 @@ pub fn accepts(
             };
             choice.check(picked).is_ok()
         }
+        actions::Choice::Number(choice) => {
+            let actions::Action::ChooseNumber(picked) = answer else {
+                return false;
+            };
+            choice.check(*picked).is_ok()
+        }
     }
 }
 

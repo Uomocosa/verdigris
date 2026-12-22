@@ -9,6 +9,7 @@ mod knight_token_with_vigilance;
 mod mite_token;
 mod octopus_token;
 mod ogre_warrior_token;
+mod rabbit_token;
 mod rogue_token;
 mod soldier_token;
 
@@ -23,5 +24,6 @@ pub use knight_token_with_vigilance::KNIGHT_TOKEN_WITH_VIGILANCE;
 pub use mite_token::{CANT_BLOCK, MITE_TOKEN};
 pub use octopus_token::OCTOPUS_TOKEN;
 pub use ogre_warrior_token::OGRE_WARRIOR_TOKEN;
+pub use rabbit_token::RABBIT_TOKEN;
 pub use rogue_token::ROGUE_TOKEN;
 pub use soldier_token::SOLDIER_TOKEN;

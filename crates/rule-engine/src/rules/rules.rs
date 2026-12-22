@@ -378,6 +378,15 @@ impl Rules<'_, '_> {
 #[atomic_delegates]
 impl Rules<'_, '_> {
     #[must_use]
+    pub(crate) fn chosen_variable(
+        &self,
+        variable: terms::VariableName,
+        comparison: &rules::Comparison,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
+    #[must_use]
     pub(crate) fn paid_additional_cost(
         &self,
         id: terms::KeywordId,

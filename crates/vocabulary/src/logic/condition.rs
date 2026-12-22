@@ -96,6 +96,9 @@ pub enum Condition {
     PaidAlternativeCost(terms::KeywordId),
     /// The subject was cast paying the named additional cost at least once (CR 702.33d).
     PaidAdditionalCost(terms::KeywordId),
+    /// The value announced for the named variable as the subject's spell was cast bears
+    /// this comparison to it (CR 601.2b, 107.3m). Zero when no value was announced.
+    ChosenVariable(terms::VariableName, logic::Comparison),
 }
 
 #[rustfmt::skip]

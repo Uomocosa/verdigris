@@ -15,12 +15,24 @@ use crate::zones;
 use crate::{EXILE, GRAVEYARD, HAND, MAY, STACK, TARGET};
 use vocabulary::terms;
 
+const fn with_announced_x(mana: cards::Cost, chosen_x: Option<u32>) -> cards::Cost {
+    let mut mana = mana;
+    if let Some(x) = chosen_x {
+        mana.generic = mana.generic.saturating_add(x.saturating_mul(mana.variable));
+    }
+    mana
+}
+
 fn cast_costs(
     considered: &cards::CardDefinition,
     alternative: Option<&stack::CastWithAlternativeCost>,
     additional: Option<&stack::CastWithAdditionalCosts>,
+    chosen_x: Option<u32>,
 ) -> (cards::Cost, Vec<stack::UnpaidCastCostPart>) {
-    let base_mana = alternative.map_or(considered.cost, |alternative| alternative.mana);
+    let base_mana = with_announced_x(
+        alternative.map_or(considered.cost, |alternative| alternative.mana),
+        chosen_x,
+    );
     let mana = additional.map_or(base_mana, |additional| {
         base_mana.increased_by(additional.mana)
     });
@@ -166,6 +178,7 @@ type AskedSpell<'w, 's> = Query<
         Option<&'static stack::CastWithAlternativeCost>,
         Option<&'static stack::CastingStage>,
         Option<&'static stack::ChosenModes>,
+        Option<&'static stack::ChosenX>,
     ),
 >;
 
@@ -276,6 +289,21 @@ fn record_mode_target(
 ///
 /// Activated abilities choose no targets through a separate path yet; when one exists it must write
 /// the same `Did<events::BecomeTarget>` event as the spell and triggered-ability target choices.
+///
+/// The variable announcement of 601.2b is asked here too, with the mode choice (the same
+/// recorded ordering difference as the mode and additional-cost announcements): “If the
+/// spell has a variable cost that will be paid as it’s being cast (such as an {X} in its
+/// mana cost; see rule 107.3), the player announces the value of that variable.” The
+/// announced value folds into the generic part of the base mana cost in `cast_costs` and
+/// `continue_casting` (107.4b: “variable symbols (such as {X}) represent generic mana in
+/// costs”), each variable symbol taking the same announced value, and is recorded as
+/// `stack::ChosenX` for 107.3m. The choice is bounded by the mana in the caster's pool when
+/// it is asked, and an empty pool announces 0 without asking, so a value funded only by
+/// mana abilities activated at 601.2g cannot be announced yet (known bug, ignored test in
+/// `r122_6_put_counters.rs`). A spell cast for an alternative cost announces no variable
+/// (its mana cost is replaced), and a spell cast during resolution or an activated ability
+/// with {X} announces none either: no card in the pool reaches those (grep `cost!\[X` over
+/// the fixtures: Endless One and Jacked Rabbit, both cast from hand for their mana cost).
 ///
 /// A non-mana part of an alternative/additional cast cost (601.2f, e.g. escape's "Exile eight
 /// other cards", 702.138a) is recorded here (`UnpaidCastCostParts`, flattened in part order),
@@ -416,6 +444,7 @@ pub fn r601_2c_targets() -> ScheduleConfigs<ScheduleSystem> {
     (
         ask_for_targets,
         take_the_mode_answer,
+        take_the_variable_answer,
         take_the_alternative_cost_answer,
         take_the_additional_cost_answer,
         take_the_chosen_targets,
@@ -463,6 +492,7 @@ type AlternativeCostSpell<'w, 's> = Query<
         Option<&'static stack::CastWithAdditionalCosts>,
         Option<&'static stack::CastDuringResolutionOutcome>,
         Option<&'static stack::ChosenModes>,
+        Option<&'static stack::ChosenX>,
     ),
 >;
 
@@ -484,6 +514,7 @@ fn alternative_and_target(
     marker: Option<stack::CastWithAlternativeCost>,
     declined: bool,
     chosen_modes: Option<&stack::ChosenModes>,
+    chosen_x: Option<u32>,
 ) -> (
     Option<terms::AlternativeCost>,
     Option<effects::Target>,
@@ -506,7 +537,10 @@ fn alternative_and_target(
         stack::PaidAlternative::Settled(alternative.as_ref().map(|alternative| alternative.id)),
         stack::PaidAdditional::InWorld,
     );
-    let mana = alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana);
+    let mana = with_announced_x(
+        alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana),
+        chosen_x,
+    );
     let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
     let target = required_target(
         answers,
@@ -547,6 +581,7 @@ fn take_the_alternative_cost_answer(
             additional_marker,
             outcome,
             chosen_modes,
+            chosen_x,
         )) = cards.get(spell)
         else {
             continue;
@@ -578,6 +613,7 @@ fn take_the_alternative_cost_answer(
             marker.cloned(),
             picked.is_empty(),
             chosen_modes,
+            chosen_x.map(|chosen| **chosen),
         );
         if additional_marker.is_none_or(|marker| marker.pending.is_empty())
             && offer_additional_costs(
@@ -639,7 +675,8 @@ fn handle_declined_alternative_cost(
     zones: &zones::ZoneLookup,
     spell: Entity,
 ) -> bool {
-    let Ok((definition, controller, owner, has_token, _, marker, _, outcome, _)) = cards.get(spell)
+    let Ok((definition, controller, owner, has_token, _, marker, _, outcome, _, _)) =
+        cards.get(spell)
     else {
         return false;
     };
@@ -940,7 +977,10 @@ fn take_the_additional_cost_answer(
     cast_from: Query<&stack::CastFromZone>,
     zones: zones::ZoneLookup,
     answers: datalog::Answers,
-    chosen_mode_spells: Query<&stack::ChosenModes>,
+    chosen_spells: Query<(
+        Option<&'static stack::ChosenModes>,
+        Option<&'static stack::ChosenX>,
+    )>,
 ) {
     for answer in answered.read() {
         let Some((spell, picked)) = may_pick(answer) else {
@@ -951,7 +991,9 @@ fn take_the_additional_cost_answer(
         else {
             continue;
         };
-        let chosen_modes = chosen_mode_spells.get(spell).ok();
+        let (chosen_modes, chosen_x) = chosen_spells
+            .get(spell)
+            .map_or((None, None), |(modes, x)| (modes, x.map(|chosen| **chosen)));
         if stage != Some(&stack::CastingStage::AwaitingAdditionalCostChoice) {
             continue;
         }
@@ -980,7 +1022,7 @@ fn take_the_additional_cost_answer(
         let paid_additional = additional.paid.clone();
         let form = form_of_paid_alternative(definition, paid_alternative);
         let considered = form.considered_definition(definition);
-        let (mana, parts) = cast_costs(&considered, alternative, Some(&additional));
+        let (mana, parts) = cast_costs(&considered, alternative, Some(&additional), chosen_x);
         commands.entity(spell).insert(additional);
         if !parts.is_empty() {
             commands.entity(spell).insert(stack::UnpaidCastCostParts {
@@ -1076,6 +1118,7 @@ fn ask_for_targets(
             announced,
             stage,
             chosen_modes,
+            chosen_x,
         )) = cards.get(spell)
         else {
             continue;
@@ -1097,6 +1140,7 @@ fn ask_for_targets(
                 outcome,
                 announced: announced.cloned(),
                 chosen_modes,
+                chosen_x: chosen_x.map(|chosen| **chosen),
             };
             if offer_mode_choice(
                 &mut commands,
@@ -1130,6 +1174,7 @@ fn ask_for_targets(
                 outcome,
                 announced: announced.cloned(),
                 chosen_modes,
+                chosen_x: chosen_x.map(|chosen| **chosen),
             },
         );
     }
@@ -1214,6 +1259,7 @@ fn take_the_mode_answer(
             announced,
             stage,
             _chosen_modes,
+            chosen_x,
         )) = cards.get(spell)
         else {
             continue;
@@ -1251,9 +1297,129 @@ fn take_the_mode_answer(
                 outcome,
                 announced: announced.cloned(),
                 chosen_modes: Some(&chosen_modes),
+                chosen_x: chosen_x.map(|chosen| **chosen),
             },
         );
     }
+}
+
+fn take_the_variable_answer(
+    mut answers: MessageReader<actions::Answered>,
+    mut rejected: MessageWriter<actions::Rejected>,
+    mut asks: MessageWriter<actions::Ask>,
+    mut commands: Commands,
+    mut failures: ResMut<datalog::TranslationFailures>,
+    cards: AskedSpell<'_, '_>,
+    cast_from: Query<&stack::CastFromZone>,
+    zones: zones::ZoneLookup,
+    answers_param: datalog::Answers,
+) {
+    for answered in answers.read() {
+        let actions::Choice::Number(choice) = &answered.choice else {
+            continue;
+        };
+        let actions::Action::ChooseNumber(value) = &answered.answer else {
+            continue;
+        };
+        let spell = choice.source;
+        let Ok((
+            _,
+            definition,
+            controller,
+            owner,
+            _in_zone,
+            has_token,
+            outcome,
+            announced,
+            stage,
+            chosen_modes,
+            _chosen_x,
+        )) = cards.get(spell)
+        else {
+            continue;
+        };
+        if stage != Some(&stack::CastingStage::AwaitingVariableChoice) {
+            continue;
+        }
+        let controller = **controller;
+        bevy::log::trace!(
+            target: "verdigris::601.2b",
+            ?spell,
+            value,
+            "601.2b: the controller announced the value of the variable as part of casting the spell"
+        );
+        commands.entity(spell).insert(stack::ChosenX(*value)).remove::<stack::CastingStage>();
+        continue_casting(
+            &mut rejected,
+            &mut asks,
+            &mut commands,
+            &mut failures,
+            &answers_param,
+            &cast_from,
+            &zones,
+            stack::ContinuingCast {
+                spell,
+                definition,
+                controller,
+                owner: *owner,
+                has_token,
+                outcome,
+                announced: announced.cloned(),
+                chosen_modes,
+                chosen_x: Some(*value),
+            },
+        );
+    }
+}
+
+fn offer_variable_choice(
+    commands: &mut Commands,
+    asks: &mut MessageWriter<actions::Ask>,
+    rules: &rules::Rules,
+    cast: &stack::ContinuingCast<'_>,
+) -> bool {
+    if cast.chosen_x.is_some() || cast.announced.is_some() || cast.definition.cost.variable == 0 {
+        return false;
+    }
+    let spell = cast.spell;
+    let controller = cast.controller;
+    let maximum = rules
+        .entities
+        .get(*controller)
+        .ok()
+        .and_then(|entity| entity.get::<cards::ManaPool>())
+        .map_or(0, |pool| {
+            pool.white
+                .saturating_add(pool.blue)
+                .saturating_add(pool.black)
+                .saturating_add(pool.red)
+                .saturating_add(pool.green)
+                .saturating_add(pool.colorless)
+        });
+    if maximum == 0 {
+        bevy::log::trace!(
+            target: "verdigris::601.2b",
+            ?spell,
+            "601.2b: no mana in the caster's pool, so the announced value of the variable is 0"
+        );
+        commands.entity(spell).insert(stack::ChosenX(0));
+        return false;
+    }
+    bevy::log::trace!(
+        target: "verdigris::601.2b",
+        ?spell,
+        maximum,
+        "601.2b: the caster announces the value of the variable"
+    );
+    asks.write(actions::Ask(actions::Choice::Number(
+        actions::NumberChoice {
+            player: controller,
+            source: spell,
+            maximum,
+        },
+    )));
+    commands.entity(spell).insert(stack::CastingStage::AwaitingVariableChoice);
+    true
 }
 
 fn continue_casting(
@@ -1266,6 +1432,9 @@ fn continue_casting(
     zones: &zones::ZoneLookup,
     cast: stack::ContinuingCast<'_>,
 ) {
+    if offer_variable_choice(commands, asks, &answers.rules, &cast) {
+        return;
+    }
     let stack::ContinuingCast {
         spell,
         definition,
@@ -1275,6 +1444,7 @@ fn continue_casting(
         outcome,
         announced,
         chosen_modes,
+        chosen_x,
     } = cast;
     let origin = cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
     let hand = zones.find(HAND, Some(*owner));
@@ -1298,7 +1468,10 @@ fn continue_casting(
     let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
     let form = form_of_paid_alternative(definition, paid_alternative);
     let considered = form.considered_definition(definition);
-    let mana = alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana);
+    let mana = with_announced_x(
+        alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana),
+        chosen_x,
+    );
     let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
     let target = next_chosen_mode_target(
         answers,
@@ -1359,6 +1532,25 @@ fn continue_casting(
     commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
 }
 
+fn announce_become_target(
+    became_target: &mut MessageWriter<Did<events::BecomeTarget>>,
+    players: &Query<(), With<players::Player>>,
+    spell: Entity,
+    targets: &[Entity],
+) {
+    for chosen in targets {
+        let target = if players.get(*chosen).is_ok() {
+            terms::ObjectOrPlayer::Player(terms::PlayerId(*chosen))
+        } else {
+            terms::ObjectOrPlayer::Object(*chosen)
+        };
+        became_target.write(Did(events::BecomeTarget {
+            target,
+            targeted_by: spell,
+        }));
+    }
+}
+
 fn take_the_chosen_targets(
     mut answered_messages: MessageReader<actions::Answered>,
     mut asks: MessageWriter<actions::Ask>,
@@ -1387,29 +1579,25 @@ fn take_the_chosen_targets(
         if copies.get(spell).is_ok() {
             continue;
         }
-        let Ok((_, definition, _, _, _, _, _, alternative, _, chosen_modes)) = cards.get(spell)
+        let Ok((_, definition, _, _, _, _, _, alternative, _, chosen_modes, chosen_x)) =
+            cards.get(spell)
         else {
             continue;
         };
         if first.is_none() && chosen_modes.is_some() {
             continue;
         }
-        for chosen in targets {
-            let target = if players.get(*chosen).is_ok() {
-                terms::ObjectOrPlayer::Player(terms::PlayerId(*chosen))
-            } else {
-                terms::ObjectOrPlayer::Object(*chosen)
-            };
-            became_target.write(Did(events::BecomeTarget {
-                target,
-                targeted_by: spell,
-            }));
-        }
+        announce_become_target(&mut became_target, &players, spell, targets);
         let form = alternative.map_or(terms::CastForm::Normal, |alternative| {
             terms::CastForm::for_alternative_cost(definition, alternative.id)
         });
         let considered = form.considered_definition(definition);
-        let (mana, cost_parts) = cast_costs(&considered, alternative, additionals.get(spell).ok());
+        let (mana, cost_parts) = cast_costs(
+            &considered,
+            alternative,
+            additionals.get(spell).ok(),
+            chosen_x.map(|chosen| **chosen),
+        );
         let (updated_modes, next_target) = first.map_or((None, None), |first| {
             record_mode_target(
                 &answers,

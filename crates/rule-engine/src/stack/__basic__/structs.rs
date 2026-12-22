@@ -45,6 +45,7 @@ pub struct ContinuingCast<'a> {
     pub outcome: Option<&'a stack::CastDuringResolutionOutcome>,
     pub announced: Option<stack::CastWithAlternativeCost>,
     pub chosen_modes: Option<&'a stack::ChosenModes>,
+    pub chosen_x: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

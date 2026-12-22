@@ -5,6 +5,7 @@ pub const fn answers_a_choice(action: &actions::Action) -> bool {
         action,
         actions::Action::Choose(_)
             | actions::Action::ChooseModes(_)
+            | actions::Action::ChooseNumber(_)
             | actions::Action::ChooseReplacement(_)
             | actions::Action::AssignCombatDamage(_)
     )

@@ -69,6 +69,14 @@ pub fn refresh_legal_actions(
                     blocks: Vec::new(),
                 };
             }
+            actions::Choice::Number(choice) => {
+                *legal = actions::LegalActions {
+                    player: Some(choice.player),
+                    actions: choice.choices(),
+                    attackers: Vec::new(),
+                    blocks: Vec::new(),
+                };
+            }
             actions::Choice::CombatDamage(_) | actions::Choice::Replacement(_) => {
                 *legal = actions::LegalActions {
                     player: Some(choice.player()),

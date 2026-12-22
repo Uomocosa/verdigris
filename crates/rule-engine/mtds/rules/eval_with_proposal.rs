@@ -103,6 +103,9 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         }
         rules::Condition::PaidAlternativeCost(id) => answers.paid_alternative_cost(*id, viewpoint),
         rules::Condition::PaidAdditionalCost(id) => answers.paid_additional_cost(*id, viewpoint),
+        rules::Condition::ChosenVariable(variable, comparison) => {
+            answers.chosen_variable(*variable, comparison, viewpoint)
+        }
         #[rustfmt::skip]
         c @ (rules::Condition::ActivationIsManaAbility(_)
         | rules::Condition::ActivationTiming(_, _)

@@ -321,6 +321,7 @@ impl MockGame {
             | actions::Action::Concede
             | actions::Action::Choose(_)
             | actions::Action::ChooseModes(_)
+            | actions::Action::ChooseNumber(_)
             | actions::Action::ChooseReplacement(_)
             | actions::Action::AssignCombatDamage(_) => true,
         }

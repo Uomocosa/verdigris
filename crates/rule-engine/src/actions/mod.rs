@@ -30,3 +30,6 @@ pub use combat_damage_choice::CombatDamageChoice;
 
 mod mode_choice;
 pub use mode_choice::ModeChoice;
+
+mod number_choice;
+pub use number_choice::NumberChoice;

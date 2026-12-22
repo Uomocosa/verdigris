@@ -738,6 +738,118 @@ fn apply_sunburst<E: Event>(
     });
 }
 
+fn apply_ravenous<E: Event>(
+    instance: rules::ReplacementInstance,
+    event: &E,
+    mut applied: Vec<rules::ReplacementInstance>,
+    answers_rules: &rules::Rules,
+    commands: &mut Commands,
+) {
+    let object = entering_object(event);
+    let count = object
+        .and_then(|found| answers_rules.entities.get(found).ok())
+        .and_then(|entity| entity.get::<stack::ChosenX>().copied())
+        .map_or(0, |chosen| *chosen);
+    let counters = (count > 0).then_some(vocabulary::terms::CounterAmount {
+        count: vocabulary::terms::Amount::Fixed(count),
+        kind: PLUS_ONE_PLUS_ONE,
+    });
+    bevy::log::trace!(
+        target: "verdigris::702.156a",
+        ?object,
+        ?counters,
+        "ravenous: enters with the announced value of X +1/+1 counters on it"
+    );
+    applied.push(instance);
+    let modified_event = counters.map_or_else(
+        || event.clone(),
+        |amount| {
+            event
+                .modified(&vocabulary::terms::EnteringModification::EntersWithCounters(amount))
+                .unwrap_or_else(|| event.clone())
+        },
+    );
+    commands.write_message(rules::ReplacedAttempt {
+        event: modified_event,
+        applied,
+    });
+}
+
+fn apply_enters_with_counters<E: Event>(
+    modification: &vocabulary::terms::EnteringModification,
+    instance: rules::ReplacementInstance,
+    event: &E,
+    applied: Vec<rules::ReplacementInstance>,
+    answers_rules: &rules::Rules,
+    commands: &mut Commands,
+) {
+    if matches!(
+        modification,
+        vocabulary::terms::EnteringModification::Ravenous
+    ) {
+        apply_ravenous(instance, event, applied, answers_rules, commands);
+    } else {
+        apply_sunburst(instance, event, applied, answers_rules, commands);
+    }
+}
+
+fn apply_modified<E: Event>(
+    modification: vocabulary::terms::EnteringModification,
+    instance: rules::ReplacementInstance,
+    event: &E,
+    mut applied: Vec<rules::ReplacementInstance>,
+    answers_rules: &rules::Rules,
+    commands: &mut Commands,
+    entering: &mut Vec<rules::PendingEntering<E>>,
+) {
+    if matches!(
+        modification,
+        vocabulary::terms::EnteringModification::Ravenous
+            | vocabulary::terms::EnteringModification::Sunburst
+    ) {
+        apply_enters_with_counters(
+            &modification,
+            instance,
+            event,
+            applied,
+            answers_rules,
+            commands,
+        );
+        return;
+    }
+    if matches!(
+        modification,
+        vocabulary::terms::EnteringModification::Devour { .. }
+            | vocabulary::terms::EnteringModification::Amplify { .. }
+            | vocabulary::terms::EnteringModification::ReadAhead
+            | vocabulary::terms::EnteringModification::Tribute { .. }
+    ) {
+        ask_entering_choice(
+            instance,
+            modification,
+            event,
+            applied,
+            answers_rules,
+            commands,
+            entering,
+        );
+        return;
+    }
+    let modified = event.modified(&modification);
+    bevy::log::trace!(
+        target: "verdigris::614.1c",
+        ?instance,
+        ?modification,
+        is_modified = modified.is_some(),
+        "modify"
+    );
+    applied.push(instance);
+    commands.write_message(rules::ReplacedAttempt {
+        event: modified.unwrap_or_else(|| event.clone()),
+        applied,
+    });
+}
+
 fn apply_outcome<E: Event>(
     (instance, outcome): (rules::ReplacementInstance, rules::ReplacementOutcome),
     event: &E,
@@ -754,44 +866,15 @@ fn apply_outcome<E: Event>(
             then.announce_with_applied(event, answers_rules, commands, asks, performed, &applied);
         }
         rules::ReplacementOutcome::Modified(modification) => {
-            if matches!(
+            apply_modified(
                 modification,
-                vocabulary::terms::EnteringModification::Sunburst
-            ) {
-                apply_sunburst(instance, event, applied, answers_rules, commands);
-                return;
-            }
-            if matches!(
-                modification,
-                vocabulary::terms::EnteringModification::Devour { .. }
-                    | vocabulary::terms::EnteringModification::Amplify { .. }
-                    | vocabulary::terms::EnteringModification::ReadAhead
-                    | vocabulary::terms::EnteringModification::Tribute { .. }
-            ) {
-                ask_entering_choice(
-                    instance,
-                    modification,
-                    event,
-                    applied,
-                    answers_rules,
-                    commands,
-                    entering,
-                );
-                return;
-            }
-            let modified = event.modified(&modification);
-            bevy::log::trace!(
-                target: "verdigris::614.1c",
-                ?instance,
-                ?modification,
-                is_modified = modified.is_some(),
-                "modify"
-            );
-            applied.push(instance);
-            commands.write_message(rules::ReplacedAttempt {
-                event: modified.unwrap_or_else(|| event.clone()),
+                instance,
+                event,
                 applied,
-            });
+                answers_rules,
+                commands,
+                entering,
+            );
         }
         rules::ReplacementOutcome::Declined => {
             applied.push(instance);

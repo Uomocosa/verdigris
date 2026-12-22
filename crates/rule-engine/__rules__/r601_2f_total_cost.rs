@@ -83,9 +83,9 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// mana symbols"), but a Phyrexian symbol paid by convoke could still be charged as life:
 /// the life-payment path (r119) reads the printed cost, not the locked-in total reduced by
 /// the tap, so it is not yet reconciled with a convoke-paid Phyrexian symbol. No card reaches
-/// it (no convoke spell here has a Phyrexian symbol). {X} is never
-/// folded into generic mana here (107.4b: "variable symbols (such as {X}) represent generic
-/// mana in costs").
+/// it (no convoke spell here has a Phyrexian symbol). {X} has already been folded into
+/// generic mana by the variable announcement in `r601_2c` (601.2b, 107.4b), so the
+/// `variable` count locked in here adds nothing to pay.
 ///
 /// The picks are asked here, before 601.2g's chance ("If the total cost includes a mana
 /// payment, the player then has a chance to activate mana abilities") and payment (601.2h:

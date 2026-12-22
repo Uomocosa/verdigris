@@ -49,6 +49,9 @@ macro_rules! cost {
     (@pip $cost:expr, C) => {
         $crate::logic::Cost { colorless: ($cost).colorless.saturating_add(1), ..$cost }
     };
+    (@pip $cost:expr, X) => {
+        $crate::logic::Cost { variable: ($cost).variable.saturating_add(1), ..$cost }
+    };
     (@pip $cost:expr, $amount:literal) => {
         $crate::logic::Cost { generic: ($cost).generic.saturating_add($amount), ..$cost }
     };

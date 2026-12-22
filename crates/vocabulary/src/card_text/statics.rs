@@ -152,6 +152,18 @@ pub fn sunburst_entering() -> terms::Replacement {
 }
 
 #[must_use]
+pub fn ravenous_entering() -> terms::Replacement {
+    terms::Replacement::Rule(Box::new(terms::RuleChange {
+        target: terms::Target::event::<events::MoveToZone>(),
+        change: terms::Change::Modify {
+            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+            when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
+            modification: terms::EnteringModification::Ravenous,
+        },
+    }))
+}
+
+#[must_use]
 pub fn if_(filter: impl Into<logic::Filter>) -> terms::If {
     terms::If(all(filter))
 }

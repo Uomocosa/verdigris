@@ -103,6 +103,7 @@ impl Event for MoveToZone {
             terms::EnteringModification::Devour { .. }
             | terms::EnteringModification::Amplify { .. }
             | terms::EnteringModification::ReadAhead
+            | terms::EnteringModification::Ravenous
             | terms::EnteringModification::Sunburst
             | terms::EnteringModification::Tribute { .. } => None,
             terms::EnteringModification::Declined(otherwise) => {

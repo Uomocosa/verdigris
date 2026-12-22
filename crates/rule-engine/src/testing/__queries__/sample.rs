@@ -96,6 +96,7 @@ pub fn sample(template: &rules::Condition) -> testing::Sample {
         rules::Condition::ActivationWasUsed(..) => agreed_sample(testing::EventKind::Activate, rules::Condition::ActivationWasUsed(events::Activate::ABILITY, vocabulary::terms::Window::ThisTurn)),
         rules::Condition::PaidAlternativeCost(_) => gap_sample(testing::EventKind::Play, "PaidAlternativeCost", rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback"))),
         rules::Condition::PaidAdditionalCost(_) => gap_sample(testing::EventKind::Play, "PaidAdditionalCost", rules::Condition::PaidAdditionalCost(vocabulary::terms::KeywordId("702.33a/kicker"))),
+        rules::Condition::ChosenVariable(..) => gap_sample(testing::EventKind::Play, "ChosenVariable", rules::Condition::ChosenVariable(vocabulary::terms::VariableName::X, rules::Comparison::OrMore(5))),
     }
 }
 

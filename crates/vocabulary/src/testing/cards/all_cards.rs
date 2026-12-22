@@ -101,6 +101,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::HIGH_GROUND,
     testing::ICEFALL,
     testing::ISAMARU_HOUND_OF_KONDA,
+    testing::JACKED_RABBIT,
     testing::JACES_ERASURE,
     testing::JOIN_THE_MAESTROS,
     testing::JOURNEY_TO_NOWHERE,
