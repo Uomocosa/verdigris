@@ -9,6 +9,17 @@ use crate::rules;
 use crate::stack;
 use crate::turns;
 
+type PayingSpells<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static cards::Controller,
+        Option<&'static stack::CastingStage>,
+        Option<&'static stack::AssistChosen>,
+    ),
+    With<stack::UnpaidCost>,
+>;
+
 type Permanents<'w, 's> = Query<
     'w,
     's,
@@ -53,6 +64,11 @@ type Permanents<'w, 's> = Query<
 /// example, a player with only 1 life can’t pay a cost of 2 life, and a permanent that’s already
 /// tapped can’t be tapped to pay a cost. See rule 202, “Mana Cost and Color,” and rule 602,
 /// “Activating Activated Abilities.”
+///
+/// # Notes
+///
+/// Assist adds this chance inside a cast: the player chosen for assist may tap a basic land
+/// for mana while their payment is asked, without priority.
 pub fn r305_6_basic_land_mana_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -61,7 +77,7 @@ pub fn r305_6_basic_land_mana_ability(
     payment: Res<stack::ResolutionPayment>,
     permanents: Permanents<'_, '_>,
     mut sets: ParamSet<(rules::Rules<'_, '_>, Query<&'static mut cards::ManaPool>)>,
-    paying: Query<&cards::Controller, With<stack::UnpaidCost>>,
+    paying: PayingSpells<'_, '_>,
 ) {
     let state = state.into_inner();
     let payment = payment.into_inner();
@@ -117,9 +133,14 @@ pub fn r305_6_basic_land_mana_ability(
                 lacks_priority,
                 "whether a basic land mana ability may be activated"
             );
-            let is_paying_a_spell =
-                paying.iter().any(|spell_controller| **spell_controller == action.player);
-            if (lacks_priority && !is_paying_a_spell)
+            let mut is_paying_a_spell = false;
+            let mut is_assisting = false;
+            for (spell_controller, stage, chosen) in paying.iter() {
+                is_paying_a_spell |= **spell_controller == action.player;
+                is_assisting |= stage == Some(&stack::CastingStage::AwaitingAssistPayment)
+                    && chosen.is_some_and(|chosen| **chosen == action.player);
+            }
+            if (lacks_priority && !is_paying_a_spell && !is_assisting)
                 || **controller != action.player
                 || tapped.is_some()
             {

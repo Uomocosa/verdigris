@@ -63,6 +63,8 @@ pub enum CastingStage {
     AwaitingNewTargets,
     AwaitingTapOthersChoice,
     AwaitingReturnChoice,
+    AwaitingAssistChoice,
+    AwaitingAssistPayment,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,6 +104,12 @@ pub struct CastFromZone(pub Entity);
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct GiftPromisedTo(pub players::PlayerId);
+
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
+pub struct AssistChosen(pub players::PlayerId);
+
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AssistResolved;
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
 pub struct CastWithAlternativeCost(pub terms::AlternativeCost);

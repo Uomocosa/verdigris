@@ -28,6 +28,11 @@ type TappablePermanent<'w, 's> = Query<
 /// ability with the tap symbol in its activation cost can’t be activated unless the creature has
 /// been under its controller’s control continuously since their most recent turn began. See rule
 /// 302.6.
+///
+/// # Notes
+///
+/// Assist adds one more chance inside a cast: the player chosen for assist may activate
+/// mana abilities while their payment is asked, without priority.
 pub fn r605_3a_mana_abilities(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -37,6 +42,7 @@ pub fn r605_3a_mana_abilities(
     state: Res<turns::TurnState>,
     payment: Res<stack::ResolutionPayment>,
     permanents: TappablePermanent<'_, '_>,
+    assisting: Query<'_, '_, (&'static stack::CastingStage, &'static stack::AssistChosen)>,
 ) {
     let state = state.into_inner();
     let payment = payment.into_inner();
@@ -80,8 +86,13 @@ pub fn r605_3a_mana_abilities(
                 &mut failures,
             );
             bevy::log::trace!(target: "verdigris::605.3a", ?permanent, ?permission, "mana");
+            let is_assisting = assisting.iter().any(|(stage, chosen)| {
+                matches!(stage, stack::CastingStage::AwaitingAssistPayment)
+                    && **chosen == action.player
+            });
             let lacks_priority = state.priority.holder != Some(action.player)
-                && payment.is_none_or(|(_, payer, _)| payer != action.player);
+                && payment.is_none_or(|(_, payer, _)| payer != action.player)
+                && !is_assisting;
             bevy::log::debug!(
                 target: "verdigris::605.3a",
                 ?permanent,
@@ -92,7 +103,7 @@ pub fn r605_3a_mana_abilities(
             if lacks_priority
                 || **controller != action.player
                 || tapped.is_some()
-                || permission != Some(rules::Legality::Legal)
+                || (!is_assisting && permission != Some(rules::Legality::Legal))
             {
                 rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
                 continue;

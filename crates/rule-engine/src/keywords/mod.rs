@@ -1,7 +1,7 @@
 pub use vocabulary::keywords::{
-    ascend, aura_swap, banding, changeling, convoke, daybound, deathtouch, decayed, defender,
-    delve, devoid, double_strike, enchant, enlist, equip, evolve, exploit, fear, first_strike,
-    flash, flying, forecast, haste, hexproof, hexproof_from, horsemanship, improvise,
+    ascend, assist, aura_swap, banding, changeling, convoke, daybound, deathtouch, decayed,
+    defender, delve, devoid, double_strike, enchant, enlist, equip, evolve, exploit, fear,
+    first_strike, flash, flying, forecast, haste, hexproof, hexproof_from, horsemanship, improvise,
     indestructible, infect, ingest, intimidate, lifelink, max_speed, menace, mobilize, myriad,
     nightbound, persist, phasing, protection, provoke, reach, rebound, rebound_delayed,
     reconfigure, riot, shadow, shroud, skulk, soulshift, split_second, start_your_engines,

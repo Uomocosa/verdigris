@@ -11,11 +11,14 @@ use crate::actions;
 use crate::cards;
 use crate::datalog;
 use crate::events;
+use crate::keywords;
+use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
 
 const PAY_COST_CARDS: actions::ChoiceId = actions::ChoiceId("601.2h");
+const ASSIST: actions::ChoiceId = actions::ChoiceId("702.132a/assist");
 
 fn untap_the_chosen_tap_cards(commands: &mut Commands, paid_parts: &stack::UnpaidCastCostParts) {
     let mut chosen = paid_parts.chosen.iter();
@@ -463,6 +466,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static stack::TapOthersChosen>,
         Option<&'static stack::CastDuringResolutionOutcome>,
         Option<&'static stack::ReturnedChosen>,
+        Option<&'static stack::AssistResolved>,
     ),
 >;
 
@@ -556,6 +560,12 @@ type PayingObject<'w, 's> = Query<
 /// card doesn't cause it to leave the zone it's in. There is no hidden information to update yet,
 /// so this payment only logs; 702.57b's "plays with that card revealed" is not modelled.
 ///
+/// A spell with assist (702.132a: “Before you begin to pay the total cost of the spell, the
+/// player you chose may pay for any amount of the generic mana in the spell’s total cost”) is
+/// not paid here until its assist window is resolved (`stack::AssistResolved`, taken in
+/// `take_the_assist_payment` below): generic mana it was paid is already subtracted from the
+/// locked-in total, and the rest is paid here.
+///
 /// A successful payment is when an activated ability has been activated (602.2), so `Did<Activate>`
 /// is written here, not when 602.2a announced it: a later counter does not undo the activation
 /// (602.5b), but an activation whose costs can't be paid never happened (601.2h, 602.2). Mana
@@ -567,9 +577,157 @@ pub fn r601_2h_pay() -> ScheduleConfigs<ScheduleSystem> {
     (
         take_the_chosen_cost_cards,
         take_the_chosen_payment_cards,
+        take_the_chosen_assisting_player,
+        take_the_assist_payment,
         pay_the_total_cost,
     )
         .chain()
+}
+
+type ChosenAssist<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static stack::UnpaidCost,
+        &'static cards::Controller,
+        Option<&'static stack::CastingStage>,
+    ),
+>;
+
+fn take_the_chosen_assisting_player(
+    mut answers: MessageReader<actions::Answered>,
+    mut asks: MessageWriter<actions::Ask>,
+    mut commands: Commands,
+    spells: ChosenAssist<'_, '_>,
+    players: players::Players,
+) {
+    for answered in answers.read() {
+        let actions::Choice::Pick(choice) = &answered.choice else {
+            continue;
+        };
+        if choice.id != ASSIST {
+            continue;
+        }
+        let actions::Action::Choose(chosen) = &answered.answer else {
+            continue;
+        };
+        let Some(spell) = choice.source else {
+            continue;
+        };
+        let Ok((unpaid, controller, stage)) = spells.get(spell) else {
+            continue;
+        };
+        if stage != Some(&stack::CastingStage::AwaitingAssistChoice) {
+            continue;
+        }
+        let assisting = chosen.first().copied().map(players::PlayerId);
+        let Some(assisting) = assisting
+            .filter(|player| *player != **controller && players.is_still_in_the_game(*player))
+        else {
+            bevy::log::trace!(
+                target: "verdigris::702.132a",
+                ?spell,
+                "no assisting player chosen; payment continues"
+            );
+            commands
+                .entity(spell)
+                .insert((stack::AssistResolved, stack::CastingStage::AwaitingPayment));
+            continue;
+        };
+        bevy::log::trace!(
+            target: "verdigris::702.132a",
+            ?spell,
+            assisting = ?assisting.0,
+            generic = unpaid.mana.generic,
+            "assisting player chosen; that player may pay generic mana"
+        );
+        asks.write(actions::Ask(actions::Choice::Number(
+            actions::NumberChoice {
+                player: assisting,
+                source: spell,
+                maximum: unpaid.mana.generic,
+            },
+        )));
+        commands.entity(spell).insert((
+            stack::AssistChosen(assisting),
+            stack::CastingStage::AwaitingAssistPayment,
+        ));
+    }
+}
+
+type AssistingSpell<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static stack::UnpaidCost,
+        &'static stack::AssistChosen,
+        Option<&'static stack::CastingStage>,
+    ),
+>;
+
+fn take_the_assist_payment(
+    mut answers: MessageReader<actions::Answered>,
+    mut commands: Commands,
+    spells: AssistingSpell<'_, '_>,
+    mut pools: Query<'_, '_, &'static mut cards::ManaPool>,
+) {
+    for answered in answers.read() {
+        let actions::Choice::Number(choice) = &answered.choice else {
+            continue;
+        };
+        let actions::Action::ChooseNumber(amount) = &answered.answer else {
+            continue;
+        };
+        let spell = choice.source;
+        let Ok((unpaid, assisting, stage)) = spells.get(spell) else {
+            continue;
+        };
+        if stage != Some(&stack::CastingStage::AwaitingAssistPayment)
+            || choice.player != **assisting
+        {
+            continue;
+        }
+        let amount = (*amount).min(unpaid.mana.generic);
+        let paid = if amount > 0
+            && let Ok(mut pool) = pools.get_mut(***assisting)
+            && pool.pay(cards::Cost {
+                generic: amount,
+                ..cards::Cost::default()
+            }) {
+            amount
+        } else {
+            0
+        };
+        bevy::log::trace!(
+            target: "verdigris::702.132a",
+            ?spell,
+            assisting = ?assisting.0,
+            amount,
+            paid,
+            "assist payment taken before the controller pays the total cost"
+        );
+        commands.entity(spell).remove::<stack::AssistChosen>().insert((
+            stack::UnpaidCost {
+                mana: cards::Cost {
+                    generic: unpaid.mana.generic.saturating_sub(paid),
+                    ..unpaid.mana
+                },
+                ..*unpaid
+            },
+            stack::AssistResolved,
+            stack::CastingStage::AwaitingPayment,
+        ));
+    }
+}
+
+fn assist_payment_pending(
+    definition: Option<&cards::CardDefinition>,
+    generic: u32,
+    resolved: Option<&stack::AssistResolved>,
+) -> bool {
+    resolved.is_none()
+        && generic > 0
+        && definition.is_some_and(|definition| definition.has_keyword(&keywords::assist()))
 }
 
 fn pay_the_total_cost(
@@ -594,6 +752,7 @@ fn pay_the_total_cost(
         tap_others,
         outcome,
         returned,
+        assist_resolved,
     ) in cards.iter()
     {
         if stage == Some(&stack::CastingStage::AwaitingPaymentChoice) {
@@ -603,6 +762,9 @@ fn pay_the_total_cost(
             continue;
         }
         if stage == Some(&stack::CastingStage::AwaitingReturnChoice) {
+            continue;
+        }
+        if assist_payment_pending(definition, unpaid.mana.generic, assist_resolved) {
             continue;
         }
         if sets.p0().pay_total_cost(
@@ -3411,6 +3573,41 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(GARY_CLONE)?;
         assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn another_player_pays_part_of_the_generic_cost_with_assist() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CHARGING_BINOX]).mana_pool(mana![6, G]),
+            P2.battlefield([FOREST]),
+        ]);
+        let [binox] = game.player(p1).cards_in(HAND).exactly::<1>(CHARGING_BINOX)?;
+        let [forest] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+
+        game.play([p1.cast(binox)])?;
+        game.act(p1, actions::Action::Choose(vec![*p2]))?;
+        game.play([p2.activate_ability(forest.ability())])?;
+        game.play([TestPlayerActions::of(p2).choose_number(1)])?;
+
+        assert!(game.stack().has(CHARGING_BINOX), "the spell is cast");
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        assert_eq!(game.mana_pool(p2), cards::ManaPool::EMPTY);
+        assert!(game.is_tapped(forest));
+        Ok(())
+    }
+
+    #[test]
+    fn declining_an_assisting_player_casts_the_spell_at_full_price() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.hand([CHARGING_BINOX]).mana_pool(mana![7, G]), P2]);
+        let [binox] = game.player(p1).cards_in(HAND).exactly::<1>(CHARGING_BINOX)?;
+
+        game.play([p1.cast(binox)])?;
+        game.act(p1, actions::Action::Choose(vec![]))?;
+
+        assert!(game.stack().has(CHARGING_BINOX), "the spell is cast");
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         Ok(())
     }
 

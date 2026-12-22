@@ -90,6 +90,8 @@ pub fn r601_2g_mana_abilities(
                     stack::CastingStage::AwaitingPaymentChoice
                         | stack::CastingStage::AwaitingTapOthersChoice
                         | stack::CastingStage::AwaitingReturnChoice
+                        | stack::CastingStage::AwaitingAssistChoice
+                        | stack::CastingStage::AwaitingAssistPayment
                 )
             );
             if awaiting_choice {

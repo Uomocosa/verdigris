@@ -5,10 +5,11 @@ pub use basic::cast_with_additional_costs::CastWithAdditionalCosts;
 pub use basic::chosen_x::ChosenX;
 pub use basic::colors_of_mana_spent::ColorsOfManaSpent;
 pub use basic::components::{
-    AbilityOnStack, CardCopy, CastDuringResolutionOutcome, CastFromZone, CastWithAlternativeCost,
-    CastingStage, ChosenModes, ChosenTarget, ChosenTargets, DelayedTrigger, GiftPromisedTo,
-    PendingTrigger, ResolvingModes, ResolvingSplit, ReturnedChosen, SpellCopy, TapOthersChosen,
-    TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,
+    AbilityOnStack, AssistChosen, AssistResolved, CardCopy, CastDuringResolutionOutcome,
+    CastFromZone, CastWithAlternativeCost, CastingStage, ChosenModes, ChosenTarget, ChosenTargets,
+    DelayedTrigger, GiftPromisedTo, PendingTrigger, ResolvingModes, ResolvingSplit, ReturnedChosen,
+    SpellCopy, TapOthersChosen, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost,
+    UnpaidPaymentChoices,
 };
 pub use basic::enums::{CastCostOrigin, PaymentChoice};
 pub use basic::free_cast::FreeCast;

@@ -4,11 +4,14 @@ use crate::actions;
 use crate::cards;
 use crate::datalog;
 use crate::effects;
+use crate::events;
 use crate::keywords;
 use crate::players;
 use crate::rules;
 use crate::stack;
 use vocabulary::terms;
+
+const ASSIST: actions::ChoiceId = actions::ChoiceId("702.132a/assist");
 
 type LockingInTheTotalCost<'w, 's> = Query<
     'w,
@@ -99,6 +102,13 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// recorded simplification, following the delve precedent. A creature tapped for a pick is
 /// tapped when its answer is taken, so it cannot also activate a mana ability for this spell;
 /// declining a pick leaves the creature free at 601.2g.
+///
+/// A spell with assist (702.132a) whose locked-in total includes generic mana is asked its
+/// assist choice here instead of its payment picks: “before you activate mana abilities while
+/// casting it, you may choose another player.” The answer is taken at 601.2h
+/// (`r601_2h_pay`), where the chosen player's payment lowers the generic total before the
+/// rest is paid; no payment picks are asked for such a spell, and no assist card in the
+/// pool has delve, convoke or improvise (see the assist keyword's # Notes).
 pub fn r601_2f_total_cost(
     mut commands: Commands,
     mut asks: MessageWriter<actions::Ask>,
@@ -108,71 +118,7 @@ pub fn r601_2f_total_cost(
 ) {
     for (spell, unpaid, definition, controller) in objects.iter() {
         let base = unpaid.mana;
-        let mut total = base;
-        let mut increases: Vec<cards::Cost> = Vec::new();
-        let mut reductions: Vec<cards::Cost> = Vec::new();
-        match datalog::Solver::cost_changes(&answers, spell) {
-            Ok(changes) => {
-                let mut every_answer_read_back = true;
-                for (source, ordinal, times) in changes {
-                    let entries = datalog::Solver::ordered_cost_changes(
-                        &answers.rules.characteristics(source, false),
-                    );
-                    let change = entries.get(ordinal).and_then(|entry| match entry {
-                        effects::Modification::Continuous(continuous) => {
-                            match &continuous.modification {
-                                effects::Modification::Rule(rule) => Some(rule.change.clone()),
-                                _ => None,
-                            }
-                        }
-                        effects::Modification::Rule(rule) => Some(rule.change.clone()),
-                        _ => None,
-                    });
-                    let Some(change) = change else {
-                        bevy::log::trace!(
-                            target: "verdigris::datalog::fallback",
-                            ?spell,
-                            ?source,
-                            ordinal,
-                            times,
-                            "cost change answer cannot be read back from its source; locking in the base cost"
-                        );
-                        every_answer_read_back = false;
-                        break;
-                    };
-                    match change {
-                        rules::Change::CostIncrease { amount } => {
-                            increases.push(amount.mana.times(times));
-                        }
-                        rules::Change::CostReduction { amount } => {
-                            reductions.push(amount.mana.times(times));
-                        }
-                        _ => {}
-                    }
-                }
-                if every_answer_read_back {
-                    total = datalog::Solver::total_mana_cost(base, &increases, &reductions);
-                }
-            }
-            Err(error) => {
-                bevy::log::trace!(
-                    target: "verdigris::datalog::fallback",
-                    ?spell,
-                    ?error,
-                    "cost changes are untranslatable; locking in the base cost"
-                );
-                failures.push(error);
-            }
-        }
-        bevy::log::trace!(
-            target: "verdigris::601.2f",
-            ?spell,
-            ?base,
-            ?total,
-            increases = increases.len(),
-            reductions = reductions.len(),
-            "total cost locked in"
-        );
+        let total = locked_in_total(&answers, &mut failures, spell, base);
         commands.entity(spell).insert((
             stack::UnpaidCost {
                 mana: total,
@@ -180,6 +126,16 @@ pub fn r601_2f_total_cost(
             },
             stack::TotalCostLockedIn,
         ));
+        if total.generic > 0 && definition.has_keyword(&keywords::assist()) {
+            ask_for_an_assisting_player(
+                &mut asks,
+                &mut commands,
+                spell,
+                **controller,
+                total.generic,
+            );
+            continue;
+        }
         let (first_choice, remaining) = first_payment_choice(
             &answers,
             &mut failures,
@@ -199,6 +155,111 @@ pub fn r601_2f_total_cost(
             ));
         }
     }
+}
+
+fn locked_in_total(
+    answers: &datalog::Answers,
+    failures: &mut datalog::TranslationFailures,
+    spell: Entity,
+    base: cards::Cost,
+) -> cards::Cost {
+    let mut total = base;
+    let mut increases: Vec<cards::Cost> = Vec::new();
+    let mut reductions: Vec<cards::Cost> = Vec::new();
+    match datalog::Solver::cost_changes(answers, spell) {
+        Ok(changes) => {
+            let mut every_answer_read_back = true;
+            for (source, ordinal, times) in changes {
+                let entries = datalog::Solver::ordered_cost_changes(
+                    &answers.rules.characteristics(source, false),
+                );
+                let change = entries.get(ordinal).and_then(|entry| match entry {
+                    effects::Modification::Continuous(continuous) => {
+                        match &continuous.modification {
+                            effects::Modification::Rule(rule) => Some(rule.change.clone()),
+                            _ => None,
+                        }
+                    }
+                    effects::Modification::Rule(rule) => Some(rule.change.clone()),
+                    _ => None,
+                });
+                let Some(change) = change else {
+                    bevy::log::trace!(
+                        target: "verdigris::datalog::fallback",
+                        ?spell,
+                        ?source,
+                        ordinal,
+                        times,
+                        "cost change answer cannot be read back from its source; locking in the base cost"
+                    );
+                    every_answer_read_back = false;
+                    break;
+                };
+                match change {
+                    rules::Change::CostIncrease { amount } => {
+                        increases.push(amount.mana.times(times));
+                    }
+                    rules::Change::CostReduction { amount } => {
+                        reductions.push(amount.mana.times(times));
+                    }
+                    _ => {}
+                }
+            }
+            if every_answer_read_back {
+                total = datalog::Solver::total_mana_cost(base, &increases, &reductions);
+            }
+        }
+        Err(error) => {
+            bevy::log::trace!(
+                target: "verdigris::datalog::fallback",
+                ?spell,
+                ?error,
+                "cost changes are untranslatable; locking in the base cost"
+            );
+            failures.push(error);
+        }
+    }
+    bevy::log::trace!(
+        target: "verdigris::601.2f",
+        ?spell,
+        ?base,
+        ?total,
+        increases = increases.len(),
+        reductions = reductions.len(),
+        "total cost locked in"
+    );
+    total
+}
+
+fn ask_for_an_assisting_player(
+    asks: &mut MessageWriter<actions::Ask>,
+    commands: &mut Commands,
+    spell: Entity,
+    controller: players::PlayerId,
+    generic: u32,
+) {
+    bevy::log::trace!(
+        target: "verdigris::702.132a",
+        ?spell,
+        generic,
+        "spell with assist: the controller may choose another player before paying"
+    );
+    asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
+        id: ASSIST,
+        player: controller,
+        source: Some(spell),
+        among: actions::Candidates::Matching {
+            filter: effects::Filter::player()
+                & effects::Filter::controlled_by(rules::Players::Opponents),
+            context: events::AbilityContext {
+                spell_or_ability: spell,
+            },
+            check: actions::CandidateCheck::None,
+        },
+        count: actions::Count::up_to(1),
+        ordered: false,
+    })));
+    commands.entity(spell).insert(stack::CastingStage::AwaitingAssistChoice);
 }
 
 fn payment_queue(
