@@ -21,8 +21,8 @@ pub enum AdditionalCostWhen {
     /// (702.42a entwine): choosing all modes is the announcement, so no second question is
     /// asked.
     ToChooseAllModes,
-    /// Paid once for each mode chosen beyond the first (702.120a escalate). The next job charges
-    /// this `chosen.len() - 1` times; the cost data already carries the mana and parts to repeat.
+    /// Paid once for each mode chosen beyond the first (702.120a escalate): charged
+    /// `chosen.len() - 1` times, mana and parts repeated.
     ForEachModeBeyondFirst,
 }
 

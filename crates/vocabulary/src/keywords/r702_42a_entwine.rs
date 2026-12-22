@@ -27,7 +27,7 @@ use crate::prelude::*;
 /// payment (601.2h, 732.1), mana and non-mana parts alike. If the printed mode count already allows
 /// every mode, choosing all modes is not “instead of just the number specified”, so no entwine
 /// cost is charged. Escalate (702.120a) is the same data with
-/// `AdditionalCostWhen::ForEachModeBeyondFirst`, charged by the escalate job.
+/// `AdditionalCostWhen::ForEachModeBeyondFirst`, charged once per mode beyond the first.
 #[must_use]
 pub fn entwine(mana: logic::Cost, parts: Vec<terms::CastCostPart>) -> logic::Keyword {
     logic::Keyword::from_params(

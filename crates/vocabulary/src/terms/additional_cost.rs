@@ -70,8 +70,8 @@ impl AdditionalCost {
         }
     }
 
-    /// Escalate's cost (702.120a): paid once for each mode chosen beyond the first. The next
-    /// job (escalate) charges it that many times; the data already repeats `mana` and `parts`.
+    /// Escalate's cost (702.120a): paid once for each mode chosen beyond the first, so
+    /// `mana` and `parts` are charged that many times.
     #[must_use]
     pub const fn for_each_mode_beyond_first(
         id: terms::KeywordId,

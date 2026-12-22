@@ -343,9 +343,9 @@ fn record_mode_target(
 ///
 /// Modal triggered and activated abilities are not in this job: 700.2b says “The controller of
 /// a modal triggered ability chooses the mode(s) as part of putting that ability on the
-/// stack”, but no mode is asked for an ability here, and a modal ability's effect finds no
-/// `ChosenModes` on resolution and so performs nothing. Escalate, Spree and Tiered are later
-/// jobs. Entwine (702.42a: “You may choose all modes of this spell instead of just the number
+/// stack", but no mode is asked for an ability here, and a modal ability's effect finds no
+/// `ChosenModes` on resolution and so performs nothing. Spree and Tiered are later
+/// jobs. Entwine (702.42a: "You may choose all modes of this spell instead of just the number
 /// specified. If you do, you pay an additional [cost].”) is modelled as an additional cost
 /// whose `when` is `ToChooseAllModes`: choosing all modes is the announcement, so no `MAY` is
 /// asked for it; when every mode is chosen (and the printed count allowed fewer), its mana and
@@ -356,7 +356,11 @@ fn record_mode_target(
 /// the modes whose targets became illegal. All modes are offered whenever every mode is legal
 /// (700.2a), whatever the pool holds, as kicker is always offered: the announcement (601.2b)
 /// precedes the chance to activate mana abilities (601.2g), and a total that cannot be paid
-/// returns the whole cast at payment (601.2h, 732.1). A mode with a cost
+/// returns the whole cast at payment (601.2h, 732.1). Escalate (702.120a: “For each mode
+/// you choose beyond the first as you cast this spell, you pay an additional [cost].”) is
+/// charged in the same place (`charged_mode_costs`), once per mode beyond the first:
+/// choosing more modes is itself the announcement, so no `MAY` is asked for it either, and
+/// its mana and non-mana parts repeat per payment in the same marker. A mode with a cost
 /// listed before its effect (700.2h: “Some modal spells have
 /// one or more modes with a cost listed before the effect of that mode”) is likewise not yet
 /// modelled. Each chosen mode's target is asked in turn, in the order the modes are written
@@ -807,26 +811,51 @@ fn entwine_cost(definition: &cards::CardDefinition) -> Option<terms::AdditionalC
         .find(|cost| cost.when == terms::AdditionalCostWhen::ToChooseAllModes)
 }
 
-fn charged_entwine_cost(
+fn charged_mode_costs(
     considered: &cards::CardDefinition,
     chosen_modes: Option<&stack::ChosenModes>,
-) -> Option<terms::AdditionalCost> {
+) -> Option<stack::CastWithAdditionalCosts> {
     let modes = considered.spell_ability().and_then(|effect| effect.modes())?;
     let chosen = chosen_modes?;
     let total = u32::try_from(modes.modes.len()).unwrap_or(u32::MAX);
     let count = u32::try_from(chosen.entries.len()).unwrap_or(u32::MAX);
-    if count != total || count <= modes.count.resolved_max(total) {
-        return None;
+    let mut marker = stack::CastWithAdditionalCosts {
+        paid: Vec::new(),
+        mana: cards::Cost::default(),
+        parts: Vec::new(),
+        pending: Vec::new(),
+    };
+    let mut charged = false;
+    for cost in considered.additional_cast_costs() {
+        let times = match cost.when {
+            terms::AdditionalCostWhen::ToChooseAllModes
+                if count == total && count > modes.count.resolved_max(total) =>
+            {
+                1
+            }
+            terms::AdditionalCostWhen::ForEachModeBeyondFirst => count.saturating_sub(1),
+            _ => 0,
+        };
+        if times == 0 {
+            continue;
+        }
+        charged = true;
+        bevy::log::trace!(
+            target: "verdigris::702.120a",
+            id = ?cost.id,
+            when = ?cost.when,
+            times,
+            mana = ?cost.mana,
+            parts = cost.parts.len(),
+            "702.42a/702.120a: the chosen modes charge this additional cost as part of casting"
+        );
+        for _ in 0..times {
+            marker.paid.push(cost.id);
+            marker.parts.extend(cost.parts.iter().cloned());
+        }
+        marker.mana = marker.mana.increased_by(cost.mana.times(times));
     }
-    let cost = entwine_cost(considered)?;
-    bevy::log::trace!(
-        target: "verdigris::702.42a",
-        id = ?cost.id,
-        mana = ?cost.mana,
-        parts = cost.parts.len(),
-        "702.42a: all modes were chosen, so the entwine cost is paid as an additional cost"
-    );
-    Some(cost)
+    charged.then_some(marker)
 }
 
 fn mode_choice_count(
@@ -1218,14 +1247,8 @@ fn continue_casting(
     );
     let announced_alternative =
         announced.map(|stack::CastWithAlternativeCost(alternative)| alternative);
-    let charged_entwine = charged_entwine_cost(definition, chosen_modes);
-    let entwine_marker = charged_entwine.as_ref().map(|cost| stack::CastWithAdditionalCosts {
-        paid: vec![cost.id],
-        mana: cost.mana,
-        parts: cost.parts.clone(),
-        pending: Vec::new(),
-    });
-    if let Some(marker) = entwine_marker.clone() {
+    let mode_marker = charged_mode_costs(definition, chosen_modes);
+    if let Some(marker) = mode_marker.clone() {
         commands.entity(spell).insert(marker);
     }
     if announced_alternative.is_none()
@@ -1256,7 +1279,7 @@ fn continue_casting(
         commands,
         spell,
         controller,
-        entwine_marker,
+        mode_marker,
         &considered.additional_cast_costs(),
     ) {
         return;
@@ -1432,6 +1455,7 @@ mod tests {
     use crate::rules;
     use crate::stack;
     use crate::testing::*;
+    use crate::turns;
     use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, TARGET};
     use vocabulary::terms;
 
@@ -1787,6 +1811,155 @@ mod tests {
         assert_eq!(game.life(p2), 17);
         assert_eq!(game.mana_pool(p1), mana![]);
         assert!(game.moved(lightning).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn borrowed_hostility_with_one_mode_costs_only_red_and_gets_plus_three_power() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([BORROWED_HOSTILITY]).mana_pool(mana![R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [hostility] = game.player(p1).cards_in(HAND).exactly::<1>(BORROWED_HOSTILITY)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(hostility).choose_modes(&[0]).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(game.pt(bears), Some(crate::pt!(5, 2)));
+        assert_eq!(game.mana_pool(p1), mana![]);
+        assert!(game.moved(hostility).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn borrowed_hostility_with_both_modes_costs_escalate_and_grants_first_strike() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([BORROWED_HOSTILITY]).mana_pool(mana![3, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [hostility] = game.player(p1).cards_in(HAND).exactly::<1>(BORROWED_HOSTILITY)?;
+        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [blocker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(hostility).choose_modes(&[0, 1])])?;
+        let [on_stack] = game.stack().exactly::<1>(BORROWED_HOSTILITY)?;
+        let additional = game
+            .get::<stack::CastWithAdditionalCosts>(on_stack)
+            .expect("702.120a: choosing a second mode records the escalate cost as paid");
+        assert_eq!(additional.paid, vec![terms::KeywordId("702.120a/escalate")]);
+        assert_eq!(additional.mana, cost![3]);
+        game.play([
+            TestPlayerActions::of(p1).targeting(attacker).targeting(attacker).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(game.pt(attacker), Some(crate::pt!(5, 2)));
+        assert_eq!(game.mana_pool(p1), mana![]);
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([attacker]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+            p1.pass_priority(),
+            p2.declare_blockers([(blocker, attacker)]),
+        ])?;
+        game.pass_priority_all()?;
+        game.tick();
+        assert!(
+            game.moved(blocker).to(GRAVEYARD).of(p2),
+            "702.7b/702.120a: first strike lets the attacker kill the blocker before it deals damage"
+        );
+        assert!(game.card(attacker).is_in(BATTLEFIELD).of(p1));
+        assert_eq!(game.life(p2), 20);
+        Ok(())
+    }
+
+    #[test]
+    fn borrowed_hostility_with_both_modes_without_mana_to_pay_returns_the_cast() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([BORROWED_HOSTILITY]).mana_pool(mana![R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [hostility] = game.player(p1).cards_in(HAND).exactly::<1>(BORROWED_HOSTILITY)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let err = game
+            .play([p1.cast(hostility).choose_modes(&[0, 1]).targeting(bears).targeting(bears)])
+            .unwrap_err();
+        let [back] = game.player(p1).cards_in(HAND).exactly::<1>(BORROWED_HOSTILITY)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay { spell: back.into() }),
+            "601.2h/732.1: a cast whose escalate cost cannot be paid is returned whole"
+        );
+        assert!(game.card(back).is_in(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![R]);
+        assert_eq!(game.pt(bears), Some(crate::pt!(2, 2)));
+        game.play([
+            p1.cast(back).choose_modes(&[0]).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(game.pt(bears), Some(crate::pt!(5, 2)));
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn collective_resistance_with_three_modes_pays_escalate_twice() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS])
+                .hand([COLLECTIVE_RESISTANCE, MURDER])
+                .mana_pool(mana![2, G, G, G, B, B]),
+            P2.battlefield([DARKSTEEL_MYR, HIGH_GROUND]),
+        ]);
+        let [resistance] = game.player(p1).cards_in(HAND).exactly::<1>(COLLECTIVE_RESISTANCE)?;
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [splitter] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(DARKSTEEL_MYR)?;
+        let [ground] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(HIGH_GROUND)?;
+        game.play([p1.cast(resistance).choose_modes(&[0, 1, 2])])?;
+        let [on_stack] = game.stack().exactly::<1>(COLLECTIVE_RESISTANCE)?;
+        let additional = game
+            .get::<stack::CastWithAdditionalCosts>(on_stack)
+            .expect("702.120a: three modes record the escalate cost as paid twice");
+        assert_eq!(
+            additional.paid,
+            vec![
+                terms::KeywordId("702.120a/escalate"),
+                terms::KeywordId("702.120a/escalate"),
+            ]
+        );
+        assert_eq!(additional.mana, cost![G, G]);
+        game.play([
+            TestPlayerActions::of(p1)
+                .targeting(splitter)
+                .targeting(ground)
+                .targeting(bears)
+                .pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert!(
+            game.card(splitter).is_in(BATTLEFIELD).of(p2),
+            "702.120a/702.9b: Darksteel Myr is indestructible, so the first mode's destroy does nothing to it"
+        );
+        assert!(game.moved(ground).to(GRAVEYARD).of(p2));
+        assert!(game.card(bears).is_in(BATTLEFIELD).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![1, B, B]);
+        game.play([
+            p1.cast(murder).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert!(
+            game.card(bears).is_in(BATTLEFIELD).of(p1),
+            "702.120a/702.9b: the third mode's indestructible stops Murder"
+        );
+        assert_eq!(game.mana_pool(p1), mana![]);
         Ok(())
     }
 
