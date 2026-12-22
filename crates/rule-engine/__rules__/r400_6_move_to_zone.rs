@@ -109,11 +109,18 @@ type MovingObject<'w, 's> = Query<
 /// 712.8a/712.13/712.14: which face the new object has is decided in one place,
 /// `zones::move_object`, which always spawns the front face up, so a transformed permanent
 /// that leaves the battlefield is its front face in hand, graveyard, library or exile (and
-/// a double-faced token too). `enter_battlefield` then re-applies the stack face for a
-/// resolving spell (712.13); from any other zone the front face stands (712.14). The old
-/// entity keeps its up face, so last known information (603.10a, 608.2h) still sees the
-/// back face a dying permanent had. Entering transformed or converted (712.14a, 712.13a)
-/// is not modelled yet: no part of `MoveToZone` names an entering face.
+/// a double-faced token too). `enter_battlefield` then re-applies the move's face: the
+/// stack face for a resolving spell (712.13), the front face from any other zone (712.14),
+/// or `MoveToZone::enters_face` when a spell or ability (or a 614.1c `Modify`, e.g.
+/// daybound’s “enters transformed”) names one (712.14a). The old entity keeps its up face,
+/// so last known information (603.10a, 608.2h) still sees the back face a dying permanent
+/// had. Known differences: 712.14a’s “that card stays in its current zone” is modelled
+/// here only for a card that isn’t double-faced (the move is skipped, no `Did` is written);
+/// 712.13a (a front-face-up double-faced spell entering transformed whose back face is an
+/// instant or sorcery face goes to its owner’s graveyard instead) and 712.14b (a modal
+/// double-faced card whose front face isn’t a permanent card stays) are not modelled: no
+/// card in the pool enters transformed with an instant or sorcery back face, and no modal
+/// double-faced card is in the pool (grep `DoubleFacedKind::Modal` fixtures: none).
 pub fn r400_6_move_to_zone(
     mut moves: MessageReader<Resolve<events::MoveToZone>>,
     mut did_moves: MessageWriter<Did<events::MoveToZone>>,
@@ -151,6 +158,19 @@ pub fn r400_6_move_to_zone(
             }
         }
         let from_stack = event.from.is_some_and(|from| zones.contains(STACK, from));
+        if zones.contains(BATTLEFIELD, event.to)
+            && event.enters_face == Some(vocabulary::terms::Face::Back)
+            && !definition.is_double_faced()
+        {
+            bevy::log::trace!(
+                target: "verdigris::712.14a",
+                performed = false,
+                reason = "not a double-faced card",
+                ?event.object,
+                "card stays in its current zone"
+            );
+            continue;
+        }
         let face_down = face_down.cloned().filter(|_| from_stack);
         commands.entity(event.object).remove::<cards::FaceDown>();
         if zones.contains(BATTLEFIELD, event.to) {
@@ -299,6 +319,7 @@ mod tests {
             cause: rules::EventId("701.9a/discard"),
             counters: Vec::new(),
             is_entering_tapped: false,
+            enters_face: None,
             then: None,
         };
         let modifications =

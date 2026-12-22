@@ -114,6 +114,7 @@ pub fn r116_2k_plot_special_action(
             cause: events::Plot::ID,
             counters: Vec::new(),
             is_entering_tapped: false,
+            enters_face: None,
             then: Some(Box::new(
                 vocabulary::card_text::becomes(vocabulary::keywords::plot::PLOTTED).object_from(
                     vocabulary::terms::ArgRef::NewObjectIn {

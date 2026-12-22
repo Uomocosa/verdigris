@@ -83,6 +83,7 @@ pub fn r608_3a_permanent_enters(
                         cause: CAUSE,
                         counters: Vec::new(),
                         is_entering_tapped: false,
+                        enters_face: None,
                         then: None,
                     }));
                 }
@@ -100,6 +101,7 @@ pub fn r608_3a_permanent_enters(
                 cause: CAUSE,
                 counters: Vec::new(),
                 is_entering_tapped: false,
+                enters_face: None,
                 then: None,
             }));
         }

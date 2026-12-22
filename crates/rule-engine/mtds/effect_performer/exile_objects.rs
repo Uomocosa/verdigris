@@ -32,6 +32,7 @@ pub fn exile_objects<E: Event>(
                     cause,
                     counters: Vec::new(),
                     is_entering_tapped: false,
+                    enters_face: None,
                     then: None,
                 },
             )))

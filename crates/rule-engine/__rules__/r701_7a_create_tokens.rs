@@ -40,6 +40,7 @@ pub fn r701_7a_create_tokens(
             cause: events::Create::ID,
             counters: Vec::new(),
             is_entering_tapped: false,
+            enters_face: None,
             then: None,
         }));
         did_creations.write(Did(**request));

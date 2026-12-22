@@ -6,6 +6,9 @@ use crate::terms;
 pub enum EnteringModification {
     /// “enters tapped” (110.5b is the untapped default).
     EntersTapped,
+    /// 712.13/712.14a: the permanent enters with this printed face up instead of the default
+    /// (the stack face for a resolving spell, the front face from any other zone).
+    EntersFace(terms::Face),
     /// 614.1c/122.6 “enters with N counters”.
     EntersWithCounters(terms::CounterAmount),
     /// 702.82a/c “As this object enters, you may sacrifice any number of [quality]. This permanent

@@ -160,6 +160,7 @@ mod tests {
             cause: RESOLUTION_CAUSE,
             counters: Vec::new(),
             is_entering_tapped: false,
+            enters_face: None,
             then: None,
         };
         game.app

@@ -439,6 +439,9 @@ impl ReplacementStep {
 
     const fn of(outcome: &rules::ReplacementOutcome) -> Self {
         match outcome {
+            rules::ReplacementOutcome::Modified(
+                vocabulary::terms::EnteringModification::EntersFace(vocabulary::terms::Face::Back),
+            ) => Self::BackFaceUp,
             rules::ReplacementOutcome::Replaced(_)
             | rules::ReplacementOutcome::Modified(_)
             | rules::ReplacementOutcome::Prevented(_)
@@ -897,6 +900,9 @@ fn process_attempt<E: Event>(
 /// ignored.
 ///
 /// # Notes
+///
+/// 616.1d: a permanent entering the battlefield with its back face up (712.14a) is the
+/// `BackFaceUp` replacement step, ahead of the ordinary `Any` order.
 ///
 /// 614.12a: an optional entering modification (riot 702.136a, unleash 702.98a) is asked as the
 /// ordinary replacement choice; the pipeline materializes its two branches so `ChooseReplacement`

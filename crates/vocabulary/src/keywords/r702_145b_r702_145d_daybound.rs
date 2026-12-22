@@ -24,11 +24,12 @@ use crate::prelude::*;
 /// (702.145d). This file carries the “can’t transform except due to its daybound ability”
 /// static ability (702.145b) and, per 701.28f (“If a spell or ability states that a permanent
 /// can’t transform, that permanent also can’t convert”), the matching convert ban. A permanent
-/// that has lost daybound has neither ban. Not modelled yet: “If it is night and this permanent
-/// is represented by a double-faced card, it enters transformed” (702.145b) — entering with a
-/// face is a later job; a front face that enters at night is transformed by 702.145c in the
-/// same settle instead, which differs from entering transformed where the back face’s own
-/// “when this enters” abilities would see the entry.
+/// that has lost daybound has neither ban. The third static ability, “If it is night and this
+/// permanent is represented by a double-faced card, it enters transformed” (702.145b), is the
+/// first modification below: a 614.1c `Modify` replacement on the move to the battlefield
+/// that enters the card with its back face up (712.14a) while it is night, so the entering
+/// permanent is its back face from the moment it enters and no transform happens (702.145c
+/// then has nothing to do for it: its back face has no daybound).
 #[must_use]
 pub fn daybound() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
@@ -42,6 +43,15 @@ pub const DAYBOUND_CAUSE: terms::EventId = terms::EventId("702.145c/daybound");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![
+        terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::MoveToZone>(),
+            change: terms::Change::Modify {
+                holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+                when: zone_is(BATTLEFIELD).of(events::MoveToZone::TO)
+                    & day_night_is(terms::DayNight::Night),
+                modification: terms::EnteringModification::EntersFace(terms::Face::Back),
+            },
+        }),
         THIS.cant_be(transformed())
             .unless(&logic::Condition::CausedBy(DAYBOUND_CAUSE))
             .per(CANT_TRANSFORM),
@@ -66,6 +76,16 @@ mod tests {
         assert_eq!(
             daybound().abilities(),
             vec![
+                terms::Modification::Rule(terms::RuleChange {
+                    target: terms::Target::event::<events::MoveToZone>(),
+                    change: terms::Change::Modify {
+                        holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+                        when: crate::card_text::zone_is(crate::BATTLEFIELD)
+                            .of(events::MoveToZone::TO)
+                            & crate::card_text::day_night_is(terms::DayNight::Night),
+                        modification: terms::EnteringModification::EntersFace(terms::Face::Back),
+                    },
+                }),
                 logic::EventRule::new::<events::Transform>(events::Transform::PERMANENT)
                     .forbid(!logic::Condition::CausedBy(DAYBOUND_CAUSE))
                     .citing(CANT_TRANSFORM),

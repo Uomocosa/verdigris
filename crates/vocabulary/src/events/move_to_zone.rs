@@ -70,6 +70,11 @@ pub struct MoveToZone {
     pub counters: Vec<terms::CounterAmount>,
     /// "enters tapped" (614.1c); 110.5b makes an entering permanent untapped by default.
     pub is_entering_tapped: bool,
+    /// 712.13/712.14a: which printed face enters when the destination is the battlefield.
+    /// `None` is the default: the face that was up on the stack for a resolving spell
+    /// (712.13), the front face from any other zone (712.14). Like `is_entering_tapped`,
+    /// this is the move's own instruction (614.1c), not a role other rules ask about.
+    pub enters_face: Option<terms::Face>,
     /// The parts of this effect that follow the move, performed on the new object (400.7j).
     pub then: Option<Box<logic::Effect>>,
 }
@@ -82,6 +87,10 @@ impl Event for MoveToZone {
         match modification {
             terms::EnteringModification::EntersTapped => Some(Self {
                 is_entering_tapped: true,
+                ..self.clone()
+            }),
+            terms::EnteringModification::EntersFace(face) => Some(Self {
+                enters_face: Some(*face),
                 ..self.clone()
             }),
             terms::EnteringModification::EntersWithCounters(amount) => Some(Self {
@@ -148,6 +157,7 @@ mod tests {
             cause: terms::EventId("608.2/resolve"),
             counters: Vec::new(),
             is_entering_tapped: false,
+            enters_face: None,
             then: None,
         };
         assert_eq!(

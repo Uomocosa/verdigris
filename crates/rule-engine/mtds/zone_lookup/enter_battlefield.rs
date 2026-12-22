@@ -34,14 +34,22 @@ pub fn enter_battlefield(
             battlefield,
         )
     };
-    if from_stack && token.is_none() {
+    let face = match event.enters_face {
+        Some(face) => face,
+        None if from_stack => definition.up(),
+        None => terms::Face::Front,
+    };
+    if token.is_none() && (from_stack || event.enters_face.is_some()) {
         bevy::log::trace!(
             target: "verdigris::712.13",
             entered = ?entered,
             face = ?definition.up(),
-            "resolving spell enters with the face that was up on the stack"
+            enters_face = ?event.enters_face,
+            "entering permanent has the move's face (712.13/712.14a)"
         );
-        commands.entity(entered).insert(definition.clone());
+        let mut entered_definition = definition.clone();
+        entered_definition.set_up(face);
+        commands.entity(entered).insert(entered_definition);
     }
     commands.entity(entered).insert((
         zones::InZone(battlefield),
@@ -117,6 +125,7 @@ mod tests {
             cause: rules::EventId("test/enter-battlefield"),
             counters: vec![2 * PLUS_ONE_PLUS_ONE],
             is_entering_tapped: false,
+            enters_face: None,
             then: None,
         };
         let entered = game
@@ -178,6 +187,7 @@ mod tests {
                 cause: rules::EventId("test/enter-battlefield-face"),
                 counters: Vec::new(),
                 is_entering_tapped: false,
+                enters_face: None,
                 then: None,
             };
             let entered = game

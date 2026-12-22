@@ -34,6 +34,7 @@ pub fn to_exile(
         cause,
         counters: Vec::new(),
         is_entering_tapped: false,
+        enters_face: None,
         then,
     }));
 }

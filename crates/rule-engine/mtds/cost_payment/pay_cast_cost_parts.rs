@@ -34,6 +34,7 @@ pub fn pay_cast_cost_parts(
                                 cause,
                                 counters: Vec::new(),
                                 is_entering_tapped: false,
+                                enters_face: None,
                                 then: None,
                             }));
                         }

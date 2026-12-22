@@ -50,6 +50,7 @@ mod tests {
             cause: terms::EventId("test/move"),
             counters: Vec::new(),
             is_entering_tapped: false,
+            enters_face: None,
             then: Some(Box::new(card_text::draw(1))),
         };
         let next = Box::new(card_text::draw(2));

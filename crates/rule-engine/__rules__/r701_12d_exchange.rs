@@ -153,6 +153,7 @@ fn exchange_plan(
             cause,
             counters: Vec::new(),
             is_entering_tapped: false,
+            enters_face: None,
             then: None,
         };
         if !rust::Evaluator::legal(answers, &movement) {
@@ -330,6 +331,7 @@ fn perform_exchange(
                 cause: events::Exchange::ID,
                 counters: Vec::new(),
                 is_entering_tapped: false,
+                enters_face: None,
                 then: None,
             })
         };

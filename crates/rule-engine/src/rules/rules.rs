@@ -26,6 +26,7 @@ pub struct Rules<'w, 's> {
     pub effects: Query<'w, 's, &'static effects::ContinuousEffect>,
     pub entities: Query<'w, 's, EntityRef<'static>, Without<IsResource>>,
     pub state: Query<'w, 's, &'static turns::TurnState>,
+    pub day_night: Query<'w, 's, &'static turns::DayNight>,
     pub zones: zones::ZoneLookup<'w, 's>,
     pub in_zone: Query<'w, 's, &'static zones::InZone>,
     pub static_sources: Query<
@@ -358,6 +359,10 @@ impl Rules<'_, '_> {
 
     #[must_use]
     pub(crate) fn eval_zone_is(&self, zone: zones::ZoneName, viewpoint: Option<Entity>) -> bool { viewpoint.is_some_and(|subject| self.zones.contains(zone, subject)) }
+
+    #[must_use]
+    pub(crate) fn eval_day_night(&self, day_night: turns::DayNight) -> bool { self.day_night.single().is_ok_and(|current| *current == day_night) }
+
 }
 
 #[atomic_delegates]
@@ -480,6 +485,8 @@ impl Rules<'_, '_> {
     }
 
     pub(crate) fn eval_spell(&self, viewpoint: Option<Entity>) -> bool {}
+
+    pub(crate) fn eval_stack_empty(&self) -> bool {}
 
     pub(crate) fn eval_controlled_by<E: vocabulary::logic::event_args::EventArgs>(
         &self,

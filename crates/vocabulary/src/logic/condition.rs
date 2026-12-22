@@ -58,6 +58,8 @@ pub enum Condition {
     /// `in_zone(EXILE) & owned_by(YOU)`.
     InZoneOf(terms::ZoneName, logic::Players),
     StepIs(logic::Step),
+    /// 730.1: the game’s day-or-night designation is this one.
+    DayNightIs(terms::DayNight),
     StackEmpty,
     ActivePlayer(terms::ArgRef),
     HasPriority(terms::ArgRef),

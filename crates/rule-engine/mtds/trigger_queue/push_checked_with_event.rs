@@ -106,6 +106,7 @@ mod tests {
                     cause: rules::EventId("701.8a/destroy"),
                     counters: Vec::new(),
                     is_entering_tapped: false,
+                    enters_face: None,
                     then: None,
                 };
                 let mut queue = stack::TriggerQueue::default();

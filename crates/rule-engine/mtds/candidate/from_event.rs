@@ -64,6 +64,7 @@ mod tests {
             cause: rules::EventId("111.1/create"),
             counters: Vec::new(),
             is_entering_tapped: false,
+            enters_face: None,
             then: None,
         };
         let candidate = from_event(&event).unwrap();

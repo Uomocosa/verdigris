@@ -35,9 +35,12 @@ use vocabulary::terms;
 /// with no daybound permanent does no recompute here. The transform’s `cause` is daybound’s
 /// own, which is what
 /// daybound’s “can’t transform except due to its daybound ability” (702.145b, in the keyword
-/// file) excepts. A permanent that enters at night first enters front face up and is then
-/// transformed here; 702.145b’s “it enters transformed” (entering with a face) is not modelled
-/// yet — see the keyword file’s `# Notes`. Daybound’s “can’t transform” ban has no live
+/// file) excepts. A permanent that enters at night does not reach this system front face
+/// up: 702.145b’s “it enters transformed” is a 614.1c `Modify` on its move to the
+/// battlefield (in the keyword file), so it enters with its back face up (712.14a), its
+/// back face’s own “when this enters” abilities see the entry, and this system then has
+/// nothing to do for it (the back face has no daybound). Daybound’s “can’t transform” ban
+/// has no live
 /// `MockGame` test: no card in the pool transforms a permanent another way while modelling its
 /// whole text (the `transform(target)` cards found on Scryfall 2026-12-21 target only Incubator
 /// tokens, and Moonmist’s “Transform all Humans” also needs a combat-damage prevention effect
@@ -149,12 +152,21 @@ mod tests {
         ])?;
         let [tavern_1, tavern_2] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(TAVERN_RUFFIAN)?;
+        assert_eq!(
+            game.did_rows::<crate::events::Transform>()
+                .iter()
+                .filter(|row| row.arg == *crate::events::Transform::PERMANENT)
+                .count(),
+            1,
+            "702.145b: cast at night, the spell enters transformed (712.14a); only the \
+             permanent that was already on the battlefield when it became night transforms"
+        );
         for tavern in [tavern_1, tavern_2] {
             let definition = game.get::<cards::CardDefinition>(tavern).unwrap();
             assert_eq!(
                 definition.up(),
                 terms::Face::Back,
-                "702.145c: cast front face up at night, transformed at once"
+                "702.145b: cast at night, enters with its back face up (712.14a)"
             );
             assert_eq!(*definition.name, "Tavern Smasher");
             assert_eq!(game.pt(tavern), Some(pt!(6, 5)), "Tavern Smasher is 6/5");

@@ -38,6 +38,7 @@ pub fn r103_6a_begin_the_game_on_the_battlefield(
             cause: events::BeginTheGameOnTheBattlefield::ID,
             counters: Vec::new(),
             is_entering_tapped: false,
+            enters_face: None,
             then: None,
         }));
         did_beginnings.write(Did(**action));

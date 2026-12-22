@@ -200,6 +200,11 @@ pub const fn step_is(step: logic::Step) -> logic::Condition {
 }
 
 #[must_use]
+pub const fn day_night_is(day_night: terms::DayNight) -> logic::Condition {
+    logic::Condition::DayNightIs(day_night)
+}
+
+#[must_use]
 pub fn main_phase() -> logic::Condition {
     logic::Condition::Any(vec![
         logic::Condition::StepIs(logic::Step::PrecombatMain),

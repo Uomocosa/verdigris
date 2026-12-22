@@ -72,6 +72,7 @@ fn objects_controlled_by_players_who_left_are_exiled(
                 cause: CAUSE,
                 counters: Vec::new(),
                 is_entering_tapped: false,
+                enters_face: None,
                 then: None,
             }));
         }

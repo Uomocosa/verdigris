@@ -164,6 +164,7 @@ fn exile_until_found(
                 cause: events::Cascade::ID,
                 counters: Vec::new(),
                 is_entering_tapped: false,
+                enters_face: None,
                 then: None,
             }));
         }

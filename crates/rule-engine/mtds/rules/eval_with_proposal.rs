@@ -4,7 +4,6 @@ use bevy::prelude::Entity;
 
 use crate::rules;
 use crate::stack;
-use crate::zones;
 
 #[rustfmt::skip]
 pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
@@ -74,10 +73,8 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
             answers.eval_in_zone_of(*zone, *players, event, viewpoint)
         }
         rules::Condition::StepIs(step) => state.is_some_and(|state| state.turn.step == *step),
-        rules::Condition::StackEmpty => answers
-            .zones
-            .find(zones::ZoneName::Stack, None)
-            .is_none_or(|stack| !answers.in_zone.iter().any(|in_zone| **in_zone == stack)),
+        rules::Condition::DayNightIs(day_night) => answers.eval_day_night(*day_night),
+        rules::Condition::StackEmpty => answers.eval_stack_empty(),
         rules::Condition::ActivePlayer(reference) => {
             entity(reference).is_some_and(|holder| state.is_some_and(|s| *s.turn.active == holder))
         }

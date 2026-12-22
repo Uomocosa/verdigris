@@ -540,6 +540,7 @@ mod tests {
             cause: RESOLUTION_CAUSE,
             counters: Vec::new(),
             is_entering_tapped: false,
+            enters_face: None,
             then: None,
         };
         let first_entry = entering.clone();

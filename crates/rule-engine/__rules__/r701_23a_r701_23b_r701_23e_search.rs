@@ -115,6 +115,7 @@ fn find_chosen_cards(
                 cause: events::Search::ID,
                 counters: Vec::new(),
                 is_entering_tapped: false,
+                enters_face: None,
                 then: None,
             }));
             found.push(card);
