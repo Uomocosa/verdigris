@@ -8,9 +8,17 @@ pub fn alternative_cast_costs_from(
     definition
         .keywords()
         .filter_map(|keyword| {
-            keyword.params::<terms::AlternativeCost>().cloned().or_else(|| {
-                keyword.params::<terms::PlotAbility>().map(|ability| ability.cast.clone())
-            })
+            keyword
+                .params::<terms::AlternativeCost>()
+                .cloned()
+                .or_else(|| {
+                    keyword.params::<terms::PlotAbility>().map(|ability| ability.cast.clone())
+                })
+                .or_else(|| {
+                    keyword
+                        .params::<terms::PrototypeAbility>()
+                        .map(terms::PrototypeAbility::alternative_cost)
+                })
         })
         .filter(|alternative| alternative.from == zone)
         .collect()

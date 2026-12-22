@@ -68,6 +68,7 @@ macro_rules! for_each_keyword_sample {
             fading => $crate::keywords::fading(1),
             flashback => $crate::keywords::flashback($crate::cost![2, U]),
             disturb => $crate::keywords::disturb($crate::cost![1, W]),
+            prototype => $crate::keywords::prototype($crate::cost![3, G, G], $crate::pt!(3, 5)),
             jump_start => $crate::keywords::jump_start($crate::cost![1, U]),
             retrace => $crate::keywords::retrace($crate::cost![B]),
             spectacle => $crate::keywords::spectacle($crate::cost![R]),

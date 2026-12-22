@@ -149,6 +149,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::RIGHTEOUS_CAUSE,
     testing::ROGUE_KAVU,
     testing::RULE_OF_LAW,
+    testing::RUST_GOLIATH,
     testing::SACRED_CAT,
     testing::SAFEHOLD_ELITE,
     testing::SCROLL_THIEF,

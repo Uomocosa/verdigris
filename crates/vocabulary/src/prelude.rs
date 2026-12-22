@@ -31,13 +31,13 @@ pub use crate::terms::{
     LeftTheGame, LeftZone, Legality, Life, LinkedObjects, Lost, LostOrGameIsADraw, LoyaltyCost,
     ManaSymbol, MaximumHandSize, Modification, NotManaSymbol, ObjectOrPlayer, OnBattlefield,
     OwnedZoneName, Owner, PairedWith, PermanentActivation, PhasedOut, PhasedOutIndirectly, Player,
-    PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness, ReplacedAttempt, Replacement,
-    ReplacementInstance, ReplacementOutcome, Restriction, ResultId, RuleChange, RuleId, ScaledCost,
-    SelfCost, Speed, Statement, StaticAbility, Status, StatusItem, StillInTheGame, Subject,
-    SubtypeId, SummoningSick, Supertype, Symbol, TapOthers, Tapped, Then, This, Timing, Token,
-    TotalPower, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn,
-    TurnedUpModification, UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness, Why,
-    Window, Won, WorldSince, Zone, ZoneContents, ZoneName,
+    PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness, PrototypeAbility, Prototyped,
+    ReplacedAttempt, Replacement, ReplacementInstance, ReplacementOutcome, Restriction, ResultId,
+    RuleChange, RuleId, ScaledCost, SelfCost, Speed, Statement, StaticAbility, Status, StatusItem,
+    StillInTheGame, Subject, SubtypeId, SummoningSick, Supertype, Symbol, TapOthers, Tapped, Then,
+    This, Timing, Token, TotalPower, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep,
+    Turn, TurnedUpModification, UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness,
+    Why, Window, Won, WorldSince, Zone, ZoneContents, ZoneName,
 };
 pub use crate::terms::{activate, cast};
 #[cfg(feature = "testing")]

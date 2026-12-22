@@ -1,0 +1,37 @@
+use crate::terms;
+
+pub const fn alternative_cost(ability: &terms::PrototypeAbility) -> terms::AlternativeCost {
+    terms::AlternativeCost {
+        id: ability.id,
+        mana: ability.cost,
+        parts: Vec::new(),
+        condition: None,
+        from: terms::ZoneName::Hand,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::pt;
+    use crate::terms;
+
+    use super::alternative_cost;
+
+    #[test]
+    fn test_usage() {
+        let ability = terms::PrototypeAbility::new(
+            terms::KeywordId("702.160a/prototype"),
+            cost![3, G, G],
+            pt!(3, 5),
+        );
+        assert_eq!(
+            alternative_cost(&ability),
+            terms::AlternativeCost::mana_only(
+                terms::KeywordId("702.160a/prototype"),
+                cost![3, G, G],
+                terms::ZoneName::Hand
+            )
+        );
+    }
+}

@@ -124,6 +124,10 @@ impl CardDefinition {
     #[must_use]
     pub fn plot_abilities(&self) -> Vec<terms::PlotAbility> {}
 
+    /// 702.160a: every prototype ability printed on this card, in printed order.
+    #[must_use]
+    pub fn prototype_abilities(&self) -> Vec<terms::PrototypeAbility> {}
+
     /// 708.11: what is applied while this permanent is being turned face up under `cause`
     /// (702.37b megamorph's counter when its cost was paid; a printed “As [this permanent] is
     /// turned face up” replacement for any cause).
@@ -251,6 +255,10 @@ impl CardDefinition {
     /// 702.37a: the face-down ability with this keyword id, if this card has one.
     #[must_use]
     pub fn face_down_ability(&self, id: terms::KeywordId) -> Option<terms::FaceDownAbility> { self.face_down_abilities().into_iter().find(|ability| ability.id == id) }
+
+    /// 702.160a: the prototype ability with this keyword id, if this card has one.
+    #[must_use]
+    pub fn prototype_ability(&self, id: terms::KeywordId) -> Option<terms::PrototypeAbility> { self.prototype_abilities().into_iter().find(|ability| ability.id == id) }
 
 
     #[must_use]

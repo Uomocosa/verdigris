@@ -1,0 +1,36 @@
+use crate::logic;
+use crate::terms;
+
+pub fn prototype_abilities(definition: &logic::CardDefinition) -> Vec<terms::PrototypeAbility> {
+    definition
+        .keywords()
+        .filter_map(|keyword| keyword.params::<terms::PrototypeAbility>().cloned())
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::card_text::cards;
+    use crate::cost;
+    use crate::keywords;
+    use crate::logic;
+    use crate::pt;
+    use crate::terms;
+
+    use super::prototype_abilities;
+
+    #[test]
+    fn test_usage() {
+        let plain = cards::creature("Grizzly Bears", logic::Cost::default(), pt!(2, 2));
+        assert_eq!(prototype_abilities(&plain), Vec::new());
+        let with_prototype = plain.keyword(keywords::prototype(cost![3, G, G], pt!(3, 5)));
+        assert_eq!(
+            prototype_abilities(&with_prototype),
+            vec![terms::PrototypeAbility::new(
+                terms::KeywordId("702.160a/prototype"),
+                cost![3, G, G],
+                pt!(3, 5)
+            )]
+        );
+    }
+}

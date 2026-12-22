@@ -21,6 +21,7 @@ type LayerCard<'w, 's> = Query<
         Option<&'static cards::EnteredUnder>,
         Option<&'static cards::FaceDown>,
         Option<&'static cards::Bestowed>,
+        Option<&'static cards::Prototyped>,
     ),
 >;
 
@@ -166,6 +167,7 @@ pub fn r613_1_r613_4c_layers(
         entered_under,
         face_down,
         bestowed,
+        prototyped,
     ) in cards.iter()
     {
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
@@ -181,9 +183,18 @@ pub fn r613_1_r613_4c_layers(
                 .cloned()
                 .collect()
         };
-        let considered = bestowed.map_or(Cow::Borrowed(definition), |bestowed| {
-            vocabulary::terms::CastForm::Bestowed(**bestowed).considered_definition(definition)
-        });
+        let considered = prototyped.map_or_else(
+            || {
+                bestowed.map_or(Cow::Borrowed(definition), |bestowed| {
+                    vocabulary::terms::CastForm::Bestowed(**bestowed)
+                        .considered_definition(definition)
+                })
+            },
+            |prototyped| {
+                vocabulary::terms::CastForm::Prototype(**prototyped)
+                    .considered_definition(definition)
+            },
+        );
         let characteristics = cards::Characteristics::from_printed(&considered, on_battlefield)
             .with_face_down(face_down)
             .with_effects(&applicable)

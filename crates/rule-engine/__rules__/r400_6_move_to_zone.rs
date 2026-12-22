@@ -1,5 +1,5 @@
 use crate::events;
-use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, ResMut};
+use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::BATTLEFIELD;
 use crate::Did;
@@ -24,6 +24,7 @@ type MovingObject<'w, 's> = Query<
         Option<&'static cards::Enchanting>,
         Option<&'static cards::FaceDown>,
         Option<&'static cards::Bestowed>,
+        Option<&'static cards::Prototyped>,
     ),
 >;
 
@@ -107,7 +108,10 @@ type MovingObject<'w, 's> = Query<
 /// its listed characteristics on the entering permanent; a countered face-down spell moving
 /// to any other zone is the printed card as a new object (708.9). 702.103b is the same
 /// shape: "the permanent it becomes as it resolves will be a bestowed Aura", so `Bestowed`
-/// is carried from the stack to the battlefield and removed on every other move.
+/// is carried from the stack to the battlefield and removed on every other move. 718.3b /
+/// 718.4 are the same shape for prototype: "Both a prototyped spell and the permanent it
+/// becomes" have the alternative characteristics, and in every other zone the card has only
+/// its normal characteristics, so `Prototyped` is carried stack-to-battlefield only.
 ///
 /// 712.8a/712.13/712.14: which face the new object has is decided in one place,
 /// `zones::move_object`, which always spawns the front face up, so a transformed permanent
@@ -146,6 +150,7 @@ pub fn r400_6_move_to_zone(
             enchanting,
             face_down,
             bestowed,
+            prototyped,
         )) = objects.get(event.object)
         else {
             bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no object", ?event.object, "move");
@@ -177,8 +182,10 @@ pub fn r400_6_move_to_zone(
         }
         let face_down = face_down.cloned().filter(|_| from_stack);
         let bestowed = bestowed.copied().filter(|_| from_stack);
-        commands.entity(event.object).remove::<cards::FaceDown>();
-        commands.entity(event.object).remove::<cards::Bestowed>();
+        let prototyped = prototyped.copied().filter(|_| from_stack);
+        commands
+            .entity(event.object)
+            .remove::<(cards::FaceDown, cards::Bestowed, cards::Prototyped)>();
         if zones.contains(BATTLEFIELD, event.to) {
             bevy::log::trace!(
                 target: "verdigris::400.6",
@@ -202,14 +209,7 @@ pub fn r400_6_move_to_zone(
                 event.to,
                 world_since,
             );
-            if let Some(face_down) = face_down {
-                commands.entity(entered).insert(face_down);
-            } else {
-                commands.entity(entered).remove::<cards::FaceDown>();
-            }
-            if let Some(bestowed) = bestowed {
-                commands.entity(entered).insert(bestowed);
-            }
+            insert_entered_forms(&mut commands, entered, face_down, bestowed, prototyped);
         } else {
             bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = false, ?event.object, to = ?event.to, "move");
             let new_object = zones::move_object(
@@ -229,6 +229,26 @@ pub fn r400_6_move_to_zone(
         }
         did_moves.write(Did((**event).clone()));
         **state_based_actions_performed = true;
+    }
+}
+
+fn insert_entered_forms(
+    commands: &mut Commands,
+    entered: Entity,
+    face_down: Option<cards::FaceDown>,
+    bestowed: Option<cards::Bestowed>,
+    prototyped: Option<cards::Prototyped>,
+) {
+    if let Some(face_down) = face_down {
+        commands.entity(entered).insert(face_down);
+    } else {
+        commands.entity(entered).remove::<cards::FaceDown>();
+    }
+    if let Some(bestowed) = bestowed {
+        commands.entity(entered).insert(bestowed);
+    }
+    if let Some(prototyped) = prototyped {
+        commands.entity(entered).insert(prototyped);
     }
 }
 

@@ -203,7 +203,8 @@ impl Rules<'_, '_> {
             vocabulary::terms::CastForm::Normal => self.normal_zone_permission(spell, caster),
             vocabulary::terms::CastForm::Alternative(keyword)
             | vocabulary::terms::CastForm::Bestowed(keyword)
-            | vocabulary::terms::CastForm::BackFace(keyword) => self
+            | vocabulary::terms::CastForm::BackFace(keyword)
+            | vocabulary::terms::CastForm::Prototype(keyword) => self
                 .usable_alternative_costs(spell, caster)
                 .iter()
                 .any(|alternative| alternative.id == keyword),

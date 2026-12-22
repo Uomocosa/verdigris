@@ -117,6 +117,7 @@ pub fn r601_2a_cast(
                 | vocabulary::terms::CastForm::FaceDown(_)
                 | vocabulary::terms::CastForm::Bestowed(_)
                 | vocabulary::terms::CastForm::BackFace(_)
+                | vocabulary::terms::CastForm::Prototype(_)
         ) && announced.is_none()
         {
             bevy::log::trace!(
@@ -200,6 +201,9 @@ fn insert_cast_form(
         vocabulary::terms::CastForm::Bestowed(keyword) => {
             commands.entity(moved).insert(cards::Bestowed(keyword));
         }
+        vocabulary::terms::CastForm::Prototype(keyword) => {
+            commands.entity(moved).insert(cards::Prototyped(keyword));
+        }
         vocabulary::terms::CastForm::BackFace(_) => {
             let mut back_face_up = definition.clone();
             back_face_up.set_up(vocabulary::terms::Face::Back);
@@ -242,7 +246,8 @@ fn announced_alternative_cost(
     let keyword = match form {
         vocabulary::terms::CastForm::Alternative(keyword)
         | vocabulary::terms::CastForm::Bestowed(keyword)
-        | vocabulary::terms::CastForm::BackFace(keyword) => keyword,
+        | vocabulary::terms::CastForm::BackFace(keyword)
+        | vocabulary::terms::CastForm::Prototype(keyword) => keyword,
         vocabulary::terms::CastForm::Normal | vocabulary::terms::CastForm::FaceDown(_) => {
             return None;
         }

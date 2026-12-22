@@ -96,6 +96,7 @@ type CopiedSpell<'w, 's> = Query<
         Option<&'static stack::CastWithAdditionalCosts>,
         Option<&'static stack::ChosenModes>,
         Option<&'static cards::Bestowed>,
+        Option<&'static cards::Prototyped>,
     ),
 >;
 
@@ -212,6 +213,7 @@ fn perform_copies(
             additional,
             chosen_modes,
             bestowed,
+            prototyped,
         )) = spells.get(copy.spell)
         else {
             continue;
@@ -257,6 +259,9 @@ fn perform_copies(
                 bundle.insert(modes.clone());
             }
             if let Some(held) = bestowed {
+                bundle.insert(*held);
+            }
+            if let Some(held) = prototyped {
                 bundle.insert(*held);
             }
             if let Some(alternative) = alternative {
@@ -544,6 +549,51 @@ mod tests {
         let [_one, _two, _three] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(GRIZZLY_BEARS)?;
         let [_real, _token] = game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(FOREST)?;
+        Ok(())
+    }
+
+    #[test]
+    fn a_copy_of_a_prototyped_permanent_has_the_alternative_characteristics() -> TestResult {
+        let prototype = vocabulary::terms::CastForm::Prototype(vocabulary::terms::KeywordId(
+            "702.160a/prototype",
+        ));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([RUST_GOLIATH, REPLICATION_TECHNIQUE]).mana_pool(mana![3, G, G, 4, U]),
+            P2.battlefield([FOREST]),
+        ]);
+        let [goliath] = game.player(p1).cards_in(HAND).exactly::<1>(RUST_GOLIATH)?;
+        let [technique] = game.player(p1).cards_in(HAND).exactly::<1>(REPLICATION_TECHNIQUE)?;
+        let [their_forest] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+
+        game.play([
+            p1.cast_in_form(goliath, prototype).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [goliath] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RUST_GOLIATH)?;
+        assert_eq!(game.pt(goliath), Some(crate::pt!(3, 5)));
+
+        game.play([
+            p1.cast(technique).targeting(goliath).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([p1.accept()])?;
+        game.play([
+            p1.accept(),
+            TestPlayerActions::of(p1).targeting(goliath),
+            p2.accept(),
+            TestPlayerActions::of(p2).targeting(their_forest),
+        ])?;
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        let copies = game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(RUST_GOLIATH)?;
+        for copy in copies {
+            assert_eq!(
+                game.pt(copy),
+                Some(crate::pt!(3, 5)),
+                "718.3d: a copy of a permanent that was a prototyped spell has only the alternative power and toughness"
+            );
+        }
         Ok(())
     }
 

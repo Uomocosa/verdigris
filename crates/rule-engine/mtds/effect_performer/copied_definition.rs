@@ -81,6 +81,22 @@ pub fn copied_definition<E: Event>(
             text: listed.keywords.iter().cloned().map(logic::Ability::from).collect(),
         });
     }
+    if let Some(prototyped) = source_entity.and_then(|entity| {
+        context
+            .answers
+            .entities
+            .get(entity)
+            .ok()
+            .and_then(|found| found.get::<cards::Prototyped>().copied())
+    }) {
+        bevy::log::trace!(
+            target: "verdigris::718.3d",
+            ?source_entity,
+            "copy of a permanent that was a prototyped spell: only its alternative characteristics"
+        );
+        let form = terms::CastForm::Prototype(*prototyped);
+        definition = form.considered_definition(&definition).into_owned();
+    }
     if no_mana_cost {
         definition.cost = logic::Cost::default();
     }

@@ -12,24 +12,31 @@ pub fn characteristics(
         .entities
         .get(entity)
         .ok()
-        .and_then(|found| found.get::<cards::Bestowed>())
+        .and_then(|found| found.get::<cards::Prototyped>())
         .copied()
-        .map_or_else(
-            || {
-                if answers.is_on_stack(entity) {
-                    answers.announced_form(entity)
-                } else {
-                    vocabulary::terms::CastForm::default()
-                }
-            },
-            |bestowed| vocabulary::terms::CastForm::Bestowed(*bestowed),
-        );
+        .map(|prototyped| vocabulary::terms::CastForm::Prototype(*prototyped))
+        .or_else(|| {
+            answers
+                .entities
+                .get(entity)
+                .ok()
+                .and_then(|found| found.get::<cards::Bestowed>())
+                .copied()
+                .map(|bestowed| vocabulary::terms::CastForm::Bestowed(*bestowed))
+        })
+        .unwrap_or_else(|| {
+            if answers.is_on_stack(entity) {
+                answers.announced_form(entity)
+            } else {
+                vocabulary::terms::CastForm::default()
+            }
+        });
     bevy::log::trace!(
         target: "verdigris::601.2a",
         ?entity,
         look_back,
         ?form,
-        "characteristics in the bestowed state if bestowed, else the announced form on the stack, Normal elsewhere"
+        "characteristics in the prototyped or bestowed state if so, else the announced form on the stack, Normal elsewhere"
     );
     answers.characteristics_in_form(entity, look_back, form)
 }

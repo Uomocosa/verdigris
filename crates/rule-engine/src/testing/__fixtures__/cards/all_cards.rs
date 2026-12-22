@@ -196,6 +196,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::REGENERATE,
     testing::REPLICATION_TECHNIQUE,
     testing::RULE_OF_LAW,
+    testing::RUST_GOLIATH,
     testing::SACRED_CAT,
     testing::RUSH_OF_ADRENALINE,
     testing::SAFEHOLD_ELITE,

@@ -59,6 +59,12 @@ pub enum CastForm {
     /// face (712.8c), and a resolving permanent spell enters with its back face up
     /// (702.146b, 712.13).
     BackFace(terms::KeywordId),
+    /// 702.160a: cast prototyped, named by the keyword that grants it (prototype,
+    /// 702.160a). The cost data stays in that keyword's parameters
+    /// (`terms::PrototypeAbility`, from hand); the considered definition uses only the
+    /// alternative mana cost, power and toughness (718.3a–b), and prototyped is a state
+    /// on the spell (`terms::Prototyped`) carried to the permanent it becomes (718.3b).
+    Prototype(terms::KeywordId),
 }
 
 impl CastForm {
@@ -66,12 +72,14 @@ impl CastForm {
     /// card is legal to cast in this form. `Normal` and `Alternative` give the printed card
     /// (118.9c: "An alternative cost doesn’t change a spell’s mana cost, only what its
     /// controller has to pay to cast it"); `FaceDown` gives the definition the face-down
-    /// ability lists (708.4: "effects that care about the characteristics of a spell will
-    /// see only the face-down spell’s characteristics"); `Bestowed` gives the printed card
-    /// as bestow modifies it (702.103d: "only its characteristics as modified by the bestow
-    /// ability are evaluated"): no longer a creature, an Aura enchantment with enchant
-    /// creature and no power/toughness (702.103b, 208.3). A later form (a back face,
-    /// 712.11c; a split half, 709.3a; prototype, 718.3a) will give its own definition here,
+    /// ability lists (708.4: “effects that care about the characteristics of a spell will
+    /// see only the face-down spell’s characteristics”); `Bestowed` gives the printed card
+    /// as bestow modifies it (702.103d: “only its characteristics as modified by the bestow
+    /// ability are evaluated”): no longer a creature, an Aura enchantment with enchant
+    /// creature and no power/toughness (702.103b, 208.3); `Prototype` gives the printed card
+    /// with only its alternative set (718.3a: “use only its alternative power, toughness, and
+    /// mana cost when evaluating those characteristics to see if it can be cast”). A later
+    /// form (a back face, 712.11c; a split half, 709.3a) will give its own definition here,
     /// and legality, listing and the cast all read it through this one seam.
     #[must_use]
     pub fn considered_definition<'definition>(
@@ -82,6 +90,11 @@ impl CastForm {
             Self::Normal | Self::Alternative(_) => Cow::Borrowed(printed),
             Self::BackFace(_) => Cow::Owned(back_face_definition(printed)),
             Self::Bestowed(_) => Cow::Owned(bestowed_definition(printed)),
+            Self::Prototype(id) => {
+                printed.prototype_ability(*id).map_or(Cow::Borrowed(printed), |ability| {
+                    Cow::Owned(ability.prototyped_definition(printed))
+                })
+            }
             Self::FaceDown(id) => {
                 printed.face_down_ability(*id).map_or(Cow::Borrowed(printed), |ability| {
                     Cow::Owned(ability.face_down_definition())
@@ -99,7 +112,8 @@ impl CastForm {
             Self::Alternative(keyword)
             | Self::FaceDown(keyword)
             | Self::Bestowed(keyword)
-            | Self::BackFace(keyword) => Some(*keyword),
+            | Self::BackFace(keyword)
+            | Self::Prototype(keyword) => Some(*keyword),
         }
     }
 
@@ -117,6 +131,8 @@ impl CastForm {
             Self::Bestowed(id)
         } else if id == keywords::disturb::ID || id == keywords::more_than_meets_the_eye::ID {
             Self::BackFace(id)
+        } else if id == keywords::prototype::ID {
+            Self::Prototype(id)
         } else {
             Self::Alternative(id)
         }
@@ -130,7 +146,11 @@ impl CastForm {
     ) -> Option<terms::FaceDownAbility> {
         match self {
             Self::FaceDown(id) => printed.face_down_ability(*id),
-            Self::Normal | Self::Alternative(_) | Self::Bestowed(_) | Self::BackFace(_) => None,
+            Self::Normal
+            | Self::Alternative(_)
+            | Self::Bestowed(_)
+            | Self::BackFace(_)
+            | Self::Prototype(_) => None,
         }
     }
 }
@@ -174,6 +194,7 @@ mod tests {
     use crate::cost;
     use crate::keywords;
     use crate::logic;
+    use crate::pt;
     use crate::terms;
 
     use super::CastForm;
@@ -303,6 +324,26 @@ mod tests {
             ),
             CastForm::BackFace(terms::KeywordId("702.162a/more-than-meets-the-eye")),
             "702.162a: the converted cost is the back-face form"
+        );
+    }
+
+    #[test]
+    fn prototype_form_considered_definition_is_the_alternative_set() {
+        let prototype = CastForm::Prototype(terms::KeywordId("702.160a/prototype"));
+        let printed = cards::artifact_creature("Test Goliath", cost![10], pt!(10, 10))
+            .keyword(keywords::prototype(cost![3, G, G], pt!(3, 5)));
+        let prototyped = prototype.considered_definition(&printed);
+        assert_eq!(prototyped.cost, cost![3, G, G]);
+        assert_eq!(prototyped.power_toughness, Some(pt!(3, 5)));
+        assert_eq!(prototyped.colors(), vec![terms::Color::Green]);
+        assert_eq!(
+            CastForm::for_alternative_cost(&printed, terms::KeywordId("702.160a/prototype")),
+            prototype,
+            "702.160a: prototype's alternative cost is the prototyped form"
+        );
+        assert_eq!(
+            prototype.keyword_id(),
+            Some(terms::KeywordId("702.160a/prototype"))
         );
     }
 }
