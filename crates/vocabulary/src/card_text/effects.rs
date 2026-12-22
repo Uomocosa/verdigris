@@ -62,6 +62,7 @@ pub fn put(object: impl Into<logic::PutObject>) -> logic::PutEffect {
     logic::PutEffect {
         object: object.into(),
         from: None,
+        tapped: false,
     }
 }
 

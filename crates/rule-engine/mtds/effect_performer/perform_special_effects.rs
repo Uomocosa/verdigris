@@ -72,19 +72,17 @@ pub fn perform_special_effects<E: Event>(
             zone,
             counters,
             from,
-        } => {
-            if let Some(output) = performer.move_to_zone(
-                context,
-                permanent_target,
-                zone,
-                counters,
-                from.as_ref(),
-                cause,
-                then,
-            ) {
-                outputs.push(output);
-            }
-        }
+            tapped,
+        } => outputs.extend(performer.move_to_zone(
+            context,
+            permanent_target,
+            zone,
+            counters,
+            from.as_ref(),
+            *tapped,
+            cause,
+            then,
+        )),
         terms::EffectKind::RegenerationApplied => {
             if let Some(permanent) = permanent_target {
                 outputs.push(rules::EffectOutput::Event(

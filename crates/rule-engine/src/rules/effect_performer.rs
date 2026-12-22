@@ -281,6 +281,7 @@ impl EffectPerformer {
         zone: &terms::Zone,
         counters: &[terms::CounterAmount],
         from: Option<&terms::ZoneName>,
+        tapped: bool,
         cause: rules::EventId,
         then: Option<&logic::Effect>,
     ) -> Option<rules::EffectOutput> {

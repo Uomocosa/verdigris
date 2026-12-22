@@ -78,6 +78,7 @@ pub fn r116_2k_plot_special_action(
             None,
             None,
             None,
+            None,
         );
         if !paid {
             bevy::log::trace!(

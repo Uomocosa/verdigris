@@ -26,6 +26,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static stack::CastingStage>,
         Option<&'static stack::TapOthersChosen>,
         Option<&'static stack::CastDuringResolutionOutcome>,
+        Option<&'static stack::ReturnedChosen>,
     ),
 >;
 
@@ -80,12 +81,18 @@ pub fn r601_2g_mana_abilities(
             stage,
             tap_others,
             outcome,
+            returned,
         ) in paying.iter()
         {
-            if stage == Some(&stack::CastingStage::AwaitingPaymentChoice) {
-                continue;
-            }
-            if stage == Some(&stack::CastingStage::AwaitingTapOthersChoice) {
+            let awaiting_choice = matches!(
+                stage,
+                Some(
+                    stack::CastingStage::AwaitingPaymentChoice
+                        | stack::CastingStage::AwaitingTapOthersChoice
+                        | stack::CastingStage::AwaitingReturnChoice
+                )
+            );
+            if awaiting_choice {
                 continue;
             }
             if **controller != action.player {
@@ -100,18 +107,10 @@ pub fn r601_2g_mana_abilities(
                     ability,
                     paid_parts,
                     tap_others,
+                    returned,
                 );
             } else if let Some(ability) = ability {
-                commands.entity(object).despawn();
-                if unpaid.permanent == Some(abilities::PermanentActivation::Untap) {
-                    commands.entity(ability.source).insert(cards::Tapped);
-                }
-                if unpaid.permanent == Some(abilities::PermanentActivation::Tap) {
-                    commands.entity(ability.source).remove::<cards::Tapped>();
-                }
-                rejected.write(actions::Rejected::CannotActivateAbility {
-                    permanent: ability.source,
-                });
+                reject_ability_activation(&mut commands, object, unpaid, ability, &mut rejected);
             } else if let (Some(owner), Some(definition)) = (owner, definition) {
                 let destination = cast_from.map(|cast_from_zone| **cast_from_zone).or_else(|| {
                     bevy::log::warn!(
@@ -155,6 +154,25 @@ pub fn r601_2g_mana_abilities(
             }
         }
     }
+}
+
+fn reject_ability_activation(
+    commands: &mut Commands,
+    object: Entity,
+    unpaid: &stack::UnpaidCost,
+    ability: &stack::AbilityOnStack,
+    rejected: &mut MessageWriter<actions::Rejected>,
+) {
+    commands.entity(object).despawn();
+    if unpaid.permanent == Some(abilities::PermanentActivation::Untap) {
+        commands.entity(ability.source).insert(cards::Tapped);
+    }
+    if unpaid.permanent == Some(abilities::PermanentActivation::Tap) {
+        commands.entity(ability.source).remove::<cards::Tapped>();
+    }
+    rejected.write(actions::Rejected::CannotActivateAbility {
+        permanent: ability.source,
+    });
 }
 
 #[cfg(test)]

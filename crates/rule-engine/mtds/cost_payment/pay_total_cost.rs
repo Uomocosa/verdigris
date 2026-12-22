@@ -3,6 +3,7 @@ use bevy::prelude::{Commands, Entity};
 use crate::Attempt;
 use crate::Did;
 use crate::EXILE;
+use crate::HAND;
 use crate::abilities;
 use crate::cards;
 use crate::events;
@@ -19,10 +20,16 @@ pub fn pay_total_cost(
     ability: Option<&stack::AbilityOnStack>,
     paid_parts: Option<&stack::UnpaidCastCostParts>,
     tap_others: Option<&stack::TapOthersChosen>,
+    returned: Option<&stack::ReturnedChosen>,
 ) -> bool {
     let cause = rules::EventId("601.2h/pay");
     if let Some(chosen) = tap_others
         && !payment.tap_others_still_payable(chosen, player)
+    {
+        return false;
+    }
+    if let Some(chosen) = returned
+        && !payment.return_still_payable(*chosen, player)
     {
         return false;
     }
@@ -82,6 +89,32 @@ pub fn pay_total_cost(
             }
             None => {}
         }
+        if let Some(chosen) = returned {
+            let returned_owner = payment
+                .chosen_returned
+                .get(**chosen)
+                .ok()
+                .and_then(|(_controller, owner, _attacking, _blocked)| owner.copied());
+            if let (Ok(in_zone), Some(_owner), Some(hand)) = (
+                payment.in_zones.get(**chosen),
+                returned_owner,
+                returned_owner.and_then(|owner| {
+                    let cards::Owner(owner) = owner;
+                    payment.zones.find(HAND, Some(owner))
+                }),
+            ) {
+                payment.announcer.zone_moves.write(Attempt(events::MoveToZone {
+                    object: **chosen,
+                    from: Some(**in_zone),
+                    to: hand,
+                    cause,
+                    counters: Vec::new(),
+                    is_entering_tapped: false,
+                    enters_face: None,
+                    then: None,
+                }));
+            }
+        }
     } else if let Some(paid_parts) = paid_parts {
         payment.pay_cast_cost_parts(commands, object, player, paid_parts, cause);
     }
@@ -128,6 +161,7 @@ mod tests {
                         object,
                         &unpaid,
                         p1.id,
+                        None,
                         None,
                         None,
                         None,

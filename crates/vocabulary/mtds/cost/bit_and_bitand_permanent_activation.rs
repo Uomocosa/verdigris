@@ -10,6 +10,7 @@ pub const fn bit_and_bitand_permanent_activation(
         permanent: Some(permanent),
         self_cost: None,
         tap_others: None,
+        return_to_hand: None,
     }
 }
 

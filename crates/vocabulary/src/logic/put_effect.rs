@@ -6,6 +6,7 @@ use crate::terms;
 pub struct PutEffect {
     pub object: logic::PutObject,
     pub from: Option<terms::ZoneName>,
+    pub tapped: bool,
 }
 
 impl PutEffect {
@@ -13,6 +14,13 @@ impl PutEffect {
     #[must_use]
     pub fn from(mut self, zone: impl Into<terms::ZoneName>) -> Self {
         self.from = Some(zone.into());
+        self
+    }
+
+    /// 614.1c: “put onto the battlefield tapped” (702.49a). The object enters tapped.
+    #[must_use]
+    pub const fn tapped(mut self) -> Self {
+        self.tapped = true;
         self
     }
 
@@ -44,6 +52,7 @@ impl PutEffect {
                 zone,
                 counters: Vec::new(),
                 from: self.from,
+                tapped: self.tapped,
             },
             follow_ups: [None, None, None, None],
             then: None,
@@ -73,6 +82,7 @@ mod tests {
         let effect = PutEffect {
             object: logic::PutObject::Target(card_text::target(1, creature())),
             from: None,
+            tapped: false,
         }
         .into(HAND.of(OWNER));
         assert_eq!(
@@ -81,6 +91,7 @@ mod tests {
                 zone: HAND.of(OWNER),
                 counters: Vec::new(),
                 from: None,
+                tapped: false,
             }
         );
         assert_eq!(effect.target, Some(card_text::target(1, creature())));
@@ -90,6 +101,7 @@ mod tests {
                 "603.6c/leave-the-battlefield/new-object",
             ))),
             from: None,
+            tapped: false,
         }
         .into(HAND.of(OWNER));
         assert!(from_role.target.is_none());
@@ -97,12 +109,24 @@ mod tests {
         let from_zone = PutEffect {
             object: logic::PutObject::Target(card_text::target(1, creature())),
             from: None,
+            tapped: false,
         }
         .from(GRAVEYARD)
         .into(HAND.of(OWNER));
         assert!(matches!(
             from_zone.kind,
             terms::EffectKind::PutIntoZone { from: Some(_), .. }
+        ));
+        let tapped = PutEffect {
+            object: logic::PutObject::Target(card_text::target(1, creature())),
+            from: None,
+            tapped: false,
+        }
+        .tapped()
+        .into(HAND.of(OWNER));
+        assert!(matches!(
+            tapped.kind,
+            terms::EffectKind::PutIntoZone { tapped: true, .. }
         ));
     }
 }

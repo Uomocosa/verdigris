@@ -335,10 +335,10 @@ mod tests {
             })]),
             "CR 702.57b: forecast checks the current step"
         );
-        let blocked = rules::has::<cards::Blocked>().of(events::Play::CARD);
+        let bestowed = rules::has::<cards::Bestowed>().of(events::Play::CARD);
         assert_eq!(
-            translate_condition(&blocked, &card, &holder, datalog::Solver::X_VAR),
-            Err(datalog::TranslationError::Untranslatable(blocked.clone()))
+            translate_condition(&bestowed, &card, &holder, datalog::Solver::X_VAR),
+            Err(datalog::TranslationError::Untranslatable(bestowed.clone()))
         );
     }
 

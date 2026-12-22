@@ -61,14 +61,19 @@ pub fn eval_activation_condition<E: EventArgs>(
     let (zone, timing, cost, limit) = match &ability {
         abilities::ActivatedAbility::Mana {
             cost, zone, timing, ..
-        } => (*zone, *timing, *cost, terms::ActivationLimit::Unlimited),
+        } => (
+            *zone,
+            *timing,
+            cost.clone(),
+            terms::ActivationLimit::Unlimited,
+        ),
         abilities::ActivatedAbility::Effect {
             cost,
             zone,
             timing,
             instructions,
             ..
-        } => (*zone, *timing, *cost, instructions.limit),
+        } => (*zone, *timing, cost.clone(), instructions.limit),
     };
     if !rules.zones.contains(zone, **in_zone) {
         return false;

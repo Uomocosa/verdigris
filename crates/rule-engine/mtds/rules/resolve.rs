@@ -47,7 +47,11 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::OtherOpponents => return None,
     };
     let fallback = (reference == rules::YOU).then_some(E::WOULD_BE_CONTROLLER).flatten();
-    let entity = match event.arg(id).or_else(|| fallback.and_then(|arg| event.arg(arg)))? {
+    let found_arg = event.arg(id).or_else(|| fallback.and_then(|arg| event.arg(arg)));
+    if found_arg.is_none() && matches!(reference, rules::ArgRef::DefendingPlayerOf(_)) {
+        return defending_player().map(|player| players::PlayerId(player).into());
+    }
+    let entity = match found_arg? {
         rules::ArgValue::Entity(entity) => entity,
         rules::ArgValue::ObjectOrPlayer(found) => found.entity(),
         rules::ArgValue::Player(player) => return Some(rules::ArgValue::Player(player)),
@@ -64,15 +68,7 @@ pub fn resolve<E: EventArgs>(
                         .or_else(|| found.get::<cards::Owner>().map(|owner| ***owner)),
                     rules::ArgRef::OwnerOf(_) => found.get::<cards::Owner>().map(|o| ***o),
                     rules::ArgRef::DefendingPlayerOf(_) => defending_player(),
-                    rules::ArgRef::Arg(_)
-                    | rules::ArgRef::SourceOf(_)
-                    | rules::ArgRef::NewObjectIn { .. }
-                    | rules::ArgRef::TopCardOfLibrary { .. }
-                    | rules::ArgRef::TriggerArg(_)
-                    | rules::ArgRef::ControllerOfTriggerArg(_)
-                    | rules::ArgRef::Entity(_)
-                    | rules::ArgRef::Created | rules::ArgRef::Chosen
-                    | rules::ArgRef::OtherOpponents => None,
+                    _ => None,
                 }
             });
             let first = holders.next()?;

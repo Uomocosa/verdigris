@@ -51,6 +51,7 @@ pub enum CastingStage {
     AwaitingPayment,
     AwaitingNewTargets,
     AwaitingTapOthersChoice,
+    AwaitingReturnChoice,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,6 +82,9 @@ pub struct UnpaidCost {
 pub struct TapOthersChosen {
     pub creatures: Vec<Entity>,
 }
+
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
+pub struct ReturnedChosen(pub Entity);
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct CastFromZone(pub Entity);

@@ -24,6 +24,7 @@ pub fn datalog_symbol(component: logic::ComponentRef) -> Option<&'static str> {
             TypeId::of::<terms::Attacking>(),
             datalog::constants::ATTACKING,
         ),
+        (TypeId::of::<terms::Blocked>(), datalog::constants::BLOCKED),
         (
             TypeId::of::<terms::PhasedOut>(),
             datalog::constants::PHASED_OUT,

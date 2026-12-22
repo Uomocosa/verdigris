@@ -10,11 +10,23 @@ use crate::rules;
 use crate::stack;
 use crate::zones;
 
+type ReturnedCandidates<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Option<&'static cards::Controller>,
+        Option<&'static cards::Owner>,
+        Has<cards::Attacking>,
+        Has<cards::Blocked>,
+    ),
+>;
+
 #[derive(SystemParam)]
 pub struct CostPayment<'w, 's> {
     pub announcer: stack::CostAnnouncer<'w>,
     pub did_activations: MessageWriter<'w, Did<events::Activate>>,
     pub chosen_tap_others: Query<'w, 's, (Option<&'static cards::Controller>, Has<cards::Tapped>)>,
+    pub chosen_returned: ReturnedCandidates<'w, 's>,
     pub in_zones: Query<'w, 's, &'static zones::InZone>,
     pub zones: zones::ZoneLookup<'w, 's>,
     pub pools: Query<'w, 's, &'static mut cards::ManaPool>,
@@ -40,6 +52,14 @@ impl CostPayment<'_, '_> {
         ability: Option<&stack::AbilityOnStack>,
         paid_parts: Option<&stack::UnpaidCastCostParts>,
         tap_others: Option<&stack::TapOthersChosen>,
+        returned: Option<&stack::ReturnedChosen>,
+    ) -> bool {
+    }
+    #[must_use]
+    pub fn return_still_payable(
+        &self,
+        chosen: stack::ReturnedChosen,
+        player: players::PlayerId,
     ) -> bool {
     }
     #[must_use]
@@ -82,7 +102,16 @@ mod tests {
             .world_mut()
             .run_system_once(
                 move |mut payment: CostPayment<'_, '_>, mut commands: Commands| {
-                    payment.pay_total_cost(&mut commands, object, &unpaid, p1.id, None, None, None)
+                    payment.pay_total_cost(
+                        &mut commands,
+                        object,
+                        &unpaid,
+                        p1.id,
+                        None,
+                        None,
+                        None,
+                        None,
+                    )
                 },
             )
             .unwrap();

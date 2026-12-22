@@ -14,6 +14,7 @@ pub fn move_to_zone<E: Event>(
     zone: &terms::Zone,
     counters: &[terms::CounterAmount],
     from: Option<&terms::ZoneName>,
+    tapped: bool,
     cause: rules::EventId,
     then: Option<&logic::Effect>,
 ) -> Option<rules::EffectOutput> {
@@ -44,7 +45,7 @@ pub fn move_to_zone<E: Event>(
             to: to_entity,
             cause,
             counters: counters.to_owned(),
-            is_entering_tapped: false,
+            is_entering_tapped: tapped,
             enters_face: None,
             then: then.map(|follow_up| {
                 Box::new(performer.bind_then_source(
@@ -90,6 +91,7 @@ mod tests {
                     &terms::Zone::Exile,
                     &[],
                     None,
+                    false,
                     rules::EventId("608.2/resolve"),
                     None,
                 );

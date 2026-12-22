@@ -59,6 +59,7 @@ mod tests {
                 permanent: Some(terms::PermanentActivation::Untap),
                 self_cost: None,
                 tap_others: None,
+                return_to_hand: None,
             }
         );
         assert_eq!(

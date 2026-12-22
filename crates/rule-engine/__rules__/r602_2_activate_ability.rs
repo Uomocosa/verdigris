@@ -16,6 +16,12 @@ type ActivatedSource<'w, 's> = Query<'w, 's, &'static zones::InZone>;
 
 const TAP_OTHERS: actions::ChoiceId = actions::ChoiceId("602.2/tap-others");
 
+type CostChoices = (
+    Option<(vocabulary::terms::TapOthers, u32)>,
+    Option<vocabulary::logic::Filter>,
+);
+const RETURN_TO_HAND: actions::ChoiceId = actions::ChoiceId("602.2/return-to-hand");
+
 /// 602.2. To activate an ability is to put it onto the stack and pay its costs, so that it will
 /// eventually resolve and have its effect. Only an object’s controller (or its owner, if it doesn’t
 /// have a controller) can activate its activated ability unless the object specifically says
@@ -113,6 +119,14 @@ const TAP_OTHERS: actions::ChoiceId = actions::ChoiceId("602.2/tap-others");
 /// abilities. Mana abilities never reach this system (605.3a, a separate action), so every
 /// activation proposed here is refused while such a spell is on the stack.
 ///
+/// A return-to-hand cost (702.49a) likewise has no legal activation without a permanent
+/// matching its filter to return, so this system asks `Solver::return_candidates` before
+/// putting the ability on the stack and again at payment (`return_still_payable`). The chosen
+/// creature is left on the stack object as `ReturnedChosen` and returned to its owner’s hand
+/// only when the cost is paid: if it leaves the battlefield or stops being an unblocked
+/// attacking creature you control before payment, the activation is illegal and rolls back
+/// (732). The pick’s candidates preview individually legal; exactly one must be chosen.
+///
 /// A tap-others cost (702.122a, 702.171a) has no legal activation without enough total power
 /// among other untapped creatures the activator controls (118.3), so this system asks that
 /// before putting the ability on the stack, and again in the legal-action listing
@@ -126,7 +140,40 @@ const TAP_OTHERS: actions::ChoiceId = actions::ChoiceId("602.2/tap-others");
 /// counts only positive powers, while the submitted pick is summed as it is; both give the
 /// same answer, because leaving a negative-power creature out is always allowed.
 pub fn r602_2_activate_ability() -> ScheduleConfigs<ScheduleSystem> {
-    (activate_ability, take_the_chosen_tap_others).chain()
+    (
+        activate_ability,
+        take_the_chosen_tap_others,
+        take_the_chosen_return_to_hand,
+    )
+        .chain()
+}
+
+fn take_the_chosen_return_to_hand(
+    mut answers: MessageReader<actions::Answered>,
+    mut commands: Commands,
+) {
+    for answered in answers.read() {
+        let actions::Choice::Pick(choice) = &answered.choice else {
+            continue;
+        };
+        if choice.id != RETURN_TO_HAND {
+            continue;
+        }
+        let actions::Action::Choose(chosen) = &answered.answer else {
+            continue;
+        };
+        let Some(ability) = choice.source else {
+            continue;
+        };
+        let Some(creature) = chosen.first().copied() else {
+            continue;
+        };
+        bevy::log::trace!(target: "verdigris::602.2", ?ability, ?creature, "return-to-hand chosen; recorded for payment at 601.2h");
+        commands
+            .entity(ability)
+            .insert(stack::ReturnedChosen(creature))
+            .remove::<stack::CastingStage>();
+    }
 }
 
 fn take_the_chosen_tap_others(
@@ -222,19 +269,11 @@ fn activate_ability(
             rejected.write(reject());
             continue;
         }
-        let tap_others = if let Some(spec) = cost.tap_others {
-            let Some(candidates) = datalog::Solver::enough_tap_others_candidates(
-                &answers,
-                permanent,
-                action.player,
-                spec,
-            ) else {
-                rejected.write(reject());
-                continue;
-            };
-            Some((spec, candidates))
-        } else {
-            None
+        let Some((tap_others, return_to_hand)) =
+            activation_choices(&answers, permanent, action.player, cost)
+        else {
+            rejected.write(reject());
+            continue;
         };
         let ability = put_ability_on_stack(
             &mut commands,
@@ -256,7 +295,40 @@ fn activate_ability(
                 ),
             )));
         }
+        if let Some(filter) = return_to_hand {
+            asks.write(actions::Ask(actions::Choice::Pick(
+                datalog::Solver::return_to_hand_choice(
+                    action.player,
+                    Some(ability),
+                    permanent,
+                    filter,
+                ),
+            )));
+        }
     }
+}
+
+fn activation_choices(
+    answers: &datalog::Answers,
+    permanent: Entity,
+    player: players::PlayerId,
+    cost: &abilities::ActivationCost,
+) -> Option<CostChoices> {
+    let return_to_hand = cost.return_to_hand.as_ref().and_then(|filter| {
+        datalog::Solver::return_candidates(answers, permanent, player, filter)
+            .map(|_candidates| filter.clone())
+    });
+    if cost.return_to_hand.is_some() && return_to_hand.is_none() {
+        return None;
+    }
+    let tap_others = cost.tap_others.and_then(|spec| {
+        datalog::Solver::enough_tap_others_candidates(answers, permanent, player, spec)
+            .map(|candidates| (spec, candidates))
+    });
+    if cost.tap_others.is_some() && tap_others.is_none() {
+        return None;
+    }
+    Some((tap_others, return_to_hand))
 }
 
 fn put_ability_on_stack(
@@ -289,6 +361,9 @@ fn put_ability_on_stack(
     let ability = ability.id();
     if cost.tap_others.is_some() {
         commands.entity(ability).insert(stack::CastingStage::AwaitingTapOthersChoice);
+    }
+    if cost.return_to_hand.is_some() {
+        commands.entity(ability).insert(stack::CastingStage::AwaitingReturnChoice);
     }
     if cost.permanent == Some(abilities::PermanentActivation::Untap) {
         commands.entity(source).remove::<cards::Tapped>();
@@ -2456,6 +2531,156 @@ mod tests {
             game.get::<cards::Designations>(jaguar).is_some_and(|held| held.contains(SADDLED)),
             "702.171a: paying with another creature saddles the Jaguar"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn ninjutsu_returns_the_unblocked_attacker_and_the_ninja_deals_combat_damage() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS, ISLAND, ISLAND]).hand([NINJA_OF_THE_DEEP_HOURS]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [island_1, island_2] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(ISLAND)?;
+        let [ninja] = game.player(p1).cards_in(HAND).exactly::<1>(NINJA_OF_THE_DEEP_HOURS)?;
+
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.assert_legal_actions_agree()?;
+        game.play([p1.activate_ability(ninja.activated_ability())])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "702.49a: choosing the unblocked attacker to return is asked"
+        );
+        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
+        game.tick();
+        game.tick();
+        game.play([
+            p1.activate_ability(island_1.ability()),
+            p1.activate_ability(island_2.ability()),
+        ])?;
+        game.tick();
+        game.tick();
+        assert!(
+            game.moved(bears).to(HAND).of(p1),
+            "702.49a: the returned attacker is in its owner's hand"
+        );
+        assert!(game.is_tapped(island_1) && game.is_tapped(island_2));
+        assert_eq!(
+            game.mana_pool(p1),
+            cards::ManaPool::EMPTY,
+            "702.49a: the {{1}}{{U}} ninjutsu cost was paid"
+        );
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [ninja] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NINJA_OF_THE_DEEP_HOURS)?;
+        assert!(game.is_tapped(ninja), "702.49a: the ninja enters tapped");
+        assert!(
+            game.is_attacking(ninja),
+            "702.49a: the ninja enters attacking"
+        );
+        assert_eq!(
+            game.get::<cards::Attacking>(ninja).map(|attacking| *attacking),
+            Some(p2.id),
+            "702.49c: the ninja attacks the same player as the returned creature"
+        );
+        let attacks = game
+            .did_rows::<events::Attack>()
+            .into_iter()
+            .filter(|row| row.arg == *events::Attack::ATTACKER)
+            .count();
+        assert_eq!(
+            attacks, 1,
+            "508.4: the ninja was never declared as an attacker, so no attacks trigger for it"
+        );
+
+        assert_eq!(
+            game.life(p2),
+            18,
+            "702.49c: base 510.1b, the unblocked ninja deals its 2 combat damage to the defending player"
+        );
+        game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        Ok(())
+    }
+
+    #[test]
+    fn ninjutsu_cannot_be_activated_before_blockers_are_declared() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([NINJA_OF_THE_DEEP_HOURS]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [ninja] = game.player(p1).cards_in(HAND).exactly::<1>(NINJA_OF_THE_DEEP_HOURS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+        ])?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: ninja.into(),
+                ability: terms::AbilityIndex(0),
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: ninja.into()
+            }),
+            "702.49c: before blockers are declared an attacking creature is neither blocked nor unblocked"
+        );
+        assert!(game.card(ninja).is_in(HAND).of(p1));
+        assert!(game.is_attacking(bears));
+        Ok(())
+    }
+
+    #[test]
+    fn ninjutsu_cannot_be_activated_with_only_a_blocked_attacker() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([NINJA_OF_THE_DEEP_HOURS]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [ninja] = game.player(p1).cards_in(HAND).exactly::<1>(NINJA_OF_THE_DEEP_HOURS)?;
+        let [blocker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority(), p2.declare_blockers([(blocker, bears)])])?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: ninja.into(),
+                ability: terms::AbilityIndex(0),
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: ninja.into()
+            }),
+            "702.49a: no unblocked attacking creature you control can be returned"
+        );
+        assert!(game.card(ninja).is_in(HAND).of(p1));
+        assert!(game.is_attacking(bears));
         Ok(())
     }
 

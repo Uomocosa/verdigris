@@ -190,6 +190,7 @@ pub const MOUNT: terms::SubtypeId = terms::SubtypeId("205.3m/mount");
 pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
 pub const MUTANT: terms::SubtypeId = terms::SubtypeId("205.3m/mutant");
 pub const MYR: terms::SubtypeId = terms::SubtypeId("205.3m/myr");
+pub const NINJA: terms::SubtypeId = terms::SubtypeId("205.3m/ninja");
 pub const OGRE: terms::SubtypeId = terms::SubtypeId("205.3m/ogre");
 pub const OX: terms::SubtypeId = terms::SubtypeId("205.3m/ox");
 pub const PEASANT: terms::SubtypeId = terms::SubtypeId("205.3m/peasant");
@@ -263,6 +264,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     MOUNT,
     MUTANT,
     MYR,
+    NINJA,
     OGRE,
     OX,
     PEASANT,

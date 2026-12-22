@@ -277,6 +277,7 @@ mod tests {
                 zone: BATTLEFIELD.under(OWNER),
                 counters: vec![1 * MINUS_ONE_MINUS_ONE],
                 from: None,
+                tapped: false,
             }
         );
         let full = longer & card_text::gain_life(1) & card_text::discard(1);

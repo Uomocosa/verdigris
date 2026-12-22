@@ -23,7 +23,7 @@ pub fn forecast(
 ) -> logic::Keyword {
     let (cost, effect) = (cost.into(), effect.into());
     logic::Keyword::from_params(ID, (cost, effect), |(cost, effect)| {
-        abilities(*cost, effect.clone())
+        abilities(cost.clone(), effect.clone())
     })
 }
 

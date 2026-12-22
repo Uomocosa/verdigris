@@ -117,6 +117,22 @@ impl Solver {
         spec: vocabulary::terms::TapOthers,
     ) -> Option<u32> {
     }
+    #[must_use]
+    pub const fn return_to_hand_choice(
+        player: players::PlayerId,
+        pick_source: Option<Entity>,
+        source: Entity,
+        filter: vocabulary::logic::Filter,
+    ) -> actions::PickChoice {
+    }
+    #[must_use]
+    pub fn return_candidates(
+        answers: &datalog::Answers,
+        source: Entity,
+        player: players::PlayerId,
+        filter: &vocabulary::logic::Filter,
+    ) -> Option<u32> {
+    }
     pub fn cost_changes(
         answers: &datalog::Answers,
         spell: Entity,

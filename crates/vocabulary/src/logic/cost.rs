@@ -325,6 +325,7 @@ mod tests {
         );
         assert_eq!(activation.self_cost, None);
         assert_eq!(activation.tap_others, None);
+        assert_eq!(activation.return_to_hand, None);
         let self_cost = cost![W] & terms::SelfCost::Discard;
         assert_eq!(self_cost.mana, cost![W]);
         assert_eq!(self_cost.self_cost, Some(terms::SelfCost::Discard));

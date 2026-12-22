@@ -364,6 +364,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static stack::CastingStage>,
         Option<&'static stack::TapOthersChosen>,
         Option<&'static stack::CastDuringResolutionOutcome>,
+        Option<&'static stack::ReturnedChosen>,
     ),
 >;
 
@@ -470,12 +471,16 @@ fn pay_the_total_cost(
         stage,
         tap_others,
         outcome,
+        returned,
     ) in cards.iter()
     {
         if stage == Some(&stack::CastingStage::AwaitingPaymentChoice) {
             continue;
         }
         if stage == Some(&stack::CastingStage::AwaitingTapOthersChoice) {
+            continue;
+        }
+        if stage == Some(&stack::CastingStage::AwaitingReturnChoice) {
             continue;
         }
         if sets.p0().pay_total_cost(
@@ -486,6 +491,7 @@ fn pay_the_total_cost(
             ability,
             paid_parts,
             tap_others,
+            returned,
         ) {
             continue;
         }

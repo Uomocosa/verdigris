@@ -37,6 +37,9 @@ pub enum EffectKind {
         counters: Vec<terms::CounterAmount>,
         /// The zone the object must be in when the move resolves; otherwise nothing moves (400.7).
         from: Option<terms::ZoneName>,
+        /// 614.1c: the object enters the battlefield tapped (“put onto the battlefield
+        /// tapped”, 702.49a). Only meaningful for a battlefield destination.
+        tapped: bool,
     },
     Counter,
     /// 701.3a To attach an Aura, Equipment, or Fortification to an object or player means to take

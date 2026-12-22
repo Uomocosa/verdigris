@@ -11,7 +11,7 @@ use crate::terms;
 ///
 /// 602.1a The activation cost is everything before the colon (:). An ability’s activation cost
 /// must be paid by the player who is activating it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ActivationCost {
     pub mana: logic::Cost,
     pub permanent: Option<terms::PermanentActivation>,
@@ -20,6 +20,12 @@ pub struct ActivationCost {
     /// number with a total power; 702.184a station taps exactly one). Not a {T}/{Q} symbol on
     /// the source, so `permanent` stays `None`.
     pub tap_others: Option<terms::TapOthers>,
+    /// Return one permanent matching this filter to its owner’s hand as part of
+    /// the cost (702.49a ninjutsu: “Return an unblocked attacking creature you
+    /// control to its owner’s hand”). The activator chooses the permanent while
+    /// activating (602.2, like `tap_others`); it is returned when the cost is
+    /// paid (601.2h, applied to activations by 602.2b).
+    pub return_to_hand: Option<logic::Filter>,
 }
 
 impl From<logic::Cost> for ActivationCost {
@@ -29,6 +35,7 @@ impl From<logic::Cost> for ActivationCost {
             permanent: None,
             self_cost: None,
             tap_others: None,
+            return_to_hand: None,
         }
     }
 }

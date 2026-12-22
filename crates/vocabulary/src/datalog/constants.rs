@@ -37,6 +37,7 @@ pub const TAPPED: &str = "tapped";
 pub const SUMMONING_SICK: &str = "summoning_sick";
 pub const TOKEN: &str = "token";
 pub const ATTACKING: &str = "attacking";
+pub const BLOCKED: &str = "blocked";
 pub const PHASED_OUT: &str = "phased_out";
 
 pub const LAND: &str = datalog::Symbols::card_type(terms::CardType::Land);

@@ -73,6 +73,8 @@ pub fn translate_subject_condition(
                 "token"
             } else if *component == rules::ComponentRef::of::<cards::Attacking>() {
                 "attacking"
+            } else if *component == rules::ComponentRef::of::<cards::Blocked>() {
+                "blocked"
             } else {
                 return Err(datalog::TranslationError::Untranslatable(condition.clone()));
             };

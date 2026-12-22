@@ -179,6 +179,7 @@ macro_rules! for_each_keyword_sample {
             soulbond => $crate::keywords::soulbond(),
             daybound => $crate::keywords::daybound(),
             nightbound => $crate::keywords::nightbound(),
+            ninjutsu => $crate::keywords::ninjutsu($crate::cost![1, U]),
         }
     };
 }
