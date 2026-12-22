@@ -219,4 +219,166 @@ mod tests {
         assert_eq!(game.pt(swiftspear), Some(pt!(4, 3)));
         Ok(())
     }
+
+    #[test]
+    fn extort_paid_with_white_makes_each_opponent_lose_and_you_gain() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BASILICA_SCREECHER]).hand([GRIZZLY_BEARS]).mana_pool(mana![1, G, W]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(bears), p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "702.101a: you may pay the hybrid is asked as the extort trigger resolves"
+        );
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        game.tick();
+        assert_eq!(game.life(p1), 21, "702.101a: you gain the life lost");
+        assert_eq!(game.life(p2), 19, "702.101a: each opponent loses 1 life");
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "107.4e: the the hybrid was paid with white"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn extort_paid_with_black_makes_each_opponent_lose_and_you_gain() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BASILICA_SCREECHER]).hand([GRIZZLY_BEARS]).mana_pool(mana![1, G, B]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(bears), p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.tick();
+        assert!(
+            game.pending_choice().is_some(),
+            "702.101a/107.4e: you may pay the hybrid is asked (with black) as the trigger resolves"
+        );
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        game.tick();
+        assert_eq!(game.life(p1), 21, "702.101a: you gain the life lost");
+        assert_eq!(game.life(p2), 19, "702.101a: each opponent loses 1 life");
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "107.4e: the the hybrid was paid with black"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn declining_extort_changes_no_life_and_pays_nothing() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BASILICA_SCREECHER]).hand([GRIZZLY_BEARS]).mana_pool(mana![1, G, W]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(bears), p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "702.101a: the may is asked"
+        );
+        game.play([p1.decline()])?;
+        game.tick();
+        game.tick();
+        game.tick();
+        assert_eq!(game.life(p1), 20, "702.101a: declined, you gain nothing");
+        assert_eq!(
+            game.life(p2),
+            20,
+            "702.101a: declined, each opponent loses nothing"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![W],
+            "702.101a: declined, nothing was paid"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn extort_in_three_player_game_drains_each_opponent_and_gains_two() -> TestResult {
+        let (mut game, [p1, p2, p3]) = MockGame::new([
+            P1.battlefield([BASILICA_SCREECHER]).hand([GRIZZLY_BEARS]).mana_pool(mana![1, G, W]),
+            P2,
+            P3,
+        ]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(bears),
+            p1.pass_priority(),
+            p2.pass_priority(),
+            p3.pass_priority(),
+        ])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "702.101a: the may is asked"
+        );
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        game.tick();
+        assert_eq!(game.life(p1), 22, "702.101a: you gain the total life lost");
+        assert_eq!(game.life(p2), 19, "702.101a: each opponent loses 1 life");
+        assert_eq!(game.life(p3), 19, "702.101a: each opponent loses 1 life");
+        Ok(())
+    }
+
+    #[test]
+    fn two_extort_instances_each_trigger_and_each_may_pay() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BASILICA_SCREECHER, BASILICA_SCREECHER])
+                .hand([GRIZZLY_BEARS])
+                .mana_pool(mana![1, G, W, W]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(bears)])?;
+        game.tick();
+        game.tick();
+        game.tick();
+        let pending = game.app.world().resource::<actions::PendingChoice>().as_ref().cloned();
+        let Some(actions::Choice::Pick(choice)) = pending else {
+            panic!("expected P1 to be asked to order their triggers");
+        };
+        assert_eq!(choice.id, crate::ORDER_TRIGGERS);
+        let instances: Vec<bevy::prelude::Entity> =
+            choice.fixed().unwrap().iter().copied().collect();
+        assert_eq!(instances.len(), 2, "702.101b: each instance triggered");
+        game.play([p1.order_triggers([instances[0], instances[1]])])?;
+        assert_eq!(game.trigger_sources().len(), 2);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "702.101a: the first may is asked"
+        );
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "702.101b: each extort instance triggers separately, so a second may is asked"
+        );
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        game.tick();
+        assert_eq!(game.life(p1), 22, "702.101a: each paid extort gains 1");
+        assert_eq!(game.life(p2), 18, "702.101a: each paid extort drains 1");
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "702.101a: the hybrid paid twice"
+        );
+        Ok(())
+    }
 }

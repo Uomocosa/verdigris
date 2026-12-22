@@ -8,6 +8,7 @@ macro_rules! for_each_keyword_sample {
             dethrone => $crate::keywords::dethrone(),
             outlast => $crate::keywords::outlast($crate::cost![1]),
             prowess => $crate::keywords::prowess(),
+            extort => $crate::keywords::extort(),
             haste => $crate::keywords::haste(),
             exploit => $crate::keywords::exploit(),
             menace => $crate::keywords::menace(),

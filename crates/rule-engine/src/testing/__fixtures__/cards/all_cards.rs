@@ -18,6 +18,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::BEDHEAD_BEASTIE,
     testing::BARBED_BATTERFIST,
     testing::BARBED_LIGHTNING,
+    testing::BASILICA_SCREECHER,
     testing::BLESSED_WIND,
     testing::BLADEBRAND,
     testing::BLASTODERM,

@@ -637,6 +637,20 @@ fn instruction_effect(
         None => (effect, false),
     };
     let effect = apply_decision(may, effect, decision)?;
+    let (effect, holds_may) = if !holds_may
+        && effect.may.is_some()
+        && matches!(effect.kind, terms::EffectKind::MayOrElse { .. })
+    {
+        may.pending_effect = Some(effect.clone());
+        may.pending = Some(spell);
+        let mut nothing = effect;
+        nothing.kind = terms::EffectKind::Nothing;
+        nothing.follow_ups = [None, None, None, None];
+        nothing.then = None;
+        (nothing, true)
+    } else {
+        (effect, holds_may)
+    };
     let (effect, held_rest) = split_choose(effect, holds_may, held.is_some());
     let (effect, chosen_target) =
         expanded_effect_and_target(lookups, commands, spell, effect, is_first, created)?;

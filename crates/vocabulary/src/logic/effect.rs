@@ -111,7 +111,8 @@ impl Effect {
     ///
     /// Returns `(before, may)`: `before` is the chain without its last may-or-else, `may` is that
     /// instruction as an effect of its own carrying the chain's `may` subject. `None` when the
-    /// chain has no trailing may-or-else, or has a `then` that would run after it.
+    /// chain has no trailing may-or-else, or has a `then` that would run after it (a bare
+    /// may-or-else whose yes branch pays is the exception: it splits so the payment can be held).
     #[must_use]
     pub fn split_at_may(&self) -> Option<(Self, Self)> {}
 

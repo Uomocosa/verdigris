@@ -2,7 +2,12 @@ use crate::logic;
 use crate::terms;
 
 pub fn split_at_may(effect: &logic::Effect) -> Option<(logic::Effect, logic::Effect)> {
-    if effect.then.is_some() {
+    if effect.then.is_some()
+        && !matches!(
+            &effect.kind,
+            terms::EffectKind::MayOrElse { then, .. } if matches!(then.kind, terms::EffectKind::Pay(_))
+        )
+    {
         return None;
     }
     if matches!(effect.kind, terms::EffectKind::MayOrElse { .. })
@@ -33,6 +38,7 @@ pub fn split_at_may(effect: &logic::Effect) -> Option<(logic::Effect, logic::Eff
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+    use crate::cost;
     use crate::terms;
 
     use crate::POISON;
@@ -58,5 +64,19 @@ mod tests {
         assert!(matches!(before.kind, terms::EffectKind::Nothing));
         assert!(matches!(may.kind, terms::EffectKind::MayOrElse { .. }));
         assert_eq!(may.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        let paying = YOU
+            .may(card_text::pay(cost![1]).then(|_| card_text::lose_life(1)))
+            .otherwise(card_text::gain_life(1));
+        assert!(
+            split_at_may(&paying).is_some(),
+            "a bare pay may-or-else with a `then` splits, so its payment can be held"
+        );
+        let choosing = YOU
+            .may(card_text::draw(1).then(|_| card_text::lose_life(1)))
+            .otherwise(card_text::gain_life(1));
+        assert!(
+            split_at_may(&choosing).is_none(),
+            "a bare non-pay may-or-else with a `then` does not split"
+        );
     }
 }

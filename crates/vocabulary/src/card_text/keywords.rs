@@ -11,7 +11,7 @@ pub use crate::keywords::{
     battle_cry, bestow, blitz, bloodthirst, boast, bushido, buyback, champion, changeling, cipher,
     cumulative_upkeep, cycling, dash, daybound, deathtouch, defender, dethrone, devoid, devour,
     devour_quality, disguise, double_strike, dredge, echo, embalm, enchant, encore, entwine, equip,
-    escalate, escape, escapes_with, eternalize, evoke, evolve, exalted, exhaust, exploit,
+    escalate, escape, escapes_with, eternalize, evoke, evolve, exalted, exhaust, exploit, extort,
     fabricate, fading, fear, first_strike, flanking, flash, flying, for_mirrodin, forecast,
     fortify, freerunning, frenzy, graft, haste, haunt, hexproof, hexproof_from, horsemanship,
     indestructible, infect, ingest, intimidate, job_select, kicker, landwalk, level_up, lifelink,
