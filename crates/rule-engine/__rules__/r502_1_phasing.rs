@@ -74,6 +74,13 @@ fn phase_at_untap(
             to_phase_out.push(entity);
         }
     }
+    bevy::log::trace!(
+        target: "verdigris::502.1",
+        active = ?active_player.id,
+        to_phase_in = ?to_phase_in,
+        to_phase_out = ?to_phase_out,
+        "phasing at the untap step"
+    );
     phase_outs.write_batch(to_phase_out.iter().copied().map(|permanent| {
         Attempt(events::PhaseOut {
             permanent,

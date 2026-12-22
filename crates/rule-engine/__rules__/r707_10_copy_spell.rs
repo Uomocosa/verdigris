@@ -58,8 +58,9 @@ use vocabulary::terms;
 /// or ability copies the mode(s) chosen for it”) and its paid additional and alternative
 /// cost markers (`stack::CastWithAdditionalCosts`, `stack::CastWithAlternativeCost`), and a
 /// copy carries them (707.10: a copy “copies … all decisions made for it, including modes,
-/// targets, the value of X, and additional or alternative costs”); X is still not stored
-/// anywhere, so a copy shares the original’s characteristics and those decisions (707.2 for
+/// targets, the value of X, and additional or alternative costs”), and a copy of a bestowed
+/// Aura spell carries `Bestowed` too (702.103c), so it enters attached as an Aura; X is still not
+/// stored anywhere, so a copy shares the original’s characteristics and those decisions (707.2 for
 /// an object on the stack), and new targets are this rule’s own stage (707.10c). Choosing
 /// new targets for a copy of a modal spell is not modelled: the copy keeps the original's
 /// mode and its target. No card in the pool copies a modal spell (storm, gravestorm and
@@ -93,6 +94,7 @@ type CopiedSpell<'w, 's> = Query<
         Option<&'static stack::CastWithAlternativeCost>,
         Option<&'static stack::CastWithAdditionalCosts>,
         Option<&'static stack::ChosenModes>,
+        Option<&'static cards::Bestowed>,
     ),
 >;
 
@@ -104,6 +106,7 @@ type CopiesOnStack<'w, 's> = Query<
         &'static cards::CardDefinition,
         &'static cards::Controller,
         Option<&'static stack::CastingStage>,
+        Option<&'static cards::Bestowed>,
     ),
     With<stack::SpellCopy>,
 >;
@@ -199,8 +202,15 @@ fn perform_copies(
     zones: zones::ZoneLookup,
 ) {
     for copy in copies.read() {
-        let Ok((definition, in_zone, chosen_target, alternative, additional, chosen_modes)) =
-            spells.get(copy.spell)
+        let Ok((
+            definition,
+            in_zone,
+            chosen_target,
+            alternative,
+            additional,
+            chosen_modes,
+            bestowed,
+        )) = spells.get(copy.spell)
         else {
             continue;
         };
@@ -210,9 +220,13 @@ fn perform_copies(
         let Some(stack_zone) = zones.find(STACK, None) else {
             continue;
         };
+        let bestowed_enchant = bestowed.copied().and_then(|keyword| {
+            terms::CastForm::Bestowed(*keyword).considered_definition(definition).enchant()
+        });
         let has_targets = definition
             .spell_ability()
             .and_then(|effect| effect.target.clone())
+            .or_else(|| bestowed_enchant.map(|filter| effects::target(1, filter)))
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)))
             .is_some();
         bevy::log::debug!(
@@ -236,6 +250,9 @@ fn perform_copies(
             }
             if let Some(modes) = chosen_modes {
                 bundle.insert(modes.clone());
+            }
+            if let Some(held) = bestowed {
+                bundle.insert(*held);
             }
             if let Some(alternative) = alternative {
                 bundle.insert(alternative.clone());
@@ -352,10 +369,14 @@ fn ask_for_new_targets(
     if pending.into_inner().is_some() {
         return;
     }
-    for (copy, definition, controller, stage) in copies.iter() {
+    for (copy, definition, controller, stage, bestowed) in copies.iter() {
+        let bestowed_enchant = bestowed.copied().and_then(|keyword| {
+            terms::CastForm::Bestowed(*keyword).considered_definition(definition).enchant()
+        });
         let Some(target) = definition
             .spell_ability()
             .and_then(|effect| effect.target.clone())
+            .or_else(|| bestowed_enchant.map(|filter| effects::target(1, filter)))
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)))
         else {
             continue;

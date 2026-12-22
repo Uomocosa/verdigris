@@ -20,6 +20,7 @@ type ResolvingPermanent<'w, 's> = Query<
         &'static zones::InZone,
         Option<&'static stack::ChosenTarget>,
         Has<cards::Token>,
+        Option<&'static cards::Bestowed>,
     ),
 >;
 
@@ -40,10 +41,10 @@ type ResolvingPermanent<'w, 's> = Query<
 ///
 /// # Notes
 ///
-/// A bestowed Aura spell whose target is illegal is still put into its owner’s graveyard here,
-/// like any Aura. The words it misses are 702.103e: "As a bestowed Aura spell begins resolving,
-/// if its target is illegal, it ceases to be bestowed and the effect making it an Aura spell
-/// ends. It continues resolving as a creature spell." Ceasing to be bestowed is the next job.
+/// A bestowed Aura spell whose target is illegal ceases to be bestowed here (702.103e):
+/// `Bestowed` is removed before the permanent enters, so it enters as the printed creature,
+/// unattached. A copy of a bestowed spell carries `Bestowed` (702.103c, 707.10), so the state
+/// is read from the component or from the announced form.
 pub fn r608_3a_permanent_enters(
     mut resolutions: MessageReader<stack::Resolution>,
     mut entering: MessageWriter<Attempt<events::MoveToZone>>,
@@ -55,7 +56,7 @@ pub fn r608_3a_permanent_enters(
 ) {
     for resolution in resolutions.read() {
         let spell = **resolution;
-        let Ok((definition, _, owner, in_zone, chosen, _)) = cards.get(spell) else {
+        let Ok((definition, _, owner, in_zone, chosen, _, bestowed)) = cards.get(spell) else {
             continue;
         };
         if !zones.contains(STACK, **in_zone) {
@@ -71,10 +72,16 @@ pub fn r608_3a_permanent_enters(
             continue;
         }
         let form = answers.announced_form(spell);
-        if let vocabulary::terms::CastForm::Bestowed(keyword) = form {
-            commands.entity(spell).insert(cards::Bestowed(keyword));
-        }
-        let considered = form.considered_definition(definition);
+        let bestowed_keyword = bestowed.copied().map(|held| *held).or(match form {
+            vocabulary::terms::CastForm::Bestowed(keyword) => Some(keyword),
+            _ => None,
+        });
+        let considered = bestowed_keyword.map_or_else(
+            || form.considered_definition(definition),
+            |keyword| {
+                vocabulary::terms::CastForm::Bestowed(keyword).considered_definition(definition)
+            },
+        );
         if let Some(enchant_filter) = considered.enchant() {
             let context = events::AbilityContext {
                 spell_or_ability: spell,
@@ -86,8 +93,22 @@ pub fn r608_3a_permanent_enters(
                     .is_ok_and(|_| answers.eval(&enchant_filter, &context, Some(target)));
                 still_matches && battlefield.contains(target)
             });
-            if !is_legal {
-                if let Some(graveyard) = zones.find(GRAVEYARD, Some(**owner)) {
+            if is_legal {
+                if let Some(keyword) = bestowed_keyword {
+                    commands.entity(spell).insert(cards::Bestowed(keyword));
+                }
+                if let Some(chosen) = chosen {
+                    commands.entity(spell).insert(cards::Enchanting(**chosen));
+                }
+            } else {
+                if bestowed_keyword.is_some() {
+                    bevy::log::trace!(
+                        target: "verdigris::702.103e",
+                        spell = ?spell,
+                        "bestowed Aura spell with an illegal target ceases to be bestowed and resolves as a creature spell"
+                    );
+                    commands.entity(spell).remove::<cards::Bestowed>();
+                } else if let Some(graveyard) = zones.find(GRAVEYARD, Some(**owner)) {
                     entering.write(Attempt(events::MoveToZone {
                         object: spell,
                         to: graveyard,
@@ -99,10 +120,9 @@ pub fn r608_3a_permanent_enters(
                         then: None,
                     }));
                 }
-                continue;
-            }
-            if let Some(chosen) = chosen {
-                commands.entity(spell).insert(cards::Enchanting(**chosen));
+                if bestowed_keyword.is_none() {
+                    continue;
+                }
             }
         }
         if let Some(battlefield) = zones.find(BATTLEFIELD, Some(**owner)) {
@@ -219,7 +239,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a bestowed Aura spell with an illegal target is put into its owner's graveyard like any Aura instead of ceasing to be bestowed and resolving as a creature spell; expected: 702.103e; fix: in this system, remove Bestowed (and the enchant filter) for a bestowed spell whose target is illegal and let it enter as the printed creature (the next job, ceasing to be bestowed)"]
     fn bestowed_spell_with_an_illegal_target_resolves_as_a_creature() -> TestResult {
         let bestow = terms::CastForm::Bestowed(terms::KeywordId("702.103a/bestow"));
         let (mut game, [p1, p2]) = MockGame::new([
