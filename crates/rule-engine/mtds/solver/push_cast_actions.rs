@@ -69,38 +69,15 @@ pub fn push_cast_actions(
                     )
                 },
             );
-            let verdict = if verdict == rules::Legality::Legal
-                && let Ok(definition) = answers.rules.definitions.get(*card)
-                && let Some(modes) = form
-                    .considered_definition(definition)
-                    .spell_ability()
-                    .and_then(|effect| effect.modes())
-            {
-                let mut failures = datalog::TranslationFailures::default();
-                let legal_modes = datalog::Solver::legal_modes(
-                    answers,
-                    *card,
-                    viewer,
-                    form,
-                    modes,
-                    &mut failures,
-                );
-                let legal_count = u32::try_from(legal_modes.len()).unwrap_or(u32::MAX);
-                if legal_count < modes.count.min {
-                    bevy::log::trace!(
-                        target: "verdigris::700.2a",
-                        card = ?card,
-                        ?form,
-                        legal_modes = ?legal_modes,
-                        "700.2a: no mode can be chosen now, so the spell is not listed as castable"
-                    );
-                    rules::Legality::Illegal(vec![rules::Why::NotPerformable])
-                } else {
-                    verdict
-                }
-            } else {
-                verdict
-            };
+            let mut failures = datalog::TranslationFailures::default();
+            let verdict = datalog::Solver::recheck_cast_verdict(
+                answers,
+                *card,
+                viewer,
+                form,
+                verdict,
+                &mut failures,
+            );
             legal.actions.push((actions::Action::from_cast_in_form(*card, form), verdict));
         }
     }

@@ -3,6 +3,7 @@ use bevy::prelude::{Entity, MessageWriter, Query};
 
 use crate::Attempt;
 use crate::cards;
+use crate::effects;
 use crate::events;
 use crate::players;
 use crate::stack;
@@ -48,6 +49,19 @@ pub struct ContinuingCast<'a> {
     pub announced: Option<stack::CastWithAlternativeCost>,
     pub chosen_modes: Option<&'a stack::ChosenModes>,
     pub chosen_x: Option<u32>,
+}
+
+pub struct FirstTargetAsk<'a> {
+    pub spell: Entity,
+    pub definition: &'a cards::CardDefinition,
+    pub controller: players::PlayerId,
+    pub owner: cards::Owner,
+    pub has_token: bool,
+    pub outcome: Option<&'a stack::CastDuringResolutionOutcome>,
+    pub target: &'a effects::Target,
+    pub form: terms::CastForm,
+    pub paid_alternative: stack::PaidAlternative,
+    pub paid_additional: stack::PaidAdditional<'a>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

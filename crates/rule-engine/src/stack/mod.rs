@@ -23,7 +23,8 @@ pub use basic::resources::{
     PendingFreeCasts, PendingHideaways, ResolutionMayState, ResolutionPayment,
 };
 pub use basic::structs::{
-    ChosenMode, ContinuingCast, CostAnnouncer, ResolutionLookups, UnpaidCastCostPart,
+    ChosenMode, ContinuingCast, CostAnnouncer, FirstTargetAsk, ResolutionLookups,
+    UnpaidCastCostPart,
 };
 
 mod cost_payment;

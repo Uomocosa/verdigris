@@ -238,6 +238,69 @@ fn next_fused_requirement(
     None
 }
 
+fn fused_half_without_a_legal_target(
+    answers: &datalog::Answers,
+    failures: &mut datalog::TranslationFailures,
+    considered: &cards::CardDefinition,
+    form: terms::CastForm,
+    spell: Entity,
+    controller: players::PlayerId,
+    paid_alternative: stack::PaidAlternative,
+    paid_additional: stack::PaidAdditional<'_>,
+) -> bool {
+    form == terms::CastForm::Fused
+        && !datalog::Solver::fused_targets_legal(
+            answers,
+            spell,
+            controller,
+            considered,
+            paid_alternative,
+            paid_additional,
+            failures,
+        )
+}
+
+fn ask_first_target_or_refuse(
+    commands: &mut Commands,
+    rejected: &mut MessageWriter<actions::Rejected>,
+    asks: &mut MessageWriter<actions::Ask>,
+    answers: &datalog::Answers,
+    failures: &mut datalog::TranslationFailures,
+    cast_from: &Query<&stack::CastFromZone>,
+    zones: &zones::ZoneLookup,
+    ask: &stack::FirstTargetAsk<'_>,
+) {
+    let considered = ask.form.considered_definition(ask.definition);
+    let choice = target_choice(ask.spell, ask.controller, ask.target);
+    let has_legal = has_a_legal_target(answers, failures, &choice);
+    let fused_refused = fused_half_without_a_legal_target(
+        answers,
+        failures,
+        &considered,
+        ask.form,
+        ask.spell,
+        ask.controller,
+        ask.paid_alternative,
+        ask.paid_additional,
+    );
+    if (!has_legal && ask.target.min > 0) || fused_refused {
+        return_no_legal_targets(
+            commands,
+            rejected,
+            ask.outcome,
+            cast_from,
+            zones,
+            ask.spell,
+            ask.definition,
+            ask.owner,
+            ask.has_token,
+        );
+        return;
+    }
+    asks.write(actions::Ask(actions::Choice::Pick(choice)));
+    commands.entity(ask.spell).insert(stack::CastingStage::AwaitingTargets);
+}
+
 fn pending_mode_entry(
     answers: &datalog::Answers,
     considered: &cards::CardDefinition,
@@ -448,6 +511,9 @@ fn record_mode_target(
 /// its own half’s restriction: the first ask reads the left half’s requirement, each
 /// answer is appended to `ChosenTargets`, and the next half’s requirement is asked until
 /// every half’s `count` is met (see `next_fused_requirement`); only then does payment begin.
+/// Before the first ask, every half’s required target must have a legal candidate
+/// (`fused_half_without_a_legal_target`): a fused spell with no legal target for a
+/// later half is refused with `NoLegalTargets` and never asks the earlier halves.
 /// Outside modes every picked
 /// target is kept in `ChosenTargets`, and “up to” targets (`Target.min` 0) accept zero
 /// choices; a modal “up to” target still needs an asked-marker on its mode entry. A later mode's
@@ -624,6 +690,33 @@ fn alternative_and_target(
     (alternative, target, mana, cost_parts)
 }
 
+fn hold_for_cost_parts_or_payment(
+    commands: &mut Commands,
+    spell: Entity,
+    cost_parts: Option<&Vec<terms::CastCostPart>>,
+    target: Option<effects::Target>,
+    mana: cards::Cost,
+) -> Option<effects::Target> {
+    if let Some(parts) = cost_parts.filter(|parts| !parts.is_empty()) {
+        commands.entity(spell).insert(stack::UnpaidCastCostParts {
+            parts: unpaid_cast_cost_parts(parts, stack::CastCostOrigin::Alternative),
+            chosen: Vec::new(),
+        });
+        return None;
+    }
+    if target.is_none() {
+        commands.entity(spell).insert((
+            stack::CastingStage::AwaitingPayment,
+            stack::UnpaidCost {
+                mana,
+                ..Default::default()
+            },
+        ));
+        return None;
+    }
+    target
+}
+
 fn take_the_alternative_cost_answer(
     mut answered: MessageReader<actions::Answered>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -672,7 +765,7 @@ fn take_the_alternative_cost_answer(
         {
             continue;
         }
-        let (_alternative, target, mana, cost_parts) = alternative_and_target(
+        let (alternative, target, mana, cost_parts) = alternative_and_target(
             &mut commands,
             &answers,
             definition,
@@ -695,41 +788,40 @@ fn take_the_alternative_cost_answer(
         {
             continue;
         }
-        if let Some(parts) = cost_parts.as_ref().filter(|parts| !parts.is_empty()) {
-            commands.entity(spell).insert(stack::UnpaidCastCostParts {
-                parts: unpaid_cast_cost_parts(parts, stack::CastCostOrigin::Alternative),
-                chosen: Vec::new(),
-            });
-            continue;
-        }
-        let Some(target) = target else {
-            commands.entity(spell).insert((
-                stack::CastingStage::AwaitingPayment,
-                stack::UnpaidCost {
-                    mana,
-                    ..Default::default()
-                },
-            ));
+        let Some(target) =
+            hold_for_cost_parts_or_payment(&mut commands, spell, cost_parts.as_ref(), target, mana)
+        else {
             continue;
         };
-        let choice = target_choice(spell, controller, &target);
-        let has_legal = has_a_legal_target(&answers, &mut failures, &choice);
-        if !has_legal && target.min > 0 {
-            return_no_legal_targets(
-                &mut commands,
-                &mut rejected,
-                outcome,
-                &cast_from,
-                &zones,
+        let form = form_for_cast(
+            &answers,
+            spell,
+            definition,
+            alternative.as_ref().map(|alternative| alternative.id),
+        );
+        ask_first_target_or_refuse(
+            &mut commands,
+            &mut rejected,
+            &mut asks,
+            &answers,
+            &mut failures,
+            &cast_from,
+            &zones,
+            &stack::FirstTargetAsk {
                 spell,
                 definition,
-                *owner,
+                controller,
+                owner: *owner,
                 has_token,
-            );
-            continue;
-        }
-        asks.write(actions::Ask(actions::Choice::Pick(choice)));
-        commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
+                outcome,
+                target: &target,
+                form,
+                paid_alternative: stack::PaidAlternative::Settled(
+                    alternative.as_ref().map(|alternative| alternative.id),
+                ),
+                paid_additional: stack::PaidAdditional::InWorld,
+            },
+        );
     }
 }
 
@@ -1175,16 +1267,6 @@ fn record_unpaid_parts(
     true
 }
 
-fn ask_targets(
-    commands: &mut Commands,
-    asks: &mut MessageWriter<actions::Ask>,
-    spell: Entity,
-    choice: actions::PickChoice,
-) {
-    asks.write(actions::Ask(actions::Choice::Pick(choice)));
-    commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
-}
-
 fn take_the_additional_cost_answer(
     mut answered: MessageReader<actions::Answered>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -1275,23 +1357,27 @@ fn take_the_additional_cost_answer(
             ));
             continue;
         };
-        let choice = target_choice(spell, controller, &target);
-        let has_legal = has_a_legal_target(&answers, &mut failures, &choice);
-        if !has_legal && target.min > 0 {
-            return_no_legal_targets(
-                &mut commands,
-                &mut rejected,
-                outcome,
-                &cast_from,
-                &zones,
+        ask_first_target_or_refuse(
+            &mut commands,
+            &mut rejected,
+            &mut asks,
+            &answers,
+            &mut failures,
+            &cast_from,
+            &zones,
+            &stack::FirstTargetAsk {
                 spell,
                 definition,
-                *owner,
+                controller,
+                owner: *owner,
                 has_token,
-            );
-            continue;
-        }
-        ask_targets(&mut commands, &mut asks, spell, choice);
+                outcome,
+                target: &target,
+                form,
+                paid_alternative: stack::PaidAlternative::Settled(paid_alternative),
+                paid_additional: stack::PaidAdditional::Settled(&paid_additional),
+            },
+        );
     }
 }
 
@@ -1749,13 +1835,6 @@ fn continue_casting(
     ) {
         return;
     }
-    if let Some(parts) = cost_parts.as_ref().filter(|parts| !parts.is_empty()) {
-        commands.entity(spell).insert(stack::UnpaidCastCostParts {
-            parts: unpaid_cast_cost_parts(parts, stack::CastCostOrigin::Alternative),
-            chosen: Vec::new(),
-        });
-        return;
-    }
     let target = required_target(
         answers,
         target,
@@ -1764,26 +1843,32 @@ fn continue_casting(
         stack::PaidAlternative::Settled(paid_alternative),
         stack::PaidAdditional::Settled(&[]),
     );
-    let Some(target) = target else {
-        commands.entity(spell).insert((
-            stack::CastingStage::AwaitingPayment,
-            stack::UnpaidCost {
-                mana,
-                ..Default::default()
-            },
-        ));
+    let Some(target) =
+        hold_for_cost_parts_or_payment(commands, spell, cost_parts.as_ref(), target, mana)
+    else {
         return;
     };
-    let choice = target_choice(spell, controller, &target);
-    let has_legal = has_a_legal_target(answers, failures, &choice);
-    if !has_legal && target.min > 0 {
-        return_no_legal_targets(
-            commands, rejected, outcome, cast_from, zones, spell, definition, owner, has_token,
-        );
-        return;
-    }
-    asks.write(actions::Ask(actions::Choice::Pick(choice)));
-    commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
+    ask_first_target_or_refuse(
+        commands,
+        rejected,
+        asks,
+        answers,
+        failures,
+        cast_from,
+        zones,
+        &stack::FirstTargetAsk {
+            spell,
+            definition,
+            controller,
+            owner,
+            has_token,
+            outcome,
+            target: &target,
+            form,
+            paid_alternative: stack::PaidAlternative::Settled(paid_alternative),
+            paid_additional: stack::PaidAdditional::Settled(&[]),
+        },
+    );
 }
 
 fn announce_become_target(

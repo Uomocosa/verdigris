@@ -936,4 +936,36 @@ mod tests {
         assert!(game.moved(card).to(GRAVEYARD).of(p1));
         Ok(())
     }
+
+    #[test]
+    fn fused_wear_tear_without_an_enchantment_to_target_cannot_be_cast() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([
+            P1.hand([WEAR_TEAR]).mana_pool(mana![1, R, W]),
+            P2.battlefield([PERILOUS_MYR]),
+        ]);
+        let [card] = game.player(p1).cards_in(HAND).exactly::<1>(WEAR_TEAR)?;
+        game.app.update();
+        let legal = game.app.world().resource::<actions::LegalActions>().clone();
+        assert!(
+            legal.actions.iter().any(|(action, legality)| *action
+                == actions::Action::from_cast_in_form(
+                    card.into(),
+                    vocabulary::terms::CastForm::Fused
+                )
+                && matches!(legality, crate::rules::Legality::Illegal(_))),
+            "601.2c/702.102: a fused spell needs a legal target for each half, so it is not listed as castable"
+        );
+        let err =
+            game.play([p1.cast_in_form(card, vocabulary::terms::CastForm::Fused)]).unwrap_err();
+        let [card_back] = game.player(p1).cards_in(HAND).exactly::<1>(WEAR_TEAR)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::NoLegalTargets {
+                spell: card_back.into()
+            })
+        );
+        assert!(game.moved(card).to(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![1, R, W]);
+        Ok(())
+    }
 }

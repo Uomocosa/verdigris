@@ -91,6 +91,26 @@ impl Solver {
         failures: &mut datalog::TranslationFailures,
     ) -> std::collections::BTreeSet<usize> {
     }
+    #[must_use]
+    pub fn fused_targets_legal(
+        answers: &datalog::Answers,
+        spell: Entity,
+        controller: players::PlayerId,
+        considered: &cards::CardDefinition,
+        paid_alternative: stack::PaidAlternative,
+        paid_additional: stack::PaidAdditional<'_>,
+        failures: &mut datalog::TranslationFailures,
+    ) -> bool {
+    }
+    pub fn recheck_cast_verdict(
+        answers: &datalog::Answers,
+        card: Entity,
+        viewer: players::PlayerId,
+        form: vocabulary::terms::CastForm,
+        verdict: rules::Legality,
+        failures: &mut datalog::TranslationFailures,
+    ) -> rules::Legality {
+    }
     pub fn payment_choice(
         answers: &datalog::Answers,
         failures: &mut datalog::TranslationFailures,
