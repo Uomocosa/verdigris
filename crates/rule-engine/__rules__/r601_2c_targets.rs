@@ -1979,7 +1979,7 @@ fn untapped_mana_sources(rules: &rules::Rules, controller: players::PlayerId) ->
                 matches!(
                     ability,
                     crate::abilities::ActivatedAbility::Mana { cost, .. }
-                        if cost.permanent == Some(crate::abilities::PermanentActivation::Tap)
+                        if cost.permanent() == Some(crate::abilities::PermanentActivation::Tap)
                 )
             });
         if has_mana_ability {

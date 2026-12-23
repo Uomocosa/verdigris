@@ -44,14 +44,11 @@ const ID: terms::KeywordId = terms::KeywordId("702.49/ninjutsu");
 fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
     modifications![
         activated(
-            terms::ActivationCost {
-                mana: cost,
-                permanent: None,
-                self_cost: Some(reveal_this()),
-                tap_others: None,
-                return_to_hand: Some(unblocked_attacker()),
-                exile_materials: None,
-            },
+            (
+                cost,
+                reveal_this(),
+                terms::CostAction::ReturnToHand(unblocked_attacker()),
+            ),
             put(THIS)
                 .from(HAND)
                 .tapped()

@@ -53,14 +53,10 @@ mod tests {
         };
         assert_eq!(
             *cost,
-            terms::ActivationCost {
-                mana: cost![2, R],
-                permanent: Some(terms::PermanentActivation::Untap),
-                self_cost: None,
-                tap_others: None,
-                return_to_hand: None,
-                exile_materials: None,
-            }
+            terms::ActivationCost::from([
+                terms::CostAction::Pay(cost![2, R]),
+                terms::CostAction::Permanent(terms::PermanentActivation::Untap),
+            ])
         );
         assert_eq!(
             effect.kind,

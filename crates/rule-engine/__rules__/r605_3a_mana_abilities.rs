@@ -71,7 +71,7 @@ pub fn r605_3a_mana_abilities(
             else {
                 continue;
             };
-            if cost.permanent != Some(abilities::PermanentActivation::Tap) {
+            if cost.permanent() != Some(abilities::PermanentActivation::Tap) {
                 continue;
             }
             let permission = datalog::Solver::legality_or_illegal(

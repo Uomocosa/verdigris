@@ -21,8 +21,8 @@ pub fn push_activate_actions(
         let Some(in_zone) = found.get::<zones::InZone>() else { continue; };
         for (index, ability) in answers.rules.activated_abilities(source).iter().enumerate() {
             let (zone, permanent_symbols, is_mana, tap_others) = match ability {
-                abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), true, None),
-                abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), false, cost.tap_others),
+                abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent().is_some()), true, None),
+                abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent().is_some()), false, cost.tap_others()),
             };
             if is_mana || !answers.rules.zones.contains(zone, **in_zone) { continue; }
             let Ok(index_u32) = u32::try_from(index) else { continue; };

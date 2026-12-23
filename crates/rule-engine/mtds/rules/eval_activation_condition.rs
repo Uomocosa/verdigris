@@ -83,7 +83,7 @@ pub fn eval_activation_condition<E: EventArgs>(
             matches!(ability, abilities::ActivatedAbility::Mana { .. })
         }
         rules::Condition::ActivationTiming(_, wanted) => timing == *wanted,
-        rules::Condition::ActivationPermanentKind(_, wanted) => cost.permanent == Some(*wanted),
+        rules::Condition::ActivationPermanentKind(_, wanted) => cost.permanent() == Some(*wanted),
         rules::Condition::ActivationLimitIs(_, wanted) => limit == *wanted,
         rules::Condition::ActivationWasUsed(_, window) => {
             let Ok(history) = rules.history.single() else {

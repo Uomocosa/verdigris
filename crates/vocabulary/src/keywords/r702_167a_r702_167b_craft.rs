@@ -50,14 +50,11 @@ const ID: terms::KeywordId = terms::KeywordId("702.167/craft");
 fn abilities(materials: terms::ExileMaterials, cost: logic::Cost) -> Vec<terms::Modification> {
     modifications![
         activated(
-            terms::ActivationCost {
-                mana: cost,
-                permanent: None,
-                self_cost: Some(exile_this()),
-                tap_others: None,
-                return_to_hand: None,
-                exile_materials: Some(materials),
-            },
+            (
+                cost,
+                exile_this(),
+                terms::CostAction::ExileMaterials(materials)
+            ),
             put(THIS).transformed().into(BATTLEFIELD.under(OWNER)),
         )
         .only_as_a_sorcery()

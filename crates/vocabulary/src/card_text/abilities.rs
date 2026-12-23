@@ -124,14 +124,7 @@ pub fn activated(
 #[must_use]
 pub fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
     terms::ActivatedAbility::Mana {
-        cost: terms::ActivationCost {
-            mana: logic::Cost::default(),
-            permanent: Some(terms::PermanentActivation::Tap),
-            self_cost: None,
-            tap_others: None,
-            return_to_hand: None,
-            exile_materials: None,
-        },
+        cost: terms::ActivationCost::from((logic::Cost::default(), tap_this())),
         produces,
         zone: terms::ZoneName::Battlefield,
         timing: terms::Timing::Instant,

@@ -182,7 +182,7 @@ pub mod zone_name;
 pub use ability_index::AbilityIndex;
 pub use activate::activate;
 pub use activated_ability::ActivatedAbility;
-pub use activation_cost::ActivationCost;
+pub use activation_cost::{ActivationCost, CostAction};
 pub use activation_instructions::ActivationInstructions;
 pub use activation_limit::ActivationLimit;
 pub use additional_cost::AdditionalCost;

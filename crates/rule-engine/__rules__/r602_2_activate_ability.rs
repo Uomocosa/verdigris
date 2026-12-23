@@ -294,7 +294,7 @@ fn activate_ability(
             rejected.write(reject());
             continue;
         }
-        let uses_tap_symbol = cost.permanent.is_some();
+        let uses_tap_symbol = cost.permanent().is_some();
         let activate = events::Activate {
             permanent,
             player: action.player,
@@ -367,25 +367,25 @@ fn activation_choices(
     player: players::PlayerId,
     cost: &abilities::ActivationCost,
 ) -> Option<CostChoices> {
-    let return_to_hand = cost.return_to_hand.as_ref().and_then(|filter| {
+    let return_to_hand = cost.return_to_hand().as_ref().and_then(|filter| {
         datalog::Solver::return_candidates(answers, permanent, player, filter)
             .map(|_candidates| filter.clone())
     });
-    if cost.return_to_hand.is_some() && return_to_hand.is_none() {
+    if cost.return_to_hand().is_some() && return_to_hand.is_none() {
         return None;
     }
-    let tap_others = cost.tap_others.and_then(|spec| {
+    let tap_others = cost.tap_others().and_then(|spec| {
         datalog::Solver::enough_tap_others_candidates(answers, permanent, player, spec)
             .map(|candidates| (spec, candidates))
     });
-    if cost.tap_others.is_some() && tap_others.is_none() {
+    if cost.tap_others().is_some() && tap_others.is_none() {
         return None;
     }
-    let materials = cost.exile_materials.as_ref().and_then(|spec| {
+    let materials = cost.exile_materials().as_ref().and_then(|spec| {
         datalog::Solver::enough_exile_materials_candidates(answers, permanent, player, spec)
             .map(|_candidates| spec.clone())
     });
-    if cost.exile_materials.is_some() && materials.is_none() {
+    if cost.exile_materials().is_some() && materials.is_none() {
         return None;
     }
     Some((tap_others, return_to_hand, materials))
@@ -413,27 +413,27 @@ fn put_ability_on_stack(
             activation: Some(activation),
         },
         stack::UnpaidCost {
-            mana: cost.mana,
-            permanent: cost.permanent,
-            self_cost: cost.self_cost,
-            tap_others: cost.tap_others,
-            exile_materials: cost.exile_materials.clone(),
+            mana: cost.mana(),
+            permanent: cost.permanent(),
+            self_cost: cost.self_cost(),
+            tap_others: cost.tap_others(),
+            exile_materials: cost.exile_materials(),
         },
     ));
     let ability = ability.id();
-    if cost.tap_others.is_some() {
+    if cost.tap_others().is_some() {
         commands.entity(ability).insert(stack::CastingStage::AwaitingTapOthersChoice);
     }
-    if cost.return_to_hand.is_some() {
+    if cost.return_to_hand().is_some() {
         commands.entity(ability).insert(stack::CastingStage::AwaitingReturnChoice);
     }
-    if cost.exile_materials.is_some() {
+    if cost.exile_materials().is_some() {
         commands.entity(ability).insert(stack::CastingStage::AwaitingMaterialsChoice);
     }
-    if cost.permanent == Some(abilities::PermanentActivation::Untap) {
+    if cost.permanent() == Some(abilities::PermanentActivation::Untap) {
         commands.entity(source).remove::<cards::Tapped>();
     }
-    if cost.permanent == Some(abilities::PermanentActivation::Tap) {
+    if cost.permanent() == Some(abilities::PermanentActivation::Tap) {
         commands.entity(source).insert(cards::Tapped);
     }
     ability

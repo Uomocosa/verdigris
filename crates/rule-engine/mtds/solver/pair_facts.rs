@@ -61,7 +61,7 @@ pub fn pair_facts(
         };
         if !answers.zones.contains(ability_zone, **in_zone) { continue; }
         let Ok(ability_index) = u32::try_from(index) else { continue; };
-        let activate = events::Activate { permanent: card, player, permanent_symbols: u32::from(activation_cost.permanent.is_some()), ability: ability_index };
+        let activate = events::Activate { permanent: card, player, permanent_symbols: u32::from(activation_cost.permanent().is_some()), ability: ability_index };
         let consulted = answers.consulted_entities(&activate);
         if consulted.iter().any(|(_, entity)| activate_holders.contains(entity)) {
             pairs_run = pairs_run.saturating_add(1);

@@ -6,13 +6,8 @@ pub fn has_mana_ability(definition: &logic::CardDefinition) -> bool {
         || definition.activated_abilities().any(|ability| {
             matches!(
                 ability,
-                terms::ActivatedAbility::Mana {
-                    cost: terms::ActivationCost {
-                        permanent: Some(terms::PermanentActivation::Tap),
-                        ..
-                    },
-                    ..
-                }
+                terms::ActivatedAbility::Mana { cost, .. }
+                    if cost.permanent() == Some(terms::PermanentActivation::Tap)
             )
         })
 }

@@ -56,7 +56,7 @@ pub fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entit
                 vec![card, ability_value],
             );
         }
-        let permanent_symbols = u32::from(cost.permanent.is_some());
+        let permanent_symbols = u32::from(cost.permanent().is_some());
         let _ = facts.add(
             datalog::Solver::ACTIVATION_PERMANENT_SYMBOLS,
             vec![
@@ -65,7 +65,7 @@ pub fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entit
                 Value::Int(i64::from(permanent_symbols)),
             ],
         );
-        if let Some(permanent) = cost.permanent {
+        if let Some(permanent) = cost.permanent() {
             let kind = match permanent {
                 abilities::PermanentActivation::Tap => "tap",
                 abilities::PermanentActivation::Untap => "untap",

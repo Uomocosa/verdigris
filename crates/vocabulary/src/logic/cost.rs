@@ -459,23 +459,23 @@ mod tests {
             "107.4f: a hybrid Phyrexian symbol's two colors are unordered"
         );
         let activation = cost![2, R] & terms::PermanentActivation::Untap;
-        assert_eq!(activation.mana, cost![2, R]);
+        assert_eq!(activation.mana(), cost![2, R]);
         assert_eq!(
-            activation.permanent,
+            activation.permanent(),
             Some(terms::PermanentActivation::Untap)
         );
-        assert_eq!(activation.self_cost, None);
-        assert_eq!(activation.tap_others, None);
-        assert_eq!(activation.return_to_hand, None);
+        assert_eq!(activation.self_cost(), None);
+        assert_eq!(activation.tap_others(), None);
+        assert_eq!(activation.return_to_hand(), None);
         let self_cost = cost![W] & terms::SelfCost::Discard;
-        assert_eq!(self_cost.mana, cost![W]);
-        assert_eq!(self_cost.self_cost, Some(terms::SelfCost::Discard));
+        assert_eq!(self_cost.mana(), cost![W]);
+        assert_eq!(self_cost.self_cost(), Some(terms::SelfCost::Discard));
         let tap_others = cost![2] & terms::TapOthers::TotalPower(terms::TotalPower(1));
         assert_eq!(
-            tap_others.tap_others,
+            tap_others.tap_others(),
             Some(terms::TapOthers::TotalPower(terms::TotalPower(1)))
         );
-        assert_eq!(tap_others.permanent, None);
-        assert_eq!(terms::ActivationCost::from(cost![1]).permanent, None);
+        assert_eq!(tap_others.permanent(), None);
+        assert_eq!(terms::ActivationCost::from(cost![1]).permanent(), None);
     }
 }
