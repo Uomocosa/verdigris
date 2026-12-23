@@ -65,6 +65,13 @@ const SECTORS: [vocabulary::terms::Designation; 3] = [
 /// `characteristics` already includes granted keywords, so a creature granted space
 /// sculptor keeps sectors assigned. Within one player, creatures are asked in query order;
 /// 702.158c fixes only the order between the two groups of players.
+///
+/// Known difference (702.158b, 704.5u): an answered ask has left the queue, but its designation
+/// is not on the creature until `assign_the_chosen_sectors` has written the `BecomeDesignation`.
+/// If `ask_for_sectors` runs in that gap it asks the same creature again, and the later answer
+/// wins. With two creatures per player, six questions are asked instead of four. Test:
+/// `two_creatures_per_player_are_each_asked_once` (ignored). Fix proposal: write no new asks
+/// while any sector ask is open or answered-but-unapplied.
 pub fn r704_5u_sector_designations() -> ScheduleConfigs<ScheduleSystem> {
     (
         assign_the_chosen_sectors,
@@ -286,6 +293,32 @@ mod tests {
             "702.158b: no player controls a permanent with space sculptor, so sector designations end"
         );
         assert_eq!(sector_of(&game, spider), None);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: two creatures per player make six sector questions instead of four, because an answered creature is asked again before its designation is applied; expected: 704.5u, 702.158b (each creature chooses once and keeps its designation); fix: write no new sector asks while a sector ask is open or answered but not yet applied"]
+    fn two_creatures_per_player_are_each_asked_once() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([SPACE_BELEREN, GRIZZLY_BEARS, GRIZZLY_BEARS]),
+            P2.battlefield([GIANT_SPIDER, GIANT_SPIDER]),
+        ]);
+
+        game.pass_priority()?;
+        let mut questions = 0usize;
+        while let Some(choice) = game.pending_choice() {
+            questions += 1;
+            if questions > 8 {
+                break;
+            }
+            let who = if choice.player() == p1.id { p1 } else { p2 };
+            game.play([TestPlayerActions::of(who).choose_number(1)])?;
+        }
+
+        assert_eq!(
+            questions, 4,
+            "704.5u: each player chooses one sector designation for each creature they control"
+        );
         Ok(())
     }
 }

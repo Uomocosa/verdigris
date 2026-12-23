@@ -74,6 +74,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::ESSENCE_SCATTER,
     testing::EXPLOSIVE_DERAILMENT,
     testing::FAITHLESS_SALVAGING,
+    testing::FATEFUL_DISCOVERY,
     testing::FIERY_TEMPER,
     testing::AKRASAN_SQUIRE,
     testing::ALLEY_ASSAILANT,

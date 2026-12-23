@@ -37,10 +37,17 @@ use vocabulary::logic::event::Event;
 /// met by construction: the opening trigger (`OPEN_AN_ATTRACTION`) reads the performed move
 /// caused by this event, so a move replaced before it happens never matches. An empty
 /// Attraction deck moves nothing and writes no `Did<OpenAttraction>` (701.51a's deck is a
-/// precondition, not a zone the move can fail into). Only opening moves are read here;
-/// `r603_2` already queues every other move's triggers (ENTER). Known difference:
+/// precondition, not a zone the move can fail into). `r603_2` already queues the ENTER triggers
+/// of the opening move, because the opening is a `MoveToZone` like any other. Known difference:
 /// `Did<OpenAttraction>` is written when the move is announced, so a prevented opening is still
 /// recorded as done (701.51b: opening is the move itself).
+///
+/// Known bug (603.2, 603.3b, 701.51c): `push_open_attraction_triggers` queues a second copy of
+/// every trigger that `r603_2_r603_6a` already queued for an opening. A permanent with an
+/// “enters” trigger (or an “opens an Attraction” trigger) for that opening then gets two triggers,
+/// and its player is asked to order two triggers that are one event (603.2c: one trigger per
+/// event). Test: `an_artifact_enter_trigger_fires_once_when_an_attraction_opens` (ignored).
+/// Fix proposal: delete `push_open_attraction_triggers` and rely on `r603_2_r603_6a`.
 pub fn r701_51a_r701_51b_r701_51c_open_attraction() -> ScheduleConfigs<ScheduleSystem> {
     (
         Attempt::<events::OpenAttraction>::resolved_by(open_the_attraction),
@@ -146,6 +153,52 @@ mod tests {
             game.card(booth).is_in(BATTLEFIELD).of(p1),
             "110.2a: the opened attraction enters under its opener's control"
         );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: opening an Attraction queues an enters trigger twice, so the player orders two triggers for one; expected: 603.2c, 603.3b, 701.51c (one trigger per event); fix: delete push_open_attraction_triggers and rely on r603_2_r603_6a"]
+    fn an_artifact_enter_trigger_fires_once_when_an_attraction_opens() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DEADBEAT_ATTENDANT])
+                .mana_pool(mana![B, 1])
+                .battlefield([FATEFUL_DISCOVERY])
+                .attraction_deck([INFORMATION_BOOTH, INFORMATION_BOOTH]),
+            P2,
+        ]);
+        let [card] = game.player(p1).cards_in(HAND).exactly::<1>(DEADBEAT_ATTENDANT)?;
+
+        game.play([p1.cast(card).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..4 {
+            if game.pending_choice().is_some() || game.stack().count() == 0 {
+                break;
+            }
+            game.play([p1.pass_priority(), p2.pass_priority()])?;
+        }
+
+        assert!(
+            game.pending_choice().is_none(),
+            "603.3b: one trigger, nothing to order"
+        );
+        assert_eq!(
+            game.player(p1).cards_in(HAND).count(),
+            1,
+            "603.2c: one trigger per event, so one card drawn"
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: Deadbeat Attendant is 2/2 in the test fixture; expected: 1/1 (printed P/T, Scryfall: Deadbeat Attendant 1/1); fix: change pt!(2, 2) to pt!(1, 1) in vocabulary/src/testing/cards/deadbeat_attendant.rs"]
+    fn deadbeat_attendant_has_its_printed_1_1() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([DEADBEAT_ATTENDANT]).mana_pool(mana![B, 1]), P2]);
+        let [card] = game.player(p1).cards_in(HAND).exactly::<1>(DEADBEAT_ATTENDANT)?;
+
+        game.play([p1.cast(card).pass_priority(), p2.pass_priority()])?;
+
+        let [attendant] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DEADBEAT_ATTENDANT)?;
+        assert_eq!(game.pt(attendant), Some(crate::pt!(1, 1)));
         Ok(())
     }
 }

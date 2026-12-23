@@ -70,6 +70,15 @@ type PayingSpell<'w, 's> = Query<
 /// (`stack::PhyrexianLifePaid`, for 702.150a through 400.7d), and 601.2h then pays the
 /// remainder from the pool. An activated ability's Phyrexian cost is not taken here (no
 /// fixture reaches it); it still pays only from the pool.
+///
+/// Known difference (601.2b, 107.4f): `ask_or_pay_for_phyrexian_symbols` skips a spell while
+/// the caster `has_mana_source` (an untapped land or mana ability) and the pool can't pay yet.
+/// So with an empty pool and one untapped Forest, Gut Shot gets no life announcement, the
+/// caster is never asked, and passing priority cancels the cast (`Rejected::CannotPay`). 601.2b
+/// has the caster announce life or mana for each Phyrexian symbol before the mana is paid
+/// (601.2g comes after 601.2b), so the cast should go through with 2 life paid. Test:
+/// `a_player_with_only_an_untapped_land_pays_life_for_gut_shot` (ignored). Fix proposal: ask the
+/// life number before the mana window whenever the caster has at least 2 life.
 pub fn r119_4_r119_8_pay_life() -> ScheduleConfigs<ScheduleSystem> {
     (
         take_the_phyrexian_announcement,
@@ -452,6 +461,27 @@ mod tests {
         );
         assert_eq!(game.life(p1), 20);
         assert!(game.moved(gut_shot).to(HAND).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: with an empty pool and one untapped Forest, Gut Shot is rejected as CannotPay instead of paying 2 life; expected: 107.4f, 601.2b (announce life for the Phyrexian symbol before the mana is paid); fix: ask the life-or-mana number before the mana window whenever the caster has 2 life, also when the pool can't pay yet"]
+    fn a_player_with_only_an_untapped_land_pays_life_for_gut_shot() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([GUT_SHOT]).battlefield([FOREST]).life(20), P2]);
+        let [gut_shot] = game.player(p1).cards_in(HAND).exactly::<1>(GUT_SHOT)?;
+
+        game.play([
+            p1.cast(gut_shot).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert_eq!(
+            game.life(p1),
+            18,
+            "107.4f, 601.2b: the player pays 2 life for the Phyrexian symbol"
+        );
+        assert_eq!(game.life(p2), 19);
         Ok(())
     }
 }
