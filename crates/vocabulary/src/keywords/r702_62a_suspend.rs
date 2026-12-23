@@ -43,7 +43,12 @@ use crate::prelude::*;
 /// “If this card is suspended” (702.62a) is the upkeep trigger’s intervening if (603.4):
 /// in exile (the ability functions only there) with a time counter on it (702.62b); the
 /// suspend keyword itself needs no further check, because only a card with suspend has
-/// this ability. The two exile triggers are detected by `r702_62a_suspend`, which reads
+/// this ability. `suspended()` writes only the counter part: adding `zone_is(EXILE).of(THIS)` to
+/// the intervening if stopped the upkeep trigger from removing counters (the three suspend
+/// tests in `r702_62a_suspend` went red; the counter-only form is green). Cause not chased:
+/// the solver's translation of the zone term in a trigger's intervening if (`translate_condition`,
+/// `ZoneIs`). Found, not chased; no ignored test yet, see the report.
+/// The two exile triggers are detected by `r702_62a_suspend`, which reads
 /// `StepStarted` and `Did<RemoveCounters>` for sources in exile (the madness detector
 /// shape, 702.35a): the general step detector (`r603_4`) and counter-removal detector
 /// (`r122_3`) read battlefield sources only.
@@ -73,13 +78,25 @@ pub fn suspend(n: i32, cost: logic::Cost) -> logic::Keyword {
     )
 }
 
+/// 702.62b A card is “suspended” if it’s in the exile zone, has suspend, and has a time counter
+/// on it.
+///
+/// Only the time-counter part is written here. “In the exile zone” is the trigger's
+/// `functions_in(EXILE)`, and “has suspend” holds for every card that has this ability. The
+/// zone term written as `zone_is(EXILE).of(THIS)` made the upkeep trigger stop removing counters
+/// (see `# Notes`).
+#[must_use]
+pub fn suspended() -> logic::Condition {
+    counters(TIME).of(THIS).is(at_least(1))
+}
+
 const ID: terms::KeywordId = terms::KeywordId("702.62a/suspend");
 
 fn abilities(ability: &terms::SuspendAbility) -> Vec<terms::Modification> {
     modifications![
         this().gain(haste()).as_long_as(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
         at(
-            beginning_of(UPKEEP).of(YOU).if_(counters(TIME).of(THIS).is(at_least(1))),
+            beginning_of(UPKEEP).of(YOU).if_(THIS.is(suspended())),
             |_| remove(1 * TIME).from(THIS),
         )
         .functions_in(terms::ZoneName::Exile),

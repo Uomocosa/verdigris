@@ -48,18 +48,16 @@ pub fn haunt() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.55/haunt");
 
 fn abilities() -> Vec<terms::Modification> {
-    // exile it haunting target creature (702.55a)
-    let haunt_a_creature =
-        |it: events::MoveToZoneRoles| exile(it).linked_to(target(1, creature()), HAUNTING);
     modifications![
         when(THIS.provided(DIE), haunt_a_creature),
         when(
             THIS.provided(PUT_INTO_GRAVEYARD_DURING_RESOLUTION),
-            |moved| {
-                exile(moved)
-                    .to(target(1, creature()))
-                    .then(|created| linked(created, terms::ArgRef::Chosen, HAUNTING))
-            }
-        )
+            haunt_a_creature
+        ),
     ]
+}
+
+/// 702.55a: exile it haunting target creature.
+fn haunt_a_creature(it: events::MoveToZoneRoles) -> logic::Effect {
+    exile(it).linked_to(target(1, creature()), HAUNTING)
 }

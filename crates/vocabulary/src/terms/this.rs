@@ -10,6 +10,24 @@ use crate::terms;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct This;
 
+/// What `THIS.is(..)` asks: a designation the object carries, or a condition already written
+/// about THIS (a composed condition such as `suspended()`).
+pub trait IsOfThis {
+    fn of_this(self, this: This) -> logic::Condition;
+}
+
+impl IsOfThis for terms::Designation {
+    fn of_this(self, this: This) -> logic::Condition {
+        logic::Condition::HasDesignation(self).of(this)
+    }
+}
+
+impl IsOfThis for logic::Condition {
+    fn of_this(self, _this: This) -> logic::Condition {
+        self
+    }
+}
+
 #[rustfmt::skip]
 impl This {
     #[must_use]
@@ -32,8 +50,8 @@ impl This {
     /// This permanent gets the change until a duration is stated (611.2a).
     pub fn apply(self, modification: terms::Modification) -> logic::Lasting { terms::ArgRef::from(self).apply(modification) }
     #[must_use]
-    pub fn is(self, designation: terms::Designation) -> logic::Condition {
-        logic::Condition::HasDesignation(designation).of(self)
+    pub fn is(self, what: impl IsOfThis) -> logic::Condition {
+        what.of_this(self)
     }
     #[must_use]
     pub fn becomes(self, designation: terms::Designation) -> logic::Effect {
