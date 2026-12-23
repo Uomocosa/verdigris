@@ -18,6 +18,7 @@ pub mod remove;
 pub mod remove_counter;
 pub mod replacements;
 pub mod restrictions;
+pub mod reveal;
 pub mod rules;
 pub mod statics;
 pub mod turns;
@@ -78,10 +79,11 @@ pub use restrictions::{
     SpellsOrAbilities, activating, attached, attack, block, blocked, converted, destroyed,
     spells_or_abilities, targeted, transformed,
 };
+pub use reveal::{any_number_of, as_enters, reveal};
 pub use rules::may;
 pub use statics::{
-    all, amplifying, as_turned_face_up, colors_of_mana_spent, compleated_entering, devouring,
-    each_opponent, enter_tapped, enters_with, enters_with_read_ahead, if_, if_a, if_a_player,
-    if_an_opponent, if_you, ravenous_entering, this, tributing, you,
+    all, as_turned_face_up, colors_of_mana_spent, compleated_entering, devouring, each_opponent,
+    enter_tapped, enters_with, enters_with_read_ahead, if_, if_a, if_a_player, if_an_opponent,
+    if_you, ravenous_entering, this, tributing, you,
 };
 pub use turns::{beginning_of, the_next};

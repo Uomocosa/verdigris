@@ -48,6 +48,10 @@ pub enum Amount {
     /// The count is the entering object's `ColorsOfManaSpent` record (601.2h), read when the
     /// move is replaced (614.1c); the 614 pipeline turns it into `Fixed` before the move performs.
     ColorsOfManaSpent,
+    /// Amplify (702.38a): the number of cards revealed for the entering object's reveal choice
+    /// (614.12a), read when the choice is answered. The 614 pipeline turns it into `Fixed`
+    /// before the move performs, like `ColorsOfManaSpent`.
+    RevealedCount,
 }
 
 impl From<terms::KeywordAmount> for Amount {

@@ -105,7 +105,7 @@ impl Event for MoveToZone {
                 self.modified(modification)
             }
             terms::EnteringModification::Devour { .. }
-            | terms::EnteringModification::Amplify { .. }
+            | terms::EnteringModification::Reveal { .. }
             | terms::EnteringModification::ReadAhead
             | terms::EnteringModification::Ravenous
             | terms::EnteringModification::Compleated

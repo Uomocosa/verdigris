@@ -18,13 +18,18 @@ pub enum EnteringModification {
         per: terms::KeywordAmount,
         quality: Box<logic::Filter>,
     },
-    /// “As this object enters, reveal any number of cards from your hand that share a
+    /// 702.38a: “As this object enters, reveal any number of cards from your hand that share a
     /// creature type with it. This permanent enters with N +1/+1 counters on it for each card
     /// revealed this way. You can’t reveal this card or any other cards that are entering the
     /// battlefield at the same time as this card.”
     ///
-    /// The choice is made before the permanent enters (614.12a).
-    Amplify { per: terms::KeywordAmount },
+    /// The choice is made before the permanent enters (614.12a); `then` is the follow-up that
+    /// reads the number revealed (`Amount::RevealedCount`) once it is answered. `filter` is not
+    /// read by the engine yet (the keyword's Notes say why).
+    Reveal {
+        filter: Box<logic::Filter>,
+        then: Box<Self>,
+    },
     /// “As this creature enters, choose an opponent. That player may put an additional
     /// N +1/+1 counters on it as it enters.”
     ///

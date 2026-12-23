@@ -77,7 +77,8 @@ pub fn enter_battlefield(
             | terms::Amount::PaidAdditionalCost { .. }
             | terms::Amount::TappedCreaturePower
             | terms::Amount::Counters { .. }
-            | terms::Amount::ColorsOfManaSpent => 0,
+            | terms::Amount::ColorsOfManaSpent
+            | terms::Amount::RevealedCount => 0,
         }
     };
     let mut held = counters::Counters::default();

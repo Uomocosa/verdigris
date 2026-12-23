@@ -148,7 +148,7 @@ const fn entering_pick_id(
 ) -> Option<vocabulary::terms::ChoiceId> {
     match modification {
         vocabulary::terms::EnteringModification::Devour { .. } => Some(DEVOUR_PICK),
-        vocabulary::terms::EnteringModification::Amplify { .. } => Some(AMPLIFY_PICK),
+        vocabulary::terms::EnteringModification::Reveal { .. } => Some(AMPLIFY_PICK),
         vocabulary::terms::EnteringModification::Tribute { .. } => Some(TRIBUTE_PICK),
         _ => None,
     }
@@ -329,7 +329,7 @@ fn ask_entering_choice<E: Event>(
             },
             actions::Count::up_to(u32::MAX),
         ),
-        vocabulary::terms::EnteringModification::Amplify { .. } => (
+        vocabulary::terms::EnteringModification::Reveal { .. } => (
             AMPLIFY_PICK,
             amplify_candidates(answers_rules, controller, object),
             actions::Count::up_to(u32::MAX),
@@ -445,9 +445,9 @@ fn apply_entering_answers<E: Event>(
                     .then_some(vocabulary::keywords::r702_82a_r702_82b_r702_82c_devour::DEVOURED);
                 finish_entering(pending, plus_one_counters(count), designation, commands);
             }
-            vocabulary::terms::EnteringModification::Amplify { per } => {
-                let count = (*per).saturating_mul(i32::try_from(chosen.len()).unwrap_or(i32::MAX));
-                finish_entering(pending, plus_one_counters(count), None, commands);
+            vocabulary::terms::EnteringModification::Reveal { then, .. } => {
+                let revealed = u32::try_from(chosen.len()).unwrap_or(u32::MAX);
+                finish_entering(pending, revealed_counters(then, revealed), None, commands);
             }
             vocabulary::terms::EnteringModification::Tribute { amount } => {
                 let is_opponent_choice = matches!(
@@ -495,6 +495,35 @@ fn apply_entering_answers<E: Event>(
             }
             _ => {}
         }
+    }
+}
+
+fn revealed_counters(
+    then: &vocabulary::terms::EnteringModification,
+    revealed: u32,
+) -> Option<vocabulary::terms::CounterAmount> {
+    let vocabulary::terms::EnteringModification::EntersWithCounters(amount) = then else {
+        return None;
+    };
+    let count = revealed_amount(&amount.count, revealed);
+    (!matches!(count, vocabulary::terms::Amount::Fixed(0))).then_some(
+        vocabulary::terms::CounterAmount {
+            count,
+            kind: amount.kind,
+        },
+    )
+}
+
+fn revealed_amount(amount: &vocabulary::terms::Amount, revealed: u32) -> vocabulary::terms::Amount {
+    match amount {
+        vocabulary::terms::Amount::RevealedCount => vocabulary::terms::Amount::Fixed(revealed),
+        vocabulary::terms::Amount::Times(factor, inner) => match revealed_amount(inner, revealed) {
+            vocabulary::terms::Amount::Fixed(count) => vocabulary::terms::Amount::Fixed(
+                u32::try_from(**factor).unwrap_or_default().saturating_mul(count),
+            ),
+            other => vocabulary::terms::Amount::Times(*factor, Box::new(other)),
+        },
+        other => other.clone(),
     }
 }
 
@@ -855,7 +884,7 @@ fn apply_modified<E: Event>(
     if matches!(
         modification,
         vocabulary::terms::EnteringModification::Devour { .. }
-            | vocabulary::terms::EnteringModification::Amplify { .. }
+            | vocabulary::terms::EnteringModification::Reveal { .. }
             | vocabulary::terms::EnteringModification::ReadAhead
             | vocabulary::terms::EnteringModification::Tribute { .. }
     ) {

@@ -116,18 +116,6 @@ pub fn devouring(
 }
 
 #[must_use]
-pub fn amplifying(per: terms::KeywordAmount) -> terms::Replacement {
-    terms::Replacement::Rule(Box::new(terms::RuleChange {
-        target: terms::Target::event::<events::MoveToZone>(),
-        change: terms::Change::Modify {
-            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
-            when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
-            modification: terms::EnteringModification::Amplify { per },
-        },
-    }))
-}
-
-#[must_use]
 pub fn tributing(amount: terms::KeywordAmount) -> terms::Replacement {
     terms::Replacement::Rule(Box::new(terms::RuleChange {
         target: terms::Target::event::<events::MoveToZone>(),

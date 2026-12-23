@@ -76,7 +76,8 @@ mod tests {
                         | terms::Amount::Times(..)
                         | terms::Amount::PaidAdditionalCost { .. }
                         | terms::Amount::Counters { .. }
-                        | terms::Amount::ColorsOfManaSpent => 0,
+                        | terms::Amount::ColorsOfManaSpent
+                        | terms::Amount::RevealedCount => 0,
                     },
                 );
                 assert!(outputs.is_empty());

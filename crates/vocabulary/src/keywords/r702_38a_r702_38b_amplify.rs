@@ -17,6 +17,10 @@ use crate::prelude::*;
 /// entering at the same time are not in hand either, so the simultaneous-entry case needs no
 /// extra exclusion today. 702.38b: multiple instances on one permanent are not distinguished
 /// yet, as with riot (702.136b). Revealing changes no game state today (no revealed marker).
+/// The filter written in `abilities` is not read by the engine yet: the reveal candidates are
+/// still `amplify_candidates` (`r614_1a_r614_5_r616_1`), the same set. A `Matching` pick does not
+/// add the entering object's facts, so `sharing_a_creature_type_with(THIS)` cannot be solved
+/// there (`mtds/solver/pick_candidate_facts.rs:37`); reading the filter waits for that.
 #[must_use]
 pub fn amplify(n: i32) -> logic::Keyword {
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |per| abilities(*per))
@@ -25,5 +29,10 @@ pub fn amplify(n: i32) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.38/amplify");
 
 fn abilities(per: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![amplifying(per)]
+    let reveal_from_hand =
+        any_number_of(card() & in_zone(HAND.of(YOU)) & sharing_a_creature_type_with(THIS));
+    modifications![
+        as_enters(reveal(reveal_from_hand))
+            .then(|revealed| enters_with(per * revealed.count() * PLUS_ONE_PLUS_ONE)),
+    ]
 }
