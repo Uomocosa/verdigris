@@ -34,7 +34,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.24/cumulative_upkeep");
 fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
     modifications![at(
         beginning_of(UPKEEP).of(YOU).if_(has::<OnBattlefield>().of(THIS)),
-        |_| (1 * AGE).on(THIS)
+        |_| put_counters(1 * AGE).on(THIS)
             & YOU.may(pay(cost * counters_of(AGE, THIS))).otherwise(sacrifice_object(THIS)),
     )]
 }

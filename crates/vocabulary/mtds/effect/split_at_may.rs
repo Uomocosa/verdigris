@@ -49,7 +49,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let effect = card_text::put_counters(POISON, 1).object_from(THIS)
+        let effect = card_text::put_counters(1 * POISON).on(THIS)
             & YOU.may(card_text::draw(1)).otherwise(card_text::gain_life(1));
         let (before, may) = split_at_may(&effect).expect("a trailing may-or-else splits");
         assert!(matches!(before.kind, terms::EffectKind::PutCounters { .. }));

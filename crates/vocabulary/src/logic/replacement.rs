@@ -212,8 +212,8 @@ mod tests {
                     holder: events::DealDamage::SOURCE.into(),
                     when: logic::Condition::True,
                     then: terms::Then::Effects(vec![
-                        card_text::put_counters(MINUS_ONE_MINUS_ONE, card_text::damage_amount(),)
-                            .object_from(card_text::recipient())
+                        card_text::put_counters(card_text::damage_amount() * MINUS_ONE_MINUS_ONE)
+                            .on(card_text::recipient())
                     ]),
                 },
             })
@@ -230,8 +230,8 @@ mod tests {
                     holder: events::DealDamage::SOURCE.into(),
                     when: logic::Condition::True,
                     then: terms::Then::Effects(vec![
-                        card_text::put_counters(POISON, card_text::damage_amount(),)
-                            .object_from(card_text::recipient())
+                        card_text::put_counters(card_text::damage_amount() * POISON)
+                            .on(card_text::recipient())
                     ]),
                 },
             })
@@ -248,8 +248,8 @@ mod tests {
                     holder: events::DealDamage::SOURCE.into(),
                     when: logic::Condition::True,
                     then: terms::Then::Effects(vec![
-                        card_text::put_counters(MINUS_ONE_MINUS_ONE, card_text::damage_amount(),)
-                            .object_from(card_text::recipient())
+                        card_text::put_counters(card_text::damage_amount() * MINUS_ONE_MINUS_ONE)
+                            .on(card_text::recipient())
                     ]),
                 },
             })

@@ -283,11 +283,16 @@ pub const fn regeneration_applied() -> logic::Effect {
 }
 
 #[must_use]
-pub fn put_counters(kind: terms::CounterId, amount: impl Into<terms::Amount>) -> logic::Effect {
+pub const fn put_counters(amount: terms::CounterAmount) -> terms::CounterAmount {
+    amount
+}
+
+#[must_use]
+pub(crate) fn put_counters_effect(amount: terms::CounterAmount) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::PutCounters {
-            kind,
-            amount: amount.into(),
+            kind: amount.kind,
+            amount: amount.count,
         },
         follow_ups: [None, None, None, None],
         then: None,

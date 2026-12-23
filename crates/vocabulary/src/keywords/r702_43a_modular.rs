@@ -29,7 +29,7 @@ fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
         enters_with(n * PLUS_ONE_PLUS_ONE),
         when(THIS.provided(DIE), |_| {
             YOU.may(
-                put_counters(PLUS_ONE_PLUS_ONE, counters_of(PLUS_ONE_PLUS_ONE, THIS))
+                put_counters(counters_of(PLUS_ONE_PLUS_ONE, THIS) * PLUS_ONE_PLUS_ONE)
                     .to(target(1, artifact() & creature())),
             )
         }),

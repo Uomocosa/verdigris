@@ -20,7 +20,13 @@ impl CounterAmount {
     /// Put the counters on the named recipient.
     #[must_use]
     pub fn on(self, who: impl Into<terms::ArgRef>) -> logic::Effect {
-        card_text::put_counters(self.kind, self.count).object_from(who)
+        card_text::effects::put_counters_effect(self).object_from(who)
+    }
+
+    /// Put the counters on the named target.
+    #[must_use]
+    pub fn to(self, target: impl Into<logic::Target>) -> logic::Effect {
+        card_text::effects::put_counters_effect(self).to(target)
     }
 }
 
