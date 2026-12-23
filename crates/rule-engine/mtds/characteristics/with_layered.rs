@@ -212,4 +212,22 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn gaining_affinity_twice_counts_twice() {
+        use vocabulary::keywords;
+        let bears = (testing::GRIZZLY_BEARS.definition)();
+        let characteristics = cards::Characteristics::from_printed(&bears, true);
+        let affinity = keywords::affinity_for(vocabulary::card_text::artifact());
+        let once = with_layered(
+            characteristics,
+            &effects::Layered::GainKeyword(affinity.clone()),
+        );
+        let twice = with_layered(once, &effects::Layered::GainKeyword(affinity));
+        assert_eq!(
+            twice.keywords.len(),
+            2,
+            "702.41b: each instance of affinity applies"
+        );
+    }
 }
