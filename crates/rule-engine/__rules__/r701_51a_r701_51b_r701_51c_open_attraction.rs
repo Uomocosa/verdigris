@@ -38,7 +38,9 @@ use vocabulary::logic::event::Event;
 /// caused by this event, so a move replaced before it happens never matches. An empty
 /// Attraction deck moves nothing and writes no `Did<OpenAttraction>` (701.51a's deck is a
 /// precondition, not a zone the move can fail into). Only opening moves are read here;
-/// `r603_2` already queues every other move's triggers (ENTER).
+/// `r603_2` already queues every other move's triggers (ENTER). Known difference:
+/// `Did<OpenAttraction>` is written when the move is announced, so a prevented opening is still
+/// recorded as done (701.51b: opening is the move itself).
 pub fn r701_51a_r701_51b_r701_51c_open_attraction() -> ScheduleConfigs<ScheduleSystem> {
     (
         Attempt::<events::OpenAttraction>::resolved_by(open_the_attraction),
