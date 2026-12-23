@@ -22,13 +22,5 @@ pub fn bloodthirst(n: i32) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.54/bloodthirst");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![
-        enters_with(n * PLUS_ONE_PLUS_ONE).if_(
-            happened(
-                DEAL_DAMAGE
-                    & (player() & controlled_by(OPPONENT)).of(events::DealDamage::RECIPIENT)
-            )
-            .this_turn()
-        )
-    ]
+    modifications![enters_with(n * PLUS_ONE_PLUS_ONE).if_(OPPONENT.was_dealt_damage().this_turn())]
 }

@@ -70,6 +70,9 @@ impl This {
 impl This {
     #[must_use]
     pub fn counts_as(self, definition: impl Into<logic::Definition>) -> logic::CountsAsDefinition {}
+    /// "This spell costs {N} less to cast": a cost reduction on the cast of this object (601.2f).
+    #[must_use]
+    pub fn costs_less(self, amount: impl Into<terms::CostAmount>) -> terms::Modification {}
     #[must_use]
     pub fn has_colors(self, colors: impl IntoIterator<Item = terms::Color>) -> terms::Modification {
     }

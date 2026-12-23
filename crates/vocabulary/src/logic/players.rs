@@ -1,3 +1,5 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::CAST;
 use crate::card_text;
 use crate::events;
@@ -24,6 +26,14 @@ impl Players {
     pub fn cast(self, spell: logic::Filter) -> card_text::abilities::typed_trigger::TypedTrigger<events::Cast> {
         (spell & logic::Filter::controlled_by(self)).provided(CAST)
     }
+}
+
+#[atomic_delegates]
+impl Players {
+    /// "An opponent was dealt damage" (702.54a): one of these players is the recipient of a damage
+    /// event.
+    #[must_use]
+    pub fn was_dealt_damage(self) -> terms::Happened {}
 }
 
 impl Players {

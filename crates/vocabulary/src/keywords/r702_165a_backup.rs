@@ -45,7 +45,7 @@ use crate::prelude::*;
 /// triggering event at resolution, as every other `TriggerArg` role does.
 #[must_use]
 pub fn backup(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |_| Vec::new())
+    logic::Keyword::from_data(ID, terms::KeywordAmount(n))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.165/backup");

@@ -12,15 +12,7 @@ pub fn affinity_for(text: logic::Filter) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.41a/affinity");
 
 fn abilities(text: &logic::Filter) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::event::<crate::events::Cast>(),
-        change: terms::Change::CostReduction {
-            amount: terms::CostAmount {
-                mana: cost![1],
-                per: Some(terms::Count::Matching(
-                    permanent() & text.clone() & controlled_by(YOU),
-                )),
-            },
-        },
-    })]
+    modifications![
+        THIS.costs_less(cost![1] * count(permanent() & text.clone() & controlled_by(YOU)))
+    ]
 }

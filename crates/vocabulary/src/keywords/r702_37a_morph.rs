@@ -34,7 +34,7 @@ use crate::prelude::*;
 /// alternative cost can be paid with it (118.9a).
 #[must_use]
 pub fn morph(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::FaceDownAbility::morph(ID, cost), |_| Vec::new())
+    logic::Keyword::from_data(ID, terms::FaceDownAbility::morph(ID, cost))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.37a/morph");
