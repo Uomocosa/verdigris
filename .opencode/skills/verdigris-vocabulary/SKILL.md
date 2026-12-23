@@ -96,7 +96,7 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "can't [verb]" | rule change `Restrict` | `THIS.cant_be(blocked()).except_by(filter)`, `all(filter).cant::<E>(role)` |
 | "can [verb] as though ..." / "may ... anyway" | `AsThough` / `Allow` | `THIS.ignores(restriction).when(..)`, `all(..).as_though(..)` |
 | "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).when(..)`, `all(filter).counts_as(ATTACK_ALONE)` |
-| "If ... would ..., ... instead" | `Instead` | `if_you().would::<events::Draw>().instead(..)` (Thought Reflection) |
+| "If ... would ..., ... instead" | `Instead` | `if_you().would(DRAW).instead(..)` (Thought Reflection) |
 | "enters tapped", "enters with N counters" | 614.1c `Modify` | `statics::enter_tapped()`, `statics::enters_with(amount)` |
 | "[Objects] enter tapped" | 614.1d `Modify` | `all(filter).enter_tapped()` |
 | "can't enter the battlefield" | rule change `Restrict` | `all(filter).cant::<MoveToZone>(enter_the_battlefield())` |

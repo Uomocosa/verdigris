@@ -17,54 +17,14 @@ checked against the Oracle text line by line.
 
 ```rust
 card! {
-    cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)),
+    cards::creature("Soul Warden", cost![W], pt!(1, 1)).subtype(HUMAN);
+    whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1)),
 }
 ```
 
 **2. A domain is named after what its items return.**
-Each domain owns one return type, so there is exactly one place to look for each kind
-of item: `cards` (base card + battlefield markers like `cards::Flying`), `abilities`
-(`Ability`, `TriggeredAbility`, `Trigger`, `TriggerEvent`, `Condition`,
-`whenever`/`at`/`when`), `keywords` (`StaticKeyword` + `keywords::flying()` etc.),
-`effects` (what happens on resolution), `turns` (steps, phases, timing:
-`turns::beginning_of`).
-
-```rust
-abilities::at(
-    turns::beginning_of(UPKEEP, YOU).if_(YOU.has_life_at_least(40)),
-    |_| effects::win_the_game(),
-)
-```
-
-**3. Fully qualified names everywhere, including inside `card!`; `card!` is layout only.**
-No glob imports, so every item carries its domain on its sleeve. The macro
-(`crates/rule-engine/src/cards/__basic__/macros.rs:48`) expands to
-`.abilities([Ability::from(..), ..])` — it adds no semantics.
-
-```rust
-// Good: domain visible on every item.
-card! {
-    cards::creature("Felidar Sovereign", cost![4, W, W], pt!(4, 6));
-    keywords::vigilance(),
-}
-```
-
-**4. Test card tests compare the definition against the full explicit struct.**
-The test rebuilds the expected `TriggeredAbility` field by field, which proves the
-builder output instead of echoing it back
-(`crates/rule-engine/src/testing/__fixtures__/cards/soul_warden.rs:40`).
-
-```rust
-assert_eq!(
-    warden.triggered_abilities,
-    [abilities::TriggeredAbility {
-        event: ANOTHER_CREATURE.enters(),
-        intervening_if: None,
-        effect: YOU.gain_life(1),
-    }]
-);
-```
+Each domain owns one return type, so there is exactly one place to look for each kind of item. Card text uses the
+items by their bare names (6).
 
 **5. CardDefinition mirrors the printed card.**
 A card is stored as the five things printed on it: its name, mana cost (CR 202), type line
@@ -97,8 +57,7 @@ against the Oracle text. The CR is the spec: every field and every `Ability` var
 printed counterpart or a CR rule that owns it, and no field exists without one.
 
 **6. Card fixtures read like oracle text.**
-This refines §3 for fixtures
-(`crates/rule-engine/src/testing/__fixtures__/cards/`): the prelude carries the domains,
+In fixtures the prelude carries the domains,
 so the fixture reads like the printed card. A fixture starts with
 `use crate::testing::prelude::*;` and uses DSL names bare; the only prefix left is
 `cards::` on the card builder (`cards::creature(...)`,
@@ -125,29 +84,28 @@ card! {
 **7. Pronouns follow the oracle: "you" → `YOU`, "that player" / "it" → the event role.**
 When the oracle text says "you", the fixture writes `YOU`; when it says "that player"
 or "it", the fixture writes the event's role (`Draw::PLAYER`,
-`PutIntoGraveyard::OBJECT`).
+`MoveToZone::OBJECT`).
 
 ```rust
 // Good: "If you would draw a card while your library has no cards in it, you win
 // the game instead" (Laboratory Maniac).
-if_you().would::<DrawFromEmptyLibrary>().instead(YOU.win_the_game()),
+if_you().would(DRAW_FROM_EMPTY_LIBRARY).instead(YOU.win_the_game()),
 // Bad: spelling out the role where the oracle says "you".
-if_you().would::<DrawFromEmptyLibrary>().instead(win_the_game(DrawFromEmptyLibrary::PLAYER)),
+if_you().would(DRAW_FROM_EMPTY_LIBRARY).instead(events::DrawFromEmptyLibrary::PLAYER.win_the_game()),
 ```
 
 **8. Replacement effects ("If … would …, … instead") read `if … would … instead`.**
 The only form is `if_you()` / `if_a_player()` / `if_an_opponent()` / `if_a(filter)` / `if_(THIS)`
 → `.would(DEFINITION)` → optional `.when(..)` / `.to(..)` / `.by(..)` → `.instead(..)`.
 Replacements take a definition, like triggers' `provided(DEFINITION)`: one form for both, and a
-definition narrows with `&` (`DIE = LEAVE_THE_BATTLEFIELD & to a graveyard`, 700.4). Decided
-2026-12-06; `would::<E>()` is being migrated away (job 12b) and must not be used in new code.
+definition narrows with `&` (`DIE = LEAVE_THE_BATTLEFIELD & to a graveyard`, 700.4).
 Each event's `HOLDER` is the subject of "If X would …", so the common case names no
 holder. A bare effect is mandatory; only `may(..)` makes it optional.
 
 ```rust
 // Good: "If a player would draw two or more cards, instead that player loses that
 // much life" — recipient is the event role, condition is the oracle's "two or more".
-if_a_player().would::<Draw>()
+if_a_player().would(DRAW)
     .when(Draw::AMOUNT.is(Value(2).or_more()))
     .instead(Draw::PLAYER.lose_life(Draw::AMOUNT)),
 // Bad: the old four-argument form, removed in favour of the sentence above.
@@ -162,11 +120,11 @@ ownership questions use `owned_by`, never `controlled_by`.
 ```rust
 // Good: "If a card would be put into an opponent's graveyard from anywhere, exile
 // it instead" (Leyline of the Void) — the card goes to its owner's graveyard.
-if_a(card() & owned_by(OPPONENT)).would::<PutIntoGraveyard>()
-    .instead(PutIntoGraveyard::OBJECT.exile()),
+if_a(card() & owned_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
+    .instead(events::MoveToZone::OBJECT.exile()),
 // Bad: the graveyard owner is not whoever controls the card today.
-if_a(card() & controlled_by(OPPONENT)).would::<PutIntoGraveyard>()
-    .instead(PutIntoGraveyard::OBJECT.exile()),
+if_a(card() & controlled_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
+    .instead(events::MoveToZone::OBJECT.exile()),
 ```
 
 **10. Card restrictions take no `RestrictionId`; `card!` derives `card/kind/event`.**
@@ -196,7 +154,7 @@ card! {
     cards::creature("Laboratory Maniac", cost![2, U], pt!(2, 2))
         .subtype(cards::HUMAN)
         .subtype(cards::WIZARD);
-    if_you().would::<DrawFromEmptyLibrary>().instead(YOU.win_the_game()),
+    if_you().would(DRAW_FROM_EMPTY_LIBRARY).instead(YOU.win_the_game()),
 }
 // Bad: a stray `begin_the_game_with_it_on_the_battlefield()` on Laboratory Maniac
 // — that line belongs to Leyline of the Void, not to this card.

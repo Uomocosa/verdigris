@@ -8,11 +8,11 @@ The chain hides the base/abilities split and invites logic between calls.
 
 ```rust
 // Bad
-cards::creature("Soul Warden", cost![W], pt!(1, 1)).whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1))
+cards::creature("Soul Warden", cost![W], pt!(1, 1)).whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1))
 // Good
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)),
+    whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1)),
 }
 ```
 
@@ -23,11 +23,11 @@ one argument per line with trailing commas (as in
 
 ```rust
 // Bad: one 100+ char line rustfmt will not split.
-abilities::at(turns::beginning_of(UPKEEP, YOU).if_(YOU.has_life_at_least(40)), |_| effects::win_the_game()),
+at(beginning_of(UPKEEP).of(YOU).if_(life().of(YOU).is(Value(40).or_more())), |_| win_the_game()),
 // Good
-abilities::at(
-    turns::beginning_of(UPKEEP, YOU).if_(YOU.has_life_at_least(40)),
-    |_| effects::win_the_game(),
+at(
+    beginning_of(UPKEEP).of(YOU).if_(life().of(YOU).is(Value(40).or_more())),
+    |_| win_the_game(),
 ),
 ```
 
@@ -36,10 +36,10 @@ One ability per line in Oracle order keeps the definition checkable against the 
 
 ```rust
 // Bad
-keywords::vigilance(), keywords::lifelink(),
+vigilance(), lifelink(),
 // Good
-keywords::vigilance(),
-keywords::lifelink(),
+vigilance(),
+lifelink(),
 ```
 
 **Logic inside `card!` (`if`, `let`, loops, `match`).**
@@ -49,24 +49,13 @@ The body is data only; branching belongs in the engine or a domain constructor.
 // Bad
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    if lifegain { abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)) },
+    if lifegain { whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1)) },
 }
 // Good: pick the data before the block, or add a domain item.
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)),
+    whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1)),
 }
-```
-
-**A helper in a domain that doesn't match its return type.**
-`effects::whenever`, `cards::flying`, and `abilities::beginning_of` each live in the
-wrong home; move them to the domain named after what they return.
-
-```rust
-// Bad
-effects::whenever(ANOTHER_CREATURE.enters(), |_| effects::gain_life(1))
-// Good
-abilities::whenever(ANOTHER_CREATURE.enters(), |_| effects::gain_life(1))
 ```
 
 **A new domain that near-duplicates an existing one.**
@@ -75,37 +64,9 @@ extend the existing domain instead.
 
 ```rust
 // Bad: new `timing` domain next to `turns`.
-timing::beginning_of(UPKEEP, YOU)
+timing::beginning_of(UPKEEP)
 // Good
-turns::beginning_of(UPKEEP, YOU)
-```
-
-**`use` / glob imports added to shorten names in card definitions.**
-Short names hide which domain each item comes from; keep every path fully qualified.
-
-```rust
-// Bad
-use crate::abilities::*;
-whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1))
-// Good
-abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1))
-```
-
-**A test card test weakened to check only a field or two.**
-Checking just the name leaves the builder output unproven; assert the full struct.
-
-```rust
-// Bad
-assert_eq!(*warden.name, "Soul Warden");
-// Good
-assert_eq!(
-    warden.triggered_abilities,
-    [abilities::TriggeredAbility {
-        event: ANOTHER_CREATURE.enters(),
-        intervening_if: None,
-        effect: YOU.gain_life(1),
-    }]
-);
+turns::beginning_of(UPKEEP)
 ```
 
 **New test cards outside `src/testing/__fixtures__/cards/`.**
@@ -159,7 +120,7 @@ struct CardDefinition {
 card! {
     cards::CardDefinition::from_enchantment("Holy Strength", cost![W])
         .subtype(cards::EnchantmentType::Aura.into());
-    keywords::enchant(CREATURE),       // 702.5, a static ability
+    enchant(creature()),               // 702.5, a static ability
     statics::enchanted().get_pt(1, 2), // 303.4, a continuous ability
 }
 ```
@@ -214,7 +175,7 @@ Replacement effects read as one sentence now (RATIONALE §8); the positional
 // Bad
 all(player()).instead(Draw, Draw::PLAYER, cond, vec![lose_life]),
 // Good
-if_a_player().would::<Draw>().when(cond).instead(Draw::PLAYER.lose_life(Draw::AMOUNT)),
+if_a_player().would(DRAW).when(cond).instead(Draw::PLAYER.lose_life(Draw::AMOUNT)),
 ```
 
 **`controlled_by` for a graveyard owner.**
@@ -223,11 +184,11 @@ Outside the battlefield a card has an owner, not a controller (RATIONALE §9, CR
 
 ```rust
 // Bad
-if_a(card() & controlled_by(OPPONENT)).would::<PutIntoGraveyard>()
-    .instead(PutIntoGraveyard::OBJECT.exile()),
+if_a(card() & controlled_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
+    .instead(events::MoveToZone::OBJECT.exile()),
 // Good
-if_a(card() & owned_by(OPPONENT)).would::<PutIntoGraveyard>()
-    .instead(PutIntoGraveyard::OBJECT.exile()),
+if_a(card() & owned_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
+    .instead(events::MoveToZone::OBJECT.exile()),
 ```
 
 **A hand-written `RestrictionId` in a fixture.**
@@ -253,13 +214,14 @@ the card something it never had.
 card! {
     cards::creature("Laboratory Maniac", cost![2, U], pt!(2, 2));
     begin_the_game_with_it_on_the_battlefield(),
-    if_you().would::<DrawFromEmptyLibrary>().instead(YOU.win_the_game()),
+    if_you().would(DRAW_FROM_EMPTY_LIBRARY).instead(YOU.win_the_game()),
 }
 // Good
 card! {
     cards::creature("Laboratory Maniac", cost![2, U], pt!(2, 2));
-    if_you().would::<DrawFromEmptyLibrary>().instead(YOU.win_the_game()),
+    if_you().would(DRAW_FROM_EMPTY_LIBRARY).instead(YOU.win_the_game()),
 }
+```
 
 **A builder that names one quality of a filter.**
 A method, struct or variant like `.artifact()`, `.or_colored(..)`, `CreatureFilter`,
