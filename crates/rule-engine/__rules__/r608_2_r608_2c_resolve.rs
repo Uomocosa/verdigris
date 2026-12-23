@@ -732,17 +732,28 @@ fn expanded_effect_and_target(
     let (effect, mode_target) = expand_mode(lookups, commands, spell, effect)?;
     let fused_targets = fused_targets_for(lookups, answers, commands, spell, &effect);
     let fused_target = fused_targets.as_ref().and_then(|targets| targets.first().copied());
-    let chosen_target = mode_target
-        .or(fused_target)
-        .or_else(|| chosen_target_for(lookups, spell, is_first, created));
-    let chosen_targets = match (mode_target, fused_targets) {
-        (Some(mode_target), _) => vec![mode_target],
-        (None, Some(fused_targets)) => fused_targets,
-        (None, None) => {
-            if is_first {
-                chosen_targets_for(lookups, spell)
-            } else {
-                chosen_target.into_iter().collect()
+    let spliced_or_fused = lookups.spliced_cards.get(spell).is_ok()
+        || lookups.split_casts.get(spell).is_ok_and(|split| **split == terms::CastForm::Fused);
+    let untargeted_part = spliced_or_fused && effect.target.is_none() && mode_target.is_none();
+    let chosen_target = if untargeted_part {
+        None
+    } else {
+        mode_target
+            .or(fused_target)
+            .or_else(|| chosen_target_for(lookups, spell, is_first, created))
+    };
+    let chosen_targets = if untargeted_part {
+        Vec::new()
+    } else {
+        match (mode_target, fused_targets) {
+            (Some(mode_target), _) => vec![mode_target],
+            (None, Some(fused_targets)) => fused_targets,
+            (None, None) => {
+                if is_first {
+                    chosen_targets_for(lookups, spell)
+                } else {
+                    chosen_target.into_iter().collect()
+                }
             }
         }
     };
@@ -756,8 +767,8 @@ fn fused_targets_for(
     spell: Entity,
     effect: &logic::Effect,
 ) -> Option<Vec<Entity>> {
-    let split = lookups.split_casts.get(spell).ok().copied()?;
-    if *split != terms::CastForm::Fused {
+    let fused = lookups.split_casts.get(spell).is_ok_and(|split| **split == terms::CastForm::Fused);
+    if !fused && lookups.spliced_cards.get(spell).is_err() {
         return None;
     }
     let requirement = effect.target.as_ref()?;

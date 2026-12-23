@@ -21,6 +21,7 @@ type FizzlingSpell<'w, 's> = Query<
         Option<&'static stack::ChosenModes>,
         Option<&'static stack::ChosenTargets>,
         Option<&'static cards::SplitCast>,
+        Option<&'static stack::SplicedCards>,
     ),
 >;
 
@@ -93,8 +94,17 @@ pub fn r608_2b_illegal_targets(
 ) {
     for resolution in resolutions.read() {
         let object = **resolution;
-        if let Ok((controller, _, in_zone, chosen, _, chosen_modes, all_chosen, split_cast)) =
-            cards.get(object)
+        if let Ok((
+            controller,
+            _,
+            in_zone,
+            chosen,
+            _,
+            chosen_modes,
+            all_chosen,
+            split_cast,
+            spliced,
+        )) = cards.get(object)
         {
             if !is_on_stack(&zones, *in_zone) {
                 continue;
@@ -114,7 +124,9 @@ pub fn r608_2b_illegal_targets(
                 );
                 continue;
             }
-            if split_cast.is_some_and(|split| **split == vocabulary::terms::CastForm::Fused) {
+            if split_cast.is_some_and(|split| **split == vocabulary::terms::CastForm::Fused)
+                || spliced.is_some()
+            {
                 fused_still_resolves(&mut burials, &targeting, object, effect, chosen, all_chosen);
                 continue;
             }

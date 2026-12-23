@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, ResMut, With};
@@ -13,7 +15,7 @@ use crate::rules;
 use crate::stack;
 use crate::turns;
 use crate::zones;
-use crate::{EXILE, GRAVEYARD, HAND, MAY, STACK, TARGET};
+use crate::{EXILE, GRAVEYARD, HAND, MAY, SPLICE, STACK, TARGET};
 use vocabulary::terms;
 
 const fn with_announced_x(mana: cards::Cost, chosen_x: Option<u32>) -> cards::Cost {
@@ -99,7 +101,7 @@ fn return_to_before_the_cast(
     commands: &mut Commands,
     rejected: &mut MessageWriter<actions::Rejected>,
     outcome: Option<&stack::CastDuringResolutionOutcome>,
-    cast_from: &Query<&stack::CastFromZone>,
+    lookups: &stack::CastLookup<'_, '_>,
     zones: &zones::ZoneLookup,
     spell: Entity,
     definition: &cards::CardDefinition,
@@ -117,7 +119,7 @@ fn return_to_before_the_cast(
             cast: false,
         }));
     }
-    let destination = cast_from.get(spell).ok().map(|zone| **zone).or_else(|| {
+    let destination = lookups.cast_from.get(spell).ok().map(|zone| **zone).or_else(|| {
         bevy::log::warn!(
             target: "verdigris::732.1",
             ?spell,
@@ -126,10 +128,14 @@ fn return_to_before_the_cast(
         zones.find(HAND, Some(*owner))
     });
     if let Some(destination) = destination {
+        let printed = lookups
+            .spliced
+            .get(spell)
+            .map_or_else(|_| definition.clone(), |mark| mark.printed.clone());
         let moved = zones::move_object(
             commands,
             spell,
-            definition.clone(),
+            printed,
             owner,
             has_token.then_some(cards::Token),
             destination,
@@ -144,7 +150,7 @@ fn return_no_legal_targets(
     commands: &mut Commands,
     rejected: &mut MessageWriter<actions::Rejected>,
     outcome: Option<&stack::CastDuringResolutionOutcome>,
-    cast_from: &Query<&stack::CastFromZone>,
+    lookups: &stack::CastLookup<'_, '_>,
     zones: &zones::ZoneLookup,
     spell: Entity,
     definition: &cards::CardDefinition,
@@ -155,7 +161,7 @@ fn return_no_legal_targets(
         commands,
         rejected,
         outcome,
-        cast_from,
+        lookups,
         zones,
         spell,
         definition,
@@ -209,14 +215,20 @@ fn next_chosen_mode_target(
             })
         }
         (Some(_), None) => None,
-        _ => match form {
-            terms::CastForm::Fused => fused_requirements(considered)
-                .into_iter()
-                .next()
-                .or_else(|| spell_target(considered)),
-            _ => spell_target(considered),
-        },
+        _ if chained_targets(answers, form, spell) => {
+            fused_requirements(considered).into_iter().next().or_else(|| spell_target(considered))
+        }
+        _ => spell_target(considered),
     }
+}
+
+fn chained_targets(answers: &datalog::Answers, form: terms::CastForm, spell: Entity) -> bool {
+    form == terms::CastForm::Fused
+        || answers
+            .rules
+            .entities
+            .get(spell)
+            .is_ok_and(|found| found.get::<stack::SplicedCards>().is_some())
 }
 
 fn fused_requirements(considered: &cards::CardDefinition) -> Vec<effects::Target> {
@@ -248,7 +260,7 @@ fn fused_half_without_a_legal_target(
     paid_alternative: stack::PaidAlternative,
     paid_additional: stack::PaidAdditional<'_>,
 ) -> bool {
-    form == terms::CastForm::Fused
+    chained_targets(answers, form, spell)
         && !datalog::Solver::fused_targets_legal(
             answers,
             spell,
@@ -266,7 +278,7 @@ fn ask_first_target_or_refuse(
     asks: &mut MessageWriter<actions::Ask>,
     answers: &datalog::Answers,
     failures: &mut datalog::TranslationFailures,
-    cast_from: &Query<&stack::CastFromZone>,
+    lookups: &stack::CastLookup<'_, '_>,
     zones: &zones::ZoneLookup,
     ask: &stack::FirstTargetAsk<'_>,
 ) {
@@ -288,7 +300,7 @@ fn ask_first_target_or_refuse(
             commands,
             rejected,
             ask.outcome,
-            cast_from,
+            lookups,
             zones,
             ask.spell,
             ask.definition,
@@ -556,6 +568,7 @@ pub fn r601_2c_targets() -> ScheduleConfigs<ScheduleSystem> {
         ask_for_targets,
         take_the_mode_answer,
         take_the_variable_answer,
+        take_the_splice_answer,
         take_the_alternative_cost_answer,
         take_the_additional_cost_answer,
         take_the_chosen_targets,
@@ -645,6 +658,7 @@ fn alternative_and_target(
     declined: bool,
     chosen_modes: Option<&stack::ChosenModes>,
     chosen_x: Option<u32>,
+    additional_mana: cards::Cost,
 ) -> (
     Option<terms::AlternativeCost>,
     Option<effects::Target>,
@@ -674,7 +688,8 @@ fn alternative_and_target(
     let mana = with_announced_x(
         alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana),
         chosen_x,
-    );
+    )
+    .increased_by(additional_mana);
     let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
     let target = required_target(
         answers,
@@ -724,7 +739,7 @@ fn take_the_alternative_cost_answer(
     mut commands: Commands,
     mut failures: ResMut<datalog::TranslationFailures>,
     cards: AlternativeCostSpell<'_, '_>,
-    cast_from: Query<&stack::CastFromZone>,
+    lookups: stack::CastLookup<'_, '_>,
     zones: zones::ZoneLookup,
     answers: datalog::Answers,
 ) {
@@ -758,7 +773,7 @@ fn take_the_alternative_cost_answer(
                 &mut asks,
                 &answers,
                 &cards,
-                &cast_from,
+                &lookups,
                 &zones,
                 spell,
             )
@@ -775,6 +790,7 @@ fn take_the_alternative_cost_answer(
             picked.is_empty(),
             chosen_modes,
             chosen_x.map(|chosen| **chosen),
+            additional_marker.as_ref().map_or_default(|marker| marker.mana),
         );
         if additional_marker.is_none_or(|marker| marker.pending.is_empty())
             && offer_additional_costs(
@@ -805,7 +821,7 @@ fn take_the_alternative_cost_answer(
             &mut asks,
             &answers,
             &mut failures,
-            &cast_from,
+            &lookups,
             &zones,
             &stack::FirstTargetAsk {
                 spell,
@@ -831,7 +847,7 @@ fn handle_declined_alternative_cost(
     asks: &mut MessageWriter<actions::Ask>,
     answers: &datalog::Answers,
     cards: &AlternativeCostSpell<'_, '_>,
-    cast_from: &Query<&stack::CastFromZone>,
+    lookups: &stack::CastLookup<'_, '_>,
     zones: &zones::ZoneLookup,
     spell: Entity,
 ) -> bool {
@@ -843,7 +859,14 @@ fn handle_declined_alternative_cost(
     let controller = **controller;
     if let Some(next) = marker.and_then(|stack::CastWithAlternativeCost(current)| {
         next_alternative_cost(
-            answers, definition, spell, controller, current.id, cast_from, zones, **owner,
+            answers,
+            definition,
+            spell,
+            controller,
+            current.id,
+            &lookups.cast_from,
+            zones,
+            **owner,
         )
     }) {
         commands.entity(spell).insert((
@@ -855,7 +878,7 @@ fn handle_declined_alternative_cost(
         )));
         return true;
     }
-    let origin = cast_from.get(spell).ok().map(|zone| **zone);
+    let origin = lookups.cast_from.get(spell).ok().map(|zone| **zone);
     if origin == zones.find(HAND, Some(**owner)) {
         return false;
     }
@@ -863,7 +886,7 @@ fn handle_declined_alternative_cost(
         commands,
         rejected,
         outcome,
-        cast_from,
+        lookups,
         zones,
         spell,
         definition,
@@ -1050,6 +1073,263 @@ fn offer_additional_costs(
     true
 }
 
+type HandCards<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static cards::CardDefinition,
+        &'static zones::InZone,
+    ),
+>;
+
+fn splice_candidates(
+    answers: &datalog::Answers,
+    failures: &mut datalog::TranslationFailures,
+    hand_cards: &HandCards<'_, '_>,
+    hand_zone: Entity,
+    spell: Entity,
+    controller: players::PlayerId,
+) -> Vec<(Entity, terms::SpliceAbility)> {
+    let mut candidates = Vec::new();
+    for (card, definition, in_zone) in hand_cards.iter() {
+        if card == spell || **in_zone != hand_zone {
+            continue;
+        }
+        let Some(ability) = definition.splice_abilities().into_iter().find(|ability| {
+            answers.rules.eval(
+                &ability.quality,
+                &events::AbilityContext {
+                    spell_or_ability: spell,
+                },
+                Some(spell),
+            )
+        }) else {
+            continue;
+        };
+        let can_choose = definition.spell_ability().is_none_or(|effect| {
+            terms::fused_target_requirements(effect)
+                .iter()
+                .filter(|requirement| requirement.min > 0)
+                .all(|requirement| {
+                    has_a_legal_target(
+                        answers,
+                        failures,
+                        &target_choice(spell, controller, requirement),
+                    )
+                })
+        });
+        if can_choose {
+            candidates.push((card, ability));
+        }
+    }
+    candidates
+}
+
+fn offer_splice_choice(
+    commands: &mut Commands,
+    asks: &mut MessageWriter<actions::Ask>,
+    answers: &datalog::Answers,
+    failures: &mut ResMut<datalog::TranslationFailures>,
+    hand_cards: &HandCards<'_, '_>,
+    zones: &zones::ZoneLookup,
+    cast: &stack::ContinuingCast<'_>,
+) -> bool {
+    if cast.splice_settled {
+        return false;
+    }
+    let Some(hand_zone) = zones.find(HAND, Some(*cast.owner)) else {
+        return false;
+    };
+    let candidates = splice_candidates(
+        answers,
+        failures,
+        hand_cards,
+        hand_zone,
+        cast.spell,
+        cast.controller,
+    );
+    if candidates.is_empty() {
+        return false;
+    }
+    let names: Vec<Entity> = candidates.iter().map(|(card, _)| *card).collect();
+    bevy::log::trace!(
+        target: "verdigris::702.47a",
+        spell = ?cast.spell,
+        candidates = ?names,
+        "702.47a/601.2b: the caster may reveal a card from their hand to splice onto this spell"
+    );
+    commands.entity(cast.spell).insert((
+        stack::SplicedCards {
+            cards: Vec::new(),
+            printed: cast.definition.clone(),
+        },
+        stack::CastingStage::AwaitingSpliceChoice,
+    ));
+    asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
+        id: SPLICE,
+        player: cast.controller,
+        source: Some(cast.spell),
+        among: actions::Candidates::Fixed(names.iter().copied().collect::<BTreeSet<_>>()),
+        count: actions::Count::up_to(u32::try_from(names.len()).unwrap_or(u32::MAX)),
+        ordered: false,
+    })));
+    true
+}
+
+fn chain_after(head: &mut vocabulary::logic::Effect, tail: vocabulary::logic::Effect) {
+    match head.then.as_deref_mut() {
+        Some(then) => chain_after(then, tail),
+        None => head.then = Some(Box::new(tail)),
+    }
+}
+
+fn append_spliced_cards(
+    spliced_definition: &mut cards::CardDefinition,
+    marker: &mut stack::CastWithAdditionalCosts,
+    answers: &datalog::Answers,
+    lookups: &stack::CastLookup<'_, '_>,
+    spell: Entity,
+    picked: &[Entity],
+) {
+    for card in picked.iter().copied() {
+        let Ok((_, spliced_card, _)) = lookups.hand_cards.get(card) else {
+            continue;
+        };
+        let Some(effect) = spliced_card.spell_ability().cloned() else {
+            continue;
+        };
+        let ability = spliced_card.splice_abilities().into_iter().find(|ability| {
+            answers.rules.eval(
+                &ability.quality,
+                &events::AbilityContext {
+                    spell_or_ability: spell,
+                },
+                Some(spell),
+            )
+        });
+        if let Some(ability) = ability {
+            bevy::log::trace!(
+                target: "verdigris::702.47a",
+                ?card,
+                ?spell,
+                cost = ?ability.cost,
+                "702.47a: revealed from hand and spliced onto the spell; it stays in hand"
+            );
+            marker.paid.push(ability.id);
+            marker.mana = marker.mana.increased_by(ability.cost);
+        }
+        for text_ability in &mut spliced_definition.text {
+            if let vocabulary::logic::Ability::Spell(spell_effect) = text_ability {
+                chain_after(spell_effect, effect);
+                break;
+            }
+        }
+    }
+}
+
+fn take_the_splice_answer(
+    mut answered: MessageReader<actions::Answered>,
+    mut rejected: MessageWriter<actions::Rejected>,
+    mut asks: MessageWriter<actions::Ask>,
+    mut commands: Commands,
+    mut failures: ResMut<datalog::TranslationFailures>,
+    cards: AskedSpell<'_, '_>,
+    lookups: stack::CastLookup<'_, '_>,
+    zones: zones::ZoneLookup,
+    answers: datalog::Answers,
+) {
+    for answer in answered.read() {
+        let actions::Choice::Pick(choice) = &answer.choice else {
+            continue;
+        };
+        if choice.id != SPLICE {
+            continue;
+        }
+        let actions::Action::Choose(picked) = &answer.answer else {
+            continue;
+        };
+        let Some(spell) = choice.source else {
+            continue;
+        };
+        let Ok((
+            _,
+            definition,
+            controller,
+            owner,
+            _in_zone,
+            has_token,
+            outcome,
+            announced,
+            stage,
+            chosen_modes,
+            chosen_x,
+        )) = cards.get(spell)
+        else {
+            continue;
+        };
+        if stage != Some(&stack::CastingStage::AwaitingSpliceChoice) {
+            continue;
+        }
+        let controller_id = **controller;
+        let printed = lookups
+            .spliced
+            .get(spell)
+            .map_or_else(|_| definition.clone(), |mark| mark.printed.clone());
+        let mut spliced_definition = printed.clone();
+        let mut marker = lookups.additional.get(spell).map_or_else(
+            |_| stack::CastWithAdditionalCosts {
+                paid: Vec::new(),
+                mana: cards::Cost::default(),
+                parts: Vec::new(),
+                pending: Vec::new(),
+            },
+            std::clone::Clone::clone,
+        );
+        append_spliced_cards(
+            &mut spliced_definition,
+            &mut marker,
+            &answers,
+            &lookups,
+            spell,
+            picked,
+        );
+        commands
+            .entity(spell)
+            .insert((
+                spliced_definition.clone(),
+                stack::SplicedCards {
+                    cards: picked.clone(),
+                    printed,
+                },
+                marker.clone(),
+            ))
+            .remove::<stack::CastingStage>();
+        continue_casting(
+            &mut rejected,
+            &mut asks,
+            &mut commands,
+            &mut failures,
+            &answers,
+            &lookups,
+            &zones,
+            stack::ContinuingCast {
+                spell,
+                definition: &spliced_definition,
+                controller: controller_id,
+                owner: *owner,
+                has_token,
+                outcome,
+                announced: announced.cloned(),
+                chosen_modes,
+                chosen_x: chosen_x.map(|chosen| **chosen),
+                splice_settled: true,
+                additional: Some(marker.clone()),
+            },
+        );
+    }
+}
+
 fn entwine_cost(definition: &cards::CardDefinition) -> Option<terms::AdditionalCost> {
     definition
         .additional_cast_costs()
@@ -1185,7 +1465,7 @@ fn handle_declined_offering(
     rejected: &mut MessageWriter<actions::Rejected>,
     answers: &datalog::Answers,
     cards: &AdditionalCostSpell<'_, '_>,
-    cast_from: &Query<&stack::CastFromZone>,
+    lookups: &stack::CastLookup<'_, '_>,
     zones: &zones::ZoneLookup,
     spell: Entity,
     declined_offering: bool,
@@ -1208,7 +1488,7 @@ fn handle_declined_offering(
         commands,
         rejected,
         outcome,
-        cast_from,
+        lookups,
         zones,
         spell,
         definition,
@@ -1274,7 +1554,7 @@ fn take_the_additional_cost_answer(
     mut commands: Commands,
     mut failures: ResMut<datalog::TranslationFailures>,
     cards: AdditionalCostSpell<'_, '_>,
-    cast_from: Query<&stack::CastFromZone>,
+    lookups: stack::CastLookup<'_, '_>,
     zones: zones::ZoneLookup,
     answers: datalog::Answers,
     chosen_spells: Query<(
@@ -1308,7 +1588,7 @@ fn take_the_additional_cost_answer(
             &mut rejected,
             &answers,
             &cards,
-            &cast_from,
+            &lookups,
             &zones,
             spell,
             picked.is_empty() && current.id == terms::KeywordId("702.48a/offering"),
@@ -1363,7 +1643,7 @@ fn take_the_additional_cost_answer(
             &mut asks,
             &answers,
             &mut failures,
-            &cast_from,
+            &lookups,
             &zones,
             &stack::FirstTargetAsk {
                 spell,
@@ -1396,7 +1676,7 @@ fn ask_for_targets(
     mut failures: ResMut<datalog::TranslationFailures>,
     cards: AskedSpell<'_, '_>,
     moved: Query<&zones::LeftZone>,
-    cast_from: Query<&stack::CastFromZone>,
+    lookups: stack::CastLookup<'_, '_>,
     zones: zones::ZoneLookup,
     answers: datalog::Answers,
 ) {
@@ -1442,6 +1722,8 @@ fn ask_for_targets(
                 announced: announced.cloned(),
                 chosen_modes,
                 chosen_x: chosen_x.map(|chosen| **chosen),
+                splice_settled: lookups.spliced.get(spell).is_ok(),
+                additional: lookups.additional.get(spell).ok().cloned(),
             };
             if offer_mode_choice(
                 &mut commands,
@@ -1449,7 +1731,7 @@ fn ask_for_targets(
                 &mut rejected,
                 &answers,
                 &mut failures,
-                &cast_from,
+                &lookups,
                 &zones,
                 &cast,
                 &considered,
@@ -1464,7 +1746,7 @@ fn ask_for_targets(
             &mut commands,
             &mut failures,
             &answers,
-            &cast_from,
+            &lookups,
             &zones,
             stack::ContinuingCast {
                 spell,
@@ -1476,6 +1758,8 @@ fn ask_for_targets(
                 announced: announced.cloned(),
                 chosen_modes,
                 chosen_x: chosen_x.map(|chosen| **chosen),
+                splice_settled: lookups.spliced.get(spell).is_ok(),
+                additional: lookups.additional.get(spell).ok().cloned(),
             },
         );
     }
@@ -1487,7 +1771,7 @@ fn offer_mode_choice(
     rejected: &mut MessageWriter<actions::Rejected>,
     answers: &datalog::Answers,
     failures: &mut ResMut<datalog::TranslationFailures>,
-    cast_from: &Query<&stack::CastFromZone>,
+    lookups: &stack::CastLookup<'_, '_>,
     zones: &zones::ZoneLookup,
     cast: &stack::ContinuingCast<'_>,
     considered: &cards::CardDefinition,
@@ -1513,7 +1797,7 @@ fn offer_mode_choice(
             "700.2a: no mode can be chosen, so the spell cannot be cast"
         );
         return_no_legal_targets(
-            commands, rejected, outcome, cast_from, zones, spell, definition, owner, has_token,
+            commands, rejected, outcome, lookups, zones, spell, definition, owner, has_token,
         );
         return true;
     }
@@ -1537,7 +1821,7 @@ fn take_the_mode_answer(
     mut commands: Commands,
     mut failures: ResMut<datalog::TranslationFailures>,
     cards: AskedSpell<'_, '_>,
-    cast_from: Query<&stack::CastFromZone>,
+    lookups: stack::CastLookup<'_, '_>,
     zones: zones::ZoneLookup,
     answers_param: datalog::Answers,
 ) {
@@ -1587,7 +1871,7 @@ fn take_the_mode_answer(
             &mut commands,
             &mut failures,
             &answers_param,
-            &cast_from,
+            &lookups,
             &zones,
             stack::ContinuingCast {
                 spell,
@@ -1599,6 +1883,8 @@ fn take_the_mode_answer(
                 announced: announced.cloned(),
                 chosen_modes: Some(&chosen_modes),
                 chosen_x: chosen_x.map(|chosen| **chosen),
+                splice_settled: lookups.spliced.get(spell).is_ok(),
+                additional: lookups.additional.get(spell).ok().cloned(),
             },
         );
     }
@@ -1611,7 +1897,7 @@ fn take_the_variable_answer(
     mut commands: Commands,
     mut failures: ResMut<datalog::TranslationFailures>,
     cards: AskedSpell<'_, '_>,
-    cast_from: Query<&stack::CastFromZone>,
+    lookups: stack::CastLookup<'_, '_>,
     zones: zones::ZoneLookup,
     answers_param: datalog::Answers,
 ) {
@@ -1656,7 +1942,7 @@ fn take_the_variable_answer(
             &mut commands,
             &mut failures,
             &answers_param,
-            &cast_from,
+            &lookups,
             &zones,
             stack::ContinuingCast {
                 spell,
@@ -1668,6 +1954,8 @@ fn take_the_variable_answer(
                 announced: announced.cloned(),
                 chosen_modes,
                 chosen_x: Some(*value),
+                splice_settled: lookups.spliced.get(spell).is_ok(),
+                additional: lookups.additional.get(spell).ok().cloned(),
             },
         );
     }
@@ -1761,17 +2049,75 @@ fn offer_variable_choice(
     true
 }
 
+fn offer_variable_or_splice_choice(
+    commands: &mut Commands,
+    asks: &mut MessageWriter<actions::Ask>,
+    answers: &datalog::Answers,
+    failures: &mut ResMut<datalog::TranslationFailures>,
+    lookups: &stack::CastLookup<'_, '_>,
+    zones: &zones::ZoneLookup,
+    cast: &stack::ContinuingCast<'_>,
+) -> bool {
+    offer_variable_choice(commands, asks, &answers.rules, cast)
+        || offer_splice_choice(
+            commands,
+            asks,
+            answers,
+            failures,
+            &lookups.hand_cards,
+            zones,
+            cast,
+        )
+}
+
+fn alternatives_for_cast(
+    answers: &datalog::Answers,
+    definition: &cards::CardDefinition,
+    spell: Entity,
+    controller: players::PlayerId,
+    owner: players::PlayerId,
+    lookups: &stack::CastLookup<'_, '_>,
+    zones: &zones::ZoneLookup,
+) -> Vec<terms::AlternativeCost> {
+    let origin = lookups.cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
+    alternative_cast_costs(
+        answers,
+        definition,
+        spell,
+        controller,
+        origin,
+        zones.find(HAND, Some(owner)),
+        zones.find(GRAVEYARD, Some(owner)),
+        zones.find(EXILE, None),
+    )
+}
+
+fn merged_mode_marker(
+    additional: Option<stack::CastWithAdditionalCosts>,
+    mode_marker: Option<stack::CastWithAdditionalCosts>,
+) -> Option<stack::CastWithAdditionalCosts> {
+    match (additional, mode_marker) {
+        (Some(mut existing), Some(mode)) => {
+            existing.paid.extend(mode.paid);
+            existing.mana = existing.mana.increased_by(mode.mana);
+            existing.parts.extend(mode.parts);
+            Some(existing)
+        }
+        (existing, mode) => existing.or(mode),
+    }
+}
+
 fn continue_casting(
     rejected: &mut MessageWriter<actions::Rejected>,
     asks: &mut MessageWriter<actions::Ask>,
     commands: &mut Commands,
     failures: &mut ResMut<datalog::TranslationFailures>,
     answers: &datalog::Answers,
-    cast_from: &Query<&stack::CastFromZone>,
+    lookups: &stack::CastLookup<'_, '_>,
     zones: &zones::ZoneLookup,
     cast: stack::ContinuingCast<'_>,
 ) {
-    if offer_variable_choice(commands, asks, &answers.rules, &cast) {
+    if offer_variable_or_splice_choice(commands, asks, answers, failures, lookups, zones, &cast) {
         return;
     }
     let stack::ContinuingCast {
@@ -1784,17 +2130,15 @@ fn continue_casting(
         announced,
         chosen_modes,
         chosen_x,
+        splice_settled: _,
+        additional,
     } = cast;
-    let origin = cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
-    let hand = zones.find(HAND, Some(*owner));
-    let graveyard = zones.find(GRAVEYARD, Some(*owner));
-    let exile = zones.find(EXILE, None);
-    let alternatives = alternative_cast_costs(
-        answers, definition, spell, controller, origin, hand, graveyard, exile,
+    let alternatives = alternatives_for_cast(
+        answers, definition, spell, controller, *owner, lookups, zones,
     );
     let announced_alternative =
         announced.map(|stack::CastWithAlternativeCost(alternative)| alternative);
-    let mode_marker = charged_mode_costs(definition, chosen_modes);
+    let mode_marker = merged_mode_marker(additional, charged_mode_costs(definition, chosen_modes));
     if let Some(marker) = mode_marker.clone() {
         commands.entity(spell).insert(marker);
     }
@@ -1854,7 +2198,7 @@ fn continue_casting(
         asks,
         answers,
         failures,
-        cast_from,
+        lookups,
         zones,
         &stack::FirstTargetAsk {
             spell,
@@ -1891,7 +2235,7 @@ fn announce_become_target(
 }
 
 fn fused_after_pick(
-    form: terms::CastForm,
+    chained: bool,
     previous: &[Entity],
     targets: &[Entity],
     considered: &cards::CardDefinition,
@@ -1899,7 +2243,7 @@ fn fused_after_pick(
     spell: Entity,
     player: players::PlayerId,
 ) -> (Vec<Entity>, Option<effects::Target>) {
-    if form != terms::CastForm::Fused {
+    if !chained {
         return (targets.to_vec(), None);
     }
     let mut merged = previous.to_vec();
@@ -1985,7 +2329,7 @@ fn take_the_chosen_targets(
             .get(spell)
             .map_or_else(|_| Vec::new(), |previous| previous.targets.clone());
         let (merged_targets, next_fused) = fused_after_pick(
-            form,
+            chained_targets(&answers, form, spell),
             &previous,
             targets,
             &considered,
@@ -2117,7 +2461,7 @@ mod tests {
     use crate::stack;
     use crate::testing::*;
     use crate::turns;
-    use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, TARGET};
+    use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, LIBRARY, TARGET};
     use vocabulary::terms;
 
     #[test]
@@ -3983,6 +4327,85 @@ mod tests {
         let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         assert!(game.moved(think_twice).to(GRAVEYARD).of(p1));
         assert!(!game.card(think_twice).is_in(EXILE).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn splicing_glacial_ray_onto_reach_through_mists_draws_and_deals_two_damage() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([REACH_THROUGH_MISTS, GLACIAL_RAY]).mana_pool(mana![1, U, R]),
+            P2,
+        ]);
+        let [reach] = game.player(p1).cards_in(HAND).exactly::<1>(REACH_THROUGH_MISTS)?;
+        let [ray] = game.player(p1).cards_in(HAND).exactly::<1>(GLACIAL_RAY)?;
+        game.play([
+            p1.cast(reach).choose([ray]).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(
+            game.life(p2),
+            18,
+            "702.47a/c: the spliced text deals 2 damage"
+        );
+        assert_eq!(
+            game.player(p1).cards_in(LIBRARY).count(),
+            11,
+            "702.47c: the main spell still draws"
+        );
+        assert!(
+            game.card(ray).is_in(HAND).of(p1),
+            "702.47a: the spliced card stays in hand"
+        );
+        assert!(game.moved(reach).to(GRAVEYARD).of(p1));
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "702.47a: the splice cost is paid as an additional cost"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn casting_reach_through_mists_without_splicing_only_draws() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([REACH_THROUGH_MISTS, GLACIAL_RAY]).mana_pool(mana![1, U, R]),
+            P2,
+        ]);
+        let [reach] = game.player(p1).cards_in(HAND).exactly::<1>(REACH_THROUGH_MISTS)?;
+        let [ray] = game.player(p1).cards_in(HAND).exactly::<1>(GLACIAL_RAY)?;
+        game.play([
+            p1.cast(reach).choose([]).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(game.life(p2), 20);
+        assert_eq!(game.player(p1).cards_in(LIBRARY).count(), 11);
+        assert!(game.card(ray).is_in(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![1, R]);
+        Ok(())
+    }
+
+    #[test]
+    fn glacial_ray_cannot_be_spliced_onto_a_non_arcane_spell() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LIGHTNING_BOLT, GLACIAL_RAY]).mana_pool(mana![1, R, R]),
+            P2,
+        ]);
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [ray] = game.player(p1).cards_in(HAND).exactly::<1>(GLACIAL_RAY)?;
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(
+            game.life(p2),
+            17,
+            "702.47a: splice onto Arcane only, so the bolt is unchanged"
+        );
+        assert!(game.card(ray).is_in(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![1, R]);
         Ok(())
     }
 }

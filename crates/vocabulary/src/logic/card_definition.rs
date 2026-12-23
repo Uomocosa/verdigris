@@ -195,6 +195,10 @@ impl CardDefinition {
     #[must_use]
     pub fn prototype_abilities(&self) -> Vec<terms::PrototypeAbility> {}
 
+    /// 702.47a: every splice ability printed on this card, in printed order.
+    #[must_use]
+    pub fn splice_abilities(&self) -> Vec<terms::SpliceAbility> {}
+
     /// 708.11: what is applied while this permanent is being turned face up under `cause`
     /// (702.37b megamorph's counter when its cost was paid; a printed “As [this permanent] is
     /// turned face up” replacement for any cause).

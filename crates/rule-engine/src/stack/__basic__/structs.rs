@@ -22,6 +22,7 @@ pub struct ResolutionLookups<'w, 's> {
     pub chosen_modes: Query<'w, 's, &'static stack::ChosenModes>,
     pub resolving_modes: Query<'w, 's, &'static stack::ResolvingModes>,
     pub split_casts: Query<'w, 's, &'static cards::SplitCast>,
+    pub spliced_cards: Query<'w, 's, &'static stack::SplicedCards>,
     pub resolving_split: Query<'w, 's, &'static stack::ResolvingSplit>,
     pub lives: Query<'w, 's, (Entity, &'static players::Life)>,
 }
@@ -49,6 +50,24 @@ pub struct ContinuingCast<'a> {
     pub announced: Option<stack::CastWithAlternativeCost>,
     pub chosen_modes: Option<&'a stack::ChosenModes>,
     pub chosen_x: Option<u32>,
+    pub splice_settled: bool,
+    pub additional: Option<stack::CastWithAdditionalCosts>,
+}
+
+#[derive(SystemParam, Clone, Copy)]
+pub struct CastLookup<'w, 's> {
+    pub cast_from: Query<'w, 's, &'static stack::CastFromZone>,
+    pub hand_cards: Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static cards::CardDefinition,
+            &'static zones::InZone,
+        ),
+    >,
+    pub spliced: Query<'w, 's, &'static stack::SplicedCards>,
+    pub additional: Query<'w, 's, &'static stack::CastWithAdditionalCosts>,
 }
 
 pub struct FirstTargetAsk<'a> {

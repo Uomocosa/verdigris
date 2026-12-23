@@ -176,6 +176,7 @@ pub const BEAR: terms::SubtypeId = terms::SubtypeId("205.3m/bear");
 pub const BEAST: terms::SubtypeId = terms::SubtypeId("205.3m/beast");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
 pub const SAGA: terms::SubtypeId = terms::SubtypeId("205.3h/saga");
+pub const ARCANE: terms::SubtypeId = terms::SubtypeId("205.3k/arcane");
 pub const CASE: terms::SubtypeId = terms::SubtypeId("205.3h/case");
 pub const BIRD: terms::SubtypeId = terms::SubtypeId("205.3m/bird");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");

@@ -35,9 +35,9 @@ pub use crate::terms::{
     PhasedOut, PhasedOutIndirectly, Player, PlayerId, PlayerQuantity, PlayerQuantityOf,
     PowerToughness, PrototypeAbility, Prototyped, ReplacedAttempt, Replacement,
     ReplacementInstance, ReplacementOutcome, Restriction, ResultId, RuleChange, RuleId, ScaledCost,
-    SelfCost, Speed, Statement, StaticAbility, Status, StatusItem, StillInTheGame, Subject,
-    SubtypeId, SummoningSick, Supertype, Symbol, TapOthers, Tapped, Then, This, Timing, Token,
-    TotalPower, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn,
+    SelfCost, Speed, SpliceAbility, Statement, StaticAbility, Status, StatusItem, StillInTheGame,
+    Subject, SubtypeId, SummoningSick, Supertype, Symbol, TapOthers, Tapped, Then, This, Timing,
+    Token, TotalPower, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn,
     TurnedUpModification, UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness, Why,
     Window, Won, WorldSince, Zone, ZoneContents, ZoneName,
 };

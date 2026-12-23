@@ -27,6 +27,7 @@ type MovingObject<'w, 's> = Query<
         Option<&'static cards::Bestowed>,
         Option<&'static cards::Prototyped>,
         Option<&'static cards::SplitCast>,
+        Option<&'static stack::SplicedCards>,
     ),
 >;
 
@@ -135,6 +136,10 @@ type MovingObject<'w, 's> = Query<
 /// double-faced card whose front face isn’t a permanent card stays) are not modelled: no
 /// card in the pool enters transformed with an instant or sorcery back face, and no modal
 /// double-faced card is in the pool (grep `DoubleFacedKind::Modal` fixtures: none).
+///
+/// 702.47e The spell loses any splice changes once it leaves the stack for any reason: a
+/// spliced spell’s new object is made from its printed definition, carried by
+/// `stack::SplicedCards`, on every move from the stack.
 pub fn r400_6_move_to_zone(
     mut moves: MessageReader<Resolve<events::MoveToZone>>,
     mut did_moves: MessageWriter<Did<events::MoveToZone>>,
@@ -159,6 +164,7 @@ pub fn r400_6_move_to_zone(
             bestowed,
             prototyped,
             split_cast,
+            spliced,
         )) = objects.get(event.object)
         else {
             bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no object", ?event.object, "move");
@@ -175,6 +181,7 @@ pub fn r400_6_move_to_zone(
             }
         }
         let from_stack = event.from.is_some_and(|from| zones.contains(STACK, from));
+        let definition = printed_when_leaving_stack(spliced, from_stack, definition);
         if zones.contains(BATTLEFIELD, event.to)
             && event.enters_face == Some(vocabulary::terms::Face::Back)
             && !definition.is_double_faced()
@@ -193,7 +200,8 @@ pub fn r400_6_move_to_zone(
         commands
             .entity(event.object)
             .remove::<(cards::FaceDown, cards::Bestowed, cards::Prototyped)>()
-            .remove::<cards::SplitCast>();
+            .remove::<cards::SplitCast>()
+            .remove::<stack::SplicedCards>();
         if zones.contains(BATTLEFIELD, event.to) {
             bevy::log::trace!(
                 target: "verdigris::400.6",
@@ -241,6 +249,14 @@ pub fn r400_6_move_to_zone(
         did_moves.write(Did((**event).clone()));
         **state_based_actions_performed = true;
     }
+}
+
+fn printed_when_leaving_stack<'a>(
+    spliced: Option<&'a stack::SplicedCards>,
+    from_stack: bool,
+    definition: &'a cards::CardDefinition,
+) -> &'a cards::CardDefinition {
+    spliced.filter(|_| from_stack).map_or(definition, |spliced| &spliced.printed)
 }
 
 fn insert_copy_markers(

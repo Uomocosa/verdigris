@@ -8,7 +8,7 @@ pub use basic::components::{
     AbilityOnStack, AssistChosen, AssistResolved, CardCopy, CastDuringResolutionOutcome,
     CastFromZone, CastWithAlternativeCost, CastingStage, ChosenModes, ChosenTarget, ChosenTargets,
     DelayedTrigger, ExiledMaterialsChosen, GiftPromisedTo, PendingTrigger, ResolvingModes,
-    ResolvingSplit, ReturnedChosen, SpellCopy, TapOthersChosen, TotalCostLockedIn,
+    ResolvingSplit, ReturnedChosen, SpellCopy, SplicedCards, TapOthersChosen, TotalCostLockedIn,
     UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,
 };
 pub use basic::enums::{CastCostOrigin, PaymentChoice};
@@ -25,7 +25,7 @@ pub use basic::resources::{
     PendingFreeCasts, PendingHideaways, ResolutionMayState, ResolutionPayment,
 };
 pub use basic::structs::{
-    ChosenMode, ContinuingCast, CostAnnouncer, FirstTargetAsk, ResolutionLookups,
+    CastLookup, ChosenMode, ContinuingCast, CostAnnouncer, FirstTargetAsk, ResolutionLookups,
     UnpaidCastCostPart,
 };
 

@@ -18,6 +18,12 @@ pub struct ChosenTargets {
     pub targets: Vec<Entity>,
 }
 
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct SplicedCards {
+    pub cards: Vec<Entity>,
+    pub printed: cards::CardDefinition,
+}
+
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
 pub struct ChosenModes {
     pub entries: Vec<stack::ChosenMode>,
@@ -67,6 +73,7 @@ pub enum CastingStage {
     AwaitingAssistChoice,
     AwaitingAssistPayment,
     AwaitingPhyrexianChoice,
+    AwaitingSpliceChoice,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]

@@ -86,6 +86,7 @@ macro_rules! for_each_keyword_sample {
             bargain => $crate::keywords::bargain(),
             emerge => $crate::keywords::emerge($crate::cost![5, U]),
             offering => $crate::keywords::offering($crate::card_text::subtype($crate::MOONFOLK)),
+            splice => $crate::keywords::splice_onto($crate::card_text::subtype($crate::ARCANE), $crate::cost![1, R]),
             gift => $crate::keywords::gift(),
             entwine => $crate::keywords::entwine($crate::cost![2], vec![]),
             escalate => $crate::keywords::escalate($crate::cost![3], vec![]),
