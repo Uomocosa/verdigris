@@ -243,13 +243,13 @@ mod tests {
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
                 rules::Rules::base_restrictions::<events::Cast>().len(),
-                7,
+                6,
                 "Cast has one SORCERY_TIMING restriction; the program must cover it"
             );
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
-                10,
+                9,
                 "one violates rule per restriction plus the card-side veto plus the two cast-in-form zone-permission rules (601.3e)"
             );
             let viewer = players::PlayerId(*p1);
@@ -308,7 +308,6 @@ mod tests {
                 events::cast::NOT_A_LAND.card,
                 events::cast::SORCERY_TIMING.card,
                 "702.50a/cant-cast",
-                "702.61a/split-second",
             ]);
             assert_eq!(written, expected);
         })

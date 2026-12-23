@@ -13,8 +13,6 @@ pub const NAME: frogmyr::Rel = frogmyr::Rel("name");
 pub const EVENT_ARG: frogmyr::Rel = frogmyr::Rel("event_arg");
 pub const X_VAR: &str = "X";
 pub const Y_VAR: &str = "Y";
-/// The object on the stack that a `StackHasKeyword` condition finds (an existential variable).
-pub const STACK_OBJECT_VAR: &str = "Ks";
 pub const HOLDS_PREFIX: &str = "holds_";
 
 pub const CARD_TYPE: frogmyr::Rel = frogmyr::Rel("card_type");

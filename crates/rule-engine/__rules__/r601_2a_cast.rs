@@ -103,9 +103,6 @@ pub fn r601_2a_cast(
         };
         let spell = *spell;
         let form = *form;
-        if refuse_while_split_second_on_stack(&answers, &mut rejected, spell, action.player) {
-            continue;
-        }
         if refuse_misannounced_split_form(&mut rejected, &spells, spell, action.player, form) {
             continue;
         }
@@ -207,27 +204,6 @@ fn insert_commander_designation_on_stack(
             commands.entity(moved).insert(casts);
         }
     }
-}
-
-fn refuse_while_split_second_on_stack(
-    answers: &datalog::Answers,
-    rejected: &mut MessageWriter<actions::Rejected>,
-    spell: bevy::prelude::Entity,
-    player: players::PlayerId,
-) -> bool {
-    let Some(split_second_spell) = answers.rules.stack_has_split_second() else {
-        return false;
-    };
-    bevy::log::trace!(
-        target: "verdigris::702.61a",
-        ?spell,
-        ?player,
-        ?split_second_spell,
-        restriction = ?vocabulary::keywords::split_second::SPLIT_SECOND,
-        "702.61a: cannot cast another spell while a spell with split second is on the stack"
-    );
-    rejected.write(actions::Rejected::CannotCast { spell });
-    true
 }
 
 fn refuse_misannounced_split_form(

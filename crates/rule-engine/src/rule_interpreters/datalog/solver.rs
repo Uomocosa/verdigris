@@ -953,8 +953,6 @@ impl Solver {
     pub(crate) const X_VAR: &'static str = vocabulary::datalog::constants::X_VAR;
     pub(crate) const Y_VAR: &'static str = vocabulary::datalog::constants::Y_VAR;
     pub(crate) const ABILITY_VAR: &'static str = "Ab";
-    pub(crate) const STACK_OBJECT_VAR: &'static str =
-        vocabulary::datalog::constants::STACK_OBJECT_VAR;
     pub(crate) const CONTROLLER_VAR: &'static str = "H";
     pub(crate) const SOURCE_VAR: &'static str = "SOURCE";
     pub(crate) const OBJECT: Rel = Rel("object");

@@ -61,9 +61,6 @@ pub enum Condition {
     /// 730.1: the game’s day-or-night designation is this one.
     DayNightIs(terms::DayNight),
     StackEmpty,
-    /// Some object on the stack has this keyword (702.61a: “As long as this spell is on the
-    /// stack”, read from the spell that has it).
-    StackHasKeyword(terms::KeywordId),
     ActivePlayer(terms::ArgRef),
     HasPriority(terms::ArgRef),
     ArgAmount(terms::ArgId, logic::Comparison),
@@ -233,8 +230,6 @@ impl Condition {
         subject: Term,
     ) -> Option<Vec<Literal>> {
     }
-
-    pub(crate) fn supported_stack_has_keyword(&self) -> Vec<Literal> {}
 
     pub(crate) fn supported_points_to_controller_of(
         &self,

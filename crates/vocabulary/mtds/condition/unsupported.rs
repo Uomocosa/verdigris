@@ -62,7 +62,6 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         | logic::Condition::ArgAmount(_, _)
         | logic::Condition::InZone(_, _)
         | logic::Condition::StackEmpty
-        | logic::Condition::StackHasKeyword(_)
         | logic::Condition::ActivePlayer(_)
         | logic::Condition::HasPriority(_)
         | logic::Condition::CardType(_)

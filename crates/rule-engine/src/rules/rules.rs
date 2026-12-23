@@ -10,7 +10,6 @@ use crate::cards;
 use crate::effects;
 use crate::events;
 use crate::history;
-use crate::keywords;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -316,17 +315,6 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn stack_has_split_second(&self) -> Option<Entity> {
-        let split_second = keywords::split_second();
-        self.static_sources.iter().find_map(|(entity, _definition, in_zone)| {
-            let (_, zone, _) = self.zones.get(**in_zone).ok()?;
-            (*zone == zones::ZoneName::Stack
-                && self.characteristics(entity, false).keywords.contains(&split_second))
-            .then_some(entity)
-        })
-    }
-
-    #[must_use]
     pub fn zone_entity<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         zone: terms::Zone,
@@ -541,8 +529,6 @@ impl Rules<'_, '_> {
     pub(crate) fn eval_spell(&self, viewpoint: Option<Entity>) -> bool {}
 
     pub(crate) fn eval_stack_empty(&self) -> bool {}
-
-    pub(crate) fn eval_stack_has_keyword(&self, keyword: terms::KeywordId) -> bool {}
 
     pub(crate) fn eval_controlled_by<E: vocabulary::logic::event_args::EventArgs>(
         &self,

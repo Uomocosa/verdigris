@@ -33,22 +33,6 @@ pub fn translate_condition(
     if *condition == rules::stack_empty() {
         return Ok(player_fact(datalog::Solver::STACK_EMPTY));
     }
-    if let rules::Condition::StackHasKeyword(keyword) = condition {
-        return Ok([
-            positive(
-                datalog::Solver::ON_STACK,
-                vec![Term::Var(datalog::Solver::STACK_OBJECT_VAR)],
-            ),
-            positive(
-                datalog::Solver::HAS_KEYWORD,
-                vec![
-                    Term::Var(datalog::Solver::STACK_OBJECT_VAR),
-                    Term::Val(frogmyr::Value::Sym(keyword.0)),
-                ],
-            ),
-        ]
-        .concat());
-    }
     let in_zone =
         |zone: vocabulary::terms::ZoneName| datalog::Solver::in_zone_literals(zone, subject);
     match condition {

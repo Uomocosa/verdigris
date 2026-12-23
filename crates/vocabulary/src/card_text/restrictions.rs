@@ -12,6 +12,19 @@ pub const fn activating() -> logic::CantRestriction {
 }
 
 #[must_use]
+pub const fn players_casting() -> logic::CantRestriction {
+    logic::CantRestriction::from_roles::<events::Cast>(events::Cast::CASTER, events::Cast::SPELL)
+}
+
+#[must_use]
+pub const fn activating_player() -> logic::CantRestriction {
+    logic::CantRestriction::from_roles::<events::Activate>(
+        events::Activate::PLAYER,
+        events::Activate::PERMANENT,
+    )
+}
+
+#[must_use]
 pub const fn attack() -> logic::CantRestriction {
     logic::CantRestriction::from_roles::<events::Attack>(
         events::Attack::ATTACKER,

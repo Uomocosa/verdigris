@@ -283,17 +283,6 @@ fn activate_ability(
                 continue;
             }
         };
-        if let Some(split_second_spell) = answers.rules.stack_has_split_second() {
-            bevy::log::trace!(
-                target: "verdigris::702.61a",
-                ?permanent,
-                ?split_second_spell,
-                restriction = ?vocabulary::keywords::split_second::SPLIT_SECOND,
-                "702.61a: cannot activate a non-mana ability while a spell with split second is on the stack"
-            );
-            rejected.write(reject());
-            continue;
-        }
         let uses_tap_symbol = cost.permanent().is_some();
         let activate = events::Activate {
             permanent,

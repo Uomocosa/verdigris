@@ -76,8 +76,8 @@ pub use replacements::{
     tap,
 };
 pub use restrictions::{
-    SpellsOrAbilities, activating, attached, attack, block, blocked, converted, destroyed,
-    spells_or_abilities, targeted, transformed,
+    SpellsOrAbilities, activating, activating_player, attached, attack, block, blocked, converted,
+    destroyed, players_casting, spells_or_abilities, targeted, transformed,
 };
 pub use reveal::{any_number_of, as_enters, reveal};
 pub use rules::may;

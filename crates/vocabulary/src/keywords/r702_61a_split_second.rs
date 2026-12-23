@@ -32,8 +32,17 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.61/split-second");
 /// activated, while a spell with split second is on the stack.
 pub const SPLIT_SECOND: logic::RestrictionId = logic::RestrictionId::rule("702.61a/split-second");
 
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
+fn abilities() -> Vec<terms::Modification> {
+    modifications![
+        all(PLAYER)
+            .cant::<events::Cast>(players_casting())
+            .as_long_as(in_zone(STACK).of(THIS))
+            .functions_in(STACK),
+        all(PLAYER)
+            .cant::<events::Activate>(activating_player())
+            .as_long_as(in_zone(STACK).of(THIS))
+            .functions_in(STACK),
+    ]
 }
 
 #[cfg(test)]
@@ -45,6 +54,6 @@ mod tests {
     #[test]
     fn split_second_ability_matches_its_definition() {
         assert_eq!(split_second().id, terms::KeywordId("702.61/split-second"));
-        assert_eq!(split_second().abilities(), Vec::new());
+        assert_eq!(split_second().abilities().len(), 2);
     }
 }

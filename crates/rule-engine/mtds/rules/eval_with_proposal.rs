@@ -73,7 +73,6 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::StepIs(step) => state.is_some_and(|state| state.turn.step == *step),
         rules::Condition::DayNightIs(day_night) => answers.eval_day_night(*day_night),
         rules::Condition::StackEmpty => answers.eval_stack_empty(),
-        rules::Condition::StackHasKeyword(keyword) => answers.eval_stack_has_keyword(*keyword),
         rules::Condition::ActivePlayer(reference) => {
             entity(reference).is_some_and(|holder| state.is_some_and(|s| *s.turn.active == holder))
         }
