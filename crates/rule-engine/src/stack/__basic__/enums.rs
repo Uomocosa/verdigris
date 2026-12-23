@@ -1,11 +1,11 @@
 use vocabulary::terms;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PaymentChoice {
-    Delve,
-    ConvokeColor(terms::Color),
-    ConvokeGeneric,
-    Improvise,
+    MayPay {
+        colors: Vec<terms::Color>,
+        with: terms::CastCostPart,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

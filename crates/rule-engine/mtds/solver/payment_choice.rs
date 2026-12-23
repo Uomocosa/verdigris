@@ -12,7 +12,7 @@ pub fn payment_choice(
     failures: &mut datalog::TranslationFailures,
     spell: Entity,
     controller: players::PlayerId,
-    kind: stack::PaymentChoice,
+    kind: &stack::PaymentChoice,
     unpaid: &cards::Cost,
 ) -> Option<actions::PickChoice> {
     let choice = datalog::Solver::payment_pick(spell, controller, kind, unpaid)?;
@@ -68,7 +68,10 @@ mod tests {
                 &mut failures,
                 *guardian,
                 p1.id,
-                stack::PaymentChoice::ConvokeColor(terms::Color::White),
+                &stack::PaymentChoice::MayPay {
+                    colors: vec![terms::Color::White],
+                    with: terms::CastCostPart::tap_exactly(1, vocabulary::card_text::creature()),
+                },
                 &cost![3, W],
             )
         });

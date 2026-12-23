@@ -20,9 +20,11 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Convoke is not a cost reduction (702.51b): it is a payment option, read by the engine
-/// from this keyword's presence on the spell once 601.2f has locked the total in, like
-/// delve (702.66a). "Convoked" (702.51c) is not modelled: no card reads it yet.
+/// Convoke is not a cost reduction (702.51b): it is a payment option. Each colored mana
+/// (a hybrid symbol is colored, 107.4e) is paid by a creature of one of its colors, each
+/// generic mana by any creature (`THIS.may_pay(..).with(..)`, read by the engine once 601.2f
+/// has locked the total in). A granted convoke is read from the spell's characteristics the
+/// same way. "Convoked" (702.51c) is not modelled: no card reads it yet.
 #[must_use]
 pub fn convoke() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
@@ -30,6 +32,13 @@ pub fn convoke() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.51a/convoke");
 
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
+fn abilities() -> Vec<terms::Modification> {
+    vec![
+        crate::THIS
+            .may_pay(terms::PaidSymbol::Colored)
+            .with(terms::CastCostPart::tap_exactly(1, creature())),
+        crate::THIS
+            .may_pay(terms::PaidSymbol::Generic)
+            .with(terms::CastCostPart::tap_exactly(1, creature())),
+    ]
 }

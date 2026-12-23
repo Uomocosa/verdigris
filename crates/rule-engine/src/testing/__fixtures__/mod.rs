@@ -1,5 +1,6 @@
 mod candidates;
 mod cards;
+pub use cards::{CHIEF_ENGINEER, INSPIRING_STATUARY, MERROW_SKYSWIMMER, TEVAL_ARBITER_OF_VIRTUE};
 mod compile_card_pool_part;
 mod expected_targets;
 mod pick;

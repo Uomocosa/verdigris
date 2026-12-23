@@ -23,6 +23,7 @@ pub mod face_down_ability;
 pub mod filter;
 pub mod keyword;
 pub mod keyword_rule_change;
+pub mod may_pay;
 pub mod move_to_zone;
 pub mod owned_zone_name;
 pub mod player_quantity;

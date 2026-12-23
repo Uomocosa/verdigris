@@ -1,5 +1,7 @@
 use crate::logic;
-use crate::terms::{Amount, ArgRef, CostAmount, EnteringModification, Restriction, Then};
+use crate::terms::{
+    Amount, ArgRef, CastCostPart, CostAmount, EnteringModification, PaidSymbol, Restriction, Then,
+};
 
 /// How a rule changes the event it applies to.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -63,5 +65,11 @@ pub enum Change {
         holder: ArgRef,
         when: logic::Condition,
         then: Then,
+    },
+    /// 702.51a, 702.66a, 702.126a. For each mana of `symbol` in the total cost, the caster may
+    /// pay it with `with` instead (601.2f, 601.2h). A payment option, not a cost change.
+    MayPay {
+        symbol: PaidSymbol,
+        with: CastCostPart,
     },
 }

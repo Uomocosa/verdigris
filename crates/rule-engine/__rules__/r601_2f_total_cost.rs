@@ -46,6 +46,12 @@ type LockingInTheTotalCost<'w, 's> = Query<
 ///
 /// # Notes
 ///
+/// A payment option (702.51a, 702.66a, 702.126a) is read from the spell's keywords and from
+/// granted changes. Each colored mana of the locked-in total, a hybrid symbol included (107.4e,
+/// `Cost::hybrid` in `logic::hybrid_index` order), gets one option per colored `MayPay`; each
+/// generic mana gets one pick per generic `MayPay`. A repeated instance is redundant (702.51d,
+/// 702.66c, 702.126c), so each is read once.
+///
 /// The base cost a spell carries into this step is the printed mana cost, or the alternative cost
 /// where one was chosen (601.2c), so an alternative cost is the base the increases and reductions
 /// below apply to (118.9d: “If an alternative cost is being paid to cast a spell, any additional
@@ -151,14 +157,8 @@ pub fn r601_2f_total_cost(
             );
             continue;
         }
-        let (first_choice, remaining) = first_payment_choice(
-            &answers,
-            &mut failures,
-            spell,
-            **controller,
-            definition,
-            &total,
-        );
+        let (first_choice, remaining) =
+            first_payment_choice(&answers, &mut failures, spell, **controller, &total);
         if let Some(choice) = first_choice {
             asks.write(actions::Ask(actions::Choice::Pick(choice)));
             commands.entity(spell).insert((
@@ -306,33 +306,77 @@ fn ask_for_an_assisting_player(
     commands.entity(spell).insert(stack::CastingStage::AwaitingAssistChoice);
 }
 
+const HYBRID_PAIRS: [(terms::Color, terms::Color); 10] = [
+    (terms::Color::White, terms::Color::Blue),
+    (terms::Color::White, terms::Color::Black),
+    (terms::Color::White, terms::Color::Red),
+    (terms::Color::White, terms::Color::Green),
+    (terms::Color::Blue, terms::Color::Black),
+    (terms::Color::Blue, terms::Color::Red),
+    (terms::Color::Blue, terms::Color::Green),
+    (terms::Color::Black, terms::Color::Red),
+    (terms::Color::Black, terms::Color::Green),
+    (terms::Color::Red, terms::Color::Green),
+];
+
 fn payment_queue(
-    definition: &cards::CardDefinition,
+    answers: &datalog::Answers,
+    spell: Entity,
     total: &cards::Cost,
 ) -> Vec<stack::PaymentChoice> {
+    let characteristics = answers.rules.characteristics(spell, false);
+    let mut colored: Vec<terms::CastCostPart> = Vec::new();
+    let mut generic: Vec<terms::CastCostPart> = Vec::new();
+    for modification in
+        characteristics.keywords.iter().flat_map(vocabulary::logic::Keyword::abilities)
+    {
+        let effects::Modification::Rule(rule) = modification else {
+            continue;
+        };
+        let rules::Change::MayPay { symbol, with } = rule.change else {
+            continue;
+        };
+        let options = match symbol {
+            terms::PaidSymbol::Colored => &mut colored,
+            terms::PaidSymbol::Generic => &mut generic,
+        };
+        if !options.contains(&with) {
+            options.push(with);
+        }
+    }
+    let mut mana_units: Vec<Vec<terms::Color>> = Vec::new();
+    for (color, count) in [
+        (terms::Color::White, total.white),
+        (terms::Color::Blue, total.blue),
+        (terms::Color::Black, total.black),
+        (terms::Color::Red, total.red),
+        (terms::Color::Green, total.green),
+    ] {
+        for _ in 0..count {
+            mana_units.push(vec![color]);
+        }
+    }
+    for (slot, (first, second)) in HYBRID_PAIRS.iter().enumerate() {
+        let count = total.hybrid.get(slot).copied().unwrap_or(0);
+        for _ in 0..count {
+            mana_units.push(vec![*first, *second]);
+        }
+    }
     let mut remaining: Vec<stack::PaymentChoice> = Vec::new();
-    if definition.has_keyword(&keywords::convoke()) {
-        for (color, count) in [
-            (terms::Color::White, total.white),
-            (terms::Color::Blue, total.blue),
-            (terms::Color::Black, total.black),
-            (terms::Color::Red, total.red),
-            (terms::Color::Green, total.green),
-        ] {
-            for _ in 0..count {
-                remaining.push(stack::PaymentChoice::ConvokeColor(color));
-            }
+    for colors in mana_units {
+        for with in &colored {
+            remaining.push(stack::PaymentChoice::MayPay {
+                colors: colors.clone(),
+                with: with.clone(),
+            });
         }
     }
     if total.generic > 0 {
-        if definition.has_keyword(&keywords::delve()) {
-            remaining.push(stack::PaymentChoice::Delve);
-        }
-        if definition.has_keyword(&keywords::convoke()) {
-            remaining.push(stack::PaymentChoice::ConvokeGeneric);
-        }
-        if definition.has_keyword(&keywords::improvise()) {
-            remaining.push(stack::PaymentChoice::Improvise);
+        for with in generic {
+            remaining.push(stack::PaymentChoice::MayPay {
+                colors: Vec::new(),
+                with,
+            });
         }
     }
     remaining
@@ -343,14 +387,13 @@ fn first_payment_choice(
     failures: &mut datalog::TranslationFailures,
     spell: Entity,
     controller: players::PlayerId,
-    definition: &cards::CardDefinition,
     total: &cards::Cost,
 ) -> (Option<actions::PickChoice>, Vec<stack::PaymentChoice>) {
-    let mut remaining = payment_queue(definition, total);
+    let mut remaining = payment_queue(answers, spell, total);
     let mut first_choice = None;
-    while let Some(kind) = remaining.first().copied() {
+    while let Some(kind) = remaining.first().cloned() {
         if let Some(choice) =
-            datalog::Solver::payment_choice(answers, failures, spell, controller, kind, total)
+            datalog::Solver::payment_choice(answers, failures, spell, controller, &kind, total)
         {
             first_choice = Some(choice);
             break;

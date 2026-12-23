@@ -54,6 +54,14 @@ type StaticCandidates<'w, 's, 'definition, 'controller, 'zone, 'attacking, 'toke
 /// “As long as a conspiracy card is face up in the command zone, its static abilities affect the
 /// game” — the face-up condition is the ability’s own `as_long_as`). Sources in other zones
 /// generate nothing here; rule modifications are never spawned (the pipeline reads those itself).
+///
+/// A filter that does not say “spell” reaches only permanents on the battlefield (109.2:
+/// “If a spell or ability uses a description of an object that includes a card type or subtype,
+/// but doesn’t refer to a specific zone or include the word “card,” “spell,” “source,” or
+/// “scheme,” it means a permanent of that card type or subtype on the battlefield.”). A filter
+/// that says “spell” reaches the spells on the stack (109.2b: “If a spell or ability uses a
+/// description of an object that includes the word “spell,” it means a spell matching that
+/// description on the stack.”), so “spells you cast have convoke” grants to spells on the stack.
 pub fn r611_3a_static_effects(
     mut commands: Commands,
     sources: StaticSources<'_, '_, '_, '_, '_, '_>,
@@ -83,10 +91,19 @@ pub fn r611_3a_static_effects(
             commands.entity(entity).despawn();
             continue;
         };
-        let still_applies = answers
-            .continuous_abilities(source)
-            .iter()
-            .any(|ability| ability_still_applies(ability, effect, source, **source_zone, &answers));
+        let affected_zone =
+            candidates.get(effect.affected).ok().map(|(_, _, _, zone, _, _)| **zone);
+        let still_applies = answers.continuous_abilities(source).iter().any(|ability| {
+            ability_still_applies(
+                ability,
+                effect,
+                source,
+                **source_zone,
+                affected_zone,
+                &zones,
+                &answers,
+            )
+        });
         if !still_applies {
             commands.entity(entity).despawn();
         }
@@ -142,11 +159,33 @@ fn ability_still_applies(
     effect: &effects::ContinuousEffect,
     source: Entity,
     source_zone: Entity,
+    affected_zone: Option<Entity>,
+    zones: &zones::ZoneLookup,
     answers: &rules::Rules,
 ) -> bool {
     ability.modification == effect.modification
         && answers.functions_in_zone(ability, source_zone, &[zones::ZoneName::Battlefield])
+        && affected_zone.is_none_or(|zone| zone_is_affected(ability, zone, zones))
         && ability.applies(answers, source, effect.affected)
+}
+
+fn zone_is_affected(
+    ability: &abilities::Continuous,
+    zone: Entity,
+    zones: &zones::ZoneLookup,
+) -> bool {
+    zones.contains(BATTLEFIELD, zone)
+        || (zones.contains(zones::ZoneName::Stack, zone) && names_spell(&ability.filter))
+}
+
+fn names_spell(condition: &vocabulary::logic::Condition) -> bool {
+    match condition {
+        vocabulary::logic::Condition::Spell => true,
+        vocabulary::logic::Condition::All(parts) | vocabulary::logic::Condition::Any(parts) => {
+            parts.iter().any(names_spell)
+        }
+        _ => false,
+    }
 }
 
 fn spawn_creature_effects(
@@ -160,7 +199,7 @@ fn spawn_creature_effects(
     answers: &rules::Rules,
 ) {
     for (candidate, _, _, zone, _, _) in candidates.iter() {
-        if !zones.contains(BATTLEFIELD, **zone) {
+        if !zone_is_affected(ability, **zone, zones) {
             continue;
         }
         if !ability.applies(answers, source, candidate) {
@@ -269,14 +308,31 @@ mod tests {
     fn always_watching_gives_nontoken_creatures_you_control_vigilance_and_plus_one() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([ALWAYS_WATCHING, GRIZZLY_BEARS])
-                .hand([RAISE_THE_ALARM])
-                .mana_pool(mana![1, W]),
+                .hand([RAISE_THE_ALARM, GRIZZLY_BEARS])
+                .mana_pool(mana![2, W, G]),
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [foe] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [alarm] = game.player(p1).cards_in(HAND).exactly::<1>(RAISE_THE_ALARM)?;
+        let [bears_in_hand] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.cast(alarm).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.cast(bears_in_hand)])?;
+        let [creature_spell] = game.stack().exactly::<1>(GRIZZLY_BEARS)?;
+        let creature_spell = *creature_spell;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    !answers
+                        .characteristics(creature_spell, false)
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.id == keywords::vigilance().id),
+                    "109.2: a creature() grant names permanents on the battlefield, not a creature spell"
+                );
+            })
+            .unwrap();
         assert_eq!(game.pt(bears), Some(crate::pt!(3, 3)));
         assert_eq!(game.pt(foe), Some(crate::pt!(2, 2)));
         game.app

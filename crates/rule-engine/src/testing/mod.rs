@@ -94,6 +94,9 @@ pub use fixtures::{
     YOUNG_WOLF, ZHUR_TAA_GOBLIN, ZOETIC_CAVERN, attack_candidate, block_candidate, pick,
     play_candidate,
 };
+pub use fixtures::{
+    CHIEF_ENGINEER, INSPIRING_STATUARY, MERROW_SKYSWIMMER, TEVAL_ARBITER_OF_VIRTUE,
+};
 
 pub use queries::{
     ActivateCase, ActivateConditionRow, ConditionRow, EventKind, Sample, SubjectCase,

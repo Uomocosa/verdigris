@@ -30,6 +30,9 @@ impl IsOfThis for logic::Condition {
 
 #[rustfmt::skip]
 impl This {
+    /// "THIS may pay ...": names the mana a payment option stands in for (702.51a, 702.66a, 702.126a).
+    #[must_use]
+    pub const fn may_pay(self, symbol: terms::PaidSymbol) -> terms::MayPay { terms::MayPay { symbol } }
     #[must_use]
     pub fn as_<E: logic::event::Event>(self, holder: terms::ArgId) -> logic::event_rule::EventRule {
         logic::event_rule::EventRule::new::<E>(holder)

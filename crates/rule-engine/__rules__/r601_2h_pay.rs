@@ -41,34 +41,44 @@ fn apply_payment_choice(
     chosen: &mut Vec<Entity>,
     tapped: &mut Vec<Entity>,
 ) {
+    let stack::PaymentChoice::MayPay { colors, with } = kind;
+    let is_exile = matches!(with, terms::CastCostPart::Exile { .. });
     let mut eligible: Vec<Entity> = Vec::new();
     for card in chosen_cards.iter().copied() {
         if tapped.contains(&card) || eligible.contains(&card) {
             continue;
         }
-        if matches!(kind, stack::PaymentChoice::Delve) && chosen.contains(&card) {
+        if is_exile && chosen.contains(&card) {
             continue;
         }
         eligible.push(card);
     }
     let chosen_cards = &eligible;
-    match kind {
-        stack::PaymentChoice::Delve => {
-            let pays = usize::try_from(mana.generic).unwrap_or(usize::MAX);
-            let chosen_delve: Vec<Entity> = chosen_cards.iter().copied().take(pays).collect();
-            let exiled = u32::try_from(chosen_delve.len()).unwrap_or(u32::MAX);
-            mana.generic = mana.generic.saturating_sub(exiled);
-            if !chosen_delve.is_empty() {
-                parts.push(stack::UnpaidCastCostPart {
-                    part: vocabulary::terms::CastCostPart::exile_from_graveyard(exiled),
-                    origin: stack::CastCostOrigin::Base,
-                });
-                chosen.extend(chosen_delve.iter().copied());
-            }
+    if is_exile {
+        let pays = usize::try_from(mana.generic).unwrap_or(usize::MAX);
+        let chosen_delve: Vec<Entity> = chosen_cards.iter().copied().take(pays).collect();
+        let exiled = u32::try_from(chosen_delve.len()).unwrap_or(u32::MAX);
+        mana.generic = mana.generic.saturating_sub(exiled);
+        if !chosen_delve.is_empty() {
+            parts.push(stack::UnpaidCastCostPart {
+                part: vocabulary::terms::CastCostPart::exile_from_graveyard(exiled),
+                origin: stack::CastCostOrigin::Base,
+            });
+            chosen.extend(chosen_delve.iter().copied());
         }
-        stack::PaymentChoice::ConvokeColor(color) => {
-            if let Some(card) = chosen_cards.first().copied() {
-                let field = match color {
+    } else if colors.is_empty() {
+        let pays = usize::try_from(mana.generic).unwrap_or(usize::MAX);
+        let tapped_now: Vec<Entity> = chosen_cards.iter().copied().take(pays).collect();
+        let count = u32::try_from(tapped_now.len()).unwrap_or(u32::MAX);
+        mana.generic = mana.generic.saturating_sub(count);
+        for card in tapped_now {
+            commands.entity(card).insert(cards::Tapped);
+            tapped.push(card);
+        }
+    } else if let Some(card) = chosen_cards.first().copied() {
+        match colors.as_slice() {
+            [color] => {
+                let field = match *color {
                     terms::Color::White => &mut mana.white,
                     terms::Color::Blue => &mut mana.blue,
                     terms::Color::Black => &mut mana.black,
@@ -79,24 +89,22 @@ fn apply_payment_choice(
                 let paid_out = *field == 0;
                 if paid_out
                     && let Some(slot) =
-                        mana.phyrexian.get_mut(vocabulary::logic::phyrexian_index(color))
+                        mana.phyrexian.get_mut(vocabulary::logic::phyrexian_index(*color))
                 {
                     *slot = 0;
                 }
-                commands.entity(card).insert(cards::Tapped);
-                tapped.push(card);
             }
-        }
-        stack::PaymentChoice::ConvokeGeneric | stack::PaymentChoice::Improvise => {
-            let pays = usize::try_from(mana.generic).unwrap_or(usize::MAX);
-            let tapped_now: Vec<Entity> = chosen_cards.iter().copied().take(pays).collect();
-            let count = u32::try_from(tapped_now.len()).unwrap_or(u32::MAX);
-            mana.generic = mana.generic.saturating_sub(count);
-            for card in tapped_now {
-                commands.entity(card).insert(cards::Tapped);
-                tapped.push(card);
+            [first, second] => {
+                if let Some(slot) =
+                    mana.hybrid.get_mut(vocabulary::logic::hybrid_index(*first, *second))
+                {
+                    *slot = slot.saturating_sub(1);
+                }
             }
+            _ => {}
         }
+        commands.entity(card).insert(cards::Tapped);
+        tapped.push(card);
     }
 }
 
@@ -137,10 +145,7 @@ fn take_the_chosen_payment_cards(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != datalog::Solver::DELVE_CARDS
-            && choice.id != datalog::Solver::CONVOKE_CARDS
-            && choice.id != datalog::Solver::IMPROVISE_CARDS
-        {
+        if choice.id != datalog::Solver::DELVE_CARDS && choice.id != datalog::Solver::MAY_PAY_TAP {
             continue;
         }
         let actions::Action::Choose(chosen_cards) = &answered.answer else {
@@ -156,8 +161,11 @@ fn take_the_chosen_payment_cards(
             existing_choices.map_or_else(Vec::new, |choices| choices.remaining.clone());
         let mut tapped: Vec<Entity> =
             existing_choices.map_or_else(Vec::new, |choices| choices.tapped.clone());
-        let kind = remaining.first().copied().or_else(|| {
-            (choice.id == datalog::Solver::DELVE_CARDS).then_some(stack::PaymentChoice::Delve)
+        let kind = remaining.first().cloned().or_else(|| {
+            (choice.id == datalog::Solver::DELVE_CARDS).then(|| stack::PaymentChoice::MayPay {
+                colors: Vec::new(),
+                with: terms::CastCostPart::exile_from_graveyard(1),
+            })
         });
         let Some(kind) = kind else {
             continue;
@@ -180,13 +188,13 @@ fn take_the_chosen_payment_cards(
             &mut tapped,
         );
         let mut next_choice = None;
-        while let Some(next_kind) = remaining.first().copied() {
+        while let Some(next_kind) = remaining.first().cloned() {
             if let Some(choice) = datalog::Solver::payment_choice(
                 &datalog_answers,
                 &mut failures,
                 spell,
                 choice.player,
-                next_kind,
+                &next_kind,
                 &mana,
             )
             .and_then(|choice| without_already_paid(choice, &tapped, &chosen))
@@ -1203,6 +1211,90 @@ mod tests {
         assert_eq!(game.last_rejection(), None);
         assert!(game.stack().has(LEDEV_GUARDIAN));
         assert!(game.is_tapped(forest), "the awakened land convoked");
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        Ok(())
+    }
+
+    #[test]
+    fn artifact_spell_given_convoke_by_chief_engineer_is_paid_by_tapping_a_creature() -> TestResult
+    {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([CHIEF_ENGINEER, LLANOWAR_ELVES])
+                .hand([CLEARWATER_GOBLET])
+                .mana_pool(mana![4]),
+            P2,
+        ]);
+        let [goblet] = game.player(p1).cards_in(HAND).exactly::<1>(CLEARWATER_GOBLET)?;
+        let [elf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+        game.play([p1.cast(goblet)])?;
+        game.play([p1.tap([elf])])?;
+        assert_eq!(game.last_rejection(), None);
+        assert!(game.stack().has(CLEARWATER_GOBLET));
+        assert!(
+            game.is_tapped(elf),
+            "702.51c: the elf convoked the artifact spell"
+        );
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        Ok(())
+    }
+
+    #[test]
+    fn nonartifact_spell_given_improvise_by_inspiring_statuary_is_paid_by_tapping_an_artifact()
+    -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([INSPIRING_STATUARY]).hand([GRIZZLY_BEARS]).mana_pool(mana![G]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [statuary] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(INSPIRING_STATUARY)?;
+        game.play([p1.cast(bears)])?;
+        game.play([p1.tap([statuary])])?;
+        assert_eq!(game.last_rejection(), None);
+        assert!(game.stack().has(GRIZZLY_BEARS));
+        assert!(
+            game.is_tapped(statuary),
+            "702.126a: the statuary improvised the spell"
+        );
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        Ok(())
+    }
+
+    #[test]
+    fn spell_given_delve_by_teval_is_paid_by_exiling_a_graveyard_card() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([TEVAL_ARBITER_OF_VIRTUE])
+                .hand([GRIZZLY_BEARS])
+                .graveyard([LIGHTNING_BOLT])
+                .mana_pool(mana![G]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bolt] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([p1.cast(bears)])?;
+        game.play([p1.exile([bolt])])?;
+        assert_eq!(game.last_rejection(), None);
+        assert!(game.stack().has(GRIZZLY_BEARS));
+        game.player(p1).cards_in(EXILE).exactly::<1>(LIGHTNING_BOLT)?;
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        Ok(())
+    }
+
+    #[test]
+    fn hybrid_symbol_is_paid_by_convoking_a_creature_of_either_color() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([LEDEV_GUARDIAN]).hand([MERROW_SKYSWIMMER]).mana_pool(mana![3, U]),
+            P2,
+        ]);
+        let [merrow] = game.player(p1).cards_in(HAND).exactly::<1>(MERROW_SKYSWIMMER)?;
+        let [guardian] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LEDEV_GUARDIAN)?;
+        game.play([p1.cast(merrow)])?;
+        game.play([p1.tap([guardian])])?;
+        assert_eq!(game.last_rejection(), None);
+        assert!(game.stack().has(MERROW_SKYSWIMMER));
+        assert!(
+            game.is_tapped(guardian),
+            "702.51a: a white creature pays one {{W/U}}"
+        );
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         Ok(())
     }

@@ -123,7 +123,7 @@ impl Solver {
         failures: &mut datalog::TranslationFailures,
         spell: Entity,
         controller: players::PlayerId,
-        kind: stack::PaymentChoice,
+        kind: &stack::PaymentChoice,
         unpaid: &cards::Cost,
     ) -> Option<actions::PickChoice> {
     }
@@ -1381,69 +1381,19 @@ impl Solver {
 
 impl Solver {
     pub(crate) const DELVE_CARDS: actions::ChoiceId = actions::ChoiceId("702.66a/delve");
-    pub(crate) const CONVOKE_CARDS: actions::ChoiceId = actions::ChoiceId("702.51a/convoke");
-    pub(crate) const IMPROVISE_CARDS: actions::ChoiceId = actions::ChoiceId("702.126a/improvise");
+    pub(crate) const MAY_PAY_TAP: actions::ChoiceId = actions::ChoiceId("601.2h/may-pay-tap");
 
     pub(crate) fn payment_pick(
         spell: Entity,
         controller: players::PlayerId,
-        kind: stack::PaymentChoice,
+        kind: &stack::PaymentChoice,
         unpaid: &cards::Cost,
     ) -> Option<actions::PickChoice> {
-        let context = events::AbilityContext {
-            spell_or_ability: spell,
-        };
-        let (id, filter, maximum) = match kind {
-            stack::PaymentChoice::Delve => {
-                if unpaid.generic == 0 {
-                    return None;
-                }
-                (
-                    Self::DELVE_CARDS,
-                    effects::Filter::from_in_zone(
-                        terms::OwnedZoneName::new(terms::ZoneName::Graveyard).of(rules::YOU),
-                    ) & !effects::Filter::source(),
-                    unpaid.generic,
-                )
-            }
-            stack::PaymentChoice::ConvokeColor(color) => (
-                Self::CONVOKE_CARDS,
-                effects::Filter::permanent()
-                    & effects::Filter::card_type(terms::CardType::Creature)
-                    & Self::untapped()
-                    & effects::Filter::color(color)
-                    & effects::Filter::controlled_by(rules::Players::You)
-                    & !effects::Filter::source(),
-                1,
-            ),
-            stack::PaymentChoice::ConvokeGeneric => {
-                if unpaid.generic == 0 {
-                    return None;
-                }
-                (
-                    Self::CONVOKE_CARDS,
-                    effects::Filter::permanent()
-                        & effects::Filter::card_type(terms::CardType::Creature)
-                        & Self::untapped()
-                        & effects::Filter::controlled_by(rules::Players::You)
-                        & !effects::Filter::source(),
-                    unpaid.generic,
-                )
-            }
-            stack::PaymentChoice::Improvise => {
-                if unpaid.generic == 0 {
-                    return None;
-                }
-                (
-                    Self::IMPROVISE_CARDS,
-                    effects::Filter::permanent()
-                        & effects::Filter::card_type(terms::CardType::Artifact)
-                        & Self::untapped()
-                        & effects::Filter::controlled_by(rules::Players::You)
-                        & !effects::Filter::source(),
-                    unpaid.generic,
-                )
-            }
+        let stack::PaymentChoice::MayPay { colors, with } = kind;
+        let (id, filter, maximum) = if matches!(with, terms::CastCostPart::Exile { .. }) {
+            Self::exile_pick(with, unpaid)?
+        } else {
+            Self::tap_pick(colors, with, unpaid)?
         };
         Some(actions::PickChoice {
             id,
@@ -1451,12 +1401,64 @@ impl Solver {
             source: Some(spell),
             among: actions::Candidates::Matching {
                 filter,
-                context,
+                context: events::AbilityContext {
+                    spell_or_ability: spell,
+                },
                 check: actions::CandidateCheck::None,
             },
             count: actions::Count::up_to(maximum),
             ordered: false,
         })
+    }
+
+    pub(crate) fn exile_pick(
+        with: &terms::CastCostPart,
+        unpaid: &cards::Cost,
+    ) -> Option<(actions::ChoiceId, effects::Filter, u32)> {
+        if unpaid.generic == 0 {
+            return None;
+        }
+        let filter = effects::Filter::from_in_zone(
+            terms::OwnedZoneName::new(with.from_zone()).of(rules::YOU),
+        ) & !effects::Filter::source()
+            & with.filter().clone();
+        Some((Self::DELVE_CARDS, filter, unpaid.generic))
+    }
+
+    pub(crate) fn tap_pick(
+        colors: &[terms::Color],
+        with: &terms::CastCostPart,
+        unpaid: &cards::Cost,
+    ) -> Option<(actions::ChoiceId, effects::Filter, u32)> {
+        let maximum = Self::tap_maximum(colors, unpaid)?;
+        let filter = Self::tap_filter(colors, with);
+        Some((Self::MAY_PAY_TAP, filter, maximum))
+    }
+
+    pub(crate) fn tap_maximum(colors: &[terms::Color], unpaid: &cards::Cost) -> Option<u32> {
+        if !colors.is_empty() {
+            return Some(1);
+        }
+        (unpaid.generic > 0).then_some(unpaid.generic)
+    }
+
+    pub(crate) fn tap_filter(
+        colors: &[terms::Color],
+        with: &terms::CastCostPart,
+    ) -> effects::Filter {
+        let mut filter = effects::Filter::permanent()
+            & with.filter().clone()
+            & Self::untapped()
+            & effects::Filter::controlled_by(rules::Players::You)
+            & !effects::Filter::source();
+        if let Some(any_color) = colors
+            .iter()
+            .map(|color| effects::Filter::color(*color))
+            .reduce(|left, right| left | right)
+        {
+            filter = filter & any_color;
+        }
+        filter
     }
 }
 

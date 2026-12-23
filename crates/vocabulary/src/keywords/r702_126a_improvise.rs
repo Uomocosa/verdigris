@@ -16,9 +16,8 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// Improvise is not a cost reduction (702.126b): it is a payment option for generic mana
-/// only, read by the engine from this keyword's presence on the spell once 601.2f has
-/// locked the total in, like delve (702.66a). {C} is not generic (107.4c), so improvise
-/// never pays it.
+/// only (`THIS.may_pay(GENERIC)`, read by the engine once 601.2f has locked the total in).
+/// {C} is not generic (107.4c), so improvise never pays it.
 #[must_use]
 pub fn improvise() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
@@ -26,6 +25,10 @@ pub fn improvise() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.126a/improvise");
 
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
+fn abilities() -> Vec<terms::Modification> {
+    vec![
+        crate::THIS
+            .may_pay(terms::PaidSymbol::Generic)
+            .with(terms::CastCostPart::tap_exactly(1, artifact())),
+    ]
 }
