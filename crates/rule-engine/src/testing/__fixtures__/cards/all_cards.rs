@@ -180,6 +180,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::NEARHEATH_PILGRIM,
     testing::NESSIAN_ASP,
     testing::NINJA_OF_THE_DEEP_HOURS,
+    testing::NISSA_ASCENDED_ANIMIST,
     testing::NYXBORN_WOLF,
     testing::OX_OF_AGONAS,
     testing::ORNITHOPTER,

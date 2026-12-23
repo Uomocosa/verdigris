@@ -1,13 +1,17 @@
 use crate::logic;
 
 pub fn mana_value(cost: &logic::Cost) -> u32 {
-    u32::from(cost.white)
+    let mut value = u32::from(cost.white)
         .saturating_add(u32::from(cost.blue))
         .saturating_add(u32::from(cost.black))
         .saturating_add(u32::from(cost.red))
         .saturating_add(u32::from(cost.green))
         .saturating_add(u32::from(cost.colorless))
-        .saturating_add(cost.generic)
+        .saturating_add(cost.generic);
+    for hybrid in cost.phyrexian_hybrid {
+        value = value.saturating_add(u32::from(hybrid));
+    }
+    value
 }
 
 #[cfg(test)]
@@ -33,6 +37,19 @@ mod tests {
             mana_value(&logic::Cost::default().with_variable()),
             0,
             "202.3e: X counts as 0 off the stack"
+        );
+        assert_eq!(
+            mana_value(
+                &logic::Cost {
+                    generic: 2,
+                    green: 1,
+                    blue: 1,
+                    ..logic::Cost::default()
+                }
+                .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue)
+            ),
+            5,
+            "202.3f: a hybrid Phyrexian symbol counts once (Tamiyo's mana value is 5)"
         );
     }
 }

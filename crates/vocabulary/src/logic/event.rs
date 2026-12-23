@@ -37,6 +37,20 @@ pub trait Event: EventArgs + Clone + Send + Sync + 'static {
         None
     }
 
+    /// 614.1c/122.6. The counters this entering event already carries, from its own
+    /// instruction and from entering modifications applied so far. A replacement
+    /// that changes that number (702.150a) reads them here.
+    #[must_use]
+    fn entering_counters(&self) -> Vec<terms::CounterAmount> {
+        Vec::new()
+    }
+
+    /// 614.1c/122.6. This entering event carrying `counters` instead of its own.
+    #[must_use]
+    fn with_entering_counters(&self, _counters: Vec<terms::CounterAmount>) -> Option<Self> {
+        None
+    }
+
     /// 615.6/120.4b. This event with `prevented` damage prevented, if prevention applies to it.
     #[must_use]
     fn prevented(&self, _prevented: u32) -> Option<Self> {

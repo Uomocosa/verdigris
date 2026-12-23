@@ -95,6 +95,7 @@ pub fn r601_2g_mana_abilities(
                         | stack::CastingStage::AwaitingMaterialsChoice
                         | stack::CastingStage::AwaitingAssistChoice
                         | stack::CastingStage::AwaitingAssistPayment
+                        | stack::CastingStage::AwaitingPhyrexianChoice
                 )
             );
             if awaiting_choice {

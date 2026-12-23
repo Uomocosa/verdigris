@@ -104,6 +104,7 @@ impl Event for MoveToZone {
             | terms::EnteringModification::Amplify { .. }
             | terms::EnteringModification::ReadAhead
             | terms::EnteringModification::Ravenous
+            | terms::EnteringModification::Compleated
             | terms::EnteringModification::Sunburst
             | terms::EnteringModification::Tribute { .. } => None,
             terms::EnteringModification::Declined(otherwise) => {
@@ -111,12 +112,22 @@ impl Event for MoveToZone {
             }
         }
     }
+
+    #[rustfmt::skip]
+    fn entering_counters(&self) -> Vec<terms::CounterAmount> {
+        self.counters.clone()
+    }
+
+    #[rustfmt::skip]
+    fn with_entering_counters(&self, counters: Vec<terms::CounterAmount>) -> Option<Self> { Some(self.with_counters_replaced(counters)) }
 }
 
 #[atomic_delegates]
 impl MoveToZone {
     /// 400.7j: append the declined branch's effect after the instruction's own follow-up.
     pub(crate) fn with_follow_up_after_move(&self, next: Option<Box<logic::Effect>>) -> Self {}
+
+    pub(crate) fn with_counters_replaced(&self, counters: Vec<terms::CounterAmount>) -> Self {}
 }
 
 #[rustfmt::skip]

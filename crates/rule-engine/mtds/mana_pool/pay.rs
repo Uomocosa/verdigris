@@ -2,50 +2,58 @@ use crate::cards;
 use crate::constants;
 
 pub fn pay(pool: &mut cards::ManaPool, cost: cards::Cost) -> bool {
-    let white = u32::from(cost.white);
-    let blue = u32::from(cost.blue);
-    let black = u32::from(cost.black);
-    let red = u32::from(cost.red);
-    let green = u32::from(cost.green);
-    let colorless = u32::from(cost.colorless);
-    let leftover_colored = pool
-        .white
-        .saturating_sub(white)
-        .saturating_add(pool.blue.saturating_sub(blue))
-        .saturating_add(pool.black.saturating_sub(black))
-        .saturating_add(pool.red.saturating_sub(red))
-        .saturating_add(pool.green.saturating_sub(green));
-    let affordable = pool.white >= white
-        && pool.blue >= blue
-        && pool.black >= black
-        && pool.red >= red
-        && pool.green >= green
-        && pool.colorless >= colorless
-        && leftover_colored.saturating_add(pool.colorless.saturating_sub(colorless))
-            >= cost.generic;
-    if !affordable {
+    let mut remaining = *pool;
+    let mandatory = [
+        (cost.white, cards::Color::White),
+        (cost.blue, cards::Color::Blue),
+        (cost.black, cards::Color::Black),
+        (cost.red, cards::Color::Red),
+        (cost.green, cards::Color::Green),
+    ];
+    for (needed, color) in mandatory {
+        for _ in 0..needed {
+            if !remaining.take_one(color) {
+                return false;
+            }
+        }
+    }
+    if remaining.colorless < u32::from(cost.colorless) {
         return false;
     }
-    pool.white = pool.white.saturating_sub(white);
-    pool.blue = pool.blue.saturating_sub(blue);
-    pool.black = pool.black.saturating_sub(black);
-    pool.red = pool.red.saturating_sub(red);
-    pool.green = pool.green.saturating_sub(green);
-    pool.colorless = pool.colorless.saturating_sub(colorless);
-    let mut generic_left = cost.generic.saturating_sub(pool.colorless.min(cost.generic));
-    pool.colorless = pool.colorless.saturating_sub(cost.generic);
+    remaining.colorless = remaining.colorless.saturating_sub(u32::from(cost.colorless));
+    if !remaining.assign_hybrid_phyrexian(cost) {
+        return false;
+    }
+    let total = remaining
+        .white
+        .saturating_add(remaining.blue)
+        .saturating_add(remaining.black)
+        .saturating_add(remaining.red)
+        .saturating_add(remaining.green)
+        .saturating_add(remaining.colorless);
+    if total < cost.generic {
+        return false;
+    }
+    let mut generic_left = cost.generic.saturating_sub(remaining.colorless.min(cost.generic));
+    remaining.colorless = remaining.colorless.saturating_sub(cost.generic);
     for color in constants::GENERIC_COST_COLOR_ORDER {
         let amount = match color {
-            cards::Color::White => &mut pool.white,
-            cards::Color::Blue => &mut pool.blue,
-            cards::Color::Black => &mut pool.black,
-            cards::Color::Red => &mut pool.red,
-            cards::Color::Green => &mut pool.green,
+            cards::Color::White => &mut remaining.white,
+            cards::Color::Blue => &mut remaining.blue,
+            cards::Color::Black => &mut remaining.black,
+            cards::Color::Red => &mut remaining.red,
+            cards::Color::Green => &mut remaining.green,
         };
         let spent = generic_left.min(*amount);
         *amount = (*amount).saturating_sub(spent);
         generic_left = generic_left.saturating_sub(spent);
     }
+    bevy::log::trace!(
+        target: "verdigris::601.2h",
+        ?remaining,
+        "601.2h/107.4f: the cost was paid from the pool, a hybrid Phyrexian symbol with one mana of either component color"
+    );
+    *pool = remaining;
     true
 }
 
@@ -76,5 +84,37 @@ mod tests {
         assert_eq!(pool, cards::ManaPool::EMPTY);
         let mut pool = mana![R, R];
         assert!(!pay(&mut pool, cost![1, C]));
+        let hybrid_phyrexian = cards::Cost {
+            generic: 2,
+            green: 1,
+            blue: 1,
+            ..cards::Cost::default()
+        }
+        .with_phyrexian_hybrid(cards::Color::Green, cards::Color::Blue);
+        let mut pool = mana![2, G, G, U];
+        assert!(
+            pay(&mut pool, hybrid_phyrexian),
+            "107.4f: paid with green mana for the hybrid symbol"
+        );
+        assert_eq!(pool, cards::ManaPool::EMPTY);
+        let mut pool = mana![2, G, U, U];
+        assert!(
+            pay(&mut pool, hybrid_phyrexian),
+            "107.4f: paid with blue mana for the hybrid symbol"
+        );
+        assert_eq!(pool, cards::ManaPool::EMPTY);
+        let mut pool = mana![2, G, U];
+        assert!(!pay(&mut pool, hybrid_phyrexian));
+        assert_eq!(
+            pool,
+            mana![2, G, U],
+            "601.2h: a failed payment leaves the pool alone"
+        );
+        let mut pool = mana![R];
+        assert!(pay(
+            &mut pool,
+            cards::Cost::default().with_phyrexian(cards::Color::Red)
+        ));
+        assert_eq!(pool, cards::ManaPool::EMPTY);
     }
 }

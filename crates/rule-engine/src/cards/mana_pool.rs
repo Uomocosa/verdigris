@@ -80,6 +80,13 @@ impl ManaPool {
 
     #[must_use]
     pub fn automatic_pay_mana(&mut self, cost: cards::Cost) -> cards::AutoPay {}
+
+    pub fn take_one(&mut self, color: cards::Color) -> bool {}
+
+    pub fn give_back_one(&mut self, color: cards::Color) {}
+
+    #[must_use]
+    pub fn assign_hybrid_phyrexian(&mut self, cost: cards::Cost) -> bool {}
 }
 
 #[cfg(test)]

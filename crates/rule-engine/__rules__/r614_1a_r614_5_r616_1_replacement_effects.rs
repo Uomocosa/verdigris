@@ -568,15 +568,17 @@ enum ReplacementStep {
     Copy,
     BackFaceUp,
     Any,
+    Compleated,
 }
 
 impl ReplacementStep {
-    const IN_ORDER: [Self; 5] = [
+    const IN_ORDER: [Self; 6] = [
         Self::SelfReplacement,
         Self::Control,
         Self::Copy,
         Self::BackFaceUp,
         Self::Any,
+        Self::Compleated,
     ];
 
     const fn of(outcome: &rules::ReplacementOutcome) -> Self {
@@ -584,6 +586,9 @@ impl ReplacementStep {
             rules::ReplacementOutcome::Modified(
                 vocabulary::terms::EnteringModification::EntersFace(vocabulary::terms::Face::Back),
             ) => Self::BackFaceUp,
+            rules::ReplacementOutcome::Modified(
+                vocabulary::terms::EnteringModification::Compleated,
+            ) => Self::Compleated,
             rules::ReplacementOutcome::Replaced(_)
             | rules::ReplacementOutcome::Modified(_)
             | rules::ReplacementOutcome::Prevented(_)
@@ -775,6 +780,59 @@ fn apply_ravenous<E: Event>(
     });
 }
 
+fn apply_compleated<E: Event>(
+    instance: rules::ReplacementInstance,
+    event: &E,
+    mut applied: Vec<rules::ReplacementInstance>,
+    answers_rules: &rules::Rules,
+    commands: &mut Commands,
+) {
+    let object = entering_object(event);
+    let paid = object
+        .and_then(|found| answers_rules.entities.get(found).ok())
+        .and_then(|entity| entity.get::<stack::PhyrexianLifePaid>().copied())
+        .map_or(0, |recorded| *recorded);
+    let counters = event.entering_counters();
+    let mut loyalty = 0u32;
+    let mut all_fixed = true;
+    for amount in &counters {
+        if amount.kind == vocabulary::LOYALTY {
+            match amount.count {
+                vocabulary::terms::Amount::Fixed(count) => {
+                    loyalty = loyalty.saturating_add(count);
+                }
+                _ => all_fixed = false,
+            }
+        }
+    }
+    bevy::log::trace!(
+        target: "verdigris::702.150a",
+        ?object,
+        paid,
+        loyalty,
+        "compleated: two loyalty counters come off for each Phyrexian mana symbol paid with life"
+    );
+    applied.push(instance);
+    let modified_event = if paid == 0 || loyalty == 0 || !all_fixed {
+        event.clone()
+    } else {
+        let adjusted = loyalty.saturating_sub(paid.saturating_mul(2));
+        let mut kept: Vec<vocabulary::terms::CounterAmount> =
+            counters.iter().filter(|amount| amount.kind != vocabulary::LOYALTY).cloned().collect();
+        if adjusted > 0 {
+            kept.push(vocabulary::terms::CounterAmount {
+                count: vocabulary::terms::Amount::Fixed(adjusted),
+                kind: vocabulary::LOYALTY,
+            });
+        }
+        event.with_entering_counters(kept).unwrap_or_else(|| event.clone())
+    };
+    commands.write_message(rules::ReplacedAttempt {
+        event: modified_event,
+        applied,
+    });
+}
+
 fn apply_enters_with_counters<E: Event>(
     modification: &vocabulary::terms::EnteringModification,
     instance: rules::ReplacementInstance,
@@ -783,13 +841,16 @@ fn apply_enters_with_counters<E: Event>(
     answers_rules: &rules::Rules,
     commands: &mut Commands,
 ) {
-    if matches!(
-        modification,
-        vocabulary::terms::EnteringModification::Ravenous
-    ) {
-        apply_ravenous(instance, event, applied, answers_rules, commands);
-    } else {
-        apply_sunburst(instance, event, applied, answers_rules, commands);
+    match modification {
+        vocabulary::terms::EnteringModification::Ravenous => {
+            apply_ravenous(instance, event, applied, answers_rules, commands);
+        }
+        vocabulary::terms::EnteringModification::Compleated => {
+            apply_compleated(instance, event, applied, answers_rules, commands);
+        }
+        _ => {
+            apply_sunburst(instance, event, applied, answers_rules, commands);
+        }
     }
 }
 
@@ -805,6 +866,7 @@ fn apply_modified<E: Event>(
     if matches!(
         modification,
         vocabulary::terms::EnteringModification::Ravenous
+            | vocabulary::terms::EnteringModification::Compleated
             | vocabulary::terms::EnteringModification::Sunburst
     ) {
         apply_enters_with_counters(
@@ -1233,12 +1295,17 @@ fn process_attempt<E: Event>(
 ///
 /// 702.64c "If an object has multiple instances of absorb, each applies separately" is only partly
 /// modelled: two *identical* instances on one creature have the same source and change, so the
-/// collector's per-source `used` set and 614.5's applied set both drop the second one. Different
+/// collector's per-(source, change) `used` set and 614.5's applied set both drop the second one.
+/// Different
 /// instances (different amounts) still apply in turn under 616.1f. 615.2/609.7's "any source"
 /// filter is `Condition::True` (`any_source()`), so a prevention can name a spell or player source
 /// too; the holder is the damage recipient, the affected object of 616.1.
 ///
-/// 616.1's steps: only 616.1e is modelled, so any applicable effect may be chosen. 616.1a "If any
+/// 616.1's steps: only 616.1e is modelled, so any applicable effect may be chosen, except
+/// compleated (702.150a), which is taken after every other entering replacement: it takes two
+/// loyalty counters off the amount the permanent would enter with, so it reads that amount
+/// once 306.5b and any other enters-with replacement have set it; the 616.1 choice of order
+/// against those is not asked. 616.1a "If any
 /// of the replacement and/or prevention effects are self-replacement effects (see rule 614.15),
 /// one of them must be chosen" is not modelled: `Then` carries no self-replacement marker. 616.1b
 /// "If any ... would modify under whose control an object would enter the battlefield, one of

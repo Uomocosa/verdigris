@@ -13,7 +13,7 @@ pub fn replacements<E: Event>(
     event: &E,
 ) -> Vec<(rules::ReplacementInstance, rules::ReplacementOutcome)> {
     let target = rules::Target::event::<E>();
-    let mut used: Vec<Entity> = Vec::new();
+    let mut used_instances: Vec<(Entity, rules::Change)> = Vec::new();
     answers
         .holder_changes(event, target)
         .into_iter()
@@ -56,7 +56,7 @@ pub fn replacements<E: Event>(
                 .static_sources
                 .iter()
                 .find(|(source, _definition, in_zone)| {
-                    !used.contains(source)
+                    !used_instances.contains(&(*source, change.clone()))
                         && answers
                             .continuous_abilities(*source)
                             .iter()
@@ -88,7 +88,7 @@ pub fn replacements<E: Event>(
                         .map(|effect| effect.source.unwrap_or(affected))
                 })
                 .unwrap_or(affected);
-            if used.contains(&source) {
+            if used_instances.contains(&(source, change.clone())) {
                 return None;
             }
             let viewed = EventWithSource {
@@ -98,7 +98,7 @@ pub fn replacements<E: Event>(
             if !answers.eval(&when.bind(&viewed), &viewed, None) {
                 return None;
             }
-            used.push(source);
+            used_instances.push((source, change.clone()));
             Some((
                 rules::ReplacementInstance {
                     source,

@@ -7,15 +7,16 @@ pub const TAMIYO_COMPLEATED_SAGE: testing::ReferenceCard = testing::ReferenceCar
             "Tamiyo, Compleated Sage",
             logic::Cost {
                 generic: 2,
-                green: 2,
+                green: 1,
                 blue: 1,
-                phyrexian: Some(terms::Color::Green),
                 ..logic::Cost::default()
-            },
+            }
+            .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue),
             5,
         )
         .supertype(terms::Supertype::Legendary)
         .subtype(TAMYIO)
+        .keyword(compleated())
     },
 };
 // no test_usage necessary

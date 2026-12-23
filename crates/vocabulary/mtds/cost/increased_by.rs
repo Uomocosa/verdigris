@@ -1,6 +1,14 @@
 use crate::logic;
 
 pub fn increased_by(cost: logic::Cost, other: logic::Cost) -> logic::Cost {
+    let mut phyrexian = cost.phyrexian;
+    for (slot, added) in phyrexian.iter_mut().zip(other.phyrexian) {
+        *slot = slot.saturating_add(added);
+    }
+    let mut phyrexian_hybrid = cost.phyrexian_hybrid;
+    for (slot, added) in phyrexian_hybrid.iter_mut().zip(other.phyrexian_hybrid) {
+        *slot = slot.saturating_add(added);
+    }
     logic::Cost {
         white: cost.white.saturating_add(other.white),
         blue: cost.blue.saturating_add(other.blue),
@@ -10,7 +18,8 @@ pub fn increased_by(cost: logic::Cost, other: logic::Cost) -> logic::Cost {
         colorless: cost.colorless.saturating_add(other.colorless),
         generic: cost.generic.saturating_add(other.generic),
         variable: cost.variable.saturating_add(other.variable),
-        phyrexian: other.phyrexian.or(cost.phyrexian),
+        phyrexian,
+        phyrexian_hybrid,
     }
 }
 
@@ -41,19 +50,26 @@ mod tests {
         let phyrexian = logic::Cost::default().with_phyrexian(terms::Color::Red);
         assert_eq!(phyrexian.increased_by(cost![1]).red, 1);
         assert_eq!(phyrexian.increased_by(cost![1]).generic, 1);
+        assert_eq!(phyrexian.increased_by(cost![1]).phyrexian_total(), 1);
         assert_eq!(
-            phyrexian.increased_by(cost![1]).phyrexian,
-            Some(terms::Color::Red)
-        );
-        assert_eq!(
-            logic::Cost::default().increased_by(phyrexian).phyrexian,
-            Some(terms::Color::Red)
+            logic::Cost::default().increased_by(phyrexian).phyrexian_total(),
+            1
         );
         assert_eq!(
             phyrexian
                 .increased_by(logic::Cost::default().with_phyrexian(terms::Color::Blue))
-                .phyrexian,
-            Some(terms::Color::Blue)
+                .phyrexian_total(),
+            2,
+            "107.4f: two different Phyrexian symbols both stay flagged"
+        );
+        assert_eq!(
+            phyrexian
+                .increased_by(
+                    logic::Cost::default()
+                        .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue,)
+                )
+                .phyrexian_total(),
+            2
         );
     }
 }

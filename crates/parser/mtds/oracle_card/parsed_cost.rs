@@ -42,6 +42,26 @@ pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<logic::Cost, ParseErro
             "B/P" => cost.with_phyrexian(terms::Color::Black),
             "R/P" => cost.with_phyrexian(terms::Color::Red),
             "G/P" => cost.with_phyrexian(terms::Color::Green),
+            "W/U/P" => cost.with_phyrexian_hybrid(terms::Color::White, terms::Color::Blue),
+            "W/B/P" => cost.with_phyrexian_hybrid(terms::Color::White, terms::Color::Black),
+            "W/R/P" => cost.with_phyrexian_hybrid(terms::Color::White, terms::Color::Red),
+            "W/G/P" => cost.with_phyrexian_hybrid(terms::Color::White, terms::Color::Green),
+            "U/B/P" => cost.with_phyrexian_hybrid(terms::Color::Blue, terms::Color::Black),
+            "U/R/P" => cost.with_phyrexian_hybrid(terms::Color::Blue, terms::Color::Red),
+            "U/G/P" => cost.with_phyrexian_hybrid(terms::Color::Blue, terms::Color::Green),
+            "B/R/P" => cost.with_phyrexian_hybrid(terms::Color::Black, terms::Color::Red),
+            "B/G/P" => cost.with_phyrexian_hybrid(terms::Color::Black, terms::Color::Green),
+            "R/G/P" => cost.with_phyrexian_hybrid(terms::Color::Red, terms::Color::Green),
+            "G/U/P" => cost.with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue),
+            "G/W/P" => cost.with_phyrexian_hybrid(terms::Color::Green, terms::Color::White),
+            "B/U/P" => cost.with_phyrexian_hybrid(terms::Color::Black, terms::Color::Blue),
+            "B/W/P" => cost.with_phyrexian_hybrid(terms::Color::Black, terms::Color::White),
+            "R/U/P" => cost.with_phyrexian_hybrid(terms::Color::Red, terms::Color::Blue),
+            "R/W/P" => cost.with_phyrexian_hybrid(terms::Color::Red, terms::Color::White),
+            "R/B/P" => cost.with_phyrexian_hybrid(terms::Color::Red, terms::Color::Black),
+            "G/B/P" => cost.with_phyrexian_hybrid(terms::Color::Green, terms::Color::Black),
+            "G/R/P" => cost.with_phyrexian_hybrid(terms::Color::Green, terms::Color::Red),
+            "U/W/P" => cost.with_phyrexian_hybrid(terms::Color::Blue, terms::Color::White),
             digits => match digits.parse::<u32>() {
                 Ok(amount) => cost.plus(terms::ManaSymbol::Generic(amount)).map_err(unsupported)?,
                 Err(_) => return Err(header()),
@@ -136,6 +156,28 @@ mod tests {
         assert_eq!(
             parsed_cost(&card).expect("phyrexian cost parses"),
             logic::Cost::default().with_phyrexian(terms::Color::Red)
+        );
+    }
+
+    #[test]
+    fn hybrid_phyrexian_mana_matches_its_reference_builder() {
+        let card = scryfall::OracleCard {
+            name: String::from("Tamiyo, Compleated Sage"),
+            mana_cost: Some(String::from("{2}{G}{G/U/P}{U}")),
+            type_line: String::from("Legendary Planeswalker — Tamiyo"),
+            oracle_text: None,
+            power: Some(String::from("2")),
+            toughness: Some(String::from("2")),
+        };
+        assert_eq!(
+            parsed_cost(&card).expect("hybrid phyrexian cost parses"),
+            logic::Cost {
+                generic: 2,
+                green: 1,
+                blue: 1,
+                ..logic::Cost::default()
+            }
+            .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue)
         );
     }
 }

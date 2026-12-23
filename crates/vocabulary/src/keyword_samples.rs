@@ -124,6 +124,7 @@ macro_rules! for_each_keyword_sample {
             modular => $crate::keywords::modular(1),
             sunburst => $crate::keywords::sunburst(),
             ravenous => $crate::keywords::ravenous(),
+            compleated => $crate::keywords::compleated(),
             bushido => $crate::keywords::bushido(1),
             soulshift => $crate::keywords::soulshift(1),
             double_strike => $crate::keywords::double_strike(),

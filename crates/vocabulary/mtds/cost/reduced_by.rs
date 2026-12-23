@@ -1,5 +1,4 @@
 use crate::logic;
-use crate::terms;
 
 pub fn reduced_by(cost: logic::Cost, reduction: logic::Cost) -> logic::Cost {
     let white = cost.white.saturating_sub(reduction.white);
@@ -16,14 +15,10 @@ pub fn reduced_by(cost: logic::Cost, reduction: logic::Cost) -> logic::Cost {
         .saturating_add(u32::from(
             reduction.colorless.saturating_sub(cost.colorless),
         ));
-    let phyrexian = match cost.phyrexian {
-        Some(terms::Color::White) if white == 0 => None,
-        Some(terms::Color::Blue) if blue == 0 => None,
-        Some(terms::Color::Black) if black == 0 => None,
-        Some(terms::Color::Red) if red == 0 => None,
-        Some(terms::Color::Green) if green == 0 => None,
-        phyrexian => phyrexian,
-    };
+    let mut phyrexian = cost.phyrexian;
+    for (slot, remaining) in phyrexian.iter_mut().zip([white, blue, black, red, green]) {
+        *slot = (*slot).min(remaining);
+    }
     logic::Cost {
         white,
         blue,
@@ -34,6 +29,7 @@ pub fn reduced_by(cost: logic::Cost, reduction: logic::Cost) -> logic::Cost {
         generic: cost.generic.saturating_sub(reduction.generic.saturating_add(spill)),
         variable: cost.variable,
         phyrexian,
+        phyrexian_hybrid: cost.phyrexian_hybrid,
     }
 }
 
@@ -61,5 +57,11 @@ mod tests {
         let phyrexian = logic::Cost::default().with_phyrexian(terms::Color::Red);
         assert_eq!(phyrexian.reduced_by(cost![1]), phyrexian);
         assert_eq!(phyrexian.reduced_by(cost![R]), logic::Cost::default());
+        let two_phyrexian = phyrexian.with_phyrexian(terms::Color::Red);
+        assert_eq!(
+            two_phyrexian.reduced_by(cost![R]).phyrexian_total(),
+            1,
+            "118.7f: one Phyrexian symbol reduced away leaves the other payable with life"
+        );
     }
 }

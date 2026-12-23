@@ -77,8 +77,11 @@ fn apply_payment_choice(
                 };
                 *field = field.saturating_sub(1);
                 let paid_out = *field == 0;
-                if paid_out && mana.phyrexian == Some(color) {
-                    mana.phyrexian = None;
+                if paid_out
+                    && let Some(slot) =
+                        mana.phyrexian.get_mut(vocabulary::logic::phyrexian_index(color))
+                {
+                    *slot = 0;
                 }
                 commands.entity(card).insert(cards::Tapped);
                 tapped.push(card);
@@ -726,6 +729,22 @@ fn take_the_assist_payment(
     }
 }
 
+const fn waiting_for_another_choice(
+    stage: Option<&stack::CastingStage>,
+    phyrexian_announced: bool,
+) -> bool {
+    phyrexian_announced
+        || matches!(
+            stage,
+            Some(
+                stack::CastingStage::AwaitingPaymentChoice
+                    | stack::CastingStage::AwaitingTapOthersChoice
+                    | stack::CastingStage::AwaitingReturnChoice
+                    | stack::CastingStage::AwaitingPhyrexianChoice
+            )
+        )
+}
+
 fn assist_payment_pending(
     definition: Option<&cards::CardDefinition>,
     generic: u32,
@@ -755,6 +774,7 @@ fn pay_the_total_cost(
     cards: PayingObject<'_, '_>,
     materials_chosen: MaterialsChosen<'_, '_>,
     zones: zones::ZoneLookup,
+    phyrexian_announced: Query<'_, '_, (), bevy::prelude::With<stack::PhyrexianLifeAnnounced>>,
 ) {
     for (
         object,
@@ -774,7 +794,8 @@ fn pay_the_total_cost(
         assist_resolved,
     ) in cards.iter()
     {
-        if awaiting_a_cost_choice(stage)
+        if waiting_for_another_choice(stage, phyrexian_announced.get(object).is_ok())
+            || awaiting_a_cost_choice(stage)
             || assist_payment_pending(definition, unpaid.mana.generic, assist_resolved)
         {
             continue;

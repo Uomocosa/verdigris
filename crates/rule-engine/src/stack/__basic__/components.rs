@@ -66,6 +66,7 @@ pub enum CastingStage {
     AwaitingMaterialsChoice,
     AwaitingAssistChoice,
     AwaitingAssistPayment,
+    AwaitingPhyrexianChoice,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]

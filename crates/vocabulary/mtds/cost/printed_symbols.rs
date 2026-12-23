@@ -9,19 +9,44 @@ pub fn printed_symbols(cost: &logic::Cost) -> Vec<terms::ManaSymbol> {
     if cost.generic > 0 {
         symbols.push(terms::ManaSymbol::Generic(cost.generic));
     }
-    for (count, color, plain) in [
+    for ((count, color, plain), phyrexian) in [
         (cost.white, terms::Color::White, terms::ManaSymbol::White),
         (cost.blue, terms::Color::Blue, terms::ManaSymbol::Blue),
         (cost.black, terms::Color::Black, terms::ManaSymbol::Black),
         (cost.red, terms::Color::Red, terms::ManaSymbol::Red),
         (cost.green, terms::Color::Green, terms::ManaSymbol::Green),
-    ] {
-        let is_phyrexian = cost.phyrexian == Some(color);
-        if is_phyrexian {
+    ]
+    .into_iter()
+    .zip(cost.phyrexian.iter().copied())
+    {
+        for _ in 0..phyrexian {
             symbols.push(terms::ManaSymbol::Phyrexian(color));
         }
-        for _ in 0..count.saturating_sub(u8::from(is_phyrexian)) {
+        for _ in 0..count.saturating_sub(phyrexian) {
             symbols.push(plain);
+        }
+    }
+    let mut counts = cost.phyrexian_hybrid.iter();
+    for first in [
+        terms::Color::White,
+        terms::Color::Blue,
+        terms::Color::Black,
+        terms::Color::Red,
+        terms::Color::Green,
+    ] {
+        for second in [
+            terms::Color::White,
+            terms::Color::Blue,
+            terms::Color::Black,
+            terms::Color::Red,
+            terms::Color::Green,
+        ] {
+            if logic::phyrexian_index(first) < logic::phyrexian_index(second) {
+                let count = counts.next().copied().unwrap_or(0);
+                for _ in 0..count {
+                    symbols.push(terms::ManaSymbol::PhyrexianHybrid(first, second));
+                }
+            }
         }
     }
     for _ in 0..cost.colorless {
@@ -60,5 +85,23 @@ mod tests {
             vec![terms::ManaSymbol::Phyrexian(terms::Color::Red)]
         );
         assert_eq!(printed_symbols(&logic::Cost::default()), Vec::new());
+        assert_eq!(
+            printed_symbols(
+                &logic::Cost {
+                    generic: 2,
+                    green: 1,
+                    blue: 1,
+                    ..logic::Cost::default()
+                }
+                .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue)
+            ),
+            vec![
+                terms::ManaSymbol::Generic(2),
+                terms::ManaSymbol::Blue,
+                terms::ManaSymbol::Green,
+                terms::ManaSymbol::PhyrexianHybrid(terms::Color::Blue, terms::Color::Green),
+            ],
+            "107.4f: Tamiyo's cost prints its hybrid Phyrexian symbol"
+        );
     }
 }

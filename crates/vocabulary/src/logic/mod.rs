@@ -48,6 +48,8 @@ pub mod limit;
 pub mod mana_type;
 pub mod permission;
 pub mod phase;
+pub mod phyrexian_hybrid_index;
+pub mod phyrexian_index;
 pub mod players;
 pub mod put_effect;
 pub mod put_object;
@@ -117,6 +119,8 @@ pub use permission::{
     AssignedDamageAmount, CountsAsDefinition, IgnoresRestriction, MayPermission, MayTo,
 };
 pub use phase::Phase;
+pub use phyrexian_hybrid_index::phyrexian_hybrid_index;
+pub use phyrexian_index::phyrexian_index;
 pub use players::Players;
 pub use put_effect::PutEffect;
 pub use put_object::PutObject;

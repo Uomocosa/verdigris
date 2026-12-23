@@ -52,21 +52,21 @@ pub use filters::{
 };
 pub use keywords::{
     absorb, afflict, afterlife, aftermath, amplify, annihilator, backup, banding, bargain,
-    battle_cry, bestow, blitz, bloodthirst, boast, bushido, champion, changeling, cipher, craft,
-    cumulative_upkeep, cycling, dash, daybound, deathtouch, defender, dethrone, devoid, devour,
-    devour_quality, disguise, disturb, double_strike, dredge, echo, embalm, enchant, encore, equip,
-    eternalize, evoke, evolve, exalted, exhaust, exploit, extort, fabricate, fading, fear,
-    first_strike, flanking, flash, flying, for_mirrodin, forecast, forestwalk, fortify,
-    freerunning, frenzy, fuse, gift, gift_a_card, gift_a_food, gift_a_tapped_fish,
-    gift_an_extra_turn, gift_an_octopus, graft, haste, haunt, hexproof, hexproof_from,
-    horsemanship, impending, indestructible, infect, infinity, intimidate, islandwalk, job_select,
-    landwalk, level_up, lifelink, living_weapon, madness, megamorph, melee, menace, mentor,
-    miracle, modular, more_than_meets_the_eye, morph, mountaincycling, mountainwalk, nightbound,
-    ninjutsu, outlast, persist, plainswalk, poisonous, protection, prototype, prowess, prowl,
-    rampage, ravenous, reach, read_ahead, recover, reinforce, renown, riot, saddle, scavenge,
-    shadow, shroud, skulk, soulbond, soulshift, station, sunburst, surge, swampwalk, toxic,
-    training, trample, transfigure, transmute, tribute, undying, unleash, vanishing, vigilance,
-    ward, was_gift_promised, wither,
+    battle_cry, bestow, blitz, bloodthirst, boast, bushido, champion, changeling, cipher,
+    compleated, craft, cumulative_upkeep, cycling, dash, daybound, deathtouch, defender, dethrone,
+    devoid, devour, devour_quality, disguise, disturb, double_strike, dredge, echo, embalm,
+    enchant, encore, equip, eternalize, evoke, evolve, exalted, exhaust, exploit, extort,
+    fabricate, fading, fear, first_strike, flanking, flash, flying, for_mirrodin, forecast,
+    forestwalk, fortify, freerunning, frenzy, fuse, gift, gift_a_card, gift_a_food,
+    gift_a_tapped_fish, gift_an_extra_turn, gift_an_octopus, graft, haste, haunt, hexproof,
+    hexproof_from, horsemanship, impending, indestructible, infect, infinity, intimidate,
+    islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, madness, megamorph, melee,
+    menace, mentor, miracle, modular, more_than_meets_the_eye, morph, mountaincycling,
+    mountainwalk, nightbound, ninjutsu, outlast, persist, plainswalk, poisonous, protection,
+    prototype, prowess, prowl, rampage, ravenous, reach, read_ahead, recover, reinforce, renown,
+    riot, saddle, scavenge, shadow, shroud, skulk, soulbond, soulshift, station, sunburst, surge,
+    swampwalk, toxic, training, trample, transfigure, transmute, tribute, undying, unleash,
+    vanishing, vigilance, ward, was_gift_promised, wither,
 };
 pub use modes::{
     choose_modes, choose_one, choose_one_or_both, choose_one_or_more, choose_spree, choose_tiered,
@@ -84,8 +84,8 @@ pub use restrictions::{
 };
 pub use rules::may;
 pub use statics::{
-    all, amplifying, as_turned_face_up, devouring, each_opponent, enter_tapped, enters_with,
-    enters_with_read_ahead, if_, if_a, if_a_player, if_an_opponent, if_you, ravenous_entering,
-    sunburst_entering, this, tributing, you,
+    all, amplifying, as_turned_face_up, compleated_entering, devouring, each_opponent,
+    enter_tapped, enters_with, enters_with_read_ahead, if_, if_a, if_a_player, if_an_opponent,
+    if_you, ravenous_entering, sunburst_entering, this, tributing, you,
 };
 pub use turns::{beginning_of, the_next};

@@ -174,7 +174,7 @@ mod tests {
         assert_eq!(game.damage(sliver), 2);
 
         game.play([
-            p2.cast(gut_shot).targeting(sliver).pass_priority(),
+            p2.cast(gut_shot).targeting(sliver).choose_number(0).pass_priority(),
             p1.pass_priority(),
         ])?;
         game.tick();
