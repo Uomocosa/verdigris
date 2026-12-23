@@ -5,7 +5,7 @@ pub fn activated_abilities(
     definition: &logic::CardDefinition,
 ) -> impl Iterator<Item = &terms::ActivatedAbility> {
     definition.text.iter().filter_map(|ability| match ability {
-        logic::Ability::Activated(activated) => Some(activated),
+        logic::Ability::Activated(activated) => Some(activated.as_ref()),
         _ => None,
     })
 }

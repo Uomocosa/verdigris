@@ -11,6 +11,9 @@ pub fn mana_value(cost: &logic::Cost) -> u32 {
     for hybrid in cost.phyrexian_hybrid {
         value = value.saturating_add(u32::from(hybrid));
     }
+    for hybrid in cost.hybrid {
+        value = value.saturating_add(u32::from(hybrid));
+    }
     value
 }
 
@@ -50,6 +53,18 @@ mod tests {
             ),
             5,
             "202.3f: a hybrid Phyrexian symbol counts once (Tamiyo's mana value is 5)"
+        );
+        assert_eq!(
+            mana_value(
+                &logic::Cost {
+                    generic: 1,
+                    ..logic::Cost::default()
+                }
+                .with_hybrid(terms::Color::Green, terms::Color::White)
+                .with_hybrid(terms::Color::Green, terms::Color::White)
+            ),
+            3,
+            "202.3f: the mana value of a card with mana cost {{1}}{{W/U}}{{W/U}} is 3"
         );
     }
 }

@@ -11,7 +11,7 @@ pub enum Ability {
     Spell(Box<logic::Effect>),
     Triggered(Box<terms::TriggeredAbility>),
     Static(terms::StaticAbility),
-    Activated(terms::ActivatedAbility),
+    Activated(Box<terms::ActivatedAbility>),
 }
 
 impl From<logic::Effect> for Ability {
@@ -23,6 +23,12 @@ impl From<logic::Effect> for Ability {
 impl From<terms::TriggeredAbility> for Ability {
     fn from(ability: terms::TriggeredAbility) -> Self {
         Self::Triggered(Box::new(ability))
+    }
+}
+
+impl From<terms::ActivatedAbility> for Ability {
+    fn from(ability: terms::ActivatedAbility) -> Self {
+        Self::Activated(Box::new(ability))
     }
 }
 

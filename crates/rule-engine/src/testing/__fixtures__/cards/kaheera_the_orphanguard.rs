@@ -4,7 +4,13 @@ pub const KAHEERA_THE_ORPHANGUARD: Card = Card {
     name: TestCardName("Kaheera, the Orphanguard"),
     definition: || {
         card! {
-            cards::creature("Kaheera, the Orphanguard", cost![1, G, W], pt!(3, 2))
+            cards::creature(
+                "Kaheera, the Orphanguard",
+                cost![1]
+                    .with_hybrid(vocabulary::terms::Color::Green, vocabulary::terms::Color::White)
+                    .with_hybrid(vocabulary::terms::Color::Green, vocabulary::terms::Color::White),
+                pt!(3, 2),
+            )
                 .supertype(cards::Supertype::Legendary)
                 .subtype(vocabulary::CAT)
                 .subtype(vocabulary::BEAST);

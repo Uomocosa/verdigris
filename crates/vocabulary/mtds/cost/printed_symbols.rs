@@ -49,6 +49,29 @@ pub fn printed_symbols(cost: &logic::Cost) -> Vec<terms::ManaSymbol> {
             }
         }
     }
+    let mut counts = cost.hybrid.iter();
+    for first in [
+        terms::Color::White,
+        terms::Color::Blue,
+        terms::Color::Black,
+        terms::Color::Red,
+        terms::Color::Green,
+    ] {
+        for second in [
+            terms::Color::White,
+            terms::Color::Blue,
+            terms::Color::Black,
+            terms::Color::Red,
+            terms::Color::Green,
+        ] {
+            if logic::phyrexian_index(first) < logic::phyrexian_index(second) {
+                let count = counts.next().copied().unwrap_or(0);
+                for _ in 0..count {
+                    symbols.push(terms::ManaSymbol::Hybrid(first, second));
+                }
+            }
+        }
+    }
     for _ in 0..cost.colorless {
         symbols.push(terms::ManaSymbol::Colorless);
     }
@@ -102,6 +125,22 @@ mod tests {
                 terms::ManaSymbol::PhyrexianHybrid(terms::Color::Blue, terms::Color::Green),
             ],
             "107.4f: Tamiyo's cost prints its hybrid Phyrexian symbol"
+        );
+        assert_eq!(
+            printed_symbols(
+                &logic::Cost {
+                    generic: 1,
+                    ..logic::Cost::default()
+                }
+                .with_hybrid(terms::Color::Green, terms::Color::White)
+                .with_hybrid(terms::Color::Green, terms::Color::White)
+            ),
+            vec![
+                terms::ManaSymbol::Generic(1),
+                terms::ManaSymbol::Hybrid(terms::Color::White, terms::Color::Green),
+                terms::ManaSymbol::Hybrid(terms::Color::White, terms::Color::Green),
+            ],
+            "107.4e: Kaheera's cost prints its two {{G/W}} symbols"
         );
     }
 }

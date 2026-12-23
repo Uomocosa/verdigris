@@ -30,6 +30,7 @@ pub fn reduced_by(cost: logic::Cost, reduction: logic::Cost) -> logic::Cost {
         variable: cost.variable,
         phyrexian,
         phyrexian_hybrid: cost.phyrexian_hybrid,
+        hybrid: cost.hybrid,
     }
 }
 

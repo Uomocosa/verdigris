@@ -13,7 +13,7 @@ pub fn with_ability(
             characteristics.triggered_abilities.push((**triggered).clone());
         }
         logic::Ability::Activated(activated) => {
-            characteristics.activated_abilities.push(activated.clone());
+            characteristics.activated_abilities.push((**activated).clone());
         }
         logic::Ability::Static(abilities::StaticAbility::Keyword(keyword)) => {
             if !characteristics.keywords.contains(keyword) {

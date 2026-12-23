@@ -15,6 +15,32 @@ pub fn colors(definition: &logic::CardDefinition) -> Vec<terms::Color> {
             colors.push(color);
         }
     }
+    let pairs = [
+        (terms::Color::White, terms::Color::Blue),
+        (terms::Color::White, terms::Color::Black),
+        (terms::Color::White, terms::Color::Red),
+        (terms::Color::White, terms::Color::Green),
+        (terms::Color::Blue, terms::Color::Black),
+        (terms::Color::Blue, terms::Color::Red),
+        (terms::Color::Blue, terms::Color::Green),
+        (terms::Color::Black, terms::Color::Red),
+        (terms::Color::Black, terms::Color::Green),
+        (terms::Color::Red, terms::Color::Green),
+    ];
+    for (pair, count) in pairs.iter().zip(definition.cost.phyrexian_hybrid.iter()) {
+        if *count > 0 {
+            let (first, second) = *pair;
+            colors.push(first);
+            colors.push(second);
+        }
+    }
+    for (pair, count) in pairs.iter().zip(definition.cost.hybrid.iter()) {
+        if *count > 0 {
+            let (first, second) = *pair;
+            colors.push(first);
+            colors.push(second);
+        }
+    }
     colors.extend(definition.stated_colors.iter().copied());
     colors.sort_by_key(|color| match color {
         terms::Color::White => 0,
@@ -65,5 +91,23 @@ mod tests {
             },
         );
         assert_eq!(colors(&colorless), Vec::new());
+        let hybrid = cards::creature(
+            "Kaheera, the Orphanguard",
+            logic::Cost {
+                generic: 1,
+                ..logic::Cost::default()
+            }
+            .with_hybrid(terms::Color::Green, terms::Color::White)
+            .with_hybrid(terms::Color::Green, terms::Color::White),
+            terms::PowerToughness {
+                power: 3,
+                toughness: 2,
+            },
+        );
+        assert_eq!(
+            colors(&hybrid),
+            vec![terms::Color::White, terms::Color::Green],
+            "202.2d: a hybrid mana symbol is all of its component colors"
+        );
     }
 }

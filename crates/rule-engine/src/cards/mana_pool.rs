@@ -87,6 +87,9 @@ impl ManaPool {
 
     #[must_use]
     pub fn assign_hybrid_phyrexian(&mut self, cost: cards::Cost) -> bool {}
+
+    #[must_use]
+    pub fn assign_hybrid(&mut self, cost: cards::Cost) -> bool {}
 }
 
 #[cfg(test)]

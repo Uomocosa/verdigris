@@ -29,6 +29,10 @@ pub struct Cost {
     /// `phyrexian_hybrid_index`. A hybrid Phyrexian symbol is counted in neither
     /// component color field: it is paid with one mana of either color or 2 life.
     pub phyrexian_hybrid: [u8; 10],
+    /// 107.4e: hybrid mana symbols, ten unordered color pairs indexed by
+    /// `hybrid_index`. A hybrid symbol is counted in neither component color field:
+    /// it is paid with one mana of either color.
+    pub hybrid: [u8; 10],
 }
 
 impl Cost {
@@ -83,6 +87,36 @@ impl Cost {
         self
     }
 
+    /// 107.4e: one hybrid mana symbol ({G/W} for green and white). It is counted
+    /// in neither color field: `mana_value` counts it once (202.3f: the largest
+    /// component, and both components are one mana), and paying it takes either
+    /// component color.
+    ///
+    /// # Notes
+    ///
+    /// Not modelled: 107.4e's monocolored hybrid symbols ("A hybrid symbol such as
+    /// {W/U} can be paid with either white or blue mana, and a monocolored hybrid
+    /// symbol such as {2/B} can be paid with either one black mana or two mana of
+    /// any type") and its colorless hybrids ({C/W} and kin, also labelled
+    /// monocolored hybrid in 107.4). `plus` still rejects `TwoHybrid` and
+    /// `ColorlessHybrid`.
+    #[must_use]
+    pub const fn with_hybrid(mut self, first: terms::Color, second: terms::Color) -> Self {
+        match logic::hybrid_index(first, second) {
+            0 => self.hybrid[0] = self.hybrid[0].saturating_add(1),
+            1 => self.hybrid[1] = self.hybrid[1].saturating_add(1),
+            2 => self.hybrid[2] = self.hybrid[2].saturating_add(1),
+            3 => self.hybrid[3] = self.hybrid[3].saturating_add(1),
+            4 => self.hybrid[4] = self.hybrid[4].saturating_add(1),
+            5 => self.hybrid[5] = self.hybrid[5].saturating_add(1),
+            6 => self.hybrid[6] = self.hybrid[6].saturating_add(1),
+            7 => self.hybrid[7] = self.hybrid[7].saturating_add(1),
+            8 => self.hybrid[8] = self.hybrid[8].saturating_add(1),
+            _ => self.hybrid[9] = self.hybrid[9].saturating_add(1),
+        }
+        self
+    }
+
     #[must_use]
     pub const fn with_variable(mut self) -> Self {
         self.variable = self.variable.saturating_add(1);
@@ -127,8 +161,8 @@ impl Cost {
             terms::ManaSymbol::PhyrexianHybrid(first, second) => {
                 Ok(self.with_phyrexian_hybrid(first, second))
             }
+            terms::ManaSymbol::Hybrid(first, second) => Ok(self.with_hybrid(first, second)),
             terms::ManaSymbol::Snow
-            | terms::ManaSymbol::Hybrid(_, _)
             | terms::ManaSymbol::TwoHybrid(_)
             | terms::ManaSymbol::ColorlessHybrid(_)
             | terms::ManaSymbol::Half(_)
@@ -207,9 +241,10 @@ impl Cost {
     ///
     /// # Notes
     ///
-    /// 202.3e: an {X} counts as 0 here, its value off the stack. 202.3f: a hybrid Phyrexian
-    /// symbol counts once, through `phyrexian_hybrid`. 202.3g: a Phyrexian symbol is
-    /// counted once, through its color field (`with_phyrexian`) — plus, for a hybrid
+    /// 202.3e: an {X} counts as 0 here, its value off the stack. 202.3f: a plain hybrid
+    /// symbol counts once, through `hybrid` (its largest component is one mana), and a
+    /// hybrid Phyrexian symbol counts once, through `phyrexian_hybrid`. 202.3g: a Phyrexian symbol
+    /// is counted once, through its color field (`with_phyrexian`) — plus, for a hybrid
     /// Phyrexian, through `phyrexian_hybrid`.
     #[must_use]
     pub fn mana_value(&self) -> u32 {}
@@ -237,9 +272,9 @@ impl Cost {
     ///
     /// `variable` adds: it counts {X} symbols in the printed cost
     /// (`printed_symbols`), so an increase printed with {X} adds a symbol.
-    /// `phyrexian` and `phyrexian_hybrid` add slot by slot, like the color counts
-    /// (107.4f: "A Phyrexian mana symbol represents a cost that can be paid either
-    /// with one mana of its color or by paying 2 life").
+    /// `phyrexian`, `phyrexian_hybrid` and `hybrid` add slot by slot, like the color
+    /// counts (107.4f: "A Phyrexian mana symbol represents a cost that can be paid
+    /// either with one mana of its color or by paying 2 life").
     #[must_use]
     pub fn increased_by(self, other: Cost) -> Self {}
 
@@ -263,13 +298,15 @@ impl Cost {
     ///
     /// # Notes
     ///
-    /// 118.7e (hybrid: "the player paying that cost chooses one half of that symbol
-    /// at the time the cost reduction is applied") and 118.7g (snow: "the cost is
+    /// 118.7e ("If a cost is reduced by an amount of mana represented by a hybrid
+    /// mana symbol, the player paying that cost chooses one half of that symbol at
+    /// the time the cost reduction is applied") and 118.7g (snow: "the cost is
     /// reduced by that much generic mana") are not modelled for a plain hybrid
-    /// symbol today (`plus` still rejects one). A hybrid Phyrexian symbol is not
-    /// reduced by a component color here: its pair count is unchanged and the
-    /// reduction spills to generic instead, so the payer's choice of half
-    /// (118.7e) is not modelled for one either. 118.7f (Phyrexian: "the cost is
+    /// symbol today: a reduction's `hybrid` is ignored (it neither reduces a
+    /// component color nor spills to generic), because the payer's choice of half
+    /// has no input here. A plain-color reduction does not reduce a hybrid symbol
+    /// in the cost either: its pair count is unchanged and the reduction spills to
+    /// generic instead, as it does for a hybrid Phyrexian symbol. 118.7f (Phyrexian: "the cost is
     /// reduced by one mana of that symbol's color") needs no separate case for a
     /// plain symbol: `with_phyrexian` already counts the symbol in its color
     /// field, and this method ignores the reduction's `phyrexian` fields so they
@@ -381,7 +418,14 @@ mod tests {
         let hybrid = terms::ManaSymbol::Hybrid(terms::Color::White, terms::Color::Blue);
         assert_eq!(
             logic::Cost::default().plus(hybrid),
-            Err(terms::UnsupportedManaSymbol(hybrid))
+            Ok(logic::Cost::default().with_hybrid(terms::Color::White, terms::Color::Blue))
+        );
+        assert_eq!(
+            logic::Cost::default().plus(terms::ManaSymbol::TwoHybrid(terms::Color::Black)),
+            Err(terms::UnsupportedManaSymbol(terms::ManaSymbol::TwoHybrid(
+                terms::Color::Black
+            ))),
+            "107.4e: a monocolored hybrid symbol is not modelled"
         );
         assert_eq!(cost.variable, 0);
         assert_eq!(logic::Cost::default().with_variable().variable, 1);

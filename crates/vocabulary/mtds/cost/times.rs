@@ -10,6 +10,10 @@ pub fn times(cost: logic::Cost, times: u32) -> logic::Cost {
     for slot in &mut phyrexian_hybrid {
         *slot = slot.saturating_mul(colored);
     }
+    let mut hybrid = cost.hybrid;
+    for slot in &mut hybrid {
+        *slot = slot.saturating_mul(colored);
+    }
     logic::Cost {
         white: cost.white.saturating_mul(colored),
         blue: cost.blue.saturating_mul(colored),
@@ -21,6 +25,7 @@ pub fn times(cost: logic::Cost, times: u32) -> logic::Cost {
         variable: cost.variable.saturating_mul(times),
         phyrexian,
         phyrexian_hybrid,
+        hybrid,
     }
 }
 
@@ -28,6 +33,7 @@ pub fn times(cost: logic::Cost, times: u32) -> logic::Cost {
 mod tests {
     use crate::cost;
     use crate::logic;
+    use crate::terms;
 
     use super::times;
 
@@ -45,5 +51,15 @@ mod tests {
             3
         );
         assert_eq!(times(cost![C], 2), cost![C, C]);
+        assert_eq!(
+            times(
+                logic::Cost::default().with_hybrid(terms::Color::Green, terms::Color::White),
+                2
+            ),
+            logic::Cost::default()
+                .with_hybrid(terms::Color::White, terms::Color::Green)
+                .with_hybrid(terms::Color::Green, terms::Color::White),
+            "107.4e: a repeated cost repeats its hybrid symbols"
+        );
     }
 }

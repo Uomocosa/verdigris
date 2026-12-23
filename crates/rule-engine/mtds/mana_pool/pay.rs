@@ -24,6 +24,9 @@ pub fn pay(pool: &mut cards::ManaPool, cost: cards::Cost) -> bool {
     if !remaining.assign_hybrid_phyrexian(cost) {
         return false;
     }
+    if !remaining.assign_hybrid(cost) {
+        return false;
+    }
     let total = remaining
         .white
         .saturating_add(remaining.blue)
@@ -51,7 +54,7 @@ pub fn pay(pool: &mut cards::ManaPool, cost: cards::Cost) -> bool {
     bevy::log::trace!(
         target: "verdigris::601.2h",
         ?remaining,
-        "601.2h/107.4f: the cost was paid from the pool, a hybrid Phyrexian symbol with one mana of either component color"
+        "601.2h/107.4e/107.4f: the cost was paid from the pool, a hybrid or hybrid Phyrexian symbol with one mana of either component color"
     );
     *pool = remaining;
     true
@@ -116,5 +119,39 @@ mod tests {
             cards::Cost::default().with_phyrexian(cards::Color::Red)
         ));
         assert_eq!(pool, cards::ManaPool::EMPTY);
+        let kaheera = cards::Cost {
+            generic: 1,
+            ..cards::Cost::default()
+        }
+        .with_hybrid(cards::Color::Green, cards::Color::White)
+        .with_hybrid(cards::Color::Green, cards::Color::White);
+        let mut pool = mana![1, W, W];
+        assert!(
+            pay(&mut pool, kaheera),
+            "107.4e: {{G/W}}{{G/W}} paid with {{W}}{{W}}"
+        );
+        assert_eq!(pool, cards::ManaPool::EMPTY);
+        let mut pool = mana![1, G, G];
+        assert!(
+            pay(&mut pool, kaheera),
+            "107.4e: {{G/W}}{{G/W}} paid with {{G}}{{G}}"
+        );
+        assert_eq!(pool, cards::ManaPool::EMPTY);
+        let mut pool = mana![1, G, W];
+        assert!(
+            pay(&mut pool, kaheera),
+            "107.4e: {{G/W}}{{G/W}} paid with {{G}}{{W}}"
+        );
+        assert_eq!(pool, cards::ManaPool::EMPTY);
+        let mut pool = mana![1, W, R];
+        assert!(
+            !pay(&mut pool, kaheera),
+            "107.4e: red pays for neither half"
+        );
+        assert_eq!(
+            pool,
+            mana![1, W, R],
+            "601.2h: a failed payment leaves the pool alone"
+        );
     }
 }

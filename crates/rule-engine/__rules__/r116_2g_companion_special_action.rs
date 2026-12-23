@@ -101,6 +101,7 @@ pub fn r116_2g_companion_special_action(
 
 #[cfg(test)]
 mod tests {
+    use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::actions;
     use crate::cards;
@@ -216,6 +217,57 @@ mod tests {
             game.mana_pool(p1),
             mana![3],
             "nothing was paid for the companion action"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn kaheera_cast_paying_white_white_for_its_hybrid_symbols() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([KAHEERA_THE_ORPHANGUARD]).mana_pool(mana![1, W, W]),
+            P2,
+        ]);
+        let [kaheera] = game.player(p1).cards_in(HAND).exactly::<1>(KAHEERA_THE_ORPHANGUARD)?;
+        let definition = game.get::<cards::CardDefinition>(kaheera).unwrap();
+        assert_eq!(
+            definition.colors(),
+            vec![cards::Color::White, cards::Color::Green],
+            "202.2d: a hybrid mana symbol is all of its component colors"
+        );
+        assert_eq!(
+            definition.cost.mana_value(),
+            3,
+            "202.3f: use the largest component of each hybrid symbol"
+        );
+        game.play([p1.cast(kaheera).pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.player(p1).cards_in(BATTLEFIELD).has(KAHEERA_THE_ORPHANGUARD),
+            "107.4e: {{G/W}} can be paid with either white or green mana"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            cards::ManaPool::EMPTY,
+            "{{1}}{{W}}{{W}} paid"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn kaheera_cast_paying_green_green_for_its_hybrid_symbols() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([KAHEERA_THE_ORPHANGUARD]).mana_pool(mana![1, G, G]),
+            P2,
+        ]);
+        let [kaheera] = game.player(p1).cards_in(HAND).exactly::<1>(KAHEERA_THE_ORPHANGUARD)?;
+        game.play([p1.cast(kaheera).pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.player(p1).cards_in(BATTLEFIELD).has(KAHEERA_THE_ORPHANGUARD),
+            "107.4e: {{G/W}} can be paid with either white or green mana"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            cards::ManaPool::EMPTY,
+            "{{1}}{{G}}{{G}} paid"
         );
         Ok(())
     }

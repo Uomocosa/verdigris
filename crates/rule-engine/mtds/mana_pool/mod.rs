@@ -1,8 +1,10 @@
+mod assign_hybrid;
 mod assign_hybrid_phyrexian;
 mod automatic_pay_mana;
 mod give_back_one;
 mod pay;
 mod take_one;
+pub use assign_hybrid::assign_hybrid;
 pub use assign_hybrid_phyrexian::assign_hybrid_phyrexian;
 pub use automatic_pay_mana::automatic_pay_mana;
 pub use give_back_one::give_back_one;

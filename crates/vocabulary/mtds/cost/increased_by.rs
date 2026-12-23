@@ -9,6 +9,10 @@ pub fn increased_by(cost: logic::Cost, other: logic::Cost) -> logic::Cost {
     for (slot, added) in phyrexian_hybrid.iter_mut().zip(other.phyrexian_hybrid) {
         *slot = slot.saturating_add(added);
     }
+    let mut hybrid = cost.hybrid;
+    for (slot, added) in hybrid.iter_mut().zip(other.hybrid) {
+        *slot = slot.saturating_add(added);
+    }
     logic::Cost {
         white: cost.white.saturating_add(other.white),
         blue: cost.blue.saturating_add(other.blue),
@@ -20,6 +24,7 @@ pub fn increased_by(cost: logic::Cost, other: logic::Cost) -> logic::Cost {
         variable: cost.variable.saturating_add(other.variable),
         phyrexian,
         phyrexian_hybrid,
+        hybrid,
     }
 }
 
@@ -70,6 +75,18 @@ mod tests {
                 )
                 .phyrexian_total(),
             2
+        );
+        let hybrid = logic::Cost::default().with_hybrid(terms::Color::Green, terms::Color::White);
+        assert_eq!(
+            hybrid.increased_by(hybrid).mana_value(),
+            2,
+            "107.4e: a hybrid symbol stays a hybrid symbol when costs add"
+        );
+        assert_eq!(
+            hybrid.increased_by(hybrid),
+            logic::Cost::default()
+                .with_hybrid(terms::Color::White, terms::Color::Green)
+                .with_hybrid(terms::Color::Green, terms::Color::White)
         );
     }
 }
