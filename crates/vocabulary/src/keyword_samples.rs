@@ -207,8 +207,10 @@ macro_rules! for_each_keyword_sample {
             infinity => $crate::keywords::infinity($crate::logic::Ability::from(
                 $crate::keywords::flying(),
             )),
+            space_sculptor => $crate::keywords::space_sculptor(),
+            visit => $crate::keywords::visit([2, 6], $crate::card_text::draw(1)),
             solved => $crate::keywords::solved($crate::logic::Ability::from(
-                $crate::keywords::flying(),
+            $crate::keywords::flying(),
             )),
             to_solve => $crate::keywords::to_solve($crate::logic::Condition::True),
         }

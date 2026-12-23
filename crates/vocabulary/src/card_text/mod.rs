@@ -36,10 +36,10 @@ pub use effects::{
     counter, creates, creates_copy_of, delayed, destroy, destroy_all, detach, discard,
     double_power, draw, exchange, exile, exile_objects, face_down, gain, gain_control_of,
     gain_life, get, harness, hideaway, increase_speed, linked, lose_life, lose_the_game, mill,
-    monstrosity, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put, put_counters,
-    regenerate, regeneration_applied, remove_all_damage, remove_counters, ripple, sacrifice,
-    sacrifice_object, sacrifice_objects, search, set_life_total, shuffle, take_an_extra_turn,
-    target, target_up_to, transform, turn_face_down, win_the_game,
+    monstrosity, open_attraction, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put,
+    put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters, ripple,
+    sacrifice, sacrifice_object, sacrifice_objects, search, set_life_total, shuffle,
+    take_an_extra_turn, target, target_up_to, transform, turn_face_down, win_the_game,
 };
 pub use filters::{
     another_creature, another_permanent, any_source, any_target, artifact, attacking, aura, black,
@@ -64,9 +64,10 @@ pub use keywords::{
     menace, mentor, miracle, modular, more_than_meets_the_eye, morph, mountaincycling,
     mountainwalk, nightbound, ninjutsu, outlast, persist, plainswalk, poisonous, protection,
     prototype, prowess, prowl, rampage, ravenous, reach, read_ahead, recover, reinforce, renown,
-    riot, saddle, scavenge, shadow, shroud, skulk, solved, soulbond, soulshift, splice_onto,
-    station, sunburst, surge, swampwalk, to_solve, toxic, training, trample, transfigure,
-    transmute, tribute, undying, unleash, vanishing, vigilance, ward, was_gift_promised, wither,
+    riot, saddle, scavenge, shadow, shroud, skulk, solved, soulbond, soulshift, space_sculptor,
+    splice_onto, station, sunburst, surge, swampwalk, to_solve, toxic, training, trample,
+    transfigure, transmute, tribute, undying, unleash, vanishing, vigilance, visit, ward,
+    was_gift_promised, wither,
 };
 pub use modes::{
     choose_modes, choose_one, choose_one_or_both, choose_one_or_more, choose_spree, choose_tiered,

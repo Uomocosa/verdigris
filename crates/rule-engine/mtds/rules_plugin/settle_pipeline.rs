@@ -35,6 +35,7 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::BecomeDesignation>::resolved_by(
                     comprehensive_rules::r702_112b_becomes_designation::r702_112b_becomes_designation(),
                 ),
+                comprehensive_rules::r701_52a_roll_to_visit::r701_52a_roll_to_visit(),
             )
                 .chain(), (
                 Attempt::<events::LinkObjects>::resolved_by(
@@ -93,6 +94,7 @@ pub fn settle_pipeline(app: &mut App) {
                 comprehensive_rules::r702_35a_madness::r702_35a_madness(),
                 comprehensive_rules::r702_94a_miracle::r702_94a_miracle(),
                 comprehensive_rules::r702_62a_suspend::r702_62a_suspend,
+                comprehensive_rules::r701_51a_r701_51b_r701_51c_open_attraction::r701_51a_r701_51b_r701_51c_open_attraction(),
             )
                 .chain(),
             comprehensive_rules::r702_95e_paired_creature_becomes_unpaired::r702_95e_paired_creature_becomes_unpaired,

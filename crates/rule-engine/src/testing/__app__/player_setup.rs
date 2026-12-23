@@ -10,6 +10,7 @@ pub struct PlayerSetup {
     pub(crate) battlefield_owned_by: Vec<(usize, cards::CardDefinition)>,
     pub(crate) tapped_battlefield: Vec<cards::CardDefinition>,
     pub(crate) library: Option<Vec<cards::CardDefinition>>,
+    pub(crate) attraction_deck: Vec<cards::CardDefinition>,
     pub(crate) mana_pool: cards::ManaPool,
     pub(crate) life: i32,
     pub(crate) active: bool,
@@ -27,6 +28,7 @@ impl PlayerSetup {
             battlefield_owned_by: Vec::new(),
             tapped_battlefield: Vec::new(),
             library: None,
+            attraction_deck: Vec::new(),
             mana_pool: cards::ManaPool::EMPTY,
             life: 20,
             active: false,
@@ -101,6 +103,15 @@ impl PlayerSetup {
     }
 
     #[must_use]
+    pub fn attraction_deck(
+        mut self,
+        definitions: impl IntoIterator<Item = impl Into<cards::CardDefinition>>,
+    ) -> Self {
+        self.attraction_deck = definitions.into_iter().map(Into::into).collect();
+        self
+    }
+
+    #[must_use]
     pub fn empty_library(mut self) -> Self {
         self.library = Some(Vec::new());
         self
@@ -142,6 +153,7 @@ mod tests {
             .exile([MURDER])
             .battlefield([GRIZZLY_BEARS])
             .battlefield_owned_by(&P1, [MURDER])
+            .attraction_deck([MURDER])
             .library([MURDER]);
 
         assert_eq!(setup.seat, 3);
@@ -164,6 +176,10 @@ mod tests {
         );
         assert!(!setup.active);
         assert_eq!(P1.empty_library().library, Some(vec![]));
+        assert_eq!(
+            setup.attraction_deck,
+            vec![cards::CardDefinition::from(MURDER)]
+        );
     }
 
     #[test]

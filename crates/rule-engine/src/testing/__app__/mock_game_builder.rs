@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{App, Entity};
 
+use crate::COMMAND;
 use crate::GRAVEYARD;
 use crate::LIBRARY;
 use crate::cards;
@@ -120,6 +121,19 @@ impl MockGameBuilder {
         for definition in library_cards {
             let _ =
                 app.world_mut().spawn((definition, zones::InZone(library), cards::Owner(player)));
+        }
+    }
+
+    pub(crate) fn spawn_attraction_deck(
+        app: &mut App,
+        player: players::PlayerId,
+        setup: &testing::PlayerSetup,
+        player_zones: &BTreeMap<zones::ZoneName, Entity>,
+    ) {
+        let command = player_zones.get(&*COMMAND).copied().unwrap_or(Entity::PLACEHOLDER);
+        for definition in setup.attraction_deck.iter().cloned() {
+            let _ =
+                app.world_mut().spawn((definition, zones::InZone(command), cards::Owner(player)));
         }
     }
 

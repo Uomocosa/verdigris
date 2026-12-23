@@ -7,7 +7,9 @@ pub fn eval_count_condition<E: vocabulary::logic::event::Event>(
     viewpoint: Option<bevy::prelude::Entity>,
     look_back: bool,
 ) -> bool {
-    let amount = |id: &rules::ArgId| match event.arg(*id) {
+    let arg_value =
+        |id: &rules::ArgId| event.arg(*id).or_else(|| rules.resolve_trigger_arg(*id, event));
+    let amount = |id: &rules::ArgId| match arg_value(id) {
         Some(rules::ArgValue::Amount(found)) => Some(found),
         Some(rules::ArgValue::Entities(found)) => found.len().try_into().ok(),
         Some(_) | None => None,
@@ -22,7 +24,7 @@ pub fn eval_count_condition<E: vocabulary::logic::event::Event>(
             })
         }
         rules::Condition::ArgCounter(id, kind) => {
-            event.arg(*id) == Some(rules::ArgValue::Counter(*kind))
+            arg_value(id) == Some(rules::ArgValue::Counter(*kind))
         }
         rules::Condition::ArgAtLeastRemainingToughness(id) => viewpoint.is_some_and(|subject| {
             amount(id).is_some_and(|found| found >= rules.remaining_toughness(subject, look_back))

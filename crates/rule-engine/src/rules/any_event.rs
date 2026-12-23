@@ -56,6 +56,7 @@ pub enum AnyEvent {
     BeginTheGameOnTheBattlefield(events::BeginTheGameOnTheBattlefield),
     CopySpell(events::CopySpell),
     OpponentCopyRequest(events::OpponentCopyRequest),
+    OpenAttraction(events::OpenAttraction),
     Cascade(events::Cascade),
     CastDuringResolution(events::CastDuringResolution),
     Ripple(events::Ripple),
@@ -167,6 +168,7 @@ impl AnyEvent {
             Self::OpponentCopyRequest(request) => {
                 commands.write_message(request);
             }
+            Self::OpenAttraction(happened) => Self::announce_attempt(commands, happened),
             Self::Cascade(happened) => Self::announce_event(commands, &happened, applied),
             Self::CastDuringResolution(happened) => {
                 Self::announce_event(commands, &happened, applied);

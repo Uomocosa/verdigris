@@ -16,6 +16,7 @@ pub fn add_step_started_systems(app: &mut App) {
             ),
             comprehensive_rules::r504_1_draw_step::r504_1_draw_step(),
             comprehensive_rules::r714_3b_put_lore_counter::r714_3b_put_lore_counter(),
+            comprehensive_rules::r717_4_roll_to_visit::r717_4_roll_to_visit(),
             history::bevy_systems::remember_step_start::remember_step_start,
         )
             .chain()
@@ -95,7 +96,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(50)
+            Some(51)
         );
     }
 }

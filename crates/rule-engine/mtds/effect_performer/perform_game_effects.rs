@@ -48,6 +48,14 @@ pub fn perform_game_effects<E: Event>(
                 events::LoseGame { player },
             )));
         }
+        terms::EffectKind::OpenAttraction => {
+            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::OpenAttraction(
+                events::OpenAttraction {
+                    player: context.controller,
+                    cause,
+                },
+            )));
+        }
         terms::EffectKind::Cascade => {
             outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Cascade(
                 events::Cascade {

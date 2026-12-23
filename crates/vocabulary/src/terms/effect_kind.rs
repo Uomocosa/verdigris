@@ -325,6 +325,9 @@ pub enum EffectKind {
     BecomeColor(Vec<terms::Color>),
     AdditionalPhase(logic::Phase),
     ExtraTurn,
+    /// 701.51b To open an Attraction, move the top card of your Attraction deck off the
+    /// Attraction deck, turn it face up, and put it onto the battlefield under your control.
+    OpenAttraction,
     WinTheGame,
     /// 104.3a A player can concede the game at any time. A player who concedes leaves the game
     /// immediately. That player loses the game.

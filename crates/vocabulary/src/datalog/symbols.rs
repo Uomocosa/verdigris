@@ -48,6 +48,7 @@ impl Symbols {
             terms::ZoneName::Graveyard => "Graveyard",
             terms::ZoneName::Exile => "Exile",
             terms::ZoneName::Stack => "Stack",
+            terms::ZoneName::Command => "Command",
         }
     }
 

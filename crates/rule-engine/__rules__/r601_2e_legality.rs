@@ -22,9 +22,10 @@ fn cost_part_choice(
     part: &terms::CastCostPart,
 ) -> actions::PickChoice {
     let zone = match part.from_zone() {
-        terms::ZoneName::Library | terms::ZoneName::Hand | terms::ZoneName::Graveyard => {
-            terms::OwnedZoneName::new(part.from_zone()).of(rules::YOU)
-        }
+        terms::ZoneName::Library
+        | terms::ZoneName::Hand
+        | terms::ZoneName::Graveyard
+        | terms::ZoneName::Command => terms::OwnedZoneName::new(part.from_zone()).of(rules::YOU),
         terms::ZoneName::Battlefield => terms::Zone::Battlefield {
             name: terms::BattlefieldName::new(terms::ZoneName::Battlefield),
             under: rules::YOU,

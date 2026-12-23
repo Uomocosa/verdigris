@@ -208,5 +208,11 @@ pub use cast_during_resolution::CastDuringResolution;
 mod hideaway;
 pub use hideaway::{HIDEAWAY_CHOOSE, Hideaway};
 
+mod open_attraction;
+pub use open_attraction::OpenAttraction;
+
+mod roll_to_visit;
+pub use roll_to_visit::RollToVisit;
+
 mod ripple;
 pub use ripple::{RIPPLE_CAST, Ripple};

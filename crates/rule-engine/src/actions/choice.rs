@@ -33,9 +33,8 @@ impl Choice {
     pub fn is_found_by_a_state_based_check(&self) -> bool {
         match self {
             Self::Pick(choice) => choice.id == LEGEND,
-            Self::CombatDamage(_) | Self::Replacement(_) | Self::Modes(_) | Self::Number(_) => {
-                false
-            }
+            Self::Number(_) => true,
+            Self::CombatDamage(_) | Self::Replacement(_) | Self::Modes(_) => false,
         }
     }
 

@@ -1,0 +1,44 @@
+use crate::prelude::*;
+
+/// 702.159a
+///
+/// Visit is a keyword ability found on Attraction cards (see rule 717). “Visit —
+/// [Effect]” means “Whenever you roll to visit your Attractions, if the result is equal to a
+/// number that is lit up on this Attraction, [effect].” See rule 701.52, “Roll to Visit Your
+/// Attractions.”
+///
+/// # Notes
+///
+/// Being visited (701.52a) needs the Attraction's controller to be the rolling player; the
+/// lit-up numbers themselves are each visit ability's own intervening-if (702.159a), printed
+/// per printing (717.1), so `VISIT` alone does not say which numbers light this Attraction.
+pub const VISIT: logic::Definition<events::RollToVisit> = logic::Definition::new(ID, default);
+
+const ID: terms::DefinitionId = terms::DefinitionId("702.159a/visit");
+
+fn default() -> logic::Definition {
+    (logic::Definition::<events::RollToVisit>::event_by::<events::RollToVisit>(
+        events::RollToVisit::ATTRACTION,
+    ) & events::RollToVisit::ATTRACTION.controlled_by(events::RollToVisit::PLAYER))
+    .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::events;
+    use crate::logic::event::Event;
+    use crate::terms;
+
+    use super::VISIT;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(
+            VISIT.events(),
+            [(
+                events::RollToVisit::ID,
+                terms::ArgRef::Arg(events::RollToVisit::ATTRACTION)
+            )]
+        );
+    }
+}

@@ -23,9 +23,11 @@ use crate::LEAVE_THE_BATTLEFIELD;
 use crate::LETHAL_DAMAGE;
 use crate::LORE_COUNTER_PUT;
 use crate::MOVE_TO_ZONE;
+use crate::OPEN_AN_ATTRACTION;
 use crate::PUT_INTO_GRAVEYARD;
 use crate::REGULAR_DAMAGE_STEP;
 use crate::TURN_FACE_UP;
+use crate::VISIT;
 use crate::logic;
 use crate::terms;
 
@@ -46,6 +48,9 @@ pub const BATTLEFIELD: terms::BattlefieldName =
 pub const GRAVEYARD: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Graveyard);
 pub const LIBRARY: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Library);
 pub const EXILE: terms::Zone = terms::Zone::Exile;
+/// 400.1: the command zone is a shared zone; each player's Attraction deck (717.2) and
+/// commanders (903.2) sit in their own command zone.
+pub const COMMAND: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Command);
 pub const STACK: terms::Zone = terms::Zone::Stack;
 
 pub const UNTAP: logic::Step = logic::Step::Untap;
@@ -210,6 +215,8 @@ pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
 pub const IMP: terms::SubtypeId = terms::SubtypeId("205.3m/imp");
 pub const OCTOPUS: terms::SubtypeId = terms::SubtypeId("205.3m/octopus");
 pub const INSECT: terms::SubtypeId = terms::SubtypeId("205.3m/insect");
+/// 205.3g: Attraction is an artifact type seen only on nontraditional Magic cards (717.1).
+pub const ATTRACTION: terms::SubtypeId = terms::SubtypeId("205.3g/attraction");
 pub const VAMPIRE: terms::SubtypeId = terms::SubtypeId("205.3m/vampire");
 pub const WALL: terms::SubtypeId = terms::SubtypeId("205.3m/wall");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
@@ -251,6 +258,7 @@ pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
 /// 205.3j Planeswalkers have their own unique set of subtypes; these subtypes are called
 /// planeswalker types.
 pub const TAMYIO: terms::SubtypeId = terms::SubtypeId("205.3j/tamiyo");
+pub const JACE: terms::SubtypeId = terms::SubtypeId("205.3j/jace");
 pub const WARRIOR: terms::SubtypeId = terms::SubtypeId("205.3m/warrior");
 pub const VEHICLE: terms::SubtypeId = terms::SubtypeId("205.3g/vehicle");
 pub const SPACECRAFT: terms::SubtypeId = terms::SubtypeId("205.3g/spacecraft");
@@ -371,7 +379,9 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             LORE_COUNTER_PUT.into(),
             PUT_INTO_GRAVEYARD.into(),
             MOVE_TO_ZONE.into(),
+            OPEN_AN_ATTRACTION.into(),
             TURN_FACE_UP.into(),
+            VISIT.into(),
         ]
     });
 

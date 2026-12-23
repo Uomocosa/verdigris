@@ -8,7 +8,7 @@ use crate::players;
 use crate::testing;
 use crate::turns;
 use crate::zones;
-use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
+use crate::{BATTLEFIELD, COMMAND, GRAVEYARD, HAND, LIBRARY};
 
 pub fn spawn_game(
     builder: &testing::MockGameBuilder,
@@ -41,7 +41,8 @@ pub fn spawn_game(
     let zone_maps: Vec<BTreeMap<zones::ZoneName, Entity>> = entities
         .iter()
         .map(|player| {
-            let zone_names: [zones::ZoneName; 4] = [*LIBRARY, *HAND, *BATTLEFIELD, *GRAVEYARD];
+            let zone_names: [zones::ZoneName; 5] =
+                [*LIBRARY, *HAND, *BATTLEFIELD, *GRAVEYARD, *COMMAND];
             zone_names
                 .into_iter()
                 .map(|zone| {
@@ -79,6 +80,7 @@ pub fn spawn_game(
         testing::MockGameBuilder::spawn_exile(&mut app, *player, setup, exile);
 
         testing::MockGameBuilder::spawn_library(&mut app, *player, setup, player_zones);
+        testing::MockGameBuilder::spawn_attraction_deck(&mut app, *player, setup, player_zones);
     }
 
     let active = entities

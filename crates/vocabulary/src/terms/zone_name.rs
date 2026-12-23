@@ -20,6 +20,7 @@ pub enum ZoneName {
     Graveyard,
     Exile,
     Stack,
+    Command,
 }
 
 #[rustfmt::skip]

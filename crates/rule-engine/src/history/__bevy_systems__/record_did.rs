@@ -23,6 +23,7 @@ pub fn record_did<E: Event>(
         zones::ZoneName::Graveyard => "Graveyard",
         zones::ZoneName::Exile => "Exile",
         zones::ZoneName::Stack => "Stack",
+        zones::ZoneName::Command => "Command",
     };
     let zone_of = |entity: Entity| -> Option<zones::ZoneName> {
         let found = answers.entities.get(entity).ok()?;

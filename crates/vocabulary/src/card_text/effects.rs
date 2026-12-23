@@ -700,6 +700,11 @@ pub const fn copy_spell(count: terms::SpellCopyCount) -> logic::Effect {
 }
 
 #[must_use]
+pub const fn open_attraction() -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::OpenAttraction)
+}
+
+#[must_use]
 pub const fn cascade() -> logic::Effect {
     logic::Effect::from_kind(terms::EffectKind::Cascade)
 }
