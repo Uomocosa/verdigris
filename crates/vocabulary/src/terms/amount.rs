@@ -44,6 +44,10 @@ pub enum Amount {
         id: terms::KeywordId,
         of: terms::ArgRef,
     },
+    /// Sunburst: the entering counters, one for each color of mana spent to cast the object.
+    /// The count is the entering object's `ColorsOfManaSpent` record (601.2h), read when the
+    /// move is replaced (614.1c); the 614 pipeline turns it into `Fixed` before the move performs.
+    ColorsOfManaSpent,
 }
 
 impl From<terms::KeywordAmount> for Amount {

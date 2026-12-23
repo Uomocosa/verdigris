@@ -80,8 +80,8 @@ pub use restrictions::{
 };
 pub use rules::may;
 pub use statics::{
-    all, amplifying, as_turned_face_up, compleated_entering, devouring, each_opponent,
-    enter_tapped, enters_with, enters_with_read_ahead, if_, if_a, if_a_player, if_an_opponent,
-    if_you, ravenous_entering, sunburst_entering, this, tributing, you,
+    all, amplifying, as_turned_face_up, colors_of_mana_spent, compleated_entering, devouring,
+    each_opponent, enter_tapped, enters_with, enters_with_read_ahead, if_, if_a, if_a_player,
+    if_an_opponent, if_you, ravenous_entering, this, tributing, you,
 };
 pub use turns::{beginning_of, the_next};

@@ -690,57 +690,33 @@ fn choose<E: Event>(
     }
 }
 
-fn apply_sunburst<E: Event>(
-    instance: rules::ReplacementInstance,
+fn resolve_colors_spent<E: Event>(
+    modification: vocabulary::terms::EnteringModification,
     event: &E,
-    mut applied: Vec<rules::ReplacementInstance>,
     answers_rules: &rules::Rules,
-    commands: &mut Commands,
-) {
-    let object = entering_object(event);
-    let count = object
-        .and_then(|found| {
-            answers_rules
-                .entities
-                .get(found)
-                .ok()
+) -> vocabulary::terms::EnteringModification {
+    match modification {
+        vocabulary::terms::EnteringModification::EntersWithCounters(amount)
+            if matches!(amount.count, vocabulary::terms::Amount::ColorsOfManaSpent) =>
+        {
+            let count = entering_object(event)
+                .and_then(|found| answers_rules.entities.get(found).ok())
                 .and_then(|entity| entity.get::<stack::ColorsOfManaSpent>().copied())
-        })
-        .map_or(0, stack::ColorsOfManaSpent::count);
-    let entering_as_creature = object.is_some_and(|found| {
-        answers_rules.definitions.get(found).is_ok_and(|definition| {
-            definition.type_line.types.contains(&vocabulary::terms::CardType::Creature)
-        })
-    });
-    let kind = if entering_as_creature {
-        PLUS_ONE_PLUS_ONE
-    } else {
-        vocabulary::CHARGE
-    };
-    let counters = (count > 0).then_some(vocabulary::terms::CounterAmount {
-        count: vocabulary::terms::Amount::Fixed(count),
-        kind,
-    });
-    bevy::log::trace!(
-        target: "verdigris::702.44a",
-        ?object,
-        entering_as_creature,
-        ?counters,
-        "sunburst: a counter for each color of mana spent, kind by the printed type line"
-    );
-    applied.push(instance);
-    let modified_event = counters.map_or_else(
-        || event.clone(),
-        |amount| {
-            event
-                .modified(&vocabulary::terms::EnteringModification::EntersWithCounters(amount))
-                .unwrap_or_else(|| event.clone())
-        },
-    );
-    commands.write_message(rules::ReplacedAttempt {
-        event: modified_event,
-        applied,
-    });
+                .map_or(0, stack::ColorsOfManaSpent::count);
+            bevy::log::trace!(
+                target: "verdigris::702.44a",
+                count,
+                "sunburst: a counter for each color of mana spent"
+            );
+            vocabulary::terms::EnteringModification::EntersWithCounters(
+                vocabulary::terms::CounterAmount {
+                    count: vocabulary::terms::Amount::Fixed(count),
+                    kind: amount.kind,
+                },
+            )
+        }
+        other => other,
+    }
 }
 
 fn apply_ravenous<E: Event>(
@@ -845,11 +821,8 @@ fn apply_enters_with_counters<E: Event>(
         vocabulary::terms::EnteringModification::Ravenous => {
             apply_ravenous(instance, event, applied, answers_rules, commands);
         }
-        vocabulary::terms::EnteringModification::Compleated => {
-            apply_compleated(instance, event, applied, answers_rules, commands);
-        }
         _ => {
-            apply_sunburst(instance, event, applied, answers_rules, commands);
+            apply_compleated(instance, event, applied, answers_rules, commands);
         }
     }
 }
@@ -867,7 +840,6 @@ fn apply_modified<E: Event>(
         modification,
         vocabulary::terms::EnteringModification::Ravenous
             | vocabulary::terms::EnteringModification::Compleated
-            | vocabulary::terms::EnteringModification::Sunburst
     ) {
         apply_enters_with_counters(
             &modification,
@@ -897,6 +869,7 @@ fn apply_modified<E: Event>(
         );
         return;
     }
+    let modification = resolve_colors_spent(modification, event, answers_rules);
     let modified = event.modified(&modification);
     bevy::log::trace!(
         target: "verdigris::614.1c",

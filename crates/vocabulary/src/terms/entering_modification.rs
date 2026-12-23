@@ -34,11 +34,6 @@ pub enum EnteringModification {
     /// final chapter number; it enters with that many lore counters. The choice is made before
     /// it enters (614.12a).
     ReadAhead,
-    /// Sunburst: the counter kind follows the printed type line and the count follows the
-    /// spell's spent-colour record, both read when the move is replaced (614.1c), so
-    /// `modified` leaves the move unchanged and the 614 pipeline resolves this variant
-    /// first, like devour.
-    Sunburst,
     /// Ravenous (702.156a): the count is the value of X announced as the spell was cast
     /// (601.2b, 107.3m), read when the move is replaced (614.1c), so `modified` leaves the
     /// move unchanged and the 614 pipeline resolves this variant first, like devour.

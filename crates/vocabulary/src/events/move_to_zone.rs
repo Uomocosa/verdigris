@@ -105,7 +105,6 @@ impl Event for MoveToZone {
             | terms::EnteringModification::ReadAhead
             | terms::EnteringModification::Ravenous
             | terms::EnteringModification::Compleated
-            | terms::EnteringModification::Sunburst
             | terms::EnteringModification::Tribute { .. } => None,
             terms::EnteringModification::Declined(otherwise) => {
                 Some(self.with_follow_up_after_move(otherwise.clone()))

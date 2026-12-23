@@ -131,7 +131,8 @@ mod tests {
                         | terms::Amount::Minus(..)
                         | terms::Amount::Times(..)
                         | terms::Amount::PaidAdditionalCost { .. }
-                        | terms::Amount::Counters { .. } => 0,
+                        | terms::Amount::Counters { .. }
+                        | terms::Amount::ColorsOfManaSpent => 0,
                     },
                 );
                 assert_eq!(outputs.len(), 1);

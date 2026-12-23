@@ -116,7 +116,8 @@ mod tests {
             | terms::Amount::Minus(..)
             | terms::Amount::Times(..)
             | terms::Amount::PaidAdditionalCost { .. }
-            | terms::Amount::Counters { .. } => 0,
+            | terms::Amount::Counters { .. }
+            | terms::Amount::ColorsOfManaSpent => 0,
         };
         game.app
             .world_mut()

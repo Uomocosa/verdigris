@@ -140,15 +140,8 @@ pub fn tributing(amount: terms::KeywordAmount) -> terms::Replacement {
 }
 
 #[must_use]
-pub fn sunburst_entering() -> terms::Replacement {
-    terms::Replacement::Rule(Box::new(terms::RuleChange {
-        target: terms::Target::event::<events::MoveToZone>(),
-        change: terms::Change::Modify {
-            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
-            when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
-            modification: terms::EnteringModification::Sunburst,
-        },
-    }))
+pub const fn colors_of_mana_spent() -> terms::Amount {
+    terms::Amount::ColorsOfManaSpent
 }
 
 #[must_use]
