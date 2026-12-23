@@ -199,6 +199,9 @@ pub use become_unblocked::BecomeUnblocked;
 mod move_to_zone;
 pub use move_to_zone::{MoveToZone, MoveToZoneRoles};
 
+mod merge;
+pub use merge::Merge;
+
 mod cascade;
 pub use cascade::Cascade;
 

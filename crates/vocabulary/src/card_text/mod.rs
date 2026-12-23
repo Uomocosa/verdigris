@@ -62,11 +62,11 @@ pub use keywords::{
     hexproof_from, horsemanship, impending, indestructible, infect, infinity, intimidate,
     islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, madness, megamorph, melee,
     menace, mentor, miracle, modular, more_than_meets_the_eye, morph, mountaincycling,
-    mountainwalk, nightbound, ninjutsu, outlast, persist, plainswalk, poisonous, protection,
-    prototype, prowess, prowl, rampage, ravenous, reach, read_ahead, recover, reinforce, renown,
-    riot, saddle, scavenge, shadow, shroud, skulk, solved, soulbond, soulshift, space_sculptor,
-    splice_onto, station, sunburst, surge, swampwalk, to_solve, toxic, training, trample,
-    transfigure, transmute, tribute, undying, unleash, vanishing, vigilance, visit, ward,
+    mountainwalk, mutate, nightbound, ninjutsu, outlast, persist, plainswalk, poisonous,
+    protection, prototype, prowess, prowl, rampage, ravenous, reach, read_ahead, recover,
+    reinforce, renown, riot, saddle, scavenge, shadow, shroud, skulk, solved, soulbond, soulshift,
+    space_sculptor, splice_onto, station, sunburst, surge, swampwalk, to_solve, toxic, training,
+    trample, transfigure, transmute, tribute, undying, unleash, vanishing, vigilance, visit, ward,
     was_gift_promised, wither,
 };
 pub use modes::{

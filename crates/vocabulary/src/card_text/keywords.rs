@@ -18,12 +18,12 @@ pub use crate::keywords::{
     haste, haunt, hexproof, hexproof_from, horsemanship, impending, indestructible, infect,
     infinity, ingest, intimidate, job_select, kicker, landwalk, level_up, lifelink, living_weapon,
     madness, megamorph, melee, menace, mentor, miracle, mobilize, modular, more_than_meets_the_eye,
-    morph, multikicker, nightbound, ninjutsu, offspring, outlast, persist, poisonous, protection,
-    prototype, prowess, prowl, rampage, ravenous, reach, read_ahead, reconfigure, recover,
-    reinforce, renown, replicate, riot, saddle, scavenge, shadow, shroud, skulk, solved, soulbond,
-    soulshift, space_sculptor, splice_onto, spree, squad, station, sunburst, surge, tiered,
-    to_solve, toxic, training, trample, transfigure, transmute, tribute, typecycling, undying,
-    unleash, vanishing, vigilance, visit, ward, was_gift_promised, wither,
+    morph, multikicker, mutate, nightbound, ninjutsu, offspring, outlast, persist, poisonous,
+    protection, prototype, prowess, prowl, rampage, ravenous, reach, read_ahead, reconfigure,
+    recover, reinforce, renown, replicate, riot, saddle, scavenge, shadow, shroud, skulk, solved,
+    soulbond, soulshift, space_sculptor, splice_onto, spree, squad, station, sunburst, surge,
+    tiered, to_solve, toxic, training, trample, transfigure, transmute, tribute, typecycling,
+    undying, unleash, vanishing, vigilance, visit, ward, was_gift_promised, wither,
 };
 
 #[must_use]

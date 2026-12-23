@@ -149,6 +149,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::ISAMARU_HOUND_OF_KONDA,
     testing::INTO_THE_FLOOD_MAW,
     testing::JUMP,
+    testing::GEMRAZER,
     testing::KJELDORAN_FROSTBEAST,
     testing::KNIGHT_OF_GRACE,
     testing::KROSAN_GRIP,

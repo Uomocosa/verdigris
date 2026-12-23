@@ -118,6 +118,7 @@ pub fn r601_2a_cast(
                 | vocabulary::terms::CastForm::Bestowed(_)
                 | vocabulary::terms::CastForm::BackFace(_)
                 | vocabulary::terms::CastForm::Prototype(_)
+                | vocabulary::terms::CastForm::Mutating(_)
         ) && announced.is_none()
         {
             bevy::log::trace!(
@@ -232,7 +233,8 @@ fn refuse_misannounced_split_form(
         | vocabulary::terms::CastForm::FaceDown(_)
         | vocabulary::terms::CastForm::Bestowed(_)
         | vocabulary::terms::CastForm::BackFace(_)
-        | vocabulary::terms::CastForm::Prototype(_) => !definition_is_split,
+        | vocabulary::terms::CastForm::Prototype(_)
+        | vocabulary::terms::CastForm::Mutating(_) => !definition_is_split,
         vocabulary::terms::CastForm::SplitHalf(_) | vocabulary::terms::CastForm::Fused => {
             definition_is_split
         }
@@ -274,6 +276,7 @@ fn insert_cast_form(
         }
         vocabulary::terms::CastForm::Normal
         | vocabulary::terms::CastForm::Alternative(_)
+        | vocabulary::terms::CastForm::Mutating(_)
         | vocabulary::terms::CastForm::FaceDown(_) => {}
     }
 }
@@ -310,7 +313,8 @@ fn announced_alternative_cost(
         vocabulary::terms::CastForm::Alternative(keyword)
         | vocabulary::terms::CastForm::Bestowed(keyword)
         | vocabulary::terms::CastForm::BackFace(keyword)
-        | vocabulary::terms::CastForm::Prototype(keyword) => keyword,
+        | vocabulary::terms::CastForm::Prototype(keyword)
+        | vocabulary::terms::CastForm::Mutating(keyword) => keyword,
         vocabulary::terms::CastForm::Normal
         | vocabulary::terms::CastForm::FaceDown(_)
         | vocabulary::terms::CastForm::SplitHalf(_)

@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use crate::AURA;
 use crate::CREATURE_TYPES;
+use crate::HUMAN;
 use crate::card_text;
 use crate::keywords;
 use crate::logic;
@@ -59,6 +60,12 @@ pub enum CastForm {
     /// face (712.8c), and a resolving permanent spell enters with its back face up
     /// (702.146b, 712.13).
     BackFace(terms::KeywordId),
+    /// 702.140a: cast for its mutate cost, named by the keyword that grants it (mutate,
+    /// 702.140a). The cost data stays in that keyword's parameters
+    /// (`terms::AlternativeCost`); the spell becomes a mutating creature spell and targets a
+    /// non-Human creature with the same owner as this spell, so its considered definition
+    /// gains that target (702.140a, evaluated under 601.3e).
+    Mutating(terms::KeywordId),
     /// 702.160a: cast prototyped, named by the keyword that grants it (prototype,
     /// 702.160a). The cost data stays in that keyword's parameters
     /// (`terms::PrototypeAbility`, from hand); the considered definition uses only the
@@ -121,6 +128,7 @@ impl CastForm {
             Self::Fused => Cow::Owned(combined_definition(printed)),
             Self::BackFace(_) => Cow::Owned(back_face_definition(printed)),
             Self::Bestowed(_) => Cow::Owned(bestowed_definition(printed)),
+            Self::Mutating(_) => Cow::Owned(mutating_definition(printed)),
             Self::Prototype(id) => {
                 printed.prototype_ability(*id).map_or(Cow::Borrowed(printed), |ability| {
                     Cow::Owned(ability.prototyped_definition(printed))
@@ -145,7 +153,8 @@ impl CastForm {
             | Self::FaceDown(keyword)
             | Self::Bestowed(keyword)
             | Self::BackFace(keyword)
-            | Self::Prototype(keyword) => Some(*keyword),
+            | Self::Prototype(keyword)
+            | Self::Mutating(keyword) => Some(*keyword),
             Self::Fused => Some(keywords::fuse::ID),
         }
     }
@@ -164,6 +173,8 @@ impl CastForm {
             Self::Bestowed(id)
         } else if id == keywords::disturb::ID || id == keywords::more_than_meets_the_eye::ID {
             Self::BackFace(id)
+        } else if id == keywords::mutate::ID {
+            Self::Mutating(id)
         } else if id == keywords::prototype::ID {
             Self::Prototype(id)
         } else {
@@ -183,6 +194,7 @@ impl CastForm {
             | Self::Alternative(_)
             | Self::Bestowed(_)
             | Self::BackFace(_)
+            | Self::Mutating(_)
             | Self::Prototype(_)
             | Self::SplitHalf(_)
             | Self::Fused => None,
@@ -218,6 +230,22 @@ fn bestowed_definition(printed: &logic::CardDefinition) -> logic::CardDefinition
         bestowed.text.push(logic::Ability::from(enchant));
     }
     bestowed
+}
+
+/// 702.140a: the printed card as mutate modifies it. “If you do, it becomes a mutating
+/// creature spell and targets a non-Human creature with the same owner as this spell.”
+/// The target is read from the considered definition's enchant filter (as a bestowed
+/// spell's is, 702.103b), with `owned_by(You)` for the spell's owner: the caster.
+fn mutating_definition(printed: &logic::CardDefinition) -> logic::CardDefinition {
+    let mut mutating = printed.clone();
+    let target = card_text::creature()
+        & !card_text::subtype(HUMAN)
+        & card_text::owned_by(logic::Players::You);
+    let enchant = keywords::enchant(target);
+    if !mutating.keywords().any(|keyword| keyword == enchant) {
+        mutating.text.push(logic::Ability::from(enchant));
+    }
+    mutating
 }
 
 /// 709.3a: the half being cast, alone. On the stack only the characteristics of the
@@ -630,6 +658,7 @@ fn cleave_condition(condition: logic::Condition, paid: bool) -> logic::Condition
 #[cfg(test)]
 mod tests {
     use crate::AURA;
+    use crate::HUMAN;
     use crate::WOLF;
     use crate::card_text;
     use crate::card_text::cards;
@@ -726,6 +755,39 @@ mod tests {
             CastForm::for_alternative_cost(&with_bestow, terms::KeywordId("702.103a/bestow")),
             bestow,
             "702.103a: bestow's alternative cost is the bestowed form"
+        );
+    }
+
+    #[test]
+    fn mutating_form_considered_definition_targets_a_non_human_creature() {
+        let mutate = CastForm::Mutating(terms::KeywordId("702.140a/mutate"));
+        let printed = cards::creature(
+            "Test Beast",
+            logic::Cost::default(),
+            terms::PowerToughness {
+                power: 4,
+                toughness: 4,
+            },
+        );
+        let with_mutate = printed.keyword(keywords::mutate(cost![1, G, G]));
+        let mutating = mutate.considered_definition(&with_mutate);
+        assert_eq!(
+            mutating.enchant(),
+            Some(
+                card_text::creature()
+                    & !card_text::subtype(HUMAN)
+                    & card_text::owned_by(logic::Players::You)
+            ),
+            "702.140a: a mutating creature spell targets a non-Human creature with the same owner as this spell"
+        );
+        assert_eq!(
+            CastForm::for_alternative_cost(&with_mutate, terms::KeywordId("702.140a/mutate")),
+            mutate,
+            "702.140a: mutate's alternative cost is the mutating form"
+        );
+        assert_eq!(
+            mutate.keyword_id(),
+            Some(terms::KeywordId("702.140a/mutate"))
         );
     }
 

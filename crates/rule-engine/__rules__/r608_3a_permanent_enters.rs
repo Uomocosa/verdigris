@@ -41,6 +41,15 @@ type ResolvingPermanent<'w, 's> = Query<
 ///
 /// # Notes
 ///
+/// 608.3d If the object that’s resolving is a mutating creature spell, the object representing
+/// that spell merges with the permanent it is targeting (see rule 729, “Merging with
+/// Permanents”).
+///
+/// A mutating creature spell whose target is legal merges instead of entering (702.140c): the
+/// merge is announced here and performed in `r729_2_merge`, where its controller chooses top or
+/// bottom. If its target is illegal it ceases to be a mutating creature spell and enters as a
+/// creature spell (702.140b, see also 608.3b above).
+///
 /// A bestowed Aura spell whose target is illegal ceases to be bestowed here (702.103e):
 /// `Bestowed` is removed before the permanent enters, so it enters as the printed creature,
 /// unattached. A copy of a bestowed spell carries `Bestowed` (702.103c, 707.10), so the state
@@ -55,6 +64,7 @@ type ResolvingPermanent<'w, 's> = Query<
 pub fn r608_3a_permanent_enters(
     mut resolutions: MessageReader<stack::Resolution>,
     mut entering: MessageWriter<Attempt<events::MoveToZone>>,
+    mut merges: MessageWriter<Attempt<events::Merge>>,
     mut commands: Commands,
     cards: ResolvingPermanent<'_, '_>,
     battlefield: Query<Entity, With<cards::OnBattlefield>>,
@@ -89,7 +99,22 @@ pub fn r608_3a_permanent_enters(
                 vocabulary::terms::CastForm::Bestowed(keyword).considered_definition(definition)
             },
         );
-        if let Some(enchant_filter) = considered.enchant() {
+        if matches!(form, vocabulary::terms::CastForm::Mutating(_))
+            && merge_mutating_spell(
+                spell,
+                chosen,
+                considered.enchant(),
+                &cards,
+                &battlefield,
+                &answers,
+                &mut merges,
+            )
+        {
+            continue;
+        }
+        if !matches!(form, vocabulary::terms::CastForm::Mutating(_))
+            && let Some(enchant_filter) = considered.enchant()
+        {
             let context = events::AbilityContext {
                 spell_or_ability: spell,
             };
@@ -115,39 +140,101 @@ pub fn r608_3a_permanent_enters(
                         "bestowed Aura spell with an illegal target ceases to be bestowed and resolves as a creature spell"
                     );
                     commands.entity(spell).remove::<cards::Bestowed>();
-                } else if let Some(graveyard) = zones.find(GRAVEYARD, Some(**owner)) {
-                    entering.write(Attempt(events::MoveToZone {
-                        object: spell,
-                        to: graveyard,
-                        from: Some(**in_zone),
-                        cause: CAUSE,
-                        counters: Vec::new(),
-                        is_entering_tapped: false,
-                        enters_face: None,
-                        then: None,
-                    }));
+                } else {
+                    announce_move(
+                        &mut entering,
+                        &zones,
+                        GRAVEYARD,
+                        *owner,
+                        spell,
+                        *in_zone,
+                        None,
+                    );
                 }
                 if bestowed_keyword.is_none() {
                     continue;
                 }
             }
         }
-        if let Some(battlefield) = zones.find(BATTLEFIELD, Some(**owner)) {
-            entering.write(Attempt(events::MoveToZone {
-                object: spell,
-                to: battlefield,
-                from: Some(**in_zone),
-                cause: CAUSE,
-                counters: Vec::new(),
-                is_entering_tapped: false,
-                enters_face: match form {
-                    vocabulary::terms::CastForm::BackFace(_) => Some(vocabulary::terms::Face::Back),
-                    _ => None,
-                },
-                then: None,
-            }));
-        }
+        announce_move(
+            &mut entering,
+            &zones,
+            BATTLEFIELD,
+            *owner,
+            spell,
+            *in_zone,
+            match form {
+                vocabulary::terms::CastForm::BackFace(_) => Some(vocabulary::terms::Face::Back),
+                _ => None,
+            },
+        );
     }
+}
+
+fn announce_move(
+    entering: &mut MessageWriter<Attempt<events::MoveToZone>>,
+    zones: &zones::ZoneLookup,
+    zone: impl Into<vocabulary::terms::ZoneName>,
+    owner: cards::Owner,
+    spell: Entity,
+    in_zone: zones::InZone,
+    enters_face: Option<vocabulary::terms::Face>,
+) {
+    if let Some(to) = zones.find(zone, Some(*owner)) {
+        entering.write(Attempt(events::MoveToZone {
+            object: spell,
+            to,
+            from: Some(*in_zone),
+            cause: CAUSE,
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            enters_face,
+            then: None,
+        }));
+    }
+}
+
+fn merge_mutating_spell(
+    spell: Entity,
+    chosen: Option<&stack::ChosenTarget>,
+    enchant_filter: Option<vocabulary::logic::Filter>,
+    cards: &ResolvingPermanent<'_, '_>,
+    battlefield: &Query<Entity, With<cards::OnBattlefield>>,
+    answers: &rules::Rules,
+    merges: &mut MessageWriter<Attempt<events::Merge>>,
+) -> bool {
+    let context = events::AbilityContext {
+        spell_or_ability: spell,
+    };
+    let legal_target = enchant_filter.and_then(|enchant_filter| {
+        chosen.and_then(|chosen| {
+            let target = **chosen;
+            let still_matches = cards
+                .get(target)
+                .is_ok_and(|_| answers.eval(&enchant_filter, &context, Some(target)));
+            (still_matches && battlefield.contains(target)).then_some(target)
+        })
+    });
+    let Some(target) = legal_target else {
+        bevy::log::debug!(
+            target: "verdigris::702.140b",
+            spell = ?spell,
+            "a mutating creature spell whose target is illegal ceases to be a mutating creature spell and will be put onto the battlefield under the control of the spell's controller"
+        );
+        return false;
+    };
+    bevy::log::debug!(
+        target: "verdigris::702.140c",
+        spell = ?spell,
+        target = ?target,
+        "a mutating creature spell whose target is legal merges with the target creature instead of entering the battlefield"
+    );
+    merges.write(Attempt(events::Merge {
+        permanent: target,
+        object: spell,
+        cause: CAUSE,
+    }));
+    true
 }
 
 #[cfg(test)]
@@ -646,6 +733,103 @@ mod tests {
         );
         assert_eq!(&*definition.name, "Cyclonus, the Saboteur");
         assert_eq!(game.pt(saboteur), Some(crate::pt!(2, 5)));
+        Ok(())
+    }
+
+    #[test]
+    fn gemrazer_cast_for_mutate_merges_on_top_of_the_target_creature() -> TestResult {
+        let mutate = terms::CastForm::Mutating(terms::KeywordId("702.140a/mutate"));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GEMRAZER]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![1, G, G]),
+            P2,
+        ]);
+        let [gemrazer] = game.player(p1).cards_in(HAND).exactly::<1>(GEMRAZER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast_in_form(gemrazer, mutate).targeting(bears)])?;
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "702.140a: the mutate cost was paid, not the printed mana cost"
+        );
+        let [gemrazer_on_stack] = game.stack().exactly::<1>(GEMRAZER)?;
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.choose([gemrazer_on_stack])])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        assert_eq!(
+            game.player(p1).cards_in(BATTLEFIELD).count(),
+            1,
+            "702.140c/729.3: one merged permanent, not two permanents"
+        );
+        let [merged] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        assert_eq!(
+            game.pt(merged),
+            Some(crate::pt!(4, 4)),
+            "702.140e: its other characteristics are derived from the topmost card or token"
+        );
+        game.read_rules(|answers, _legal| {
+            let permanent = answers.rules.characteristics(*merged, false);
+            assert_eq!(
+                &*permanent.name, "Gemrazer",
+                "729.2a: a merged permanent has only the characteristics of its topmost component"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn gemrazer_with_an_illegal_mutate_target_enters_as_a_creature() -> TestResult {
+        let mutate = terms::CastForm::Mutating(terms::KeywordId("702.140a/mutate"));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GEMRAZER]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![1, G, G]),
+            P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+        ]);
+        let [gemrazer] = game.player(p1).cards_in(HAND).exactly::<1>(GEMRAZER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+
+        game.play([
+            p1.cast_in_form(gemrazer, mutate).targeting(bears).pass_priority(),
+            p2.cast(bolt).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        let [gemrazer_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GEMRAZER)?;
+        assert_eq!(
+            game.pt(gemrazer_on_battlefield),
+            Some(crate::pt!(4, 4)),
+            "702.140b: it ceases to be a mutating creature spell and continues resolving as a creature spell"
+        );
+        assert!(
+            game.get::<cards::MergedComponents>(gemrazer_on_battlefield).is_none(),
+            "702.140b: it does not merge, so it is not a merged permanent"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn gemrazer_cast_normally_is_a_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([P1.hand([GEMRAZER]).mana_pool(mana![3, G]), P2]);
+        let [gemrazer] = game.player(p1).cards_in(HAND).exactly::<1>(GEMRAZER)?;
+
+        game.play([
+            p1.cast(gemrazer).decline().pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GEMRAZER)?;
+        assert!(
+            game.get::<cards::MergedComponents>(entered).is_none(),
+            "702.140a: a normal cast is not a mutating creature spell"
+        );
+        assert_eq!(game.pt(entered), Some(crate::pt!(4, 4)));
         Ok(())
     }
 }

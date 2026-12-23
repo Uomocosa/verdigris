@@ -21,6 +21,7 @@ type LayerCard<'w, 's> = Query<
         Option<&'static cards::Bestowed>,
         Option<&'static cards::Prototyped>,
         Option<&'static cards::SplitCast>,
+        Option<&'static cards::MergedComponents>,
     ),
 >;
 
@@ -151,6 +152,7 @@ type LayerCard<'w, 's> = Query<
 pub fn r613_1_r613_4c_layers(
     mut commands: Commands,
     cards: LayerCard<'_, '_>,
+    definitions: Query<&'static cards::CardDefinition>,
     locked: Query<&effects::ContinuousEffect>,
     phased_out_sources: Query<(), With<cards::PhasedOut>>,
     zones: zones::ZoneLookup,
@@ -168,6 +170,7 @@ pub fn r613_1_r613_4c_layers(
         bestowed,
         prototyped,
         split_cast,
+        merged,
     ) in cards.iter()
     {
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
@@ -183,33 +186,46 @@ pub fn r613_1_r613_4c_layers(
                 .cloned()
                 .collect()
         };
-        let considered = prototyped.map_or_else(
+        let merged_top = merged
+            .and_then(|held| held.first().copied())
+            .filter(|top| *top != card)
+            .and_then(|top| definitions.get(top).ok());
+        let considered = merged_top.map_or_else(
             || {
-                bestowed.map_or_else(
+                prototyped.map_or_else(
                     || {
-                        split_cast.map_or_else(
+                        bestowed.map_or_else(
                             || {
-                                vocabulary::terms::CastForm::Normal
+                                split_cast.map_or_else(
+                                    || {
+                                        vocabulary::terms::CastForm::Normal
+                                            .considered_definition(definition)
+                                    },
+                                    |split_cast| (**split_cast).considered_definition(definition),
+                                )
+                            },
+                            |bestowed| {
+                                vocabulary::terms::CastForm::Bestowed(**bestowed)
                                     .considered_definition(definition)
                             },
-                            |split_cast| (**split_cast).considered_definition(definition),
                         )
                     },
-                    |bestowed| {
-                        vocabulary::terms::CastForm::Bestowed(**bestowed)
+                    |prototyped| {
+                        vocabulary::terms::CastForm::Prototype(**prototyped)
                             .considered_definition(definition)
                     },
                 )
             },
-            |prototyped| {
-                vocabulary::terms::CastForm::Prototype(**prototyped)
-                    .considered_definition(definition)
+            |top_definition| {
+                vocabulary::terms::CastForm::Normal.considered_definition(top_definition)
             },
         );
         let characteristics = cards::Characteristics::from_printed(&considered, on_battlefield)
             .with_face_down(face_down)
             .with_effects(&applicable)
-            .with_counters(held)
+            .with_counters(held);
+        let characteristics = with_merged_components(characteristics, merged, card, &definitions);
+        let characteristics = characteristics
             .with_keyword_abilities()
             .with_default_controller(entered_under.map(|under| **under));
         bevy::log::trace!(
@@ -233,6 +249,39 @@ pub fn r613_1_r613_4c_layers(
         }
         layer_changed.record(card, &characteristics);
     }
+}
+
+fn with_merged_components(
+    mut characteristics: cards::Characteristics,
+    merged: Option<&cards::MergedComponents>,
+    card: bevy::prelude::Entity,
+    definitions: &bevy::prelude::Query<&'static cards::CardDefinition>,
+) -> cards::Characteristics {
+    let Some(held) = merged else {
+        return characteristics;
+    };
+    let top = held.first().copied().unwrap_or(card);
+    for component in held.iter().copied().filter(|component| *component != top) {
+        let Ok(component_definition) = definitions.get(component) else {
+            continue;
+        };
+        for keyword in component_definition.keywords() {
+            if !characteristics.keywords.contains(&keyword) {
+                characteristics.keywords.push(keyword);
+            }
+        }
+        characteristics.triggered_abilities.extend(component_definition.triggered_abilities());
+        characteristics
+            .activated_abilities
+            .extend(component_definition.activated_abilities().cloned());
+        characteristics
+            .continuous_abilities
+            .extend(component_definition.continuous_abilities().cloned());
+        characteristics
+            .replacement_abilities
+            .extend(component_definition.replacement_abilities().cloned());
+    }
+    characteristics
 }
 
 #[cfg(test)]

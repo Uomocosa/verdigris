@@ -90,6 +90,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::FRENZY_SLIVER,
     testing::FROST_GIANT,
     testing::GAINSAY,
+    testing::GEMRAZER,
     testing::GARY_CLONE,
     testing::GIANT_GROWTH,
     testing::GLACIAL_RAY,

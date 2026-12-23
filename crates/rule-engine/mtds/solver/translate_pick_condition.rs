@@ -83,6 +83,9 @@ pub fn translate_pick_condition(
         rules::Condition::ControlledBy(set) => {
             datalog::Solver::translate_pick_controlled_by(answers, *set, context)
         }
+        rules::Condition::OwnedBy(set) => {
+            datalog::Solver::translate_pick_owned_by(answers, *set, context)
+        }
         rules::Condition::Characteristic(_, rules::Comparison::Characteristic(..)) => {
             Ok(vec![datalog::Solver::translate_pick_characteristic(
                 answers, condition, context,

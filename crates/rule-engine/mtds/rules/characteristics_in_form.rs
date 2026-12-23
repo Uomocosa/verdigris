@@ -37,9 +37,17 @@ pub fn characteristics_in_form(
         .map(|under| **under);
     let face_down =
         answers.entities.get(entity).ok().and_then(|found| found.get::<cards::FaceDown>());
-    answers
-        .definitions
+    let merged: Option<Vec<Entity>> = answers
+        .entities
         .get(entity)
+        .ok()
+        .and_then(|found| found.get::<cards::MergedComponents>())
+        .map(|components| (**components).clone());
+    let base_entity =
+        merged.as_ref().and_then(|components| components.first().copied()).unwrap_or(entity);
+    let mut characteristics = answers
+        .definitions
+        .get(base_entity)
         .map_or(
             cards::Characteristics {
                 on_battlefield: true,
@@ -60,14 +68,42 @@ pub fn characteristics_in_form(
                 controller: None,
             },
             |definition| {
-                cards::Characteristics::from_printed(&form.considered_definition(definition), true)
+                let considered = if base_entity == entity {
+                    form.considered_definition(definition)
+                } else {
+                    vocabulary::terms::CastForm::Normal.considered_definition(definition)
+                };
+                cards::Characteristics::from_printed(&considered, true)
             },
         )
         .with_face_down(face_down)
         .with_effects(&applicable)
-        .with_counters(held)
-        .with_keyword_abilities()
-        .with_default_controller(entered_under)
+        .with_counters(held);
+    if let Some(components) = &merged {
+        bevy::log::trace!(
+            target: "verdigris::729.2a",
+            ?entity,
+            components = ?components,
+            "merged permanent: characteristics of the topmost component, abilities of every component"
+        );
+        for component in components.iter().filter(|component| **component != base_entity) {
+            let Ok(definition) = answers.definitions.get(*component) else {
+                continue;
+            };
+            for keyword in definition.keywords() {
+                if !characteristics.keywords.contains(&keyword) {
+                    characteristics.keywords.push(keyword);
+                }
+            }
+            characteristics.triggered_abilities.extend(definition.triggered_abilities());
+            characteristics.activated_abilities.extend(definition.activated_abilities().cloned());
+            characteristics.continuous_abilities.extend(definition.continuous_abilities().cloned());
+            characteristics
+                .replacement_abilities
+                .extend(definition.replacement_abilities().cloned());
+        }
+    }
+    characteristics.with_keyword_abilities().with_default_controller(entered_under)
 }
 
 #[cfg(test)]

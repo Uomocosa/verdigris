@@ -224,7 +224,8 @@ impl Rules<'_, '_> {
             vocabulary::terms::CastForm::Alternative(keyword)
             | vocabulary::terms::CastForm::Bestowed(keyword)
             | vocabulary::terms::CastForm::BackFace(keyword)
-            | vocabulary::terms::CastForm::Prototype(keyword) => self
+            | vocabulary::terms::CastForm::Prototype(keyword)
+            | vocabulary::terms::CastForm::Mutating(keyword) => self
                 .usable_alternative_costs(spell, caster)
                 .iter()
                 .any(|alternative| alternative.id == keyword),

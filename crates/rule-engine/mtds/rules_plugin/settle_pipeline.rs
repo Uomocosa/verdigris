@@ -31,6 +31,7 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::MoveToZone>::resolved_by(
                     comprehensive_rules::r400_6_move_to_zone::r400_6_move_to_zone,
                 ),
+                comprehensive_rules::r729_3_merged_permanent_leaves::r729_3_merged_permanent_leaves,
                 comprehensive_rules::r122_6_put_counters::r122_6_put_counters(),
                 Attempt::<events::BecomeDesignation>::resolved_by(
                     comprehensive_rules::r702_112b_becomes_designation::r702_112b_becomes_designation(),
@@ -89,6 +90,7 @@ pub fn settle_pipeline(app: &mut App) {
                 comprehensive_rules::r603_2_r603_6a_triggered_abilities::r603_2_r603_6a_triggered_abilities,
                 comprehensive_rules::r603_6c_r700_4_leaves_the_battlefield::r603_6c_r700_4_leaves_the_battlefield,
                 comprehensive_rules::r603_6_spell_put_into_graveyard::r603_6_spell_put_into_graveyard,
+                comprehensive_rules::r702_140d_mutate_triggers::r702_140d_mutate_triggers,
                 comprehensive_rules::r119_9_life_gain_triggers::r119_9_life_gain_triggers,
                 comprehensive_rules::r121_1_draw_triggers::r121_1_draw_triggers,
                 comprehensive_rules::r702_35a_madness::r702_35a_madness(),

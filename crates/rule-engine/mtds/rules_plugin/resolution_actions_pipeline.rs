@@ -58,6 +58,7 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
         comprehensive_rules::r510_3a_combat_damage_triggers::r510_3a_combat_damage_triggers,
         comprehensive_rules::r608_2n_graveyard::r608_2n_graveyard,
         comprehensive_rules::r608_3a_permanent_enters::r608_3a_permanent_enters,
+        comprehensive_rules::r729_2_merge::r729_2_merge(),
         comprehensive_rules::r701_7a_create_tokens::r701_7a_create_tokens,
         Attempt::<events::BeginTheGameOnTheBattlefield>::resolved_by(
             comprehensive_rules::r103_6a_begin_the_game_on_the_battlefield::r103_6a_begin_the_game_on_the_battlefield,
