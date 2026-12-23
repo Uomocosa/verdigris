@@ -2,9 +2,9 @@ use crate::prelude::*;
 
 /// The 601.2c moment an object becomes the target of a spell or ability.
 ///
-/// 601.2c The chosen objects and/or players each become a target of that spell. (Any abilities that
-/// trigger when those objects and/or players become the target of a spell trigger at this point;
-/// they’ll wait to be put on the stack until the spell has finished being cast.)
+/// The chosen objects and/or players each become a target of that spell. Abilities that trigger on
+/// that become the target wait to be put on the stack until the spell has finished being cast.
+/// (CR 601.2c)
 pub const BECOME_TARGET: logic::Definition<events::BecomeTarget> =
     logic::Definition::new(ID, default);
 

@@ -8,10 +8,10 @@ use crate::prelude::*;
 ///
 /// # See also
 ///
-/// 702.62a “When the last time counter is removed from this card, if it’s exiled, you may play it
-/// without paying its mana cost if able. If you don’t, it remains exiled. If you cast a creature
-/// spell this way, it gains haste until you lose control of the spell or the permanent it
-/// becomes.”
+/// When the last time counter is removed from this card while it is exiled, its owner may play it
+/// without paying its mana cost if able; if they don’t, it remains exiled. A creature spell cast
+/// this way gains haste until its caster loses control of the spell or the permanent it becomes.
+/// (CR 702.62a)
 pub const LAST_TIME_COUNTER_REMOVED: logic::Definition<events::RemoveCounters> =
     logic::Definition::new(ID, default);
 

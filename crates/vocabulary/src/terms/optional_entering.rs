@@ -7,7 +7,7 @@ use crate::terms;
 pub struct OptionalEntering {
     /// The replacement applied when the controller accepts.
     pub replacement: terms::Replacement,
-    /// 702.136a "If you don't, ...": the follow-up when the controller declines.
+    /// The follow-up when the controller declines: “If you don’t, it gains haste.” (CR 702.136a)
     pub otherwise: Option<logic::Effect>,
 }
 

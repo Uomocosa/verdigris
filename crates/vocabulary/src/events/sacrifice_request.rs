@@ -8,7 +8,7 @@ pub struct SacrificeRequest {
     pub player: terms::PlayerId,
     pub count: u32,
     pub cause: terms::EventId,
-    /// 113.7. The source of the spell or ability asking for the sacrifice (702.110b).
+    /// The source of the spell or ability asking for the sacrifice (702.110b). (CR 113.7)
     pub source: Entity,
     pub filter: logic::Filter,
 }

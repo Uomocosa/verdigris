@@ -49,9 +49,9 @@ impl<E: logic::event::Event + logic::RoleSet> Would<E> {
     #[must_use]
     pub fn instead(self, then: impl Into<terms::Then>) -> terms::Continuous {}
 
-    /// 615.1. Prevention effects “act like ‘shields’ around whatever they’re affecting”: the change
-    /// is held by the object or player the damage would be dealt to (616.1's affected object), not
-    /// by the event's default holder.
+    /// Prevention effects “act like ‘shields’ around whatever they’re affecting”: the change is
+    /// held by the object or player the damage would be dealt to (616.1's affected object), not
+    /// by the event's default holder. (CR 615.1)
     #[must_use]
     pub fn prevent(self, amount: impl Into<terms::Amount>) -> terms::Continuous {}
 }

@@ -3,8 +3,12 @@ use crate::events;
 use crate::logic;
 use crate::terms;
 
-/// 110.2. A permanent’s controller is, by default, the player under whose control it entered the
-/// battlefield. Every permanent has a controller.
+/// The controller of a permanent: by default, the player under whose control it entered the
+/// battlefield.
+///
+/// 110.2. A permanent’s owner is the same as the owner of the card that represents it (unless it’s
+/// a token; see rule 111.2). A permanent’s controller is, by default, the player under whose
+/// control it entered the battlefield. Every permanent has a controller.
 ///
 /// 613.1b Layer 2: Control-changing effects are applied.
 ///

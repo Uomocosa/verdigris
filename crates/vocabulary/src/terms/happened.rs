@@ -28,8 +28,8 @@ impl Happened {
         logic::Condition::Happened(pattern, terms::Window::ThisCombat)
     }
 
-    /// 702.30a "since the beginning of your last [step]": the controller's most recent [step] of
-    /// this kind that began before the current one.
+    /// "since the beginning of your last [step]": the controller's most recent [step] of this kind
+    /// that began before the current one. (CR 702.30a)
     #[must_use]
     pub fn since_the_beginning_of_your_last(self, step: logic::Step) -> logic::Condition {
         let Self(pattern) = self;

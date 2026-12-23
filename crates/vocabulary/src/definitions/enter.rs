@@ -10,8 +10,8 @@ use crate::prelude::*;
 ///
 /// # See also
 ///
-/// 400.6. Then the event moves the object. Entering is this same move event, with the new object
-/// found in the destination zone by 400.7e.
+/// Then the event moves the object. Entering is this same move event, with the new object found in
+/// the destination zone by 400.7e. (CR 400.6)
 ///
 /// # Notes
 ///
