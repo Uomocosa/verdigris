@@ -49,9 +49,8 @@ use crate::prelude::*;
 /// the solver's translation of the zone term in a trigger's intervening if (`translate_condition`,
 /// `ZoneIs`). Found, not chased; no ignored test yet, see the report.
 /// The two exile triggers are detected by `r702_62a_suspend`, which reads
-/// `StepStarted` and `Did<RemoveCounters>` for sources in exile (the madness detector
-/// shape, 702.35a): the general step detector (`r603_4`) and counter-removal detector
-/// (`r122_3`) read battlefield sources only.
+/// `StepStarted` and `Did<RemoveCounters>` for sources in exile: the general step detector
+/// (`r603_4`) and counter-removal detector (`r122_3`) read battlefield sources only.
 ///
 /// 702.62c’s “any effects that would prohibit that card from being cast” is judged by the
 /// special action’s legality (`Solver::suspend_legality`): priority plus the cast-timing

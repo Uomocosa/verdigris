@@ -16,11 +16,12 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The keyword is a marker (like enchant, 702.5a): it carries no modification of its own.
-/// The restriction it names is checked where casting and activating are checked, in
-/// `r601_2a_cast` (601.2a) and `r602_2_activate_ability` (602.2): while a spell with this
-/// keyword is on the stack, other spells cannot be cast and non-mana abilities cannot be
-/// activated. Mana abilities (605.3a) stay allowed, and triggered abilities are untouched.
+/// The restriction is the keyword's two `cant` modifications above, each `as_long_as` a spell
+/// with this keyword is on the stack: no other spell may be cast (`players_casting()`), and no
+/// non-mana ability may be activated (`activating_player()`). The legality verdicts read them
+/// at casting (601.2a, `r601_2a_cast`) and activating (602.2, `r602_2_activate_ability`); those
+/// systems do not check split second themselves. Mana abilities (605.3a) stay allowed, and
+/// triggered abilities are untouched.
 #[must_use]
 pub fn split_second() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)

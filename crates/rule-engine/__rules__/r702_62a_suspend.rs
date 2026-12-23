@@ -30,8 +30,8 @@ use crate::zones;
 /// The upkeep removal is detected by `r603_4_intervening_if`, whose exile branch reads
 /// beginning-of-step abilities of exiled cards (a suspended card has no battlefield
 /// `TriggeredAtStep` marker; its controller is its owner, 603.3a). This detector reads
-/// `Did<RemoveCounters>` for the recipient itself in exile (the madness detector shape,
-/// `r702_35a_madness`): `r122_3_remove_counters` reads battlefield sources only. Which
+/// `Did<RemoveCounters>` for the recipient itself in exile: `r122_3_remove_counters` reads
+/// battlefield sources only. Which
 /// abilities exist is decided by the keyword (`functions_in(Exile)` on both triggers,
 /// the counters condition as the intervening if), not by these detectors.
 pub fn r702_62a_suspend(

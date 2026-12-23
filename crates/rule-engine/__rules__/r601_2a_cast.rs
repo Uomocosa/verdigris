@@ -38,10 +38,10 @@ use crate::zones;
 ///
 /// # Notes
 ///
-/// 702.61a (split second) is checked here, before the Datalog verdict: while a spell with
-/// split second is on the stack, "players can’t cast other spells" (702.61a). The
-/// proposed spell is not on the stack yet, so a split-second spell found is always another
-/// spell. Mana abilities and special actions (702.61b) are not casts and are unaffected.
+/// 702.61a (split second): while a spell with split second is on the stack, "players can’t cast
+/// other spells". That restriction is the keyword's `cant` modification (`r702_61a_split_second`),
+/// which the legality verdict reads; this system does not check split second itself. Mana
+/// abilities and special actions (702.61b) are not casts and are unaffected.
 ///
 /// The form announced on `Action::Cast` (601.2b) is checked here, before the move to the
 /// stack, and an announced `Alternative` is kept on the spell: its alternative cost is

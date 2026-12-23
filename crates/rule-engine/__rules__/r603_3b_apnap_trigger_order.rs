@@ -63,7 +63,7 @@ pub fn r603_3b_apnap_trigger_order(
         commands.entity(instance).insert((
             zones::InZone(stack),
             stack::AbilityOnStack {
-                pair: None,
+                pair: trigger.ability.pair,
                 source: trigger.source,
                 intervening_if: trigger.ability.intervening_if,
                 effect: trigger.ability.effect,

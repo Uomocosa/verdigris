@@ -116,10 +116,11 @@ const MATERIALS: actions::ChoiceId = actions::ChoiceId("702.167a/materials");
 /// 702.177b's "begun to activate" is not modelled: an unpaid activation and a mana ability never
 /// leave a history row.
 ///
-/// 702.61a (split second) is also checked here, before the Datalog verdict: while a spell
-/// with split second is on the stack, players can’t activate abilities that aren’t mana
-/// abilities. Mana abilities never reach this system (605.3a, a separate action), so every
-/// activation proposed here is refused while such a spell is on the stack.
+/// 702.61a (split second): while a spell with split second is on the stack, players can’t
+/// activate abilities that aren’t mana abilities. That restriction is the keyword's `cant`
+/// modification (`r702_61a_split_second`), which the legality verdict reads; this system does
+/// not check split second itself. Mana abilities never reach this system (605.3a, a separate
+/// action).
 ///
 /// A return-to-hand cost (702.49a) likewise has no legal activation without a permanent
 /// matching its filter to return, so this system asks `Solver::return_candidates` before

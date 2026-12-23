@@ -57,6 +57,10 @@ use crate::events;
 ///   card needs it.
 /// - Abilities granted by an effect (`GainAbilities`) are not numbered: a pair granted to an object
 ///   is not linked (607.5 wants a fresh number per grant).
+/// - Madness and a second exile replacement on one card (by reading, no pool card): the madness
+///   trigger joins the last pair opened (`with_keyword_abilities`), not madness's own, so it would
+///   not trigger. 702.35a: "When this card is exiled this way, its owner may cast it by paying
+///   [cost]", where "this way" is the exile madness itself made.
 pub fn r607_2a_linked_abilities() -> ScheduleConfigs<ScheduleSystem> {
     Attempt::<events::LinkObjects>::resolved_by(link_objects).chain()
 }
@@ -111,7 +115,10 @@ fn link(
 
 #[cfg(test)]
 mod tests {
+    use bevy::prelude::Entity;
+
     use crate::EXILE;
+    use crate::ORDER_TRIGGERS;
     use crate::actions;
     use crate::cards;
     use crate::mana;
@@ -121,9 +128,11 @@ mod tests {
     #[test]
     fn champion_exiles_another_creature_you_control_and_returns_it_when_it_leaves() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([CHANGELING_HERO])
-                .mana_pool(mana![4, W])
-                .battlefield([GRIZZLY_BEARS, WATCHWOLF]),
+            P1.hand([CHANGELING_HERO]).mana_pool(mana![4, W]).battlefield([
+                GRIZZLY_BEARS,
+                WATCHWOLF,
+                SOUL_WARDEN,
+            ]),
             P2.hand([MURDER]).mana_pool(mana![1, B, B]),
         ]);
         let [hero_card] = game.player(p1).cards_in(HAND).exactly::<1>(CHANGELING_HERO)?;
@@ -131,6 +140,15 @@ mod tests {
         let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
         let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
         game.play([p1.cast(hero_card).pass_priority(), p2.pass_priority()])?;
+        let Some(actions::Choice::Pick(order)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to order the Hero's two triggers");
+        };
+        assert_eq!(order.id, ORDER_TRIGGERS);
+        let instances: Vec<Entity> = order.fixed().unwrap().iter().copied().collect();
+        game.play([p1.order_triggers([instances[0], instances[1]])])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert!(game.target_choice().is_none());
         game.play([p1.accept()])?;

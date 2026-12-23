@@ -91,9 +91,11 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// asked. The answers are taken and paid at 601.2h, and multiple instances of a keyword ask
 /// once (702.51d, 702.66c, 702.126c). Colorless mana gets no pick: "The colorless mana symbol
 /// {C} is used to represent one colorless mana" (107.4c) and is neither colored nor generic.
-/// Hybrid symbols cannot be represented in a cost today, a Phyrexian symbol is counted in its
-/// color field so convoke may pay it with a tap (107.4f: "Phyrexian mana symbols are colored
-/// mana symbols"), but a Phyrexian symbol paid by convoke could still be charged as life:
+/// A hybrid symbol has one slot per pair of colors in `HYBRID_PAIRS` (107.4e: "A hybrid symbol
+/// such as {W/U} can be paid with either white or blue mana"), so each unit may pay either half.
+/// A Phyrexian symbol is counted in its color field so convoke may pay it with a tap (107.4f:
+/// "Phyrexian mana symbols are colored mana symbols"), but a Phyrexian symbol paid by convoke
+/// could still be charged as life:
 /// the life-payment path (r119) reads the printed cost, not the locked-in total reduced by
 /// the tap, so it is not yet reconciled with a convoke-paid Phyrexian symbol. No card reaches
 /// it (no convoke spell here has a Phyrexian symbol). {X} has already been folded into
@@ -543,7 +545,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a permanent cannot give a keyword to a spell, so Frogmite gets no second affinity from Mycosynth Golem; expected: 702.41b (each instance of affinity reduces the cost) and the grant of Mycosynth Golem; fix: let spawn_creature_effects in __rules__/r611_3a_static_effects.rs apply to spells on the stack too"]
     fn frogmite_gains_a_second_affinity_from_mycosynth_golem() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([
             P1.battlefield([MYCOSYNTH_GOLEM, ORNITHOPTER, ORNITHOPTER]).hand([FROGMITE]),
