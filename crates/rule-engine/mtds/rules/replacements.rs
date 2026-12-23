@@ -1,11 +1,8 @@
 use bevy::prelude::Entity;
 use vocabulary::logic::EventWithSource;
 
-use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
-use crate::effects;
 use crate::rules;
 use vocabulary::logic::event::Event;
-use vocabulary::terms;
 
 #[rustfmt::skip]
 pub fn replacements<E: Event>(
@@ -52,45 +49,7 @@ pub fn replacements<E: Event>(
                 rules::ArgValue::Player(player) => Some(*player),
                 found => found.entity(),
             })?;
-            let source = answers
-                .static_sources
-                .iter()
-                .find(|(source, _definition, in_zone)| {
-                    !used_instances.contains(&(*source, change.clone()))
-                        && answers
-                            .continuous_abilities(*source)
-                            .iter()
-                            .any(|ability| {
-                                matches!(&ability.modification,
-                                    effects::Modification::Rule(candidate)
-                                        if candidate.change == change && candidate.target.covers(&target))
-                                    && answers.functions_in_zone(
-                                        ability,
-                                        ***in_zone,
-                                        &[terms::ZoneName::Battlefield, terms::ZoneName::Stack],
-                                    )
-                                    && ability.applies(answers, *source, affected)
-                            })
-                })
-                .map(|(source, ..)| source)
-                .or_else(|| {
-                    answers
-                        .effects
-                        .iter()
-                        .find(|effect| {
-                            effect.affected == affected
-                                && effect.modification
-                                    == effects::Modification::Rule(rules::RuleChange {
-                                        target,
-                                        change: change.clone(),
-                                    })
-                        })
-                        .map(|effect| effect.source.unwrap_or(affected))
-                })
-                .unwrap_or(affected);
-            if used_instances.contains(&(source, change.clone())) {
-                return None;
-            }
+            let source = answers.replacement_source(&used_instances, &change, target, affected)?;
             let viewed = EventWithSource {
                 event: event.clone(),
                 source,

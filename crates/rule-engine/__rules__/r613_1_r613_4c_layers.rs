@@ -104,17 +104,22 @@ type LayerCard<'w, 's> = Query<
 /// gravestorm, poisonous, cascade, annihilator, battle cry, evolve, extort, dethrone, renown,
 /// ingest, myriad, melee, fabricate, afflict, mentor, afterlife, training, cumulative upkeep,
 /// affinity 702.41b)
-/// are tested together by `gaining_counting_keyword_twice_counts_twice` in `with_layered.rs`.
+/// are tested together by `gaining_counting_keyword_twice_counts_twice` in `with_layered.rs`
+/// (affinity alone: `gaining_affinity_twice_counts_twice`, the same file).
+/// Amplify 702.38b, sunburst 702.44d and bloodthirst 702.54c are marked too
+/// (`gaining_enters_with_keyword_twice_keeps_both_instances`). Their second instance reaches the
+/// replacement pass as a second equal change from the same source; `mtds/rules/replacements.rs`
+/// lets a source apply a change once per matching instance of it (702.38b "each one works
+/// separately", 702.44d, 702.54c) and never more, so the same change consulted under two
+/// references still applies once. No card in the pool grants amplify, sunburst or bloodthirst,
+/// so no `MockGame` test reaches a second instance; the layer test above is the only check.
 ///
-/// Known bug (113.2c): these keywords are not yet marked, so a granted second instance is
-/// deduplicated and does not work separately. Their CR text says each instance works separately:
-/// 702.38b "If a creature has multiple instances of amplify, each one works separately."
+/// Known bug (113.2c): the rest are not yet marked, so a granted second instance is deduplicated
+/// and does not work separately. Their CR text says each instance works separately:
 /// 702.63c "If a permanent has multiple instances of vanishing, each works separately."
 /// 702.43b "If a creature has multiple instances of modular, each one works separately."
 /// 702.58b "If a permanent has multiple instances of graft, each one works separately."
-/// 702.54c "If an object has multiple instances of bloodthirst, each applies separately."
 /// 702.64c "If an object has multiple instances of absorb, each applies separately."
-/// 702.44d "If an object has multiple instances of sunburst, each one works separately."
 /// 702.136b "If a permanent has multiple instances of riot, each works separately."
 /// Their effects come from enters-with, replacement and cost-reduction modifications, which
 /// `with_keyword_abilities` does not expand; the reader that sees a second instance was not

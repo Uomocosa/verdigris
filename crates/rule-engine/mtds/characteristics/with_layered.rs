@@ -230,4 +230,28 @@ mod tests {
             "702.41b: each instance of affinity applies"
         );
     }
+
+    #[test]
+    fn gaining_enters_with_keyword_twice_keeps_both_instances() {
+        use vocabulary::keywords;
+        let enters_with = [
+            ("702.38b amplify", keywords::amplify(1)),
+            ("702.44d sunburst", keywords::sunburst()),
+            ("702.54c bloodthirst", keywords::bloodthirst(1)),
+        ];
+        let bears = (testing::GRIZZLY_BEARS.definition)();
+        for (name, keyword) in enters_with {
+            let characteristics = cards::Characteristics::from_printed(&bears, true);
+            let once = with_layered(
+                characteristics,
+                &effects::Layered::GainKeyword(keyword.clone()),
+            );
+            let twice = with_layered(once, &effects::Layered::GainKeyword(keyword));
+            assert_eq!(
+                twice.keywords.len(),
+                2,
+                "{name}: each instance applies separately"
+            );
+        }
+    }
 }

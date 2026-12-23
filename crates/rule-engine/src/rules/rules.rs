@@ -746,6 +746,15 @@ impl Rules<'_, '_> {
     ) -> Vec<rules::Change> {
     }
 
+    pub(crate) fn replacement_source(
+        &self,
+        used: &[(Entity, rules::Change)],
+        change: &rules::Change,
+        target: rules::Target,
+        affected: Entity,
+    ) -> Option<Entity> {
+    }
+
     pub(crate) fn static_changes(&self, entity: Entity) -> Vec<rules::RuleChange> {}
 
     pub(crate) fn remaining_toughness(&self, subject: Entity, look_back: bool) -> u32 {}

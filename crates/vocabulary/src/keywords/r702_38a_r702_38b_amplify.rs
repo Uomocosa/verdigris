@@ -15,15 +15,16 @@ use crate::prelude::*;
 /// candidates are cards in the controller's hand sharing a creature type with the entering
 /// object, so this card (entering from the stack, not in hand) cannot be revealed. Cards
 /// entering at the same time are not in hand either, so the simultaneous-entry case needs no
-/// extra exclusion today. 702.38b: multiple instances on one permanent are not distinguished
-/// yet, as with riot (702.136b). Revealing changes no game state today (no revealed marker).
-/// The filter written in `abilities` is not read by the engine yet: the reveal candidates are
-/// still `amplify_candidates` (`r614_1a_r614_5_r616_1`), the same set. A `Matching` pick does not
-/// add the entering object's facts, so `sharing_a_creature_type_with(THIS)` cannot be solved
-/// there (`mtds/solver/pick_candidate_facts.rs:37`); reading the filter waits for that.
+/// extra exclusion today. 702.38b: a second instance on one permanent applies separately
+/// (`replacements` lets a source apply a change once per matching instance). Riot (702.136b) is not
+/// marked yet. Revealing changes no game state today (no revealed marker). The filter written in
+/// `abilities` is not read by the engine yet: the reveal candidates are still `amplify_candidates`
+/// (`r614_1a_r614_5_r616_1`), the same set. A `Matching` pick does not add the entering object's
+/// facts, so `sharing_a_creature_type_with(THIS)` cannot be solved there (`mtds/solver/
+/// pick_candidate_facts.rs:37`); reading the filter waits for that.
 #[must_use]
 pub fn amplify(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |per| abilities(*per))
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |per| abilities(*per)).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.38/amplify");
