@@ -13,6 +13,16 @@ pub const fn damage_amount() -> terms::Amount {
 }
 
 #[must_use]
+pub const fn all_damage() -> terms::Amount {
+    damage_amount()
+}
+
+#[must_use]
+pub fn prevent(amount: impl Into<terms::Amount>) -> logic::PreventDamage {
+    logic::PreventDamage::new(amount)
+}
+
+#[must_use]
 pub const fn recipient() -> terms::ArgId {
     events::DealDamage::RECIPIENT
 }

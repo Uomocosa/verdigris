@@ -14,8 +14,9 @@ use crate::prelude::*;
 /// 702.57b's "plays with that card revealed in their hand" is not modelled: the engine has no
 /// hidden information. 701.20b "Revealing a card doesn't cause it to leave the zone it's in", so
 /// paying `reveal_this()` changes no state; 601.2h logs the payment at target `verdigris::701.20a`.
-/// "The card's owner" is `AbilityContext::SPELL_OR_ABILITY.owner()`: activation instructions are
-/// evaluated against that context, which has no `MoveToZone::OBJECT` argument for bare `OWNER`.
+/// "The card's owner" is `THIS.owner()`, the owner of the spell or ability this text belongs to.
+/// Activation instructions are evaluated against that context, which has no `MoveToZone::OBJECT`
+/// argument for bare `OWNER`.
 #[must_use]
 pub fn forecast(
     cost: impl Into<terms::ActivationCost>,
@@ -33,9 +34,7 @@ fn abilities(cost: terms::ActivationCost, effect: logic::Effect) -> Vec<terms::M
     modifications![
         activated(cost, effect)
             .from(HAND)
-            .only_if(
-                step_is(UPKEEP) & active_player(events::AbilityContext::SPELL_OR_ABILITY.owner())
-            )
+            .only_if(step_is(UPKEEP) & active_player(THIS.owner()))
             .only_once_each_turn()
     ]
 }

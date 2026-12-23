@@ -132,11 +132,7 @@ fn abilities(quality: &terms::ProtectionQuality) -> Vec<terms::Modification> {
                 | (fortification() | card() & subtype(FORTIFICATION)))
                 & quality.clone(),)
             .per(CANT_BE_EQUIPPED),
-        if_a(any_source())
-            .would(DEAL_DAMAGE & quality.clone().of(events::DealDamage::SOURCE))
-            .to(THIS)
-            .prevent(damage_amount())
-            .modification,
+        prevent(all_damage()).from(quality.clone()).to(THIS),
         THIS.cant_be(blocked()).by(creature() & quality).per(CANT_BE_BLOCKED),
     ]
 }

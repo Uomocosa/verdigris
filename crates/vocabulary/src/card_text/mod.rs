@@ -59,7 +59,8 @@ pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use remove::remove;
 pub use replacements::{
-    damage_amount, deals_damage, its_controller, recipient, spell_or_ability, tap,
+    all_damage, damage_amount, deals_damage, its_controller, prevent, recipient, spell_or_ability,
+    tap,
 };
 pub use restrictions::{
     SpellsOrAbilities, activating, attached, attack, block, blocked, converted, destroyed,

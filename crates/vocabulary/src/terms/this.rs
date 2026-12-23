@@ -1,6 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 
 use crate::card_text;
+use crate::events;
 use crate::logic;
 use crate::logic::dealt::Dealt;
 use crate::terms;
@@ -23,6 +24,9 @@ impl This {
     ) -> card_text::abilities::typed_trigger::TypedTrigger<E> {
         logic::Filter::source().provided(definition)
     }
+    /// The owner of this spell or ability: the owner of the card it came from (110.2, 108.3).
+    #[must_use]
+    pub const fn owner(self) -> terms::ArgRef { events::AbilityContext::SPELL_OR_ABILITY.owner() }
     #[must_use]
     pub fn deal<D: Dealt>(self, dealt: D) -> D::Builder { dealt.build() }
     /// This permanent gets the change until a duration is stated (611.2a).

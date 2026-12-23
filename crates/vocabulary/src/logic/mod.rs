@@ -126,7 +126,7 @@ pub use phyrexian_index::phyrexian_index;
 pub use players::Players;
 pub use put_effect::PutEffect;
 pub use put_object::PutObject;
-pub use replacement::{DamageHook, EventVerb, InsteadOf, SkipEvent};
+pub use replacement::{DamageHook, DamageRoles, EventVerb, InsteadOf, PreventDamage, SkipEvent};
 pub use restriction_filter::RestrictionFilter;
 pub use restriction_id::RestrictionId;
 pub use step::Step;

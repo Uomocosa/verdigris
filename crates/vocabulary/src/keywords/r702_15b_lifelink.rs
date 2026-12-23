@@ -20,5 +20,8 @@ pub fn lifelink() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.15/lifelink");
 
 fn abilities() -> Vec<terms::Modification> {
-    modifications![THIS.whenever(deals_damage()).also(its_controller().gain_life(damage_amount()))]
+    modifications![
+        THIS.provided(DEAL_DAMAGE)
+            .also(|damage| damage.source().controller().gain_life(damage.amount()))
+    ]
 }

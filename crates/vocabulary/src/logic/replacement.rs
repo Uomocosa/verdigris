@@ -1,5 +1,7 @@
 use derive_more::Deref;
 
+use crate::DEAL_DAMAGE;
+use crate::card_text;
 use crate::events;
 use crate::logic;
 use crate::terms;
@@ -7,6 +9,18 @@ use crate::terms;
 /// A damage event whose source is the subject of a rule hook.
 #[derive(Debug, Clone, Deref, PartialEq, Eq, Hash)]
 pub struct DamageHook(pub(crate) logic::Condition);
+
+/// The arguments of a damage event as the closure of a damage hook reads them: the event's own
+/// arguments, not a triggered ability's.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct DamageRoles;
+
+/// Damage that a replacement prevents (615.1): an amount, from sources that the filter names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreventDamage {
+    amount: terms::Amount,
+    source: logic::Filter,
+}
 
 /// An event result that another event replaces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -46,6 +60,63 @@ impl DamageHook {
                 then: terms::Then::Effects(vec![then]),
             },
         })
+    }
+}
+
+impl DamageRoles {
+    /// The source of the damage event.
+    #[must_use]
+    pub fn source(self) -> terms::ArgRef {
+        events::DealDamage::SOURCE.into()
+    }
+
+    /// The amount of damage dealt.
+    #[must_use]
+    pub const fn amount(self) -> terms::Amount {
+        card_text::damage_amount()
+    }
+}
+
+impl PreventDamage {
+    /// Start a prevention of the given amount of damage, from any source.
+    #[must_use]
+    pub fn new(amount: impl Into<terms::Amount>) -> Self {
+        Self {
+            amount: amount.into(),
+            source: card_text::any_source(),
+        }
+    }
+
+    /// Only damage from sources that the filter names is prevented.
+    #[must_use]
+    pub fn from(mut self, source: impl Into<logic::Filter>) -> Self {
+        self.source = source.into();
+        self
+    }
+
+    /// The prevention held by `who` ("prevent ... to it"): it is the replacement effect
+    /// "if [source] would deal damage to [who], prevent that damage" (615.1, 614.1a).
+    #[must_use]
+    pub fn to(self, who: impl Into<terms::Subject>) -> terms::Continuous {
+        card_text::if_a(card_text::any_source())
+            .would(DEAL_DAMAGE & self.source.of(events::DealDamage::SOURCE))
+            .to(who)
+            .prevent(self.amount)
+    }
+}
+
+impl card_text::abilities::typed_trigger::TypedTrigger<events::DealDamage> {
+    /// Add an event that happens alongside the damage, as part of the damage event itself
+    /// (120.3f), not as a triggered ability. The damage's source is the subject; a damage
+    /// definition that names it is the hook's condition. A damage trigger is always built by
+    /// `provided`, so its trigger event is always `Provided`.
+    #[must_use]
+    pub fn also(self, then: impl FnOnce(DamageRoles) -> logic::Effect) -> terms::Modification {
+        let definition = match self.trigger.event {
+            terms::TriggerEvent::Provided { definition, .. } => definition,
+            _ => logic::Definition::from(!logic::Condition::True),
+        };
+        DamageHook(logic::Condition::True).provided(definition).also(then(DamageRoles))
     }
 }
 
