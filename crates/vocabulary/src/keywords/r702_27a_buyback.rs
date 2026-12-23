@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.27a
@@ -14,7 +13,8 @@ use crate::prelude::*;
 /// The cost is carried as keyword data (`terms::AdditionalCost`), like kicker (702.33a). The
 /// second static ability is a stack replacement in the flashback shape (702.34a): if the
 /// buyback cost was paid, the spell is put into its owner's hand instead of a graveyard as
-/// it resolves, read back from the spell's paid marker by `Condition::PaidAdditionalCost`.
+/// it resolves (`DURING_RESOLUTION`), read back from the spell's paid marker by
+/// `cost(ID).was_paid()`.
 #[must_use]
 pub fn buyback(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(
@@ -27,16 +27,13 @@ pub fn buyback(mana: logic::Cost) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.27a/buyback");
 
 fn abilities() -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::event::<events::MoveToZone>(),
-        change: terms::Change::Instead {
-            holder: events::MoveToZone::OBJECT.into(),
-            when: logic::Condition::from(crate::PUT_INTO_GRAVEYARD_DURING_RESOLUTION)
-                .of(events::MoveToZone::OBJECT)
-                & cost(ID).of(events::MoveToZone::OBJECT).was_paid(),
-            then: terms::Then::Effects(vec![
-                put(terms::ArgRef::Arg(events::MoveToZone::OBJECT)).into(HAND.of(OWNER)),
-            ]),
-        },
-    })]
+    // 702.27a: "If the buyback cost was paid, put this spell into its owner's hand instead of into
+    // that player's graveyard as it resolves."
+    modifications![
+        if_(THIS)
+            .would(leave(STACK) & put_into(GRAVEYARD) & DURING_RESOLUTION)
+            .when(cost(ID).was_paid())
+            .instead(put(THIS).into(HAND.of(OWNER)))
+            .modification,
+    ]
 }
