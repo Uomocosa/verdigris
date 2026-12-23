@@ -49,5 +49,6 @@ disable-model-invocation: true
 - CR text: `grep` the rule number in `docs/MagicCompRules-20250919.txt`.
 - Keep structured `bevy::log` lines.
 - Evidence: `.local-run/orchestrator/2026-12-17-delta-stress/` (`delta-report.md`, `run-k1-k3.md`).
-- Before hand-back the worker runs `just test` once (full fast suite, ~30 s warm): post-merge reds so far were
+- Before hand-back the worker runs `just test` once (full fast suite), except after a refresh with only list conflicts
+  (`delta-worker` "After a refresh"): post-merge reds so far were
   repo-wide tests (system counts, non-exhaustive `match`, `use` blocks) that filtered runs miss.
