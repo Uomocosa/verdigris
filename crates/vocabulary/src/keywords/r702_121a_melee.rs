@@ -19,7 +19,7 @@ use crate::prelude::*;
 /// keeps one change per source and `ReplacementInstance` equality cannot tell them apart.
 #[must_use]
 pub fn melee() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.121/melee");

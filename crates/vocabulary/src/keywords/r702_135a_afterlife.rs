@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// 702.135b If a permanent has multiple instances of afterlife, each triggers separately.
 #[must_use]
 pub fn afterlife(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n)).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.135/afterlife");

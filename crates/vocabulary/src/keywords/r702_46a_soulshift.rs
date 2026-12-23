@@ -21,7 +21,7 @@ use crate::prelude::*;
 /// right for a card in a graveyard.
 #[must_use]
 pub fn soulshift(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n)).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.46/soulshift");

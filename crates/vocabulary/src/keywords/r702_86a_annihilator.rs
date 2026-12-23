@@ -8,7 +8,7 @@ use crate::prelude::*;
 /// 702.86b If a creature has multiple instances of annihilator, each triggers separately.
 #[must_use]
 pub fn annihilator(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n)).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.86/annihilator");

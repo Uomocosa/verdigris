@@ -27,7 +27,7 @@ use crate::prelude::*;
 /// no effect offers one, so there is no action to take before the cast choice.
 #[must_use]
 pub fn cascade() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.85a/cascade");

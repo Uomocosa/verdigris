@@ -29,7 +29,7 @@ use crate::prelude::*;
 /// information won’t happen.
 #[must_use]
 pub fn mentor() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.134/mentor");

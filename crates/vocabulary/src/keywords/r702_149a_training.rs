@@ -17,7 +17,7 @@ use crate::prelude::*;
 /// this creature.”
 #[must_use]
 pub fn training() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.149/training");

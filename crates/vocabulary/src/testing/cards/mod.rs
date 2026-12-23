@@ -1,4 +1,5 @@
 mod adorned_pouncer;
+mod adriana_captain_of_the_guard;
 mod ainok_survivalist;
 mod ajanis_pridemate;
 mod akrasan_squire;
@@ -250,6 +251,7 @@ mod zhur_taa_goblin;
 mod zoetic_cavern;
 
 pub use adorned_pouncer::ADORNED_POUNCER;
+pub use adriana_captain_of_the_guard::ADRIANA_CAPTAIN_OF_THE_GUARD;
 pub use ainok_survivalist::AINOK_SURVIVALIST;
 pub use ajanis_pridemate::AJANIS_PRIDEMATE;
 pub use akrasan_squire::AKRASAN_SQUIRE;

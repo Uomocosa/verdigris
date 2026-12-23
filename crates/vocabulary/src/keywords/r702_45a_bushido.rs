@@ -8,7 +8,7 @@ use crate::prelude::*;
 /// 702.45b If a creature has multiple instances of bushido, each triggers separately.
 #[must_use]
 pub fn bushido(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n)).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.45/bushido");

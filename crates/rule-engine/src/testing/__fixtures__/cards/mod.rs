@@ -1,5 +1,6 @@
 mod act_of_treason;
 mod adorned_pouncer;
+mod adriana_captain_of_the_guard;
 mod ainok_survivalist;
 mod ajanis_pridemate;
 mod alacrian_jaguar;
@@ -347,6 +348,7 @@ mod zoetic_cavern;
 
 pub use act_of_treason::ACT_OF_TREASON;
 pub use adorned_pouncer::ADORNED_POUNCER;
+pub use adriana_captain_of_the_guard::ADRIANA_CAPTAIN_OF_THE_GUARD;
 pub use ainok_survivalist::AINOK_SURVIVALIST;
 pub use ajanis_pridemate::AJANIS_PRIDEMATE;
 pub use alacrian_jaguar::ALACRIAN_JAGUAR;

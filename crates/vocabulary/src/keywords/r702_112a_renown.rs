@@ -15,7 +15,7 @@ use crate::prelude::*;
 /// will have no effect. (See rule 603.4)
 #[must_use]
 pub fn renown(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n)).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.112/renown");

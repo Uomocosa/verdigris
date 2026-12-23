@@ -17,6 +17,7 @@ pub struct Keyword {
     pub id: terms::KeywordId,
     pub(crate) params: Arc<dyn KeywordParams>,
     pub(crate) abilities: KeywordAbilities,
+    pub(crate) per_instance: bool,
 }
 
 impl Keyword {
@@ -26,7 +27,17 @@ impl Keyword {
             id,
             params: Arc::new(()),
             abilities: Arc::new(move |_| abilities()),
+            per_instance: false,
         }
+    }
+
+    /// Marks a keyword whose rule says each instance works separately (113.2c), so a second
+    /// instance on the same object is kept and expands again, instead of being deduplicated
+    /// like a redundant keyword (702.9c).
+    #[must_use]
+    pub const fn per_instance(mut self) -> Self {
+        self.per_instance = true;
+        self
     }
 
     #[must_use]
@@ -44,6 +55,7 @@ impl Keyword {
             abilities: Arc::new(move |params: &dyn KeywordParams| {
                 params.as_any().downcast_ref::<P>().map_or_else(Vec::new, abilities)
             }),
+            per_instance: false,
         }
     }
 }
@@ -69,6 +81,10 @@ impl std::fmt::Debug for Keyword {
 
 #[rustfmt::skip]
 impl Keyword {
+    /// True when a second instance of this keyword must be kept (113.2c).
+    #[must_use]
+    pub const fn counts_instances(&self) -> bool { self.per_instance }
+
     #[must_use]
     pub fn abilities(&self) -> Vec<terms::Modification> { (self.abilities)(self.params.as_ref()) }
 

@@ -16,7 +16,7 @@ use crate::prelude::*;
 /// 702.23c If a creature has multiple instances of rampage, each triggers separately.
 #[must_use]
 pub fn rampage(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n)).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.23/rampage");

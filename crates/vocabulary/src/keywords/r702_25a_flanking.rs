@@ -29,7 +29,7 @@ use crate::prelude::*;
 /// `DeclareBlocker`.
 #[must_use]
 pub fn flanking() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.25/flanking");

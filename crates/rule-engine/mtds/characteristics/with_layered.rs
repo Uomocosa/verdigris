@@ -11,7 +11,7 @@ pub fn with_layered(
             characteristics.subtypes.is_every_creature_type = true;
         }
         effects::Layered::GainKeyword(keyword) => {
-            if !characteristics.keywords.contains(keyword) {
+            if keyword.counts_instances() || !characteristics.keywords.contains(keyword) {
                 characteristics.keywords.push(keyword.clone());
             }
         }
@@ -77,6 +77,7 @@ pub fn with_layered(
 #[cfg(test)]
 mod tests {
     use crate::cards;
+    use crate::cost;
     use crate::effects;
     use crate::keywords;
     use crate::players;
@@ -162,22 +163,53 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: granting prowess (702.108b, each instance triggers separately) to a creature that already has it is dropped by the keyword dedup in with_layered/with_ability, so only one prowess trigger is expanded; expected: 113.2c each instance functions independently; fix: keep one keywords entry per granted instance for keywords whose CR text counts instances, instead of deduping every keyword"]
-    fn gaining_prowess_twice_counts_twice() {
+    fn gaining_counting_keyword_twice_counts_twice() {
+        use vocabulary::keywords;
+        let counting = [
+            ("702.108b prowess", keywords::prowess()),
+            ("702.23c rampage", keywords::rampage(1)),
+            (
+                "702.24b cumulative upkeep",
+                keywords::cumulative_upkeep(cost![1]),
+            ),
+            ("702.25b flanking", keywords::flanking()),
+            ("702.39b provoke", keywords::provoke()),
+            ("702.40b storm", keywords::storm()),
+            ("702.45b bushido", keywords::bushido(1)),
+            ("702.46b soulshift", keywords::soulshift(1)),
+            ("702.60b ripple", keywords::ripple(1)),
+            ("702.68b frenzy", keywords::frenzy(1)),
+            ("702.69b gravestorm", keywords::gravestorm()),
+            ("702.70b poisonous", keywords::poisonous(1)),
+            ("702.85c cascade", keywords::cascade()),
+            ("702.86b annihilator", keywords::annihilator(1)),
+            ("702.91b battle cry", keywords::battle_cry()),
+            ("702.100d evolve", keywords::evolve()),
+            ("702.101b extort", keywords::extort()),
+            ("702.105b dethrone", keywords::dethrone()),
+            ("702.112c renown", keywords::renown(1)),
+            ("702.115b ingest", keywords::ingest()),
+            ("702.116b myriad", keywords::myriad()),
+            ("702.121b melee", keywords::melee()),
+            ("702.123b fabricate", keywords::fabricate(1)),
+            ("702.130b afflict", keywords::afflict(1)),
+            ("702.134b mentor", keywords::mentor()),
+            ("702.135b afterlife", keywords::afterlife(1)),
+            ("702.149b training", keywords::training()),
+        ];
         let bears = (testing::GRIZZLY_BEARS.definition)();
-        let characteristics = cards::Characteristics::from_printed(&bears, true);
-        let once = with_layered(
-            characteristics,
-            &effects::Layered::GainKeyword(vocabulary::keywords::prowess()),
-        );
-        let twice = with_layered(
-            once,
-            &effects::Layered::GainKeyword(vocabulary::keywords::prowess()),
-        );
-        assert_eq!(
-            twice.with_keyword_abilities().triggered_abilities.len(),
-            2,
-            "702.108b"
-        );
+        for (name, keyword) in counting {
+            let characteristics = cards::Characteristics::from_printed(&bears, true);
+            let once = with_layered(
+                characteristics,
+                &effects::Layered::GainKeyword(keyword.clone()),
+            );
+            let twice = with_layered(once, &effects::Layered::GainKeyword(keyword));
+            assert_eq!(
+                twice.with_keyword_abilities().triggered_abilities.len(),
+                2,
+                "{name}: each instance triggers separately"
+            );
+        }
     }
 }

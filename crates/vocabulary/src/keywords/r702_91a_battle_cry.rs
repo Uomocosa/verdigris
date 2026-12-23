@@ -8,7 +8,7 @@ use crate::prelude::*;
 /// 702.91b If a creature has multiple instances of battle cry, each triggers separately.
 #[must_use]
 pub fn battle_cry() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).per_instance()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.91/battle-cry");

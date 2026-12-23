@@ -16,7 +16,7 @@ pub fn with_ability(
             characteristics.activated_abilities.push((**activated).clone());
         }
         logic::Ability::Static(abilities::StaticAbility::Keyword(keyword)) => {
-            if !characteristics.keywords.contains(keyword) {
+            if keyword.counts_instances() || !characteristics.keywords.contains(keyword) {
                 characteristics.keywords.push(keyword.clone());
             }
         }
