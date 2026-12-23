@@ -31,9 +31,8 @@ fn abilities() -> Vec<terms::Modification> {
         target: terms::Target::event::<events::MoveToZone>(),
         change: terms::Change::Instead {
             holder: events::MoveToZone::OBJECT.into(),
-            when: (logic::Condition::from(crate::MOVE_TO_ZONE).of(events::MoveToZone::OBJECT))
-                & logic::Condition::ZoneIs(terms::ZoneName::Stack).of(events::MoveToZone::FROM)
-                & logic::Condition::ZoneIs(terms::ZoneName::Graveyard).of(events::MoveToZone::TO)
+            when: logic::Condition::from(crate::PUT_INTO_GRAVEYARD_DURING_RESOLUTION)
+                .of(events::MoveToZone::OBJECT)
                 & cost(ID).of(events::MoveToZone::OBJECT).was_paid(),
             then: terms::Then::Effects(vec![
                 put(terms::ArgRef::Arg(events::MoveToZone::OBJECT)).into(HAND.of(OWNER)),

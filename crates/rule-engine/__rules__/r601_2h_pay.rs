@@ -2543,6 +2543,33 @@ mod tests {
     }
 
     #[test]
+    fn casting_capsize_with_buyback_that_fizzles_stays_in_the_graveyard() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CAPSIZE]).mana_pool(mana![4, U, U]),
+            P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]).battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [capsize] = game.player(p1).cards_in(HAND).exactly::<1>(CAPSIZE)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(capsize).accept().targeting(bears).pass_priority(),
+            p2.cast(bolt).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        let [bears_buried] = game.player(p2).cards_in(GRAVEYARD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bolt_buried] = game.player(p2).cards_in(GRAVEYARD).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([p2.arrange_graveyard([bears_buried, bolt_buried])])?;
+        assert!(game.stack().has(CAPSIZE));
+        for _ in 0..4 {
+            game.pass_priority()?;
+        }
+        assert!(!game.stack().has(CAPSIZE));
+        assert!(game.moved(capsize).to(GRAVEYARD).of(p1));
+        assert!(!game.moved(capsize).to(HAND).of(p1));
+        Ok(())
+    }
+
+    #[test]
     fn casting_candy_grapple_bargained_by_sacrificing_an_artifact_gives_minus_five_minus_five()
     -> TestResult {
         const FROST_GIANT: Card = Card::from_reference(vocabulary::testing::FROST_GIANT);
