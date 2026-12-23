@@ -1,3 +1,4 @@
+use crate::keywords;
 use crate::prelude::*;
 
 /// 702.33c
@@ -8,17 +9,19 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Like kicker (702.33a) but `repeatable`: the caster is asked again after each payment until
-/// they decline, and each payment is one more entry in the spell's paid marker, so
-/// `times_kicked` counts them. A card whose kicked parts read “enters with [counters] for
-/// each time it was kicked” is not modelled yet: 614.1c “enters with” amounts resolve only
-/// fixed amounts today (see the `# Notes` in `events::MoveToZone`), so such a card's counters
-/// cannot yet be the paid count.
+/// Like kicker (702.33a) but `any_number_of_times`: the caster is asked again after each payment
+/// until they decline, and each payment is one more entry in the spell's paid marker, so
+/// `times_kicked` counts them. The cost uses kicker's cost id (`keywords::r702_33a_kicker::ID`),
+/// since a multikicker cost is a kicker cost (702.33c); a spell with both kicker and multikicker
+/// shares one paid count. A card whose kicked parts read “enters with [counters] for each time it
+/// was kicked” is not modelled yet: 614.1c “enters with” amounts resolve only fixed amounts today
+/// (see the `# Notes` in `events::MoveToZone`), so such a card's counters cannot yet be the paid
+/// count.
 #[must_use]
 pub fn multikicker(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(
         ID,
-        terms::AdditionalCost::mana_only(ID, mana, true),
+        terms::AdditionalCost::optional(keywords::r702_33a_kicker::ID, mana).any_number_of_times(),
         |_additional_cost| Vec::new(),
     )
 }
@@ -29,14 +32,11 @@ const ID: terms::KeywordId = terms::KeywordId("702.33c/multikicker");
 /// spell's paid marker.
 #[must_use]
 pub fn was_kicked() -> logic::Condition {
-    logic::Condition::PaidAdditionalCost(ID).of(THIS)
+    cost(keywords::r702_33a_kicker::ID).was_paid()
 }
 
 /// “For each time it was kicked” (702.33d), read off this object's paid marker.
 #[must_use]
 pub fn times_kicked() -> terms::Amount {
-    terms::Amount::PaidAdditionalCost {
-        id: ID,
-        of: THIS.into(),
-    }
+    cost(keywords::r702_33a_kicker::ID).times_paid()
 }

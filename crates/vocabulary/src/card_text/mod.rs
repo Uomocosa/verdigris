@@ -23,8 +23,8 @@ pub use abilities::{
 pub use arg_refs::{linked_objects, owner_of_linked, top_card_of};
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
-    count, counters, counters_of, damage, day_night_is, each, enchanted, equipped, exactly, forbid,
-    greater_than, happened, has, has_keyword, has_priority, haunted_by, in_zone, is,
+    cost, count, counters, counters_of, damage, day_night_is, each, enchanted, equipped, exactly,
+    forbid, greater_than, happened, has, has_keyword, has_priority, haunted_by, in_zone, is,
     land_play_available, less_than, life, linked_to, main_phase, mana_value, never, points_to,
     power, represented_by_card, speed, stack_empty, step_is, tapped_creature_power, toughness,
     zone_is,

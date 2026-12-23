@@ -1,0 +1,75 @@
+use crate::logic;
+use crate::terms;
+
+/// 702.33d
+///
+/// If a spell’s controller declares the intention to pay any of that spell’s kicker
+/// costs, that spell has been “kicked.” If a spell has two kicker costs or has multikicker, it may
+/// be kicked multiple times. See rule 601.2b.
+///
+/// # Notes
+///
+/// Built by `card_text::cost(id)`, read as “[cost] was paid” (`was_paid`) and as “for each time
+/// [cost] was paid” (`times_paid`). It reads the object `object`, which is this object (`THIS`)
+/// unless a card reads another one: buyback's replacement (702.27a) reads the spell while the
+/// event moves that spell, so it sets `object` with `of`. Both answers are the paid marker's own
+/// readers, `Condition::PaidAdditionalCost` and `Amount::PaidAdditionalCost`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PaidCost {
+    /// The additional cost's id (`terms::AdditionalCost::id`).
+    pub id: terms::KeywordId,
+    /// The object whose paid marker is read.
+    pub object: terms::ArgRef,
+}
+
+impl PaidCost {
+    /// Reads the paid marker of another object than this one.
+    #[must_use]
+    pub fn of(mut self, object: impl Into<terms::ArgRef>) -> Self {
+        self.object = object.into();
+        self
+    }
+
+    /// “for each time [cost] was paid” (702.157a, 702.33d).
+    #[must_use]
+    pub const fn times_paid(&self) -> terms::Amount {
+        let (id, of) = (self.id, self.object);
+        terms::Amount::PaidAdditionalCost { id, of }
+    }
+}
+
+#[rustfmt::skip]
+impl PaidCost {
+    /// “[cost] was paid” (702.33d).
+    #[must_use]
+    pub fn was_paid(&self) -> logic::Condition { logic::Condition::PaidAdditionalCost(self.id).of(self.object) }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::THIS;
+    use crate::logic;
+    use crate::terms;
+
+    use super::PaidCost;
+
+    #[test]
+    fn test_usage() {
+        let id = terms::KeywordId("702.33a/kicker");
+        let paid = PaidCost {
+            id,
+            object: THIS.into(),
+        };
+        assert_eq!(
+            paid.was_paid(),
+            logic::Condition::PaidAdditionalCost(id).of(THIS)
+        );
+        assert_eq!(
+            paid.of(THIS).times_paid(),
+            terms::Amount::PaidAdditionalCost {
+                id,
+                of: THIS.into(),
+            }
+        );
+    }
+}

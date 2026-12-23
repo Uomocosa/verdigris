@@ -46,7 +46,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.166a/bargain");
 /// “If this spell was bargained” (702.166b), read off this spell's paid marker.
 #[must_use]
 pub fn was_bargained() -> logic::Condition {
-    logic::Condition::PaidAdditionalCost(ID).of(THIS)
+    cost(ID).was_paid()
 }
 
 #[cfg(test)]
@@ -66,9 +66,6 @@ mod tests {
                 artifact() | enchantment() | token()
             )]
         );
-        assert_eq!(
-            was_bargained(),
-            logic::Condition::PaidAdditionalCost(ID).of(THIS)
-        );
+        assert_eq!(was_bargained(), cost(ID).was_paid());
     }
 }

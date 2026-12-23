@@ -38,8 +38,7 @@ pub fn casualty(n: i32) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.153a/casualty");
 
 fn abilities() -> Vec<terms::Modification> {
-    modifications![when(
-        THIS.provided(CAST).if_(logic::Condition::PaidAdditionalCost(ID).of(THIS)),
-        |_| copy_spell(terms::SpellCopyCount::Once)
-    )]
+    modifications![when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| {
+        copy_spell(terms::SpellCopyCount::Once)
+    })]
 }

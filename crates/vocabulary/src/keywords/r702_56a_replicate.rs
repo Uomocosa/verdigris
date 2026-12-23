@@ -28,7 +28,7 @@ use crate::prelude::*;
 pub fn replicate(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(
         ID,
-        terms::AdditionalCost::mana_only(ID, mana, true),
+        terms::AdditionalCost::optional(ID, mana).any_number_of_times(),
         |_additional_cost| abilities(),
     )
 }
@@ -36,8 +36,7 @@ pub fn replicate(mana: logic::Cost) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.56a/replicate");
 
 fn abilities() -> Vec<terms::Modification> {
-    modifications![when(
-        THIS.provided(CAST).if_(logic::Condition::PaidAdditionalCost(ID).of(THIS)),
-        |_| copy_spell(terms::SpellCopyCount::TimesPaid(ID))
-    )]
+    modifications![when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| {
+        copy_spell(terms::SpellCopyCount::TimesPaid(ID))
+    })]
 }

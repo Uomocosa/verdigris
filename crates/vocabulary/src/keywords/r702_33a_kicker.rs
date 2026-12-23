@@ -38,8 +38,8 @@ use crate::prelude::*;
 ///
 /// The cost is carried as keyword data (`terms::AdditionalCost`): its mana part is added to
 /// the total cost locked in at 601.2f, and whether it was paid is read back from the spell's
-/// paid marker by `Condition::PaidAdditionalCost` (702.33d) — see `was_kicked` below, the
-/// builder a card's own “if this spell was kicked” ability uses. Two deviations: cards with
+/// paid marker through `cost(ID)` (702.33d) — see `was_kicked` below, the builder a card's own
+/// “if this spell was kicked” ability uses. Two deviations: cards with
 /// more than one kicker cost share this one keyword id, so “if it was kicked with its [A]
 /// kicker” / “[B] kicker” (702.33f, under `# See also` below) cannot yet tell the first kicker cost
 /// from the second; and kicked-only targets (702.33g) are not modelled — a kicked conditional
@@ -48,24 +48,21 @@ use crate::prelude::*;
 pub fn kicker(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(
         ID,
-        terms::AdditionalCost::mana_only(ID, mana, false),
+        terms::AdditionalCost::optional(ID, mana),
         |_additional_cost| Vec::new(),
     )
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.33a/kicker");
+pub(crate) const ID: terms::KeywordId = terms::KeywordId("702.33a/kicker");
 
 /// “If this spell was kicked” (702.33d), read off this spell's paid marker.
 #[must_use]
 pub fn was_kicked() -> logic::Condition {
-    logic::Condition::PaidAdditionalCost(ID).of(THIS)
+    cost(ID).was_paid()
 }
 
 /// “For each time it was kicked” (702.33d), read off this object's paid marker.
 #[must_use]
 pub fn times_kicked() -> terms::Amount {
-    terms::Amount::PaidAdditionalCost {
-        id: ID,
-        of: THIS.into(),
-    }
+    cost(ID).times_paid()
 }

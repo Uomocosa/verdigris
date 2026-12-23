@@ -23,7 +23,7 @@ use crate::prelude::*;
 pub fn offspring(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(
         ID,
-        terms::AdditionalCost::mana_only(ID, mana, false),
+        terms::AdditionalCost::optional(ID, mana),
         |_additional_cost| abilities(),
     )
 }
@@ -31,8 +31,7 @@ pub fn offspring(mana: logic::Cost) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.175a/offspring");
 
 fn abilities() -> Vec<terms::Modification> {
-    modifications![when(
-        THIS.provided(ENTER).if_(logic::Condition::PaidAdditionalCost(ID).of(THIS)),
-        |_| creates_copy_of(1, THIS).except_power_toughness(pt!(1, 1))
-    )]
+    modifications![when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
+        creates_copy_of(1, THIS).except_power_toughness(pt!(1, 1))
+    })]
 }

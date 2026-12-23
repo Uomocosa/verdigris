@@ -19,7 +19,7 @@ use crate::prelude::*;
 pub fn buyback(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(
         ID,
-        terms::AdditionalCost::mana_only(ID, mana, false),
+        terms::AdditionalCost::optional(ID, mana),
         |_additional_cost| abilities(),
     )
 }
@@ -34,7 +34,7 @@ fn abilities() -> Vec<terms::Modification> {
             when: (logic::Condition::from(crate::MOVE_TO_ZONE).of(events::MoveToZone::OBJECT))
                 & logic::Condition::ZoneIs(terms::ZoneName::Stack).of(events::MoveToZone::FROM)
                 & logic::Condition::ZoneIs(terms::ZoneName::Graveyard).of(events::MoveToZone::TO)
-                & logic::Condition::PaidAdditionalCost(ID).of(events::MoveToZone::OBJECT),
+                & cost(ID).of(events::MoveToZone::OBJECT).was_paid(),
             then: terms::Then::Effects(vec![
                 put(terms::ArgRef::Arg(events::MoveToZone::OBJECT)).into(HAND.of(OWNER)),
             ]),

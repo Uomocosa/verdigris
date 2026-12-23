@@ -29,7 +29,7 @@ use crate::prelude::*;
 pub fn squad(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(
         ID,
-        terms::AdditionalCost::mana_only(ID, mana, true),
+        terms::AdditionalCost::optional(ID, mana).any_number_of_times(),
         |_additional_cost| abilities(),
     )
 }
@@ -37,14 +37,7 @@ pub fn squad(mana: logic::Cost) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.157a/squad");
 
 fn abilities() -> Vec<terms::Modification> {
-    modifications![when(
-        THIS.provided(ENTER).if_(logic::Condition::PaidAdditionalCost(ID).of(THIS)),
-        |_| creates_copy_of(
-            terms::Amount::PaidAdditionalCost {
-                id: ID,
-                of: THIS.into(),
-            },
-            THIS,
-        )
-    )]
+    modifications![when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
+        creates_copy_of(cost(ID).times_paid(), THIS)
+    })]
 }

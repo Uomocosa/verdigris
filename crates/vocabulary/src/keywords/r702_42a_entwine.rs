@@ -44,7 +44,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.42a/entwine");
 /// “If the entwine cost was paid” (702.42b), read off this spell's paid marker.
 #[must_use]
 pub fn was_entwined() -> logic::Condition {
-    logic::Condition::PaidAdditionalCost(ID).of(THIS)
+    cost(ID).was_paid()
 }
 
 #[cfg(test)]
@@ -65,9 +65,6 @@ mod tests {
                 Vec::new()
             )]
         );
-        assert_eq!(
-            was_entwined(),
-            logic::Condition::PaidAdditionalCost(ID).of(THIS)
-        );
+        assert_eq!(was_entwined(), cost(ID).was_paid());
     }
 }

@@ -42,16 +42,25 @@ pub struct AdditionalCost {
 }
 
 impl AdditionalCost {
-    /// A mana-only additional cost with no non-mana parts: kicker's shape (702.33a).
+    /// An optional mana-only additional cost: kicker's shape (702.33a). Add
+    /// `.any_number_of_times()` for multikicker (702.33c).
     #[must_use]
-    pub const fn mana_only(id: terms::KeywordId, mana: logic::Cost, repeatable: bool) -> Self {
+    pub const fn optional(id: terms::KeywordId, mana: logic::Cost) -> Self {
         Self {
             id,
             mana,
             parts: Vec::new(),
             when: terms::AdditionalCostWhen::Announced,
-            repeatable,
+            repeatable: false,
         }
+    }
+
+    /// “Any number of times” (702.33c multikicker, 702.157a squad, 702.56a replicate): the
+    /// caster is asked again after each payment until they decline.
+    #[must_use]
+    pub const fn any_number_of_times(mut self) -> Self {
+        self.repeatable = true;
+        self
     }
 
     /// Entwine's cost (702.42a): paid when the player chooses all modes instead of just the
@@ -144,11 +153,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let kicker = AdditionalCost::mana_only(
-            terms::KeywordId("702.33a/kicker"),
-            logic::Cost::default(),
-            false,
-        );
+        let kicker =
+            AdditionalCost::optional(terms::KeywordId("702.33a/kicker"), logic::Cost::default());
         assert_eq!(kicker.parts, Vec::<terms::CastCostPart>::new());
         assert_eq!(kicker.when, terms::AdditionalCostWhen::Announced);
         assert!(!kicker.repeatable);

@@ -1,3 +1,4 @@
+use crate::THIS;
 use crate::events;
 use crate::keywords;
 use crate::logic;
@@ -240,6 +241,14 @@ pub const fn counters(kind: terms::CounterId) -> terms::PlayerQuantity {
 #[must_use]
 pub const fn tapped_creature_power() -> terms::Amount {
     terms::Amount::TappedCreaturePower
+}
+
+#[must_use]
+pub fn cost(id: terms::KeywordId) -> terms::PaidCost {
+    terms::PaidCost {
+        id,
+        object: THIS.into(),
+    }
 }
 
 #[must_use]

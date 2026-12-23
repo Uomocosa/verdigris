@@ -23,10 +23,9 @@ mod tests {
             .keyword(keywords::kicker(logic::Cost::default()));
         assert_eq!(
             additional_cast_costs(&definition),
-            vec![terms::AdditionalCost::mana_only(
+            vec![terms::AdditionalCost::optional(
                 terms::KeywordId("702.33a/kicker"),
                 logic::Cost::default(),
-                false,
             )]
         );
     }
