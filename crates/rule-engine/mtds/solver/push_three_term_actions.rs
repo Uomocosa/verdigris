@@ -8,6 +8,7 @@ use crate::cards;
 use crate::datalog;
 use crate::events;
 use crate::players;
+use crate::rules;
 use crate::turns;
 
 #[rustfmt::skip]
@@ -19,6 +20,7 @@ pub fn push_three_term_actions(
     active: bool,
     step: turns::Step,
     legal: &mut actions::LegalActions,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
 ) {
     let mut cast_candidates: Vec<Entity> = Vec::new();
     for row in derived.matching(&frogmyr::Rel("candidate"), &[Term::Var("E"), Term::Var(datalog::Solver::X_VAR), Term::Var(datalog::Solver::Y_VAR)]) {
@@ -26,24 +28,24 @@ pub fn push_three_term_actions(
         let decide = |ids, performs| datalog::Solver::candidate_legality(derived, symbol, Value::Entity(*card), Value::Entity(*who), ids, performs);
         if *symbol == *events::Play::ID && *who == viewer.to_bits() {
             let event = events::Play { card: Entity::from_bits(*card), player: viewer };
-            let (ids, performs) = datalog::Solver::candidate_restriction_ids(&answers.rules, &event);
+            let (ids, performs) = datalog::Solver::candidate_restriction_ids(&answers.rules, modifications, &event);
             legal.actions.push((actions::Action::Play(event.card), decide(ids, performs)));
         } else if *symbol == *events::Cast::ID && *who == viewer.to_bits() {
             cast_candidates.push(Entity::from_bits(*card));
         } else if *symbol == *events::Attack::ID && *who == viewer.to_bits() && active && step == turns::Step::DeclareAttackers {
             let event = events::Attack { attacker: Entity::from_bits(*card), player: viewer };
             if !datalog::Solver::controls_creature(&answers.rules, event.attacker, viewer) { continue; }
-            let (ids, performs) = datalog::Solver::candidate_restriction_ids(&answers.rules, &event);
+            let (ids, performs) = datalog::Solver::candidate_restriction_ids(&answers.rules, modifications, &event);
             legal.attackers.push((event.attacker, decide(ids, performs)));
         } else if *symbol == *events::DeclareBlocker::ID && !active && step == turns::Step::DeclareBlockers {
             let (blocker, attacker) = (Entity::from_bits(*card), Entity::from_bits(*who));
             if !datalog::Solver::controls_creature(&answers.rules, blocker, viewer) || !answers.rules.entities.get(attacker).is_ok_and(|found| found.contains::<cards::Attacking>()) { continue; }
             let event = events::DeclareBlocker { blocker, attacker, player: viewer };
-            let (ids, performs) = datalog::Solver::candidate_restriction_ids(&answers.rules, &event);
+            let (ids, performs) = datalog::Solver::candidate_restriction_ids(&answers.rules, modifications, &event);
             legal.blocks.push((actions::BlockAssignment { blocker, attacker }, decide(ids, performs)));
         }
     }
-    datalog::Solver::push_cast_actions(answers, viewer, facts, &cast_candidates, legal);
+    datalog::Solver::push_cast_actions(answers, viewer, facts, &cast_candidates, legal, modifications);
 }
 
 // no test_usage necessary

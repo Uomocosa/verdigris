@@ -10,9 +10,10 @@ pub fn project_declare_blocker_pair_facts(
     answers: &datalog::Answers,
     viewer: players::PlayerId,
     facts: &mut Facts,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
 ) {
     let visible = datalog::Solver::visible_entities(&answers.rules, viewer);
-    let holders = datalog::Solver::rule_change_holders(&answers.rules);
+    let holders = datalog::Solver::rule_change_holders(&answers.rules, modifications);
     let declare_blocker_holders = holders.for_event::<events::DeclareBlocker>();
     let mut pairs_run = 0_u64;
     let mut pairs_skipped = 0_u64;
@@ -27,6 +28,7 @@ pub fn project_declare_blocker_pair_facts(
             if consulted.iter().any(|(_, entity)| declare_blocker_holders.contains(entity)) {
                 datalog::Solver::pair_facts_for(
                     &answers.rules,
+                    modifications,
                     facts,
                     &declare,
                     *blocker,
@@ -54,6 +56,7 @@ pub fn project_declare_blocker_pair_facts(
 mod tests {
     use crate::datalog;
     use crate::players;
+    use crate::rules;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
@@ -67,7 +70,12 @@ mod tests {
         let (mut game, [p1, _p2]) = MockGame::new([P1, P2]);
         game.read_rules(|answers, _legal| {
             let mut facts = frogmyr::Facts::default();
-            project_declare_blocker_pair_facts(answers, players::PlayerId(*p1), &mut facts);
+            project_declare_blocker_pair_facts(
+                answers,
+                players::PlayerId(*p1),
+                &mut facts,
+                &rules::ModificationsCache::new(&answers.rules),
+            );
             let waived: Vec<&Vec<Value>> = facts.matching(
                 &datalog::Solver::WAIVED,
                 &[

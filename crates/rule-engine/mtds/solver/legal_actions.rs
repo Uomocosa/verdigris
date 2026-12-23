@@ -34,7 +34,8 @@ pub fn legal_actions(
         );
         return Ok(actions::LegalActions::default());
     }
-    let facts = datalog::Solver::project_facts(answers, viewer);
+    let modifications = rules::ModificationsCache::new(&answers.rules);
+    let facts = datalog::Solver::project_facts_with(answers, viewer, &modifications);
     let derived = datalog::Solver::build_all_program(answers)?.evaluate(&facts)?;
     let active = state.turn.active == viewer
         && answers.rules.players_in_game(rules::Players::All, Some(viewer)).contains(&viewer);
@@ -55,6 +56,7 @@ pub fn legal_actions(
         active,
         state.turn.step,
         &mut legal,
+        &modifications,
     );
     datalog::Solver::push_activate_actions(answers, viewer, &mut legal, &facts)?;
     datalog::Solver::push_turn_face_up_actions(answers, viewer, &mut legal);

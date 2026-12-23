@@ -16,7 +16,12 @@ pub struct Answers<'w, 's> {
 pub struct FactProjector {
     pub name: &'static str,
     pub produces: &'static [Rel],
-    pub run: fn(&datalog::Answers, players::PlayerId, &mut Facts),
+    pub run: fn(
+        &datalog::Answers,
+        players::PlayerId,
+        &mut Facts,
+        &rules::ModificationsCache<'_, '_, '_>,
+    ),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

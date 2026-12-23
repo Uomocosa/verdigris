@@ -64,15 +64,12 @@ pub fn legality_with_facts<E: DatalogEvent>(
         derived.contains(&datalog::Solver::VIOLATES, &key)
     };
     let mut reasons: Vec<rules::Why> = Vec::new();
-    let added = datalog::Solver::holder_changes(&answers.rules, event, rules::Target::event::<E>())
-        .into_iter()
-        .filter_map(|change| match change {
-            rules::Change::Restrict { restriction, .. } => Some(restriction),
-            _ => None,
-        });
-    for restriction in rules::Rules::base_restrictions::<E>().into_iter().chain(added) {
-        if violated(restriction.id) {
-            reasons.push(rules::Why::Restriction(restriction.id));
+    let modifications = rules::ModificationsCache::new(&answers.rules);
+    let (ids, performs) =
+        datalog::Solver::candidate_restriction_ids(&answers.rules, &modifications, event);
+    for id in ids {
+        if violated(id) {
+            reasons.push(rules::Why::Restriction(id));
         }
     }
     for (relation, tuple) in derived.iter() {
@@ -104,7 +101,7 @@ pub fn legality_with_facts<E: DatalogEvent>(
         ?reasons,
         "datalog legality verdict"
     );
-    if !answers.rules.performs(event) {
+    if !performs {
         reasons.push(rules::Why::NotPerformable);
     }
     if reasons.is_empty() {

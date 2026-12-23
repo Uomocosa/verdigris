@@ -3,8 +3,14 @@ use frogmyr::Value;
 
 use crate::datalog;
 use crate::players;
+use crate::rules;
 
-pub fn project_source(answers: &datalog::Answers, _viewer: players::PlayerId, facts: &mut Facts) {
+pub fn project_source(
+    answers: &datalog::Answers,
+    _viewer: players::PlayerId,
+    facts: &mut Facts,
+    _modifications: &rules::ModificationsCache<'_, '_, '_>,
+) {
     if let Some(ruleset) = answers.rulesets.iter().next() {
         for source in ruleset.cards.keys() {
             #[rustfmt::skip]
@@ -17,6 +23,7 @@ pub fn project_source(answers: &datalog::Answers, _viewer: players::PlayerId, fa
 mod tests {
     use crate::datalog;
     use crate::players;
+    use crate::rules;
     use crate::testing::LLANOWAR_ELVES;
     use crate::testing::MockGame;
     use crate::testing::P1;
@@ -34,7 +41,12 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            project_source(answers, players::PlayerId(*p1), &mut facts);
+            project_source(
+                answers,
+                players::PlayerId(*p1),
+                &mut facts,
+                &rules::ModificationsCache::new(&answers.rules),
+            );
             let expected: Vec<Value> =
                 answers.rulesets.iter().next().map_or_else(Vec::new, |ruleset| {
                     ruleset.cards.keys().map(|source| Value::Entity(*source)).collect()

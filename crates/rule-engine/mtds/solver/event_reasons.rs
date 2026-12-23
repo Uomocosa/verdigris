@@ -12,7 +12,12 @@ pub fn event_reasons<E: Event>(
     event: &E,
 ) -> Vec<rules::Why> {
     let mut reasons = Vec::new();
-    for change in datalog::Solver::holder_changes(answers, event, rules::Target::event::<E>()) {
+    for change in datalog::Solver::holder_changes(
+        answers,
+        &rules::ModificationsCache::new(answers),
+        event,
+        rules::Target::event::<E>(),
+    ) {
         if let rules::Change::Restrict { restriction, .. } = change
             && derived.contains(
                 &datalog::Solver::VIOLATES,

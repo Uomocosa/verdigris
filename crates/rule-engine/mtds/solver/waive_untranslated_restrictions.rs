@@ -22,6 +22,7 @@ pub fn waive_untranslated_restrictions(
     let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>().into_iter().next().map_or_else(|| frogmyr::Atom { rel: Rel("candidate"), terms: Vec::new() }, |rule| rule.head);
     let is_debug_enabled = bevy::log::tracing::enabled!(target: "verdigris::datalog::fallback", bevy::log::Level::DEBUG);
     let mut waived: Vec<&'static str> = Vec::new();
+    let modifications = rules::ModificationsCache::new(answers);
     for target in listed {
         #[rustfmt::skip]
         let event = events::BecomeTarget { target: if answers.entities.get(*target).is_ok_and(|found| found.get::<terms::Player>().is_some()) { terms::ObjectOrPlayer::Player(terms::PlayerId(*target)) } else { terms::ObjectOrPlayer::Object(*target) }, targeted_by: source };
@@ -29,6 +30,7 @@ pub fn waive_untranslated_restrictions(
             if !restriction.unwaivable
                 && datalog::Solver::untranslated_waiver(
                     answers,
+                    &modifications,
                     &event,
                     restriction.id,
                     &card,
@@ -51,6 +53,7 @@ pub fn waive_untranslated_restrictions(
         }
         for change in datalog::Solver::holder_changes(
             answers,
+            &modifications,
             &event,
             rules::Target::event::<events::BecomeTarget>(),
         ) {
@@ -58,6 +61,7 @@ pub fn waive_untranslated_restrictions(
                 && !restriction.unwaivable
                 && datalog::Solver::untranslated_waiver(
                     answers,
+                    &modifications,
                     &event,
                     restriction.id,
                     &card,

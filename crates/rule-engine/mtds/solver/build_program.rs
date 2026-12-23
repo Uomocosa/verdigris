@@ -7,6 +7,7 @@ use frogmyr::Value;
 
 use crate::datalog;
 use crate::datalog::traits::datalog_event::DatalogEvent;
+use crate::rules;
 
 pub fn build_program<E: DatalogEvent>(
     answers: &datalog::Answers,
@@ -40,6 +41,7 @@ pub fn build_program<E: DatalogEvent>(
     )?;
     datalog::Solver::card_restriction_rules(
         &answers.rules,
+        &rules::ModificationsCache::new(&answers.rules),
         event,
         &candidate,
         &card,

@@ -3,6 +3,7 @@ use vocabulary::logic::event::Event;
 
 pub fn holder_changes<E: Event>(
     answers: &rules::Rules,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
     event: &E,
     target: rules::Target,
 ) -> Vec<rules::Change> {
@@ -24,7 +25,7 @@ pub fn holder_changes<E: Event>(
             }) else {
                 continue;
             };
-            for change in answers.changes(entity, target) {
+            for change in answers.changes_among(entity, &modifications.of(entity), target) {
                 let held = match &change {
                     rules::Change::Restrict { holder, .. }
                     | rules::Change::AsThough { holder }
@@ -78,7 +79,12 @@ mod tests {
                     player: first,
                 };
                 assert_eq!(
-                    holder_changes(&answers, &event, rules::Target::event::<events::Play>()),
+                    holder_changes(
+                        &answers,
+                        &rules::ModificationsCache::new(&answers),
+                        &event,
+                        rules::Target::event::<events::Play>()
+                    ),
                     []
                 );
             })

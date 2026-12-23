@@ -11,6 +11,7 @@ use crate::events;
 
 pub fn card_restriction_rules<E: Event>(
     answers: &rules::Rules,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
     event: &E,
     candidate: &Atom,
     card: &rules::ArgRef,
@@ -20,7 +21,9 @@ pub fn card_restriction_rules<E: Event>(
     next_hold: &mut usize,
 ) -> Result<(), datalog::TranslationError> {
     let is_activation = E::ID == events::Activate::ID;
-    for change in datalog::Solver::holder_changes(answers, event, rules::Target::event::<E>()) {
+    for change in
+        datalog::Solver::holder_changes(answers, modifications, event, rules::Target::event::<E>())
+    {
         let rules::Change::Restrict { restriction, .. } = change else {
             continue;
         };
@@ -142,6 +145,7 @@ mod tests {
             let mut next_hold = 0;
             card_restriction_rules(
                 &answers.rules,
+                &rules::ModificationsCache::new(&answers.rules),
                 &event,
                 &testing::block_candidate(),
                 &rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER),

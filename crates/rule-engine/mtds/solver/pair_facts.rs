@@ -14,6 +14,7 @@ use crate::datalog;
 #[rustfmt::skip]
 pub fn pair_facts(
     answers: &rules::Rules,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
     facts: &mut Facts,
     card: Entity,
     player: players::PlayerId,
@@ -21,38 +22,38 @@ pub fn pair_facts(
     cast_holders: &std::collections::HashSet<Entity>,
     attack_holders: &std::collections::HashSet<Entity>,
     activate_holders: &std::collections::HashSet<Entity>,
-    pairs_run: &mut u64,
-    pairs_skipped: &mut u64,
-) {
+) -> (u64, u64) {
+    let mut pairs_run = 0_u64;
+    let mut pairs_skipped = 0_u64;
     let play = events::Play { card, player };
     let consulted = answers.consulted_entities(&play);
     if consulted.iter().any(|(_, entity)| play_holders.contains(entity)) {
-        *pairs_run = pairs_run.saturating_add(1);
-        datalog::Solver::pair_facts_for(answers, facts, &play, card, *player, *events::Play::ID, &rules::ArgRef::Arg(events::Play::CARD), &rules::ArgRef::Arg(events::Play::PLAYER));
+        pairs_run = pairs_run.saturating_add(1);
+        datalog::Solver::pair_facts_for(answers, modifications, facts, &play, card, *player, *events::Play::ID, &rules::ArgRef::Arg(events::Play::CARD), &rules::ArgRef::Arg(events::Play::PLAYER));
     } else {
-        *pairs_skipped = pairs_skipped.saturating_add(1);
+        pairs_skipped = pairs_skipped.saturating_add(1);
     }
     let cast = events::Cast { spell: card, caster: player };
     let consulted = answers.consulted_entities(&cast);
     if consulted.iter().any(|(_, entity)| cast_holders.contains(entity)) {
-        *pairs_run = pairs_run.saturating_add(1);
-        datalog::Solver::pair_facts_for(answers, facts, &cast, card, *player, *events::Cast::ID, &rules::ArgRef::Arg(events::Cast::SPELL), &rules::ArgRef::Arg(events::Cast::CASTER));
+        pairs_run = pairs_run.saturating_add(1);
+        datalog::Solver::pair_facts_for(answers, modifications, facts, &cast, card, *player, *events::Cast::ID, &rules::ArgRef::Arg(events::Cast::SPELL), &rules::ArgRef::Arg(events::Cast::CASTER));
     } else {
-        *pairs_skipped = pairs_skipped.saturating_add(1);
+        pairs_skipped = pairs_skipped.saturating_add(1);
     }
     let attack = events::Attack { attacker: card, player };
     let consulted = answers.consulted_entities(&attack);
     if consulted.iter().any(|(_, entity)| attack_holders.contains(entity)) {
-        *pairs_run = pairs_run.saturating_add(1);
-        datalog::Solver::pair_facts_for(answers, facts, &attack, card, *player, *events::Attack::ID, &rules::ArgRef::Arg(events::Attack::ATTACKER), &rules::ArgRef::Arg(events::Attack::ATTACKER));
+        pairs_run = pairs_run.saturating_add(1);
+        datalog::Solver::pair_facts_for(answers, modifications, facts, &attack, card, *player, *events::Attack::ID, &rules::ArgRef::Arg(events::Attack::ATTACKER), &rules::ArgRef::Arg(events::Attack::ATTACKER));
     } else {
-        *pairs_skipped = pairs_skipped.saturating_add(1);
+        pairs_skipped = pairs_skipped.saturating_add(1);
     }
     if answers.eval(&rules::land_play_available(rules::ArgRef::Arg(events::Play::PLAYER)), &play, None) {
         let _ = facts.add(datalog::Solver::LAND_PLAY_AVAILABLE, vec![Value::Entity(player.to_bits())]);
     }
-    let Ok(found) = answers.entities.get(card) else { return; };
-    let Some(in_zone) = found.get::<zones::InZone>() else { return; };
+    let Ok(found) = answers.entities.get(card) else { return (pairs_run, pairs_skipped); };
+    let Some(in_zone) = found.get::<zones::InZone>() else { return (pairs_run, pairs_skipped); };
     for (index, ability) in answers.activated_abilities(card).iter().enumerate() {
         let (activation_cost, ability_zone, only_if) = match ability {
             abilities::ActivatedAbility::Mana { cost, zone, .. } => (cost, *zone, None),
@@ -63,13 +64,14 @@ pub fn pair_facts(
         let activate = events::Activate { permanent: card, player, permanent_symbols: u32::from(activation_cost.permanent.is_some()), ability: ability_index };
         let consulted = answers.consulted_entities(&activate);
         if consulted.iter().any(|(_, entity)| activate_holders.contains(entity)) {
-            *pairs_run = pairs_run.saturating_add(1);
-            datalog::Solver::pair_facts_for(answers, facts, &activate, card, *player, *events::Activate::ID, &rules::ArgRef::Arg(events::Activate::PERMANENT), &rules::ArgRef::Arg(events::Activate::PLAYER));
+            pairs_run = pairs_run.saturating_add(1);
+            datalog::Solver::pair_facts_for(answers, modifications, facts, &activate, card, *player, *events::Activate::ID, &rules::ArgRef::Arg(events::Activate::PERMANENT), &rules::ArgRef::Arg(events::Activate::PLAYER));
         } else {
-            *pairs_skipped = pairs_skipped.saturating_add(1);
+            pairs_skipped = pairs_skipped.saturating_add(1);
         }
         datalog::Solver::add_untranslated_only_if_violation(answers, facts, card, player, &activate, ability_index, only_if);
     }
+    (pairs_run, pairs_skipped)
 }
 
 #[cfg(test)]
@@ -78,6 +80,7 @@ mod tests {
     use crate::datalog;
     use crate::events;
     use crate::players;
+    use crate::rules;
     use crate::testing::FOREST;
     use crate::testing::MockGame;
     use crate::testing::P1;
@@ -97,15 +100,17 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            let holders = datalog::Solver::rule_change_holders(&answers.rules);
+            let holders = datalog::Solver::rule_change_holders(
+                &answers.rules,
+                &rules::ModificationsCache::new(&answers.rules),
+            );
             let play_holders = holders.for_event::<events::Play>();
             let cast_holders = holders.for_event::<events::Cast>();
             let attack_holders = holders.for_event::<events::Attack>();
             let activate_holders = holders.for_event::<events::Activate>();
-            let mut pairs_run = 0_u64;
-            let mut pairs_skipped = 0_u64;
-            pair_facts(
+            let (pairs_run, pairs_skipped) = pair_facts(
                 &answers.rules,
+                &rules::ModificationsCache::new(&answers.rules),
                 &mut facts,
                 *forest,
                 players::PlayerId(*p1),
@@ -113,8 +118,6 @@ mod tests {
                 &cast_holders,
                 &attack_holders,
                 &activate_holders,
-                &mut pairs_run,
-                &mut pairs_skipped,
             );
             assert!(facts.contains(
                 &datalog::Solver::LAND_PLAY_AVAILABLE,
@@ -144,15 +147,17 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            let holders = datalog::Solver::rule_change_holders(&answers.rules);
+            let holders = datalog::Solver::rule_change_holders(
+                &answers.rules,
+                &rules::ModificationsCache::new(&answers.rules),
+            );
             let play_holders = holders.for_event::<events::Play>();
             let cast_holders = holders.for_event::<events::Cast>();
             let attack_holders = holders.for_event::<events::Attack>();
             let activate_holders = holders.for_event::<events::Activate>();
-            let mut pairs_run = 0_u64;
-            let mut pairs_skipped = 0_u64;
             pair_facts(
                 &answers.rules,
+                &rules::ModificationsCache::new(&answers.rules),
                 &mut facts,
                 *forest,
                 players::PlayerId(*p1),
@@ -160,8 +165,6 @@ mod tests {
                 &cast_holders,
                 &attack_holders,
                 &activate_holders,
-                &mut pairs_run,
-                &mut pairs_skipped,
             );
             for row in facts.matching(
                 &datalog::Solver::WAIVED,

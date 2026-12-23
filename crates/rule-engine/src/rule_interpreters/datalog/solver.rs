@@ -31,6 +31,13 @@ pub struct Solver;
 impl Solver {
     #[must_use]
     pub fn project_facts(answers: &datalog::Answers, viewer: players::PlayerId) -> Facts {}
+    #[must_use]
+    pub fn project_facts_with(
+        answers: &datalog::Answers,
+        viewer: players::PlayerId,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
+    ) -> Facts {
+    }
     pub fn project_facts_for(
         answers: &datalog::Answers,
         viewer: players::PlayerId,
@@ -199,6 +206,7 @@ impl Solver {
         facts: &frogmyr::Facts,
         candidates: &[bevy::prelude::Entity],
         legal: &mut actions::LegalActions,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
     }
     #[must_use]
@@ -215,6 +223,7 @@ impl Solver {
         active: bool,
         step: turns::Step,
         legal: &mut actions::LegalActions,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
     }
     pub(crate) fn push_activate_actions(
@@ -354,6 +363,7 @@ impl Solver {
     #[must_use]
     pub(crate) fn candidate_restriction_ids<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
         event: &E,
     ) -> (Vec<rules::RestrictionId>, bool) {
     }
@@ -374,12 +384,14 @@ impl Solver {
         answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
     }
     pub(crate) fn project_you_control(
         answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
     }
     pub(crate) fn entity_facts(
@@ -545,16 +557,19 @@ impl Solver {
         answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
     }
     pub(crate) fn project_declare_blocker_pair_facts(
         answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
     }
     pub(crate) fn pair_facts(
         answers: &rules::Rules,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
         facts: &mut Facts,
         card: bevy::prelude::Entity,
         player: players::PlayerId,
@@ -562,9 +577,7 @@ impl Solver {
         cast_holders: &std::collections::HashSet<bevy::prelude::Entity>,
         attack_holders: &std::collections::HashSet<bevy::prelude::Entity>,
         activate_holders: &std::collections::HashSet<bevy::prelude::Entity>,
-        pairs_run: &mut u64,
-        pairs_skipped: &mut u64,
-    ) {
+    ) -> (u64, u64) {
     }
     pub(crate) fn registry_base<E: datalog::traits::datalog_event::DatalogEvent>()
     -> Vec<frogmyr::Rule> {
@@ -591,14 +604,20 @@ impl Solver {
     #[must_use]
     pub(crate) fn holder_changes<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
         event: &E,
         target: rules::Target,
     ) -> Vec<rules::Change> {
     }
     #[must_use]
-    pub(crate) fn rule_change_holders(answers: &rules::Rules) -> datalog::Holders {}
+    pub(crate) fn rule_change_holders(
+        answers: &rules::Rules,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
+    ) -> datalog::Holders {
+    }
     pub(crate) fn pair_facts_for<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &rules::Rules,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
         facts: &mut Facts,
         event: &E,
         card: bevy::prelude::Entity,
@@ -610,6 +629,7 @@ impl Solver {
     }
     pub(crate) fn card_restriction_rules<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
         event: &E,
         candidate: &frogmyr::Atom,
         card: &rules::ArgRef,
@@ -712,6 +732,7 @@ impl Solver {
     #[must_use]
     pub(crate) fn untranslated_waiver<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
         event: &E,
         id: rules::RestrictionId,
         card: &rules::ArgRef,
@@ -1260,6 +1281,7 @@ impl Solver {
         answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
+        _modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
         let players_in_game = answers.rules.players_in_game(rules::Players::All, Some(viewer));
         for player in &players_in_game {
@@ -1284,6 +1306,7 @@ impl Solver {
         answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
+        _modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
         for entity in Self::visible_entities(&answers.rules, viewer) {
             Self::entity_facts(&answers.rules, facts, entity);
@@ -1299,6 +1322,7 @@ impl Solver {
         answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
+        _modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
         for entity in Self::visible_entities(&answers.rules, viewer) {
             Self::has_facts(&answers.rules, facts, entity);
@@ -1309,6 +1333,7 @@ impl Solver {
         answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
+        _modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
         for entity in Self::visible_entities(&answers.rules, viewer) {
             Self::activation_facts(&answers.rules, facts, entity);
@@ -1319,6 +1344,7 @@ impl Solver {
         answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
+        _modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
         let players_in_game = answers.rules.players_in_game(rules::Players::All, Some(viewer));
         Self::stack_facts(&answers.rules, facts, &players_in_game);
@@ -1328,6 +1354,7 @@ impl Solver {
         answers: &datalog::Answers,
         _viewer: players::PlayerId,
         facts: &mut Facts,
+        _modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) {
         for (entity, zone, _owner) in answers.rules.zones.iter() {
             let _ = facts.add(
@@ -1343,8 +1370,8 @@ impl Solver {
 
 #[rustfmt::skip]
 impl Solver {
-    pub(crate) fn project_turn_facts(answers: &datalog::Answers, _viewer: players::PlayerId, facts: &mut Facts) { Self::turn_facts(&answers.rules, facts); }
-    pub(crate) fn project_history_facts(answers: &datalog::Answers, viewer: players::PlayerId, facts: &mut Facts) { Self::history_facts(&answers.rules, viewer, facts); }
+    pub(crate) fn project_turn_facts(answers: &datalog::Answers, _viewer: players::PlayerId, facts: &mut Facts, _modifications: &rules::ModificationsCache<'_, '_, '_>) { Self::turn_facts(&answers.rules, facts); }
+    pub(crate) fn project_history_facts(answers: &datalog::Answers, viewer: players::PlayerId, facts: &mut Facts, _modifications: &rules::ModificationsCache<'_, '_, '_>) { Self::history_facts(&answers.rules, viewer, facts); }
 }
 
 #[rustfmt::skip]
@@ -1521,9 +1548,10 @@ mod tests {
         let [their_bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.cast(bolt).targeting(their_bears)])?;
         game.read_rules(|answers, _legal| {
+            let modifications = rules::ModificationsCache::new(&answers.rules);
             for projector in Solver::PROJECTORS {
                 let mut facts = Facts::default();
-                (projector.run)(answers, players::PlayerId(*p1), &mut facts);
+                (projector.run)(answers, players::PlayerId(*p1), &mut facts, &modifications);
                 for (relation, _tuple) in facts.iter() {
                     assert!(
                         projector.produces.contains(&relation),

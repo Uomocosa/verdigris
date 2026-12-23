@@ -99,6 +99,9 @@ pub use vocabulary::terms::CharacteristicOf;
 mod rules;
 pub use rules::Rules;
 
+mod modifications_cache;
+pub use modifications_cache::ModificationsCache;
+
 pub use vocabulary::logic::Each;
 
 pub use vocabulary::logic::You;

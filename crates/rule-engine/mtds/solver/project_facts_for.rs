@@ -5,6 +5,7 @@ use frogmyr::Rel;
 
 use crate::datalog;
 use crate::players;
+use crate::rules;
 
 pub fn project_facts_for(
     answers: &datalog::Answers,
@@ -21,11 +22,12 @@ pub fn project_facts_for(
         }
     }
     let mut facts = Facts::default();
+    let modifications = rules::ModificationsCache::new(&answers.rules);
     let mut ran = Vec::new();
     let mut skipped = Vec::new();
     for projector in L::PROJECTORS {
         if projector.produces.iter().any(|relation| needed.contains(relation)) {
-            (projector.run)(answers, viewer, &mut facts);
+            (projector.run)(answers, viewer, &mut facts, &modifications);
             ran.push(projector.name);
         } else {
             skipped.push(projector.name);

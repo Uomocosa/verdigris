@@ -13,6 +13,7 @@ use crate::datalog::traits::datalog_event::DatalogEvent;
 
 pub fn pair_facts_for<E: DatalogEvent>(
     answers: &rules::Rules,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
     facts: &mut Facts,
     event: &E,
     card: Entity,
@@ -49,6 +50,7 @@ pub fn pair_facts_for<E: DatalogEvent>(
         if !restriction.unwaivable
             && datalog::Solver::untranslated_waiver(
                 answers,
+                modifications,
                 event,
                 restriction.id,
                 card_ref,
@@ -63,12 +65,13 @@ pub fn pair_facts_for<E: DatalogEvent>(
         }
     }
     let event_changes =
-        datalog::Solver::holder_changes(answers, event, rules::Target::event::<E>());
+        datalog::Solver::holder_changes(answers, modifications, event, rules::Target::event::<E>());
     for change in &event_changes {
         if let rules::Change::Restrict { restriction, .. } = change
             && !restriction.unwaivable
             && datalog::Solver::untranslated_waiver(
                 answers,
+                modifications,
                 event,
                 restriction.id,
                 card_ref,
@@ -159,6 +162,7 @@ mod tests {
                 };
                 pair_facts_for(
                     &answers,
+                    &rules::ModificationsCache::new(&answers),
                     &mut facts,
                     &event,
                     forest,

@@ -10,6 +10,7 @@ use crate::datalog;
 
 pub fn untranslated_waiver<E: Event>(
     answers: &rules::Rules,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
     event: &E,
     id: rules::RestrictionId,
     card: &rules::ArgRef,
@@ -17,37 +18,42 @@ pub fn untranslated_waiver<E: Event>(
     candidate: &Atom,
     proposal: Option<&HashMap<Entity, u32>>,
 ) -> bool {
-    datalog::Solver::holder_changes(answers, event, rules::Target::Restriction(id)).iter().any(
-        |change| match change {
-            rules::Change::Allow { when, .. } => {
-                let bound = when.bind(event);
-                let mut scratch = Vec::new();
-                let mut scratch_next = 0;
-                let does_rust_hold = datalog::Solver::translate_holds(
-                    &bound,
-                    card,
-                    holder,
-                    datalog::Solver::X_VAR,
-                    candidate,
-                    &mut scratch,
-                    &mut scratch_next,
-                )
-                .is_err()
-                    && answers.eval_with_proposal(&bound, event, None, proposal, false);
-                if does_rust_hold {
-                    bevy::log::trace!(
-                        target: "verdigris::datalog::fallback",
-                        restriction = %id,
-                        condition = ?bound,
-                        fact = "WAIVED",
-                        "condition not translatable to Datalog; evaluated in Rust"
-                    );
-                }
-                does_rust_hold
-            }
-            _ => false,
-        },
+    datalog::Solver::holder_changes(
+        answers,
+        modifications,
+        event,
+        rules::Target::Restriction(id),
     )
+    .iter()
+    .any(|change| match change {
+        rules::Change::Allow { when, .. } => {
+            let bound = when.bind(event);
+            let mut scratch = Vec::new();
+            let mut scratch_next = 0;
+            let does_rust_hold = datalog::Solver::translate_holds(
+                &bound,
+                card,
+                holder,
+                datalog::Solver::X_VAR,
+                candidate,
+                &mut scratch,
+                &mut scratch_next,
+            )
+            .is_err()
+                && answers.eval_with_proposal(&bound, event, None, proposal, false);
+            if does_rust_hold {
+                bevy::log::trace!(
+                    target: "verdigris::datalog::fallback",
+                    restriction = %id,
+                    condition = ?bound,
+                    fact = "WAIVED",
+                    "condition not translatable to Datalog; evaluated in Rust"
+                );
+            }
+            does_rust_hold
+        }
+        _ => false,
+    })
 }
 
 #[cfg(test)]
@@ -89,6 +95,7 @@ mod tests {
             };
             assert!(!untranslated_waiver(
                 &answers.rules,
+                &rules::ModificationsCache::new(&answers.rules),
                 &play,
                 events::play::NOT_IN_HAND,
                 &rules::ArgRef::Arg(events::Play::CARD),
@@ -104,6 +111,7 @@ mod tests {
             let no_blockers = HashMap::new();
             assert!(!untranslated_waiver(
                 &answers.rules,
+                &rules::ModificationsCache::new(&answers.rules),
                 &strike,
                 events::assign_combat_damage::NOT_A_BLOCKER,
                 &rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE),
@@ -113,6 +121,7 @@ mod tests {
             ));
             assert!(untranslated_waiver(
                 &answers.rules,
+                &rules::ModificationsCache::new(&answers.rules),
                 &strike,
                 events::assign_combat_damage::NOT_A_BLOCKER,
                 &rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE),

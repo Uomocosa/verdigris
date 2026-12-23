@@ -43,6 +43,7 @@ pub fn compare_rule_sets<E: DatalogEvent>(
     }
     datalog::Solver::card_restriction_rules(
         &answers.rules,
+        &rules::ModificationsCache::new(&answers.rules),
         event,
         &candidate.head,
         &card,

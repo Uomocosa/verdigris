@@ -15,6 +15,7 @@ pub fn push_cast_actions(
     facts: &frogmyr::Facts,
     candidates: &[Entity],
     legal: &mut actions::LegalActions,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
 ) {
     let Some(first) = candidates.first().copied() else {
         return;
@@ -57,8 +58,11 @@ pub fn push_cast_actions(
             let verdict = derived.clone().map_or_else(
                 || rules::Legality::Illegal(vec![rules::Why::NotPerformable]),
                 |derived| {
-                    let (ids, performs) =
-                        datalog::Solver::candidate_restriction_ids(&answers.rules, &event);
+                    let (ids, performs) = datalog::Solver::candidate_restriction_ids(
+                        &answers.rules,
+                        modifications,
+                        &event,
+                    );
                     datalog::Solver::candidate_legality(
                         &derived,
                         *events::Cast::ID,
@@ -111,7 +115,14 @@ mod tests {
                 attackers: Vec::new(),
                 blocks: Vec::new(),
             };
-            push_cast_actions(answers, p1.id, &facts, &[*think_twice], &mut legal);
+            push_cast_actions(
+                answers,
+                p1.id,
+                &facts,
+                &[*think_twice],
+                &mut legal,
+                &rules::ModificationsCache::new(&answers.rules),
+            );
             assert!(legal.actions.contains(&(
                 actions::Action::from_cast_in_form(*think_twice, terms::CastForm::Normal),
                 rules::Legality::Illegal(vec![rules::Why::Restriction(

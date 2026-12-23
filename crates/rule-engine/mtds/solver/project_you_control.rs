@@ -4,11 +4,13 @@ use frogmyr::Value;
 use crate::cards;
 use crate::datalog;
 use crate::players;
+use crate::rules;
 
 pub fn project_you_control(
     answers: &datalog::Answers,
     viewer: players::PlayerId,
     facts: &mut Facts,
+    _modifications: &rules::ModificationsCache<'_, '_, '_>,
 ) {
     for entity in datalog::Solver::visible_entities(&answers.rules, viewer) {
         let is_controlled_by_viewer = answers
@@ -33,6 +35,7 @@ mod tests {
     use crate::HAND;
     use crate::datalog;
     use crate::players;
+    use crate::rules;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -53,7 +56,12 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            project_you_control(answers, players::PlayerId(*p1), &mut facts);
+            project_you_control(
+                answers,
+                players::PlayerId(*p1),
+                &mut facts,
+                &rules::ModificationsCache::new(&answers.rules),
+            );
             assert!(facts.contains(
                 &datalog::Solver::YOU_CONTROL,
                 &[Value::Entity(bears.to_bits())]

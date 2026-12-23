@@ -25,9 +25,15 @@ pub fn pick_check_rules<E: DatalogEvent>(
     listed.sort();
     listed.dedup();
     let mut written: Vec<rules::RestrictionId> = Vec::new();
+    let modifications = rules::ModificationsCache::new(answers);
     for target in &listed {
         let event = build(*target);
-        let changes = datalog::Solver::holder_changes(answers, &event, rules::Target::event::<E>());
+        let changes = datalog::Solver::holder_changes(
+            answers,
+            &modifications,
+            &event,
+            rules::Target::event::<E>(),
+        );
         for change in &changes {
             let rules::Change::Restrict { restriction, .. } = change else {
                 continue;
@@ -52,6 +58,7 @@ pub fn pick_check_rules<E: DatalogEvent>(
         }
         datalog::Solver::card_restriction_rules(
             answers,
+            &modifications,
             &event,
             &candidate,
             card,
