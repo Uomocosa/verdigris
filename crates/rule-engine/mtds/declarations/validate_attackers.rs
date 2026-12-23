@@ -223,6 +223,7 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         game.read_rules(|answers, _legal| {
             let entering = events::MoveToZone {
+                exiled_by: None,
                 object: *bears,
                 to: battlefield,
                 from: Some(battlefield),

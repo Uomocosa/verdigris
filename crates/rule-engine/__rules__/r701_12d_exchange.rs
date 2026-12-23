@@ -147,6 +147,7 @@ fn exchange_plan(
         (other, object_zone, other_zone),
     ] {
         let movement = events::MoveToZone {
+            exiled_by: None,
             object: card,
             to,
             from: Some(from),
@@ -325,6 +326,7 @@ fn perform_exchange(
         }
         let movement = |object: Entity, to: Entity, from: Entity| {
             Attempt(events::MoveToZone {
+                exiled_by: None,
                 object,
                 to,
                 from: Some(from),

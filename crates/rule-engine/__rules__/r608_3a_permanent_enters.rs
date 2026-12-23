@@ -182,6 +182,7 @@ fn announce_move(
 ) {
     if let Some(to) = zones.find(zone, Some(*owner)) {
         entering.write(Attempt(events::MoveToZone {
+            exiled_by: None,
             object: spell,
             to,
             from: Some(*in_zone),

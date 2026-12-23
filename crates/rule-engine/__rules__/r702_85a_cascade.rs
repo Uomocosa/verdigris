@@ -158,6 +158,7 @@ fn exile_until_found(
         );
         for card in &exiled {
             moves.write(Attempt(events::MoveToZone {
+                exiled_by: None,
                 object: *card,
                 to: exile,
                 from: Some(library),

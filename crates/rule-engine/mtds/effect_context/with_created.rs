@@ -6,6 +6,7 @@ pub fn with_created<'a, E: Event>(
     created: Vec<bevy::prelude::Entity>,
 ) -> rules::EffectContext<'a, E> {
     rules::EffectContext {
+        pair: context.pair,
         chosen_target: created.first().copied().or(context.chosen_target),
         chosen_targets: context.chosen_targets.clone(),
         created,

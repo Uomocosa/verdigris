@@ -24,6 +24,7 @@ pub fn return_the_chosen(
         }),
     ) {
         payment.announcer.zone_moves.write(Attempt(events::MoveToZone {
+            exiled_by: None,
             object: *chosen,
             from: Some(**in_zone),
             to: hand,

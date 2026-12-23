@@ -39,6 +39,7 @@ pub fn r608_3e_cannot_enter(
             continue;
         };
         let entering = events::MoveToZone {
+            exiled_by: None,
             object: spell,
             to: battlefield,
             from: Some(**in_zone),

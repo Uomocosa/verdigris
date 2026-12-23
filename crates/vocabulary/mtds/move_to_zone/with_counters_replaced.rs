@@ -23,6 +23,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let moved = events::MoveToZone {
+            exiled_by: None,
             object: Entity::PLACEHOLDER,
             to: Entity::PLACEHOLDER,
             from: None,

@@ -1,6 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
 
+use crate::events;
 use crate::players;
 use crate::rules;
 use vocabulary::logic;
@@ -171,6 +172,18 @@ impl EffectPerformer {
         context: &rules::EffectContext<'_, E>,
         cause: rules::EventId,
     ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn exile_move<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        target: Entity,
+        from: Entity,
+        to: Entity,
+        cause: rules::EventId,
+        then: Option<&logic::Effect>,
+    ) -> events::MoveToZone {
     }
 
     #[must_use]

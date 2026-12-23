@@ -169,6 +169,7 @@ fn ask_which_objects(
                         request.cause,
                         &answers,
                         &mut commands,
+                        ability_pair(&answers, request.spell),
                     );
                 }
             }
@@ -187,6 +188,7 @@ fn ask_which_objects(
                     filter: Box::new(request.filter.clone()),
                     spell: request.spell,
                     zones: Box::new(zones),
+                    pair: ability_pair(&answers, request.spell),
                 },
             },
             count: actions::Count::exactly(request.count),
@@ -215,6 +217,7 @@ fn apply_chosen_objects(
                     filter,
                     spell,
                     zones,
+                    pair,
                 },
             ..
         } = &choice.among
@@ -236,12 +239,22 @@ fn apply_chosen_objects(
                         *cause,
                         &rules,
                         &mut commands,
+                        *pair,
                     );
                 }
             }
         }
         release_choose(may, &mut resolutions, *spell);
     }
+}
+
+fn ability_pair(answers: &rules::Rules, spell: Entity) -> Option<vocabulary::terms::LinkPair> {
+    answers
+        .entities
+        .get(spell)
+        .ok()
+        .and_then(|found| found.get::<stack::AbilityOnStack>())
+        .and_then(|ability| ability.pair)
 }
 
 fn apply_then(
@@ -252,6 +265,7 @@ fn apply_then(
     cause: rules::EventId,
     answers: &rules::Rules,
     commands: &mut Commands,
+    pair: Option<vocabulary::terms::LinkPair>,
 ) {
     let Some(then) = then else {
         return;
@@ -261,6 +275,7 @@ fn apply_then(
     };
     let mut context = rules::EffectContext::for_event(&event, answers, &[], &[]);
     context.source = source;
+    context.pair = pair;
     if context.controller == players::PlayerId(Entity::PLACEHOLDER) {
         context.controller = player;
     }

@@ -52,6 +52,7 @@ pub enum CandidateCheck {
         filter: Box<vocabulary::logic::Filter>,
         spell: Entity,
         zones: Box<BTreeMap<Entity, Entity>>,
+        pair: Option<vocabulary::terms::LinkPair>,
     },
     Search(Box<actions::SearchCheck>),
     TotalPower {

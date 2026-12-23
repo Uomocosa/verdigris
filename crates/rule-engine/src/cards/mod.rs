@@ -13,7 +13,6 @@ pub use vocabulary::logic::Designations;
 pub use vocabulary::logic::EffectiveColors;
 pub use vocabulary::logic::EffectiveSubtypes;
 pub use vocabulary::logic::Subtypes;
-pub use vocabulary::terms::LinkedObjects;
 pub use vocabulary::terms::PairedWith;
 pub use vocabulary::terms::SubtypeId;
 pub use vocabulary::terms::{
@@ -26,6 +25,7 @@ pub use vocabulary::terms::{CardId, CardName};
 pub use vocabulary::terms::{CardType, Color, InCombat, ManaSymbol, Supertype};
 pub use vocabulary::terms::{CurrentMarkers, CurrentMarkersItem};
 pub use vocabulary::terms::{EffectivePT, TriggeredAtStep};
+pub use vocabulary::terms::{ExileLink, LinkedObjects};
 pub use vocabulary::{
     ANGEL, AURA, CAT, ELF, FOREST, HUMAN, ISLAND, MONK, MOUNTAIN, PLAINS, SCOUT, SOLDIER, SPIRIT,
     SWAMP, WIZARD, WOLF,

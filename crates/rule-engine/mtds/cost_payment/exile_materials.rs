@@ -21,6 +21,7 @@ pub fn exile_materials(
         if let Ok(in_zone) = payment.in_zones.get(*material) {
             exiled.push(*material);
             announcer.write(Attempt(events::MoveToZone {
+                exiled_by: None,
                 object: *material,
                 from: Some(**in_zone),
                 to: exile,

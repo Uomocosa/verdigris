@@ -32,6 +32,7 @@ pub fn r103_6a_begin_the_game_on_the_battlefield(
         };
         commands.entity(action.card).insert(cards::Controller(**owner));
         entering.write(Attempt(events::MoveToZone {
+            exiled_by: None,
             object: action.card,
             to: battlefield,
             from: None,

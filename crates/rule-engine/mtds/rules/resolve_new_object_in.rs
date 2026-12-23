@@ -104,6 +104,7 @@ mod tests {
         let new = Entity::from(moved);
 
         let to_graveyard = events::MoveToZone {
+            exiled_by: None,
             object: old,
             from: Some(from),
             to,

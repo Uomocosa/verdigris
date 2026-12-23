@@ -95,6 +95,7 @@ pub fn r729_3_merged_permanent_leaves(
                 "one permanent leaves the battlefield and each component is put into the appropriate zone"
             );
             components_moves.write(Attempt(events::MoveToZone {
+                exiled_by: None,
                 object: component,
                 to,
                 from: None,

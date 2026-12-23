@@ -151,6 +151,7 @@ fn put_on_stack(world: &mut World, instance: Entity) {
     held.insert((
         zones::InZone(stack),
         stack::AbilityOnStack {
+            pair: trigger.ability.pair,
             source: trigger.source,
             intervening_if: trigger.ability.intervening_if,
             effect: trigger.ability.effect,

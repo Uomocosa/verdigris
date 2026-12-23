@@ -39,6 +39,7 @@ pub fn r701_7a_create_tokens(
             continue;
         };
         entering.write(Attempt(events::MoveToZone {
+            exiled_by: None,
             object: request.token,
             to: battlefield,
             from: None,

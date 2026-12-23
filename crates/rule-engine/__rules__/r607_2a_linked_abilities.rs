@@ -43,6 +43,20 @@ use crate::events;
 /// player unless every linked card has the same owner, so cards of different owners would
 /// return nothing, and same-owner cards would return the first only (the returning `put`
 /// moves the first referenced object).
+///
+/// 607.1 and 607.2a, “the exiled card” (`the_exiled_card()`, champion): the exile records the
+/// object and the pair that exiled the card (`ExileLink`); the second ability reads the cards
+/// recorded for its own source and pair. Known gaps:
+/// - 607.2a “... the second ability refers only to ...” holds only when the referring ability is
+///   printed after the exiling one. A referring ability printed first is in no pair
+///   (`with_keyword_abilities`), so it finds nothing.
+/// - Two pairs on one object: each keyword instance and printed pair takes the next number of that
+///   object's list (`with_keyword_abilities`), so the pairs cannot share one. No card in the pool
+///   has two exile/return pairs on one object, and no action gives an object a second champion
+///   (`champion_each_of_two_heroes…` covers two Heroes, two objects). Not tested: record it when a
+///   card needs it.
+/// - Abilities granted by an effect (`GainAbilities`) are not numbered: a pair granted to an object
+///   is not linked (607.5 wants a fresh number per grant).
 pub fn r607_2a_linked_abilities() -> ScheduleConfigs<ScheduleSystem> {
     Attempt::<events::LinkObjects>::resolved_by(link_objects).chain()
 }

@@ -77,6 +77,10 @@ pub struct MoveToZone {
     pub enters_face: Option<terms::Face>,
     /// The parts of this effect that follow the move, performed on the new object (400.7j).
     pub then: Option<Box<logic::Effect>>,
+    /// 607.2a: for an exile done by a linked pair's ability, the object and pair that exiled the
+    /// card. The new exile-zone object records it (`ExileLink`), so the second ability can find
+    /// it.
+    pub exiled_by: Option<terms::ExileLink>,
 }
 
 impl Event for MoveToZone {
@@ -156,6 +160,7 @@ mod tests {
         let from = Entity::PLACEHOLDER;
         let to = Entity::PLACEHOLDER;
         let event = MoveToZone {
+            exiled_by: None,
             object,
             from: Some(from),
             to,

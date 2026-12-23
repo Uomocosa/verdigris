@@ -346,6 +346,7 @@ fn enter_created_tokens(world: &mut World, created: &[Entity]) -> bool {
             continue;
         };
         entering.write(Attempt(events::MoveToZone {
+            exiled_by: None,
             object: *token,
             to: battlefield,
             from: None,
@@ -1051,6 +1052,7 @@ fn effect_context<'a, E: Event>(
         .unwrap_or_default();
     bevy::log::trace!(target: "verdigris::608.2c", spell = ?spell, source = ?source, controller = ?controller, initial_created = ?initial_created, is_first = is_first, effect_kind = ?effect.kind, "resolution effect context");
     rules::EffectContext {
+        pair: lookups.abilities.get(spell).ok().and_then(|ability| ability.pair),
         source,
         controller,
         chosen_target,

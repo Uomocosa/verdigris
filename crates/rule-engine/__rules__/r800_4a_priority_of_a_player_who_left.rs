@@ -66,6 +66,7 @@ fn objects_controlled_by_players_who_left_are_exiled(
                 continue;
             };
             zone_moves.write(Attempt(events::MoveToZone {
+                exiled_by: None,
                 object,
                 from: Some(**in_zone),
                 to: exile,

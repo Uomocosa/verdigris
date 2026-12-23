@@ -90,6 +90,7 @@ pub fn r305_1_r305_2_r305_3_play_land(
             continue;
         };
         entering.write(Attempt(events::MoveToZone {
+            exiled_by: None,
             object: card,
             to: battlefield,
             from: Some(*from),

@@ -87,6 +87,7 @@ pub fn r116_2g_companion_special_action(
             player: action.player,
         }));
         sets.p0().announcer.zone_moves.write(Attempt(events::MoveToZone {
+            exiled_by: None,
             object: card,
             to: hand,
             from: None,

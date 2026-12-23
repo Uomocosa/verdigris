@@ -90,6 +90,7 @@ pub struct AbilityOnStack {
     pub event_args: stack::TriggerEventArgs,
     pub looks_back: bool,
     pub activation: Option<events::Activate>,
+    pub pair: Option<vocabulary::terms::LinkPair>,
 }
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Default)]

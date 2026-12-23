@@ -60,22 +60,7 @@ pub fn perform_destruction_effects<E: Event>(
                     return outputs;
                 };
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(
-                    events::MoveToZone {
-                        object: target,
-                        from: Some(from_entity),
-                        to: to_entity,
-                        cause,
-                        counters: Vec::new(),
-                        is_entering_tapped: false,
-                        enters_face: None,
-                        then: then.map(|follow_up| {
-                            Box::new(performer.bind_then_source(
-                                follow_up,
-                                context.source,
-                                context.chosen_target,
-                            ))
-                        }),
-                    },
+                    performer.exile_move(context, target, from_entity, to_entity, cause, then),
                 )));
             }
         }

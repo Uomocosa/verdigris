@@ -90,6 +90,7 @@ mod tests {
     fn test_usage() {
         let (mut game, [_p1, _p2]) = MockGame::new([P1, P2]);
         let ability = abilities::TriggeredAbility {
+            pair: None,
             event: another_creature().provided(ENTER).into(),
             intervening_if: None,
             effect: YOU.gain_life(1),
@@ -100,6 +101,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let ability = ability.clone();
                 let event = events::MoveToZone {
+                    exiled_by: None,
                     object: Entity::PLACEHOLDER,
                     from: Some(Entity::PLACEHOLDER),
                     to: Entity::PLACEHOLDER,

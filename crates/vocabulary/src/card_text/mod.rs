@@ -26,7 +26,7 @@ pub use abilities::{
     activated, at, begin_the_game_with_it_on_the_battlefield, chapter, discard_this, exile_this,
     opening_hand_action, reveal_this, sacrifice_this, tap_add, tap_this, untap, when, whenever,
 };
-pub use arg_refs::{linked_objects, owner_of_linked, top_card_of};
+pub use arg_refs::{linked_objects, owner_of_linked, the_exiled_card, top_card_of};
 pub use by_discard::BY_DISCARD;
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,

@@ -31,6 +31,7 @@ pub fn to_command_zone(
         "to command zone"
     );
     announcer.moves.write(Attempt(events::MoveToZone {
+        exiled_by: None,
         object,
         from: Some(**in_zone),
         to: command_zone,

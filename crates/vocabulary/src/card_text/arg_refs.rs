@@ -12,6 +12,11 @@ pub fn owner_of_linked(designation: terms::Designation) -> terms::ArgRef {
 }
 
 #[must_use]
+pub const fn the_exiled_card() -> terms::ArgRef {
+    terms::ArgRef::ExiledByPair
+}
+
+#[must_use]
 pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
     let terms::Zone::Owned { name, of } = library else {
         return terms::ArgRef::Created;
@@ -36,6 +41,7 @@ pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
         | terms::ArgRef::Created
         | terms::ArgRef::Chosen
         | terms::ArgRef::GiftRecipient
+        | terms::ArgRef::ExiledByPair
         | terms::ArgRef::OtherOpponents => return terms::ArgRef::Created,
     };
     terms::ArgRef::TopCardOfLibrary { player }

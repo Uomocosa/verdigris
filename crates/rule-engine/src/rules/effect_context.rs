@@ -19,6 +19,7 @@ pub struct EffectContext<'a, E: Event> {
     pub answers: &'a rules::Rules<'a, 'a>,
     pub applied: &'a [rules::ReplacementInstance],
     pub cause: rules::EventId,
+    pub pair: Option<vocabulary::terms::LinkPair>,
 }
 
 #[atomic_delegates]

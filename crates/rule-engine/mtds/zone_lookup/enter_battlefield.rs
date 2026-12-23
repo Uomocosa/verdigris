@@ -121,6 +121,7 @@ mod tests {
         let owner = game.get::<cards::Owner>(object).unwrap();
         let controller = cards::Controller(p1.id);
         let event = events::MoveToZone {
+            exiled_by: None,
             object,
             to: battlefield,
             from: Some(game.zone_entity(p1, HAND).unwrap()),
@@ -183,6 +184,7 @@ mod tests {
             definition.set_up(terms::Face::Back);
             let owner = game.get::<cards::Owner>(object).unwrap();
             let event = events::MoveToZone {
+                exiled_by: None,
                 object,
                 to: battlefield,
                 from: Some(from),

@@ -28,6 +28,7 @@ pub fn to_exile(
         "to exile"
     );
     announcer.moves.write(Attempt(events::MoveToZone {
+        exiled_by: None,
         object,
         from: Some(**in_zone),
         to: exile,

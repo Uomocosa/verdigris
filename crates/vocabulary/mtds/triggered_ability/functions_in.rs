@@ -24,6 +24,7 @@ mod tests {
     fn test_usage() {
         let ability = functions_in(
             terms::TriggeredAbility {
+                pair: None,
                 event: another_creature().provided(ENTER).into(),
                 intervening_if: None,
                 effect: YOU.gain_life(1),

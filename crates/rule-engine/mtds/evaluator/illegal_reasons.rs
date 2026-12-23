@@ -534,6 +534,7 @@ mod tests {
         let [protected] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let battlefield = game.zone_entity(p1, BATTLEFIELD).unwrap();
         let entering = events::MoveToZone {
+            exiled_by: None,
             object: *protected,
             to: battlefield,
             from: None,

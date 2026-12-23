@@ -187,6 +187,7 @@ mod tests {
         let from = game.zone_entity(p1, BATTLEFIELD).unwrap();
         let to = game.zone_entity(p2, GRAVEYARD).unwrap();
         let buried = events::MoveToZone {
+            exiled_by: None,
             object: *bears,
             from: Some(from),
             to,

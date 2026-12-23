@@ -53,6 +53,7 @@ impl PendingFreeCast {
     ) {
         for &(card, from) in cards_in_order {
             moves.write(Attempt(events::MoveToZone {
+                exiled_by: None,
                 object: card,
                 to: library,
                 from: Some(from),

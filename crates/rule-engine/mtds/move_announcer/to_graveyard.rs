@@ -27,6 +27,7 @@ pub fn to_graveyard(announcer: &mut zones::MoveAnnouncer, object: Entity, cause:
         "to graveyard"
     );
     announcer.moves.write(Attempt(events::MoveToZone {
+        exiled_by: None,
         object,
         from: Some(**in_zone),
         to: graveyard,

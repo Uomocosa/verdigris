@@ -20,6 +20,34 @@ pub fn with_keyword_abilities(
             effects::Modification::Characteristic(_) | effects::Modification::Rule(_) => {}
         }
     }
+    let mut opened = 0_u32;
+    let mut open: Option<vocabulary::terms::LinkPair> = None;
+    for ability in &mut characteristics.triggered_abilities {
+        let effects: Vec<&vocabulary::logic::Effect> =
+            std::iter::successors(Some(&ability.effect), |node| node.then.as_deref()).collect();
+        let refers = effects.iter().any(|node| {
+            node.object == Some(vocabulary::terms::ArgRef::ExiledByPair)
+                || node.affected
+                    == Some(vocabulary::terms::Subject::One(
+                        vocabulary::terms::ArgRef::ExiledByPair,
+                    ))
+        });
+        let exiles = effects.iter().any(|node| {
+            matches!(
+                node.kind,
+                vocabulary::terms::EffectKind::Exile
+                    | vocabulary::terms::EffectKind::ExileObjects(_)
+            )
+        });
+        if refers && let Some(pair) = open {
+            ability.pair = Some(pair);
+        } else if exiles {
+            let pair = vocabulary::terms::LinkPair(opened);
+            opened = opened.saturating_add(1);
+            ability.pair = Some(pair);
+            open = Some(pair);
+        }
+    }
     characteristics
 }
 

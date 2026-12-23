@@ -15,6 +15,9 @@ pub struct TriggeredAbility {
     /// 113.6b: the zone this ability states it functions in. `None` keeps the 113.6
     /// default: the battlefield, or the stack for a spell's own cast triggers.
     pub functions_in: Option<terms::ZoneName>,
+    /// 607.1: the linked pair this ability belongs to. `with_keyword_abilities` numbers the pairs
+    /// of an object's ability list; `None` for an ability that is in no pair.
+    pub pair: Option<terms::LinkPair>,
 }
 
 #[atomic_delegates]

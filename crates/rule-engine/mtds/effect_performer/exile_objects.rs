@@ -26,6 +26,10 @@ pub fn exile_objects<E: Event>(
                 context.answers.zone_entity(terms::Zone::Exile, context.event, owner)?;
             Some(rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(
                 events::MoveToZone {
+                    exiled_by: context.pair.map(|pair| terms::ExileLink {
+                        source: context.source,
+                        pair,
+                    }),
                     object,
                     from: Some(from_entity),
                     to: to_entity,

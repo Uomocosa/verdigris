@@ -404,6 +404,7 @@ fn put_ability_on_stack(
         zones::InZone(stack),
         cards::Controller(player),
         stack::AbilityOnStack {
+            pair: None,
             source,
             intervening_if: None,
             effect: effect.clone(),

@@ -58,6 +58,7 @@ mod tests {
         let object = Entity::PLACEHOLDER;
         let to = Entity::from_raw_u32(1).unwrap();
         let event = events::MoveToZone {
+            exiled_by: None,
             object,
             to,
             from: None,

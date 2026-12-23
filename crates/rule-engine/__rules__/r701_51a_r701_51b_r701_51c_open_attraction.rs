@@ -87,6 +87,7 @@ fn open_the_attraction(
         );
         commands.entity(top).insert(cards::Controller(event.player));
         moves.write(Attempt(events::MoveToZone {
+            exiled_by: None,
             object: top,
             to: battlefield,
             from: Some(command),

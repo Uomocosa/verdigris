@@ -52,6 +52,7 @@ pub fn move_to_zone<E: Event>(
     })?;
     Some(rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(
         events::MoveToZone {
+            exiled_by: None,
             object,
             from: Some(from_entity),
             to: to_entity,

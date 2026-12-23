@@ -35,6 +35,7 @@ pub fn resolve<E: EventArgs>(
     if reference == rules::ArgRef::GiftRecipient {
         return answers.gift_recipient(event);
     }
+    if reference == rules::ArgRef::ExiledByPair { return answers.exiled_by_pair(event); }
     let id = match reference {
         rules::ArgRef::Arg(id) => return event.arg(id),
         rules::ArgRef::ControllerOf(id)
@@ -46,7 +47,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::NewObjectIn { .. }
         | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::Entity(_)
-        | rules::ArgRef::Created | rules::ArgRef::Chosen
+        | rules::ArgRef::Created | rules::ArgRef::Chosen | rules::ArgRef::ExiledByPair
         | rules::ArgRef::GiftRecipient
         | rules::ArgRef::OtherOpponents => return None,
     };
@@ -105,7 +106,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::TriggerArg(_)
         | rules::ArgRef::ControllerOfTriggerArg(_)
         | rules::ArgRef::Entity(_)
-        | rules::ArgRef::Created | rules::ArgRef::Chosen
+        | rules::ArgRef::Created | rules::ArgRef::Chosen | rules::ArgRef::ExiledByPair
         | rules::ArgRef::GiftRecipient
         | rules::ArgRef::OtherOpponents => None,
     }
@@ -155,6 +156,7 @@ mod tests {
 
         let battlefield = game.zone_entity(p1, BATTLEFIELD).unwrap();
         let moved = events::MoveToZone {
+            exiled_by: None,
             object: *bears,
             to: battlefield,
             from: Some(battlefield),

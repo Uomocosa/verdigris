@@ -74,6 +74,7 @@ mod tests {
                         zones::InZone(stack_zone),
                         cards::Controller(p2.id),
                         stack::AbilityOnStack {
+                            pair: None,
                             source,
                             intervening_if: None,
                             effect: effects::draw(1),

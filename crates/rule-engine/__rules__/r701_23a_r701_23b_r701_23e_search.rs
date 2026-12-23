@@ -129,6 +129,7 @@ fn find_chosen_cards(
                 continue;
             };
             moves.write(Attempt(events::MoveToZone {
+                exiled_by: None,
                 object: card,
                 to,
                 from: Some(**from),

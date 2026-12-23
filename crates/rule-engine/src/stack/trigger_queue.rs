@@ -123,6 +123,7 @@ mod tests {
             source: Entity::PLACEHOLDER,
             controller: None,
             ability: abilities::TriggeredAbility {
+                pair: None,
                 event: another_creature().provided(vocabulary::ENTER).into(),
                 intervening_if: None,
                 effect: YOU.gain_life(1),

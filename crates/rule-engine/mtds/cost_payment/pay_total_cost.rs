@@ -68,6 +68,7 @@ pub fn pay_total_cost(
                     payment.zones.find(EXILE, None),
                 ) {
                     payment.announcer.zone_moves.write(Attempt(events::MoveToZone {
+                        exiled_by: None,
                         object: ability.source,
                         from: Some(**in_zone),
                         to: exile,

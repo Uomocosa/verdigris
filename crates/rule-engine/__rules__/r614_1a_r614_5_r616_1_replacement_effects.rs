@@ -41,6 +41,7 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
         | rules::ArgRef::Created
         | rules::ArgRef::Chosen
         | rules::ArgRef::GiftRecipient
+        | rules::ArgRef::ExiledByPair
         | rules::ArgRef::OtherOpponents => return None,
     };
     match event.arg(id) {

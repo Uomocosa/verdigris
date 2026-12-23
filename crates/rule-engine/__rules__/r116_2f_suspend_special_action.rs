@@ -114,6 +114,7 @@ pub fn r116_2f_suspend_special_action(
             player: action.player,
         }));
         sets.p0().announcer.zone_moves.write(Attempt(events::MoveToZone {
+            exiled_by: None,
             object: card,
             to: exile,
             from: Some(*from),

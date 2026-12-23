@@ -154,6 +154,7 @@ fn exile_the_chosen_and_bottom_the_rest(
         let chosen = current(&left_zone, chosen);
         if let Ok(from) = in_zones.get(chosen).copied() {
             moves.write(Attempt(events::MoveToZone {
+                exiled_by: None,
                 object: chosen,
                 to: exile,
                 from: Some(*from),
@@ -196,6 +197,7 @@ fn exile_the_chosen_and_bottom_the_rest(
         for card in rest {
             if let Ok(from) = in_zones.get(card).copied() {
                 moves.write(Attempt(events::MoveToZone {
+                    exiled_by: None,
                     object: card,
                     to: library,
                     from: Some(*from),

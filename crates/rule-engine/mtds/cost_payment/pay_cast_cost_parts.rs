@@ -30,6 +30,7 @@ pub fn pay_cast_cost_parts(
                     for card in part_cards {
                         if let Ok(in_zone) = payment.in_zones.get(card) {
                             payment.announcer.zone_moves.write(Attempt(events::MoveToZone {
+                                exiled_by: None,
                                 object: card,
                                 from: Some(**in_zone),
                                 to: exile,
@@ -72,6 +73,7 @@ pub fn pay_cast_cost_parts(
                         owner.and_then(|cards::Owner(owner)| payment.zones.find(HAND, Some(owner))),
                     ) {
                         payment.announcer.zone_moves.write(Attempt(events::MoveToZone {
+                            exiled_by: None,
                             object: card,
                             from: Some(**in_zone),
                             to: hand,

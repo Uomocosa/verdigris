@@ -49,16 +49,12 @@ fn abilities(object: &terms::ChampionFilter) -> Vec<terms::Modification> {
                     1,
                     (**object).clone() & controlled_by(YOU) & !logic::Filter::source(),
                 )
-                .then(|chosen| {
-                    exile(chosen.object()).then(|created| linked(created, THIS, EXILED))
-                }),
+                .then(|chosen| exile(chosen.object())),
             )
             .otherwise(sacrifice_object(THIS))
         }),
         whenever(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
-            put(linked_objects(EXILED))
-                .from(ZoneName::Exile)
-                .into(BATTLEFIELD.under(owner_of_linked(EXILED)))
+            put(the_exiled_card()).from(ZoneName::Exile).into(BATTLEFIELD.under(OWNER))
         }),
     ]
 }

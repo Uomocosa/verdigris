@@ -111,6 +111,7 @@ pub fn r116_2k_plot_special_action(
             player: action.player,
         }));
         sets.p0().announcer.zone_moves.write(Attempt(events::MoveToZone {
+            exiled_by: None,
             object: card,
             to: exile,
             from: Some(*from),

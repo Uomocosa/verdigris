@@ -66,7 +66,7 @@ mod tests {
         let condition = sampled.condition;
         game.read_rules(|answers, _legal| {
             for (to, expected) in [(battlefield_zone, true), (graveyard_zone, false), (hand_zone, false)] {
-                let event = events::MoveToZone { object: bears, to, from: Some(hand_zone), cause: RESOLUTION_CAUSE, counters: vec![], is_entering_tapped: false, enters_face: None, then: None };
+                let event = events::MoveToZone { exiled_by: None, object: bears, to, from: Some(hand_zone), cause: RESOLUTION_CAUSE, counters: vec![], is_entering_tapped: false, enters_face: None, then: None };
                 let rust = answers.rules.eval(&condition, &event, Some(bears));
                 let (derived, root) = match datalog_derived::<events::MoveToZone>(answers, &event, p1.id, &condition) {
                     Ok(found) => found,
