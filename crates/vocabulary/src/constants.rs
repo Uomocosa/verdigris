@@ -271,6 +271,8 @@ pub const NIGHTMARE: terms::SubtypeId = terms::SubtypeId("205.3m/nightmare");
 pub const NINJA: terms::SubtypeId = terms::SubtypeId("205.3m/ninja");
 pub const NISSA: terms::SubtypeId = terms::SubtypeId("205.3j/nissa");
 pub const OGRE: terms::SubtypeId = terms::SubtypeId("205.3m/ogre");
+/// 205.3m: Ooze is a creature type.
+pub const OOZE: terms::SubtypeId = terms::SubtypeId("205.3m/ooze");
 pub const OX: terms::SubtypeId = terms::SubtypeId("205.3m/ox");
 pub const PEASANT: terms::SubtypeId = terms::SubtypeId("205.3m/peasant");
 pub const PHYREXIAN: terms::SubtypeId = terms::SubtypeId("205.3m/phyrexian");
@@ -358,6 +360,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     NINJA,
     OCTOPUS,
     OGRE,
+    OOZE,
     OX,
     PEASANT,
     PHYREXIAN,

@@ -8,20 +8,17 @@ pub fn write_triggered_markers(
     entity: &mut EntityCommands,
     current: cards::CurrentMarkersItem<'_, '_, '_>,
 ) {
-    let mut desired_at_step = None;
+    let mut at_step = Vec::new();
     if characteristics.on_battlefield && !current.phased_out {
         for ability in &characteristics.triggered_abilities {
             match ability.event {
                 abilities::TriggerEvent::BeginningOfStep(_, _)
-                | abilities::TriggerEvent::BeginningOfNext(_) => {
-                    if desired_at_step.is_none() {
-                        desired_at_step = Some(cards::TriggeredAtStep(ability.clone()));
-                    }
-                }
+                | abilities::TriggerEvent::BeginningOfNext(_) => at_step.push(ability.clone()),
                 abilities::TriggerEvent::Provided { .. } => {}
             }
         }
     }
+    let desired_at_step = (!at_step.is_empty()).then(|| cards::TriggeredAtStep(at_step));
     if current.at_step != desired_at_step.as_ref() {
         if let Some(at_step) = desired_at_step {
             entity.insert(at_step);

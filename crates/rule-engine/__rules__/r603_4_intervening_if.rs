@@ -47,33 +47,39 @@ pub fn r603_4_intervening_if(
 ) {
     let state = state.into_inner();
     for step in steps.read() {
-        for (source, controller, at_step) in sources.iter() {
+        for (source, controller, at_steps) in sources.iter() {
             let controller = **controller;
-            let triggered = match at_step.event {
-                abilities::TriggerEvent::BeginningOfStep(expected, who) => {
-                    **step == expected && {
-                        let players: Vec<players::PlayerId> =
-                            lives.iter().map(|(player, _)| players::PlayerId(player)).collect();
-                        who.resolve(Some(controller), &players).contains(&state.turn.active)
+            for at_step in at_steps.iter() {
+                let triggered = match at_step.event {
+                    abilities::TriggerEvent::BeginningOfStep(expected, who) => {
+                        **step == expected && {
+                            let players: Vec<players::PlayerId> =
+                                lives.iter().map(|(player, _)| players::PlayerId(player)).collect();
+                            who.resolve(Some(controller), &players).contains(&state.turn.active)
+                        }
                     }
+                    abilities::TriggerEvent::BeginningOfNext(expected) => {
+                        **step == expected && state.turn.active == controller
+                    }
+                    abilities::TriggerEvent::Provided { .. } => false,
+                };
+                bevy::log::trace!(
+                    target: "verdigris::603.2",
+                    source = ?source,
+                    step = ?**step,
+                    triggered,
+                    "step trigger check"
+                );
+                if !triggered {
+                    continue;
                 }
-                abilities::TriggerEvent::BeginningOfNext(expected) => {
-                    **step == expected && state.turn.active == controller
-                }
-                abilities::TriggerEvent::Provided { .. } => false,
-            };
-            bevy::log::trace!(
-                target: "verdigris::603.2",
-                source = ?source,
-                step = ?**step,
-                triggered,
-                "step trigger check"
-            );
-            if !triggered {
-                continue;
+                queue.push_checked(
+                    source,
+                    at_step.clone(),
+                    &answers,
+                    stack::TriggerEventArgs::EMPTY,
+                );
             }
-            let ability = (**at_step).clone();
-            queue.push_checked(source, ability, &answers, stack::TriggerEventArgs::EMPTY);
         }
         let player_ids: Vec<players::PlayerId> =
             lives.iter().map(|(player, _)| players::PlayerId(player)).collect();
@@ -115,6 +121,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::ORDER_TRIGGERS;
     use crate::actions;
     use crate::cards;
     use crate::counters;
@@ -122,6 +129,7 @@ mod tests {
     use crate::mana;
     use crate::testing::*;
     use crate::turns;
+    use bevy::prelude::Entity;
 
     #[test]
     fn felidar_sovereign_wins_at_forty_life() -> TestResult {
@@ -493,6 +501,45 @@ mod tests {
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.life(p2), 16, "the enters ability deals 4 damage");
+        Ok(())
+    }
+
+    #[test]
+    fn bloodhall_ooze_keeps_each_upkeep_ability_with_its_own_condition() -> TestResult {
+        const BOG_WRAITH: Card = Card::from_reference(vocabulary::testing::BOG_WRAITH);
+        let (mut game, [p1, _]) = MockGame::builder().turn(1, turns::Step::Untap).players([
+            P1.battlefield([BLOODHALL_OOZE, BOG_WRAITH, GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [ooze] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BLOODHALL_OOZE)?;
+        game.play([p1.pass_to(turns::Step::Upkeep)])?;
+        game.tick();
+        game.tick();
+        let Some(actions::Choice::Pick(choice)) = game.pending_choice() else {
+            panic!("expected P1 to order the two upkeep triggers (603.3b)");
+        };
+        assert_eq!(choice.id, ORDER_TRIGGERS);
+        let instances: Vec<Entity> = choice.fixed().unwrap().iter().copied().collect();
+        assert_eq!(
+            instances.len(),
+            2,
+            "603.2: both upkeep abilities trigger, because a black and a green permanent are each true"
+        );
+        game.play([p1.order_triggers([instances[0], instances[1]])])?;
+        assert_eq!(game.trigger_sources(), vec![*ooze, *ooze]);
+
+        let (mut game, [p1, _]) = MockGame::builder()
+            .turn(1, turns::Step::Untap)
+            .players([P1.battlefield([BLOODHALL_OOZE, GRIZZLY_BEARS]), P2]);
+        let [ooze] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BLOODHALL_OOZE)?;
+        game.play([p1.pass_to(turns::Step::Upkeep)])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.trigger_sources(),
+            vec![*ooze],
+            "603.4: only the green-permanent ability's condition is true, so only it triggers"
+        );
         Ok(())
     }
 }

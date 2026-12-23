@@ -30,6 +30,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::BLASTODERM,
     testing::BLIND_HUNTER,
     testing::BLOODBRAID_ELF,
+    testing::BLOODHALL_OOZE,
     testing::BONESPLITTER,
     testing::BORROWED_HOSTILITY,
     testing::BORDERLAND_MARAUDER,

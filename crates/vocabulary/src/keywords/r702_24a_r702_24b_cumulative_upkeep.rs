@@ -15,11 +15,6 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// 702.24b: each instance contributes its own ability, but `write_triggered_markers` keeps only
-/// the first beginning-of-step trigger on a permanent
-/// (`mtds/characteristics/write_triggered_markers.rs:11-24`), so a second instance's upkeep
-/// ability is not registered yet — the same gap fading records (`r702_32a_fading.rs`).
-///
 /// 702.24a: "If [cost] has choices associated with it, each choice is made separately for each age
 /// counter, then either the entire set of costs is paid, or none of them is paid" is not modelled.
 /// `Cost` has one `phyrexian: Option<Color>` field and no per-counter choices, so a multiplied
