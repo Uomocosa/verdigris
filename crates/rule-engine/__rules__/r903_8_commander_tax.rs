@@ -159,20 +159,24 @@ mod tests {
     #[test]
     fn partner_with_enters_target_player_may_search_for_the_named_card() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([LEY_WEAVER]).library([LORE_WEAVER, GRIZZLY_BEARS]).mana_pool(mana![3, G]),
-            P2,
+            P1.hand([LEY_WEAVER]).library([GRIZZLY_BEARS]).mana_pool(mana![3, G]),
+            P2.library([LORE_WEAVER, GRIZZLY_BEARS]),
         ]);
         let [ley_weaver] = game.player(p1).cards_in(HAND).exactly::<1>(LEY_WEAVER)?;
-        let [lore_weaver] = game.player(p1).cards_in(LIBRARY).exactly::<1>(LORE_WEAVER)?;
+        let [lore_weaver] = game.player(p2).cards_in(LIBRARY).exactly::<1>(LORE_WEAVER)?;
 
         game.play([p1.cast(ley_weaver).pass_priority(), p2.pass_priority()])?;
-        game.act(p1, actions::Action::Choose(vec![*p1.id]))?;
+        game.act(p1, actions::Action::Choose(vec![*p2.id]))?;
         game.play([p1.pass_priority(), p2.pass_priority()])?;
-        game.play([p1.choose([lore_weaver])])?;
+        game.play([p2.choose([lore_weaver])])?;
 
         assert!(
-            game.player(p1).cards_in(HAND).has(LORE_WEAVER),
-            "702.124i: when this permanent enters, target player may search their library for a card named Lore Weaver and put it into their hand"
+            game.player(p2).cards_in(HAND).has(LORE_WEAVER),
+            "702.124i: target player may search their library for a card named Lore Weaver and put it into their hand"
+        );
+        assert!(
+            !game.player(p1).cards_in(HAND).has(LORE_WEAVER),
+            "702.124i: the searched-for card goes to the target player's hand, not the controller's"
         );
         Ok(())
     }

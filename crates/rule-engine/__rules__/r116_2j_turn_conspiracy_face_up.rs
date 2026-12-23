@@ -171,4 +171,23 @@ mod tests {
         let _ = rules::Legality::Legal;
         Ok(())
     }
+
+    #[test]
+    #[ignore = "known bug: face-down conspiracies are not revealed at the end of the game; expected: 702.106e 'At the end of each game, all face-down conspiracy cards must be revealed to all players'; fix: remove FACE_DOWN_CONSPIRACY from every face-down conspiracy when the game ends, and when its controller leaves (before r800_4a despawns their objects)"]
+    fn face_down_conspiracies_are_revealed_at_the_end_of_the_game() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hidden_agenda(IMMEDIATE_ACTION, "Grizzly Bears"), P2]);
+
+        game.play([p2.concede()])?;
+
+        let [conspiracy] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(IMMEDIATE_ACTION)?;
+        assert!(
+            !game
+                .get::<cards::Designations>(*conspiracy)
+                .is_some_and(|held| held.contains(FACE_DOWN_CONSPIRACY)),
+            "702.106e: at the end of each game, all face-down conspiracy cards must be revealed to all players"
+        );
+        let _ = conspiracy;
+        Ok(())
+    }
 }

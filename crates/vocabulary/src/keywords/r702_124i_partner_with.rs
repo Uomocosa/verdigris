@@ -14,10 +14,9 @@ use crate::prelude::*;
 /// search, put into hand and shuffle, without “reveal it”.
 ///
 /// The search asks with `Count::up_to(1)`, so the target player may decline by finding no card. The
-/// search zone and destination resolve relative to the searching player when the search resolves;
-/// the candidate list’s zone filter is built from the ability’s source context, so when the target
-/// player is not the ability’s controller the offered candidates come from the controller’s library
-/// while picks are still validated against the searching player’s library.
+/// searching player is the target player: `r701_23a` rebuilds a zone written `LIBRARY.of(YOU)` for
+/// the searching player before building candidates, so the offered candidates, the hand the found
+/// card is put into and the library that is shuffled are the target player's, whoever it is.
 #[must_use]
 pub fn partner_with(name: &str) -> logic::Keyword {
     logic::Keyword::from_params(ID, terms::CardName(name.to_owned()), abilities)

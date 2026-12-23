@@ -12,6 +12,7 @@ use crate::players;
 use crate::rules;
 use crate::zones;
 use vocabulary::logic::event::Event;
+use vocabulary::terms;
 
 /// 701.23a To search for a card in a zone, look at all cards in that zone (even if it’s a hidden
 /// zone) and find a card that matches the given description.
@@ -27,6 +28,11 @@ use vocabulary::logic::event::Event;
 ///
 /// Typecycling (702.29e) says “reveal it”, but the found card is not revealed yet: no revealed
 /// marker exists for a card moving to a hidden zone.
+///
+/// A search zone written `LIBRARY.of(YOU)` names the ability's controller, but the searching
+/// player is the one who searches (701.23a): a target player searching (702.124i, “search their
+/// library”) searches their own library, so a zone owned by `YOU` is rebuilt for the searching
+/// player before candidates are built from it.
 ///
 /// The instructions after a search choice in the same effect settle before the answer: the
 /// performer writes the `Search` and the following kinds in one pass, so a following instruction
@@ -50,12 +56,14 @@ fn ask_which_cards(
         else {
             continue;
         };
+        let zone = zone_of_searching_player(search.zone, affected.id);
+        let destination = zone_of_searching_player(search.destination, affected.id);
         asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
             id: events::search::SEARCH,
             player: affected.id,
             source: Some(search.source),
             among: actions::Candidates::Matching {
-                filter: effects::Filter::from_in_zone(search.zone) & search.filter.clone(),
+                filter: effects::Filter::from_in_zone(zone) & search.filter.clone(),
                 context: events::AbilityContext {
                     spell_or_ability: search.source,
                 },
@@ -63,13 +71,25 @@ fn ask_which_cards(
                     cause: search.cause,
                     count: search.count,
                     filter: search.filter.clone(),
-                    zone: search.zone,
-                    destination: search.destination,
+                    zone,
+                    destination,
                 })),
             },
             count: actions::Count::up_to(search.count),
             ordered: false,
         })));
+    }
+}
+
+fn zone_of_searching_player(zone: terms::Zone, player: players::PlayerId) -> terms::Zone {
+    match zone {
+        terms::Zone::Owned { name, of } if of == terms::Subject::One(terms::arg_ref::YOU) => {
+            terms::Zone::Owned {
+                name,
+                of: terms::Subject::One(terms::ArgRef::Entity(*player)),
+            }
+        }
+        other => other,
     }
 }
 
