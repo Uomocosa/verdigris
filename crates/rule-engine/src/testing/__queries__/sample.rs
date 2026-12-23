@@ -75,6 +75,7 @@ pub fn sample(template: &rules::Condition) -> testing::Sample {
         rules::Condition::StepIs(_) => agreed_sample(testing::EventKind::Play, rules::step_is(turns::Step::PrecombatMain)),
         rules::Condition::DayNightIs(_) => gap_sample(testing::EventKind::Play, "DayNightIs", rules::day_night_is(turns::DayNight::Night)),
         rules::Condition::StackEmpty => agreed_sample(testing::EventKind::Play, rules::stack_empty()),
+        rules::Condition::StackHasKeyword(keyword) => agreed_sample(testing::EventKind::Play, rules::Condition::StackHasKeyword(*keyword)),
         rules::Condition::ActivePlayer(_) => agreed_sample(testing::EventKind::Play, rules::active_player(events::Play::PLAYER)),
         rules::Condition::HasPriority(_) => agreed_sample(testing::EventKind::Play, rules::has_priority(events::Play::PLAYER)),
         rules::Condition::ArgAmount(..) => agreed_sample(testing::EventKind::Activate, events::Activate::PERMANENT_SYMBOLS.is_amount(rules::greater_than(0))),

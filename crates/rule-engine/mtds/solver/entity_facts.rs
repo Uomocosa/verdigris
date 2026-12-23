@@ -59,7 +59,14 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             #[rustfmt::skip]
             add(L::OWNER, vec![entity_value, Value::Entity((***owner).to_bits())]);
         }
-        if found.contains::<cards::OnBattlefield>() || found.contains::<zones::LastKnown>() {
+        let on_stack = found
+            .get::<zones::InZone>()
+            .and_then(|in_zone| answers.zones.get(**in_zone).ok())
+            .is_some_and(|(_, zone, _)| *zone == zones::ZoneName::Stack);
+        if found.contains::<cards::OnBattlefield>()
+            || found.contains::<zones::LastKnown>()
+            || on_stack
+        {
             for keyword in &answers.characteristics(entity, true).keywords {
                 add(L::HAS_KEYWORD, vec![entity_value, Value::Sym(*keyword.id)]);
             }

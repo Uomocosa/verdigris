@@ -229,6 +229,11 @@ pub const fn stack_empty() -> logic::Condition {
 }
 
 #[must_use]
+pub const fn stack_has_keyword(id: terms::KeywordId) -> logic::Condition {
+    logic::Condition::StackHasKeyword(id)
+}
+
+#[must_use]
 pub const fn life() -> terms::PlayerQuantity {
     terms::PlayerQuantity::Life
 }

@@ -735,6 +735,16 @@ mod tests {
 
         game.play([p1.cast(grip).targeting(rule).pass_priority()])?;
         assert!(game.stack().has(KROSAN_GRIP));
+        game.app.update();
+        let legal = game.app.world().resource::<actions::LegalActions>().clone();
+        assert!(
+            !legal.actions.contains(&(
+                actions::Action::cast(*bolt_p2),
+                crate::rules::Legality::Legal
+            )),
+            "702.61a: while split second is on the stack, no other spell is listed as castable, got {:?}",
+            legal.actions
+        );
 
         let err = game.play([p2.cast(bolt_p2).targeting(p1)]).unwrap_err();
         assert_eq!(

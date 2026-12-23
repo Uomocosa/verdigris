@@ -26,7 +26,7 @@ pub fn split_second() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.61/split-second");
+pub const ID: terms::KeywordId = terms::KeywordId("702.61/split-second");
 
 /// The 702.61a restriction: no other spell may be cast, and no non-mana ability may be
 /// activated, while a spell with split second is on the stack.

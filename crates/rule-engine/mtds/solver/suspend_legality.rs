@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::cards;
+use crate::datalog;
 use crate::events;
 use crate::players;
 use crate::rules;
@@ -34,6 +35,23 @@ pub fn suspend_legality(
     let owned = found.get::<cards::Owner>().is_some_and(|owner| **owner == player);
     if !owned {
         why.push(rules::Why::Restriction(events::suspend::NOT_OWNED));
+    }
+    let cast_event = events::Cast {
+        spell: card,
+        caster: player,
+    };
+    let modifications = rules::ModificationsCache::new(answers);
+    for change in datalog::Solver::holder_changes(
+        answers,
+        &modifications,
+        &cast_event,
+        rules::Target::event::<events::Cast>(),
+    ) {
+        if let rules::Change::Restrict { restriction, .. } = change
+            && !answers.eval(&restriction.condition, &cast_event, Some(card))
+        {
+            why.push(rules::Why::Restriction(restriction.id));
+        }
     }
     let definition = answers.definitions.get(card).ok();
     let Some(cost) = definition

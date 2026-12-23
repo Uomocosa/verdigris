@@ -29,6 +29,12 @@ use crate::zones;
 /// on the new object in any zone. “Could begin to cast” (702.62a, 702.62c) is judged as
 /// cast timing only: targets and total cost are later steps of casting (601.2c–h) and do
 /// not prevent suspending (Scryfall ruling 2024-02-02).
+///
+/// 702.62c “take into consideration any effects that would prohibit that card from being cast”
+/// is read here too: each cast restriction from a static ability that the cast of this card
+/// violates (`suspend_legality`, `holder_changes` for `Cast`) makes the suspend illegal, so
+/// Rule of Law stops it. Restrictions that only the cast’s own timing or zone causes are not
+/// counted: suspend checks those itself.
 pub fn r116_2f_suspend_special_action(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -197,10 +203,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: suspend_legality judges only cast timing, so a card-level \
-                prohibition on casting is ignored; expected: 702.62c \u{201c}take into consideration \
-                any effects that would prohibit that card from being cast\u{201d}; fix: evaluate \
-                events::Cast restrictions in suspend_legality"]
     fn a_card_prohibited_from_beginning_to_cast_cannot_be_suspended() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([RULE_OF_LAW])

@@ -2195,6 +2195,16 @@ mod tests {
 
         game.play([p1.cast(grip).targeting(rule).pass_priority()])?;
         assert!(game.stack().has(KROSAN_GRIP));
+        game.app.update();
+        let legal = game.app.world().resource::<actions::LegalActions>().clone();
+        assert!(
+            !legal.actions.iter().any(|(action, legality)| {
+                matches!(action, actions::Action::ActivateAbility { source, .. } if *source == *ancestor)
+                    && *legality == rules::Legality::Legal
+            }),
+            "702.61a: while split second is on the stack, the non-mana ability is not listed as activatable, got {:?}",
+            legal.actions
+        );
 
         let err = game.play([p2.activate_ability(ancestor.activated_ability())]).unwrap_err();
         assert_eq!(

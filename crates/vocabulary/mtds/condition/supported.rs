@@ -40,6 +40,7 @@ pub fn supported(
         logic::Condition::StackEmpty => {
             Some(atom(datalog::constants::STACK_EMPTY, vec![scope.player()]))
         }
+        logic::Condition::StackHasKeyword(_) => Some(condition.supported_stack_has_keyword()),
         logic::Condition::CardType(card_type) => Some(atom(
             datalog::constants::CARD_TYPE,
             vec![

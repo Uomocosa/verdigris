@@ -542,6 +542,8 @@ impl Rules<'_, '_> {
 
     pub(crate) fn eval_stack_empty(&self) -> bool {}
 
+    pub(crate) fn eval_stack_has_keyword(&self, keyword: terms::KeywordId) -> bool {}
+
     pub(crate) fn eval_controlled_by<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         set: rules::Players,

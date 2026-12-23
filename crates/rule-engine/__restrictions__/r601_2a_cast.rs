@@ -1,8 +1,10 @@
 use crate::COMMAND_ZONE;
 use crate::HAND as HAND_ZONE;
 use crate::rules::prelude::*;
+use vocabulary::card_text::conditions::stack_has_keyword;
 use vocabulary::card_text::filters::has_designation;
 use vocabulary::keywords::epic::{CANT_CAST, EPIC};
+use vocabulary::keywords::split_second;
 
 /// 601.2a To propose the casting of a spell, a player first moves that card (or that copy of a
 /// card) from where it is to the stack. It becomes the topmost object on the stack. It has all
@@ -58,6 +60,11 @@ pub fn r601_2a_cast() -> Vec<rules::Restriction> {
         // from that resolution (r702_50a_epic). Unwaivable: 702.50b states the lock
         // without an exception.
         forbid(has_designation(EPIC).of(Cast::CASTER)).citing(CANT_CAST).unwaivable(),
+        // 702.61a: “As long as this spell is on the stack, players can’t cast other spells”
+        // while a spell with split second is on the stack. Unwaivable: 702.61a names no
+        // exception for casting. The proposed spell is not on the stack yet, so the one found
+        // is always another spell.
+        forbid(stack_has_keyword(split_second::ID)).citing(split_second::SPLIT_SECOND).unwaivable(),
     ]
 }
 
@@ -93,7 +100,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let restrictions = r601_2a_cast();
-        assert_eq!(restrictions.len(), 6);
+        assert_eq!(restrictions.len(), 7);
         assert_eq!(restrictions[0].id, cast::NO_PRIORITY);
         assert_eq!(restrictions[3].id, cast::NOT_A_LAND);
         assert!(restrictions[3].unwaivable);
@@ -108,11 +115,18 @@ mod tests {
             restrictions[5].condition,
             !vocabulary::card_text::filters::has_designation(EPIC).of(Cast::CASTER)
         );
+        assert_eq!(restrictions[6].id, split_second::SPLIT_SECOND);
+        assert!(restrictions[6].unwaivable);
+        assert_eq!(
+            restrictions[6].condition,
+            !stack_has_keyword(split_second::ID)
+        );
     }
 
     #[test]
     fn translation_matches_the_rule() {
         const EPIC_NAME: &str = "702.50a/epic";
+        const SPLIT_SECOND_NAME: &str = "702.61/split-second";
         let datalog_rules = rules![
             violates(Cast::ID, X, Y, cast::NO_PRIORITY)
                 <- candidate(Cast::ID, X, Y), !priority(Y),
@@ -138,7 +152,9 @@ mod tests {
                 <- candidate(Cast::ID, X, Y), !card_type(X, INSTANT), !active(Y),
                    !waived(Cast::ID, X, Y, cast::SORCERY_TIMING);
             violates(Cast::ID, X, Y, CANT_CAST)
-                <- candidate(Cast::ID, X, Y), has_designation(Y, EPIC_NAME)
+                <- candidate(Cast::ID, X, Y), has_designation(Y, EPIC_NAME);
+            violates(Cast::ID, X, Y, split_second::SPLIT_SECOND)
+                <- candidate(Cast::ID, X, Y), on_stack(S), has_keyword(S, SPLIT_SECOND_NAME)
         ];
         assert_datalog!(r601_2a_cast(), datalog_rules);
     }
@@ -153,7 +169,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
             assert!(
                 verdicts.iter().filter(|(rel, _)| *rel == datalog::Solver::VIOLATES).all(
                     |(_, tuple)| {
@@ -181,7 +197,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -211,7 +227,7 @@ mod tests {
                 spell: *theirs,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
             for id in [events::cast::NOT_IN_HAND.card, events::cast::NOT_OWNED.card] {
                 assert!(
                     verdicts.contains(&(
@@ -242,7 +258,7 @@ mod tests {
                 spell: *bears,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -283,7 +299,7 @@ mod tests {
                 spell: *forest,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -326,7 +342,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -358,7 +374,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -392,7 +408,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -422,7 +438,7 @@ mod tests {
                 spell: *bolt,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
             assert!(
                 !verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -456,7 +472,7 @@ mod tests {
                 spell: *ambush_viper,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
             assert!(
                 !verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -490,7 +506,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
             assert!(
                 !verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -537,7 +553,7 @@ mod tests {
                     caster: viewer,
                 };
                 let verdicts =
-                    testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
+                    testing::assert_new_translation_matches_old(answers, &event, viewer, 10);
                 let has_not_in_hand = verdicts.contains(&(
                     datalog::Solver::VIOLATES,
                     vec![
