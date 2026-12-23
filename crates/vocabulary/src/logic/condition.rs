@@ -102,6 +102,10 @@ pub enum Condition {
     /// The value announced for the named variable as the subject's spell was cast bears
     /// this comparison to it (CR 601.2b, 107.3m). Zero when no value was announced.
     ChosenVariable(terms::VariableName, logic::Comparison),
+    /// 702.148a: text found within square brackets in a spell's rules text. The bracketed
+    /// condition holds only while the spell's cleave cost was not paid; a spell cast for its
+    /// cleave cost does not have the bracketed text while it is on the stack.
+    Bracketed(Box<Self>),
 }
 
 #[rustfmt::skip]
@@ -175,6 +179,7 @@ impl Condition {
                 children.iter().any(|child| child.mentions_linked(designation, reference))
             }
             Self::Not(inner)
+            | Self::Bracketed(inner)
             | Self::Of(_, inner)
             | Self::CountOf(inner, _)
             | Self::Each(_, inner)

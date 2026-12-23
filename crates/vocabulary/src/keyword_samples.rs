@@ -106,6 +106,8 @@ macro_rules! for_each_keyword_sample {
             living_metal => $crate::keywords::living_metal(),
             evoke => $crate::keywords::evoke($crate::cost![2, U]),
             dash => $crate::keywords::dash($crate::cost![2, B]),
+            overload => $crate::keywords::overload($crate::cost![6, U]),
+            cleave => $crate::keywords::cleave($crate::cost![5, W]),
             bestow => $crate::keywords::bestow($crate::cost![4, G]),
             blitz => $crate::keywords::blitz($crate::cost![3, G]),
             surge => $crate::keywords::surge($crate::cost![1, R]),

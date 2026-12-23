@@ -98,6 +98,7 @@ pub fn sample(template: &rules::Condition) -> testing::Sample {
         rules::Condition::PaidAdditionalCost(_) => gap_sample(testing::EventKind::Play, "PaidAdditionalCost", rules::Condition::PaidAdditionalCost(vocabulary::terms::KeywordId("702.33a/kicker"))),
         rules::Condition::ChosenVariable(..) => gap_sample(testing::EventKind::Play, "ChosenVariable", rules::Condition::ChosenVariable(vocabulary::terms::VariableName::X, rules::Comparison::OrMore(5))),
         rules::Condition::CastFromZone(_) => gap_sample(testing::EventKind::Play, "CastFromZone", rules::Condition::CastFromZone(vocabulary::terms::ZoneName::Graveyard)),
+        rules::Condition::Bracketed(_) => gap_sample(testing::EventKind::Play, "Bracketed", rules::Condition::Bracketed(Box::new(rules::card_type(cards::CardType::Creature)))),
     }
 }
 

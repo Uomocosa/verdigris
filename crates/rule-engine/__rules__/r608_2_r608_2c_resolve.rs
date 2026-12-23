@@ -1317,4 +1317,126 @@ mod tests {
         assert!(game.player(p2).cards_in(HAND).has(GRIZZLY_BEARS));
         Ok(())
     }
+
+    #[test]
+    fn cyclonic_rift_cast_normally_returns_only_the_target() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CYCLONIC_RIFT]).mana_pool(mana![1, U]).battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS, FOREST]),
+        ]);
+        let [rift] = game.player(p1).cards_in(HAND).exactly::<1>(CYCLONIC_RIFT)?;
+        let [own_bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bears_1, bears_2] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        let [forest] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([
+            p1.cast(rift).decline().targeting(bears_1).end_turn(),
+            p2.end_turn(),
+        ])?;
+        assert!(game.moved(bears_1).to(HAND).of(p2));
+        assert!(game.card(bears_2).is_in(BATTLEFIELD).of(p2));
+        assert!(game.card(own_bears).is_in(BATTLEFIELD).of(p1));
+        assert!(game.card(forest).is_in(BATTLEFIELD).of(p2));
+        assert!(game.moved(rift).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn cyclonic_rift_cast_for_overload_returns_each_opponent_nonland_permanent() -> TestResult {
+        let overload = vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
+            "702.96a/overload",
+        ));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CYCLONIC_RIFT]).mana_pool(mana![6, U]).battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS, FOREST]),
+        ]);
+        let [rift] = game.player(p1).cards_in(HAND).exactly::<1>(CYCLONIC_RIFT)?;
+        let [own_bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bears_1, bears_2] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        let [forest] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([p1.cast_in_form(rift, overload).end_turn(), p2.end_turn()])?;
+        assert!(game.moved(bears_1).to(HAND).of(p2));
+        assert!(game.moved(bears_2).to(HAND).of(p2));
+        assert!(game.card(own_bears).is_in(BATTLEFIELD).of(p1));
+        assert!(game.card(forest).is_in(BATTLEFIELD).of(p2));
+        assert!(game.moved(rift).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn path_of_peril_destroys_only_creatures_with_mana_value_two_or_less() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([PATH_OF_PERIL]).mana_pool(mana![1, B, B]),
+            P2.battlefield([GRIZZLY_BEARS, GIANT_SPIDER]),
+        ]);
+        let [path] = game.player(p1).cards_in(HAND).exactly::<1>(PATH_OF_PERIL)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [spider] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GIANT_SPIDER)?;
+        game.play([p1.cast(path).decline().end_turn(), p2.end_turn()])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert!(game.card(spider).is_in(BATTLEFIELD).of(p2));
+        assert!(game.moved(path).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn path_of_peril_cast_for_cleave_destroys_all_creatures() -> TestResult {
+        let cleave = vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
+            "702.148a/cleave",
+        ));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([PATH_OF_PERIL]).mana_pool(mana![4, W, B]),
+            P2.battlefield([GRIZZLY_BEARS, GIANT_SPIDER]),
+        ]);
+        let [path] = game.player(p1).cards_in(HAND).exactly::<1>(PATH_OF_PERIL)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [spider] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GIANT_SPIDER)?;
+        game.play([p1.cast_in_form(path, cleave).end_turn(), p2.end_turn()])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert!(game.moved(spider).to(GRAVEYARD).of(p2));
+        assert!(game.moved(path).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn fierce_retribution_cannot_target_a_nonattacking_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FIERCE_RETRIBUTION]).mana_pool(mana![1, W]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [fierce] = game.player(p1).cards_in(HAND).exactly::<1>(FIERCE_RETRIBUTION)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let err = game.play([p1.cast(fierce).decline()]).unwrap_err();
+        let [fierce_back] = game.player(p1).cards_in(HAND).exactly::<1>(FIERCE_RETRIBUTION)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&crate::actions::Rejected::NoLegalTargets {
+                spell: fierce_back.into()
+            })
+        );
+        assert!(game.moved(fierce).to(HAND).of(p1));
+        assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn fierce_retribution_cast_for_cleave_destroys_a_nonattacking_creature() -> TestResult {
+        let cleave = vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
+            "702.148a/cleave",
+        ));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FIERCE_RETRIBUTION]).mana_pool(mana![5, W]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [fierce] = game.player(p1).cards_in(HAND).exactly::<1>(FIERCE_RETRIBUTION)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast_in_form(fierce, cleave).targeting(bears).end_turn(),
+            p2.end_turn(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert!(game.moved(fierce).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
 }

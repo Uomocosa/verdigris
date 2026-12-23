@@ -88,7 +88,12 @@ impl CastForm {
     /// ability are evaluated”): no longer a creature, an Aura enchantment with enchant
     /// creature and no power/toughness (702.103b, 208.3); `Prototype` gives the printed card
     /// with only its alternative set (718.3a: “use only its alternative power, toughness, and
-    /// mana cost when evaluating those characteristics to see if it can be cast”). A later
+    /// mana cost when evaluating those characteristics to see if it can be cast”).
+    /// `Alternative(702.96a/overload)` and `Alternative(702.148a/cleave)` give the printed
+    /// card with its text changed (702.96a “replacing all instances of the word ‘target’ with
+    /// the word ‘each’”, 702.148a “removing all text found within square brackets”): the
+    /// spell on the stack has the changed text, the printed card does not. A cleave card cast
+    /// any other way keeps its bracketed text, with the bracket marker stripped. A later
     /// form (a back face, 712.11c; a split half, 709.3a) will give its own definition here,
     /// and legality, listing and the cast all read it through this one seam.
     #[must_use]
@@ -99,6 +104,17 @@ impl CastForm {
         match self {
             Self::Normal | Self::Alternative(_) if printed.is_split() => {
                 Cow::Owned(combined_definition(printed))
+            }
+            Self::Alternative(id) if *id == keywords::overload::ID => {
+                Cow::Owned(overload_definition(printed))
+            }
+            Self::Alternative(id) if *id == keywords::cleave::ID => {
+                Cow::Owned(cleave_definition(printed, true))
+            }
+            Self::Normal | Self::Alternative(_)
+                if printed.keywords().any(|keyword| keyword.id == keywords::cleave::ID) =>
+            {
+                Cow::Owned(cleave_definition(printed, false))
             }
             Self::Normal | Self::Alternative(_) => Cow::Borrowed(printed),
             Self::SplitHalf(face) => Cow::Owned(split_half_definition(printed, *face)),
@@ -320,6 +336,297 @@ fn chain_after(mut head: logic::Effect, tail: logic::Effect) -> logic::Effect {
     head
 }
 
+/// 702.96a: the printed card with its spell abilities' text changed for an overload cast:
+/// every “target” becomes “each” over the same filter, so the spell requires no targets
+/// (702.96b) and its instructions apply to each object the filter names when it resolves.
+fn overload_definition(printed: &logic::CardDefinition) -> logic::CardDefinition {
+    let mut changed = printed.clone();
+    rewrite_spell_abilities(&mut changed, overload_effect);
+    changed
+}
+
+/// 702.148a: the printed card with its square brackets resolved for a spell on the stack:
+/// cast for its cleave cost (`paid`) the bracketed text is removed, cast any other way it is
+/// kept with the bracket marker stripped. A Scryfall ruling (2021-11-19) states the cleave
+/// spell “doesn't have any of the text in square brackets while it's on the stack”.
+fn cleave_definition(printed: &logic::CardDefinition, paid: bool) -> logic::CardDefinition {
+    let mut changed = printed.clone();
+    rewrite_spell_abilities(&mut changed, |effect| cleave_effect(effect, paid));
+    changed
+}
+
+fn rewrite_spell_abilities(
+    definition: &mut logic::CardDefinition,
+    rewrite: impl Fn(logic::Effect) -> logic::Effect,
+) {
+    fn rewrite_face(face: &mut logic::CardFace, rewrite: &impl Fn(logic::Effect) -> logic::Effect) {
+        for ability in &mut face.text {
+            if let logic::Ability::Spell(effect) = ability {
+                **effect = rewrite((**effect).clone());
+            }
+        }
+    }
+    match definition {
+        logic::CardDefinition::Single(face) => rewrite_face(face, &rewrite),
+        logic::CardDefinition::DoubleFaced { front, back, .. } => {
+            rewrite_face(front, &rewrite);
+            rewrite_face(back, &rewrite);
+        }
+        logic::CardDefinition::Split { left, right, .. } => {
+            rewrite_face(left, &rewrite);
+            rewrite_face(right, &rewrite);
+        }
+    }
+}
+
+fn overload_effect(effect: logic::Effect) -> logic::Effect {
+    let logic::Effect {
+        kind,
+        follow_ups,
+        then,
+        target,
+        affected,
+        duration,
+        may,
+        object,
+    } = effect;
+    let kind = overload_kind(kind);
+    let (kind, target) = match target {
+        Some(target) => (terms::EffectKind::Each(target.filter, Box::new(kind)), None),
+        None => (kind, None),
+    };
+    logic::Effect {
+        kind,
+        follow_ups: follow_ups.map(|kind| kind.map(overload_kind)),
+        then: then.map(|then| Box::new(overload_effect(*then))),
+        target,
+        affected,
+        duration,
+        may,
+        object,
+    }
+}
+
+fn overload_kind(kind: terms::EffectKind) -> terms::EffectKind {
+    match kind {
+        terms::EffectKind::Each(filter, inner) => {
+            terms::EffectKind::Each(filter, Box::new(overload_kind(*inner)))
+        }
+        terms::EffectKind::Conditional {
+            when,
+            then,
+            otherwise,
+        } => terms::EffectKind::Conditional {
+            when,
+            then: Box::new(overload_kind(*then)),
+            otherwise: Box::new(overload_kind(*otherwise)),
+        },
+        terms::EffectKind::MayOrElse { then, otherwise } => terms::EffectKind::MayOrElse {
+            then: Box::new(overload_effect(*then)),
+            otherwise: Box::new(overload_effect(*otherwise)),
+        },
+        terms::EffectKind::Modes(mut modes) => {
+            modes.modes = modes.modes.into_iter().map(overload_effect).collect();
+            terms::EffectKind::Modes(modes)
+        }
+        terms::EffectKind::CreateDelayedTrigger(mut triggered) => {
+            triggered.effect = overload_effect(triggered.effect);
+            terms::EffectKind::CreateDelayedTrigger(triggered)
+        }
+        other => other,
+    }
+}
+
+fn cleave_effect(effect: logic::Effect, paid: bool) -> logic::Effect {
+    let logic::Effect {
+        kind,
+        follow_ups,
+        then,
+        target,
+        affected,
+        duration,
+        may,
+        object,
+    } = effect;
+    let target = target.map(|target| logic::Target {
+        filter: cleave_filter(&target.filter, paid),
+        when: target.when.map(|when| cleave_condition(when, paid)),
+        ..target
+    });
+    logic::Effect {
+        kind: cleave_kind(kind, paid),
+        follow_ups: follow_ups.map(|kind| kind.map(|kind| cleave_kind(kind, paid))),
+        then: then.map(|then| Box::new(cleave_effect(*then, paid))),
+        target,
+        affected,
+        duration,
+        may,
+        object,
+    }
+}
+
+fn cleave_kind(kind: terms::EffectKind, paid: bool) -> terms::EffectKind {
+    match kind {
+        terms::EffectKind::Conditional {
+            when,
+            then,
+            otherwise,
+        } if when == !keywords::cleave::was_cleaved() => {
+            if paid {
+                cleave_kind(*otherwise, paid)
+            } else {
+                cleave_kind(*then, paid)
+            }
+        }
+        terms::EffectKind::Conditional {
+            when,
+            then,
+            otherwise,
+        } => terms::EffectKind::Conditional {
+            when: cleave_condition(when, paid),
+            then: Box::new(cleave_kind(*then, paid)),
+            otherwise: Box::new(cleave_kind(*otherwise, paid)),
+        },
+        terms::EffectKind::Each(filter, inner) => terms::EffectKind::Each(
+            cleave_filter(&filter, paid),
+            Box::new(cleave_kind(*inner, paid)),
+        ),
+        terms::EffectKind::DestroyAll(filter) => {
+            terms::EffectKind::DestroyAll(cleave_filter(&filter, paid))
+        }
+        terms::EffectKind::PhaseOutAll(filter) => {
+            terms::EffectKind::PhaseOutAll(cleave_filter(&filter, paid))
+        }
+        terms::EffectKind::PhaseInAll(filter) => {
+            terms::EffectKind::PhaseInAll(cleave_filter(&filter, paid))
+        }
+        terms::EffectKind::Exchange(filter) => {
+            terms::EffectKind::Exchange(cleave_filter(&filter, paid))
+        }
+        terms::EffectKind::Sacrifice { count, filter } => terms::EffectKind::Sacrifice {
+            count: cleave_amount(count, paid),
+            filter: cleave_filter(&filter, paid),
+        },
+        terms::EffectKind::Search {
+            count,
+            zone,
+            filter,
+            destination,
+        } => terms::EffectKind::Search {
+            count: cleave_amount(count, paid),
+            zone,
+            filter: cleave_filter(&filter, paid),
+            destination,
+        },
+        terms::EffectKind::Choose {
+            count,
+            filter,
+            purpose,
+        } => terms::EffectKind::Choose {
+            count: cleave_amount(count, paid),
+            filter: cleave_filter(&filter, paid),
+            purpose,
+        },
+        terms::EffectKind::Damage(amount) => terms::EffectKind::Damage(cleave_amount(amount, paid)),
+        terms::EffectKind::Draw(amount) => terms::EffectKind::Draw(cleave_amount(amount, paid)),
+        terms::EffectKind::Mill(amount) => terms::EffectKind::Mill(cleave_amount(amount, paid)),
+        terms::EffectKind::LoseLife(amount) => {
+            terms::EffectKind::LoseLife(cleave_amount(amount, paid))
+        }
+        terms::EffectKind::GainLife(amount) => {
+            terms::EffectKind::GainLife(cleave_amount(amount, paid))
+        }
+        terms::EffectKind::Discard(amount) => {
+            terms::EffectKind::Discard(cleave_amount(amount, paid))
+        }
+        terms::EffectKind::PutCounters { kind, amount } => terms::EffectKind::PutCounters {
+            kind,
+            amount: cleave_amount(amount, paid),
+        },
+        terms::EffectKind::RemoveCounters { kind, amount } => terms::EffectKind::RemoveCounters {
+            kind,
+            amount: cleave_amount(amount, paid),
+        },
+        terms::EffectKind::MayOrElse { then, otherwise } => terms::EffectKind::MayOrElse {
+            then: Box::new(cleave_effect(*then, paid)),
+            otherwise: Box::new(cleave_effect(*otherwise, paid)),
+        },
+        terms::EffectKind::Modes(mut modes) => {
+            modes.modes = modes.modes.into_iter().map(|mode| cleave_effect(mode, paid)).collect();
+            terms::EffectKind::Modes(modes)
+        }
+        terms::EffectKind::CreateDelayedTrigger(mut triggered) => {
+            triggered.effect = cleave_effect(triggered.effect, paid);
+            triggered.intervening_if =
+                triggered.intervening_if.map(|when| cleave_condition(when, paid));
+            terms::EffectKind::CreateDelayedTrigger(triggered)
+        }
+        other => other,
+    }
+}
+
+fn cleave_amount(amount: terms::Amount, paid: bool) -> terms::Amount {
+    match amount {
+        terms::Amount::Count(filter) => {
+            terms::Amount::Count(Box::new(cleave_filter(&filter, paid)))
+        }
+        terms::Amount::Minus(inner, less) => {
+            terms::Amount::Minus(Box::new(cleave_amount(*inner, paid)), less)
+        }
+        terms::Amount::Times(times, inner) => {
+            terms::Amount::Times(times, Box::new(cleave_amount(*inner, paid)))
+        }
+        other => other,
+    }
+}
+
+fn cleave_filter(filter: &logic::Filter, paid: bool) -> logic::Filter {
+    logic::Filter::from_condition(cleave_condition((**filter).clone(), paid))
+}
+
+fn cleave_condition(condition: logic::Condition, paid: bool) -> logic::Condition {
+    match condition {
+        logic::Condition::Bracketed(inner) => {
+            if paid {
+                logic::Condition::True
+            } else {
+                cleave_condition(*inner, paid)
+            }
+        }
+        logic::Condition::All(conditions) => {
+            let kept: Vec<logic::Condition> = conditions
+                .into_iter()
+                .map(|condition| cleave_condition(condition, paid))
+                .filter(|condition| *condition != logic::Condition::True)
+                .collect();
+            match kept.len() {
+                0 => logic::Condition::True,
+                1 => kept.into_iter().next().unwrap_or(logic::Condition::True),
+                _ => logic::Condition::All(kept),
+            }
+        }
+        logic::Condition::Any(conditions) => logic::Condition::Any(
+            conditions.into_iter().map(|condition| cleave_condition(condition, paid)).collect(),
+        ),
+        logic::Condition::Not(inner) => {
+            logic::Condition::Not(Box::new(cleave_condition(*inner, paid)))
+        }
+        logic::Condition::Of(reference, inner) => {
+            logic::Condition::Of(reference, Box::new(cleave_condition(*inner, paid)))
+        }
+        logic::Condition::Each(players, inner) => {
+            logic::Condition::Each(players, Box::new(cleave_condition(*inner, paid)))
+        }
+        logic::Condition::AnyPlayer(players, inner) => {
+            logic::Condition::AnyPlayer(players, Box::new(cleave_condition(*inner, paid)))
+        }
+        logic::Condition::CountOf(inner, comparison) => {
+            logic::Condition::CountOf(Box::new(cleave_condition(*inner, paid)), comparison)
+        }
+        other => other,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::AURA;
@@ -534,6 +841,69 @@ mod tests {
         assert_eq!(
             prototype.keyword_id(),
             Some(terms::KeywordId("702.160a/prototype"))
+        );
+    }
+
+    #[test]
+    fn overload_and_cleave_forms_consider_the_changed_text() {
+        use crate::HAND;
+        use crate::terms::arg_ref::OWNER;
+
+        let rift = cards::instant("Cyclonic Rift", cost![1, U])
+            .keyword(keywords::overload(cost![6, U]))
+            .spell(
+                card_text::put(card_text::target(
+                    1,
+                    card_text::permanent() & !card_text::land(),
+                ))
+                .into(HAND.of(OWNER)),
+            );
+        let overloaded = CastForm::Alternative(keywords::overload::ID).considered_definition(&rift);
+        let spell = overloaded.spell_ability().expect("rift has a spell ability");
+        assert_eq!(spell.target, None, "702.96b: overload requires no targets");
+        assert_eq!(
+            spell.kind,
+            terms::EffectKind::Each(
+                card_text::permanent() & !card_text::land(),
+                Box::new(terms::EffectKind::PutIntoZone {
+                    zone: HAND.of(OWNER),
+                    counters: Vec::new(),
+                    from: None,
+                    tapped: false,
+                    enters_face: None,
+                })
+            ),
+            "702.96a: each target becomes each"
+        );
+        assert!(
+            rift.spell_ability().is_some_and(|spell| spell.target.is_some()),
+            "the printed definition keeps its target"
+        );
+        let normal = CastForm::Normal.considered_definition(&rift);
+        assert_eq!(normal.spell_ability(), rift.spell_ability());
+
+        let path = cards::sorcery("Path of Peril", cost![1, B, B])
+            .keyword(keywords::cleave(cost![4, W, B]))
+            .spell(card_text::destroy_all(
+                card_text::creature()
+                    & keywords::bracketed(card_text::mana_value().is(card_text::exactly(2))),
+            ));
+        let cleaved = CastForm::Alternative(keywords::cleave::ID).considered_definition(&path);
+        assert_eq!(
+            cleaved.spell_ability().map(|spell| spell.kind.clone()),
+            Some(terms::EffectKind::DestroyAll(card_text::creature())),
+            "702.148a: cleave removes the bracketed quality"
+        );
+        let kept = CastForm::Normal.considered_definition(&path);
+        assert_eq!(
+            kept.spell_ability().map(|spell| spell.kind.clone()),
+            Some(terms::EffectKind::DestroyAll(
+                card_text::creature()
+                    & logic::Filter::from_condition(
+                        card_text::mana_value().is(card_text::exactly(2))
+                    )
+            )),
+            "cast any other way the bracketed text is kept, marker stripped"
         );
     }
 }

@@ -46,6 +46,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         logic::Condition::PaidAdditionalCost(_) => error("Condition::PaidAdditionalCost"),
         logic::Condition::CastFromZone(_) => error("Condition::CastFromZone"),
         logic::Condition::ChosenVariable(_, _) => error("Condition::ChosenVariable"),
+        logic::Condition::Bracketed(_) => error("Condition::Bracketed"),
         logic::Condition::True
         | logic::Condition::Has(_)
         | logic::Condition::HasKeyword(_)

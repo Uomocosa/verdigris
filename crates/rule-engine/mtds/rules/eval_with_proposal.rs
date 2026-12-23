@@ -95,6 +95,12 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::CastFromZone(zone) => answers.was_cast_from(*zone, viewpoint),
         rules::Condition::PaidAdditionalCost(id) => answers.paid_additional_cost(*id, viewpoint),
         rules::Condition::ChosenVariable(variable, comparison) => answers.chosen_variable(*variable, comparison, viewpoint),
+        rules::Condition::Bracketed(inner) => {
+            let cleaved = entity(&rules::ArgRef::from(vocabulary::THIS)).is_some_and(|source| {
+                answers.paid_alternative_cost(vocabulary::keywords::cleave::ID, Some(source))
+            });
+            !cleaved && eval(inner)
+        }
         #[rustfmt::skip]
         c @ (rules::Condition::ActivationIsManaAbility(_)
         | rules::Condition::ActivationTiming(_, _)
