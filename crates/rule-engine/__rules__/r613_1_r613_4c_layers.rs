@@ -102,7 +102,8 @@ type LayerCard<'w, 's> = Query<
 /// identical keyword only when `Keyword::counts_instances` (`per_instance()`). Marked keywords
 /// (prowess 702.108b, rampage, flanking, provoke, storm, bushido, soulshift, ripple, frenzy,
 /// gravestorm, poisonous, cascade, annihilator, battle cry, evolve, extort, dethrone, renown,
-/// ingest, myriad, melee, fabricate, afflict, mentor, afterlife, training, cumulative upkeep)
+/// ingest, myriad, melee, fabricate, afflict, mentor, afterlife, training, cumulative upkeep,
+/// affinity 702.41b)
 /// are tested together by `gaining_counting_keyword_twice_counts_twice` in `with_layered.rs`.
 ///
 /// Known bug (113.2c): these keywords are not yet marked, so a granted second instance is

@@ -886,6 +886,10 @@ mod tests {
             let event = events::Play { card: *on_stack, player: p1.id };
             assert!(answers.rules.eval(&condition, &event, Some(*on_stack)), "PaidAlternativeCost(flashback): Think Twice cast from the graveyard paid flashback");
             assert!(!answers.rules.eval(&condition, &event, Some(*bears)), "PaidAlternativeCost(flashback): Grizzly Bears paid no alternative cost");
+            let flashback = vocabulary::terms::KeywordId("702.34a/flashback");
+            let was_paid = rules::Condition::PaidAdditionalCost(flashback) | rules::Condition::PaidAlternativeCost(flashback);
+            assert!(answers.rules.eval(&was_paid, &event, Some(*on_stack)), "cost(flashback).was_paid(): Think Twice cast with flashback has paid it");
+            assert!(!answers.rules.eval(&was_paid, &event, Some(*bears)), "cost(flashback).was_paid(): Grizzly Bears paid no flashback cost");
         }).unwrap();
         Ok(())
     }

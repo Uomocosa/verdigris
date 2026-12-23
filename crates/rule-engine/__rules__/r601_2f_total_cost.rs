@@ -498,4 +498,18 @@ mod tests {
         assert_eq!(game.mana_pool(p1), mana![1]);
         Ok(())
     }
+
+    #[test]
+    #[ignore = "known bug: a permanent cannot give a keyword to a spell, so Frogmite gets no second affinity from Mycosynth Golem; expected: 702.41b (each instance of affinity reduces the cost) and the grant of Mycosynth Golem; fix: let spawn_creature_effects in __rules__/r611_3a_static_effects.rs apply to spells on the stack too"]
+    fn frogmite_gains_a_second_affinity_from_mycosynth_golem() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([MYCOSYNTH_GOLEM, ORNITHOPTER, ORNITHOPTER]).hand([FROGMITE]),
+            P2,
+        ]);
+        let [frogmite] = game.player(p1).cards_in(HAND).exactly::<1>(FROGMITE)?;
+        game.play([p1.cast(frogmite)])?;
+        assert!(game.stack().has(FROGMITE));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        Ok(())
+    }
 }

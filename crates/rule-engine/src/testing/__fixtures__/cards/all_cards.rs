@@ -193,6 +193,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::MURK_DWELLERS,
     testing::NEARHEATH_PILGRIM,
     testing::NESSIAN_ASP,
+    testing::MYCOSYNTH_GOLEM,
     testing::NINJA_OF_THE_DEEP_HOURS,
     testing::NISSA_ASCENDED_ANIMIST,
     testing::NYXBORN_WOLF,

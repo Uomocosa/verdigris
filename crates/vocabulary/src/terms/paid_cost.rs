@@ -38,11 +38,15 @@ impl PaidCost {
     }
 }
 
-#[rustfmt::skip]
 impl PaidCost {
-    /// “[cost] was paid” (702.33d).
+    /// “[cost] was paid” (702.33d): an additional cost with this id, or an alternative cost with
+    /// this id (flashback, 702.34a).
     #[must_use]
-    pub fn was_paid(&self) -> logic::Condition { logic::Condition::PaidAdditionalCost(self.id).of(self.object) }
+    pub fn was_paid(&self) -> logic::Condition {
+        let (id, of) = (self.id, self.object);
+        logic::Condition::PaidAdditionalCost(id).of(of)
+            | logic::Condition::PaidAlternativeCost(id).of(of)
+    }
 }
 
 #[cfg(test)]
@@ -63,6 +67,7 @@ mod tests {
         assert_eq!(
             paid.was_paid(),
             logic::Condition::PaidAdditionalCost(id).of(THIS)
+                | logic::Condition::PaidAlternativeCost(id).of(THIS)
         );
         assert_eq!(
             paid.of(THIS).times_paid(),

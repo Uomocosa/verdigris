@@ -17,10 +17,6 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// 702.63c: each instance contributes its own abilities, but `write_triggered_markers` keeps
-/// only the first beginning-of-step trigger of a permanent, so a second instance's upkeep
-/// ability is not registered (no card has two instances yet).
-///
 /// The last-counter trigger reads `Did<RemoveCounters>`; the performer writes it only when a
 /// counter was actually removed (122.1: a removal that removes no counter did not remove a
 /// counter), so an impossible removal cannot trigger it.
