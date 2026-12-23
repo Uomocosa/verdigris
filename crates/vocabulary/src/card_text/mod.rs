@@ -64,9 +64,9 @@ pub use keywords::{
     menace, mentor, miracle, modular, more_than_meets_the_eye, morph, mountaincycling,
     mountainwalk, nightbound, ninjutsu, outlast, persist, plainswalk, poisonous, protection,
     prototype, prowess, prowl, rampage, ravenous, reach, read_ahead, recover, reinforce, renown,
-    riot, saddle, scavenge, shadow, shroud, skulk, soulbond, soulshift, station, sunburst, surge,
-    swampwalk, toxic, training, trample, transfigure, transmute, tribute, undying, unleash,
-    vanishing, vigilance, ward, was_gift_promised, wither,
+    riot, saddle, scavenge, shadow, shroud, skulk, solved, soulbond, soulshift, station, sunburst,
+    surge, swampwalk, to_solve, toxic, training, trample, transfigure, transmute, tribute, undying,
+    unleash, vanishing, vigilance, ward, was_gift_promised, wither,
 };
 pub use modes::{
     choose_modes, choose_one, choose_one_or_both, choose_one_or_more, choose_spree, choose_tiered,

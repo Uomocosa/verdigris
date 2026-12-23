@@ -119,6 +119,14 @@ pub const HARNESSED: terms::Designation = terms::Designation("701.64/harnessed")
 /// battlefield. Monstrous is neither an ability nor part of the permanent’s copiable values.
 pub const MONSTROUS: terms::Designation = terms::Designation("701.37/monstrous");
 
+/// 719.3b
+///
+/// Solved is a designation a permanent can have. It has no rules meaning other than to act as a
+/// marker that spells and abilities can identify. Once a permanent becomes solved, it stays
+/// solved until it leaves the battlefield. The solved designation is neither an ability nor
+/// part of the permanent’s copiable values.
+pub const SOLVED: terms::Designation = terms::Designation("719.3/solved");
+
 /// 702.171b
 ///
 /// Saddled is a designation that has no rules meaning other than to act as a marker that
@@ -168,6 +176,7 @@ pub const BEAR: terms::SubtypeId = terms::SubtypeId("205.3m/bear");
 pub const BEAST: terms::SubtypeId = terms::SubtypeId("205.3m/beast");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
 pub const SAGA: terms::SubtypeId = terms::SubtypeId("205.3h/saga");
+pub const CASE: terms::SubtypeId = terms::SubtypeId("205.3h/case");
 pub const BIRD: terms::SubtypeId = terms::SubtypeId("205.3m/bird");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
 pub const CENTAUR: terms::SubtypeId = terms::SubtypeId("205.3m/centaur");

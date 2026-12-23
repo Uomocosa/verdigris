@@ -30,6 +30,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::BURST_LIGHTNING,
     testing::BYGONE_COLOSSUS,
     testing::CAPRICHROME,
+    testing::CASE_OF_THE_CRIMSON_PULSE,
     testing::CAPSIZE,
     testing::CANCEL,
     testing::CLEARWATER_GOBLET,

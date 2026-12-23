@@ -206,6 +206,10 @@ macro_rules! for_each_keyword_sample {
             infinity => $crate::keywords::infinity($crate::logic::Ability::from(
                 $crate::keywords::flying(),
             )),
+            solved => $crate::keywords::solved($crate::logic::Ability::from(
+                $crate::keywords::flying(),
+            )),
+            to_solve => $crate::keywords::to_solve($crate::logic::Condition::True),
         }
     };
 }

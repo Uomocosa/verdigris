@@ -44,6 +44,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::CANCEL,
     testing::CANDY_GRAPPLE,
     testing::CAPRICHROME,
+    testing::CASE_OF_THE_CRIMSON_PULSE,
     testing::CAPSIZE,
     testing::CARESS_OF_PHYREXIA,
     testing::CHANNELED_DRAGONFIRE,
