@@ -89,7 +89,7 @@ fn finish_entering<E: Event>(
     }
     if let Some(designation) = designation {
         let effect = vocabulary::card_text::becomes(designation)
-            .object_from(vocabulary::events::MoveToZoneRoles.new_object());
+            .object_from(vocabulary::events::MoveToZoneRoles);
         modified_event = modified_event
             .modified(&vocabulary::terms::EnteringModification::Declined(Some(
                 Box::new(effect),

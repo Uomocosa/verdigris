@@ -9,10 +9,13 @@ impl Created {
     /// The created objects as a reference a following effect can name.
     #[must_use]
     pub const fn tokens(&self) -> terms::ArgRef { terms::ArgRef::Created }
+}
 
-    /// The object the effect put onto the battlefield (400.7j).
-    #[must_use]
-    pub const fn new_object(&self) -> terms::ArgRef { terms::ArgRef::Created }
+/// 400.7j: a following part of the effect finds the object the effect moved, so the created
+/// objects are named by the bare value.
+#[rustfmt::skip]
+impl From<Created> for terms::ArgRef {
+    fn from(_: Created) -> Self { Self::Created }
 }
 
 #[cfg(test)]

@@ -31,9 +31,7 @@ fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
             another_creature()
                 .provided(ENTER)
                 .if_(counters(PLUS_ONE_PLUS_ONE).of(THIS).is(at_least(1))),
-            |entered| {
-                YOU.may(move_counter(1 * PLUS_ONE_PLUS_ONE).from(THIS).onto(entered.new_object()))
-            },
+            |entered| { YOU.may(move_counter(1 * PLUS_ONE_PLUS_ONE).from(THIS).onto(entered)) },
         ),
     ]
 }

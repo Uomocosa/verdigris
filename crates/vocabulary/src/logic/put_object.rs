@@ -1,3 +1,4 @@
+use crate::events;
 use crate::logic;
 use crate::terms;
 use derive_more::From;
@@ -7,13 +8,25 @@ use derive_more::From;
 pub enum PutObject {
     /// `put(target(1, creature()))`
     Target(logic::Target),
-    /// `put(died.new_object())`
+    /// `put(died)`
     Arg(terms::ArgRef),
 }
 
 impl From<terms::This> for PutObject {
     fn from(_: terms::This) -> Self {
         Self::Arg(terms::ArgRef::from(terms::This))
+    }
+}
+
+impl From<logic::Created> for PutObject {
+    fn from(created: logic::Created) -> Self {
+        Self::Arg(terms::ArgRef::from(created))
+    }
+}
+
+impl From<events::MoveToZoneRoles> for PutObject {
+    fn from(roles: events::MoveToZoneRoles) -> Self {
+        Self::Arg(terms::ArgRef::from(roles))
     }
 }
 

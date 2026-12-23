@@ -104,6 +104,16 @@ impl Effect {
     #[must_use]
     pub fn object_from(self, object: impl Into<terms::ArgRef>) -> Self {}
 
+    /// The effect's object is the target, and the object it moves is linked to that target
+    /// under the designation (the 702.55a “exile it haunting target creature” shape).
+    #[must_use]
+    pub fn linked_to(
+        self,
+        target: impl Into<logic::Target>,
+        designation: terms::Designation,
+    ) -> Self {
+    }
+
     #[must_use]
     pub fn then(self, follow_up: impl FnOnce(logic::Created) -> Self) -> Self {}
 

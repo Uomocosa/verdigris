@@ -62,8 +62,8 @@ fn abilities() -> Vec<terms::Modification> {
         whenever(
             (another_creature() & controlled_by(YOU))
                 .provided(ENTER)
-                .if_with(|entered| { unpaired().of(THIS) & unpaired().of(entered.new_object()) }),
-            |entered| YOU.may(pair(entered.new_object(), THIS)),
+                .if_with(|entered| { unpaired().of(THIS) & unpaired().of(entered) }),
+            |entered| YOU.may(pair(entered, THIS)),
         ),
     ]
 }

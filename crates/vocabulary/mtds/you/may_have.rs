@@ -26,9 +26,10 @@ mod tests {
         assert_eq!(optional.otherwise, None);
         assert_eq!(YOU.may_have(replacement), optional);
 
-        let with_otherwise = YOU
-            .may_have(card_text::enters_with(1 * PLUS_ONE_PLUS_ONE))
-            .otherwise(|entered| entered.new_object().gain(card_text::haste()).until_end_of_game());
+        let with_otherwise =
+            YOU.may_have(card_text::enters_with(1 * PLUS_ONE_PLUS_ONE)).otherwise(|entered| {
+                card_text::gain(card_text::haste()).object_from(entered).until_end_of_game()
+            });
         let terms::Replacement::Rule(change) = terms::Replacement::from(with_otherwise);
         let terms::Change::Modify { modification, .. } = &change.change else {
             panic!("enters_with builds Modify");

@@ -6,7 +6,7 @@ pub const JOURNEY_TO_NOWHERE: testing::ReferenceCard = testing::ReferenceCard {
             logic::CardDefinition::from_enchantment("Journey to Nowhere", cost![1, W]);
             whenever(THIS.provided(ENTER), |_| {
                 exile(target(1, creature()))
-                    .then(|created| linked(created.new_object(), THIS, EXILED))
+                    .then(|created| linked(created, THIS, EXILED))
             }),
             whenever(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
                 put(linked_objects(EXILED))

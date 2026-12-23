@@ -62,9 +62,9 @@ impl Lasting {
         Self(effect)
     }
 
-    pub(crate) fn object_from(self, object: terms::ArgRef) -> Self {
+    pub(crate) fn object_from(self, object: impl Into<terms::ArgRef>) -> Self {
         let Self(mut effect) = self;
-        effect.object = Some(object);
+        effect.object = Some(object.into());
         Self(effect)
     }
 }

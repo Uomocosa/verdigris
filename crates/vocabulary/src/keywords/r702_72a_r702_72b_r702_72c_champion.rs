@@ -50,8 +50,7 @@ fn abilities(object: &terms::ChampionFilter) -> Vec<terms::Modification> {
                     (**object).clone() & controlled_by(YOU) & !logic::Filter::source(),
                 )
                 .then(|chosen| {
-                    exile(chosen.object())
-                        .then(|created| linked(created.new_object(), THIS, EXILED))
+                    exile(chosen.object()).then(|created| linked(created, THIS, EXILED))
                 }),
             )
             .otherwise(sacrifice_object(THIS))

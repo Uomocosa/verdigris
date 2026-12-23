@@ -29,7 +29,7 @@ use crate::prelude::*;
 ///
 /// 702.35c is not implemented either: “After resolving a madness triggered ability, if the
 /// exiled card wasn’t cast and was moved to a public zone, effects referencing the discarded
-/// card can find that card. See rule 400.7k.” Only the trigger’s own `new_object()` finds
+/// card can find that card. See rule 400.7k.” Only the trigger’s own moved object finds
 /// the card while it resolves; an effect referencing the discarded card after the trigger
 /// has resolved cannot find it.
 #[must_use]
@@ -50,10 +50,7 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
                 zone_is(terms::ZoneName::Hand).of(events::MoveToZone::FROM)
                     & logic::Condition::CausedBy(events::Discard::ID)
             )
-            .instead(
-                exile(THIS)
-                    .then(|created| becomes(MADNESS_EXILED).object_from(created.new_object()))
-            )
+            .instead(exile(THIS).then(|created| becomes(MADNESS_EXILED).object_from(created)))
             .functions_in(terms::ZoneName::Hand),
         when(
             THIS.provided(
@@ -65,7 +62,7 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
                     cost,
                     terms::ZoneName::Exile,
                 ))
-                .object_from(moved.new_object())
+                .object_from(moved)
             }
         ),
     ]

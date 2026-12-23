@@ -1,3 +1,4 @@
+use crate::events;
 use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
@@ -13,6 +14,16 @@ pub enum Subject {
 #[rustfmt::skip]
 impl From<terms::ArgRef> for Subject {
     fn from(reference: terms::ArgRef) -> Self { Self::One(reference) }
+}
+
+#[rustfmt::skip]
+impl From<logic::Created> for Subject {
+    fn from(created: logic::Created) -> Self { Self::One(terms::ArgRef::from(created)) }
+}
+
+#[rustfmt::skip]
+impl From<events::MoveToZoneRoles> for Subject {
+    fn from(roles: events::MoveToZoneRoles) -> Self { Self::One(terms::ArgRef::from(roles)) }
 }
 
 #[rustfmt::skip]

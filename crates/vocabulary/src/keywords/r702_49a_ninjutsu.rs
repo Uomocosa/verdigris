@@ -56,7 +56,7 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
                 .from(HAND)
                 .tapped()
                 .into(BATTLEFIELD.under(OWNER))
-                .then(|returned| attack_with(returned.new_object(), DEFENDING_PLAYER)),
+                .then(|returned| attack_with(returned, DEFENDING_PLAYER)),
         )
         .from(HAND)
         .only_if(unblocked_attacker_this_combat())

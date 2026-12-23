@@ -26,7 +26,10 @@ const ID: terms::KeywordId = terms::KeywordId("702.136/riot");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![
-        YOU.may_have(enters_with(1 * PLUS_ONE_PLUS_ONE))
-            .otherwise(|entered| entered.new_object().gain(haste()).until_end_of_game()),
+        YOU.may_have(enters_with(1 * PLUS_ONE_PLUS_ONE)).otherwise(|entered| card_text::gain(
+            haste()
+        )
+        .object_from(entered)
+        .until_end_of_game()),
     ]
 }

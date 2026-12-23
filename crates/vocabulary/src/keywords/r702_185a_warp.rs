@@ -61,7 +61,7 @@ fn abilities() -> Vec<terms::Modification> {
     modifications.extend(modifications![when(
         THIS.provided(ENTER).if_(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
         |_| delayed(at(the_next(END_STEP), |_| {
-            exile(THIS).then(|created| becomes(WARPED).object_from(created.new_object()))
+            exile(THIS).then(|created| becomes(WARPED).object_from(created))
         }))
     )]);
     modifications

@@ -140,14 +140,6 @@ impl From<MoveToZoneRoles> for terms::ArgRef {
     }
 }
 
-impl MoveToZoneRoles {
-    /// The new object this move's object became in the destination zone (400.7e, 603.6c).
-    #[must_use]
-    pub fn new_object(self) -> terms::ArgRef {
-        self.into()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use crate::logic;

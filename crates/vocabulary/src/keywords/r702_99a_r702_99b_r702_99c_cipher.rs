@@ -57,10 +57,7 @@ pub fn cipher() -> logic::Keyword {
 fn abilities() -> Vec<terms::Modification> {
     let granted = whenever(
         THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
-        |_| {
-            YOU.may(copy_card(ENCODED_CARD))
-                .then(|created| cast_without_paying(created.new_object()))
-        },
+        |_| YOU.may(copy_card(ENCODED_CARD)).then(cast_without_paying),
     );
     modifications![
         terms::Continuous::new(
@@ -90,9 +87,8 @@ const ID: terms::KeywordId = terms::KeywordId("702.99/cipher");
 /// only after the exile.
 #[must_use]
 pub fn encoded_on() -> logic::Effect {
-    let encode = choose(1, creature() & controlled_by(YOU)).then(|chosen| {
-        exile(THIS).then(|created| linked(created.new_object(), chosen.object(), ENCODED))
-    });
+    let encode = choose(1, creature() & controlled_by(YOU))
+        .then(|chosen| exile(THIS).then(|created| linked(created, chosen.object(), ENCODED)));
     YOU.may(
         encode
             .if_(represented_by_card().of(THIS))

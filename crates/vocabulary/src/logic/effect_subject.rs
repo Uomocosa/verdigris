@@ -1,3 +1,4 @@
+use crate::events;
 use crate::logic;
 use crate::terms;
 
@@ -24,6 +25,18 @@ impl From<terms::ArgRef> for EffectSubject {
 impl From<terms::This> for EffectSubject {
     fn from(_: terms::This) -> Self {
         Self::Object(terms::ArgRef::from(terms::This))
+    }
+}
+
+impl From<logic::Created> for EffectSubject {
+    fn from(created: logic::Created) -> Self {
+        Self::Object(terms::ArgRef::from(created))
+    }
+}
+
+impl From<events::MoveToZoneRoles> for EffectSubject {
+    fn from(roles: events::MoveToZoneRoles) -> Self {
+        Self::Object(terms::ArgRef::from(roles))
     }
 }
 
