@@ -44,28 +44,18 @@ pub fn aftermath() -> logic::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.127a/aftermath");
 
 fn abilities() -> Vec<terms::Modification> {
-    vec![
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::Restriction(events::cast::NOT_IN_HAND),
-            change: terms::Change::Allow {
-                holder: events::Cast::SPELL.into(),
-                when: events::Cast::SPELL.is_in(GRAVEYARD.of(events::Cast::CASTER)),
-            },
-        }),
+    modifications![
+        THIS.may_be_cast_from(GRAVEYARD),
         // 702.127a: "If this spell was cast from a graveyard, exile it instead of putting
         // it anywhere else any time it would leave the stack."
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::event::<events::MoveToZone>(),
-            change: terms::Change::Instead {
-                holder: events::MoveToZone::OBJECT.into(),
-                when: (logic::Condition::from(crate::MOVE_TO_ZONE).of(events::MoveToZone::OBJECT))
-                    & logic::Condition::ZoneIs(terms::ZoneName::Stack).of(events::MoveToZone::FROM)
-                    & !logic::Condition::ZoneIs(terms::ZoneName::Exile).of(events::MoveToZone::TO)
-                    & logic::Condition::CastFromZone(terms::ZoneName::Graveyard)
-                        .of(events::MoveToZone::OBJECT),
-                then: terms::Then::Effects(vec![events::MoveToZone::OBJECT.exile()]),
-            },
-        }),
+        if_(THIS)
+            .would(leave(STACK) & !put_into(EXILE))
+            .when(
+                logic::Condition::CastFromZone(terms::ZoneName::Graveyard)
+                    .of(events::MoveToZone::OBJECT)
+            )
+            .instead(exile(THIS))
+            .modification,
     ]
 }
 

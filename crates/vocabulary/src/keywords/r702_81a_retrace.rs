@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.81a
@@ -54,11 +53,5 @@ pub fn retrace(mana: logic::Cost) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.81a/retrace");
 
 fn abilities() -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::Restriction(events::cast::NOT_IN_HAND),
-        change: terms::Change::Allow {
-            holder: events::Cast::SPELL.into(),
-            when: events::Cast::SPELL.is_in(GRAVEYARD.of(events::Cast::CASTER)),
-        },
-    })]
+    modifications![THIS.may_be_cast_from(GRAVEYARD)]
 }

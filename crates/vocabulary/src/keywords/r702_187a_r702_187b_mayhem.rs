@@ -56,12 +56,5 @@ fn discarded_this_turn() -> logic::Condition {
 }
 
 fn abilities() -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::Restriction(events::cast::NOT_IN_HAND),
-        change: terms::Change::Allow {
-            holder: events::Cast::SPELL.into(),
-            when: events::Cast::SPELL.is_in(GRAVEYARD.of(events::Cast::CASTER))
-                & discarded_this_turn(),
-        },
-    })]
+    modifications![THIS.may_be_cast_from(GRAVEYARD).if_(discarded_this_turn())]
 }

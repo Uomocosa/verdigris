@@ -41,28 +41,17 @@ pub fn flashback(cost: logic::Cost) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.34a/flashback");
 
 fn abilities() -> Vec<terms::Modification> {
-    vec![
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::Restriction(events::cast::NOT_IN_HAND),
-            change: terms::Change::Allow {
-                holder: events::Cast::SPELL.into(),
-                when: events::Cast::SPELL.is_in(GRAVEYARD.of(events::Cast::CASTER))
-                    & (events::Cast::SPELL.is_a(terms::CardType::Instant)
-                        | events::Cast::SPELL.is_a(terms::CardType::Sorcery)),
-            },
-        }),
+    modifications![
+        THIS.may_be_cast_from(GRAVEYARD).if_(
+            events::Cast::SPELL.is_a(terms::CardType::Instant)
+                | events::Cast::SPELL.is_a(terms::CardType::Sorcery)
+        ),
         // 702.34a: "If the flashback cost was paid, exile this card instead of putting it
         // anywhere else any time it would leave the stack."
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::event::<events::MoveToZone>(),
-            change: terms::Change::Instead {
-                holder: events::MoveToZone::OBJECT.into(),
-                when: (logic::Condition::from(crate::MOVE_TO_ZONE).of(events::MoveToZone::OBJECT))
-                    & logic::Condition::ZoneIs(terms::ZoneName::Stack).of(events::MoveToZone::FROM)
-                    & !logic::Condition::ZoneIs(terms::ZoneName::Exile).of(events::MoveToZone::TO)
-                    & logic::Condition::PaidAlternativeCost(ID).of(events::MoveToZone::OBJECT),
-                then: terms::Then::Effects(vec![events::MoveToZone::OBJECT.exile()]),
-            },
-        }),
+        if_(THIS)
+            .would(leave(STACK) & !put_into(EXILE))
+            .when(cost(ID).was_paid())
+            .instead(exile(THIS))
+            .modification,
     ]
 }

@@ -47,6 +47,7 @@ pub mod lands_played_this_turn;
 pub mod lasting;
 pub mod limit;
 pub mod mana_type;
+pub mod may_cast_from;
 pub mod permission;
 pub mod phase;
 pub mod phyrexian_hybrid_index;
@@ -117,6 +118,7 @@ pub use lands_played_this_turn::LandsPlayedThisTurn;
 pub use lasting::Lasting;
 pub use limit::Limit;
 pub use mana_type::ManaType;
+pub use may_cast_from::MayCastFrom;
 pub use permission::{
     AssignedDamageAmount, CountsAsDefinition, IgnoresRestriction, MayPermission, MayTo,
 };
