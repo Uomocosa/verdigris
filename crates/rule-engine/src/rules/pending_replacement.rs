@@ -47,6 +47,7 @@ mod tests {
                 target: rules::Target::event::<events::Draw>(),
                 change: rules::Change::Must,
             },
+            pair: None,
         });
         assert_eq!(pending.take_applied().len(), 1);
         assert_eq!(pending.applied, Vec::new());

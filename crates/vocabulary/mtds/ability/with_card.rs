@@ -53,6 +53,7 @@ mod tests {
                 }),
                 as_long_as: None,
                 functions_in: None,
+                pair: None,
             })
         );
     }

@@ -33,6 +33,7 @@ pub fn spectacle(mana: logic::Cost) -> logic::Keyword {
             parts: Vec::new(),
             condition: Some(opponent_lost_life_this_turn()),
             from: terms::ZoneName::Hand,
+            to_graveyard_if_not_cast: false,
         },
         |_alternative_cost| abilities(),
     )

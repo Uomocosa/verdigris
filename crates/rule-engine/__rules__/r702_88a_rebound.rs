@@ -60,6 +60,7 @@ pub fn r702_88a_rebound() -> ScheduleConfigs<ScheduleSystem> {
 fn ask_about_the_card(
     mut casts: MessageReader<Resolve<events::CastDuringResolution>>,
     mut asks: MessageWriter<actions::Ask>,
+    mut answered: MessageWriter<actions::Answered>,
     mut did_casts: MessageWriter<Did<events::CastDuringResolution>>,
     mut pending_casts: ResMut<stack::PendingFreeCasts>,
     lookup: zones::ZoneLookup,
@@ -85,9 +86,19 @@ fn ask_about_the_card(
             }));
             continue;
         }
-        asks.write(actions::Ask(actions::Choice::Pick(
-            actions::PickChoice::from_may(cast.player, cast.card, Some(cast.card)),
-        )));
+        let may = actions::Choice::Pick(actions::PickChoice::from_may(
+            cast.player,
+            cast.card,
+            Some(cast.card),
+        ));
+        if cast.agreed {
+            answered.write(actions::Answered {
+                choice: may,
+                answer: actions::Action::Choose(vec![cast.card]),
+            });
+        } else {
+            asks.write(actions::Ask(may));
+        }
         pending_casts.push(stack::PendingFreeCast {
             player: cast.player,
             cause: cast.cause,
@@ -196,6 +207,7 @@ fn take_the_cast_answer(
                 source: pending.source,
                 cost: pending.cost.clone(),
                 cast: false,
+                agreed: false,
             }));
         }
     }

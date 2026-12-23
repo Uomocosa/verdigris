@@ -34,6 +34,7 @@ pub fn escape(mana: logic::Cost, parts: Vec<terms::CastCostPart>) -> logic::Keyw
             parts,
             condition: None,
             from: terms::ZoneName::Graveyard,
+            to_graveyard_if_not_cast: false,
         },
         |_alternative_cost| abilities(),
     )

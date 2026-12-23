@@ -49,6 +49,7 @@ pub fn push_provided_with_controller<E: Event>(
             let checked = EventWithSource {
                 event: event.clone(),
                 source,
+                pair: ability.pair,
             };
             for (_id, holder) in definition.events().into_iter().filter(|(id, _)| *id == E::ID) {
                 let Some(candidate) = (match answers.resolve(holder, event) {

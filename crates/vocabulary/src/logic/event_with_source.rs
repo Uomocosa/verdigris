@@ -15,6 +15,8 @@ use crate::terms;
 pub struct EventWithSource<E> {
     pub event: E,
     pub source: Entity,
+    /// 607.1: the linked pair of the ability being checked, if it is in one.
+    pub pair: Option<terms::LinkPair>,
 }
 
 impl<E: EventArgs> EventArgs for EventWithSource<E> {
@@ -25,6 +27,9 @@ impl<E: EventArgs> EventArgs for EventWithSource<E> {
             self.event.arg(id)
         }
     }
+
+    #[rustfmt::skip]
+    fn link_pair(&self) -> Option<terms::LinkPair> { self.pair }
 
     #[rustfmt::skip]
     fn args() -> &'static [terms::ArgId] { E::args() }
@@ -61,6 +66,7 @@ mod tests {
         let checked = EventWithSource {
             event: block,
             source,
+            pair: None,
         };
         assert_eq!(
             checked.arg(events::AbilityContext::SPELL_OR_ABILITY),

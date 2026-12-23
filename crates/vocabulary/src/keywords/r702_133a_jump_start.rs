@@ -48,6 +48,7 @@ pub fn jump_start(mana: logic::Cost) -> logic::Keyword {
             parts: vec![terms::CastCostPart::discard_from_hand(1)],
             condition: None,
             from: terms::ZoneName::Graveyard,
+            to_graveyard_if_not_cast: false,
         },
         |_alternative_cost| abilities(),
     )

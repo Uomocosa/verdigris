@@ -82,6 +82,7 @@ pub fn sample(template: &rules::Condition) -> testing::Sample {
         rules::Condition::ArgAtLeastRemainingToughness(_) => gap_sample(testing::EventKind::DealDamage, "ArgAtLeastRemainingToughness", rules::Condition::ArgAtLeastRemainingToughness(events::DealDamage::AMOUNT)),
         rules::Condition::Count(..) => gap_sample(testing::EventKind::DealDamage, "Count", rules::Condition::Count(events::DealDamage::AMOUNT, rules::Comparison::OrMore(1))),
         rules::Condition::CountOf(..) => agreed_sample(testing::EventKind::Play, rules::Condition::CountOf(Box::new(rules::card_type(cards::CardType::Creature) & rules::has::<cards::OnBattlefield>()), rules::Comparison::OrMore(6))),
+        rules::Condition::ThisWay => gap_sample(testing::EventKind::MoveToZone, "ThisWay", rules::Condition::ThisWay),
         rules::Condition::CausedBy(_) => gap_sample(testing::EventKind::DealDamage, "CausedBy", rules::Condition::CausedBy(RESOLUTION_CAUSE)),
         rules::Condition::Happened(..) => agreed_sample(testing::EventKind::Play, rules::Condition::Happened(rules::EventPattern::Cast { caster: rules::Players::You }, vocabulary::terms::Window::Ever)),
         rules::Condition::LandPlayAvailable(_) => agreed_sample(testing::EventKind::Play, rules::land_play_available(events::Play::PLAYER)),

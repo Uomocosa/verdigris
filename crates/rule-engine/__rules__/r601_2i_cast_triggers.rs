@@ -59,6 +59,7 @@ pub fn r601_2i_cast_triggers(
                     source: outcome.source,
                     cost: outcome.cost.clone(),
                     cast: true,
+                    agreed: false,
                 }));
                 commands.entity(spell).remove::<stack::CastDuringResolutionOutcome>();
             }

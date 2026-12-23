@@ -4,14 +4,9 @@ pub const JOURNEY_TO_NOWHERE: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             logic::CardDefinition::from_enchantment("Journey to Nowhere", cost![1, W]);
-            whenever(THIS.provided(ENTER), |_| {
-                exile(target(1, creature()))
-                    .then(|created| linked(created, THIS, EXILED))
-            }),
+            whenever(THIS.provided(ENTER), |_| exile(target(1, creature()))),
             whenever(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
-                put(linked_objects(EXILED))
-                    .from(ZoneName::Exile)
-                    .into(BATTLEFIELD.under(owner_of_linked(EXILED)))
+                put(the_exiled_card()).from(ZoneName::Exile).into(BATTLEFIELD.under(OWNER))
             }),
         }
     },

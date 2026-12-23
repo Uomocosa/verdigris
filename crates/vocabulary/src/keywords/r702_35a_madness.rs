@@ -21,26 +21,23 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The “may cast it” is asked by the cast-during-resolution handler (608.2g): accepting
-/// proposes the cast for the madness cost, declining reports the card not cast. What puts
-/// the card into its owner's graveyard when it was not cast is the madness rule file
-/// (`r702_35a_madness` in the rule engine), which reads that outcome: this keyword only
-/// announces the cast attempt.
+/// The “may cast it” is asked as the triggered ability resolves (608.2g): accepting proposes
+/// the cast for the madness cost, declining puts the card into its owner's graveyard. The
+/// replacement opens a linked pair (607.2b) and the trigger joins it through `this_way()`, so
+/// only a card this replacement exiled triggers, not one another exile (for example Journey to
+/// Nowhere) put into exile.
 ///
-/// 702.35c is not implemented either: “After resolving a madness triggered ability, if the
-/// exiled card wasn’t cast and was moved to a public zone, effects referencing the discarded
-/// card can find that card. See rule 400.7k.” Only the trigger’s own moved object finds
-/// the card while it resolves; an effect referencing the discarded card after the trigger
-/// has resolved cannot find it.
+/// 702.35c is not implemented: “After resolving a madness triggered ability, if the exiled card
+/// wasn’t cast and was moved to a public zone, effects referencing the discarded card can find
+/// that card. See rule 400.7k.” Only the trigger’s own moved object finds the card while it
+/// resolves; an effect referencing the discarded card after the trigger has resolved cannot
+/// find it.
 #[must_use]
 pub fn madness(cost: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.35a/madness");
-
-/// 702.35a: exiled by madness’s static ability, not by any other effect.
-pub const MADNESS_EXILED: terms::Designation = terms::Designation("702.35a/madness-exiled");
 
 fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
     modifications![
@@ -50,20 +47,25 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
                 zone_is(terms::ZoneName::Hand).of(events::MoveToZone::FROM)
                     & logic::Condition::CausedBy(events::Discard::ID)
             )
-            .instead(exile(THIS).then(|created| becomes(MADNESS_EXILED).object_from(created)))
+            .instead(exile(THIS))
             .functions_in(terms::ZoneName::Hand),
         when(
             THIS.provided(
-                MOVE_TO_ZONE & zone_is(terms::ZoneName::Exile).of(events::MoveToZone::TO)
+                MOVE_TO_ZONE
+                    & zone_is(terms::ZoneName::Exile).of(events::MoveToZone::TO)
+                    & this_way()
             ),
             move |moved| {
-                cast_for(terms::AlternativeCost::mana_only(
-                    ID,
-                    cost,
-                    terms::ZoneName::Exile,
-                ))
-                .object_from(moved)
+                YOU.may(
+                    cast_for(
+                        terms::AlternativeCost::mana_only(ID, cost, terms::ZoneName::Exile)
+                            .to_graveyard_if_not_cast(),
+                    )
+                    .object_from(moved),
+                )
+                .otherwise(put(moved).into(GRAVEYARD.of(OWNER)))
             }
-        ),
+        )
+        .functions_in(terms::ZoneName::Exile),
     ]
 }

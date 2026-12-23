@@ -27,6 +27,9 @@ pub struct CastDuringResolution {
     pub source: Entity,
     pub cost: Option<terms::AlternativeCost>,
     pub cast: bool,
+    /// 608.2d: the player already said yes to this cast (an enclosing “may”), so the cast is not
+    /// asked again.
+    pub agreed: bool,
 }
 
 impl Event for CastDuringResolution {
@@ -54,6 +57,7 @@ mod tests {
             source: Entity::PLACEHOLDER,
             cost: None,
             cast: false,
+            agreed: false,
         };
         assert_eq!(
             event.arg(CastDuringResolution::PLAYER),

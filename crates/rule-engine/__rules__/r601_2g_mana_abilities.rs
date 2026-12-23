@@ -64,8 +64,7 @@ pub fn r601_2g_mana_abilities(
     for action in actions.read() {
         let is_mana_activation =
             matches!(&action.action, actions::Action::ActivateManaAbility { .. });
-        let is_pass = matches!(&action.action, actions::Action::PassPriority);
-        if !is_mana_activation && !is_pass {
+        if !is_mana_activation && !matches!(&action.action, actions::Action::PassPriority) {
             continue;
         }
         for (
@@ -138,6 +137,7 @@ pub fn r601_2g_mana_abilities(
                         source: outcome.source,
                         cost: outcome.cost.clone(),
                         cast: false,
+                        agreed: false,
                     }));
                 }
                 if let Some(paid_parts) = paid_parts {

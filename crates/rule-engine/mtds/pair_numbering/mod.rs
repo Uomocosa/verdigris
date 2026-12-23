@@ -1,0 +1,2 @@
+mod number_replacement_pairs;
+pub use number_replacement_pairs::number_replacement_pairs;

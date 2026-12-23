@@ -7,5 +7,9 @@ pub use vocabulary::terms::{
     SelfCost, StaticAbility, Timing, Trigger, TriggerEvent, TriggeredAbility,
 };
 
+mod pair_numbering;
+
+pub use pair_numbering::PairNumbering;
+
 #[path = "__traits__/mod.rs"]
 pub mod traits;

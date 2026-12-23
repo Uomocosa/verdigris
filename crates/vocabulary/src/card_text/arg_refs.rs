@@ -1,4 +1,5 @@
 use crate::LIBRARY;
+use crate::logic;
 use crate::terms;
 
 #[must_use]
@@ -14,6 +15,11 @@ pub fn owner_of_linked(designation: terms::Designation) -> terms::ArgRef {
 #[must_use]
 pub const fn the_exiled_card() -> terms::ArgRef {
     terms::ArgRef::ExiledByPair
+}
+
+#[must_use]
+pub const fn this_way() -> logic::Condition {
+    logic::Condition::ThisWay
 }
 
 #[must_use]

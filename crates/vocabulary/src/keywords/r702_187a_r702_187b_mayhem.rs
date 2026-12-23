@@ -42,6 +42,7 @@ pub fn mayhem(mana: logic::Cost) -> logic::Keyword {
             parts: Vec::new(),
             condition: Some(discarded_this_turn()),
             from: terms::ZoneName::Graveyard,
+            to_graveyard_if_not_cast: false,
         },
         |_alternative_cost| abilities(),
     )

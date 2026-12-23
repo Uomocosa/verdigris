@@ -72,6 +72,7 @@ pub fn suspend(n: i32, cost: logic::Cost) -> logic::Keyword {
                 parts: Vec::new(),
                 condition: None,
                 from: terms::ZoneName::Exile,
+                to_graveyard_if_not_cast: false,
             },
         },
         abilities,

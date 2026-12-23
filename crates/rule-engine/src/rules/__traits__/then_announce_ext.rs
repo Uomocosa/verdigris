@@ -148,6 +148,7 @@ mod tests {
                 target: rules::Target::event::<events::Draw>(),
                 change: rules::Change::Must,
             },
+            pair: None,
         }];
         let applied_for_announce = applied.clone();
         game.app

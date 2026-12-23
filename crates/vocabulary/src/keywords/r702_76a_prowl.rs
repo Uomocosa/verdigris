@@ -42,6 +42,7 @@ pub fn prowl(mana: logic::Cost) -> logic::Keyword {
             parts: Vec::new(),
             condition: Some(prowl_condition()),
             from: terms::ZoneName::Hand,
+            to_graveyard_if_not_cast: false,
         },
         |_alternative_cost| abilities(),
     )

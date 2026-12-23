@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 use vocabulary::logic::EventWithSource;
 
+use crate::effects;
 use crate::rules;
 use vocabulary::logic::event::Event;
 
@@ -37,11 +38,7 @@ pub fn replacements<E: Event>(
                 } => {
                     let context = rules::EffectContext::for_event(event, answers, &[], &[]);
                     let prevented = rules::EffectPerformer.resolve_amount(amount, &context);
-                    (
-                        *holder,
-                        when,
-                        rules::ReplacementOutcome::Prevented(prevented),
-                    )
+                    (*holder, when, rules::ReplacementOutcome::Prevented(prevented))
                 }
                 _ => return None,
             };
@@ -50,14 +47,16 @@ pub fn replacements<E: Event>(
                 found => found.entity(),
             })?;
             let source = answers.replacement_source(&used_instances, &change, target, affected)?;
-            let viewed = EventWithSource {
-                event: event.clone(),
-                source,
-            };
+            let viewed = EventWithSource { event: event.clone(), source, pair: None };
             if !answers.eval(&when.bind(&viewed), &viewed, None) {
                 return None;
             }
             used_instances.push((source, change.clone()));
+            let pair = answers.continuous_abilities(source).iter().find_map(|ability| {
+                matches!(&ability.modification, effects::Modification::Rule(candidate)
+                    if candidate.change == change && candidate.target.covers(&target))
+                .then_some(ability.pair)?
+            });
             Some((
                 rules::ReplacementInstance {
                     source,
@@ -65,6 +64,7 @@ pub fn replacements<E: Event>(
                         target,
                         change: change.clone(),
                     },
+                    pair,
                 },
                 outcome,
             ))

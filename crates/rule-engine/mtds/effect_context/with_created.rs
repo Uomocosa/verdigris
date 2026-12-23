@@ -7,6 +7,7 @@ pub fn with_created<'a, E: Event>(
 ) -> rules::EffectContext<'a, E> {
     rules::EffectContext {
         pair: context.pair,
+        agreed: context.agreed,
         chosen_target: created.first().copied().or(context.chosen_target),
         chosen_targets: context.chosen_targets.clone(),
         created,

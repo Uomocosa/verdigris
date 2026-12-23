@@ -113,6 +113,10 @@ pub enum Condition {
     /// (702.106a–d: “Creatures you control with the chosen name”; the referencing ability is
     /// linked to the hidden agenda ability that chose the name, 607.2d).
     ChosenNameOf(terms::ArgRef),
+    /// 607.2b: the event moved an object that this ability's own pair exiled: the object's
+    /// `ExileLink` names this source and the checked ability's pair (`EventWithSource`). The word
+    /// “this way” of a linked ability.
+    ThisWay,
 }
 
 #[rustfmt::skip]
@@ -174,6 +178,17 @@ impl Condition {
 }
 
 impl Condition {
+    /// 607.2b: whether this condition says “this way” (`this_way()`).
+    #[must_use]
+    pub fn has_this_way(&self) -> bool {
+        match self {
+            Self::ThisWay => true,
+            Self::All(list) | Self::Any(list) => list.iter().any(Self::has_this_way),
+            Self::Not(inner) | Self::Bracketed(inner) | Self::Of(_, inner) => inner.has_this_way(),
+            _ => false,
+        }
+    }
+
     #[must_use]
     pub fn mentions_linked(
         &self,

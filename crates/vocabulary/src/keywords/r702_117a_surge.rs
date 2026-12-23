@@ -32,6 +32,7 @@ pub fn surge(mana: logic::Cost) -> logic::Keyword {
             parts: Vec::new(),
             condition: Some(you_cast_another_spell_this_turn()),
             from: terms::ZoneName::Hand,
+            to_graveyard_if_not_cast: false,
         },
         |_alternative_cost| abilities(),
     )

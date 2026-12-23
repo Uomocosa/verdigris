@@ -9,6 +9,12 @@ pub trait EventArgs {
     const WOULD_BE_CONTROLLER: Option<terms::ArgId> = None;
 
     fn arg(&self, id: terms::ArgId) -> Option<logic::ArgValue>;
+    /// 607.1: the linked pair the event's cause belongs to, when a view carries one
+    /// (`EventWithSource`). `None` for a plain event.
+    #[must_use]
+    fn link_pair(&self) -> Option<terms::LinkPair> {
+        None
+    }
     fn args() -> &'static [terms::ArgId];
     #[must_use]
     fn kinds() -> &'static [terms::ArgKind] {

@@ -11,6 +11,9 @@ pub struct Continuous {
     /// 113.6b: the zone this ability functions in. `None` keeps the caller's default
     /// (battlefield for static changes, battlefield or stack for replacements).
     pub functions_in: Option<terms::ZoneName>,
+    /// 607.1: the linked pair this ability belongs to, for a replacement that exiles. Numbered
+    /// by `with_keyword_abilities`; `None` for an ability in no pair.
+    pub pair: Option<terms::LinkPair>,
 }
 
 impl Continuous {
@@ -22,6 +25,7 @@ impl Continuous {
             modification,
             as_long_as: None,
             functions_in: None,
+            pair: None,
         }
     }
 }

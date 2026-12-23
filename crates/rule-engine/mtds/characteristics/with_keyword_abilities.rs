@@ -1,3 +1,4 @@
+use crate::abilities;
 use crate::cards;
 use crate::effects;
 
@@ -20,18 +21,19 @@ pub fn with_keyword_abilities(
             effects::Modification::Characteristic(_) | effects::Modification::Rule(_) => {}
         }
     }
-    let mut opened = 0_u32;
-    let mut open: Option<vocabulary::terms::LinkPair> = None;
+    let mut pairs = abilities::PairNumbering::default();
+    pairs.number_replacement_pairs(&mut characteristics.continuous_abilities);
     for ability in &mut characteristics.triggered_abilities {
         let effects: Vec<&vocabulary::logic::Effect> =
             std::iter::successors(Some(&ability.effect), |node| node.then.as_deref()).collect();
-        let refers = effects.iter().any(|node| {
-            node.object == Some(vocabulary::terms::ArgRef::ExiledByPair)
-                || node.affected
-                    == Some(vocabulary::terms::Subject::One(
-                        vocabulary::terms::ArgRef::ExiledByPair,
-                    ))
-        });
+        let refers = ability.event.joins_this_way()
+            || effects.iter().any(|node| {
+                node.object == Some(vocabulary::terms::ArgRef::ExiledByPair)
+                    || node.affected
+                        == Some(vocabulary::terms::Subject::One(
+                            vocabulary::terms::ArgRef::ExiledByPair,
+                        ))
+            });
         let exiles = effects.iter().any(|node| {
             matches!(
                 node.kind,
@@ -39,13 +41,10 @@ pub fn with_keyword_abilities(
                     | vocabulary::terms::EffectKind::ExileObjects(_)
             )
         });
-        if refers && let Some(pair) = open {
+        if refers && let Some(pair) = pairs.open {
             ability.pair = Some(pair);
         } else if exiles {
-            let pair = vocabulary::terms::LinkPair(opened);
-            opened = opened.saturating_add(1);
-            ability.pair = Some(pair);
-            open = Some(pair);
+            ability.pair = Some(pairs.open_pair());
         }
     }
     characteristics

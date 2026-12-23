@@ -44,7 +44,8 @@ pub fn for_event<'a, E: Event>(
             })
             .unwrap_or(players::PlayerId(Entity::PLACEHOLDER));
     rules::EffectContext {
-        pair: None,
+        pair: applied.last().and_then(|instance| instance.pair),
+        agreed: false,
         source,
         controller,
         chosen_target: None,

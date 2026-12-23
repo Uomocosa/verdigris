@@ -241,7 +241,7 @@ pub fn r400_6_move_to_zone(
                 has_token.then_some(cards::Token),
                 event.to,
             );
-            insert_exiled_by(&mut commands, new_object, event.exiled_by);
+            insert_exiled_by(&mut commands, event.object, new_object, event.exiled_by);
             insert_move_counters(
                 &mut commands,
                 new_object,
@@ -282,10 +282,14 @@ fn printed_when_leaving_stack<'a>(
 
 fn insert_exiled_by(
     commands: &mut Commands,
+    old_object: bevy::prelude::Entity,
     new_object: bevy::prelude::Entity,
     link: Option<vocabulary::terms::ExileLink>,
 ) {
-    if let Some(link) = link {
+    if let Some(mut link) = link {
+        if link.source == old_object {
+            link.source = new_object;
+        }
         commands.entity(new_object).insert(link);
     }
 }

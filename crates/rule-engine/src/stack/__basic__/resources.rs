@@ -12,6 +12,7 @@ pub struct ResolutionMayState {
     pub pending: Option<Entity>,
     pub chooser: Option<players::PlayerId>,
     pub decision: Option<bool>,
+    pub agreed: bool,
     pub pending_effect: Option<logic::Effect>,
     pub choose_pending: Option<Entity>,
     pub choose_rest: Option<logic::Effect>,

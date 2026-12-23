@@ -56,6 +56,7 @@ fn with_cost_and_filter(
             parts: vec![terms::CastCostPart::Sacrifice { count: 1, filter }],
             condition: None,
             from: terms::ZoneName::Hand,
+            to_graveyard_if_not_cast: false,
         },
         |_alternative_cost| Vec::new(),
     )
@@ -82,6 +83,7 @@ mod tests {
                 }],
                 condition: None,
                 from: terms::ZoneName::Hand,
+                to_graveyard_if_not_cast: false,
             })
         );
         let from_artifact = emerge_from(artifact(), cost![2]);

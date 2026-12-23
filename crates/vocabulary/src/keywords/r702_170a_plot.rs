@@ -61,6 +61,7 @@ pub fn plot(plot_cost: logic::Cost) -> logic::Keyword {
                 parts: Vec::new(),
                 condition: Some(plotted_castable()),
                 from: terms::ZoneName::Exile,
+                to_graveyard_if_not_cast: false,
             },
         },
         |_ability| abilities(),

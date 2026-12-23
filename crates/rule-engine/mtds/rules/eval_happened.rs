@@ -199,6 +199,7 @@ mod tests {
                     spell_or_ability: *bears,
                 },
                 source: *bears,
+                pair: None,
             };
             let expected = damaged_player_is_opponent;
             let probe = pattern.clone();

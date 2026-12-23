@@ -88,6 +88,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
             answers.eval_count_condition(condition, event, viewpoint, look_back)
         }
         #[rustfmt::skip]
+        rules::Condition::ThisWay => answers.eval_this_way(event),
         rules::Condition::CausedBy(cause) => E::args().iter().any(|id| event.arg(*id) == Some(rules::ArgValue::Event(*cause))),
         rules::Condition::Happened(pattern, window) => answers.eval_happened(pattern, *window, event, viewpoint),
         rules::Condition::EventIs(id, holder) => answers.eval_event_is(*id, *holder, event, viewpoint),

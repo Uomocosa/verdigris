@@ -7,6 +7,7 @@ pub const fn alternative_cost(ability: &terms::PrototypeAbility) -> terms::Alter
         parts: Vec::new(),
         condition: None,
         from: terms::ZoneName::Hand,
+        to_graveyard_if_not_cast: false,
     }
 }
 

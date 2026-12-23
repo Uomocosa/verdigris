@@ -2,10 +2,12 @@ use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
 use crate::BATTLEFIELD;
 use crate::Did;
+use crate::EXILE;
 use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::stack;
+use crate::zones;
 
 /// 603.2. Whenever a game event or game state matches a triggered ability’s trigger event, that
 /// ability automatically triggers. The ability doesn’t do anything at this point.
@@ -32,6 +34,18 @@ pub fn r603_2_r603_6a_triggered_abilities(
 ) {
     let mut count = 0usize;
     for entering in moved.read() {
+        if answers.zones.contains(EXILE, entering.to) {
+            count = count.saturating_add(1);
+            let arrived = answers
+                .entities
+                .get(entering.object)
+                .ok()
+                .and_then(|found| found.get::<zones::LeftZone>().map(|left| **left))
+                .unwrap_or(entering.object);
+            let mut arrived_event = (**entering).clone();
+            arrived_event.object = arrived;
+            queue.push_provided(&arrived_event, [arrived], &answers);
+        }
         if !answers.zones.contains(BATTLEFIELD, entering.to) {
             continue;
         }

@@ -11,4 +11,7 @@ use bevy::prelude::Entity;
 pub struct ReplacementInstance {
     pub source: Entity,
     pub change: terms::RuleChange,
+    /// 607.2b: the linked pair of the replacement ability that made this change, if it is in
+    /// one. An exile it performs records this pair (`ExileLink`).
+    pub pair: Option<terms::LinkPair>,
 }

@@ -204,6 +204,7 @@ fn return_to_before_the_cast(
             source: outcome.source,
             cost: outcome.cost.clone(),
             cast: false,
+            agreed: false,
         }));
     }
     let destination = cast_from.get(spell).ok().map(|zone| **zone).or_else(|| {

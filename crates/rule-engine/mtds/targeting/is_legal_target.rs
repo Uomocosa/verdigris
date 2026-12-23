@@ -32,6 +32,7 @@ pub fn is_legal_target(
             targeted_by: spell,
         },
         source: spell,
+        pair: None,
     };
     targeting.eval(&requirement.filter, &context, Some(target))
         && rust::Evaluator::legal(targeting, &context)

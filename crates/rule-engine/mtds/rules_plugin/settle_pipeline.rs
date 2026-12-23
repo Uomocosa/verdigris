@@ -93,7 +93,6 @@ pub fn settle_pipeline(app: &mut App) {
                 comprehensive_rules::r702_140d_mutate_triggers::r702_140d_mutate_triggers,
                 comprehensive_rules::r119_9_life_gain_triggers::r119_9_life_gain_triggers,
                 comprehensive_rules::r121_1_draw_triggers::r121_1_draw_triggers,
-                comprehensive_rules::r702_35a_madness::r702_35a_madness(),
                 comprehensive_rules::r702_94a_miracle::r702_94a_miracle(),
                 comprehensive_rules::r702_62a_suspend::r702_62a_suspend,
                 comprehensive_rules::r701_51a_r701_51b_r701_51c_open_attraction::r701_51a_r701_51b_r701_51c_open_attraction(),

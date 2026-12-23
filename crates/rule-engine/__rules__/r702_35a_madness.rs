@@ -1,15 +1,9 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Entity, MessageReader, Query, ResMut};
-use vocabulary::keywords::r702_35a_madness::MADNESS_EXILED;
-use vocabulary::terms;
-use vocabulary::terms::KeywordId;
+use bevy::prelude::{MessageReader, Query};
 
 use crate::Did;
-use crate::EXILE;
-use crate::cards;
 use crate::events;
-use crate::rules;
 use crate::stack;
 use crate::zones;
 
@@ -23,124 +17,62 @@ use crate::zones;
 ///
 /// # See also
 ///
-/// 603.3a A triggered ability is controlled by the player who controlled its source at the
-/// time it triggered, unless it’s a delayed triggered ability. To determine the controller of
-/// a delayed triggered ability, see rules 603.7d–f.
+/// 607.2b If an object has an ability printed on it that generates a replacement effect which
+/// causes one or more cards to be exiled and an ability printed on it that refers either to “the
+/// exiled cards” or to cards “exiled with [this object],” these abilities are linked. The second
+/// ability refers only to cards in the exile zone that were put there as a direct result of a
+/// replacement event caused by the first ability. See rule 614, “Replacement Effects.”
 ///
-/// 400.7j If an effect causes an object to move to a public zone, other parts of that effect
-/// can find that object. If the cost of a spell or ability causes an object to move to a
-/// public zone, that spell or ability’s effects can find that object.
+/// 702.35b Casting a spell using its madness ability follows the rules for paying alternative
+/// costs in rules 601.2b and 601.2f–h.
+///
+/// 702.35c After resolving a madness triggered ability, if the exiled card wasn’t cast and was
+/// moved to a public zone, effects referencing the discarded card can find that card. See
+/// rule 400.7k.
 ///
 /// # Notes
 ///
-/// This detector reads the exile move’s own follow-up (`then`, 400.7j), which only madness’s
-/// static ability sets: a card exiled by another replacement effect on the same move (616.1,
-/// for example Leyline of the Void) was not exiled “this way” and does not trigger. The
-/// trigger’s controller is the card’s owner (603.3a): an exiled card has no controller, so
-/// the detector names the owner explicitly.
+/// The keyword is built in `vocabulary::keywords::r702_35a_madness`: the replacement exiles and
+/// opens a linked pair (607.2b), the trigger joins it with `this_way()`, and its “may cast”
+/// falls back to the graveyard. The system below is the “If that player doesn’t” part: a cast
+/// that does not happen (declined, or returned before it completes, 732.1) puts its card into
+/// the owner’s graveyard when its alternative cost says so, if the card is still where the cost
+/// takes it from (603.7c). It reads every such outcome, whichever step reports it.
 ///
-/// The triggered ability announces the cast for the madness cost during its resolution
-/// (608.2g, 702.35b); the cast-during-resolution handler asks the owner’s may and reports
-/// exactly one outcome as `Did`’s `cast`. `put_the_uncast_card_into_the_graveyard` reads
-/// that outcome: a card that was not cast — declined, no legal target, or the cast
-/// returned unpayable (732.1) — and is still in exile is put into its owner’s graveyard,
-/// once, only after the outcome is known. The only new object followed is the one a
-/// returned cast leaves (exile, stack, back to exile: 732.1), recognised by the spell
-/// husk still carrying this cast's outcome. A card that left exile any other way is a
-/// new object (400.7: "An object that moves from one zone to another becomes a new
-/// object with no memory of, or relation to, its previous existence") and is not
-/// moved, even if it is in exile again (603.7c: "if that object left that zone and
-/// then returned, it’s a new object and thus won’t be affected").
+/// 702.35c is not implemented: see the keyword's notes.
 pub fn r702_35a_madness() -> ScheduleConfigs<ScheduleSystem> {
-    (detect_madness_exile, put_the_uncast_card_into_the_graveyard).chain()
+    put_the_not_cast_card_into_the_graveyard.into_configs()
 }
 
-fn put_the_uncast_card_into_the_graveyard(
+fn put_the_not_cast_card_into_the_graveyard(
     mut outcomes: MessageReader<Did<events::CastDuringResolution>>,
     mut burials: zones::MoveAnnouncer,
+    lookup: zones::ZoneLookup,
     in_zones: Query<&zones::InZone>,
     left: Query<&zones::LeftZone>,
     spell_outcomes: Query<&stack::CastDuringResolutionOutcome>,
-    lookup: zones::ZoneLookup,
 ) {
-    let in_exile =
-        |card: Entity| in_zones.get(card).is_ok_and(|zone| lookup.contains(EXILE, **zone));
-    for Did(cast) in outcomes.read() {
-        if cast.cast
-            || !cast.cost.as_ref().is_some_and(|cost| cost.id == KeywordId("702.35a/madness"))
-        {
+    for Did(outcome) in outcomes.read() {
+        let Some(cost) = outcome.cost.as_ref() else {
             continue;
-        }
-        let returned = left
-            .get(cast.card)
-            .ok()
-            .filter(|spell| {
-                spell_outcomes.get(***spell).is_ok_and(|outcome| outcome.card == cast.card)
-            })
-            .and_then(|spell| left.get(**spell).ok())
-            .map(|next| **next);
-        let mut card = cast.card;
-        if !in_exile(card) {
+        };
+        let mut card = outcome.card;
+        if !in_zones.get(card).is_ok_and(|zone| lookup.contains(cost.from, **zone)) {
+            let returned = left
+                .get(card)
+                .ok()
+                .filter(|spell| {
+                    spell_outcomes.get(***spell).is_ok_and(|found| found.card == outcome.card)
+                })
+                .and_then(|spell| left.get(**spell).ok())
+                .map(|next| **next);
             card = returned.unwrap_or(card);
         }
-        let still_exiled = in_exile(card);
-        bevy::log::debug!(
-            target: "verdigris::702.35a",
-            card = ?cast.card,
-            new_object = ?card,
-            still_exiled,
-            "702.35a: the madness cast outcome"
-        );
-        if still_exiled {
-            burials.to_graveyard(card, cast.cause);
+        let still_there = in_zones.get(card).is_ok_and(|zone| lookup.contains(cost.from, **zone));
+        if !outcome.cast && cost.to_graveyard_if_not_cast && still_there {
+            burials.to_graveyard(card, outcome.cause);
         }
     }
-}
-
-fn detect_madness_exile(
-    mut moves: MessageReader<Did<events::MoveToZone>>,
-    mut queue: ResMut<stack::TriggerQueue>,
-    left: Query<&zones::LeftZone>,
-    answers: rules::Rules,
-) {
-    let mut count = 0usize;
-    for moved in moves.read() {
-        let Some(follow_up) = &moved.then else {
-            continue;
-        };
-        if follow_up.kind != terms::EffectKind::BecomeDesignation(MADNESS_EXILED) {
-            continue;
-        }
-        if !answers.zones.contains(EXILE, moved.to) {
-            continue;
-        }
-        let Some(owner) = answers
-            .entities
-            .get(moved.object)
-            .ok()
-            .and_then(|found| found.get::<cards::Owner>())
-            .map(|owner| **owner)
-        else {
-            continue;
-        };
-        let new_object = left.get(moved.object).map_or(moved.object, |next| **next);
-        bevy::log::trace!(
-            target: "verdigris::603.2",
-            event = "MoveToZone",
-            object = ?moved.object,
-            new_object = ?new_object,
-            owner = ?owner,
-            "702.35a madness detector"
-        );
-        count = count.saturating_add(1);
-        queue.push_provided_with_controller(&**moved, [moved.object], Some(owner), &answers);
-    }
-    bevy::log::trace!(
-        target: "verdigris::603.2",
-        event = "MoveToZone",
-        count,
-        "702.35a detector"
-    );
 }
 
 #[cfg(test)]
@@ -248,7 +180,8 @@ mod tests {
             .map(|instance| game.get::<stack::PendingTrigger>(*instance).unwrap().source)
             .collect();
         sources.sort();
-        let mut expected = [Entity::from(temper_1), Entity::from(temper_2)];
+        let exiled = game.player(p2).cards_in(EXILE).exactly::<2>(FIERY_TEMPER)?;
+        let mut expected = [*exiled[0], *exiled[1]];
         expected.sort();
         assert_eq!(sources, expected, "702.35a: one trigger per exiled card");
         game.play([p2.order_triggers([instances[0], instances[1]])])?;
@@ -517,6 +450,37 @@ mod tests {
             "702.35a: still in the graveyard, moved only once by Pull"
         );
         assert_eq!(game.life(p1), 20, "702.35a: nothing was cast");
+        Ok(())
+    }
+
+    #[test]
+    fn a_madness_creature_exiled_by_journey_to_nowhere_on_the_battlefield_does_not_trigger_madness()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([JOURNEY_TO_NOWHERE]).mana_pool(mana![1, W]),
+            P2.battlefield([ARROGANT_WURM]),
+        ]);
+        let [journey] = game.player(p1).cards_in(HAND).exactly::<1>(JOURNEY_TO_NOWHERE)?;
+        let [wurm] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(ARROGANT_WURM)?;
+        game.play([p1.cast(journey).pass_priority(), p2.pass_priority()])?;
+        game.play([
+            TestPlayerActions::of(p1).targeting(wurm).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert!(
+            game.moved(wurm).to(EXILE).of(p2),
+            "Journey to Nowhere exiles the wurm"
+        );
+        assert_eq!(
+            game.stack().count(),
+            0,
+            "702.35a: exiled from the battlefield, not discarded: no madness trigger"
+        );
+        assert!(
+            game.pending_choice().is_none(),
+            "702.35a: no madness cast is offered"
+        );
         Ok(())
     }
 

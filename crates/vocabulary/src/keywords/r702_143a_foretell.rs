@@ -80,6 +80,7 @@ pub fn foretell(foretell_cost: logic::Cost) -> logic::Keyword {
                 parts: Vec::new(),
                 condition: Some(foretold_castable()),
                 from: terms::ZoneName::Exile,
+                to_graveyard_if_not_cast: false,
             },
         },
         |_ability| abilities(),

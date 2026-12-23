@@ -25,6 +25,9 @@ pub struct AlternativeCost {
     pub parts: Vec<terms::CastCostPart>,
     pub condition: Option<logic::Condition>,
     pub from: terms::ZoneName,
+    /// 702.35a: when the cast does not happen (declined, or returned before it completes, 732.1),
+    /// the card goes to its owner's graveyard instead of staying where it is.
+    pub to_graveyard_if_not_cast: bool,
 }
 
 impl AlternativeCost {
@@ -37,7 +40,17 @@ impl AlternativeCost {
             parts: Vec::new(),
             condition: None,
             from,
+            to_graveyard_if_not_cast: false,
         }
+    }
+}
+
+impl AlternativeCost {
+    /// 702.35a: “If that player doesn’t, they put this card into their graveyard.”
+    #[must_use]
+    pub const fn to_graveyard_if_not_cast(mut self) -> Self {
+        self.to_graveyard_if_not_cast = true;
+        self
     }
 }
 

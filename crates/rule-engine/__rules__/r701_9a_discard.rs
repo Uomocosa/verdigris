@@ -23,6 +23,8 @@ pub fn r701_9a_discard(
 #[cfg(test)]
 mod tests {
     use crate::actions;
+    use crate::cards;
+    use crate::events;
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
@@ -119,11 +121,21 @@ mod tests {
             .iter()
             .position(|option| {
                 matches!(option, rules::ReplacementOutcome::Replaced(rules::Then::Effects(effects))
-                    if effects.iter().any(|effect| effect.then.is_some()))
+                    if effects.iter().any(|effect| {
+                        matches!(effect.kind, terms::EffectKind::Exile)
+                            && effect.object
+                                == Some(terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY))
+                    }))
             })
-            .expect("one option exiles this way (the follow-up marks the new object)");
+            .expect("616.1: madness's option exiles this card itself (THIS)");
         game.play([p2.choose_replacement(madness_index)])?;
         assert!(game.moved(temper).to(EXILE).of(p2));
+        let [exiled] = game.player(p2).cards_in(EXILE).exactly::<1>(FIERY_TEMPER)?;
+        assert!(
+            game.get::<cards::ExileLink>(*exiled)
+                .is_some_and(|link| { link.source == *exiled && link.pair == terms::LinkPair(0) }),
+            "607.2b: the madness replacement's exile records its own pair (the card is the source)"
+        );
         assert_eq!(
             game.stack().count(),
             1,

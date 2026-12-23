@@ -35,6 +35,7 @@ pub mod modifications_cache;
 pub mod move_announcer;
 #[cfg(feature = "testing")]
 pub mod move_destination;
+pub mod pair_numbering;
 #[cfg(feature = "testing")]
 pub mod pass_budget;
 pub mod pending_free_cast;

@@ -24,6 +24,7 @@ pub fn perform_permanent_effects<E: Event>(
                         source: context.source,
                         cost: None,
                         cast: false,
+                        agreed: context.agreed,
                     }),
                 ));
             }
@@ -38,6 +39,7 @@ pub fn perform_permanent_effects<E: Event>(
                         source: context.source,
                         cost: Some(alternative.clone()),
                         cast: false,
+                        agreed: context.agreed,
                     }),
                 ));
             }
@@ -162,6 +164,7 @@ mod tests {
                         source: context.source,
                         cost: None,
                         cast: false,
+                        agreed: false,
                     }
                 );
                 let alternative = terms::AlternativeCost::mana_only(

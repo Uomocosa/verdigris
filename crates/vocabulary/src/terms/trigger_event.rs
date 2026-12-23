@@ -22,6 +22,15 @@ impl TriggerEvent {
     pub const fn beginning_of_next_cleanup() -> Self {
         Self::BeginningOfNext(logic::Step::Cleanup)
     }
+
+    /// 607.2b: a trigger whose event says “this way” joins the pair its replacement opened.
+    #[must_use]
+    pub fn joins_this_way(&self) -> bool {
+        let Self::Provided { definition, .. } = self else {
+            return false;
+        };
+        definition.has_this_way()
+    }
 }
 
 #[atomic_delegates]

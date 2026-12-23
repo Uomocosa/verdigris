@@ -43,6 +43,12 @@ use crate::zones;
 /// The rest are put on the bottom in a random order (seeded `GameRng`, 701.24a), as in cascade
 /// (702.85a). What is not modelled is in the keyword file’s `# Notes`: 406.3a’s “has no
 /// characteristics”, 406.4’s piles, and any per-player visibility of the face-down card.
+///
+/// The exile made here records no linked pair (`exiled_by: None`): hideaway's exile is not a
+/// linked ability's exile (607.2b), and Watcher for Tomorrow's leave ability still names the
+/// card with `linked(..)`. Watcher keeps that form because its ability is the keyword's own
+/// leave trigger, not an ability with a printed “the exiled card”; the pair mechanism would
+/// need hideaway's triggered ability to be numbered, which is not done yet.
 pub fn r702_75a_hideaway() -> ScheduleConfigs<ScheduleSystem> {
     (
         look_at_the_top_and_ask,

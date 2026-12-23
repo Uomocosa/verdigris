@@ -40,6 +40,7 @@ pub fn harmonize(mana: logic::Cost) -> logic::Keyword {
             parts: vec![terms::CastCostPart::tap_up_to(1, creature())],
             condition: None,
             from: terms::ZoneName::Graveyard,
+            to_graveyard_if_not_cast: false,
         },
         |_alternative_cost| abilities(),
     )

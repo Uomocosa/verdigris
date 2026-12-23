@@ -12,6 +12,32 @@ pub enum Modification {
     Activated(Box<terms::ActivatedAbility>),
 }
 
+impl Modification {
+    /// 607.2b: a replacement whose change exiles (`Instead` with an exile effect) opens a pair.
+    #[must_use]
+    pub fn exiles_as_replacement(&self) -> bool {
+        let Self::Rule(rule) = self else {
+            return false;
+        };
+        let terms::Change::Instead {
+            then: terms::Then::Effects(effects),
+            ..
+        } = &rule.change
+        else {
+            return false;
+        };
+        effects
+            .iter()
+            .flat_map(|effect| std::iter::successors(Some(effect), |node| node.then.as_deref()))
+            .any(|node| {
+                matches!(
+                    node.kind,
+                    terms::EffectKind::Exile | terms::EffectKind::ExileObjects(_)
+                )
+            })
+    }
+}
+
 #[rustfmt::skip]
 impl From<terms::TriggeredAbility> for Modification {
     fn from(ability: terms::TriggeredAbility) -> Self { Self::Triggered(Box::new(ability)) }

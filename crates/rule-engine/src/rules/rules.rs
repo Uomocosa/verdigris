@@ -657,6 +657,8 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
+    pub(crate) fn eval_this_way<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool {}
+
     pub(crate) fn spell_entity<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,

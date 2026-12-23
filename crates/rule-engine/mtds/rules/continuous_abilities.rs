@@ -35,6 +35,7 @@ pub fn continuous_abilities(answers: &rules::Rules, entity: Entity) -> Vec<abili
             }
         }
     }
+    abilities::PairNumbering::default().number_replacement_pairs(&mut result);
     result
 }
 

@@ -858,6 +858,7 @@ fn pay_the_total_cost(
                     source: outcome.source,
                     cost: outcome.cost.clone(),
                     cast: false,
+                    agreed: false,
                 }));
             }
             if let Some(paid_parts) = paid_parts {

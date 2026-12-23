@@ -23,6 +23,7 @@ pub fn push_checked_with_event<E: Event + Clone>(
         let checked = EventWithSource {
             event: event.clone(),
             source,
+            pair: None,
         };
         ability
             .intervening_if

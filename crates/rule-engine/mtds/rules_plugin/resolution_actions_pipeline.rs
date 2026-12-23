@@ -46,7 +46,11 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             comprehensive_rules::r702_60a_ripple::r702_60a_ripple(),
         ),
         Attempt::<events::CastDuringResolution>::resolved_by(
-            comprehensive_rules::r702_88a_rebound::r702_88a_rebound(),
+            (
+                comprehensive_rules::r702_88a_rebound::r702_88a_rebound(),
+                comprehensive_rules::r702_35a_madness::r702_35a_madness(),
+            )
+                .chain(),
         ),
         Attempt::<events::Regenerate>::resolved_by(
             comprehensive_rules::r701_19a_regenerate::r701_19a_regenerate,

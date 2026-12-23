@@ -613,18 +613,22 @@ fn resolve_instruction(
         spell_or_ability: spell,
     };
     let player_targets = player_targets_for(&lookups, chosen_target, &effect, controller);
-    let context = instruction_context(
-        &lookups,
-        &answers,
-        &context_event,
-        spell,
-        &effect,
-        controller,
-        &chosen_targets,
-        &player_targets,
-        is_first,
-        created,
-    );
+    let agreed = std::mem::take(&mut may.agreed);
+    let context = rules::EffectContext {
+        agreed,
+        ..instruction_context(
+            &lookups,
+            &answers,
+            &context_event,
+            spell,
+            &effect,
+            controller,
+            &chosen_targets,
+            &player_targets,
+            is_first,
+            created,
+        )
+    };
     if payment_held(
         &answers,
         held,
@@ -811,6 +815,7 @@ fn fused_target_legal(
             targeted_by: spell,
         },
         source: spell,
+        pair: None,
     };
     answers.eval(&requirement.filter, &context, Some(target))
         && rust::Evaluator::legal(answers, &context)
@@ -940,6 +945,7 @@ fn apply_decision(
     if decision.is_some() {
         may.pending = None;
     }
+    may.agreed = decision == Some(true);
     match decision {
         Some(true) => Some(the_branch_for_yes(effect)),
         Some(false) => the_branch_for_no(effect),
@@ -1053,6 +1059,7 @@ fn effect_context<'a, E: Event>(
     bevy::log::trace!(target: "verdigris::608.2c", spell = ?spell, source = ?source, controller = ?controller, initial_created = ?initial_created, is_first = is_first, effect_kind = ?effect.kind, "resolution effect context");
     rules::EffectContext {
         pair: lookups.abilities.get(spell).ok().and_then(|ability| ability.pair),
+        agreed: false,
         source,
         controller,
         chosen_target,
