@@ -83,7 +83,7 @@ fn abilities(ability: &terms::SuspendAbility) -> Vec<terms::Modification> {
             |_| remove(1 * TIME).from(THIS),
         )
         .functions_in(terms::ZoneName::Exile),
-        when(THIS.provided(LAST_TIME_COUNTER_REMOVED), |_| {
+        when(THIS.provided(last_counter_removed(TIME)), |_| {
             cast_for(ability.cast.clone()).object_from(THIS)
         })
         .functions_in(terms::ZoneName::Exile),

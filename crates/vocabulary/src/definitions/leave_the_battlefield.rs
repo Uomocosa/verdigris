@@ -9,5 +9,5 @@ pub const LEAVE_THE_BATTLEFIELD: logic::Definition<events::MoveToZone> =
 const ID: terms::DefinitionId = terms::DefinitionId("603.6c/leave-the-battlefield");
 
 fn default() -> logic::Definition {
-    (MOVE_TO_ZONE & zone_is(terms::ZoneName::Battlefield).of(events::MoveToZone::FROM)).into()
+    leave(BATTLEFIELD).into()
 }

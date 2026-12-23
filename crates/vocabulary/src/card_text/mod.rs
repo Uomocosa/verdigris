@@ -1,15 +1,21 @@
 pub mod abilities;
 pub mod arg_refs;
+pub mod by_discard;
 pub mod cards;
 pub mod conditions;
+pub mod during_resolution;
 pub mod effects;
 pub mod filters;
 pub mod keywords;
+pub mod last_counter_removed;
+pub mod leave;
 pub mod macros;
 pub mod modes;
 pub mod move_counter;
 pub mod permissions;
+pub mod put_into;
 pub mod remove;
+pub mod remove_counter;
 pub mod replacements;
 pub mod restrictions;
 pub mod rules;
@@ -21,6 +27,7 @@ pub use abilities::{
     opening_hand_action, reveal_this, sacrifice_this, tap_add, tap_this, untap, when, whenever,
 };
 pub use arg_refs::{linked_objects, owner_of_linked, top_card_of};
+pub use by_discard::BY_DISCARD;
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
     cost, count, counters, counters_of, damage, day_night_is, each, enchanted, equipped, exactly,
@@ -29,6 +36,7 @@ pub use conditions::{
     power, represented_by_card, speed, stack_empty, step_is, tapped_creature_power, toughness,
     zone_is,
 };
+pub use during_resolution::DURING_RESOLUTION;
 pub use effects::{
     ChooseEffect, CreatesCopyEffect, CreatesEffect, RESULT_OBJECTS, additional_phase, attach,
     attack_with, become_color, becomes, begin_the_game_on_the_battlefield, cascade, cast_for,
@@ -51,13 +59,17 @@ pub use filters::{
     white, with,
 };
 pub use keywords::*;
+pub use last_counter_removed::last_counter_removed;
+pub use leave::leave;
 pub use modes::{
     choose_modes, choose_one, choose_one_or_both, choose_one_or_more, choose_spree, choose_tiered,
     choose_two, choose_up_to,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
+pub use put_into::put_into;
 pub use remove::remove;
+pub use remove_counter::remove_counter;
 pub use replacements::{
     all_damage, damage_amount, deals_damage, its_controller, prevent, recipient, spell_or_ability,
     tap,

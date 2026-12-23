@@ -6,5 +6,5 @@ pub const DIE: logic::Definition<events::MoveToZone> = logic::Definition::new(ID
 const ID: terms::DefinitionId = terms::DefinitionId("700.4/die");
 
 fn default() -> logic::Definition {
-    (PUT_INTO_GRAVEYARD & zone_is(BATTLEFIELD).of(events::MoveToZone::FROM)).into()
+    (put_into(GRAVEYARD) & leave(BATTLEFIELD)).into()
 }

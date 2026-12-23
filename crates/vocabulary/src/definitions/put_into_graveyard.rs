@@ -11,5 +11,5 @@ pub const PUT_INTO_GRAVEYARD: logic::Definition<events::MoveToZone> =
 const ID: terms::DefinitionId = terms::DefinitionId("404.1/put-into-graveyard");
 
 fn default() -> logic::Definition {
-    (MOVE_TO_ZONE & zone_is(GRAVEYARD).of(events::MoveToZone::TO)).into()
+    put_into(GRAVEYARD).into()
 }

@@ -12,8 +12,5 @@ pub const PUT_INTO_GRAVEYARD_DURING_RESOLUTION: logic::Definition<events::MoveTo
 const ID: terms::DefinitionId = terms::DefinitionId("702.55a/put-into-graveyard-during-resolution");
 
 fn default() -> logic::Definition {
-    (PUT_INTO_GRAVEYARD
-        & zone_is(STACK).of(events::MoveToZone::FROM)
-        & logic::Condition::CausedBy(RESOLUTION_CAUSE))
-    .into()
+    (put_into(GRAVEYARD) & leave(STACK) & DURING_RESOLUTION).into()
 }
