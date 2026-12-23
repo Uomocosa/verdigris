@@ -1,5 +1,6 @@
 mod candidates;
 mod cards;
+mod compile_card_pool_part;
 mod expected_targets;
 mod pick;
 mod snapshot_a;
@@ -12,6 +13,7 @@ mod snapshot_combat;
 mod basic;
 
 pub use self::candidates::{attack_candidate, block_candidate, play_candidate};
+pub use self::compile_card_pool_part::compile_card_pool_part;
 pub use basic::structs::{SnapshotA, SnapshotAPrime, SnapshotB, SnapshotC, SnapshotCombat};
 pub use cards::{
     ACT_OF_TREASON, ADORNED_POUNCER, AINOK_SURVIVALIST, AJANIS_PRIDEMATE, ALACRIAN_JAGUAR,

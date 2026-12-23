@@ -68,12 +68,12 @@ mod tests {
     use crate::events::DeclareBlocker;
     use crate::events::Destroy;
     use crate::rules::prelude::*;
-    use crate::testing::ALL_CARDS;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
     use crate::testing::TestResult;
     use crate::testing::WIND_DRAKE;
+    use crate::testing::compile_card_pool_part;
     use vocabulary::keywords::{defender, fear, flying, hexproof, indestructible, shadow, shroud};
     use vocabulary::logic::event::Event;
 
@@ -104,29 +104,49 @@ mod tests {
             assert_eq!(play.holds_used, 0);
         })
         .unwrap();
-        for card in ALL_CARDS {
-            let (mut game, _) = MockGame::new([P1.battlefield([*card]), P2]);
-            game.pass_priority()?;
-            game.read_rules(|answers, _legal| {
-                let sources: Vec<_> =
-                    answers.rules.entities.iter().map(|entity| entity.id()).collect();
-                for source in sources {
-                    let modifications = answers.rules.mods(source);
-                    compile_card::<events::Play>(&answers.rules, source, &modifications)
-                        .unwrap_or_else(|error| panic!("card {} Play: {error:?}", card.name));
-                    compile_card::<events::Cast>(&answers.rules, source, &modifications)
-                        .unwrap_or_else(|error| panic!("card {} Cast: {error:?}", card.name));
-                    compile_card::<events::Attack>(&answers.rules, source, &modifications)
-                        .unwrap_or_else(|error| panic!("card {} Attack: {error:?}", card.name));
-                    compile_card::<events::DeclareBlocker>(&answers.rules, source, &modifications)
-                        .unwrap_or_else(|error| {
-                            panic!("card {} DeclareBlocker: {error:?}", card.name)
-                        });
-                }
-            })
-            .unwrap();
-        }
         Ok(())
+    }
+
+    const PARTS: usize = 8;
+
+    #[test]
+    fn compiles_card_pool_part_0() {
+        compile_card_pool_part(0, PARTS).unwrap();
+    }
+
+    #[test]
+    fn compiles_card_pool_part_1() {
+        compile_card_pool_part(1, PARTS).unwrap();
+    }
+
+    #[test]
+    fn compiles_card_pool_part_2() {
+        compile_card_pool_part(2, PARTS).unwrap();
+    }
+
+    #[test]
+    fn compiles_card_pool_part_3() {
+        compile_card_pool_part(3, PARTS).unwrap();
+    }
+
+    #[test]
+    fn compiles_card_pool_part_4() {
+        compile_card_pool_part(4, PARTS).unwrap();
+    }
+
+    #[test]
+    fn compiles_card_pool_part_5() {
+        compile_card_pool_part(5, PARTS).unwrap();
+    }
+
+    #[test]
+    fn compiles_card_pool_part_6() {
+        compile_card_pool_part(6, PARTS).unwrap();
+    }
+
+    #[test]
+    fn compiles_card_pool_part_7() {
+        compile_card_pool_part(7, PARTS).unwrap();
     }
 
     const HEXPROOF: &str = "702.11/hexproof";

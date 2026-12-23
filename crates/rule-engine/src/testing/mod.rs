@@ -19,6 +19,7 @@ pub use app::{
 };
 pub use basic::newtypes::TestCardName;
 pub use fakes::{AbsoluteRule, RestrictedRule, TestRule, TestStep, UNTAPPED};
+pub use fixtures::compile_card_pool_part;
 pub use fixtures::{
     ACT_OF_TREASON, ADORNED_POUNCER, AINOK_SURVIVALIST, AJANIS_PRIDEMATE, ALACRIAN_JAGUAR,
     ALIVE_WELL, ALL_CARDS, ALLEY_ASSAILANT, ALWAYS_WATCHING, AMBUSH_VIPER, ANCESTRAL_VISION,
