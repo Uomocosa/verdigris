@@ -1,3 +1,4 @@
+use crate::COMMAND_ZONE;
 use crate::HAND as HAND_ZONE;
 use crate::rules::prelude::*;
 use vocabulary::card_text::filters::has_designation;
@@ -31,10 +32,20 @@ use vocabulary::keywords::epic::{CANT_CAST, EPIC};
 ///
 /// `NOT_IN_HAND` encodes the 601.2 default ("usually the hand"). CR 601.3 allows an effect to
 /// permit casting from another zone, so the restriction is waivable (e.g. 702.34a flashback).
+/// 903.8 (Commander variant) also permits it: “A player may cast a commander they own from the
+/// command zone.” The condition therefore allows the caster’s own commander in the command
+/// zone as well as a card in hand; the additional {2} per previous cast from the command zone
+/// is locked in by `601.2f` (`r903_8`).
 pub fn r601_2a_cast() -> Vec<rules::Restriction> {
     vec![
         forbid(!Cast::CASTER.has_priority()).citing(cast::NO_PRIORITY),
-        forbid(!Cast::SPELL.is_in(HAND_ZONE.of(Cast::CASTER))).citing(cast::NOT_IN_HAND),
+        forbid(
+            !(Cast::SPELL.is_in(HAND_ZONE.of(Cast::CASTER))
+                | (Cast::SPELL.is_in(COMMAND_ZONE.of(Cast::CASTER))
+                    & vocabulary::card_text::conditions::has::<cards::Commander>()
+                        .of(Cast::SPELL))),
+        )
+        .citing(cast::NOT_IN_HAND),
         forbid(!Cast::SPELL.is_owned_by(Cast::CASTER)).citing(cast::NOT_OWNED),
         forbid(Cast::SPELL.is_a(cards::CardType::Land)).citing(cast::NOT_A_LAND).unwaivable(),
         forbid(
@@ -107,7 +118,10 @@ mod tests {
                 <- candidate(Cast::ID, X, Y), !priority(Y),
                    !waived(Cast::ID, X, Y, cast::NO_PRIORITY);
             violates(Cast::ID, X, Y, cast::NOT_IN_HAND)
-                <- candidate(Cast::ID, X, Y), !in_zone(X, HAND, Y),
+                <- candidate(Cast::ID, X, Y), !in_zone(X, HAND, Y), !has(X, commander),
+                   !waived(Cast::ID, X, Y, cast::NOT_IN_HAND);
+            violates(Cast::ID, X, Y, cast::NOT_IN_HAND)
+                <- candidate(Cast::ID, X, Y), !in_zone(X, HAND, Y), !in_zone(X, COMMAND, Y),
                    !waived(Cast::ID, X, Y, cast::NOT_IN_HAND);
             violates(Cast::ID, X, Y, cast::NOT_OWNED)
                 <- candidate(Cast::ID, X, Y), !owner(X, Y),
@@ -139,7 +153,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
             assert!(
                 verdicts.iter().filter(|(rel, _)| *rel == datalog::Solver::VIOLATES).all(
                     |(_, tuple)| {
@@ -167,7 +181,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -197,7 +211,7 @@ mod tests {
                 spell: *theirs,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
             for id in [events::cast::NOT_IN_HAND.card, events::cast::NOT_OWNED.card] {
                 assert!(
                     verdicts.contains(&(
@@ -228,7 +242,7 @@ mod tests {
                 spell: *bears,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -269,7 +283,7 @@ mod tests {
                 spell: *forest,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -312,7 +326,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -344,7 +358,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -378,7 +392,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -408,7 +422,7 @@ mod tests {
                 spell: *bolt,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
             assert!(
                 !verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -442,7 +456,7 @@ mod tests {
                 spell: *ambush_viper,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
             assert!(
                 !verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -476,7 +490,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
             assert!(
                 !verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -523,7 +537,7 @@ mod tests {
                     caster: viewer,
                 };
                 let verdicts =
-                    testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
+                    testing::assert_new_translation_matches_old(answers, &event, viewer, 9);
                 let has_not_in_hand = verdicts.contains(&(
                     datalog::Solver::VIOLATES,
                     vec![

@@ -21,6 +21,10 @@ pub fn datalog_symbol(component: logic::ComponentRef) -> Option<&'static str> {
         ),
         (TypeId::of::<terms::Token>(), datalog::constants::TOKEN),
         (
+            TypeId::of::<terms::Commander>(),
+            datalog::constants::COMMANDER,
+        ),
+        (
             TypeId::of::<terms::Attacking>(),
             datalog::constants::ATTACKING,
         ),

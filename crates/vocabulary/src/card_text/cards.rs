@@ -92,6 +92,22 @@ pub fn instant(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::Ca
     })
 }
 
+pub fn conspiracy(name: impl Into<terms::CardName>) -> logic::CardDefinition {
+    logic::CardDefinition::Single(logic::CardFace {
+        name: name.into(),
+        cost: logic::Cost::default(),
+        stated_colors: Vec::new(),
+        type_line: logic::TypeLine {
+            supertypes: Vec::new(),
+            types: vec![terms::CardType::Conspiracy],
+            subtypes: Vec::new(),
+        },
+        power_toughness: None,
+        loyalty: None,
+        text: Vec::new(),
+    })
+}
+
 pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::CardDefinition {
     logic::CardDefinition::Single(logic::CardFace {
         name: name.into(),

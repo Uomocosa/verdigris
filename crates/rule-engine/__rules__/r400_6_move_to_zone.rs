@@ -28,6 +28,10 @@ type MovingObject<'w, 's> = Query<
         Option<&'static cards::Prototyped>,
         Option<&'static cards::SplitCast>,
         Option<&'static stack::SplicedCards>,
+        Option<(
+            &'static cards::Commander,
+            Option<&'static cards::CommanderCastsFromCommandZone>,
+        )>,
     ),
 >;
 
@@ -119,7 +123,9 @@ type MovingObject<'w, 's> = Query<
 /// 709.3b/709.4 are the same shape for a split spell’s `SplitCast`: the half it was
 /// cast as (or both halves, fused) is its characteristics on the stack, in every
 /// other zone the card is both halves combined, and the permanent a half-spell
-/// becomes keeps its half.
+/// becomes keeps its half. One attribute of the card itself does survive every zone
+/// change: 903.3, “The card retains this designation even when it changes zones” — a
+/// commander designation and its 903.8 cast count are carried to the new object here.
 ///
 /// 712.8a/712.13/712.14: which face the new object has is decided in one place,
 /// `zones::move_object`, which always spawns the front face up, so a transformed permanent
@@ -165,6 +171,7 @@ pub fn r400_6_move_to_zone(
             prototyped,
             split_cast,
             spliced,
+            commander,
         )) = objects.get(event.object)
         else {
             bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no object", ?event.object, "move");
@@ -203,17 +210,7 @@ pub fn r400_6_move_to_zone(
             .remove::<cards::SplitCast>()
             .remove::<stack::SplicedCards>();
         if zones.contains(BATTLEFIELD, event.to) {
-            bevy::log::trace!(
-                target: "verdigris::400.6",
-                performed = true,
-                entering = true,
-                ?event.object,
-                to = ?event.to,
-                counters = ?event.counters,
-                is_entering_tapped = event.is_entering_tapped,
-                to_owner = ?zones.get(event.to).ok().and_then(|(_, _, owner)| owner.copied()),
-                "move"
-            );
+            bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = true, ?event.object, to = ?event.to, counters = ?event.counters, is_entering_tapped = event.is_entering_tapped, "move");
             let entered = zones.enter_battlefield(
                 &mut commands,
                 event,
@@ -232,6 +229,7 @@ pub fn r400_6_move_to_zone(
                 bestowed,
                 prototyped,
                 split_cast,
+                commander,
             );
         } else {
             bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = false, ?event.object, to = ?event.to, "move");
@@ -243,11 +241,33 @@ pub fn r400_6_move_to_zone(
                 has_token.then_some(cards::Token),
                 event.to,
             );
-            insert_move_counters(&mut commands, new_object, &event.counters);
-            insert_copy_markers(&mut commands, new_object, has_copy, has_card_copy);
+            insert_move_counters(
+                &mut commands,
+                new_object,
+                &event.counters,
+                commander,
+                has_copy,
+                has_card_copy,
+            );
         }
         did_moves.write(Did((**event).clone()));
         **state_based_actions_performed = true;
+    }
+}
+
+fn insert_commander_designation(
+    commands: &mut Commands,
+    new_object: Entity,
+    commander: Option<(
+        &cards::Commander,
+        Option<&cards::CommanderCastsFromCommandZone>,
+    )>,
+) {
+    if let Some((commander, casts)) = commander {
+        commands.entity(new_object).insert(*commander);
+        if let Some(casts) = casts {
+            commands.entity(new_object).insert(*casts);
+        }
     }
 }
 
@@ -277,7 +297,15 @@ fn insert_move_counters(
     commands: &mut Commands,
     new_object: Entity,
     amounts: &[vocabulary::terms::CounterAmount],
+    commander: Option<(
+        &cards::Commander,
+        Option<&cards::CommanderCastsFromCommandZone>,
+    )>,
+    has_copy: bool,
+    has_card_copy: bool,
 ) {
+    insert_commander_designation(commands, new_object, commander);
+    insert_copy_markers(commands, new_object, has_copy, has_card_copy);
     let mut held = counters::Counters::default();
     for amount in amounts {
         if let vocabulary::terms::Amount::Fixed(count) = amount.count {
@@ -315,7 +343,12 @@ fn insert_entered_forms(
     bestowed: Option<cards::Bestowed>,
     prototyped: Option<cards::Prototyped>,
     split_cast: Option<cards::SplitCast>,
+    commander: Option<(
+        &cards::Commander,
+        Option<&cards::CommanderCastsFromCommandZone>,
+    )>,
 ) {
+    insert_commander_designation(commands, entered, commander);
     if let Some(face_down) = face_down {
         commands.entity(entered).insert(face_down);
     } else {

@@ -4,7 +4,9 @@ mod basic;
 #[path = "__traits__/mod.rs"]
 pub mod traits;
 
-pub use vocabulary::card_text::cards::{artifact_creature, creature, instant, land, sorcery};
+pub use vocabulary::card_text::cards::{
+    artifact_creature, conspiracy, creature, instant, land, sorcery,
+};
 pub use vocabulary::logic::Band;
 pub use vocabulary::logic::Blocking;
 pub use vocabulary::logic::Designations;
@@ -15,10 +17,10 @@ pub use vocabulary::terms::LinkedObjects;
 pub use vocabulary::terms::PairedWith;
 pub use vocabulary::terms::SubtypeId;
 pub use vocabulary::terms::{
-    Attacking, Bestowed, Blocked, Controller, Creature, Enchanting, EnteredUnder, FaceDown,
-    FaceDownCharacteristics, HadFirstStrikeAsDamageBegan, MergedComponents, OnBattlefield, Owner,
-    PhasedOut, PhasedOutIndirectly, Prototyped, SplitCast, SummoningSick, Tapped, Token,
-    WorldSince,
+    Attacking, Bestowed, Blocked, Commander, CommanderCastsFromCommandZone, Controller, Creature,
+    Enchanting, EnteredUnder, FaceDown, FaceDownCharacteristics, HadFirstStrikeAsDamageBegan,
+    HiddenAgendaNames, MergedComponents, OnBattlefield, Owner, PhasedOut, PhasedOutIndirectly,
+    Prototyped, SplitCast, SummoningSick, Tapped, Token, WorldSince,
 };
 pub use vocabulary::terms::{CardId, CardName};
 pub use vocabulary::terms::{CardType, Color, InCombat, ManaSymbol, Supertype};

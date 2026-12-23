@@ -53,8 +53,14 @@ pub enum Rejected {
     CannotSuspend {
         card: Entity,
     },
+    CannotCompanion {
+        card: Entity,
+    },
     CannotTurnFaceUp {
         permanent: Entity,
+    },
+    CannotTurnConspiracyFaceUp {
+        card: Entity,
     },
     CannotPay {
         spell: Entity,

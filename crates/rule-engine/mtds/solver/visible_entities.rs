@@ -1,5 +1,7 @@
 use bevy::prelude::Entity;
 
+use crate::FACE_DOWN_CONSPIRACY;
+use crate::cards;
 use crate::players;
 use crate::rules;
 use crate::zones;
@@ -11,6 +13,9 @@ pub fn visible_entities(answers: &rules::Rules, viewer: players::PlayerId) -> Ve
         .filter_map(|entity| {
             let in_zone = entity.get::<zones::InZone>()?;
             let (_, zone, owner) = answers.zones.get(**in_zone).ok()?;
+            let face_down_conspiracy = entity
+                .get::<cards::Designations>()
+                .is_some_and(|held| held.contains(FACE_DOWN_CONSPIRACY));
             if matches!(
                 *zone,
                 zones::ZoneName::Battlefield
@@ -19,6 +24,8 @@ pub fn visible_entities(answers: &rules::Rules, viewer: players::PlayerId) -> Ve
                     | zones::ZoneName::Stack
             ) || *zone == zones::ZoneName::Hand
                 && owner.is_some_and(|holder| ***holder == *viewer)
+                || *zone == zones::ZoneName::Command
+                    && (!face_down_conspiracy || owner.is_some_and(|holder| ***holder == *viewer))
             {
                 Some(entity.id())
             } else {

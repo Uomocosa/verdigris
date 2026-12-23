@@ -18,11 +18,12 @@ pub use crate::events::{
     OpeningHandAction, Untap, attack, declare_blocker,
 };
 pub use crate::keywords::{
-    ascend, assist, aura_swap, banding, changeling, deathtouch, decayed, defender, devoid,
-    double_strike, enchant, enlist, equip, first_strike, flash, flying, forecast, haste, hexproof,
-    hexproof_from, indestructible, infect, ingest, lifelink, max_speed, menace, mobilize, myriad,
-    persist, phasing, protection, reach, reconfigure, shadow, shroud, soulshift,
-    start_your_engines, trample, umbra_armor, undying, vigilance, ward, wither,
+    ascend, assist, aura_swap, banding, changeling, companion, deathtouch, decayed, defender,
+    devoid, double_agenda, double_strike, enchant, enlist, equip, first_strike, flash, flying,
+    forecast, haste, hexproof, hexproof_from, hidden_agenda, indestructible, infect, ingest,
+    lifelink, max_speed, menace, mobilize, myriad, partner, partner_with, persist, phasing,
+    protection, reach, reconfigure, shadow, shroud, soulshift, start_your_engines, trample,
+    umbra_armor, undying, vigilance, ward, wither,
 };
 pub use crate::rules::{
     Amount, Change, Condition, Hooked, RestrictionId, RuleChange, Target, Then, Value, a,
@@ -37,7 +38,7 @@ pub use crate::{
     CITYS_BLESSING, GRAVEYARD, MAIN_2, OPPONENT, PLAYER, PLUS_ONE_PLUS_ONE, THIS, UNTAP, UPKEEP,
     YOU, card, cost, pt,
 };
-pub use vocabulary::card_text::abilities::{activated, reveal_this};
+pub use vocabulary::card_text::abilities::{activated, reveal_this, tap_this};
 pub use vocabulary::card_text::restrictions::enter_the_battlefield;
 pub use vocabulary::card_text::with;
 pub use vocabulary::definitions::*;

@@ -63,6 +63,15 @@ pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 ],
             );
         }
+        if found.get::<cards::Commander>().is_some() {
+            let _ = facts.add(
+                datalog::Solver::HAS,
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Sym(vocabulary::datalog::constants::COMMANDER),
+                ],
+            );
+        }
         if found.get::<cards::Token>().is_some() {
             let _ = facts.add(
                 datalog::Solver::HAS,

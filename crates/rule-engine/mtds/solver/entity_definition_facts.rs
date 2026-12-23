@@ -33,6 +33,16 @@ pub fn entity_definition_facts(answers: &rules::Rules, facts: &mut Facts, entity
         let value = Value::Int(mana_value);
         let terms = vec![entity_value, Value::Sym("ManaValue"), value];
         add(L::CHARACTERISTIC, terms);
+        let face_down = found.is_some_and(|found| found.get::<cards::FaceDown>().is_some());
+        if !face_down {
+            let terms = vec![
+                entity_value,
+                Value::Sym(vocabulary::datalog::Symbols::interned_name(
+                    &definition.name,
+                )),
+            ];
+            add(L::NAME, terms);
+        }
     }
 }
 

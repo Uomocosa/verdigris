@@ -1,8 +1,5 @@
-use bevy::prelude::Entity;
-
 use crate::actions;
 use crate::cards;
-use crate::rules;
 use crate::testing;
 use crate::zones;
 
@@ -11,47 +8,7 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
     let Some(holder) = legal.player else {
         return Ok(());
     };
-    let mut candidates: Vec<(actions::Action, Vec<Entity>, bool)> = Vec::new();
-    for (action, legality) in &legal.actions {
-        match action {
-            actions::Action::Play(card)
-            | actions::Action::Cast { spell: card, .. }
-            | actions::Action::Plot(card)
-            | actions::Action::Foretell(card)
-            | actions::Action::Suspend(card)
-            | actions::Action::TurnFaceUp(card) => candidates.push((
-                action.clone(),
-                vec![*card],
-                *legality == rules::Legality::Legal,
-            )),
-            actions::Action::ActivateAbility { .. }
-            | actions::Action::ActivateManaAbility { .. }
-            | actions::Action::PassPriority
-            | actions::Action::Concede
-            | actions::Action::Choose(_)
-            | actions::Action::ChooseModes(_)
-            | actions::Action::ChooseNumber(_)
-            | actions::Action::ChooseReplacement(_)
-            | actions::Action::AssignCombatDamage(_)
-            | actions::Action::DeclareAttackers(_)
-            | actions::Action::DeclareAttackersInBands { .. }
-            | actions::Action::DeclareBlockers(_) => {}
-        }
-    }
-    for (creature, legality) in &legal.attackers {
-        candidates.push((
-            actions::Action::DeclareAttackers(vec![*creature]),
-            vec![*creature],
-            *legality == rules::Legality::Legal,
-        ));
-    }
-    for (assignment, legality) in &legal.blocks {
-        candidates.push((
-            actions::Action::DeclareBlockers(vec![*assignment]),
-            vec![assignment.blocker, assignment.attacker],
-            *legality == rules::Legality::Legal,
-        ));
-    }
+    let candidates = testing::MockGame::collect_candidates(&legal);
     let mut disagreements: Vec<String> = Vec::new();
     game.check_pick_previews(&mut disagreements);
     for (action, involved, listed) in candidates {

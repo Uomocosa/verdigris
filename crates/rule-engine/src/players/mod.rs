@@ -10,6 +10,9 @@ pub use vocabulary::terms::{Status, StatusItem};
 mod cards_drawn_this_turn;
 pub use cards_drawn_this_turn::CardsDrawnThisTurn;
 
+mod commander_combat_damage;
+pub use commander_combat_damage::CommanderCombatDamage;
+
 mod players;
 pub use players::Players;
 mod player_view;

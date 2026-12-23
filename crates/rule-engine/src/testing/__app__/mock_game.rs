@@ -124,6 +124,40 @@ impl MockGame {
         self.act(*player, actions::Action::PassPriority)
     }
 
+    pub fn advance_to_next_turn_of(
+        &mut self,
+        player: testing::TestPlayer,
+        after: u32,
+    ) -> testing::TestResult {
+        for _ in 0..400 {
+            if self.turn().active == player.id && self.turn().number > after {
+                return Ok(());
+            }
+            self.pass_priority()?;
+        }
+        Err(testing::TestError::ActionNotSent(format!(
+            "did not reach {player:?}'s next turn after turn {after}, got {:?}",
+            self.turn()
+        )))
+    }
+
+    pub fn pass_until_life_drops(
+        &mut self,
+        player: testing::TestPlayer,
+        expected: i32,
+    ) -> testing::TestResult {
+        for _ in 0..200 {
+            if self.life(player) == expected {
+                return Ok(());
+            }
+            self.pass_priority()?;
+        }
+        Err(testing::TestError::ActionNotSent(format!(
+            "life of {player:?} never reached {expected}, got {}",
+            self.life(player)
+        )))
+    }
+
     pub fn pass_priority_all(&mut self) -> testing::TestResult {
         let remaining = self
             .players
@@ -154,6 +188,9 @@ impl MockGame {
 
     #[must_use]
     pub fn did_rows<E: vocabulary::logic::event::Event>(&self) -> Vec<history::HappenedRow> {}
+
+    #[must_use]
+    pub fn revealed_companion(&self) -> Option<Entity> {}
 
     #[must_use]
     pub fn stack(&self) -> testing::CardsInZone {}
@@ -223,27 +260,27 @@ impl MockGame {
     pub(crate) fn rejection_count(&self) -> usize {}
 
     pub(crate) fn check_pick_previews(&mut self, disagreements: &mut Vec<String>) {}
+
+    pub(crate) fn collect_candidates(
+        legal: &actions::LegalActions,
+    ) -> Vec<(actions::Action, Vec<Entity>, bool)> {
+    }
+
+    pub(crate) fn legal_by_card(
+        &mut self,
+        holder: players::PlayerId,
+        card: Entity,
+        legality: fn(&rules::Rules, Entity, players::PlayerId) -> rules::Legality,
+    ) -> bool {
+    }
 }
 
 impl MockGame {
-    pub(crate) fn oracle_engine_accepts(
+    pub(crate) fn oracle_verdict(
         &mut self,
         holder: players::PlayerId,
         action: &actions::Action,
     ) -> bool {
-        let legal_by = |app: &mut App,
-                        card: Entity,
-                        legality: fn(
-            &rules::Rules,
-            Entity,
-            players::PlayerId,
-        ) -> rules::Legality| {
-            app.world_mut()
-                .run_system_once(move |rules: rules::Rules| {
-                    legality(&rules, card, holder) == rules::Legality::Legal
-                })
-                .is_ok_and(|outcome| outcome)
-        };
         match action.clone() {
             actions::Action::Play(card) => self
                 .app
@@ -306,19 +343,25 @@ impl MockGame {
                 })
                 .is_ok_and(|outcome| outcome),
             actions::Action::Foretell(card) => {
-                legal_by(&mut self.app, card, datalog::Solver::foretell_legality)
+                self.legal_by_card(holder, card, datalog::Solver::foretell_legality)
             }
+            actions::Action::Companion(card) => {
+                self.legal_by_card(holder, card, datalog::Solver::companion_legality)
+            }
+            actions::Action::TurnConspiracyFaceUp(card) => self.legal_by_card(
+                holder,
+                card,
+                datalog::Solver::turn_conspiracy_face_up_legality,
+            ),
             actions::Action::Suspend(card) => {
-                legal_by(&mut self.app, card, datalog::Solver::suspend_legality)
+                self.legal_by_card(holder, card, datalog::Solver::suspend_legality)
             }
             actions::Action::Plot(card) => {
-                legal_by(&mut self.app, card, datalog::Solver::plot_legality)
+                self.legal_by_card(holder, card, datalog::Solver::plot_legality)
             }
-            actions::Action::TurnFaceUp(permanent) => legal_by(
-                &mut self.app,
-                permanent,
-                datalog::Solver::turn_face_up_legality,
-            ),
+            actions::Action::TurnFaceUp(permanent) => {
+                self.legal_by_card(holder, permanent, datalog::Solver::turn_face_up_legality)
+            }
             actions::Action::ActivateAbility { .. }
             | actions::Action::ActivateManaAbility { .. }
             | actions::Action::PassPriority
@@ -343,6 +386,19 @@ impl MockGame {
             .run_system_once(move |answers: datalog::Answers| choice.check(&answers, &picked))
             .is_ok_and(|outcome| outcome.is_ok())
     }
+}
+
+#[rustfmt::skip]
+impl MockGame {
+    pub(crate) fn oracle_engine_accepts(
+        &mut self,
+        holder: players::PlayerId,
+        action: &actions::Action,
+    ) -> bool {
+        self.oracle_verdict(holder, action)
+    }
+
+
 }
 
 #[cfg(test)]

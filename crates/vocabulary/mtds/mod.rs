@@ -31,6 +31,7 @@ pub mod restriction_id;
 pub mod statement;
 pub mod subject;
 pub mod subtypes;
+pub mod symbols;
 pub mod then;
 pub mod this;
 pub mod trigger_event;

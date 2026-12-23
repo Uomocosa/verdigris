@@ -89,6 +89,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::Play::register(app);
     events::Plot::register(app);
     events::Foretell::register(app);
+    events::Companion::register(app);
     events::Suspend::register(app);
     app.add_message::<turns::StepStarted>()
         .add_message::<turns::NextStep>()

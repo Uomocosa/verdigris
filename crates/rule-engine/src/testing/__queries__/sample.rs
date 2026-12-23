@@ -99,6 +99,8 @@ pub fn sample(template: &rules::Condition) -> testing::Sample {
         rules::Condition::ChosenVariable(..) => gap_sample(testing::EventKind::Play, "ChosenVariable", rules::Condition::ChosenVariable(vocabulary::terms::VariableName::X, rules::Comparison::OrMore(5))),
         rules::Condition::CastFromZone(_) => gap_sample(testing::EventKind::Play, "CastFromZone", rules::Condition::CastFromZone(vocabulary::terms::ZoneName::Graveyard)),
         rules::Condition::Bracketed(_) => gap_sample(testing::EventKind::Play, "Bracketed", rules::Condition::Bracketed(Box::new(rules::card_type(cards::CardType::Creature)))),
+        rules::Condition::NameIs(_) => gap_sample(testing::EventKind::Play, "NameIs", rules::Condition::NameIs(cards::CardName("Grizzly Bears".to_owned())).of(events::Play::CARD)),
+        rules::Condition::ChosenNameOf(_) => gap_sample(testing::EventKind::Play, "ChosenNameOf", rules::Condition::ChosenNameOf(rules::ArgRef::Arg(events::Play::CARD)).of(events::Play::CARD)),
     }
 }
 

@@ -29,6 +29,10 @@ pub fn translate_subject_condition(
             let vocabulary::terms::Designation(name) = *designation;
             Ok(Some(positive(datalog::Solver::HAS_DESIGNATION, name)))
         }
+        rules::Condition::NameIs(name) => Ok(Some(positive(
+            datalog::Solver::NAME,
+            vocabulary::datalog::Symbols::interned_name(name.as_str()),
+        ))),
         rules::Condition::Characteristic(characteristic, comparison) => {
             Ok(Some(datalog::Solver::translate_characteristic_condition(
                 condition,
@@ -69,6 +73,8 @@ pub fn translate_subject_condition(
                 datalog::Solver::TAPPED
             } else if *component == rules::ComponentRef::of::<cards::SummoningSick>() {
                 datalog::Solver::SUMMONING_SICK
+            } else if *component == rules::ComponentRef::of::<cards::Commander>() {
+                vocabulary::datalog::constants::COMMANDER
             } else if *component == rules::ComponentRef::of::<cards::Token>() {
                 "token"
             } else if *component == rules::ComponentRef::of::<cards::Attacking>() {

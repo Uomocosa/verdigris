@@ -46,8 +46,10 @@ pub fn add_priority_action_systems(app: &mut App) {
             (
                 comprehensive_rules::r116_2b_turn_face_up::r116_2b_turn_face_up,
                 comprehensive_rules::r116_2k_plot_special_action::r116_2k_plot_special_action,
+                comprehensive_rules::r116_2g_companion_special_action::r116_2g_companion_special_action,
                 comprehensive_rules::r116_2h_foretell_special_action::r116_2h_foretell_special_action,
                 comprehensive_rules::r116_2f_suspend_special_action::r116_2f_suspend_special_action,
+                comprehensive_rules::r116_2j_turn_conspiracy_face_up::r116_2j_turn_conspiracy_face_up,
             )
                 .chain(),
             comprehensive_rules::r305_1_r305_2_r305_3_play_land::r305_1_r305_2_r305_3_play_land,
@@ -60,6 +62,7 @@ pub fn add_priority_action_systems(app: &mut App) {
             (
                 comprehensive_rules::r601_2g_mana_abilities::r601_2g_mana_abilities,
                 comprehensive_rules::r601_2i_cast_triggers::r601_2i_cast_triggers,
+                comprehensive_rules::r903_8_commander_tax::r903_8_commander_tax,
             )
                 .chain(),
             comprehensive_rules::r104_3a_concede::r104_3a_concede,
@@ -85,8 +88,8 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(64),
-            "44 + take_the_chosen_delve_cards (702.66a) in the 601.2h chain; +2 assist take in the 601.2h chain (702.132a); take_the_additional_cost_answer announcing additional costs (601.2b) in the 601.2c chain; r601_2e_legality checks and asks for cast-cost cards (601.2e); take_the_chosen_cost_cards moves from the 601.2c chain into the 601.2h chain; +2 enlist ask/pay in the r508_1a chain (508.1g); + announce_bands in the r508_1a chain (508.1e); + take_the_chosen_tap_others (602.2) in the r602_2 chain; + take_the_chosen_return_to_hand (702.49a) in the r602_2 chain; + take_the_chosen_materials (702.167a) in the r602_2 chain; + r116_2b_turn_face_up (116.2b); + take_the_mode_answer (700.2a) in the 601.2c chain; + r116_2k_plot_special_action (116.2k); + r116_2h_foretell_special_action (116.2h); + r116_2f_suspend_special_action (116.2f); + propagate/announce band blocks in the r702_22h_r702_22i_banding chain after the 509.1g/1h chain (702.22h); + take_the_variable_answer (601.2b) in the 601.2c chain; + take_the_splice_answer (702.47a) in the 601.2c chain; +2 phyrexian announcement/pay split in the r119 chain (601.2b/702.150a)"
+            Some(67),
+            "44 + take_the_chosen_delve_cards (702.66a) in the 601.2h chain; +2 assist take in the 601.2h chain (702.132a); take_the_additional_cost_answer announcing additional costs (601.2b) in the 601.2c chain; r601_2e_legality checks and asks for cast-cost cards (601.2e); take_the_chosen_cost_cards moves from the 601.2c chain into the 601.2h chain; +2 enlist ask/pay in the r508_1a chain (508.1g); + announce_bands in the r508_1a chain (508.1e); + take_the_chosen_tap_others (602.2) in the r602_2 chain; + take_the_chosen_return_to_hand (702.49a) in the r602_2 chain; + take_the_chosen_materials (702.167a) in the r602_2 chain; + r116_2b_turn_face_up (116.2b); + take_the_mode_answer (700.2a) in the 601.2c chain; + r116_2k_plot_special_action (116.2k); + r116_2h_foretell_special_action (116.2h); + r116_2f_suspend_special_action (116.2f); + propagate/announce band blocks in the r702_22h_r702_22i_banding chain after the 509.1g/1h chain (702.22h); + take_the_variable_answer (601.2b) in the 601.2c chain; + take_the_splice_answer (702.47a) in the 601.2c chain; +2 phyrexian announcement/pay split in the r119 chain (601.2b/702.150a); + r116_2g_companion_special_action (116.2g); + r116_2j_turn_conspiracy_face_up (116.2j); + r903_8_commander_tax (903.8)"
         );
     }
 }

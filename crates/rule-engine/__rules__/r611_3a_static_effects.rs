@@ -49,9 +49,11 @@ type StaticCandidates<'w, 's, 'definition, 'controller, 'zone, 'attacking, 'toke
 ///
 /// The “appropriate zone” is the zone a static ability states (113.6b, `functions_in`): an exile
 /// source with such an ability (702.99a cipher) generates its effect while it is in exile, and
-/// the effect ends when the source leaves that zone or the ability stops applying. Sources in
-/// other zones generate nothing here; rule modifications are never spawned (the pipeline reads
-/// those itself).
+/// the effect ends when the source leaves that zone or the ability stops applying. A command-zone
+/// source does the same only for an ability stating the command zone (315.5 conspiracies:
+/// “As long as a conspiracy card is face up in the command zone, its static abilities affect the
+/// game” — the face-up condition is the ability’s own `as_long_as`). Sources in other zones
+/// generate nothing here; rule modifications are never spawned (the pipeline reads those itself).
 pub fn r611_3a_static_effects(
     mut commands: Commands,
     sources: StaticSources<'_, '_, '_, '_, '_, '_>,
@@ -96,6 +98,7 @@ pub fn r611_3a_static_effects(
         }
         if !zones.contains(BATTLEFIELD, **in_zone)
             && !zones.contains(zones::ZoneName::Exile, **in_zone)
+            && !zones.contains(zones::ZoneName::Command, **in_zone)
         {
             continue;
         }

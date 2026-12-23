@@ -35,6 +35,7 @@ pub fn deal_damage_source_rows(answers: &rules::Rules, entity: Entity) -> Vec<hi
                 cards::CardType::Artifact => "Artifact",
                 cards::CardType::Enchantment => "Enchantment",
                 cards::CardType::Planeswalker => "Planeswalker",
+                cards::CardType::Conspiracy => "Conspiracy",
             }),
         });
     }

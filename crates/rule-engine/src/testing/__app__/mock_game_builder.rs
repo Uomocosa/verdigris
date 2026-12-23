@@ -86,6 +86,21 @@ impl MockGameBuilder {
     ) {
     }
 
+    pub(crate) fn spawn_companion(
+        app: &mut App,
+        player: players::PlayerId,
+        setup: &testing::PlayerSetup,
+    ) {
+    }
+
+    pub(crate) fn spawn_command_zone(
+        app: &mut App,
+        player: players::PlayerId,
+        setup: &testing::PlayerSetup,
+        player_zones: &BTreeMap<zones::ZoneName, Entity>,
+    ) {
+    }
+
     pub(crate) fn spawn_tapped_battlefield(
         app: &mut App,
         player: players::PlayerId,

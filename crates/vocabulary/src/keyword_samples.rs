@@ -214,6 +214,14 @@ macro_rules! for_each_keyword_sample {
             $crate::keywords::flying(),
             )),
             to_solve => $crate::keywords::to_solve($crate::logic::Condition::True),
+            partner => $crate::keywords::partner(),
+            partner_with => $crate::keywords::partner_with("Lore Weaver"),
+            friends_forever => $crate::keywords::friends_forever(),
+            choose_a_background => $crate::keywords::choose_a_background(),
+            doctors_companion => $crate::keywords::doctors_companion(),
+            hidden_agenda => $crate::keywords::hidden_agenda(),
+            double_agenda => $crate::keywords::double_agenda(),
+            companion => $crate::keywords::companion($crate::logic::Condition::True),
         }
     };
 }

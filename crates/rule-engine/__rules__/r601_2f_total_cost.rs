@@ -9,6 +9,7 @@ use crate::keywords;
 use crate::players;
 use crate::rules;
 use crate::stack;
+use crate::zones;
 use vocabulary::terms;
 
 const ASSIST: actions::ChoiceId = actions::ChoiceId("702.132a/assist");
@@ -21,6 +22,9 @@ type LockingInTheTotalCost<'w, 's> = Query<
         &'static stack::UnpaidCost,
         &'static cards::CardDefinition,
         &'static cards::Controller,
+        Option<&'static cards::Commander>,
+        Option<&'static cards::CommanderCastsFromCommandZone>,
+        Option<&'static stack::CastFromZone>,
     ),
     (
         Without<stack::TotalCostLockedIn>,
@@ -109,6 +113,10 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// (`r601_2h_pay`), where the chosen player's payment lowers the generic total before the
 /// rest is paid; no payment picks are asked for such a spell, and no assist card in the
 /// pool has delve, convoke or improvise (see the assist keyword's # Notes).
+///
+/// 903.8's commander tax is an additional cost folded into the base before increases and
+/// reductions: {2} for each previous time this commander was cast from the command zone,
+/// recorded on the spell at 601.2i by `r903_8`.
 pub fn r601_2f_total_cost(
     mut commands: Commands,
     mut asks: MessageWriter<actions::Ask>,
@@ -116,8 +124,15 @@ pub fn r601_2f_total_cost(
     answers: datalog::Answers,
     objects: LockingInTheTotalCost<'_, '_>,
 ) {
-    for (spell, unpaid, definition, controller) in objects.iter() {
+    for (spell, unpaid, definition, controller, commander, commander_casts, cast_from) in
+        objects.iter()
+    {
         let base = unpaid.mana;
+        let commander_tax = commander_tax(&answers, commander, commander_casts, cast_from);
+        let base = cards::Cost {
+            generic: base.generic.saturating_add(commander_tax),
+            ..base
+        };
         let total = locked_in_total(&answers, &mut failures, spell, base);
         commands.entity(spell).insert((
             stack::UnpaidCost {
@@ -155,6 +170,35 @@ pub fn r601_2f_total_cost(
             ));
         }
     }
+}
+
+fn commander_tax(
+    answers: &datalog::Answers,
+    commander: Option<&cards::Commander>,
+    commander_casts: Option<&cards::CommanderCastsFromCommandZone>,
+    cast_from: Option<&stack::CastFromZone>,
+) -> u32 {
+    if commander.is_none() {
+        return 0;
+    }
+    let Some(cast_from) = cast_from else {
+        return 0;
+    };
+    let Ok((_, zone_name, _)) = answers.rules.zones.get(**cast_from) else {
+        return 0;
+    };
+    if *zone_name != zones::ZoneName::Command {
+        return 0;
+    }
+    let previous = commander_casts.map_or(0, |count| **count);
+    let tax = 2u32.saturating_mul(previous);
+    bevy::log::trace!(
+        target: "verdigris::903.8",
+        previous_casts_from_command_zone = previous,
+        tax,
+        "903.8: additional cost for casting this commander from the command zone"
+    );
+    tax
 }
 
 fn locked_in_total(

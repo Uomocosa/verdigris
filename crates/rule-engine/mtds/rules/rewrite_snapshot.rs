@@ -89,6 +89,7 @@ pub fn rewrite_snapshot(
                             vocabulary::terms::CardType::Artifact => "Artifact",
                             vocabulary::terms::CardType::Enchantment => "Enchantment",
                             vocabulary::terms::CardType::Planeswalker => "Planeswalker",
+                            vocabulary::terms::CardType::Conspiracy => "Conspiracy",
                         })
             });
             if listed { rules::Condition::True } else { no() }

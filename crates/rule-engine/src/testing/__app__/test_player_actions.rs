@@ -97,10 +97,16 @@ impl TestPlayerActions {
     pub fn turn_face_up(self, permanent: testing::TestCard) -> Self { self.act(actions::Action::TurnFaceUp(permanent.into())) }
 
     #[must_use]
+    pub fn turn_conspiracy_face_up(self, card: testing::TestCard) -> Self { self.act(actions::Action::TurnConspiracyFaceUp(card.into())) }
+
+    #[must_use]
     pub fn plot(self, card: testing::TestCard) -> Self { self.act(actions::Action::Plot(card.into())) }
 
     #[must_use]
     pub fn foretell(self, card: testing::TestCard) -> Self { self.act(actions::Action::Foretell(card.into())) }
+
+    #[must_use]
+    pub fn companion(self, card: testing::TestCard) -> Self { self.act(actions::Action::Companion(card.into())) }
 
     #[must_use]
     pub fn suspend(self, card: testing::TestCard) -> Self { self.act(actions::Action::Suspend(card.into())) }

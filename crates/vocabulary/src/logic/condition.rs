@@ -106,6 +106,13 @@ pub enum Condition {
     /// condition holds only while the spell's cleave cost was not paid; a spell cast for its
     /// cleave cost does not have the bracketed text while it is on the stack.
     Bracketed(Box<Self>),
+    /// The subject's printed name is the given name (702.124i: “search their library for a
+    /// card named [name]”).
+    NameIs(terms::CardName),
+    /// The subject's printed name is the name secretly chosen for the referenced object
+    /// (702.106a–d: “Creatures you control with the chosen name”; the referencing ability is
+    /// linked to the hidden agenda ability that chose the name, 607.2d).
+    ChosenNameOf(terms::ArgRef),
 }
 
 #[rustfmt::skip]

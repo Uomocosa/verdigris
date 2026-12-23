@@ -20,6 +20,8 @@ pub struct MoveAnnouncer<'w, 's> {
 impl MoveAnnouncer<'_, '_> {
     pub fn to_graveyard(&mut self, object: Entity, cause: rules::EventId) {}
 
+    pub fn to_command_zone(&mut self, object: Entity, cause: rules::EventId) {}
+
     pub fn to_exile(
         &mut self,
         object: Entity,

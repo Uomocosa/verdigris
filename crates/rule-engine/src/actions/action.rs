@@ -23,6 +23,8 @@ pub enum Action {
     Foretell(Entity),
     Plot(Entity),
     Suspend(Entity),
+    Companion(Entity),
+    TurnConspiracyFaceUp(Entity),
     TurnFaceUp(Entity),
     Choose(Vec<Entity>),
     ChooseModes(Vec<usize>),

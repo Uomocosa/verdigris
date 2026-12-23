@@ -45,6 +45,13 @@ pub fn to_datalog_as(
             datalog::constants::HAS_DESIGNATION,
             vec![subject, Term::Val(Value::Sym(designation.0))],
         )]),
+        logic::Condition::NameIs(name) => Ok(vec![positive(
+            datalog::constants::NAME,
+            vec![
+                subject,
+                Term::Val(Value::Sym(datalog::Symbols::interned_name(name.as_str()))),
+            ],
+        )]),
         logic::Condition::Of(reference, inner) => match reference {
             terms::ArgRef::Arg(id) => {
                 let argument = scope.arg(**id);

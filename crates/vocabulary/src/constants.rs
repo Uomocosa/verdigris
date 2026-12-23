@@ -47,6 +47,7 @@ pub const BATTLEFIELD: terms::BattlefieldName =
     terms::BattlefieldName::new(terms::ZoneName::Battlefield);
 pub const GRAVEYARD: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Graveyard);
 pub const LIBRARY: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Library);
+pub const COMMAND_ZONE: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Command);
 pub const EXILE: terms::Zone = terms::Zone::Exile;
 /// 400.1: the command zone is a shared zone; each player's Attraction deck (717.2) and
 /// commanders (903.2) sit in their own command zone.
@@ -156,6 +157,36 @@ pub const CITYS_BLESSING: terms::Designation = terms::Designation("702.131/citys
 /// the first ability.
 pub const EXILED: terms::Designation = terms::Designation("607.2a/exiled");
 
+/// 103.2b
+///
+/// If any players wish to reveal a card with a companion ability that they own from outside
+/// the game, they may do so. A player may reveal no more than one card this way, and they may do so
+/// only if their deck fulfills the condition of that card’s companion ability. The revealed card
+/// remains outside the game. (See rule 702.139, “Companion.”)
+///
+/// The designation marks that revealed card (702.139a) until the special action in 116.2g puts it
+/// into its owner’s hand.
+pub const REVEALED_COMPANION: terms::Designation = terms::Designation("103.2b/revealed-companion");
+
+/// 702.106a
+///
+/// Hidden agenda is a static ability that functions as a conspiracy card with hidden
+/// agenda is put into the command zone. “Hidden agenda” means “As you put this conspiracy card into
+/// the command zone, turn it face down and secretly choose a card name.”
+///
+/// This designation marks that face-down conspiracy card until 702.106c turns it face up; it is not
+/// the `FaceDown` status of a face-down spell or permanent (708).
+pub const FACE_DOWN_CONSPIRACY: terms::Designation =
+    terms::Designation("702.106a/face-down-conspiracy");
+
+/// Bookkeeping only (for the 903.9a ask).
+///
+/// This commander object, now in a graveyard or exile, has already been asked whether its
+/// owner puts it into the command zone since it entered that zone. The designation is dropped
+/// by the next zone change (400.7), so a commander that leaves and returns is asked again.
+pub const COMMANDER_RETURN_ASKED: terms::Designation =
+    terms::Designation("903.9a/commander-return-asked");
+
 /// 121.1/121.2: the first card a player has drawn this turn (702.94a “the first card you’ve
 /// drawn this turn”). A marker the draw rule sets on that card as it is drawn.
 pub const FIRST_CARD_DRAWN_THIS_TURN: terms::Designation =
@@ -169,6 +200,7 @@ pub const ENCHANTMENT: terms::CardType = terms::CardType::Enchantment;
 pub const INSTANT: terms::CardType = terms::CardType::Instant;
 pub const LAND: terms::CardType = terms::CardType::Land;
 pub const PLANESWALKER: terms::CardType = terms::CardType::Planeswalker;
+pub const CONSPIRACY: terms::CardType = terms::CardType::Conspiracy;
 pub const SORCERY: terms::CardType = terms::CardType::Sorcery;
 
 pub const ALLY: terms::SubtypeId = terms::SubtypeId("205.3m/ally");
@@ -191,6 +223,7 @@ pub const CLERIC: terms::SubtypeId = terms::SubtypeId("205.3m/cleric");
 pub const CONSTRUCT: terms::SubtypeId = terms::SubtypeId("205.3m/construct");
 pub const CYBERMAN: terms::SubtypeId = terms::SubtypeId("205.3m/cyberman");
 pub const DJINN: terms::SubtypeId = terms::SubtypeId("205.3m/djinn");
+pub const DINOSAUR: terms::SubtypeId = terms::SubtypeId("205.3m/dinosaur");
 pub const DRONE: terms::SubtypeId = terms::SubtypeId("205.3m/drone");
 pub const DRUID: terms::SubtypeId = terms::SubtypeId("205.3m/druid");
 pub const DRYAD: terms::SubtypeId = terms::SubtypeId("205.3m/dryad");
@@ -227,12 +260,14 @@ pub const YETI: terms::SubtypeId = terms::SubtypeId("205.3m/yeti");
 pub const KITHKIN: terms::SubtypeId = terms::SubtypeId("205.3m/kithkin");
 pub const KOR: terms::SubtypeId = terms::SubtypeId("205.3m/kor");
 pub const KNIGHT: terms::SubtypeId = terms::SubtypeId("205.3m/knight");
+pub const KOBOLD: terms::SubtypeId = terms::SubtypeId("205.3m/kobold");
 pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
 pub const MOONFOLK: terms::SubtypeId = terms::SubtypeId("205.3m/moonfolk");
 pub const MOUNT: terms::SubtypeId = terms::SubtypeId("205.3m/mount");
 pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
 pub const MUTANT: terms::SubtypeId = terms::SubtypeId("205.3m/mutant");
 pub const MYR: terms::SubtypeId = terms::SubtypeId("205.3m/myr");
+pub const NIGHTMARE: terms::SubtypeId = terms::SubtypeId("205.3m/nightmare");
 pub const NINJA: terms::SubtypeId = terms::SubtypeId("205.3m/ninja");
 pub const NISSA: terms::SubtypeId = terms::SubtypeId("205.3j/nissa");
 pub const OGRE: terms::SubtypeId = terms::SubtypeId("205.3m/ogre");
@@ -286,6 +321,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     CONSTRUCT,
     CYBERMAN,
     DJINN,
+    DINOSAUR,
     DRONE,
     DRUID,
     DRYAD,
@@ -310,6 +346,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     KITHKIN,
     KOR,
     KNIGHT,
+    KOBOLD,
     MINOTAUR,
     MITE,
     MONK,
@@ -317,6 +354,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     MOUNT,
     MUTANT,
     MYR,
+    NIGHTMARE,
     NINJA,
     OCTOPUS,
     OGRE,

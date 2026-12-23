@@ -1,5 +1,5 @@
 use crate::STACK;
-use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, ResMut};
+use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::actions;
 use crate::cards;
@@ -181,6 +181,7 @@ pub fn r601_2a_cast(
             cards::Controller(action.player),
             stack::CastFromZone(**in_zone),
         ));
+        insert_commander_designation_on_stack(&mut commands, moved, spell, &answers);
         if let Some(alternative) = announced {
             commands.entity(moved).insert(stack::CastWithAlternativeCost(alternative));
         }
@@ -192,6 +193,22 @@ pub fn r601_2a_cast(
         }
     }
 }
+fn insert_commander_designation_on_stack(
+    commands: &mut Commands,
+    moved: Entity,
+    spell: Entity,
+    answers: &datalog::Answers,
+) {
+    if let Ok(found) = answers.rules.entities.get(spell) {
+        if let Some(commander) = found.get::<cards::Commander>().copied() {
+            commands.entity(moved).insert(commander);
+        }
+        if let Some(casts) = found.get::<cards::CommanderCastsFromCommandZone>().copied() {
+            commands.entity(moved).insert(casts);
+        }
+    }
+}
+
 fn refuse_while_split_second_on_stack(
     answers: &datalog::Answers,
     rejected: &mut MessageWriter<actions::Rejected>,

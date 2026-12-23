@@ -19,6 +19,18 @@ pub const NOT_A_PERMANENT: logic::RestrictionId =
     logic::RestrictionId::rule("708.7/not-a-permanent");
 /// Restriction: the morph cost cannot be paid (CR 702.37e).
 pub const CANNOT_PAY: logic::RestrictionId = logic::RestrictionId::rule("702.37e/cannot-pay");
+/// Restriction: the player does not have priority (CR 116.2j, turning a face-down conspiracy
+/// card face up).
+pub const CONSPIRACY_NO_PRIORITY: logic::RestrictionId =
+    logic::RestrictionId::rule("116.2j/no-priority");
+/// Restriction: the card is not a face-down conspiracy card in the player’s command zone
+/// (CR 116.2j).
+pub const NOT_FACE_DOWN_CONSPIRACY: logic::RestrictionId =
+    logic::RestrictionId::rule("116.2j/not-face-down-conspiracy");
+/// Restriction: the player does not own the conspiracy card (CR 116.2j; 905.5: the controller
+/// of a conspiracy card is its owner).
+pub const NOT_OWNED_CONSPIRACY: logic::RestrictionId =
+    logic::RestrictionId::rule("116.2j/not-owned-conspiracy");
 
 /// The CR 708.8 game action of turning a face-down permanent face up.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]

@@ -237,6 +237,32 @@ impl Solver {
         player: players::PlayerId,
     ) -> rules::Legality {
     }
+    pub(crate) fn push_companion_actions(
+        answers: &datalog::Answers,
+        viewer: players::PlayerId,
+        legal: &mut actions::LegalActions,
+    ) {
+    }
+    pub(crate) fn push_turn_conspiracy_face_up_actions(
+        answers: &datalog::Answers,
+        viewer: players::PlayerId,
+        legal: &mut actions::LegalActions,
+    ) {
+    }
+    #[must_use]
+    pub(crate) fn turn_conspiracy_face_up_legality(
+        answers: &rules::Rules,
+        card: bevy::prelude::Entity,
+        player: players::PlayerId,
+    ) -> rules::Legality {
+    }
+    #[must_use]
+    pub(crate) fn companion_legality(
+        answers: &rules::Rules,
+        card: bevy::prelude::Entity,
+        player: players::PlayerId,
+    ) -> rules::Legality {
+    }
     pub(crate) fn push_plot_actions(
         answers: &datalog::Answers,
         viewer: players::PlayerId,
@@ -966,6 +992,7 @@ impl Solver {
     pub(crate) const ADDED_ACTIVATE: Rel = Rel("added_activate");
     pub(crate) const HAS_KEYWORD: Rel = vocabulary::datalog::constants::HAS_KEYWORD;
     pub(crate) const HAS_DESIGNATION: Rel = vocabulary::datalog::constants::HAS_DESIGNATION;
+    pub(crate) const NAME: Rel = vocabulary::datalog::constants::NAME;
     pub(crate) const CHARACTERISTIC: Rel = Rel("characteristic");
     pub(crate) const COUNTERS: Rel = Rel("counters");
     pub(crate) const POINTS_TO: Rel = Rel("points_to");
@@ -1001,6 +1028,7 @@ impl Solver {
                 Self::OWNER,
                 Self::HAS_KEYWORD,
                 Self::HAS_DESIGNATION,
+                Self::NAME,
                 Self::POINTS_TO,
                 Self::CONTROLLER,
                 Self::COUNTERS,
@@ -1097,6 +1125,7 @@ impl Solver {
             cards::CardType::Artifact => "Artifact",
             cards::CardType::Enchantment => "Enchantment",
             cards::CardType::Planeswalker => "Planeswalker",
+            cards::CardType::Conspiracy => "Conspiracy",
         }
     }
     #[must_use]

@@ -92,6 +92,16 @@ pub const fn toughness() -> terms::Characteristic {
 }
 
 #[must_use]
+pub fn name_is(name: &str) -> logic::Condition {
+    logic::Condition::NameIs(terms::CardName(name.to_owned()))
+}
+
+#[must_use]
+pub fn chosen_name_of(reference: impl Into<terms::ArgRef>) -> logic::Condition {
+    logic::Condition::ChosenNameOf(reference.into())
+}
+
+#[must_use]
 pub const fn mana_value() -> terms::Characteristic {
     terms::Characteristic::ManaValue
 }

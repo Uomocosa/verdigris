@@ -1,5 +1,6 @@
 use crate::logic;
 use crate::terms;
+use atomic_delegate_macros::atomic_delegates;
 
 pub struct Symbols;
 
@@ -14,6 +15,7 @@ impl Symbols {
             terms::CardType::Artifact => "Artifact",
             terms::CardType::Enchantment => "Enchantment",
             terms::CardType::Planeswalker => "Planeswalker",
+            terms::CardType::Conspiracy => "Conspiracy",
         }
     }
 
@@ -72,6 +74,12 @@ impl Symbols {
     }
 }
 
+#[atomic_delegates]
+impl Symbols {
+    #[must_use]
+    pub fn interned_name(name: &str) -> &'static str {}
+}
+
 #[cfg(test)]
 mod tests {
     use crate::logic;
@@ -86,6 +94,11 @@ mod tests {
         assert_eq!(Symbols::color(terms::Color::Black), "Black");
         assert_eq!(Symbols::supertype(terms::Supertype::Basic), "Basic");
         assert_eq!(Symbols::zone(terms::ZoneName::Hand), "Hand");
+        assert_eq!(Symbols::interned_name("Lore Weaver"), "Lore Weaver");
+        assert!(std::ptr::eq(
+            Symbols::interned_name("Lore Weaver"),
+            Symbols::interned_name("Lore Weaver")
+        ));
         assert_eq!(Symbols::step(logic::Step::PrecombatMain), "PrecombatMain");
         assert_eq!(Symbols::step(logic::Step::PostcombatMain), "PostcombatMain");
     }

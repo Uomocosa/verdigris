@@ -1,4 +1,5 @@
 use crate::cards;
+use vocabulary::terms;
 
 #[derive(Clone, Debug)]
 pub struct PlayerSetup {
@@ -10,6 +11,10 @@ pub struct PlayerSetup {
     pub(crate) battlefield_owned_by: Vec<(usize, cards::CardDefinition)>,
     pub(crate) tapped_battlefield: Vec<cards::CardDefinition>,
     pub(crate) library: Option<Vec<cards::CardDefinition>>,
+    pub(crate) command_zone: Vec<cards::CardDefinition>,
+    pub(crate) commanders: Vec<cards::CardDefinition>,
+    pub(crate) hidden_agenda: Vec<(cards::CardDefinition, Vec<terms::CardName>)>,
+    pub(crate) companion: Option<cards::CardDefinition>,
     pub(crate) attraction_deck: Vec<cards::CardDefinition>,
     pub(crate) mana_pool: cards::ManaPool,
     pub(crate) life: i32,
@@ -28,6 +33,10 @@ impl PlayerSetup {
             battlefield_owned_by: Vec::new(),
             tapped_battlefield: Vec::new(),
             library: None,
+            command_zone: Vec::new(),
+            commanders: Vec::new(),
+            hidden_agenda: Vec::new(),
+            companion: None,
             attraction_deck: Vec::new(),
             mana_pool: cards::ManaPool::EMPTY,
             life: 20,
@@ -103,6 +112,56 @@ impl PlayerSetup {
     }
 
     #[must_use]
+    pub fn commanders(
+        mut self,
+        definitions: impl IntoIterator<Item = impl Into<cards::CardDefinition>>,
+    ) -> Self {
+        self.commanders.extend(definitions.into_iter().map(Into::into));
+        self
+    }
+
+    #[must_use]
+    pub fn command_zone(
+        mut self,
+        definitions: impl IntoIterator<Item = impl Into<cards::CardDefinition>>,
+    ) -> Self {
+        self.command_zone.extend(definitions.into_iter().map(Into::into));
+        self
+    }
+
+    #[must_use]
+    pub fn hidden_agenda(
+        mut self,
+        definition: impl Into<cards::CardDefinition>,
+        chosen_name: &str,
+    ) -> Self {
+        self.hidden_agenda.push((
+            definition.into(),
+            vec![terms::CardName(chosen_name.to_owned())],
+        ));
+        self
+    }
+
+    #[must_use]
+    pub fn double_agenda(
+        mut self,
+        definition: impl Into<cards::CardDefinition>,
+        chosen_names: [&str; 2],
+    ) -> Self {
+        self.hidden_agenda.push((
+            definition.into(),
+            chosen_names.into_iter().map(|name| terms::CardName(name.to_owned())).collect(),
+        ));
+        self
+    }
+
+    #[must_use]
+    pub fn companion(mut self, definition: impl Into<cards::CardDefinition>) -> Self {
+        self.companion = Some(definition.into());
+        self
+    }
+
+    #[must_use]
     pub fn attraction_deck(
         mut self,
         definitions: impl IntoIterator<Item = impl Into<cards::CardDefinition>>,
@@ -153,6 +212,7 @@ mod tests {
             .exile([MURDER])
             .battlefield([GRIZZLY_BEARS])
             .battlefield_owned_by(&P1, [MURDER])
+            .commanders([GRIZZLY_BEARS, MURDER])
             .attraction_deck([MURDER])
             .library([MURDER]);
 
@@ -169,6 +229,13 @@ mod tests {
         assert_eq!(
             setup.library,
             Some(vec![cards::CardDefinition::from(MURDER)])
+        );
+        assert_eq!(
+            setup.commanders,
+            vec![
+                cards::CardDefinition::from(GRIZZLY_BEARS),
+                cards::CardDefinition::from(MURDER)
+            ]
         );
         assert_eq!(
             setup.battlefield_owned_by,

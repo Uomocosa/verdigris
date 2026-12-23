@@ -59,6 +59,8 @@ pub fn legal_actions(
     datalog::Solver::push_activate_actions(answers, viewer, &mut legal, &facts)?;
     datalog::Solver::push_turn_face_up_actions(answers, viewer, &mut legal);
     datalog::Solver::push_plot_actions(answers, viewer, &mut legal);
+    datalog::Solver::push_companion_actions(answers, viewer, &mut legal);
+    datalog::Solver::push_turn_conspiracy_face_up_actions(answers, viewer, &mut legal);
     datalog::Solver::push_foretell_actions(answers, viewer, &mut legal);
     datalog::Solver::push_suspend_actions(answers, viewer, &mut legal);
     Ok(legal)

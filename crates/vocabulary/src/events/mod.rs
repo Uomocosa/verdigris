@@ -151,6 +151,9 @@ pub use declare_attackers::DeclareAttackers;
 pub mod play;
 pub use play::Play;
 
+pub mod companion;
+pub use companion::Companion;
+
 pub mod foretell;
 pub use foretell::Foretell;
 

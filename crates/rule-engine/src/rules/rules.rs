@@ -472,6 +472,16 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
+    pub(crate) fn eval_name_is(&self, name: &terms::CardName, viewpoint: Option<Entity>) -> bool {}
+
+    pub(crate) fn eval_chosen_name_of<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        reference: rules::ArgRef,
+        event: &E,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
     pub(crate) fn eval_points_to<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         component: &rules::ComponentRef,
