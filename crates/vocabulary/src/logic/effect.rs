@@ -144,6 +144,11 @@ impl Effect {
     ) -> Self {
     }
 
+    /// 406.3: the exiled object is exiled face down, marked by [`crate::FACE_DOWN`] on the new
+    /// object.
+    #[must_use]
+    pub fn face_down(self) -> Self {}
+
     #[must_use]
     pub fn then(self, follow_up: impl FnOnce(logic::Created) -> Self) -> Self {}
 

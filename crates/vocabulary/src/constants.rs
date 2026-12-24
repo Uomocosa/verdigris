@@ -183,6 +183,18 @@ pub const REVEALED_COMPANION: terms::Designation = terms::Designation("103.2b/re
 pub const FACE_DOWN_CONSPIRACY: terms::Designation =
     terms::Designation("702.106a/face-down-conspiracy");
 
+/// 406.3. Exiled cards are, by default, kept face up and may be examined by any player at any
+/// time. Cards “exiled face down” can’t be examined by any player except when instructions allow
+/// it.
+///
+/// 406.3a A card exiled face down has no characteristics, but the spell or ability that exiled it
+/// may allow it to be played from exile.
+///
+/// This designation marks a card exiled face down (`exile(..).face_down()`, or a keyword that
+/// exiles face down such as hideaway 702.75a and foretell 702.143a). It is not the `FaceDown`
+/// status of a face-down spell or permanent (708). A zone change removes it (400.7).
+pub const FACE_DOWN: terms::Designation = terms::Designation("406.3/face-down");
+
 /// Bookkeeping only (for the 903.9a ask).
 ///
 /// This commander object, now in a graveyard or exile, has already been asked whether its

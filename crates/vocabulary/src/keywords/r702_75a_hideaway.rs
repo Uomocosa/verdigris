@@ -20,7 +20,7 @@ use crate::prelude::*;
 /// The triggered ability is the whole of 702.75a: looking at the top N is the hideaway action
 /// itself (`events::Hideaway`, performed by `r702_75a_hideaway`), which asks which one to exile
 /// and puts the rest on the bottom in a random order (seeded `GameRng`, 701.24a). “Exile one of
-/// them face down” (702.75a) and 406.3 are represented by the [`EXILED_FACE_DOWN`] designation
+/// them face down” (702.75a) and 406.3 are represented by the [`FACE_DOWN`] designation
 /// on the exiled object, not by the battlefield `FaceDown` status (708.2a): that status lists
 /// 708.2a characteristics, while 406.3a says “A card exiled face down has no characteristics” —
 /// the same representation foretell (702.143a) uses. The exiled card is also linked to the
@@ -39,10 +39,6 @@ pub fn hideaway(n: i32) -> logic::Keyword {
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.75a/hideaway");
-
-/// 702.75a, 406.3: a card exiled face down by hideaway, marked on the new object the exile
-/// move creates.
-pub const EXILED_FACE_DOWN: terms::Designation = terms::Designation("702.75a/exiled-face-down");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     let amount = u32::try_from(*n).unwrap_or(0);

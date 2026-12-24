@@ -1,5 +1,6 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
+use bevy::prelude::Entity;
 use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
@@ -26,6 +27,8 @@ fn becomes_designation(
     mut designated: Query<&mut cards::Designations>,
     left: Query<(), With<zones::LeftZone>>,
 ) {
+    let mut fresh: std::collections::BTreeMap<Entity, cards::Designations> =
+        std::collections::BTreeMap::new();
     for event in becoming.read() {
         if left.get(event.object).is_ok() {
             bevy::log::debug!(
@@ -39,11 +42,12 @@ fn becomes_designation(
         if let Ok(mut held) = designated.get_mut(event.object) {
             held.insert(event.designation);
         } else {
-            let mut held = cards::Designations::default();
-            held.insert(event.designation);
-            commands.entity(event.object).insert(held);
+            fresh.entry(event.object).or_default().insert(event.designation);
         }
         did.write(Did(**event));
+    }
+    for (object, held) in fresh {
+        commands.entity(object).insert(held);
     }
 }
 

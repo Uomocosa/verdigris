@@ -114,7 +114,13 @@ pub fn r116_2h_foretell_special_action(
                     .object_from(vocabulary::terms::ArgRef::NewObjectIn {
                         object: events::MoveToZone::OBJECT,
                         zone: events::MoveToZone::TO,
-                    }),
+                    })
+                    & vocabulary::card_text::becomes(vocabulary::FACE_DOWN).object_from(
+                        vocabulary::terms::ArgRef::NewObjectIn {
+                            object: events::MoveToZone::OBJECT,
+                            zone: events::MoveToZone::TO,
+                        },
+                    ),
             )),
         }));
     }
@@ -137,6 +143,7 @@ mod tests {
     const FORETELL_FORM: vocabulary::terms::CastForm =
         vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.143a/foretell"));
     const FORETOLD: vocabulary::terms::Designation = vocabulary::keywords::foretell::FORETOLD;
+    const FACE_DOWN: vocabulary::terms::Designation = vocabulary::FACE_DOWN;
 
     #[test]
     fn foretelling_exiles_the_card_face_down_and_pays_two() -> TestResult {
@@ -160,6 +167,10 @@ mod tests {
         assert!(
             game.get::<cards::Designations>(*exiled).is_some_and(|held| held.contains(FORETOLD)),
             "702.143a: exiled face down as a foretold card (406.3)"
+        );
+        assert!(
+            game.get::<cards::Designations>(*exiled).is_some_and(|held| held.contains(FACE_DOWN)),
+            "406.3: the exiled card carries the general face-down mark"
         );
         assert_eq!(
             game.mana_pool(p1),

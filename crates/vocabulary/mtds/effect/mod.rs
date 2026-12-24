@@ -1,4 +1,5 @@
 mod affected_by;
+mod face_down;
 mod linked_to;
 mod object_from;
 mod split_at_choose;
@@ -6,6 +7,7 @@ mod split_at_may;
 mod then;
 mod to;
 pub use affected_by::affected_by;
+pub use face_down::face_down;
 pub use linked_to::linked_to;
 pub use object_from::object_from;
 pub use split_at_choose::split_at_choose;

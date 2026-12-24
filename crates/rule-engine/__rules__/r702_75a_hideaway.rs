@@ -36,7 +36,7 @@ use crate::zones;
 /// Looking at the top N is no engine step of its own (the library is a hidden zone whose
 /// contents the resolving player is shown through the choice), so this rule asks which one to
 /// exile (`HIDEAWAY_CHOOSE`, exactly one of the top N, in library order) and only then moves
-/// anything. The exiled card gains its face-down marking ([`EXILED_FACE_DOWN`], 406.3) and its
+/// anything. The exiled card gains its face-down marking ([`FACE_DOWN`], 406.3) and its
 /// link to this permanent (`EXILED`, 607.2a) as follow-ups of the exile move, so the player who
 /// controls this permanent is the one who may look at it in exile (702.75a, 406.3; Scryfall
 /// ruling 2022-04-29 extends the look to any player who has controlled the permanent since).
@@ -57,8 +57,7 @@ pub fn r702_75a_hideaway() -> ScheduleConfigs<ScheduleSystem> {
         .chain()
 }
 
-const EXILED_FACE_DOWN: vocabulary::terms::Designation =
-    vocabulary::keywords::hideaway::EXILED_FACE_DOWN;
+const FACE_DOWN: vocabulary::terms::Designation = vocabulary::FACE_DOWN;
 
 fn current(left_zone: &Query<&zones::LeftZone>, mut card: Entity) -> Entity {
     while let Ok(next) = left_zone.get(card) {
@@ -169,7 +168,7 @@ fn exile_the_chosen_and_bottom_the_rest(
                 is_entering_tapped: false,
                 enters_face: None,
                 then: Some(Box::new(
-                    vocabulary::card_text::becomes(EXILED_FACE_DOWN).object_from(
+                    vocabulary::card_text::becomes(FACE_DOWN).object_from(
                         vocabulary::terms::ArgRef::NewObjectIn {
                             object: events::MoveToZone::OBJECT,
                             zone: events::MoveToZone::TO,
@@ -238,8 +237,7 @@ mod tests {
     use crate::testing::*;
     use crate::zones;
 
-    const EXILED_FACE_DOWN: vocabulary::terms::Designation =
-        vocabulary::keywords::hideaway::EXILED_FACE_DOWN;
+    const FACE_DOWN: vocabulary::terms::Designation = vocabulary::FACE_DOWN;
 
     #[test]
     fn hideaway_exiles_one_looked_at_card_face_down_and_puts_the_rest_on_the_bottom() -> TestResult
@@ -273,8 +271,7 @@ mod tests {
 
         let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(LIGHTNING_BOLT)?;
         assert!(
-            game.get::<cards::Designations>(*exiled)
-                .is_some_and(|held| held.contains(EXILED_FACE_DOWN)),
+            game.get::<cards::Designations>(*exiled).is_some_and(|held| held.contains(FACE_DOWN)),
             "702.75a: exiled face down (406.3)"
         );
         let [watcher_now] =
@@ -388,8 +385,7 @@ mod tests {
 
         let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(LIGHTNING_BOLT)?;
         assert!(
-            game.get::<cards::Designations>(*exiled)
-                .is_some_and(|held| held.contains(EXILED_FACE_DOWN)),
+            game.get::<cards::Designations>(*exiled).is_some_and(|held| held.contains(FACE_DOWN)),
             "702.75a: exiled face down"
         );
         let library = game.zone_entity(p1, LIBRARY).expect("p1 library");
