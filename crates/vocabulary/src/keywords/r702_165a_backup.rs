@@ -87,7 +87,7 @@ fn trigger(
     .to(chosen.clone())
     .if_(logic::Condition::CardType(terms::CardType::Creature) & !is(THIS))
     .otherwise(nothing);
-    let mut counters = chosen.get(amount * PLUS_ONE_PLUS_ONE);
+    let mut counters = put_counters(amount * PLUS_ONE_PLUS_ONE).to(chosen);
     counters.duration = terms::Duration::UntilEndOfTurn;
     when(THIS.provided(ENTER), move |_| counters & grant)
 }

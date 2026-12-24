@@ -31,6 +31,6 @@ fn abilities() -> Vec<terms::Modification> {
                 )
                 .is(at_least(1))
         ),
-        |_| (1 * PLUS_ONE_PLUS_ONE).on(THIS),
+        |_| put_counters(1 * PLUS_ONE_PLUS_ONE).on(THIS),
     )]
 }

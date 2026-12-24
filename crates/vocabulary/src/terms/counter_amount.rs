@@ -1,4 +1,3 @@
-use crate::card_text;
 use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
@@ -13,21 +12,6 @@ use atomic_delegate_macros::atomic_delegate;
 pub struct CounterAmount {
     pub count: terms::Amount,
     pub kind: terms::CounterId,
-}
-
-#[rustfmt::skip]
-impl CounterAmount {
-    /// Put the counters on the named recipient.
-    #[must_use]
-    pub fn on(self, who: impl Into<terms::ArgRef>) -> logic::Effect {
-        card_text::effects::put_counters_effect(self).object_from(who)
-    }
-
-    /// Put the counters on the named target.
-    #[must_use]
-    pub fn to(self, target: impl Into<logic::Target>) -> logic::Effect {
-        card_text::effects::put_counters_effect(self).to(target)
-    }
 }
 
 impl logic::Gets for CounterAmount {

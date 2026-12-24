@@ -9,7 +9,7 @@ pub const ISHAI_OJUTAI_DRAGONSLAYER: Card = Card {
                 .subtype(vocabulary::BIRD)
                 .subtype(vocabulary::MONK);
             flying(),
-            whenever(OPPONENT.cast(spell()), |_| THIS.get(1 * PLUS_ONE_PLUS_ONE)),
+            whenever(OPPONENT.cast(spell()), |_| vocabulary::card_text::put_counters(1 * PLUS_ONE_PLUS_ONE).on(THIS)),
             partner(),
         }
     },

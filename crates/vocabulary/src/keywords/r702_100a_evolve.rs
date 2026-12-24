@@ -27,6 +27,6 @@ fn abilities() -> Vec<terms::Modification> {
             power().of(entered).is(greater_than(power().of(THIS)))
                 | toughness().of(entered).is(greater_than(toughness().of(THIS)))
         }),
-        |_| (1 * PLUS_ONE_PLUS_ONE).on(THIS),
+        |_| put_counters(1 * PLUS_ONE_PLUS_ONE).on(THIS),
     )]
 }

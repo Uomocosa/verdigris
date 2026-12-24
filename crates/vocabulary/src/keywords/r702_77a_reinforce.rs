@@ -25,7 +25,7 @@ fn abilities(n: terms::KeywordAmount, cost: logic::Cost) -> Vec<terms::Modificat
     modifications![
         activated(
             cost & discard_this(),
-            target(1, creature()).get(n * PLUS_ONE_PLUS_ONE)
+            put_counters(n * PLUS_ONE_PLUS_ONE).to(target(1, creature()))
         )
         .from(HAND)
     ]

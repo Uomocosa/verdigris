@@ -167,7 +167,7 @@ mod tests {
             card_text::win_the_game().affected_by(terms::arg_ref::YOU)
         );
         assert_eq!(
-            YOU.get(3 * POISON).kind,
+            card_text::put_counters(3 * POISON).on(terms::arg_ref::YOU).kind,
             terms::EffectKind::PutCounters {
                 kind: POISON,
                 amount: terms::Amount::Fixed(3),

@@ -25,5 +25,5 @@ pub fn level_up(cost: logic::Cost) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.87/level-up");
 
 fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![activated(cost, (1 * LEVEL).on(THIS)).only_as_a_sorcery()]
+    modifications![activated(cost, put_counters(1 * LEVEL).on(THIS)).only_as_a_sorcery()]
 }

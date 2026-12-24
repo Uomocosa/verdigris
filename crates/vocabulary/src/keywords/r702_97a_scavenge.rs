@@ -17,7 +17,7 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
     modifications![
         activated(
             cost & exile_this(),
-            target(1, creature()).get(power().of(THIS) * PLUS_ONE_PLUS_ONE),
+            put_counters(power().of(THIS) * PLUS_ONE_PLUS_ONE).to(target(1, creature())),
         )
         .from(GRAVEYARD)
         .only_as_a_sorcery()

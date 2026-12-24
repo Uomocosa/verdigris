@@ -33,6 +33,6 @@ pub(crate) fn servo_token() -> logic::CardDefinition {
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     modifications![when(THIS.provided(ENTER), |_| {
-        YOU.may((n * PLUS_ONE_PLUS_ONE).on(THIS)).otherwise(creates(n, servo_token))
+        YOU.may(put_counters(n * PLUS_ONE_PLUS_ONE).on(THIS)).otherwise(creates(n, servo_token))
     })]
 }

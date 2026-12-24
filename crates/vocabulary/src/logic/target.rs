@@ -194,7 +194,7 @@ mod tests {
                 toughness: 3
             }
         );
-        let grown = card_text::target(1, creature()).get(3 * POISON);
+        let grown = card_text::put_counters(3 * POISON).to(card_text::target(1, creature()));
         assert_eq!(
             grown.kind,
             terms::EffectKind::PutCounters {

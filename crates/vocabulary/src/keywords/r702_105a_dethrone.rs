@@ -27,6 +27,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.105/dethrone");
 fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(
         THIS.provided(ATTACK & !life().is(greater_than(life().of(ATTACKED_PLAYER))).of(a(PLAYER))),
-        |_| (1 * PLUS_ONE_PLUS_ONE).on(THIS),
+        |_| put_counters(1 * PLUS_ONE_PLUS_ONE).on(THIS),
     )]
 }

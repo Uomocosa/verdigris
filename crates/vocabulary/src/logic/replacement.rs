@@ -201,9 +201,10 @@ mod tests {
             })
         );
 
-        let built = THIS
-            .instead_of(DAMAGE_MARKED)
-            .put((card_text::damage_amount() * MINUS_ONE_MINUS_ONE).on(card_text::recipient()));
+        let built = THIS.instead_of(DAMAGE_MARKED).put(
+            card_text::put_counters(card_text::damage_amount() * MINUS_ONE_MINUS_ONE)
+                .on(card_text::recipient()),
+        );
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
@@ -219,9 +220,9 @@ mod tests {
             })
         );
 
-        let built = THIS
-            .instead_of(LOSES_LIFE)
-            .put((card_text::damage_amount() * POISON).on(card_text::recipient()));
+        let built = THIS.instead_of(LOSES_LIFE).put(
+            card_text::put_counters(card_text::damage_amount() * POISON).on(card_text::recipient()),
+        );
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
@@ -237,9 +238,10 @@ mod tests {
             })
         );
 
-        let built = THIS
-            .instead_of(DAMAGE_MARKED)
-            .put((card_text::damage_amount() * MINUS_ONE_MINUS_ONE).on(card_text::recipient()));
+        let built = THIS.instead_of(DAMAGE_MARKED).put(
+            card_text::put_counters(card_text::damage_amount() * MINUS_ONE_MINUS_ONE)
+                .on(card_text::recipient()),
+        );
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {

@@ -283,8 +283,8 @@ pub const fn regeneration_applied() -> logic::Effect {
 }
 
 #[must_use]
-pub const fn put_counters(amount: terms::CounterAmount) -> terms::CounterAmount {
-    amount
+pub const fn put_counters(amount: terms::CounterAmount) -> terms::CounterPut {
+    terms::CounterPut { amount }
 }
 
 #[must_use]

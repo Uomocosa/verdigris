@@ -49,7 +49,7 @@ fn abilities() -> Vec<terms::Modification> {
     modifications![
         activated(
             logic::Cost::default() & terms::TapOthers::OneOther,
-            (tapped_creature_power() * CHARGE).on(THIS),
+            put_counters(tapped_creature_power() * CHARGE).on(THIS),
         )
         .only_as_a_sorcery()
     ]

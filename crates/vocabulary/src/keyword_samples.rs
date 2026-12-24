@@ -43,7 +43,7 @@ macro_rules! for_each_keyword_sample {
             protection => $crate::keywords::protection($crate::card_text::black()),
             exhaust => $crate::keywords::exhaust(
                 $crate::cost![1],
-                (3 * $crate::PLUS_ONE_PLUS_ONE).on($crate::THIS)
+                $crate::card_text::put_counters(3 * $crate::PLUS_ONE_PLUS_ONE).on($crate::THIS)
             ),
             reach => $crate::keywords::reach(),
             mobilize => $crate::keywords::mobilize(1),

@@ -11,6 +11,10 @@ const ID: terms::KeywordId = terms::KeywordId("702.107/outlast");
 
 fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
     modifications![
-        activated(cost & tap_this(), (1 * PLUS_ONE_PLUS_ONE).on(THIS)).only_as_a_sorcery()
+        activated(
+            cost & tap_this(),
+            put_counters(1 * PLUS_ONE_PLUS_ONE).on(THIS)
+        )
+        .only_as_a_sorcery()
     ]
 }

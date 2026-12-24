@@ -62,9 +62,12 @@ pub fn awakened_land(counters: u32) -> logic::Effect {
     let awakened_land = target(1, land() & controlled_by(YOU)).only_if(was_awakened());
     let nothing = logic::Effect::from_kind(terms::EffectKind::Nothing);
     let awakened = was_awakened();
-    let counters = logic::Lasting::from(awakened_land.clone().get(
-        terms::KeywordAmount(i32::try_from(counters).unwrap_or(i32::MAX)) * PLUS_ONE_PLUS_ONE,
-    ))
+    let counters = logic::Lasting::from(
+        card_text::put_counters(
+            terms::KeywordAmount(i32::try_from(counters).unwrap_or(i32::MAX)) * PLUS_ONE_PLUS_ONE,
+        )
+        .to(awakened_land.clone()),
+    )
     .until_end_of_game()
     .if_(awakened.clone())
     .otherwise(nothing.clone());

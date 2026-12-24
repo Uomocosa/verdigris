@@ -36,10 +36,9 @@ const ID: terms::KeywordId = terms::KeywordId("702.134/mentor");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(THIS.provided(ATTACK), |_| {
-        target(
+        put_counters(1 * PLUS_ONE_PLUS_ONE).to(target(
             1,
             creature() & attacking() & power().is(less_than(power().of(THIS))),
-        )
-        .get(1 * PLUS_ONE_PLUS_ONE)
+        ))
     })]
 }

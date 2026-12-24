@@ -23,6 +23,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.112/renown");
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     modifications![whenever(
         THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())).if_(!THIS.is(RENOWNED)),
-        move |_| (n * PLUS_ONE_PLUS_ONE).on(THIS) & THIS.becomes(RENOWNED),
+        move |_| put_counters(n * PLUS_ONE_PLUS_ONE).on(THIS) & THIS.becomes(RENOWNED),
     )]
 }

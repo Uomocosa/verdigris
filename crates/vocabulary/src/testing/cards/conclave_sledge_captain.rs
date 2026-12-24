@@ -10,7 +10,7 @@ pub const CONCLAVE_SLEDGE_CAPTAIN: testing::ReferenceCard = testing::ReferenceCa
             trample(),
             whenever(
                 THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
-                |dealt| (damage_amount() * PLUS_ONE_PLUS_ONE).on(dealt.source()),
+                |dealt| put_counters(damage_amount() * PLUS_ONE_PLUS_ONE).on(dealt.source()),
             ),
         }
     },
