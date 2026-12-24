@@ -51,7 +51,10 @@ fn typecycling_abilities(filter: &logic::Filter, cost: logic::Cost) -> Vec<terms
     modifications![
         activated(
             cost & discard_this(),
-            YOU.search(1, LIBRARY.of(YOU), filter.clone(), HAND.of(YOU)) & YOU.shuffle()
+            YOU.search(LIBRARY.of(YOU))
+                .for_(one(filter.clone()))
+                .then(|found| put(found).into(HAND.of(YOU)))
+                & YOU.shuffle()
         )
         .from(HAND)
     ]

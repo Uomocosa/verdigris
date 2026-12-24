@@ -539,12 +539,12 @@ fn cleave_kind(kind: terms::EffectKind, paid: bool) -> terms::EffectKind {
             count,
             zone,
             filter,
-            destination,
+            then,
         } => terms::EffectKind::Search {
             count: cleave_amount(count, paid),
             zone,
             filter: cleave_filter(&filter, paid),
-            destination,
+            then,
         },
         terms::EffectKind::Choose {
             count,

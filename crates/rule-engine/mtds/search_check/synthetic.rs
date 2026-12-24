@@ -18,7 +18,7 @@ pub fn synthetic(
         count: search.count,
         filter: search.filter.clone(),
         zone: search.zone,
-        destination: search.destination,
+        then: search.then.clone(),
         found,
     }
 }
@@ -27,7 +27,6 @@ pub fn synthetic(
 mod tests {
     use bevy::prelude::Entity;
 
-    use crate::HAND;
     use crate::LIBRARY;
     use crate::actions;
     use crate::effects;
@@ -45,7 +44,7 @@ mod tests {
             count: 1,
             filter: effects::Filter::permanent(),
             zone: LIBRARY.of(YOU),
-            destination: HAND.of(YOU),
+            then: None,
         };
         let event = search.synthetic(player, Entity::PLACEHOLDER, vec![found]);
         assert_eq!(event.player, player);

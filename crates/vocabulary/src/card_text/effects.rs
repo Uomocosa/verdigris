@@ -812,15 +812,36 @@ pub fn monstrosity(n: i32) -> logic::Effect {
 }
 
 #[must_use]
-pub fn search(
-    count: impl Into<terms::Amount>,
-    zone: terms::Zone,
-    filter: impl Into<logic::Filter>,
-) -> SearchEffect {
-    SearchEffect {
-        count: count.into(),
+pub const fn search(zone: terms::Zone) -> SearchZone {
+    SearchZone {
         zone,
-        filter: filter.into(),
+        affected: None,
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct SearchZone {
+    pub(crate) zone: terms::Zone,
+    pub(crate) affected: Option<terms::Subject>,
+}
+
+impl SearchZone {
+    #[must_use]
+    pub(crate) fn by(self, subject: impl Into<terms::Subject>) -> Self {
+        Self {
+            affected: Some(subject.into()),
+            ..self
+        }
+    }
+
+    #[must_use]
+    pub fn for_(self, selection: terms::Selection) -> SearchEffect {
+        SearchEffect {
+            count: selection.count,
+            zone: self.zone,
+            filter: selection.filter,
+            affected: self.affected,
+        }
     }
 }
 
@@ -829,6 +850,28 @@ pub struct SearchEffect {
     pub count: terms::Amount,
     pub zone: terms::Zone,
     pub filter: logic::Filter,
+    pub(crate) affected: Option<terms::Subject>,
+}
+
+impl SearchEffect {
+    #[must_use]
+    pub fn then(self, follow_up: impl FnOnce(logic::Found) -> logic::Effect) -> logic::Effect {
+        logic::Effect {
+            kind: terms::EffectKind::Search {
+                count: self.count,
+                zone: self.zone,
+                filter: self.filter,
+                then: Some(Box::new(follow_up(logic::Found))),
+            },
+            follow_ups: [None, None, None, None],
+            then: None,
+            duration: terms::Duration::Instant,
+            target: None,
+            affected: self.affected,
+            may: None,
+            object: None,
+        }
+    }
 }
 
 #[must_use]
@@ -842,26 +885,5 @@ pub const fn shuffle(zone: terms::Zone) -> logic::Effect {
         affected: None,
         may: None,
         object: None,
-    }
-}
-
-impl SearchEffect {
-    #[must_use]
-    pub fn into(self, destination: terms::Zone) -> logic::Effect {
-        logic::Effect {
-            kind: terms::EffectKind::Search {
-                count: self.count,
-                zone: self.zone,
-                filter: self.filter,
-                destination,
-            },
-            follow_ups: [None, None, None, None],
-            then: None,
-            duration: terms::Duration::Instant,
-            target: None,
-            affected: None,
-            may: None,
-            object: None,
-        }
     }
 }

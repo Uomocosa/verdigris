@@ -28,7 +28,7 @@ impl You {
     #[must_use]
     pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect { self.do_(card_text::sacrifice(what)) }
     #[must_use]
-    pub fn search(self, count: impl Into<terms::Amount>, zone: terms::Zone, filter: impl Into<logic::Filter>, destination: terms::Zone) -> logic::Effect { self.do_(card_text::search(count, zone, filter).into(destination)) }
+    pub fn search(self, zone: terms::Zone) -> card_text::effects::SearchZone { card_text::search(zone).by(self) }
     #[must_use]
     pub fn shuffle(self) -> logic::Effect { self.do_(card_text::shuffle(LIBRARY.of(self))) }
     /// "Whenever you [definition]": `YOU.provided(GAIN_LIFE)`.

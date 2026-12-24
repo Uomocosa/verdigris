@@ -5,24 +5,16 @@ use crate::prelude::*;
 /// Transfigure is an activated ability. “Transfigure [cost]” means “[Cost], Sacrifice this
 /// permanent: Search your library for a creature card with the same mana value as this permanent
 /// and put it onto the battlefield. Then shuffle your library. Activate only as a sorcery.”
-#[must_use]
+#[keyword("702.71/transfigure")]
 pub fn transfigure(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.71/transfigure");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            cost & sacrifice_this(),
-            YOU.search(
-                1,
-                LIBRARY.of(YOU),
-                card_type(CREATURE) & mana_value().is(exactly(mana_value().of(THIS))),
-                BATTLEFIELD.under(YOU)
-            ) & YOU.shuffle()
-        )
-        .only_as_a_sorcery()
-    ]
+    activated(
+        cost & sacrifice_this(),
+        YOU.search(LIBRARY.of(YOU))
+            .for_(one(
+                card_type(CREATURE) & mana_value().is(exactly(mana_value().of(THIS)))
+            ))
+            .then(|found| put(found).into(BATTLEFIELD.under(YOU)))
+            & YOU.shuffle(),
+    )
+    .only_as_a_sorcery()
 }

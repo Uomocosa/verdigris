@@ -13,7 +13,7 @@ pub struct SearchCheck {
     pub count: u32,
     pub filter: effects::Filter,
     pub zone: vocabulary::terms::Zone,
-    pub destination: vocabulary::terms::Zone,
+    pub then: Option<Box<vocabulary::logic::Effect>>,
 }
 
 #[atomic_delegates]

@@ -30,12 +30,10 @@ pub const BRAVE_THE_WILDS: testing::ReferenceCard = testing::ReferenceCard {
             .if_(bargained.clone())
             .otherwise(nothing.clone());
         let haste = target_land.gain(haste()).until_end_of_game().if_(bargained).otherwise(nothing);
-        let search = YOU.search(
-            1,
-            LIBRARY.of(YOU),
-            card_type(LAND) & supertype(terms::Supertype::Basic),
-            HAND.of(YOU),
-        );
+        let search = YOU
+            .search(LIBRARY.of(YOU))
+            .for_(one(card_type(LAND) & supertype(terms::Supertype::Basic)))
+            .then(|found| put(found).into(HAND.of(YOU)));
         cards::sorcery("Brave the Wilds", cost![G])
             .keyword(keywords::bargain())
             .spell((becomes & base & haste & search & YOU.shuffle()).affected_by(YOU))

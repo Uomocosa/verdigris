@@ -27,12 +27,10 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
     modifications![
         activated(
             cost & discard_this(),
-            YOU.search(
-                1,
-                LIBRARY.of(YOU),
-                mana_value().is(exactly(mana_value().of(THIS))),
-                HAND.of(YOU)
-            ) & YOU.shuffle()
+            YOU.search(LIBRARY.of(YOU))
+                .for_(one(mana_value().is(exactly(mana_value().of(THIS)))))
+                .then(|found| put(found).into(HAND.of(YOU)))
+                & YOU.shuffle()
         )
         .from(HAND)
         .only_as_a_sorcery()

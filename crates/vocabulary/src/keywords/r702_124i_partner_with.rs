@@ -22,8 +22,9 @@ pub fn partner_with(name: &'static str) -> logic::Keyword {
     let named = card_text::conditions::name_is(name);
     when(THIS.provided(ENTER), |_| {
         let player = target(1, player());
-        player.clone().do_(search(1, LIBRARY.of(YOU), named).into(HAND.of(YOU)))
-            & player.do_(shuffle(LIBRARY.of(YOU)))
+        player.clone().do_(
+            search(LIBRARY.of(YOU)).for_(one(named)).then(|found| put(found).into(HAND.of(YOU))),
+        ) & player.do_(shuffle(LIBRARY.of(YOU)))
     })
 }
 

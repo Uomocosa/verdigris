@@ -25,8 +25,9 @@ pub struct Search {
     pub filter: logic::Filter,
     /// The zone being searched, as the effect names it (for example 702.29e “your library”).
     pub zone: terms::Zone,
-    /// Where the found cards are put (for example 702.29e “into your hand”).
-    pub destination: terms::Zone,
+    /// What happens to the found cards (for example 702.29e “put it into your hand”): applied
+    /// once, with every found card, by the search that found them.
+    pub then: Option<Box<logic::Effect>>,
     #[arg]
     pub found: Vec<Entity>,
 }
@@ -38,12 +39,12 @@ impl Event for Search {
 
 #[cfg(test)]
 mod tests {
+    use crate::LIBRARY;
     use crate::card_text;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
-    use crate::{HAND, LIBRARY};
 
     use bevy::prelude::Entity;
 
@@ -61,7 +62,7 @@ mod tests {
             count: 1,
             filter: card_text::card(),
             zone: LIBRARY.of(terms::arg_ref::YOU),
-            destination: HAND.of(terms::arg_ref::YOU),
+            then: None,
             found: vec![found_card],
         };
         assert_eq!(

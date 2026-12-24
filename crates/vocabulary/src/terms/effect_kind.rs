@@ -218,7 +218,9 @@ pub enum EffectKind {
         count: terms::Amount,
         zone: terms::Zone,
         filter: logic::Filter,
-        destination: terms::Zone,
+        /// The follow-up, applied once with the found cards as `logic::Found`. It lives in the
+        /// kind so it survives `&` as a follow-up.
+        then: Option<Box<logic::Effect>>,
     },
     /// 701.24a To shuffle a library or a face-down pile of cards, randomize the cards within it
     /// so that no player knows their order.

@@ -16,7 +16,7 @@ pub fn search_outputs<E: Event>(
         count,
         zone,
         filter,
-        destination,
+        then,
     } = kind
     else {
         return Vec::new();
@@ -38,7 +38,7 @@ pub fn search_outputs<E: Event>(
                 count: amount(count.clone()),
                 filter: filter.clone(),
                 zone: *zone,
-                destination: *destination,
+                then: then.clone(),
                 found: Vec::new(),
             }))
         })
@@ -75,7 +75,7 @@ mod tests {
                     count: terms::Amount::Fixed(1),
                     zone: terms::Zone::Exile,
                     filter: effects::player(),
-                    destination: terms::Zone::Exile,
+                    then: None,
                 };
                 let outputs = search_outputs(
                     &rules::EffectPerformer,

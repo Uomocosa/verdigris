@@ -24,6 +24,12 @@ impl From<logic::Created> for PutObject {
     }
 }
 
+impl From<logic::Found> for PutObject {
+    fn from(found: logic::Found) -> Self {
+        Self::Arg(found.objects())
+    }
+}
+
 impl From<events::MoveToZoneRoles> for PutObject {
     fn from(roles: events::MoveToZoneRoles) -> Self {
         Self::Arg(terms::ArgRef::from(roles))
