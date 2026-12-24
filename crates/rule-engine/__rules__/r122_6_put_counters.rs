@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::events;
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
@@ -21,6 +23,10 @@ use crate::stack;
 /// the chapter trigger (714.2b) does, with its entering branch on the move.
 ///
 /// 122.6a: who puts entering counters is not modelled (the object's controller does).
+///
+/// Several puts onto one recipient that has no counters yet, in the same resolution step (for
+/// example two toxic instances on one creature, 702.164b), are summed before the single `insert`:
+/// `Commands` apply only after this system, so separate inserts would overwrite each other.
 ///
 /// 714.2b: the chapter trigger reads the lore count after the put, so it fires when that
 /// count is exactly its numeral — exact for the one counter at a time ordinary play puts
@@ -46,15 +52,17 @@ fn put_counters(
     mut commands: Commands,
     mut counted: Query<&mut counters::Counters>,
 ) {
+    let mut fresh: BTreeMap<Entity, counters::Counters> = BTreeMap::new();
     for event in given.read() {
         if let Ok(mut held) = counted.get_mut(event.recipient) {
             held.add(event.kind, event.amount);
         } else {
-            let mut held = counters::Counters::default();
-            held.add(event.kind, event.amount);
-            commands.entity(event.recipient).insert(held);
+            fresh.entry(event.recipient).or_default().add(event.kind, event.amount);
         }
         did_counters.write(Did(**event));
+    }
+    for (recipient, held) in fresh {
+        commands.entity(recipient).insert(held);
     }
 }
 

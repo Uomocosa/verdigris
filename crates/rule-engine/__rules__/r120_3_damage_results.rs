@@ -33,15 +33,18 @@ mod tests {
     fn damage_is_announced_so_a_damage_trigger_fires() -> TestResult {
         const BILIOUS_SKULLDWELLER: Card =
             Card::from_reference(vocabulary::testing::BILIOUS_SKULLDWELLER);
-        let (mut game, [p1, p2]) =
-            MockGame::new([P1.battlefield([SCROLL_THIEF, BILIOUS_SKULLDWELLER]), P2]);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([SCROLL_THIEF, BILIOUS_SKULLDWELLER, TEST_DOUBLE_TOXIC]),
+            P2,
+        ]);
         let [thief] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SCROLL_THIEF)?;
         let [skulldweller] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BILIOUS_SKULLDWELLER)?;
+        let [double] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_DOUBLE_TOXIC)?;
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([thief, skulldweller]),
+            p1.declare_attackers([thief, skulldweller, double]),
         ])?;
         game.play([
             p1.pass_to(turns::Step::CombatDamage),
@@ -49,10 +52,10 @@ mod tests {
             p1.pass_priority(),
         ])?;
 
-        assert_eq!(game.life(p2), 18);
+        assert_eq!(game.life(p2), 17);
         assert!(game.trigger_sources().contains(&thief.into()));
         let mut expected = counters::Counters::default();
-        expected.add(counters::POISON, 1);
+        expected.add(counters::POISON, 3);
         assert_eq!(game.get::<counters::Counters>(p2), Some(expected));
         Ok(())
     }
