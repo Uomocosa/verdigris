@@ -53,7 +53,7 @@ pub use effects::{
 };
 pub use filters::{
     another_creature, another_permanent, any_source, any_target, artifact, attacking, aura, black,
-    blocking_or_blocked_by, blue, card, card_type, color, controlled_by, creature,
+    blocking_or_blocked_by, blue, card, card_type, color, commander, controlled_by, creature,
     creature_blocking, creature_spell, enchanted_permanent, enchantment, enchantment_spell,
     equipment, fortification, green, has_designation, instant_spell, land, nonblack_creature,
     noncreature_spell, owned_by, paired, paired_with, permanent, phased_out, player, red,

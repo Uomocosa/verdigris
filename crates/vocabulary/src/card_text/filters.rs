@@ -217,6 +217,12 @@ pub fn token() -> logic::Filter {
     logic::Filter::token()
 }
 
+/// 903.3: a commander, a card that its owner designated as a commander.
+#[must_use]
+pub fn commander() -> logic::Filter {
+    logic::Filter::from_condition(card_text::has::<terms::Commander>())
+}
+
 /// 702.95b: a paired creature, one that is paired with another creature.
 #[must_use]
 pub fn paired() -> logic::Filter {

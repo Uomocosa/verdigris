@@ -21,15 +21,16 @@ use crate::prelude::*;
 /// trigger while the source is still alive — can be misread against the words “at the time it
 /// dealt that damage”.
 ///
-/// Two further limits: the datalog solver answers the source's conditions from current facts,
-/// not from the recorded snapshot, so a control or type change between the damage and the cast
-/// would make solver and engine differ against “at the time it dealt that damage” until the
-/// solver joins the snapshot rows; and the engine reads the default meaning of “combat damage”
-/// in history, so a card that widens that definition is not seen against “a player was dealt
-/// combat damage this turn”.
+/// Two further limits: the datalog solver cannot answer this condition at all (`ControlledBy` in
+/// a happened subject is untranslatable, `mtds/solver/translate_subject_condition.rs`), so the
+/// legality comes from the engine path until the solver joins the snapshot rows; and the engine
+/// reads the default meaning of “combat damage” in history, so a card that widens that
+/// definition is not seen against “a player was dealt combat damage this turn”.
 ///
-/// Not covered: “or a commander under your control”. There is no command zone in the engine,
-/// so no source can be a commander here; the Assassin branch is the whole condition today.
+/// “Or a commander under your control” is the second `happened` of the condition: the engine
+/// records “is a commander” with the damage (`deal_damage_source_rows`, `Commander` row), so a
+/// commander that died after dealing the damage still counts. The datalog solver does not read
+/// that row: it cannot translate this condition at all (see above).
 ///
 /// An announced `CastForm::Alternative(702.173a/freerunning)` (601.2b “the player announces
 /// their intentions to pay any or all of those costs”) is recorded on the spell in
@@ -57,13 +58,18 @@ pub fn freerunning(mana: logic::Cost) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.173a/freerunning");
 
 /// 702.173a: a player was dealt combat damage this turn by a creature that, at the time it
-/// dealt that damage, was an Assassin creature under your control.
+/// dealt that damage, was an Assassin creature or a commander under your control.
 fn freerunning_condition() -> logic::Condition {
     happened(
         (creature() & controlled_by(YOU) & subtype(ASSASSIN))
             .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
     )
     .this_turn()
+        | happened(
+            (creature() & controlled_by(YOU) & commander())
+                .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
+        )
+        .this_turn()
 }
 
 const fn abilities() -> Vec<terms::Modification> {

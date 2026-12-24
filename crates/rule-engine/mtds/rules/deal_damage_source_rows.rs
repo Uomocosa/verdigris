@@ -47,6 +47,14 @@ pub fn deal_damage_source_rows(answers: &rules::Rules, entity: Entity) -> Vec<hi
             value: frogmyr::Value::Sym(subtype),
         });
     }
+    if answers.entities.get(entity).is_ok_and(|found| found.get::<cards::Commander>().is_some()) {
+        rows.push(history::WasRow {
+            seq: 0,
+            entity: entity.to_bits(),
+            characteristic: "Commander",
+            value: frogmyr::Value::Sym("true"),
+        });
+    }
     if snapshot.subtypes.is_every_creature_type {
         rows.push(history::WasRow {
             seq: 0,

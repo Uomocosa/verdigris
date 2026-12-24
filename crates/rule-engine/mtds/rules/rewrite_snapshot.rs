@@ -95,6 +95,12 @@ pub fn rewrite_snapshot(
             if listed { rules::Condition::True } else { no() }
         }
         rules::Condition::Has(component)
+            if *component == rules::ComponentRef::of::<vocabulary::terms::Commander>() =>
+        {
+            let listed = rows.iter().any(|row| row.characteristic == "Commander");
+            if listed { rules::Condition::True } else { no() }
+        }
+        rules::Condition::Has(component)
             if *component == rules::ComponentRef::of::<vocabulary::terms::OnBattlefield>() =>
         {
             let zone = rows.iter().find_map(|row| match (row.characteristic, row.value) {
