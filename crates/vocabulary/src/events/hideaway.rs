@@ -2,7 +2,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Choice id for choosing which of the looked-at cards to exile (702.75a).
 pub const HIDEAWAY_CHOOSE: terms::ChoiceId = terms::ChoiceId("702.75a/hideaway");

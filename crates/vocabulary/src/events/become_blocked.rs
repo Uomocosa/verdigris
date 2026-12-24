@@ -2,7 +2,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// The CR 509.1h, the attacking creature becomes a blocked creature.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]

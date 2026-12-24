@@ -3,7 +3,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Restriction: the caster does not have priority (CR 601.2a).
 pub const NO_PRIORITY: logic::RestrictionId = logic::RestrictionId::rule("601.2a/no-priority");

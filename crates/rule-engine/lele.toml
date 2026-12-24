@@ -5,7 +5,7 @@
 [package]
 
 
-depends_on = ["frogmyr", "verdigris-event-derive", "vocabulary"]
+depends_on = ["frogmyr", "vocabulary-macros", "vocabulary"]
 
 
 [[boundary]]

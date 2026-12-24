@@ -2,7 +2,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// The CR 701.26a tap game action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]

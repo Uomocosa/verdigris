@@ -3,7 +3,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Restriction: the creature has not been under its controller's control since their most
 /// recent turn began (CR 602.5a).

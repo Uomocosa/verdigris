@@ -2,7 +2,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Choice id for choosing which revealed cards to cast (702.60a).
 pub const RIPPLE_CAST: terms::ChoiceId = terms::ChoiceId("702.60/ripple-cast");

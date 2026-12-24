@@ -1,7 +1,7 @@
 use crate::logic::event::Event;
 use crate::terms;
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// The CR 601.2c game action of becoming the target of a spell or ability.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]

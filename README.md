@@ -14,7 +14,7 @@ Comprehensive Rules headlessly on Bevy ECS; the desktop UI is built with gpui. M
 | `verdigris-parser` | `crates/parser/` | Oracle text (Scryfall cards) to `CardDefinition`; cards are data, not hand-written Rust. |
 | `verdigris-ui` | `crates/ui/` | gpui desktop UI: board, cards, choices, hosting the engine. |
 | `verdigris-game` | `crates/game/` | The app binary; starts `verdigris_ui::run()`. |
-| `verdigris-event-derive` | `crates/event-derive/` | Derive macro for game event arguments. |
+| `vocabulary-macros` | `crates/vocabulary-macros/` | Derive macro for game event arguments. |
 | `verdigris-lint` | `crates/verdigris-lint/` | lele-lint plus lele-bevy-lint with verdigris `__rules__` exemptions. |
 
 ## Development

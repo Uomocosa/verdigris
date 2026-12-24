@@ -1,6 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// 119.5. If an effect sets a player’s life total to a specific number, the player gains or loses
 /// the necessary amount of life to end up with the new total.

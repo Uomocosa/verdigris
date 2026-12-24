@@ -1,7 +1,7 @@
 use crate::logic::event::Event;
 use crate::terms;
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// 701.12d
 ///

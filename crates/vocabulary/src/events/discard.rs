@@ -1,7 +1,7 @@
 use crate::logic::event::Event;
 use crate::terms;
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Choice id for choosing the cards to discard (CR 701.9b).
 pub const DISCARD: terms::ChoiceId = terms::ChoiceId("701.9b/discard");

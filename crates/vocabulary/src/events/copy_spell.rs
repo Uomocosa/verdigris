@@ -2,7 +2,7 @@ use crate::logic;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Choice id for choosing which opponent copies the spell (CR 702.144a).
 pub const CHOOSE_OPPONENT: terms::ChoiceId = terms::ChoiceId("702.144a/choose-opponent");

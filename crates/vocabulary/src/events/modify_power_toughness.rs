@@ -1,7 +1,7 @@
 use crate::logic::event::Event;
 use crate::terms;
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// 613.4c Layer 7c: Effects and counters that modify power and/or toughness (but don’t set power
 /// and/or toughness to a specific number or value) are applied.

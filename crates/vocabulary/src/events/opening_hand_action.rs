@@ -2,7 +2,7 @@ use crate::logic;
 use crate::logic::hook_event::HookEvent;
 use crate::terms;
 
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Restriction: the card is not in its owner's opening hand (CR 103.6).
 pub const NOT_IN_OPENING_HAND: logic::RestrictionId =

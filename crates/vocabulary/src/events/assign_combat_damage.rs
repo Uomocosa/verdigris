@@ -3,7 +3,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Restriction: the damage source is not a blocking creature (CR 510.1c).
 pub const NOT_A_BLOCKER: logic::RestrictionId = logic::RestrictionId::rule("510.1c/not-a-blocker");

@@ -1,7 +1,7 @@
 use crate::logic::event::Event;
 use crate::terms;
 
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// 701.51b To open an Attraction, move the top card of your Attraction deck off the Attraction
 /// deck, turn it face up, and put it onto the battlefield under your control.

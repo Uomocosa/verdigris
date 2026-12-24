@@ -1,4 +1,4 @@
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 use crate::logic::event::Event;
 use crate::terms;

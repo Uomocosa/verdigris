@@ -3,7 +3,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Choice id for choosing which cards a search finds (CR 701.23a).
 pub const SEARCH: terms::ChoiceId = terms::ChoiceId("701.23/search");

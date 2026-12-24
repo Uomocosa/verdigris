@@ -1,7 +1,7 @@
 use crate::logic::event::Event;
 use crate::terms;
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// 701.3a To attach an Aura, Equipment, or Fortification to an object or player means to take it
 /// from where it currently is and put it onto that object or player.

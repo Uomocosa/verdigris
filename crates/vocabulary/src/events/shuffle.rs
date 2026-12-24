@@ -1,7 +1,7 @@
 use crate::logic::event::Event;
 use crate::terms;
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// The CR 701.24 shuffle action. An `Attempt` announces the shuffle; the `Did` says the zone
 /// was shuffled (701.24e: even a library of zero or one cards).

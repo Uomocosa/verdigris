@@ -4,7 +4,7 @@ use crate::terms;
 
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// 400.6. If an object would move from one zone to another, determine what event is moving the
 /// object.

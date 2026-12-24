@@ -2,7 +2,7 @@ use crate::logic;
 use crate::logic::event::Event;
 use crate::terms;
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// 613.1f Layer 6: Ability-adding effects, keyword counters, ability-removing effects, and effects
 /// that say an object can’t have an ability are applied.

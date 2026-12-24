@@ -1,7 +1,7 @@
 use crate::logic::event::Event;
 use crate::terms;
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// The CR 122.6 game action of putting counters on an object.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]

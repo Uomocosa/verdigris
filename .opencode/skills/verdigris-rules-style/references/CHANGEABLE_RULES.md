@@ -162,7 +162,7 @@ choose the matching `card_text` effect builder; every effect kind is an event pe
 phases end.") is `Change::Skip { when: rules::Condition::True }` on the event: `statics::all(PLAYER).dont_lose_unspent_mana()`. If the rule
 performs the outcome itself, make it an event first.
 
-**Named arguments.** An event derives `EventArgs` (`#[derive(EventArgs)]`, `crates/event-derive`),
+**Named arguments.** An event derives `EventArgs` (`#[derive(EventArgs)]`, `crates/vocabulary-macros`),
 marking each named argument with `#[arg]`; the derive emits one `SCREAMING_SNAKE_CASE` const per field
 (`DealDamage::SOURCE`) plus `EventArgs::arg` (a value by id) and `EventArgs::args` (all ids). The pipeline
 reads only the named arguments; there is no positional `subject` / `other` / `player`.
@@ -200,7 +200,7 @@ from the battlefield, that is a gap to close there, not a reason for a rule to l
 One section, one shape. Every example below compiles against the current code; paths are relative
 to `crates/rule-engine/`.
 
-**An event names its arguments.** `#[derive(EventArgs)]` (`crates/event-derive`) with `#[arg]` on
+**An event names its arguments.** `#[derive(EventArgs)]` (`crates/vocabulary-macros`) with `#[arg]` on
 each field emits one `SCREAMING_SNAKE_CASE` const per field plus `EventArgs::arg` / `args`; the
 pipeline reads only named arguments. No derived controllers or owners are stored on the event
 (`__events__/deal_damage.rs`):

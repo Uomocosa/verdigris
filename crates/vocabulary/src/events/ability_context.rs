@@ -1,7 +1,7 @@
 use crate::logic::event::Event;
 use crate::terms;
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// The spell or ability whose context is being announced (CR 603.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]

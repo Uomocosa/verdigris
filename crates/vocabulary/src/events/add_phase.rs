@@ -2,7 +2,7 @@ use crate::logic;
 use crate::logic::event::Event;
 use crate::terms;
 
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// A player adding an extra phase to the turn (CR 500.8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]

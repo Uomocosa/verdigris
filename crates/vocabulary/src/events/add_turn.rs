@@ -1,7 +1,7 @@
 use crate::logic::event::Event;
 use crate::terms;
 
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// A player adding an extra turn, with the event that caused it (CR 500.7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]

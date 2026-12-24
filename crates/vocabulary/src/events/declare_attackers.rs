@@ -2,7 +2,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// The CR 508.1a game action of declaring attackers.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]

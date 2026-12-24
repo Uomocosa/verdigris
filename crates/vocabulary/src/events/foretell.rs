@@ -3,7 +3,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Restriction: the player does not have priority (CR 116.2h).
 pub const NO_PRIORITY: logic::RestrictionId = logic::RestrictionId::rule("116.2h/no-priority");

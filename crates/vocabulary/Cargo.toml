@@ -17,4 +17,4 @@ bevy.workspace = true
 derive_more = { workspace = true, features = ["deref", "from"] }
 frogmyr = { path = "../frogmyr" }
 thiserror.workspace = true
-verdigris-event-derive.workspace = true
+vocabulary-macros.workspace = true

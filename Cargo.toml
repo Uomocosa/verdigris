@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/event-derive",
+    "crates/vocabulary-macros",
     "crates/rule-engine",
     "crates/parser",
     "crates/game",
@@ -46,7 +46,7 @@ toml = "=0.8.23"
 usvg = "=0.49.0"
 winnow = { version = "=1.0.5" }
 frogmyr-macros = { path = "crates/frogmyr-macros" }
-verdigris-event-derive = { path = "crates/event-derive" }
+vocabulary-macros = { path = "crates/vocabulary-macros" }
 atomic-delegate-macros = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.19" }
 freenet-libp2p-bevy-core = { default-features = false , git = "https://github.com/Uomocosa/freenet-libp2p-bevy-plugin", rev = "a1399d649df876bf5c44e01f1b8d08acc168c814" }
 lele-bevy-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.19" }

@@ -51,7 +51,7 @@ check-crate CRATE:
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{ CRATE }}" in
-        verdigris-event-derive) dir=crates/event-derive ;;
+        vocabulary-macros) dir=crates/vocabulary-macros ;;
         verdigris-rule-engine) dir=crates/rule-engine ;;
         verdigris-parser) dir=crates/parser ;;
         verdigris-game) dir=crates/game ;;
@@ -63,7 +63,7 @@ check-crate CRATE:
         frogmyr) dir=crates/frogmyr ;;
         frogmyr-macros) dir=crates/frogmyr-macros ;;
         *)
-            echo "check-crate: unknown crate '{{ CRATE }}'; known: verdigris-event-derive verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-p2p verdigris-lint vocabulary casebook frogmyr frogmyr-macros" >&2
+            echo "check-crate: unknown crate '{{ CRATE }}'; known: vocabulary-macros verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-p2p verdigris-lint vocabulary casebook frogmyr frogmyr-macros" >&2
             exit 1
             ;;
     esac
@@ -86,7 +86,7 @@ clippy:
 lint:
     cargo run --quiet -p verdigris-lint -- --config lele.toml --check crates/rule-engine
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/rule-engine
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/event-derive
+    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/vocabulary-macros
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/parser
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/game
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/ui

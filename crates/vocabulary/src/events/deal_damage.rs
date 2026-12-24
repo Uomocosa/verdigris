@@ -4,7 +4,7 @@ use crate::terms;
 
 use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Restriction: the damage amount is zero (CR 120.8).
 pub const ZERO_DAMAGE: logic::RestrictionId = logic::RestrictionId::rule("120.8/zero-damage");

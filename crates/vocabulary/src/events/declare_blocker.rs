@@ -3,7 +3,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// Restriction: the blocker is not a creature (CR 509.1a).
 pub const NOT_A_CREATURE: logic::RestrictionId =

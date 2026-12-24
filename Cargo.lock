@@ -7392,15 +7392,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "verdigris-event-derive"
-version = "0.0.2"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
 name = "verdigris-game"
 version = "0.0.2"
 dependencies = [
@@ -7456,8 +7447,8 @@ dependencies = [
  "derive_more",
  "frogmyr",
  "thiserror 2.0.21",
- "verdigris-event-derive",
  "vocabulary 0.0.2",
+ "vocabulary-macros",
 ]
 
 [[package]]
@@ -7504,7 +7495,7 @@ dependencies = [
  "derive_more",
  "frogmyr",
  "thiserror 2.0.21",
- "verdigris-event-derive",
+ "vocabulary-macros",
 ]
 
 [[package]]
@@ -7522,6 +7513,15 @@ dependencies = [
  "multiaddr",
  "serde",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "vocabulary-macros"
+version = "0.0.2"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

@@ -2,7 +2,7 @@ use crate::logic::event::Event;
 use crate::terms;
 
 use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// 608.2g: a player casts a spell while another spell or ability is resolving, following the
 /// steps in rules 601.2a–i except no player receives priority after it is cast.

@@ -1,7 +1,7 @@
 use crate::logic::event::Event;
 use crate::terms;
 
-use verdigris_event_derive::EventArgs;
+use vocabulary_macros::EventArgs;
 
 /// The CR 701.17a mill game action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
