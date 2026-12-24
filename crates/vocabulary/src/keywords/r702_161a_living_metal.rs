@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.161a Living metal is a keyword ability found on some Vehicles. “Living metal” means
@@ -60,8 +59,6 @@ fn abilities() -> Vec<terms::Modification> {
                 [],
                 terms::BecomeTypesRetention::RetainAll
             )
-            .as_long_as(active_player(
-                events::AbilityContext::SPELL_OR_ABILITY.controller()
-            ))
+            .as_long_as(active_player(YOU))
     ]
 }

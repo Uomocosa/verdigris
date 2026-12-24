@@ -33,7 +33,7 @@ pub const BRAVE_THE_WILDS: testing::ReferenceCard = testing::ReferenceCard {
         let search = YOU.search(
             1,
             LIBRARY.of(YOU),
-            card_type(terms::CardType::Land) & supertype(terms::Supertype::Basic),
+            card_type(LAND) & supertype(terms::Supertype::Basic),
             HAND.of(YOU),
         );
         cards::sorcery("Brave the Wilds", cost![G])

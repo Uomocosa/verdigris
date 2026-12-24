@@ -55,10 +55,10 @@ pub use filters::{
     another_creature, another_permanent, any_source, any_target, artifact, attacking, aura, black,
     blocking_or_blocked_by, blue, card, card_type, color, commander, controlled_by, creature,
     creature_blocking, creature_spell, enchanted_permanent, enchantment, enchantment_spell,
-    equipment, fortification, green, has_designation, instant_spell, land, nonblack_creature,
-    noncreature_spell, owned_by, paired, paired_with, permanent, phased_out, player, red,
-    sharing_a_color_with, sharing_a_creature_type_with, spell, subtype, supertype, token, unpaired,
-    white, with,
+    equipment, fortification, green, has_designation, instant, instant_spell, land,
+    nonblack_creature, noncreature_spell, owned_by, paired, paired_with, permanent, phased_out,
+    planeswalker, player, red, sharing_a_color_with, sharing_a_creature_type_with, sorcery, spell,
+    subtype, supertype, token, unpaired, white, with,
 };
 pub use keywords::*;
 pub use last_counter_removed::last_counter_removed;

@@ -77,7 +77,7 @@ fn abilities() -> Vec<terms::Modification> {
                 logic::Ability::from(granted),
             ])),
         )
-        .functions_in(terms::ZoneName::Exile)
+        .functions_in(EXILE)
     ]
 }
 

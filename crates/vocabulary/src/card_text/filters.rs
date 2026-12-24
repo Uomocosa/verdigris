@@ -110,6 +110,21 @@ pub const fn artifact() -> logic::Filter {
 }
 
 #[must_use]
+pub fn planeswalker() -> logic::Filter {
+    logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Planeswalker)
+}
+
+#[must_use]
+pub const fn instant() -> logic::Filter {
+    logic::Filter::card_type(terms::CardType::Instant)
+}
+
+#[must_use]
+pub const fn sorcery() -> logic::Filter {
+    logic::Filter::card_type(terms::CardType::Sorcery)
+}
+
+#[must_use]
 pub const fn black() -> logic::Filter {
     logic::Filter::color(terms::Color::Black)
 }

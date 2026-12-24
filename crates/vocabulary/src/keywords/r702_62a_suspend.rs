@@ -99,10 +99,10 @@ fn abilities(ability: &terms::SuspendAbility) -> Vec<terms::Modification> {
             beginning_of(UPKEEP).of(YOU).if_(THIS.is(suspended())),
             |_| remove(1 * TIME).from(THIS),
         )
-        .functions_in(terms::ZoneName::Exile),
+        .functions_in(EXILE),
         when(THIS.provided(last_counter_removed(TIME)), |_| {
             cast_for(ability.cast.clone()).object_from(THIS)
         })
-        .functions_in(terms::ZoneName::Exile),
+        .functions_in(EXILE),
     ]
 }

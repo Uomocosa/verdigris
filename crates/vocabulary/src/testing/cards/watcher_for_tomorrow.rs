@@ -10,7 +10,7 @@ pub const WATCHER_FOR_TOMORROW: testing::ReferenceCard = testing::ReferenceCard 
             statics::enter_tapped(),
             whenever(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
                 put(linked_objects(EXILED))
-                    .from(ZoneName::Exile)
+                    .from(EXILE)
                     .into(HAND.of(owner_of_linked(EXILED)))
             }),
         }

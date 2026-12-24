@@ -57,9 +57,7 @@ fn abilities(ability: &terms::ImpendingAbility) -> Vec<terms::Modification> {
             .if_(logic::Condition::PaidAlternativeCost(ID).of(events::MoveToZone::OBJECT)),
         terms::Continuous::new(
             &all(logic::Filter::source()),
-            terms::Modification::Characteristic(terms::Layered::LoseTypes(vec![
-                terms::CardType::Creature,
-            ])),
+            terms::Modification::Characteristic(terms::Layered::LoseTypes(vec![CREATURE,])),
         )
         .as_long_as(paid() & counters(TIME).of(THIS).is(at_least(1))),
         at(

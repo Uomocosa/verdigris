@@ -41,7 +41,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.44/sunburst");
 /// color … Otherwise, it enters with a charge counter … for each color.” The type is the entering
 /// object's (`MoveToZone::OBJECT`), read when the move is replaced.
 fn abilities() -> Vec<terms::Modification> {
-    let entering_as_creature = card_type(terms::CardType::Creature).of(events::MoveToZone::OBJECT);
+    let entering_as_creature = card_type(CREATURE).of(events::MoveToZone::OBJECT);
     modifications![
         enters_with(colors_of_mana_spent() * PLUS_ONE_PLUS_ONE).if_(entering_as_creature.clone()),
         enters_with(colors_of_mana_spent() * CHARGE)

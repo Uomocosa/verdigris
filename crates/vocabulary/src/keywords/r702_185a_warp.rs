@@ -85,7 +85,7 @@ fn cast_from_exile() -> Vec<terms::Modification> {
 }
 
 fn exiled_this_turn() -> logic::Condition {
-    happened(MOVE_TO_ZONE & zone_is(terms::ZoneName::Exile).of(events::MoveToZone::TO))
+    happened(MOVE_TO_ZONE & zone_is(EXILE).of(events::MoveToZone::TO))
         .at(events::MoveToZone::OBJECT)
         .this_turn()
         .of(events::Cast::SPELL)

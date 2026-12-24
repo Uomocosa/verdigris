@@ -42,10 +42,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.34a/flashback");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![
-        THIS.may_be_cast_from(GRAVEYARD).if_(
-            events::Cast::SPELL.is_a(terms::CardType::Instant)
-                | events::Cast::SPELL.is_a(terms::CardType::Sorcery)
-        ),
+        THIS.may_be_cast_from(GRAVEYARD).if_(events::Cast::SPELL.is_a(instant() | sorcery())),
         // 702.34a: "If the flashback cost was paid, exile this card instead of putting it
         // anywhere else any time it would leave the stack."
         if_(THIS)

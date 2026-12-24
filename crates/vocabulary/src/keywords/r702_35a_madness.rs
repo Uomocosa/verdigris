@@ -44,17 +44,13 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
         if_(THIS)
             .would(PUT_INTO_GRAVEYARD)
             .when(
-                zone_is(terms::ZoneName::Hand).of(events::MoveToZone::FROM)
+                zone_is(HAND).of(events::MoveToZone::FROM)
                     & logic::Condition::CausedBy(events::Discard::ID)
             )
             .instead(exile(THIS))
-            .functions_in(terms::ZoneName::Hand),
+            .functions_in(HAND),
         when(
-            THIS.provided(
-                MOVE_TO_ZONE
-                    & zone_is(terms::ZoneName::Exile).of(events::MoveToZone::TO)
-                    & this_way()
-            ),
+            THIS.provided(MOVE_TO_ZONE & zone_is(EXILE).of(events::MoveToZone::TO) & this_way()),
             move |moved| {
                 YOU.may(
                     cast_for(
@@ -66,6 +62,6 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
                 .otherwise(put(moved).into(GRAVEYARD.of(OWNER)))
             }
         )
-        .functions_in(terms::ZoneName::Exile),
+        .functions_in(EXILE),
     ]
 }

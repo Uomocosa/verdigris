@@ -48,6 +48,6 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
             ))
             .object_from(THIS),
         )
-        .functions_in(terms::ZoneName::Hand),
+        .functions_in(HAND),
     ]
 }

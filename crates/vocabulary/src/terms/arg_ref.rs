@@ -51,6 +51,9 @@ pub enum ArgRef {
 /// The controller of the spell or ability being written.
 pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controller();
 
+/// Each opponent of the ability's controller other than the defending player (702.116a).
+pub const OTHER_OPPONENTS: terms::ArgRef = terms::ArgRef::OtherOpponents;
+
 /// 110.2a If an effect instructs a player to put an object onto the battlefield, that object enters
 /// the battlefield under that player’s control unless the effect states otherwise.
 ///
@@ -106,6 +109,11 @@ impl From<terms::ArgId> for ArgRef {
 #[rustfmt::skip]
 impl From<terms::This> for ArgRef {
     fn from(_: terms::This) -> Self { Self::SourceOf(events::AbilityContext::SPELL_OR_ABILITY) }
+}
+
+#[rustfmt::skip]
+impl From<logic::You> for ArgRef {
+    fn from(_: logic::You) -> Self { YOU }
 }
 
 #[atomic_delegates]

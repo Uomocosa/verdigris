@@ -19,9 +19,8 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
             YOU.search(
                 1,
                 LIBRARY.of(YOU),
-                card_type(terms::CardType::Creature)
-                    & mana_value().is(exactly(mana_value().of(THIS))),
-                BATTLEFIELD.under(terms::arg_ref::YOU)
+                card_type(CREATURE) & mana_value().is(exactly(mana_value().of(THIS))),
+                BATTLEFIELD.under(YOU)
             ) & YOU.shuffle()
         )
         .only_as_a_sorcery()

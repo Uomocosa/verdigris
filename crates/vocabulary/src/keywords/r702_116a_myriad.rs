@@ -35,7 +35,7 @@ fn abilities() -> Vec<terms::Modification> {
             creates_copy_of(count(player() & controlled_by(OPPONENT)) - 1, THIS)
                 .enters_tapped()
                 .then(|created| {
-                    attack_with(created.tokens(), terms::ArgRef::OtherOpponents)
+                    attack_with(created.tokens(), OTHER_OPPONENTS)
                         & delayed(at(the_next(END_OF_COMBAT), move |_| {
                             exile_objects(created.tokens())
                         }))

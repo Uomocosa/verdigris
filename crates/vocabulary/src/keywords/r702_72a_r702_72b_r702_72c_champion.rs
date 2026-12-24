@@ -54,7 +54,7 @@ fn abilities(object: &terms::ChampionFilter) -> Vec<terms::Modification> {
             .otherwise(sacrifice_object(THIS))
         }),
         whenever(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
-            put(the_exiled_card()).from(ZoneName::Exile).into(BATTLEFIELD.under(OWNER))
+            put(the_exiled_card()).from(EXILE).into(BATTLEFIELD.under(OWNER))
         }),
     ]
 }

@@ -85,7 +85,7 @@ fn trigger(
         terms::Modification::Characteristic(terms::Layered::GainAbilities(granted)),
     ))
     .to(chosen.clone())
-    .if_(logic::Condition::CardType(terms::CardType::Creature) & !is(THIS))
+    .if_(logic::Condition::CardType(CREATURE) & !is(THIS))
     .otherwise(nothing);
     let mut counters = put_counters(amount * PLUS_ONE_PLUS_ONE).to(chosen);
     counters.duration = terms::Duration::UntilEndOfTurn;
