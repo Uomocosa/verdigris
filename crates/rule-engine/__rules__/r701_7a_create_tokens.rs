@@ -1,4 +1,4 @@
-use bevy::prelude::{MessageReader, MessageWriter, Query};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
 use crate::BATTLEFIELD;
@@ -20,10 +20,12 @@ use vocabulary::logic::event::Event;
 ///
 /// 111.1/400.7: a token is created on the battlefield, so its move has no prior zone.
 pub fn r701_7a_create_tokens(
+    mut commands: Commands,
     mut requested: MessageReader<Resolve<events::Create>>,
     mut entering: MessageWriter<Attempt<events::MoveToZone>>,
     mut did_creations: MessageWriter<Did<events::Create>>,
     owners: Query<&cards::Owner>,
+    enters_tapped: Query<(), With<cards::EnteringTapped>>,
     in_zones: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
 ) {
@@ -38,6 +40,8 @@ pub fn r701_7a_create_tokens(
         let Some(battlefield) = zones.find(BATTLEFIELD, Some(**owner)) else {
             continue;
         };
+        let is_entering_tapped = enters_tapped.contains(request.token);
+        bevy::log::trace!(target: "verdigris::701.7a", token = ?request.token, is_entering_tapped, "a created token is put onto the battlefield");
         entering.write(Attempt(events::MoveToZone {
             exiled_by: None,
             object: request.token,
@@ -45,10 +49,11 @@ pub fn r701_7a_create_tokens(
             from: None,
             cause: events::Create::ID,
             counters: Vec::new(),
-            is_entering_tapped: false,
+            is_entering_tapped,
             enters_face: None,
             then: None,
         }));
+        commands.entity(request.token).remove::<cards::EnteringTapped>();
         did_creations.write(Did(**request));
     }
 }

@@ -110,7 +110,7 @@ pub fn gift_a_food() -> logic::Effect {
 /// token, if the gift was promised.
 #[must_use]
 pub fn gift_a_tapped_fish() -> logic::Effect {
-    let created: logic::Effect = creates(1, testing::tokens::FISH_TOKEN.definition).into();
+    let created: logic::Effect = creates(1, testing::tokens::FISH_TOKEN.definition).tapped().into();
     created.affected_by(GIFT_RECIPIENT).if_(was_gift_promised()).otherwise(nothing())
 }
 

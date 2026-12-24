@@ -13,12 +13,14 @@ pub enum EffectOutput {
         count: u32,
         definition: effects::TokenDefinition,
         owner: players::PlayerId,
+        enters_tapped: bool,
         then: Option<Box<logic::Effect>>,
     },
     CreateCopyTokens {
         count: u32,
         definition: logic::CardDefinition,
         owner: players::PlayerId,
+        enters_tapped: bool,
         then: Option<Box<logic::Effect>>,
     },
     CreateCardCopy {
@@ -57,6 +59,7 @@ impl EffectOutput {
         owner: players::PlayerId,
         applied: &[rules::ReplacementInstance],
         is_copy: bool,
+        enters_tapped: bool,
     ) -> Entity {
     }
 }

@@ -18,11 +18,16 @@ pub fn perform_special_effects<E: Event>(
     let creator = affected.first().copied().unwrap_or(context.controller);
     let mut outputs = Vec::new();
     match kind {
-        terms::EffectKind::CreateTokens { count, definition } => {
+        terms::EffectKind::CreateTokens {
+            count,
+            definition,
+            enters_tapped,
+        } => {
             outputs.push(rules::EffectOutput::CreateTokens {
                 count: performer.resolve_amount(count, context),
                 definition: *definition,
                 owner: creator,
+                enters_tapped: *enters_tapped,
                 then: then.map(|effect| Box::new(effect.clone())),
             });
         }
@@ -44,12 +49,12 @@ pub fn perform_special_effects<E: Event>(
                 power_toughness.as_ref(),
                 *no_mana_cost,
                 keyword_grants,
-                *enters_tapped,
             ) {
                 outputs.push(rules::EffectOutput::CreateCopyTokens {
                     count: performer.resolve_amount(count, context),
                     definition,
                     owner: creator,
+                    enters_tapped: *enters_tapped,
                     then: then.map(|effect| Box::new(effect.clone())),
                 });
             }

@@ -4,7 +4,7 @@ use bevy::ecs::message::{MessageMutator, Messages};
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::{ScheduleSystem, SystemState};
 use bevy::prelude::{
-    Commands, Entity, MessageReader, MessageWriter, ParamSet, Query, Res, ResMut, World,
+    Commands, Entity, MessageReader, MessageWriter, ParamSet, Query, Res, ResMut, With, World,
 };
 
 use crate::Attempt;
@@ -359,12 +359,16 @@ fn enter_created_tokens(world: &mut World, created: &[Entity]) -> bool {
         return false;
     }
     let mut state = SystemState::<(
+        Commands,
         MessageWriter<Attempt<events::MoveToZone>>,
         Query<&cards::Owner>,
         Query<&zones::InZone>,
+        Query<(), With<cards::EnteringTapped>>,
         zones::ZoneLookup,
     )>::new(world);
-    let Ok((mut entering, owners, in_zones, zones)) = state.get_mut(world) else {
+    let Ok((mut commands, mut entering, owners, in_zones, enters_tapped, zones)) =
+        state.get_mut(world)
+    else {
         state.apply(world);
         return false;
     };
@@ -386,10 +390,11 @@ fn enter_created_tokens(world: &mut World, created: &[Entity]) -> bool {
             from: None,
             cause: events::Create::ID,
             counters: Vec::new(),
-            is_entering_tapped: false,
+            is_entering_tapped: enters_tapped.contains(*token),
             enters_face: None,
             then: None,
         }));
+        commands.entity(*token).remove::<cards::EnteringTapped>();
         wrote = true;
     }
     state.apply(world);

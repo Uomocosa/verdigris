@@ -17,9 +17,10 @@ pub use vocabulary::terms::PairedWith;
 pub use vocabulary::terms::SubtypeId;
 pub use vocabulary::terms::{
     Attacking, Bestowed, Blocked, Commander, CommanderCastsFromCommandZone, Controller, Creature,
-    Enchanting, EnteredUnder, FaceDown, FaceDownCharacteristics, HadFirstStrikeAsDamageBegan,
-    HiddenAgendaNames, MergedComponents, OnBattlefield, Owner, PhasedOut, PhasedOutIndirectly,
-    Prototyped, SplitCast, SummoningSick, Tapped, Token, WorldSince,
+    Enchanting, EnteredUnder, EnteringTapped, FaceDown, FaceDownCharacteristics,
+    HadFirstStrikeAsDamageBegan, HiddenAgendaNames, MergedComponents, OnBattlefield, Owner,
+    PhasedOut, PhasedOutIndirectly, Prototyped, SplitCast, SummoningSick, Tapped, Token,
+    WorldSince,
 };
 pub use vocabulary::terms::{CardId, CardName};
 pub use vocabulary::terms::{CardType, Color, InCombat, ManaSymbol, Supertype};

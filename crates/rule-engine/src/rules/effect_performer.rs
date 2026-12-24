@@ -282,7 +282,6 @@ impl EffectPerformer {
         power_toughness: Option<&terms::PowerToughness>,
         no_mana_cost: bool,
         keyword_grants: &[logic::Keyword],
-        enters_tapped: bool,
     ) -> Option<logic::CardDefinition> {
     }
 

@@ -545,7 +545,11 @@ impl CreatesEffect {
     #[must_use]
     pub const fn of(count: terms::Amount, definition: logic::TokenDefinition) -> Self {
         Self(logic::Effect {
-            kind: terms::EffectKind::CreateTokens { count, definition },
+            kind: terms::EffectKind::CreateTokens {
+                count,
+                definition,
+                enters_tapped: false,
+            },
             follow_ups: [None, None, None, None],
             then: None,
             duration: terms::Duration::Instant,
@@ -554,6 +558,15 @@ impl CreatesEffect {
             may: None,
             object: None,
         })
+    }
+
+    #[must_use]
+    pub const fn tapped(mut self) -> Self {
+        let Self(effect) = &mut self;
+        if let terms::EffectKind::CreateTokens { enters_tapped, .. } = &mut effect.kind {
+            *enters_tapped = true;
+        }
+        self
     }
 
     #[must_use]

@@ -13,6 +13,7 @@ pub fn spawn_token(
     owner: players::PlayerId,
     applied: &[rules::ReplacementInstance],
     is_copy: bool,
+    enters_tapped: bool,
 ) -> Entity {
     if !is_copy && token_definition.name.is_empty() {
         let subtype_names: Vec<String> = token_definition
@@ -41,6 +42,9 @@ pub fn spawn_token(
             cards::Token,
         ))
         .id();
+    if enters_tapped {
+        commands.entity(token).insert(cards::EnteringTapped);
+    }
     rules::AnyEvent::Create(events::Create { token }).announce_with_applied(commands, applied);
     token
 }
@@ -61,7 +65,8 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |mut commands: Commands| {
-                let token = spawn_token(&mut commands, definition.clone(), p1.id, &[], false);
+                let token =
+                    spawn_token(&mut commands, definition.clone(), p1.id, &[], false, false);
                 assert_ne!(token, Entity::PLACEHOLDER);
             })
             .unwrap();

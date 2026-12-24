@@ -249,30 +249,31 @@ mod tests {
         Ok(())
     }
 
+    const DALKOVAN_PACKBEASTS: Card = Card {
+        name: TestCardName("Dalkovan Packbeasts"),
+        definition: || {
+            card! {
+                cards::creature("Dalkovan Packbeasts", cost![2, W], pt!(0, 4))
+                    .subtype(OX)
+                    .keyword(vigilance())
+                    .keyword(mobilize(3));
+            }
+        },
+    };
+    const WARRIOR_TOKEN: Card = Card {
+        name: TestCardName("Warrior Token"),
+        definition: || {
+            vocabulary::card_text::cards::token([RED]).creature(pt!(1, 1)).subtype(WARRIOR)
+        },
+    };
+
     #[test]
     fn mobilize_creates_tapped_attacking_tokens_sacrificed_at_the_next_end_step() -> TestResult {
-        const DALKOVAN_PACKBEASTS: Card = Card {
-            name: TestCardName("Dalkovan Packbeasts"),
-            definition: || {
-                card! {
-                    cards::creature("Dalkovan Packbeasts", cost![2, W], pt!(0, 4))
-                        .subtype(OX)
-                        .keyword(vigilance())
-                        .keyword(mobilize(3));
-                }
-            },
-        };
-        const WARRIOR_TOKEN: Card = Card {
-            name: TestCardName("Warrior Token"),
-            definition: || {
-                vocabulary::card_text::cards::token([RED])
-                    .creature(pt!(1, 1))
-                    .subtype(WARRIOR)
-                    .with_enter_tapped()
-            },
-        };
-
-        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([DALKOVAN_PACKBEASTS]), P2]);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([DALKOVAN_PACKBEASTS, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+                .hand([REPLICATION_TECHNIQUE]),
+            P2,
+        ]);
         let [packbeasts] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DALKOVAN_PACKBEASTS)?;
         game.play([
@@ -309,13 +310,47 @@ mod tests {
         ])?;
         assert_eq!(game.life(p2), 17);
 
+        game.play([
+            p1.pass_to(turns::Step::PostcombatMain),
+            p2.pass_to(turns::Step::PostcombatMain),
+        ])?;
+        let [technique] = game.player(p1).cards_in(HAND).exactly::<1>(REPLICATION_TECHNIQUE)?;
+        let [island_1, island_2, island_3, island_4, island_5] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<5>(ISLAND)?;
+        game.play([p1
+            .activate_ability(island_1.ability())
+            .activate_ability(island_2.ability())
+            .activate_ability(island_3.ability())
+            .activate_ability(island_4.ability())
+            .activate_ability(island_5.ability())
+            .cast(technique)
+            .targeting(warrior_1)
+            .pass_priority()])?;
+        game.play([p2.pass_priority(), p1.decline()])?;
+        while game.stack().count() > 0 {
+            game.pass_priority_all()?;
+        }
+        let warriors = game.player(p1).cards_in(BATTLEFIELD).exactly::<4>(WARRIOR_TOKEN)?;
+        let copy = warriors
+            .iter()
+            .find(|warrior| {
+                ![warrior_1, warrior_2, warrior_3].iter().any(|original| **original == **warrior)
+            })
+            .copied()
+            .expect("Replication Technique made one copy of a Warrior token");
+        assert!(
+            !game.is_tapped(copy),
+            "707.2: the copy does not copy the status of the token, and its creation says nothing about tapping"
+        );
+
         game.play([p1.pass_to(turns::Step::End), p2.pass_to(turns::Step::End)])?;
         assert!(game.player(p1).cards_in(BATTLEFIELD).has(WARRIOR_TOKEN));
         game.pass_priority()?;
         assert!(game.trigger_sources().contains(&packbeasts.into()));
         game.play([p2.pass_priority(), p1.pass_priority()])?;
 
-        assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(WARRIOR_TOKEN));
+        let surviving = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WARRIOR_TOKEN)?;
+        assert_eq!(surviving[0], copy, "only the copy survives the end step");
         let sacrifices: Vec<_> = game
             .did_rows::<events::Sacrifice>()
             .into_iter()

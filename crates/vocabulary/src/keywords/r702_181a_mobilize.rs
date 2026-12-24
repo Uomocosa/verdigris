@@ -31,13 +31,13 @@ const ID: terms::KeywordId = terms::KeywordId("702.181/mobilize");
 
 #[must_use]
 pub(crate) fn warrior_token() -> logic::CardDefinition {
-    cards::token([RED]).creature(pt!(1, 1)).subtype(WARRIOR).with_enter_tapped()
+    cards::token([RED]).creature(pt!(1, 1)).subtype(WARRIOR)
 }
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     modifications![whenever(THIS.provided(ATTACK), |attack| {
         let defender = attack.player();
-        creates(n, warrior_token).then(move |created| {
+        creates(n, warrior_token).tapped().then(move |created| {
             attack_with(created.tokens(), defender)
                 & delayed(at(the_next(END_STEP), move |_| {
                     sacrifice_objects(created.tokens())

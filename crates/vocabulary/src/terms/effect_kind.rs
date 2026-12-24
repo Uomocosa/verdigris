@@ -76,6 +76,9 @@ pub enum EffectKind {
     CreateTokens {
         count: terms::Amount,
         definition: TokenDefinition,
+        /// “Those tokens enter tapped” (614.1d): each token enters tapped. The token's own
+        /// definition does not say so, so a copy of it does not enter tapped.
+        enters_tapped: bool,
     },
     /// 707.2. When copying an object, the copy acquires the copiable values of the original
     /// object’s characteristics and, for an object on the stack, choices made when casting or

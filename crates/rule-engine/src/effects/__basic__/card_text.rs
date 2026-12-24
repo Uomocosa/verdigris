@@ -7,6 +7,7 @@ pub const fn creates(count: u32, definition: effects::TokenDefinition) -> effect
         kind: effects::EffectKind::CreateTokens {
             count: terms::Amount::Fixed(count),
             definition,
+            enters_tapped: false,
         },
         follow_ups: [None, None, None, None],
         then: None,

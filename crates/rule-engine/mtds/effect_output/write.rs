@@ -22,6 +22,7 @@ pub fn write(
             count,
             definition,
             owner,
+            enters_tapped,
             then,
         } => {
             let mut created = Vec::new();
@@ -32,6 +33,7 @@ pub fn write(
                     owner,
                     applied,
                     false,
+                    enters_tapped,
                 ));
             }
             (created, then.map(|effect| *effect))
@@ -40,6 +42,7 @@ pub fn write(
             count,
             definition,
             owner,
+            enters_tapped,
             then,
         } => {
             let mut created = Vec::new();
@@ -50,6 +53,7 @@ pub fn write(
                     owner,
                     applied,
                     true,
+                    enters_tapped,
                 ));
             }
             (created, then.map(|effect| *effect))
@@ -152,6 +156,7 @@ mod tests {
                     count: 2,
                     definition: definition.into(),
                     owner: p1.id,
+                    enters_tapped: false,
                     then: None,
                 }
                 .write(&mut commands, &[]);
