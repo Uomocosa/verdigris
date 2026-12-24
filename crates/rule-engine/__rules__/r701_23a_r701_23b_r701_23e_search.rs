@@ -1,6 +1,6 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Entity, MessageReader, MessageWriter};
+use bevy::prelude::{Entity, MessageReader, MessageWriter, ResMut};
 
 use crate::Attempt;
 use crate::Did;
@@ -10,6 +10,7 @@ use crate::effects;
 use crate::events;
 use crate::players;
 use crate::rules;
+use crate::stack;
 use crate::zones;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
@@ -34,13 +35,14 @@ use vocabulary::terms;
 /// library”) searches their own library, so a zone owned by `YOU` is rebuilt for the searching
 /// player before candidates are built from it.
 ///
-/// The instructions after a search choice in the same effect settle before the answer: the
-/// performer writes the `Search` and the following kinds in one pass, so a following instruction
-/// (Brave the Wilds' shuffle) runs before the found card is chosen. That differs from 608.2c,
-/// "follows its instructions in the order written". The untargeted `Choose` waits for its answer
-/// (608.2d, `r608_2d_choose_on_resolution`); searching does not yet. No ignored test stands for
-/// it yet: Brave the Wilds' shuffle-before-the-pick changes no card's contents, so no observable
-/// `MockGame` assertion reaches the difference today.
+/// The instructions after a search settle after the answer, as the untargeted `Choose` does
+/// (608.2c, "follows its instructions in the order written"): the rest waits in the same hold
+/// as the untargeted `Choose` (`ResolutionMayState::answer_choose`), and `find_chosen_cards`
+/// releases it once the found cards have moved. Brave the Wilds' shuffle therefore runs after
+/// the pick.
+///
+/// Not yet: a search's `then` (the found cards handed to a follow-up effect) and the 701.20a
+/// reveal. Today the destination move is part of `find_chosen_cards`.
 pub fn r701_23a_r701_23b_r701_23e_search() -> ScheduleConfigs<ScheduleSystem> {
     (ask_which_cards, find_chosen_cards).chain()
 }
@@ -48,12 +50,18 @@ pub fn r701_23a_r701_23b_r701_23e_search() -> ScheduleConfigs<ScheduleSystem> {
 fn ask_which_cards(
     mut searches: MessageReader<Resolve<events::Search>>,
     mut asks: MessageWriter<actions::Ask>,
+    mut resolutions: MessageWriter<stack::Resolution>,
+    mut may: ResMut<stack::ResolutionMayState>,
     players: players::Players,
 ) {
+    let may = may.as_mut();
     for search in searches.read() {
         let Some(affected) =
             players.still_in_the_game().into_iter().find(|player| player.id == search.player)
         else {
+            if may.answer_choose(search.spell) {
+                resolutions.write(stack::Resolution(search.spell));
+            }
             continue;
         };
         let zone = zone_of_searching_player(search.zone, affected.id);
@@ -69,6 +77,7 @@ fn ask_which_cards(
                 },
                 check: actions::CandidateCheck::Search(Box::new(actions::SearchCheck {
                     cause: search.cause,
+                    spell: search.spell,
                     count: search.count,
                     filter: search.filter.clone(),
                     zone,
@@ -97,9 +106,12 @@ fn find_chosen_cards(
     mut answers: MessageReader<actions::Answered>,
     mut moves: MessageWriter<Attempt<events::MoveToZone>>,
     mut did_searches: MessageWriter<Did<events::Search>>,
+    mut resolutions: MessageWriter<stack::Resolution>,
+    mut may: ResMut<stack::ResolutionMayState>,
     lookup: zones::ZoneLookup,
     rules: rules::Rules,
 ) {
+    let may = may.as_mut();
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
@@ -121,6 +133,9 @@ fn find_chosen_cards(
             zones::ZoneName::from(search.destination),
             Some(choice.player),
         ) else {
+            if may.answer_choose(search.spell) {
+                resolutions.write(stack::Resolution(search.spell));
+            }
             continue;
         };
         let mut found = Vec::new();
@@ -145,12 +160,16 @@ fn find_chosen_cards(
             player: choice.player,
             cause: search.cause,
             source: choice.source.unwrap_or(Entity::PLACEHOLDER),
+            spell: search.spell,
             count: search.count,
             filter: search.filter.clone(),
             zone: search.zone,
             destination: search.destination,
             found,
         }));
+        if may.answer_choose(search.spell) {
+            resolutions.write(stack::Resolution(search.spell));
+        }
     }
 }
 
@@ -201,6 +220,7 @@ mod tests {
                 context,
                 check: actions::CandidateCheck::Search(Box::new(actions::SearchCheck {
                     cause: events::Search::ID,
+                    spell: bevy::prelude::Entity::PLACEHOLDER,
                     count: 1,
                     filter: effects::creature(),
                     zone: LIBRARY.of(YOU),

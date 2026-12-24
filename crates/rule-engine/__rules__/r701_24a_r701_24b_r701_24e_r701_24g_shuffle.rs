@@ -25,9 +25,8 @@ use crate::zones;
 ///
 /// # Notes
 ///
-/// The “found cards aren’t included in the shuffle, even though they remain in the library at
-/// that time” case of 701.24b has no effect yet: typecycling (702.29e) puts the found card into
-/// the hand before its “then shuffle” follow-up runs, so the found card is already gone.
+/// Typecycling (702.29e) puts the found card into the hand before its “then shuffle” runs: the
+/// shuffle waits for the answer (608.2c), so the found card is already gone when it shuffles.
 ///
 /// The positioned-object case (701.24g) is not implemented: no effect yet shuffles a library
 /// while putting an object into a
@@ -83,6 +82,14 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         game.tick();
         game.tick();
+        assert!(
+            game.pending_choice().is_some(),
+            "701.23a: the search is waiting for the player's pick"
+        );
+        assert!(
+            game.did_rows::<events::Shuffle>().is_empty(),
+            "608.2c: the shuffle follows the search, so no shuffle happens while the pick is open"
+        );
         game.act(p1, actions::Action::Choose(vec![chosen.into()]))?;
         game.tick();
         game.tick();

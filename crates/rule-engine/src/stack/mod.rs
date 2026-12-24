@@ -21,9 +21,7 @@ pub use basic::pending_free_cast::PendingFreeCast;
 pub use basic::pending_hideaway::PendingHideaway;
 pub use basic::phyrexian_life_announced::PhyrexianLifeAnnounced;
 pub use basic::phyrexian_life_paid::PhyrexianLifePaid;
-pub use basic::resources::{
-    PendingFreeCasts, PendingHideaways, ResolutionMayState, ResolutionPayment,
-};
+pub use basic::resources::{PendingFreeCasts, PendingHideaways, ResolutionPayment};
 pub use basic::structs::{
     CastLookup, ChosenMode, ContinuingCast, CostAnnouncer, FirstTargetAsk, ResolutionLookups,
     UnpaidCastCostPart,
@@ -35,6 +33,8 @@ pub use cost_payment::CostPayment;
 mod trigger_event_args;
 pub use trigger_event_args::TriggerEventArgs;
 
+mod resolution_may_state;
+pub use resolution_may_state::ResolutionMayState;
 mod trigger_queue;
 pub use trigger_queue::TriggerQueue;
 

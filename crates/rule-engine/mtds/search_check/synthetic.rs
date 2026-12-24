@@ -14,6 +14,7 @@ pub fn synthetic(
         player,
         cause: search.cause,
         source,
+        spell: search.spell,
         count: search.count,
         filter: search.filter.clone(),
         zone: search.zone,
@@ -40,6 +41,7 @@ mod tests {
         let found = Entity::from_raw_u32(2).unwrap();
         let search = actions::SearchCheck {
             cause: rules::EventId("701.23/search"),
+            spell: Entity::PLACEHOLDER,
             count: 1,
             filter: effects::Filter::permanent(),
             zone: LIBRARY.of(YOU),

@@ -9,6 +9,7 @@ use crate::rules;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchCheck {
     pub cause: rules::EventId,
+    pub spell: Entity,
     pub count: u32,
     pub filter: effects::Filter,
     pub zone: vocabulary::terms::Zone,

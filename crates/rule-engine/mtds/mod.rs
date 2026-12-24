@@ -45,6 +45,7 @@ pub mod player_view;
 pub mod players;
 pub mod priority;
 pub mod recorded_event;
+pub mod resolution_may_state;
 pub mod rule_registry;
 pub mod rules;
 pub mod rules_plugin;

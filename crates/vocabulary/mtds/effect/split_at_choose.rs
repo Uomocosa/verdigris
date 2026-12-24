@@ -5,8 +5,12 @@ pub fn split_at_choose(effect: &logic::Effect) -> Option<(logic::Effect, logic::
     let chain: Vec<Option<terms::EffectKind>> = std::iter::once(Some(effect.kind.clone()))
         .chain(effect.follow_ups.iter().cloned())
         .collect();
-    let choose =
-        chain.iter().position(|kind| matches!(kind, Some(terms::EffectKind::Choose { .. })))?;
+    let choose = chain.iter().position(|kind| {
+        matches!(
+            kind,
+            Some(terms::EffectKind::Choose { .. } | terms::EffectKind::Search { .. })
+        )
+    })?;
     let following: Vec<terms::EffectKind> =
         chain.iter().skip(choose.saturating_add(1)).flatten().cloned().collect();
     if following.is_empty() {

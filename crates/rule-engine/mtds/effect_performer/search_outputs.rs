@@ -22,6 +22,11 @@ pub fn search_outputs<E: Event>(
         return Vec::new();
     };
     let source = context.source;
+    let spell = context
+        .event
+        .arg(events::AbilityContext::SPELL_OR_ABILITY)
+        .and_then(|value| value.entity())
+        .unwrap_or(source);
     affected
         .iter()
         .map(|player| {
@@ -29,6 +34,7 @@ pub fn search_outputs<E: Event>(
                 player: *player,
                 cause,
                 source,
+                spell,
                 count: amount(count.clone()),
                 filter: filter.clone(),
                 zone: *zone,

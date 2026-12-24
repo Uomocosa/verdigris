@@ -19,6 +19,8 @@ pub struct Search {
     /// The source of the spell or ability whose resolution performs the search.
     #[arg]
     pub source: Entity,
+    /// The stack object whose resolution performs the search (the source when there is none).
+    pub spell: Entity,
     pub count: u32,
     pub filter: logic::Filter,
     /// The zone being searched, as the effect names it (for example 702.29e “your library”).
@@ -55,6 +57,7 @@ mod tests {
             player,
             cause: terms::EventId("608.2/resolve"),
             source: Entity::PLACEHOLDER,
+            spell: Entity::PLACEHOLDER,
             count: 1,
             filter: card_text::card(),
             zone: LIBRARY.of(terms::arg_ref::YOU),
