@@ -17,16 +17,10 @@ use crate::prelude::*;
 /// `ATTACKED_PLAYER` is the `Attack` event's `player` at every stage (508.1b, 508.3a): the attacked
 /// player, resolved directly instead of through the attacker's `DefendingPlayerOf` marker. A
 /// planeswalker/battle target and the Gatherer "doesn't trigger" ruling above remain unmodelled.
-#[must_use]
+#[keyword("702.105/dethrone")]
 pub fn dethrone() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.105/dethrone");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(
+    whenever(
         THIS.provided(ATTACK & !life().is(greater_than(life().of(ATTACKED_PLAYER))).of(a(PLAYER))),
         |_| put_counters(1 * PLUS_ONE_PLUS_ONE).on(THIS),
-    )]
+    )
 }

@@ -17,19 +17,8 @@ use crate::prelude::*;
 /// (`__rules__/r614_1a_r614_5_r616_1_replacement_effects.rs`).
 /// The haste lasts indefinitely (Gatherer ruling, Gruul Spellbreaker 2019-01-25): it is created
 /// with `UntilEndOfGame` and 400.7 ends it when the permanent changes zones.
-#[must_use]
+#[keyword("702.136/riot")]
 pub fn riot() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.136/riot");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        YOU.may_have(enters_with(1 * PLUS_ONE_PLUS_ONE)).otherwise(|entered| card_text::gain(
-            haste()
-        )
-        .object_from(entered)
-        .until_end_of_game()),
-    ]
+    YOU.may_have(enters_with(1 * PLUS_ONE_PLUS_ONE))
+        .otherwise(|entered| card_text::gain(haste()).object_from(entered).until_end_of_game())
 }

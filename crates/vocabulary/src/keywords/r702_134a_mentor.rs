@@ -27,18 +27,12 @@ use crate::prelude::*;
 /// apply to illegal targets. If part of the effect requires information about an illegal target,
 /// it fails to determine any such information. Any part of the effect that requires that
 /// information won’t happen.
-#[must_use]
+#[keyword("702.134/mentor")]
 pub fn mentor() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.134/mentor");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(ATTACK), |_| {
+    whenever(THIS.provided(ATTACK), |_| {
         put_counters(1 * PLUS_ONE_PLUS_ONE).to(target(
             1,
             creature() & attacking() & power().is(less_than(power().of(THIS))),
         ))
-    })]
+    })
 }

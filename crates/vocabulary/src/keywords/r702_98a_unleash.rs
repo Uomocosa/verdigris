@@ -13,18 +13,10 @@ use crate::prelude::*;
 /// `counters::Counters` of each visible entity.
 pub const CANT_BLOCK: logic::RestrictionId = logic::RestrictionId::rule("702.98a/cant-block");
 
-#[must_use]
+#[keyword("702.98/unleash")]
 pub fn unleash() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.98/unleash");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        YOU.may_have(enters_with(1 * PLUS_ONE_PLUS_ONE)),
-        THIS.cant(block())
-            .as_long_as(&counters(PLUS_ONE_PLUS_ONE).of(THIS).is(at_least(1)))
-            .per(CANT_BLOCK),
-    ]
+    YOU.may_have(enters_with(1 * PLUS_ONE_PLUS_ONE));
+    THIS.cant(block())
+        .as_long_as(&counters(PLUS_ONE_PLUS_ONE).of(THIS).is(at_least(1)))
+        .per(CANT_BLOCK)
 }

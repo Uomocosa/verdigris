@@ -27,18 +27,9 @@ use crate::prelude::*;
 /// number of requirements being obeyed. If a requirement that says a creature blocks if able during
 /// a certain turn refers to a turn with multiple combat phases, the creature blocks if able during
 /// each declare blockers step in that turn.
-#[must_use]
+#[keyword("702.111/menace", redundant)]
 pub fn menace() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
+    THIS.cant_be(blocked()).unless(&count(creature_blocking(THIS)).is(at_least(2))).per(BLOCKERS)
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.111/menace");
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.111b/blockers");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        THIS.cant_be(blocked())
-            .unless(&count(creature_blocking(THIS)).is(at_least(2)))
-            .per(BLOCKERS),
-    ]
-}

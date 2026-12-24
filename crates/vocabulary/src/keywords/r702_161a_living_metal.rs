@@ -44,21 +44,13 @@ use crate::prelude::*;
 /// noncreature permanent has no power or toughness, even if it’s a card with a power and
 /// toughness printed on it (such as a Vehicle)" (208.3) is reflected only in the
 /// `EffectivePT` marker, not in `Characteristics::power_toughness`.
-#[must_use]
+#[keyword("702.161a/living-metal")]
 pub fn living_metal() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.161a/living-metal");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        all(THIS)
-            .becomes_types(
-                [ARTIFACT, CREATURE],
-                [],
-                terms::BecomeTypesRetention::RetainAll
-            )
-            .as_long_as(active_player(YOU))
-    ]
+    all(THIS)
+        .becomes_types(
+            [ARTIFACT, CREATURE],
+            [],
+            terms::BecomeTypesRetention::RetainAll,
+        )
+        .as_long_as(active_player(YOU))
 }

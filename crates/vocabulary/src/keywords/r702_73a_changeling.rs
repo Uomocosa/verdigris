@@ -17,13 +17,7 @@ use crate::prelude::*;
 /// not change the object's subtypes (604.3a criterion 2). `CREATURE_TYPES` is the Datalog universe:
 /// only the creature-type constants that exist today, not the full 205.3m list; a filter can only
 /// name a constant.
-#[must_use]
+#[keyword("702.73/changeling")]
 pub fn changeling() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.73/changeling");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![THIS.is_every(CREATURE_TYPE)]
+    THIS.is_every(CREATURE_TYPE)
 }

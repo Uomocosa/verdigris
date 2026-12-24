@@ -126,9 +126,35 @@ impl KeywordExpansion {
     }
 
     pub(crate) fn abilities_from(stmts: &[syn::Stmt]) -> syn::Result<Vec<Ability>> {
-        Self::reject_trailing_let(stmts)?;
+        Self::reject_lets(stmts)?;
         let abilities = Self::collect_abilities(stmts)?;
         Self::non_empty(abilities)
+    }
+
+    pub(crate) fn reject_lets(stmts: &[syn::Stmt]) -> syn::Result<()> {
+        Self::reject_trailing_let(stmts)?;
+        Self::reject_unused_lets(stmts)
+    }
+
+    pub(crate) fn reject_unused_lets(stmts: &[syn::Stmt]) -> syn::Result<()> {
+        for (index, stmt) in stmts.iter().enumerate() {
+            let syn::Stmt::Local(local) = stmt else {
+                continue;
+            };
+            let names = Self::names_of(&local.pat);
+            let read = stmts
+                .iter()
+                .skip(index)
+                .skip(1)
+                .any(|after| Self::names_of(after).iter().any(|word| names.contains(word)));
+            if !read {
+                return Err(syn::Error::new_spanned(
+                    local,
+                    "a `let` line of a #[keyword] body no ability reads",
+                ));
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn reject_trailing_let(stmts: &[syn::Stmt]) -> syn::Result<()> {
@@ -349,6 +375,20 @@ mod tests {
         assert_eq!(expanded.matches("let twice").count(), 1);
         assert!(expanded.contains("let _ = & cost"));
         assert!(expanded.contains("let _ = & n"));
+    }
+
+    #[test]
+    fn test_usage_rejects_unused_let() {
+        let input = quote! {
+            pub fn fortify(cost: logic::Cost) -> logic::Keyword {
+                let unused = 3;
+                activated(cost, attach(THIS).to(target(1, land())))
+            }
+        };
+        let error = KeywordExpansion::expanded(quote!("702.67/fortify"), input)
+            .err()
+            .map_or_else(String::new, |error| error.to_string());
+        assert!(error.contains("no ability reads"));
     }
 
     #[test]

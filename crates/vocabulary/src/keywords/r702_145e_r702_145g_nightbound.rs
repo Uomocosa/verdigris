@@ -23,25 +23,18 @@ use crate::prelude::*;
 /// static ability (702.145e) and, per 701.28f (“If a spell or ability states that a permanent
 /// can’t transform, that permanent also can’t convert”), the matching convert ban. A permanent
 /// that has lost nightbound has neither ban.
-#[must_use]
+#[keyword("702.145/nightbound")]
 pub fn nightbound() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    THIS.cant_be(transformed())
+        .unless(&logic::Condition::CausedBy(NIGHTBOUND_CAUSE))
+        .per(CANT_TRANSFORM);
+    THIS.cant_be(converted()).per(CANT_CONVERT)
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.145/nightbound");
 pub const CANT_TRANSFORM: logic::RestrictionId =
     logic::RestrictionId::rule("702.145e/cant-transform");
 pub const CANT_CONVERT: logic::RestrictionId = logic::RestrictionId::rule("702.145e/cant-convert");
 pub const NIGHTBOUND_CAUSE: terms::EventId = terms::EventId("702.145f/nightbound");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        THIS.cant_be(transformed())
-            .unless(&logic::Condition::CausedBy(NIGHTBOUND_CAUSE))
-            .per(CANT_TRANSFORM),
-        THIS.cant_be(converted()).per(CANT_CONVERT)
-    ]
-}
 
 #[cfg(test)]
 mod tests {

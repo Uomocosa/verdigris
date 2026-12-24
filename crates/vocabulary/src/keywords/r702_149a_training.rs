@@ -15,22 +15,16 @@ use crate::prelude::*;
 /// 702.149c Some creatures with training have abilities that trigger when they train. “When this
 /// creature trains” means “When a resolving training ability puts one or more +1/+1 counters on
 /// this creature.”
-#[must_use]
+#[keyword("702.149/training")]
 pub fn training() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.149/training");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(
+    whenever(
         THIS.provided(
             ATTACK
                 & count(
-                    another_creature() & attacking() & power().is(greater_than(power().of(THIS)))
+                    another_creature() & attacking() & power().is(greater_than(power().of(THIS))),
                 )
-                .is(at_least(1))
+                .is(at_least(1)),
         ),
         |_| put_counters(1 * PLUS_ONE_PLUS_ONE).on(THIS),
-    )]
+    )
 }

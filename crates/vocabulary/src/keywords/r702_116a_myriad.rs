@@ -22,15 +22,9 @@ use crate::prelude::*;
 /// token always attacks the player itself. The “you may” is one choice for all the tokens
 /// together (603.5, 608.2d), not one per opponent. 702.116b: two identical instances on one
 /// creature are indistinguishable here, as with melee (702.121a).
-#[must_use]
+#[keyword("702.116/myriad")]
 pub fn myriad() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.116/myriad");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(ATTACK), |_| {
+    whenever(THIS.provided(ATTACK), |_| {
         YOU.may(
             creates_copy_of(count(OPPONENT) - 1, THIS).enters_tapped().then(|created| {
                 attack_with(created.tokens(), OTHER_OPPONENTS)
@@ -39,5 +33,5 @@ fn abilities() -> Vec<terms::Modification> {
                     }))
             }),
         )
-    })]
+    })
 }

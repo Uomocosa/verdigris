@@ -7,16 +7,10 @@ use crate::prelude::*;
 ///
 /// 702.83b A creature “attacks alone” if it’s the only creature declared as an attacker in a given
 /// combat phase. See rule 506.5.
-#[must_use]
+#[keyword("702.83/exalted")]
 pub fn exalted() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.83/exalted");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(
+    whenever(
         (creature() & controlled_by(YOU)).provided(ATTACK_ALONE),
         |attack| attack.attacker().get(pt!(+1, +1)).until_end_of_turn(),
-    )]
+    )
 }

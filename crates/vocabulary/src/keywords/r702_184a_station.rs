@@ -38,21 +38,13 @@ use crate::prelude::*;
 /// 721.2c holds the way 208.3 holds for Vehicles: the layer pass writes no `EffectivePT` for a
 /// noncreature permanent, while `Characteristics` still reports the printed box off the
 /// battlefield.
-#[must_use]
+#[keyword("702.184/station")]
 pub fn station() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.184/station");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            logic::Cost::default() & terms::TapOthers::OneOther,
-            put_counters(tapped_creature_power() * CHARGE).on(THIS),
-        )
-        .only_as_a_sorcery()
-    ]
+    activated(
+        logic::Cost::default() & terms::TapOthers::OneOther,
+        put_counters(tapped_creature_power() * CHARGE).on(THIS),
+    )
+    .only_as_a_sorcery()
 }
 
 #[cfg(test)]

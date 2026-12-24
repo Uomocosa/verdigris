@@ -6,15 +6,9 @@ use crate::prelude::*;
 /// # Restates
 ///
 /// 702.91b If a creature has multiple instances of battle cry, each triggers separately.
-#[must_use]
+#[keyword("702.91/battle-cry")]
 pub fn battle_cry() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.91/battle-cry");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(ATTACK), |_| {
+    whenever(THIS.provided(ATTACK), |_| {
         each(another_creature() & attacking()).get(pt!(+1, +0)).until_end_of_turn()
-    })]
+    })
 }

@@ -30,34 +30,27 @@ use crate::prelude::*;
 /// that enters the card with its back face up (712.14a) while it is night, so the entering
 /// permanent is its back face from the moment it enters and no transform happens (702.145c
 /// then has nothing to do for it: its back face has no daybound).
-#[must_use]
+#[keyword("702.145/daybound")]
 pub fn daybound() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::event::<events::MoveToZone>(),
+        change: terms::Change::Modify {
+            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+            when: zone_is(BATTLEFIELD).of(events::MoveToZone::TO)
+                & day_night_is(terms::DayNight::Night),
+            modification: terms::EnteringModification::EntersFace(terms::Face::Back),
+        },
+    });
+    THIS.cant_be(transformed())
+        .unless(&logic::Condition::CausedBy(DAYBOUND_CAUSE))
+        .per(CANT_TRANSFORM);
+    THIS.cant_be(converted()).per(CANT_CONVERT)
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.145/daybound");
 pub const CANT_TRANSFORM: logic::RestrictionId =
     logic::RestrictionId::rule("702.145b/cant-transform");
 pub const CANT_CONVERT: logic::RestrictionId = logic::RestrictionId::rule("702.145b/cant-convert");
 pub const DAYBOUND_CAUSE: terms::EventId = terms::EventId("702.145c/daybound");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::event::<events::MoveToZone>(),
-            change: terms::Change::Modify {
-                holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
-                when: zone_is(BATTLEFIELD).of(events::MoveToZone::TO)
-                    & day_night_is(terms::DayNight::Night),
-                modification: terms::EnteringModification::EntersFace(terms::Face::Back),
-            },
-        }),
-        THIS.cant_be(transformed())
-            .unless(&logic::Condition::CausedBy(DAYBOUND_CAUSE))
-            .per(CANT_TRANSFORM),
-        THIS.cant_be(converted()).per(CANT_CONVERT)
-    ]
-}
 
 #[cfg(test)]
 mod tests {

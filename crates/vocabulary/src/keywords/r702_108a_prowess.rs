@@ -2,14 +2,8 @@ use crate::prelude::*;
 
 /// 702.108a Prowess is a triggered ability. “Prowess” means “Whenever you cast a noncreature
 /// spell, this creature gets +1/+1 until end of turn.”
-#[must_use]
+#[keyword("702.108/prowess")]
 pub fn prowess() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.108/prowess");
-
-fn abilities() -> Vec<terms::Modification> {
     let pump = |_| THIS.get(pt!(+1, +1)).until_end_of_turn();
-    modifications![whenever(YOU.cast(noncreature_spell()), pump)]
+    whenever(YOU.cast(noncreature_spell()), pump)
 }

@@ -40,30 +40,22 @@ use crate::prelude::*;
 /// 608.2d: the creature to pair with is chosen as the ability resolves, not targeted
 /// (115.10a). 702.95b–e are performed by `r702_95a_soulbond` (making the pair) and
 /// `r702_95e_paired_creature_becomes_unpaired` (ending it).
-#[must_use]
+#[keyword("702.95/soulbond")]
 pub fn soulbond() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.95/soulbond");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        when(
-            THIS.provided(ENTER)
-                .if_(count(creature() & controlled_by(YOU) & unpaired()).is(at_least(2))),
-            |_| {
-                YOU.may(
-                    choose(1, another_creature() & controlled_by(YOU) & unpaired())
-                        .then(|chosen| pair(chosen.object(), THIS)),
-                )
-            },
-        ),
-        whenever(
-            (another_creature() & controlled_by(YOU))
-                .provided(ENTER)
-                .if_with(|entered| { unpaired().of(THIS) & unpaired().of(entered) }),
-            |entered| YOU.may(pair(entered, THIS)),
-        ),
-    ]
+    when(
+        THIS.provided(ENTER)
+            .if_(count(creature() & controlled_by(YOU) & unpaired()).is(at_least(2))),
+        |_| {
+            YOU.may(
+                choose(1, another_creature() & controlled_by(YOU) & unpaired())
+                    .then(|chosen| pair(chosen.object(), THIS)),
+            )
+        },
+    );
+    whenever(
+        (another_creature() & controlled_by(YOU))
+            .provided(ENTER)
+            .if_with(|entered| unpaired().of(THIS) & unpaired().of(entered)),
+        |entered| YOU.may(pair(entered, THIS)),
+    )
 }

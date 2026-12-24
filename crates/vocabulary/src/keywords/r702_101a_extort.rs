@@ -21,19 +21,13 @@ use crate::prelude::*;
 /// stops an opponent's life changing (Platinum Emperion; Scryfall ruling 2024-01-12 on Basilica
 /// Screecher: “you won't gain any life”) would still be gained from here. No test card in the
 /// pool stops life changing, so this rarer case has no test.
-#[must_use]
+#[keyword("702.101/extort")]
 pub fn extort() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.101/extort");
-
-fn abilities() -> Vec<terms::Modification> {
     let nothing = logic::Effect::from_kind(terms::EffectKind::Nothing);
     let paid_with_black = paid(cost![B]).otherwise(nothing);
-    modifications![whenever(YOU.cast(spell()), |_| {
+    whenever(YOU.cast(spell()), |_| {
         YOU.may(paid(cost![W])).otherwise(YOU.may(paid_with_black))
-    })]
+    })
 }
 
 fn paid(cost: logic::Cost) -> logic::Effect {

@@ -17,15 +17,9 @@ use crate::prelude::*;
 /// after it attacked would not be counted here, and `WasRow` only stores Power/Toughness/Zone.
 /// 702.121b: two identical instances on one creature are still indistinguishable - `replacements`
 /// keeps one change per source and `ReplacementInstance` equality cannot tell them apart.
-#[must_use]
+#[keyword("702.121/melee")]
 pub fn melee() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.121/melee");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(ATTACK), |_| {
+    whenever(THIS.provided(ATTACK), |_| {
         let opponents_attacked = count(
             player()
                 & controlled_by(OPPONENT)
@@ -34,5 +28,5 @@ fn abilities() -> Vec<terms::Modification> {
                     .this_combat(),
         );
         THIS.get(pt!(+opponents_attacked.clone(), +opponents_attacked)).until_end_of_turn()
-    })]
+    })
 }

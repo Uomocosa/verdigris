@@ -5,16 +5,10 @@ use crate::prelude::*;
 /// Persist is a triggered ability. “Persist” means “When this permanent is put into a graveyard
 /// from the battlefield, if it had no -1/-1 counters on it, return it to the battlefield under its
 /// owner’s control with a -1/-1 counter on it.”
-#[must_use]
+#[keyword("702.79/persist")]
 pub fn persist() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.79/persist");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![when(
+    when(
         THIS.provided(DIE).if_(counters(MINUS_ONE_MINUS_ONE).of(THIS).is(exactly(0))),
-        |died| { put(died).into(BATTLEFIELD.under(OWNER)).with(1 * MINUS_ONE_MINUS_ONE) },
-    )]
+        |died| put(died).into(BATTLEFIELD.under(OWNER)).with(1 * MINUS_ONE_MINUS_ONE),
+    )
 }

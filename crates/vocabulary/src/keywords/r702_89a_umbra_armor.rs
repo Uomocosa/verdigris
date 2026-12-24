@@ -38,16 +38,10 @@ use crate::prelude::*;
 /// Scryfall's Hyena Umbra rulings: umbra armor applies no matter why the enchanted creature would
 /// be destroyed; it is not regeneration, so “can't be regenerated” does not stop it; and with an
 /// indestructible creature it does nothing because it never has to.
-#[must_use]
+#[keyword("702.89/umbra-armor")]
 pub fn umbra_armor() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.89/umbra-armor");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![if_a(enchanted_permanent()).would(DESTROY).instead(vec![
+    if_a(enchanted_permanent()).would(DESTROY).instead(vec![
         remove_all_damage(terms::ArgRef::Arg(events::Destroy::PERMANENT)),
         destroy(THIS),
-    ])]
+    ])
 }

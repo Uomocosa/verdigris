@@ -14,19 +14,13 @@ use crate::prelude::*;
 /// 702.100c A creature can’t have a greater power or toughness than a noncreature permanent.
 ///
 /// 702.100d If a creature has multiple instances of evolve, each triggers separately.
-#[must_use]
+#[keyword("702.100/evolve")]
 pub fn evolve() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.100/evolve");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(
+    whenever(
         (another_creature() & controlled_by(YOU)).provided(ENTER).if_with(|entered| {
             power().of(entered).is(greater_than(power().of(THIS)))
                 | toughness().of(entered).is(greater_than(toughness().of(THIS)))
         }),
         |_| put_counters(1 * PLUS_ONE_PLUS_ONE).on(THIS),
-    )]
+    )
 }
