@@ -63,6 +63,17 @@ type FizzlingAbility<'w, 's> = Query<
 /// chosen it resolves normally, and with one legal target the untargeted modes happen. Two
 /// modes that chose the same target are two entries, so that target gone makes both illegal.
 ///
+/// Known bug: Ojutai's Command with modes 0 (“Return target creature card with mana value 2 or
+/// less from your graveyard to the battlefield”) and 1 (“You gain 4 life”): after mode 0 puts the
+/// card, mode 1 does not happen. 608.2c: “The controller of the spell or ability follows its
+/// instructions in the order written.” Test:
+/// `ojutais_command_return_mode_then_gain_life_both_happen`.
+/// Cause: the put's `then` (the whole `Modes` effect) is performed by
+/// `r400_7j_perform_follow_up_on_moved_object.rs:58-61` straight to the performer, which does
+/// nothing for `Modes` (`mtds/effect_performer/kind_and_targets.rs:34-40`); `expand_mode`
+/// (`r608_2_r608_2c_resolve.rs:781`) never sees it. Fix: route the moved object's follow-up
+/// through `expand_mode`.
+///
 /// A fused split spell (702.102) checks each half’s target against its own half’s
 /// requirement, in order (`count` chosen targets per half, as asked at 601.2c): if every
 /// targeted half’s targets are illegal it does not resolve, otherwise the chosen list is
@@ -586,6 +597,47 @@ mod tests {
         assert_eq!(game.life(p1), 24);
         assert_eq!(game.player(p1).cards_in(HAND).count(), 1);
         assert!(game.moved(ojutais_command).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn ojutais_command_returns_a_creature_card_from_graveyard_to_battlefield() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),
+            P2.graveyard([GRIZZLY_BEARS]).hand([OJUTAIS_COMMAND]).mana_pool(mana![2, W, U]),
+        ]);
+        let [bears_1] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [ojutais_command] = game.player(p2).cards_in(HAND).exactly::<1>(OJUTAIS_COMMAND)?;
+        let [bears_2] = game.player(p2).cards_in(GRAVEYARD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(bears_1).pass_priority()])?;
+        game.play([p2.cast(ojutais_command).choose_modes(&[0, 1]).targeting(bears_2)])?;
+        game.pass_priority_all()?;
+        assert!(game.moved(bears_2).to(BATTLEFIELD).of(p2));
+        game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        assert!(game.moved(ojutais_command).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: after the return mode puts a creature card from the graveyard, a later chosen mode (gain 4 life) is skipped; expected: 608.2c \"The controller of the spell or ability follows its instructions in the order written\"; fix: the moved object's follow-up (r400_7j_perform_follow_up_on_moved_object.rs:58-61) goes through expand_mode (r608_2_r608_2c_resolve.rs:781), not straight to the performer"]
+    fn ojutais_command_return_mode_then_gain_life_both_happen() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),
+            P2.graveyard([GRIZZLY_BEARS]).hand([OJUTAIS_COMMAND]).mana_pool(mana![2, W, U]),
+        ]);
+        let [bears_1] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [ojutais_command] = game.player(p2).cards_in(HAND).exactly::<1>(OJUTAIS_COMMAND)?;
+        let [bears_2] = game.player(p2).cards_in(GRAVEYARD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(bears_1).pass_priority()])?;
+        game.play([p2.cast(ojutais_command).choose_modes(&[0, 1]).targeting(bears_2)])?;
+        for _ in 0..10 {
+            game.pass_priority_all()?;
+            game.tick();
+        }
+        game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        assert_eq!(game.life(p2), 24);
         Ok(())
     }
 

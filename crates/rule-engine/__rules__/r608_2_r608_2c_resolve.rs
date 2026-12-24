@@ -101,6 +101,11 @@ use vocabulary::terms;
 /// instructions are followed “in the order written”. Test:
 /// `broken_bond_destroying_its_own_target_offers_its_later_may`. Fix: check targets only when
 /// resolution starts.
+///
+/// Known bug: a `YOU.may(..)` whose choice has one legal option is performed without asking the
+/// player. 608.2d: “the player announces these while applying the effect”, and the Oracle word
+/// “may” lets the player decline. Test: `broken_bond_declined_may_keeps_the_land_in_hand`. Fix: ask
+/// the may before its one-option choice, as with several options.
 /// Known bug: the fallback in `write_outputs` runs an effect's `then` also when the performer
 /// produced no output at all, e.g. a choose with too few legal objects or a failed move.
 /// 400.7j says “If an effect causes an object to move to a public zone, other parts of that
@@ -1496,6 +1501,46 @@ mod tests {
         ])?;
         assert!(game.moved(bears).to(GRAVEYARD).of(p2));
         assert!(game.moved(fierce).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn broken_bond_may_puts_a_land_card_from_hand_when_its_target_survives() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([BROKEN_BOND, FOREST]).battlefield([DARKSTEEL_MYR]).mana_pool(mana![1, G]),
+            P2,
+        ]);
+        let [bond] = game.player(p1).cards_in(HAND).exactly::<1>(BROKEN_BOND)?;
+        let [myr] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DARKSTEEL_MYR)?;
+        game.play([
+            p1.cast(bond).targeting(myr).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.tick();
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DARKSTEEL_MYR)?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.player(p1).cards_in(GRAVEYARD).exactly::<1>(BROKEN_BOND)?;
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a may with one legal choice is performed without asking the player; expected: 608.2d \"the player announces these while applying the effect\" and the Oracle \"You may\" (declining keeps the land in hand); fix: ask the may before its one-option choice, as with several options"]
+    fn broken_bond_declined_may_keeps_the_land_in_hand() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([BROKEN_BOND, FOREST]).battlefield([DARKSTEEL_MYR]).mana_pool(mana![1, G]),
+            P2,
+        ]);
+        let [bond] = game.player(p1).cards_in(HAND).exactly::<1>(BROKEN_BOND)?;
+        let [myr] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DARKSTEEL_MYR)?;
+        game.play([
+            p1.cast(bond).targeting(myr).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([p1.decline()])?;
+        game.tick();
+        game.tick();
+        game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
         Ok(())
     }
 
