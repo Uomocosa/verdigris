@@ -57,7 +57,7 @@ fn abilities() -> Vec<terms::Modification> {
         this().gain(haste()).as_long_as(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
         when(
             THIS.provided(ENTER).if_(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
-            |_| delayed(at(the_next(END_STEP), |_| sacrifice_object(THIS)))
+            |_| delayed(at(the_next(END_STEP), |_| sacrifice(THIS)))
         ),
         when(
             THIS.provided(DIE).if_(logic::Condition::PaidAlternativeCost(ID).of(THIS)),

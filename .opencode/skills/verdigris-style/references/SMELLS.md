@@ -360,9 +360,9 @@ let last_time_counter_removed: logic::Definition<events::RemoveCounters> =
     logic::Definition::event::<events::RemoveCounters>()
         & events::RemoveCounters::KIND.is_counter(TIME)
         & counters(TIME).of(events::RemoveCounters::RECIPIENT).is(exactly(0));
-when(THIS.provided(last_time_counter_removed), |_| sacrifice_object(THIS))
+when(THIS.provided(last_time_counter_removed), |_| sacrifice(THIS))
 
 // Good — the keyword names the definition; its meaning lives in definitions/
-when(THIS.provided(last_counter_removed(TIME)), |_| sacrifice_object(THIS))
+when(THIS.provided(last_counter_removed(TIME)), |_| sacrifice(THIS))
 ```
 **Fix:** a CR-defined term becomes a named `pub const` in `definitions/<name>.rs`; anything else is composed from named pieces with `&` (RATIONALE #15).

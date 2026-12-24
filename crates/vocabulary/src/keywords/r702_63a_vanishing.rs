@@ -35,7 +35,7 @@ fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
             |_| remove(1 * TIME).from(THIS),
         ),
         when(THIS.provided(last_counter_removed(TIME)), |_| {
-            sacrifice_object(THIS)
+            sacrifice(THIS)
         }),
     ]
 }

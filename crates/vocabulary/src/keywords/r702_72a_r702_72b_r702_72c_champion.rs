@@ -48,7 +48,7 @@ fn abilities(object: &terms::ChampionFilter) -> Vec<terms::Modification> {
                 choose(1, another((**object).clone()) & controlled_by(YOU))
                     .then(|chosen| exile(chosen.object())),
             )
-            .otherwise(sacrifice_object(THIS))
+            .otherwise(sacrifice(THIS))
         }),
         whenever(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
             put(the_exiled_card()).from(EXILE).into(BATTLEFIELD.under(OWNER))

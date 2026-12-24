@@ -18,7 +18,7 @@ fn abilities() -> Vec<terms::Modification> {
     modifications![
         THIS.cant(block()).per(CANT_BLOCK),
         when(THIS.provided(ATTACK), |_| {
-            delayed(at(the_next(END_OF_COMBAT), |_| sacrifice_object(THIS)))
+            delayed(at(the_next(END_OF_COMBAT), |_| sacrifice(THIS)))
         }),
     ]
 }

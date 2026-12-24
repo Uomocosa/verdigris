@@ -12,6 +12,7 @@ pub mod leave;
 pub mod macros;
 pub mod modes;
 pub mod move_counter;
+pub mod one;
 pub mod permissions;
 pub mod put_into;
 pub mod remove;
@@ -49,8 +50,8 @@ pub use effects::{
     gain_life, get, harness, hideaway, increase_speed, linked, lose_life, lose_the_game, mill,
     monstrosity, open_attraction, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put,
     put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters, ripple,
-    sacrifice, sacrifice_object, sacrifice_objects, search, set_life_total, shuffle, spell_ability,
-    take_an_extra_turn, target, target_up_to, transform, turn_face_down, win_the_game,
+    sacrifice, search, set_life_total, shuffle, spell_ability, take_an_extra_turn, target,
+    target_up_to, transform, turn_face_down, win_the_game,
 };
 pub use filters::{
     another, another_creature, another_permanent, any_source, any_target, artifact, attacking,
@@ -69,6 +70,7 @@ pub use modes::{
     choose_two, choose_up_to,
 };
 pub use move_counter::move_counter;
+pub use one::one;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use put_into::put_into;
 pub use remove::remove;

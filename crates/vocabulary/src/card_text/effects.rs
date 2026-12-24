@@ -369,28 +369,8 @@ pub const fn set_life_total(total: u32) -> logic::Effect {
 }
 
 #[must_use]
-pub fn sacrifice(
-    count: impl Into<terms::Amount>,
-    filter: impl Into<logic::Filter>,
-) -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::Sacrifice {
-            count: count.into(),
-            filter: filter.into(),
-        },
-        follow_ups: [None, None, None, None],
-        then: None,
-        duration: terms::Duration::Instant,
-        target: None,
-        affected: None,
-        may: None,
-        object: None,
-    }
-}
-
-#[must_use]
-pub fn sacrifice_object(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
-    logic::Effect::for_subject(terms::EffectKind::SacrificeObject, subject.into())
+pub fn sacrifice(what: impl Into<terms::Sacrificed>) -> logic::Effect {
+    logic::Effect::from(what.into())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
@@ -440,11 +420,6 @@ pub fn choose(count: impl Into<terms::Amount>, filter: impl Into<logic::Filter>)
 }
 
 pub const RESULT_OBJECTS: terms::ArgId = terms::ArgId("608.2/result-objects");
-
-#[must_use]
-pub fn sacrifice_objects(reference: impl Into<terms::ArgRef>) -> logic::Effect {
-    logic::Effect::from_kind(terms::EffectKind::SacrificeObjects(reference.into()))
-}
 
 #[must_use]
 pub fn attack_with(

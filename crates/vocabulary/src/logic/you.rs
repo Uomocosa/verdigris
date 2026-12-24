@@ -26,7 +26,7 @@ impl You {
     #[must_use]
     pub fn pay(self, cost: impl Into<terms::ScaledCost>) -> logic::Effect { self.do_(card_text::pay(cost)) }
     #[must_use]
-    pub fn sacrifice(self, count: impl Into<terms::Amount>, filter: impl Into<logic::Filter>) -> logic::Effect { self.do_(card_text::sacrifice(count, filter)) }
+    pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect { self.do_(card_text::sacrifice(what)) }
     #[must_use]
     pub fn search(self, count: impl Into<terms::Amount>, zone: terms::Zone, filter: impl Into<logic::Filter>, destination: terms::Zone) -> logic::Effect { self.do_(card_text::search(count, zone, filter).into(destination)) }
     #[must_use]

@@ -45,7 +45,7 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
                 |created| created.tokens().gain(haste()).until_end_of_game()
                     & created.tokens().must_attack().until_end_of_turn()
                     & delayed(at(the_next(END_STEP), move |_| {
-                        sacrifice_objects(created.tokens())
+                        sacrifice(created.tokens())
                     }))
             ),
         )

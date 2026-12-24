@@ -42,7 +42,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
 ## 0b. Syntax preferences (user-decided, 2026-12-04)
 
 1. **First-person verbs, always.** Methods and builders use the base form: `.lose_life(n)`,
-   `.sacrifice(n)`, `.get(..)`, `.deal(..)`, `.gain_life(..)`. Never `.loses_life`/`.sacrifices`.
+   `.sacrifice(one(creature()))`, `.get(..)`, `.deal(..)`, `.gain_life(..)`. Never `.loses_life`/`.sacrifices`.
 2. **General over specific.** One shared piece beats several specific ones: every "keyword N"
    uses `terms::KeywordAmount(N)` (no `BushidoN`); zone moves use `put(x).into(ZONE)`.
    A keyword-only type or verb is a smell (§6).

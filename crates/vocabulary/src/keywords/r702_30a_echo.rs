@@ -43,6 +43,6 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
         beginning_of(UPKEEP).of(YOU).if_(
             happened(THIS.provided(COME_UNDER_CONTROL)).since_the_beginning_of_your_last(UPKEEP),
         ),
-        |_| sacrifice_object(THIS).unless(YOU.pay(cost)),
+        |_| sacrifice(THIS).unless(YOU.pay(cost)),
     )]
 }

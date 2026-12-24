@@ -361,7 +361,7 @@ mod tests {
     fn if_you_cant_branches_on_the_removed_counters() {
         let effect = card_text::remove(1 * terms::CounterId("122.1/time"))
             .from(THIS)
-            .if_you_cant(card_text::sacrifice_object(THIS));
+            .if_you_cant(card_text::sacrifice(THIS));
         let terms::EffectKind::Conditional {
             when,
             then,

@@ -37,6 +37,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.74a/evoke");
 fn abilities() -> Vec<terms::Modification> {
     modifications![when(
         THIS.provided(ENTER).if_(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
-        |_| sacrifice_object(THIS)
+        |_| sacrifice(THIS)
     )]
 }

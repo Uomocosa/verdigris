@@ -158,14 +158,10 @@ impl ArgRef {
         card_text::pay(cost).affected_by(self)
     }
 
-    /// Sacrifice the given number of permanents matching the filter (CR 701.21a).
+    /// Sacrifice the named object, or the chosen number of permanents (CR 701.21a).
     #[must_use]
-    pub fn sacrifice(
-        self,
-        count: impl Into<terms::Amount>,
-        filter: impl Into<logic::Filter>,
-    ) -> logic::Effect {
-        card_text::sacrifice(count, filter).affected_by(self)
+    pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect {
+        card_text::sacrifice(what).affected_by(self)
     }
 }
 
