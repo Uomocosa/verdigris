@@ -44,14 +44,14 @@ pub use during_resolution::DURING_RESOLUTION;
 pub use effects::{
     ChooseEffect, CreatesCopyEffect, CreatesEffect, RESULT_OBJECTS, additional_phase, attach,
     attack_with, become_color, becomes, begin_the_game_on_the_battlefield, cascade, cast_for,
-    cast_without_paying, choose, convert, copy_card, copy_spell, copy_spell_for_chosen_opponent,
-    counter, creates, creates_copy_of, delayed, destroy, destroy_all, detach, discard,
-    double_power, draw, exchange, exile, exile_objects, face_down, gain, gain_control_of,
-    gain_life, get, harness, hideaway, increase_speed, linked, lose_life, lose_the_game, mill,
-    monstrosity, open_attraction, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put,
-    put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters, ripple,
-    sacrifice, search, set_life_total, shuffle, spell_ability, take_an_extra_turn, target,
-    target_up_to, transform, turn_face_down, win_the_game,
+    cast_without_paying, choose, convert, copy, copy_card, copy_spell_for_chosen_opponent, counter,
+    creates, creates_copy_of, delayed, destroy, destroy_all, detach, discard, double_power, draw,
+    exchange, exile, exile_objects, face_down, gain, gain_control_of, gain_life, get, harness,
+    hideaway, increase_speed, linked, lose_life, lose_the_game, mill, monstrosity, open_attraction,
+    pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put, put_counters, regenerate,
+    regeneration_applied, remove_all_damage, remove_counters, ripple, sacrifice, search,
+    set_life_total, shuffle, spell_ability, take_an_extra_turn, target, target_up_to, transform,
+    turn_face_down, win_the_game,
 };
 pub use filters::{
     another, another_creature, another_permanent, any_source, any_target, artifact, attacking,

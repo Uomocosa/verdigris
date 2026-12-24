@@ -18,7 +18,6 @@ pub fn gravestorm() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.69a/gravestorm");
 
 fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(CAST), |_| copy_spell(
-        terms::SpellCopyCount::Gravestorm
-    ))]
+    modifications![whenever(THIS.provided(CAST), |_| copy(THIS)
+        * happened(permanent().died()).count().this_turn())]
 }

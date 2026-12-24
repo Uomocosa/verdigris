@@ -35,10 +35,8 @@ fn abilities() -> Vec<terms::Modification> {
     vec![
         spell_ability(YOU.cant(cast_spells()).for_the_rest_of_the_game()),
         spell_ability(
-            at_each(beginning_of(UPKEEP).of(YOU), |_| {
-                copy_spell(terms::SpellCopyCount::Once).except(&epic())
-            })
-            .for_the_rest_of_the_game(),
+            at_each(beginning_of(UPKEEP).of(YOU), |_| copy(THIS).except(&epic()))
+                .for_the_rest_of_the_game(),
         ),
     ]
 }

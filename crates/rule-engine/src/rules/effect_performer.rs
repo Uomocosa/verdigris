@@ -311,17 +311,9 @@ impl EffectPerformer {
     }
 
     #[must_use]
-    pub(crate) fn spell_copy_count<E: Event>(
-        &self,
-        count: terms::SpellCopyCount,
-        context: &rules::EffectContext<'_, E>,
-    ) -> u32 {
-    }
-
-    #[must_use]
     pub(crate) fn copy_spell_outputs<E: Event>(
         &self,
-        count: terms::SpellCopyCount,
+        count: &terms::Amount,
         for_player: terms::SpellCopyPlayer,
         except: Option<terms::KeywordId>,
         context: &rules::EffectContext<'_, E>,

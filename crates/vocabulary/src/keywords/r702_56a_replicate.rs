@@ -20,7 +20,7 @@ use crate::prelude::*;
 ///
 /// The cost is carried as keyword data (`terms::AdditionalCost`, `repeatable` like squad,
 /// 702.157a). The triggered ability is an intervening-if (603.4) on the paid marker, and its
-/// copy count is the paid count (`SpellCopyCount::TimesPaid`).
+/// copy count is the paid count (`copy(THIS) * cost(ID).times_paid()`).
 /// Deviation: multiple instances of replicate share this one keyword id, so each instance's
 /// trigger reads the total payments for replicate (702.56b, under `# Restates` above) instead of
 /// only its own payments.
@@ -37,6 +37,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.56a/replicate");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| {
-        copy_spell(terms::SpellCopyCount::TimesPaid(ID))
+        copy(THIS) * cost(ID).times_paid()
     })]
 }

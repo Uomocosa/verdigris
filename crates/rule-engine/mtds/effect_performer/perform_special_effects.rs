@@ -78,7 +78,7 @@ pub fn perform_special_effects<E: Event>(
             except,
         } => {
             outputs.extend(performer.copy_spell_outputs(
-                *count,
+                count,
                 *for_player,
                 *except,
                 context,

@@ -49,6 +49,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.78a/conspire");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| {
-        copy_spell(terms::SpellCopyCount::Once)
+        copy(THIS)
     })]
 }

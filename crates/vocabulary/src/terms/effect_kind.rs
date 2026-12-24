@@ -133,7 +133,7 @@ pub enum EffectKind {
     /// `except` names a keyword whose spell ability the copies leave out (707.10, 702.50a “copy
     /// this spell except for its epic ability”).
     CopySpell {
-        count: terms::SpellCopyCount,
+        count: terms::Amount,
         for_player: terms::SpellCopyPlayer,
         except: Option<terms::KeywordId>,
     },

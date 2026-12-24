@@ -15,6 +15,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.144a/demonstrate");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(THIS.provided(CAST), |_| YOU
-        .may(copy_spell(terms::SpellCopyCount::Once) & copy_spell_for_chosen_opponent())
+        .may(logic::Effect::from(copy(THIS)) & copy_spell_for_chosen_opponent())
         .otherwise(logic::Effect::from_kind(terms::EffectKind::Nothing)))]
 }

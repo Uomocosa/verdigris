@@ -5,7 +5,7 @@ use vocabulary::terms;
 
 pub fn copy_spell_outputs<E: Event>(
     performer: &rules::EffectPerformer,
-    count: terms::SpellCopyCount,
+    count: &terms::Amount,
     for_player: terms::SpellCopyPlayer,
     except: Option<terms::KeywordId>,
     context: &rules::EffectContext<'_, E>,
@@ -14,7 +14,7 @@ pub fn copy_spell_outputs<E: Event>(
     let mut outputs = Vec::new();
     match for_player {
         terms::SpellCopyPlayer::Controller => {
-            let amount = performer.spell_copy_count(count, context);
+            let amount = performer.resolve_amount(count, context);
             bevy::log::debug!(
                 target: "verdigris::707.10",
                 spell = ?context.source,
@@ -54,12 +54,13 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::HAND;
+    use crate::PLAYER;
     use crate::events;
     use crate::mana;
     use crate::rules;
     use crate::rules::EffectContext;
     use crate::testing::*;
-    use vocabulary::terms;
+    use vocabulary::{THIS, card_text, terms};
 
     use super::copy_spell_outputs;
 
@@ -81,16 +82,20 @@ mod tests {
                 let context = EffectContext::for_event(&event, &answers, &[], &[]);
                 let outputs = copy_spell_outputs(
                     &rules::EffectPerformer,
-                    terms::SpellCopyCount::Once,
+                    &terms::Amount::Fixed(1),
                     terms::SpellCopyPlayer::Controller,
                     None,
                     &context,
                     rules::EventId("608.2/resolve"),
                 );
                 assert_eq!(outputs.len(), 1);
+                let storm = card_text::happened(card_text::cast_by(PLAYER))
+                    .count()
+                    .before(THIS)
+                    .this_turn();
                 let stormed = copy_spell_outputs(
                     &rules::EffectPerformer,
-                    terms::SpellCopyCount::Storm,
+                    &storm,
                     terms::SpellCopyPlayer::Controller,
                     None,
                     &context,

@@ -22,7 +22,7 @@ use crate::prelude::*;
 /// `CastCostPart::Sacrifice` part for a creature with power N or greater — the
 /// creature’s current power, read by the shared filter at 601.2e, not its printed
 /// power. The triggered ability is an intervening-if (603.4) on the paid marker,
-/// copying once (`SpellCopyCount::Once`); 707.10c machinery chooses new targets for
+/// copying once (`copy(THIS)`); 707.10c machinery chooses new targets for
 /// the copy. Deviation: multiple instances of casualty share this one keyword id, so
 /// each instance’s trigger reads the total payments for casualty (702.153b, under
 /// `# Restates` above) instead of only its own payments.
@@ -39,6 +39,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.153a/casualty");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| {
-        copy_spell(terms::SpellCopyCount::Once)
+        copy(THIS)
     })]
 }
