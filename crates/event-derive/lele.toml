@@ -253,6 +253,6 @@ workspace = true
 [rules.verdigris.rule_implemented_once]
 workspace = true
 
-# VRDG015 · Every definition is a named `pub const` in `definitions/`; a keyword or card only names definitions.
+# VRDG015 · A CR term is a named `pub const` in `definitions/`; anything else composes named pieces with `&`.
 [rules.verdigris.definition_named]
 workspace = true

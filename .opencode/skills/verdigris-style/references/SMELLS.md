@@ -352,7 +352,7 @@ bevy::log::trace!(target: "verdigris::603.2", ?source, ?event, matched_event, ma
 by the CR rule it names; keep the log.
 
 **An inline definition.**
-`logic::Definition::event::<…>()` or `&`-combined event conditions bound to a `let` or passed inline in a keyword or card body. The term has no `DefinitionId`, so a rule change can't target it and logs can't name it (RATIONALE #15).
+`logic::Definition::event::<…>()` or raw event conditions bound to a `let` or passed inline in a keyword or card body, instead of named pieces combined with `&`. A CR-defined term built this way has no `DefinitionId`, so a rule change can't target it and logs can't name it (RATIONALE #15).
 
 ```rust
 // Bad — crates/vocabulary/src/keywords/r702_63a_vanishing.rs:38-41 (before 2026-12-08)
@@ -363,6 +363,6 @@ let last_time_counter_removed: logic::Definition<events::RemoveCounters> =
 when(THIS.provided(last_time_counter_removed), |_| sacrifice_object(THIS))
 
 // Good — the keyword names the definition; its meaning lives in definitions/
-when(THIS.provided(LAST_TIME_COUNTER_REMOVED), |_| sacrifice_object(THIS))
+when(THIS.provided(last_counter_removed(TIME)), |_| sacrifice_object(THIS))
 ```
 **Fix:** move it to `definitions/<name>.rs` as a named `pub const` (RATIONALE #15).

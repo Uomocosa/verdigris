@@ -175,5 +175,5 @@ Every event step (`Attempt` / `Resolve` / `Did`), every settle and state-based p
 logging first, then one run with `RUST_LOG=<crate>=trace` and `--no-capture`; the fix follows from the log, not from a
 guess. Logs stay in the code: they are how the next person sees the rules engine work.
 
-**15. Every definition is a named `pub const` in `definitions/`, with a `DefinitionId` citing the rule that first defines it.** (decided 2026-12-08)
-It gets a name even when only one ability uses it: any future card may hook or change it (614, 611), and an unnamed definition can't be targeted by a rule change (`mtds/definition/widened.rs:11` falls back to "not-a-named-definition") or found in logs. A keyword or card body only names definitions; it never builds one inline.
+**15. A CR-defined term is a named `pub const` in `definitions/`, with a `DefinitionId` citing the rule that first defines it; anything else is composed from named pieces with `&`.** (decided 2026-12-08, amended 2026-12-23)
+A CR-defined term gets a name even when only one ability uses it: any future card may hook or change it (614, 611), and an unnamed definition can't be targeted by a rule change (`mtds/definition/widened.rs:11` falls back to "not-a-named-definition") or found in logs. A phrase the CR does not define as one term is not a new const: it is `&` of named pieces, written in the keyword or card body. A keyword or card body never builds a definition from raw events or `Definition::new`.

@@ -15,9 +15,9 @@ pub struct DefinitionNamed;
     name = "definition_named",
     namespace = "verdigris",
     category = Layout,
-    summary = "Every definition is a named `pub const` in `definitions/`; a keyword or card only names definitions.",
-    why = "An unnamed definition has no `DefinitionId`, so a rule change cannot target it and logs cannot name it; one const per CR term next to its quoted rule keeps the meaning in one place.",
-    fix = "Move the meaning into one `definitions/<stem>.rs` file: a `pub const NAME` built from `Definition::new(ID, default)`, a private `ID` citing the CR rule and the file stem, and a private `default`; name the const in the keyword or card instead.",
+    summary = "A CR term is a named `pub const` in `definitions/`; anything else composes named pieces with `&`.",
+    why = "A raw definition has no `DefinitionId`, so a rule change cannot target it and logs cannot name it; a CR term gets one const next to its quoted rule.",
+    fix = "For a CR term, move it to `definitions/<stem>.rs` as a `pub const NAME` from `Definition::new(ID, default)` with a private `ID` citing the CR rule. Otherwise combine named pieces with `&` in the keyword or card.",
 )]
 #[rustfmt::skip]
 impl Rule for DefinitionNamed {
