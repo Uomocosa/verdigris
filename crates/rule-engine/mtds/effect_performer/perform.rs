@@ -1,3 +1,4 @@
+use crate::events;
 use crate::rules;
 use vocabulary::logic;
 use vocabulary::logic::event::Event;
@@ -43,6 +44,23 @@ pub fn perform<E: Event>(
             continue;
         };
         for (target, cause) in targets.into_iter().map(|target| (target, context.cause)) {
+            if let terms::EffectKind::ApplyModification(modification) = &kind
+                && effect.target.is_none()
+                && effect.object.is_none()
+                && !affected.is_empty()
+            {
+                for player in &affected {
+                    outputs.push(rules::EffectOutput::Event(
+                        rules::AnyEvent::ApplyModification(events::ApplyModification {
+                            target: terms::ObjectOrPlayer::Player(*player),
+                            modification: modification.clone(),
+                            duration: effect.duration,
+                            cause,
+                        }),
+                    ));
+                }
+                continue;
+            }
             let object = target.or(context.chosen_target);
             outputs.extend(performer.perform_attach_effect(&kind, context, object, cause));
             outputs.extend(performer.perform_detach_effect(&kind, context, object, cause));

@@ -23,6 +23,7 @@ pub mod rules;
 pub mod statics;
 pub mod turns;
 
+pub use abilities::at as at_each;
 pub use abilities::{
     activated, at, begin_the_game_with_it_on_the_battlefield, chapter, discard_this, exile_this,
     opening_hand_action, reveal_this, sacrifice_this, tap_add, tap_this, untap, when, whenever,
@@ -47,7 +48,7 @@ pub use effects::{
     gain_life, get, harness, hideaway, increase_speed, linked, lose_life, lose_the_game, mill,
     monstrosity, open_attraction, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put,
     put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters, ripple,
-    sacrifice, sacrifice_object, sacrifice_objects, search, set_life_total, shuffle,
+    sacrifice, sacrifice_object, sacrifice_objects, search, set_life_total, shuffle, spell_ability,
     take_an_extra_turn, target, target_up_to, transform, turn_face_down, win_the_game,
 };
 pub use filters::{
@@ -76,8 +77,8 @@ pub use replacements::{
     tap,
 };
 pub use restrictions::{
-    SpellsOrAbilities, activating, activating_player, attached, attack, block, blocked, converted,
-    destroyed, players_casting, spells_or_abilities, targeted, transformed,
+    SpellsOrAbilities, activating, activating_player, attached, attack, block, blocked,
+    cast_spells, converted, destroyed, spells_or_abilities, targeted, transformed,
 };
 pub use reveal::{any_number_of, as_enters, reveal};
 pub use rules::may;

@@ -71,7 +71,7 @@ pub fn perform_continuous_effects(
                 }
                 outputs.push(rules::EffectOutput::Event(
                     rules::AnyEvent::ApplyModification(events::ApplyModification {
-                        target,
+                        target: terms::ObjectOrPlayer::Object(target),
                         modification,
                         duration: effect.duration,
                         cause,

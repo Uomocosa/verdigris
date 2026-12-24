@@ -301,7 +301,6 @@ pub use r702_49a_ninjutsu as ninjutsu;
 pub use r702_49a_ninjutsu::ninjutsu;
 pub use r702_50a_epic as epic;
 pub use r702_50a_epic::epic;
-pub use r702_50a_epic::epic_delayed;
 pub use r702_51a_convoke as convoke;
 pub use r702_51a_convoke::convoke;
 pub use r702_52a_dredge as dredge;

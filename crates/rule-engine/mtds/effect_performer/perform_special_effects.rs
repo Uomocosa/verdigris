@@ -67,8 +67,18 @@ pub fn perform_special_effects<E: Event>(
                 });
             }
         }
-        terms::EffectKind::CopySpell { count, for_player } => {
-            outputs.extend(performer.copy_spell_outputs(*count, *for_player, context, cause));
+        terms::EffectKind::CopySpell {
+            count,
+            for_player,
+            except,
+        } => {
+            outputs.extend(performer.copy_spell_outputs(
+                *count,
+                *for_player,
+                *except,
+                context,
+                cause,
+            ));
         }
         terms::EffectKind::PutIntoZone {
             zone,

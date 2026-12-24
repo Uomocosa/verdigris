@@ -20,6 +20,36 @@ pub struct Effect {
     pub object: Option<terms::ArgRef>,
 }
 
+impl Effect {
+    /// 707.10 “except for”: when this effect copies a spell, the copies leave out the spell ability
+    /// of the named keyword (702.50a “copy this spell except for its epic ability”).
+    #[must_use]
+    pub const fn except(mut self, keyword: &logic::Keyword) -> Self {
+        if let terms::EffectKind::CopySpell { except, .. } = &mut self.kind {
+            *except = Some(keyword.id);
+        }
+        self
+    }
+}
+
+impl Effect {
+    /// 113.3a: `last` runs after this effect and after every effect already chained after it
+    /// (`then`); this effect keeps its own target, subject and duration.
+    #[must_use]
+    pub fn append_last(self, last: Self) -> Self {
+        match self.then {
+            None => Self {
+                then: Some(Box::new(last)),
+                ..self
+            },
+            Some(next) => Self {
+                then: Some(Box::new((*next).append_last(last))),
+                ..self
+            },
+        }
+    }
+}
+
 impl std::ops::BitAnd for Effect {
     type Output = Self;
 

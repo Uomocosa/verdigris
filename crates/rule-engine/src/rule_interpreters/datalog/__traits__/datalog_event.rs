@@ -163,7 +163,7 @@ impl DatalogEvent for events::GainKeyword {
 }
 
 impl DatalogEvent for events::ApplyModification {
-    const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::TARGET));
+    const X: datalog::Column = datalog::Column::object_or_player(rules::ArgRef::Arg(Self::TARGET));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
 }
 

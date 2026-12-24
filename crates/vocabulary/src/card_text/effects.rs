@@ -688,11 +688,17 @@ pub fn creates_copy_of(
 }
 
 #[must_use]
+pub fn spell_ability(effect: impl Into<logic::Effect>) -> terms::Modification {
+    terms::Modification::from(effect.into())
+}
+
+#[must_use]
 pub const fn copy_spell(count: terms::SpellCopyCount) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::CopySpell {
             count,
             for_player: terms::SpellCopyPlayer::Controller,
+            except: None,
         },
         follow_ups: [None, None, None, None],
         then: None,
@@ -745,6 +751,7 @@ pub const fn copy_spell_for_chosen_opponent() -> logic::Effect {
         kind: terms::EffectKind::CopySpell {
             count: terms::SpellCopyCount::Once,
             for_player: terms::SpellCopyPlayer::ChosenOpponent,
+            except: None,
         },
         follow_ups: [None, None, None, None],
         then: None,

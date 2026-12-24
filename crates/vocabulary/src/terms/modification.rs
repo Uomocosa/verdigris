@@ -1,3 +1,4 @@
+use crate::logic;
 use crate::terms;
 
 /// A change an ability makes to an object or to a rule.
@@ -10,6 +11,14 @@ pub enum Modification {
     Continuous(Box<terms::Continuous>),
     Triggered(Box<terms::TriggeredAbility>),
     Activated(Box<terms::ActivatedAbility>),
+    /// A keyword's spell ability (113.3a): an effect the spell carries as it resolves, after its
+    /// own instructions. Read into the spell's characteristics, so a copy may leave it out.
+    Spell(Box<logic::Effect>),
+}
+
+#[rustfmt::skip]
+impl From<logic::Effect> for Modification {
+    fn from(effect: logic::Effect) -> Self { Self::Spell(Box::new(effect)) }
 }
 
 impl Modification {

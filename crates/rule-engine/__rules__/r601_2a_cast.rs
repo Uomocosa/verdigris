@@ -1089,4 +1089,64 @@ mod tests {
         assert_eq!(game.mana_pool(p1), mana![1, R, W]);
         Ok(())
     }
+
+    #[test]
+    fn a_resolved_epic_spell_prevents_its_controller_from_casting_spells() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ENDLESS_SWARM, LIGHTNING_BOLT, GRIZZLY_BEARS]).mana_pool(mana![5, G, G, G, R]),
+            P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+        ]);
+        let [swarm] = game.player(p1).cards_in(HAND).exactly::<1>(ENDLESS_SWARM)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([p1.cast(swarm).pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(SNAKE_TOKEN)?;
+        assert_eq!(
+            game.with_query::<&crate::stack::DelayedTrigger, _>(|found| found.iter().count()),
+            1,
+            "702.50a: the delayed triggered ability"
+        );
+
+        game.tick();
+        game.act(p1, actions::Action::cast(bolt.into()))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotCast { spell: bolt.into() }),
+            "702.50a: “For the rest of the game, you can’t cast spells”"
+        );
+        assert!(game.card(bolt).is_in(HAND).of(p1));
+        game.assert_legal_actions_agree()?;
+        Ok(())
+    }
+
+    #[test]
+    fn a_countered_epic_spell_neither_locks_nor_copies_its_controller() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ENDLESS_SWARM, LIGHTNING_BOLT]).mana_pool(mana![3, G, G, G, R, R, R]),
+            P2.hand([CANCEL]).mana_pool(mana![1, U, U]),
+        ]);
+        let [swarm] = game.player(p1).cards_in(HAND).exactly::<1>(ENDLESS_SWARM)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
+        game.play([p1.cast(swarm).pass_priority()])?;
+        let [swarm_on_stack] = game.stack().exactly::<1>(ENDLESS_SWARM)?;
+        game.play([
+            p2.cast(cancel).targeting(swarm_on_stack).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.with_query::<&crate::stack::DelayedTrigger, _>(|found| found.iter().count()),
+            0,
+            "702.50b: a countered spell never resolved"
+        );
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.life(p2),
+            17,
+            "the epic controller can still cast spells"
+        );
+        Ok(())
+    }
 }

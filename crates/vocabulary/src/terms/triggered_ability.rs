@@ -1,5 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 
+use crate::card_text;
 use crate::logic;
 use crate::terms;
 
@@ -18,6 +19,14 @@ pub struct TriggeredAbility {
     /// 607.1: the linked pair this ability belongs to. `with_keyword_abilities` numbers the pairs
     /// of an object's ability list; `None` for an ability that is in no pair.
     pub pair: Option<terms::LinkPair>,
+}
+
+#[rustfmt::skip]
+impl TriggeredAbility {
+    /// 603.7: a delayed triggered ability for the rest of the game (702.50a); a `BeginningOfStep`
+    /// one is not consumed when it first triggers (603.7b, the stated duration).
+    #[must_use]
+    pub fn for_the_rest_of_the_game(self) -> logic::Effect { card_text::delayed(self) }
 }
 
 #[atomic_delegates]

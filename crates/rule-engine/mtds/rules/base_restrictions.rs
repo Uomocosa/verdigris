@@ -110,7 +110,7 @@ mod tests {
         assert!(play[6].unwaivable);
         assert_eq!(play[7].id, events::play::NO_LAND_PLAYS_LEFT);
         let cast = base_restrictions::<events::Cast>();
-        assert_eq!(cast.len(), 6);
+        assert_eq!(cast.len(), 5);
         assert_eq!(cast[0].id, events::cast::NO_PRIORITY);
         assert_eq!(cast[1].id, events::cast::NOT_IN_HAND);
         assert_eq!(cast[2].id, events::cast::NOT_OWNED);

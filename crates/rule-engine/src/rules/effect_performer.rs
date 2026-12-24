@@ -324,6 +324,7 @@ impl EffectPerformer {
         &self,
         count: terms::SpellCopyCount,
         for_player: terms::SpellCopyPlayer,
+        except: Option<terms::KeywordId>,
         context: &rules::EffectContext<'_, E>,
         cause: rules::EventId,
     ) -> Vec<rules::EffectOutput> {

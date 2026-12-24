@@ -163,6 +163,7 @@ fn ask_which_opponent(
                 player: players::PlayerId(*opponent),
                 amount: 1,
                 cause: request.cause,
+                except: None,
             }));
             continue;
         }
@@ -194,6 +195,7 @@ fn opponent_chosen(
             player: players::PlayerId(opponent),
             amount: 1,
             cause: RESOLUTION_CAUSE,
+            except: None,
         }));
     }
 }
@@ -254,7 +256,7 @@ fn perform_copies(
         );
         for _ in 0..copy.amount {
             let mut bundle = commands.spawn((
-                definition.clone(),
+                without_keyword(definition, copy.except),
                 cards::Owner(copy.player),
                 cards::Controller(copy.player),
                 zones::InZone(stack_zone),
@@ -461,6 +463,23 @@ fn ask_for_new_targets(
     }
 }
 
+fn without_keyword(
+    definition: &cards::CardDefinition,
+    except: Option<terms::KeywordId>,
+) -> cards::CardDefinition {
+    let mut copied = definition.clone();
+    if let Some(keyword) = except {
+        copied.text.retain(|ability| {
+            !matches!(
+                ability,
+                vocabulary::logic::Ability::Static(terms::StaticAbility::Keyword(found))
+                    if found.id == keyword
+            )
+        });
+    }
+    copied
+}
+
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
@@ -468,6 +487,7 @@ mod tests {
     use crate::mana;
     use crate::stack;
     use crate::testing::*;
+    use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
 
     #[test]
@@ -725,6 +745,56 @@ mod tests {
         game.play([p1.decline()])?;
         game.pass_priority_all()?;
         assert_eq!(game.life(p2), 19);
+        Ok(())
+    }
+
+    #[test]
+    fn an_epic_spell_is_copied_at_each_upkeep_and_its_copies_do_not_copy_again() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ENDLESS_SWARM, GRIZZLY_BEARS, GRIZZLY_BEARS]).mana_pool(mana![5, G, G, G]),
+            P2,
+        ]);
+        let [swarm] = game.player(p1).cards_in(HAND).exactly::<1>(ENDLESS_SWARM)?;
+        game.play([p1.cast(swarm).pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(SNAKE_TOKEN)?;
+        assert_eq!(
+            game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count()),
+            1
+        );
+
+        for _ in 0..200 {
+            let turn = *game.turn();
+            if turn.number == 3 && turn.step == turns::Step::Upkeep && turn.active == p1.id {
+                break;
+            }
+            game.pass_priority_all()?;
+        }
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<4>(SNAKE_TOKEN)?;
+        assert_eq!(
+            game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count()),
+            1,
+            "702.50a: the copy has no epic ability"
+        );
+
+        for _ in 0..200 {
+            let turn = *game.turn();
+            if turn.number == 5 && turn.step == turns::Step::Upkeep && turn.active == p1.id {
+                break;
+            }
+            game.pass_priority_all()?;
+        }
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<7>(SNAKE_TOKEN)?;
+        assert_eq!(
+            game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count()),
+            1,
+            "702.50a: still the one delayed trigger"
+        );
         Ok(())
     }
 }

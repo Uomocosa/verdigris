@@ -32,6 +32,8 @@ pub struct CopySpell {
     /// How many copies are put on the stack (“copy it for each …”, 702.40a/702.69a).
     #[arg]
     pub amount: u32,
+    /// 707.10 “except for”: the keyword whose spell ability the copies leave out (702.50a).
+    pub except: Option<terms::KeywordId>,
     #[arg]
     pub cause: terms::EventId,
 }
@@ -59,6 +61,7 @@ mod tests {
             player: terms::PlayerId(Entity::PLACEHOLDER),
             amount: 2,
             cause: terms::EventId("608.2/resolve"),
+            except: None,
         };
         assert_eq!(
             event.arg(CopySpell::SPELL),

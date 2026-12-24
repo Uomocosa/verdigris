@@ -12,7 +12,7 @@ pub const fn activating() -> logic::CantRestriction {
 }
 
 #[must_use]
-pub const fn players_casting() -> logic::CantRestriction {
+pub const fn cast_spells() -> logic::CantRestriction {
     logic::CantRestriction::from_roles::<events::Cast>(events::Cast::CASTER, events::Cast::SPELL)
 }
 

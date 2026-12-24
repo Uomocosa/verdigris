@@ -48,6 +48,10 @@ impl Lasting {
 
     #[must_use]
     pub fn until_end_of_game(self) -> logic::Effect { self.until(terms::Duration::UntilEndOfGame) }
+
+    /// 611.2a: a continuous effect with no stated duration lasts until the end of the game.
+    #[must_use]
+    pub fn for_the_rest_of_the_game(self) -> logic::Effect { self.until(terms::Duration::UntilEndOfGame) }
 }
 
 impl Lasting {

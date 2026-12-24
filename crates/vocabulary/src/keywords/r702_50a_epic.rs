@@ -15,36 +15,32 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Epic is a marker keyword here: when a spell with epic resolves, `r702_50a_epic` in the
-/// rule engine gives its controller the [`EPIC`] designation for the rest of the game (the
-/// can't-cast restriction in `__restrictions__/r601_2a_cast.rs` reads it back) and creates
-/// the delayed triggered ability [`epic_delayed`], which copies the spell at each of the
-/// controller's upkeeps (603.7, 707.10). A copy of an epic spell has no epic ability
-/// (“except for its epic ability”), so resolving the copy creates nothing new.
+/// Both abilities are spell abilities (113.3a), written with [`spell_ability`]: the lock is a
+/// lasting restriction on the controller (611.2a, `YOU.cant(..)`), and the second is a
+/// recurring delayed triggered ability (603.7, a `BeginningOfStep` one is not consumed when it
+/// first triggers, 603.7b) that copies the spell at each of the controller’s upkeeps. Its copy
+/// leaves epic out (707.10, “except for its epic ability”), so a copy never locks its
+/// controller nor copies again.
+///
+/// Difference from 702.50b: the lock is a restriction a permission can waive only where that
+/// permission names the cast restriction; the rule states no exception at all.
 #[must_use]
 pub fn epic() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, Vec::new)
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.50a/epic");
 
-/// The player who has resolved a spell with epic holds this designation for the rest of
-/// the game (702.50a: “For the rest of the game, you can’t cast spells”).
-pub const EPIC: terms::Designation = terms::Designation("702.50a/epic");
-
-/// 702.50a's “you can’t cast spells” restriction on the Cast event.
-pub const CANT_CAST: logic::RestrictionId = logic::RestrictionId::rule("702.50a/cant-cast");
-
-/// The delayed triggered ability epic creates (702.50a).
-///
-/// At the beginning of each of the controller's upkeeps for the rest of the game, copy
-/// the epic spell (707.10). The copy is put on the stack by the copy engine, which asks
-/// for new targets when the spell has any (707.10c).
-#[must_use]
-pub fn epic_delayed() -> terms::TriggeredAbility {
-    at(beginning_of(UPKEEP).of(YOU), |_| {
-        copy_spell(terms::SpellCopyCount::Once)
-    })
+fn abilities() -> Vec<terms::Modification> {
+    vec![
+        spell_ability(YOU.cant(cast_spells()).for_the_rest_of_the_game()),
+        spell_ability(
+            at_each(beginning_of(UPKEEP).of(YOU), |_| {
+                copy_spell(terms::SpellCopyCount::Once).except(&epic())
+            })
+            .for_the_rest_of_the_game(),
+        ),
+    ]
 }
 
 #[cfg(test)]
@@ -52,26 +48,10 @@ mod tests {
     use crate::terms;
 
     use super::epic;
-    use super::epic_delayed;
 
     #[test]
     fn test_usage() {
         assert_eq!(epic().id, terms::KeywordId("702.50a/epic"));
-        assert_eq!(epic().abilities(), Vec::<terms::Modification>::new());
-        let delayed = epic_delayed();
-        assert_eq!(
-            delayed.event,
-            terms::TriggerEvent::BeginningOfStep(
-                crate::logic::Step::Upkeep,
-                crate::logic::Players::You
-            )
-        );
-        assert_eq!(
-            delayed.effect.kind,
-            terms::EffectKind::CopySpell {
-                count: terms::SpellCopyCount::Once,
-                for_player: terms::SpellCopyPlayer::Controller,
-            }
-        );
+        assert_eq!(epic().abilities().len(), 2);
     }
 }

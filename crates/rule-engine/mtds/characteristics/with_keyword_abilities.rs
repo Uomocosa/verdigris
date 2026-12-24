@@ -18,6 +18,13 @@ pub fn with_keyword_abilities(
             effects::Modification::Continuous(continuous) => {
                 characteristics.continuous_abilities.push(*continuous);
             }
+            effects::Modification::Spell(effect) => {
+                let spell = *effect;
+                characteristics.spell_ability = Some(match characteristics.spell_ability.take() {
+                    Some(own) => own.append_last(spell),
+                    None => spell,
+                });
+            }
             effects::Modification::Characteristic(_) | effects::Modification::Rule(_) => {}
         }
     }

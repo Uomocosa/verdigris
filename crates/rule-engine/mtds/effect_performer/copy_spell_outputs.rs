@@ -7,6 +7,7 @@ pub fn copy_spell_outputs<E: Event>(
     performer: &rules::EffectPerformer,
     count: terms::SpellCopyCount,
     for_player: terms::SpellCopyPlayer,
+    except: Option<terms::KeywordId>,
     context: &rules::EffectContext<'_, E>,
     cause: rules::EventId,
 ) -> Vec<rules::EffectOutput> {
@@ -29,6 +30,7 @@ pub fn copy_spell_outputs<E: Event>(
                         player: context.controller,
                         amount,
                         cause,
+                        except,
                     },
                 )));
             }
@@ -81,6 +83,7 @@ mod tests {
                     &rules::EffectPerformer,
                     terms::SpellCopyCount::Once,
                     terms::SpellCopyPlayer::Controller,
+                    None,
                     &context,
                     rules::EventId("608.2/resolve"),
                 );
@@ -89,6 +92,7 @@ mod tests {
                     &rules::EffectPerformer,
                     terms::SpellCopyCount::Storm,
                     terms::SpellCopyPlayer::Controller,
+                    None,
                     &context,
                     rules::EventId("608.2/resolve"),
                 );

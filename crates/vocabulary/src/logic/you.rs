@@ -82,6 +82,28 @@ impl You {
     }
 }
 
+impl You {
+    /// 611.2a: a restriction on the player you control (`YOU.cant(cast_spells())`), applied to
+    /// that player as a lasting effect.
+    pub fn cant(self, restriction: logic::CantRestriction) -> logic::Lasting {
+        let modification = terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::Event(restriction.event),
+            change: terms::Change::Restrict {
+                holder: terms::ArgRef::Arg(restriction.subject),
+                restriction: logic::RestrictionId {
+                    card: logic::RestrictionId::UNSET,
+                    kind: "cant",
+                    event: restriction.event,
+                }
+                .restriction(!restriction.condition),
+            },
+        });
+        logic::Lasting::from(self.do_(logic::Effect::from_kind(
+            terms::EffectKind::ApplyModification(modification),
+        )))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::CAST;

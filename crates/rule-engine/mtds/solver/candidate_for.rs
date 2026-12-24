@@ -163,7 +163,6 @@ mod tests {
         check!(events::DrawFromEmptyLibrary, o, p);
         check!(events::GainControl, o, p);
         check!(events::GainKeyword, o, o);
-        check!(events::ApplyModification, o, o);
         check!(events::GainLife, o, o);
         check!(events::JoinCombatDamageStep, o, p);
         check!(events::LoseGame, o, p);
@@ -190,5 +189,19 @@ mod tests {
         check!(events::Untap, o, o);
         check!(events::WinGame, o, p);
         check!(rules::Hooked<events::OpeningHandAction>, o, o);
+    }
+
+    #[test]
+    fn apply_modification_candidates_cover_objects_and_players() {
+        let rules = candidate_for::<events::ApplyModification>();
+        assert_eq!(
+            rules.len(),
+            2,
+            "611.2a: the target is an object or a player"
+        );
+        assert!(rules.iter().any(|rule| matches!(
+            rule.body.first(),
+            Some(Literal::Pos(atom)) if atom.rel == datalog::Solver::PLAYER_FACT
+        )));
     }
 }

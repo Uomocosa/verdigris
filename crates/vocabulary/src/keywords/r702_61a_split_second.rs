@@ -36,7 +36,7 @@ pub const SPLIT_SECOND: logic::RestrictionId = logic::RestrictionId::rule("702.6
 fn abilities() -> Vec<terms::Modification> {
     modifications![
         all(PLAYER)
-            .cant::<events::Cast>(players_casting())
+            .cant::<events::Cast>(cast_spells())
             .as_long_as(in_zone(STACK).of(THIS))
             .functions_in(STACK),
         all(PLAYER)
