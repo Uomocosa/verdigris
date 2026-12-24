@@ -62,6 +62,26 @@ If a git hook fails, stop and report the root cause; never use `--no-verify`.
 - Read the `verdigris-linter-rules` skill before touching `__rules__/`; it lists the enforced and future verdigris lint rules.
 - Before touching `__rules__/`, game actions, card effects or rule-changing cards, read `.opencode/skills/verdigris-rules-style/SKILL.md` and its `references/CHANGEABLE_RULES.md` in full (open the files even if you can't load skills).
 
+## Refactor candidates
+
+`docs/refactors/` holds one file per cleanup that was noticed but not done.
+- When planning a refactor, or a job in code a file names, read it and propose the matching ones next to the requested work. The user picks.
+- When you notice one, add a file, or add a `Seen:` line to the existing one.
+- Don't do one without the user's yes. The job that does it deletes its file.
+
+- **Entries**: file name a kebab slug. Format:
+
+```markdown
+# <one-line title>
+
+Seen: <date>, <where it was noticed>
+Where: <files>
+Why: <what it costs>
+
+Before: <code or one sentence>
+After: <code or one sentence>
+```
+
 ## Working with AI assistants
 
 1. Read the relevant files and existing patterns before changing anything.
