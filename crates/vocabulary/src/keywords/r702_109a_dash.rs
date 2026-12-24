@@ -45,14 +45,11 @@ const ID: terms::KeywordId = terms::KeywordId("702.109a/dash");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![
-        this().gain(haste()).as_long_as(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
-        when(
-            THIS.provided(ENTER).if_(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
-            |_| {
-                delayed(at(the_next(END_STEP), |_| {
-                    put(THIS).from(BATTLEFIELD).into(HAND.of(OWNER))
-                }))
-            }
-        ),
+        this().gain(haste()).as_long_as(cost(ID).was_paid()),
+        when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
+            delayed(at(the_next(END_STEP), |_| {
+                put(THIS).from(BATTLEFIELD).into(HAND.of(OWNER))
+            }))
+        }),
     ]
 }

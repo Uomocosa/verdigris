@@ -35,8 +35,7 @@ pub fn evoke(mana: logic::Cost) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.74a/evoke");
 
 fn abilities() -> Vec<terms::Modification> {
-    modifications![when(
-        THIS.provided(ENTER).if_(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
-        |_| sacrifice(THIS)
-    )]
+    modifications![when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
+        sacrifice(THIS)
+    })]
 }

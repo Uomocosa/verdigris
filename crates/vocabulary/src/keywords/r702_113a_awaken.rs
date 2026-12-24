@@ -49,7 +49,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.113a/awaken");
 /// "If this spell's awaken cost was paid" (702.113a), read off this spell's paid marker.
 #[must_use]
 pub fn was_awakened() -> logic::Condition {
-    logic::Condition::PaidAlternativeCost(ID).of(THIS)
+    cost(ID).was_paid()
 }
 
 /// 702.113a's spell ability: "put N +1/+1 counters on target land you control."

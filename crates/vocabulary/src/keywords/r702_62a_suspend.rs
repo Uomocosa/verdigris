@@ -94,7 +94,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.62a/suspend");
 
 fn abilities(ability: &terms::SuspendAbility) -> Vec<terms::Modification> {
     modifications![
-        this().gain(haste()).as_long_as(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
+        this().gain(haste()).as_long_as(cost(ID).was_paid()),
         at(
             beginning_of(UPKEEP).of(YOU).if_(THIS.is(suspended())),
             |_| remove(1 * TIME).from(THIS),

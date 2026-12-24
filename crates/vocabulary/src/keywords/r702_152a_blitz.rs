@@ -54,14 +54,10 @@ const ID: terms::KeywordId = terms::KeywordId("702.152a/blitz");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![
-        this().gain(haste()).as_long_as(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
-        when(
-            THIS.provided(ENTER).if_(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
-            |_| delayed(at(the_next(END_STEP), |_| sacrifice(THIS)))
-        ),
-        when(
-            THIS.provided(DIE).if_(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
-            |_| draw(1)
-        ),
+        this().gain(haste()).as_long_as(cost(ID).was_paid()),
+        when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| delayed(
+            at(the_next(END_STEP), |_| sacrifice(THIS))
+        )),
+        when(THIS.provided(DIE).if_(cost(ID).was_paid()), |_| draw(1)),
     ]
 }

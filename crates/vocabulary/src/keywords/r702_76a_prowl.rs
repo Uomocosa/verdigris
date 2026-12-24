@@ -54,7 +54,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.76a/prowl");
 /// spell's paid marker.
 #[must_use]
 pub fn was_prowled() -> logic::Condition {
-    logic::Condition::PaidAlternativeCost(ID).of(THIS)
+    cost(ID).was_paid()
 }
 
 /// 702.76a: a player was dealt combat damage this turn by a source that, at the time it dealt

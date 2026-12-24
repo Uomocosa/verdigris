@@ -28,7 +28,6 @@ mod tests {
     use crate::rules;
     use crate::stack::{PaidAdditional, PaidAlternative};
     use crate::testing::*;
-    use vocabulary::THIS;
     use vocabulary::terms;
 
     use super::target_required;
@@ -39,8 +38,8 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let awake = terms::KeywordId("702.113a/awaken");
         let always = effects::target(1, creature());
-        let on_awaken = effects::target(1, creature())
-            .only_if(rules::Condition::PaidAlternativeCost(awake).of(THIS));
+        let on_awaken =
+            effects::target(1, creature()).only_if(vocabulary::keywords::was_awakened());
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {

@@ -55,8 +55,7 @@ pub fn escape(mana: logic::Cost, parts: Vec<terms::CastCostPart>) -> logic::Keyw
 /// `CastWithAlternativeCost` via `PaidAlternativeCost`.
 #[must_use]
 pub fn escapes_with(amount: terms::CounterAmount) -> terms::Replacement {
-    enters_with(amount)
-        .if_(logic::Condition::PaidAlternativeCost(ID).of(events::MoveToZone::OBJECT))
+    enters_with(amount).if_(cost(ID).of(events::MoveToZone::OBJECT).was_paid())
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.138a/escape");

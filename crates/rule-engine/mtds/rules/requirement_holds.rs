@@ -53,7 +53,6 @@ mod tests {
     use crate::rules;
     use crate::stack::{PaidAdditional, PaidAlternative};
     use crate::testing::*;
-    use vocabulary::THIS;
     use vocabulary::terms;
 
     use super::requirement_holds;
@@ -63,7 +62,7 @@ mod tests {
         let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let awake = terms::KeywordId("702.113a/awaken");
-        let paid = rules::Condition::PaidAlternativeCost(awake).of(THIS);
+        let paid = vocabulary::keywords::was_awakened();
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {

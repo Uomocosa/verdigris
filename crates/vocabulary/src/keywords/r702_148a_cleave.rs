@@ -41,7 +41,7 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.148a/cleave");
 /// “If this spell’s cleave cost was paid” (702.148a), read off this spell's paid marker.
 #[must_use]
 pub fn was_cleaved() -> logic::Condition {
-    logic::Condition::PaidAlternativeCost(ID).of(THIS)
+    cost(ID).was_paid()
 }
 
 /// “[quality]” in square brackets (702.148a): the quality holds only while this spell's cleave
@@ -82,10 +82,7 @@ mod tests {
                 terms::ZoneName::Hand
             ))
         );
-        assert_eq!(
-            was_cleaved(),
-            logic::Condition::PaidAlternativeCost(ID).of(THIS)
-        );
+        assert_eq!(was_cleaved(), cost(ID).was_paid());
         assert_eq!(
             bracketed(attacking()),
             logic::Filter::from_condition(logic::Condition::Bracketed(Box::new(

@@ -47,7 +47,7 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.96a/overload");
 /// “If you chose to pay this spell’s overload cost” (702.96a), read off this spell's paid marker.
 #[must_use]
 pub fn was_overloaded() -> logic::Condition {
-    logic::Condition::PaidAlternativeCost(ID).of(THIS)
+    cost(ID).was_paid()
 }
 
 const fn abilities() -> Vec<terms::Modification> {
@@ -72,9 +72,6 @@ mod tests {
                 terms::ZoneName::Hand
             ))
         );
-        assert_eq!(
-            was_overloaded(),
-            logic::Condition::PaidAlternativeCost(ID).of(THIS)
-        );
+        assert_eq!(was_overloaded(), cost(ID).was_paid());
     }
 }

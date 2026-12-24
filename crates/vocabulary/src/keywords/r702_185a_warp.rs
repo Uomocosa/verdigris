@@ -59,7 +59,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.185a/warp");
 fn abilities() -> Vec<terms::Modification> {
     let mut modifications = cast_from_exile();
     modifications.extend(modifications![when(
-        THIS.provided(ENTER).if_(logic::Condition::PaidAlternativeCost(ID).of(THIS)),
+        THIS.provided(ENTER).if_(cost(ID).was_paid()),
         |_| delayed(at(the_next(END_STEP), |_| {
             exile(THIS).then(|created| becomes(WARPED).object_from(created))
         }))

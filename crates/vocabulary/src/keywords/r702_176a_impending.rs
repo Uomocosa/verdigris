@@ -51,10 +51,9 @@ pub fn impending(n: i32, mana: logic::Cost) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.176a/impending");
 
 fn abilities(ability: &terms::ImpendingAbility) -> Vec<terms::Modification> {
-    let paid = || logic::Condition::PaidAlternativeCost(ID).of(THIS);
+    let paid = || cost(ID).was_paid();
     modifications![
-        enters_with(ability.amount * TIME)
-            .if_(logic::Condition::PaidAlternativeCost(ID).of(events::MoveToZone::OBJECT)),
+        enters_with(ability.amount * TIME).if_(cost(ID).of(events::MoveToZone::OBJECT).was_paid()),
         terms::Continuous::new(
             &all(THIS),
             terms::Modification::Characteristic(terms::Layered::LoseTypes(vec![CREATURE,])),
