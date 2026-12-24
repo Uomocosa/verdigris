@@ -21,7 +21,7 @@ pub fn shared_question(queue: &actions::AskQueue) -> Vec<usize> {
     let Some(first_candidates) = first.fixed() else {
         return group;
     };
-    if first.count.min != 0 || !allows_all(first) {
+    if first_candidates.is_empty() || first.count.min != 0 || !allows_all(first) {
         return group;
     }
     let mut offered: BTreeSet<Entity> = first_candidates.clone();
@@ -36,6 +36,7 @@ pub fn shared_question(queue: &actions::AskQueue) -> Vec<usize> {
         let joins = next.player == first.player
             && next.id == first.id
             && next.count.min == 0
+            && !candidates.is_empty()
             && allows_all(next)
             && offered.is_disjoint(candidates);
         if joins {

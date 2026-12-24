@@ -25,7 +25,7 @@ pub fn first_queued(queue: &actions::AskQueue) -> Option<actions::Choice> {
         .collect();
     let options: BTreeSet<Entity> =
         picks.iter().filter_map(|pick| pick.fixed()).flatten().copied().collect();
-    let max: u32 = picks.iter().map(|pick| pick.count.max).sum();
+    let max: u32 = picks.iter().fold(0, |sum: u32, pick| sum.saturating_add(pick.count.max));
     let source = if picks.iter().all(|pick| pick.source == first_pick.source) {
         first_pick.source
     } else {

@@ -90,6 +90,7 @@ mod tests {
     use crate::HAND;
     use crate::MINUS_ONE_MINUS_ONE;
     use crate::RESOLUTION_CAUSE;
+    use crate::actions;
     use crate::counters;
     use crate::events;
     use crate::keywords;
@@ -179,6 +180,32 @@ mod tests {
         ])?;
         game.tick();
         assert_eq!(game.damage(sliver), 2);
+
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(1, turns::Step::PrecombatMain).players([
+                P1.battlefield([LYMPH_SLIVER, LYMPH_SLIVER]),
+                P2.active().hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+            ]);
+        let [sliver, _other] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(LYMPH_SLIVER)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p2.cast(bolt).targeting(sliver).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.tick();
+        assert!(
+            matches!(game.pending_choice(), Some(actions::Choice::Replacement(_))),
+            "616.1: the controller chooses which absorb applies first"
+        );
+        game.play([p1.choose_replacement(0)])?;
+        for _ in 0..6 {
+            game.tick();
+        }
+        assert_eq!(
+            game.damage(sliver),
+            1,
+            "702.64c: each instance of absorb applies"
+        );
         Ok(())
     }
 

@@ -1,10 +1,26 @@
+use crate::cards;
 use crate::players;
 use crate::rules;
 use vocabulary::logic::event::Event;
+use vocabulary::terms;
 
 pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<players::PlayerId> {
     let arg = match event.affected().into_iter().next() {
-        Some(player) => return Some(players::PlayerId(player)),
+        Some(affected) => {
+            let entity = answers.entities.get(affected).ok()?;
+            return if entity.contains::<players::Player>() {
+                Some(players::PlayerId(affected))
+            } else {
+                entity
+                    .get::<cards::Controller>()
+                    .map(|cards::Controller(terms::PlayerId(player))| players::PlayerId(*player))
+                    .or_else(|| {
+                        entity
+                            .get::<cards::Owner>()
+                            .map(|cards::Owner(terms::PlayerId(player))| players::PlayerId(*player))
+                    })
+            };
+        }
         None => match E::HOLDER {
             rules::ArgRef::Arg(id)
             | rules::ArgRef::ControllerOf(id)

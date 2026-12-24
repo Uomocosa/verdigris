@@ -1302,11 +1302,11 @@ fn process_attempt<E: Event>(
 /// `Attempt<DealDamage>` to reach `Resolve`: only `r510_1`/`r510_2` write those attempts, and
 /// `count_announced_events` counts them without pairing them to resolves.
 ///
-/// 702.64c "If an object has multiple instances of absorb, each applies separately" is only partly
-/// modelled: two *identical* instances on one creature have the same source and change, so the
-/// collector's per-(source, change) `used` set and 614.5's applied set both drop the second one.
-/// Different
-/// instances (different amounts) still apply in turn under 616.1f. 615.2/609.7's "any source"
+/// 702.64c "If an object has multiple instances of absorb, each applies separately": two identical
+/// instances on one creature (two Lymph Slivers) each apply, as the absorb test in `r120_3e` shows.
+/// They are still asked as one choice of two equal options, which the test
+/// `two_equal_absorb_instances_ask_no_question` records as a known bug. Different instances
+/// (different amounts) also apply in turn under 616.1f. 615.2/609.7's "any source"
 /// filter is `Condition::True` (`any_source()`), so a prevention can name a spell or player source
 /// too; the holder is the damage recipient, the affected object of 616.1.
 ///
@@ -1757,6 +1757,42 @@ mod tests {
         Ok(())
     }
 
+    const TWO_DEVOUR_WURMS: Card = Card {
+        name: TestCardName("Two Devour Wurms"),
+        definition: || {
+            use vocabulary::prelude::*;
+            cards::sorcery("Two Devour Wurms", cost![R]).spell(creates(2, || {
+                use crate::pt;
+                vocabulary::card_text::cards::token([RED])
+                    .creature(pt!(5, 5))
+                    .subtype(GOBLIN)
+                    .keyword(vocabulary::keywords::devour(1))
+            }))
+        },
+    };
+
+    #[test]
+    fn two_devour_tokens_enter_together_with_nothing_to_sacrifice() -> TestResult {
+        use crate::BATTLEFIELD;
+
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([TWO_DEVOUR_WURMS]).mana_pool(mana![R]), P2]);
+        let [spell] = game.player(p1).cards_in(HAND).exactly::<1>(TWO_DEVOUR_WURMS)?;
+        game.play([p1.cast(spell).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..8 {
+            if game.pending_choice().is_some() {
+                game.act(p1, actions::Action::Choose(vec![]))?;
+            }
+            game.tick();
+        }
+        assert_eq!(
+            game.player(p1).cards_in(BATTLEFIELD).count(),
+            2,
+            "702.82a: nothing is sacrificed, and both tokens enter"
+        );
+        Ok(())
+    }
+
     #[test]
     fn amplify_revealing_a_beast_enters_with_a_counter_per_card_revealed() -> TestResult {
         use crate::BATTLEFIELD;
@@ -2121,5 +2157,30 @@ mod tests {
                 (draw("remaining"), Vec::new()),
             ]
         );
+    }
+
+    #[test]
+    #[ignore = "known bug: two equal absorb instances on one creature ask a question whose two options are identical; expected: 616.1e \"Any of the applicable replacement and/or prevention effects may be chosen.\" (the same result either way, no question needed); fix: when every applicable option is equal, apply the first (modular twice asks the same question)"]
+    fn two_equal_absorb_instances_ask_no_question() -> TestResult {
+        use crate::BATTLEFIELD;
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([LYMPH_SLIVER, LYMPH_SLIVER]),
+                P2.active().hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+            ]);
+        let [sliver, _other] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(LYMPH_SLIVER)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p2.cast(bolt).targeting(sliver).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        for _ in 0..6 {
+            game.tick();
+        }
+        assert!(
+            game.pending_choice().is_none(),
+            "616.1e: equal options need no choice"
+        );
+        Ok(())
     }
 }

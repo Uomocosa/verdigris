@@ -355,10 +355,10 @@ mod tests {
                 .keyword(enlist())
         },
     };
-    const ENLISTS_TWICE_FAITHBONDER: Card = Card {
-        name: TestCardName("Benalish Faithbonder"),
+    const ENLISTS_TWICE_GOBLIN: Card = Card {
+        name: TestCardName("Enlist Twice Goblin"),
         definition: || {
-            cards::creature("Benalish Faithbonder", cost![1, W], pt!(1, 3))
+            cards::creature("Enlist Twice Goblin", cost![1, W], pt!(1, 3))
                 .keyword(vigilance())
                 .keyword(enlist())
                 .keyword(enlist())
@@ -863,11 +863,11 @@ mod tests {
     #[test]
     fn enlist_taps_a_non_attacking_creature_and_adds_its_power_until_end_of_turn() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([ENLISTS_TWICE_FAITHBONDER, GRIZZLY_BEARS, HILL_GIANT]),
+            P1.battlefield([ENLISTS_TWICE_GOBLIN, GRIZZLY_BEARS, HILL_GIANT]),
             P2,
         ]);
         let [faithbonder] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ENLISTS_TWICE_FAITHBONDER)?;
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ENLISTS_TWICE_GOBLIN)?;
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [giant] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HILL_GIANT)?;
         game.play([

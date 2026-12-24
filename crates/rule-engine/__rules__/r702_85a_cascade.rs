@@ -39,11 +39,12 @@ use vocabulary::terms;
 /// # Notes
 ///
 /// The spell’s mana value is read through `characteristics`, which adds the chosen X while the
-/// spell is on the stack (202.3e) and counts X as 0 otherwise, so a spell that left the stack
-/// compares its printed value. The found card’s mana value is printed: it is off the stack
-/// when it is compared. An {X} card cascaded in is cast without paying its mana cost, and 107.3b
-/// says “the only legal choice for X is 0” then: with untapped mana the cast gets X 0 without a
-/// question (`r601_2c_targets` test
+/// spell is on the stack (202.3e) and counts X as 0 otherwise. So a spell that left the stack
+/// compares its printed value instead of its last known value: a known bug, recorded as the
+/// ignored test `cascade_after_its_x_spell_was_countered` (608.2h). The found card’s mana value is
+/// printed: it is off the stack when it is compared. An {X} card cascaded in is cast without paying
+/// its mana cost, and 107.3b says “the only legal choice for X is 0” then: with untapped mana the
+/// cast gets X 0 without a question (`r601_2c_targets` test
 /// `cascaded_x_spell_with_untapped_mana_gets_x_zero_without_asking`). 702.85b’s “as you cascade”
 /// actions have no card yet: no effect offers one, so there is no action to take before the cast
 /// choice. Casting the found card goes through the ordinary casting stages (601.2c targets, 601.2f
@@ -484,6 +485,38 @@ mod tests {
             "118.9d/732.1: the unpayable increased cost returns the cast"
         );
         let _ = bolt;
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: cascade compares with Let the Galaxy Burn's mana value after it left the stack (X counts 0), so it casts Grizzly Bears instead of Endless Swarm; expected: 608.2h (the object's last known information, here mana value 9 with X 3); fix: read the last known mana value of the cascading spell"]
+    fn cascade_after_its_x_spell_was_countered() -> TestResult {
+        use crate::HAND;
+        let (mut game, [p1, p2]) = MockGame::builder().seed(7).players([
+            P1.hand([LET_THE_GALAXY_BURN]).mana_pool(mana![8, R]).library([
+                MOUNTAIN,
+                FOREST,
+                ENDLESS_SWARM,
+                GRIZZLY_BEARS,
+            ]),
+            P2.hand([CANCEL]).mana_pool(mana![1, U, U]),
+        ]);
+        let [burn] = game.player(p1).cards_in(HAND).exactly::<1>(LET_THE_GALAXY_BURN)?;
+        let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
+        game.play([p1.cast(burn).choose_number(3).pass_priority()])?;
+        let [on_stack] = game.stack().exactly::<1>(LET_THE_GALAXY_BURN)?;
+        game.play([
+            p2.cast(cancel).targeting(on_stack).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.tick();
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.play([p1.accept()])?;
+        assert!(
+            game.stack().has(ENDLESS_SWARM),
+            "608.2h: the last known mana value is 9"
+        );
         Ok(())
     }
 }

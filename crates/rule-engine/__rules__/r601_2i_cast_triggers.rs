@@ -432,4 +432,27 @@ mod tests {
         );
         Ok(())
     }
+
+    #[test]
+    #[ignore = "known bug: an activation with a tap-others choice (crewing) counts as a cast spell, so Rule of Law refuses the next spell and storm (702.40a) copies for the crew; expected: 601.2i (the spell becomes cast, only a spell does) and 602.2 (an activation is not a cast); fix: Without<stack::AbilityOnStack> in FullyPaidSpells, r601_2i_cast_triggers.rs:16"]
+    fn rule_of_law_allows_a_spell_after_crewing() -> TestResult {
+        use crate::BATTLEFIELD;
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([SKY_SKIFF, GRIZZLY_BEARS, RULE_OF_LAW])
+                .hand([LIGHTNING_BOLT])
+                .mana_pool(mana![R]),
+            P2,
+        ]);
+        let [skiff] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SKY_SKIFF)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.activate_ability(skiff.activated_ability())])?;
+        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
+        for _ in 0..4 {
+            game.tick();
+        }
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([p1.cast(bolt).targeting(p2)])?;
+        assert!(game.stack().has(LIGHTNING_BOLT));
+        Ok(())
+    }
 }

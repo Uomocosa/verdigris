@@ -121,8 +121,9 @@ type LayerCard<'w, 's> = Query<
 /// does not expand. The reader that sees a second instance was not checked. 702.63c vanishing
 /// ("each works separately") is a trigger and is covered above. Undaunted 702.125c ("each of
 /// them applies"), riot 702.136b and enlist 702.154d were deduplicated before and now keep
-/// their copies at this layer; the readers of those copies are not checked here (their own
-/// jobs). Toxic 702.164b (sum of all N values) is in the same position.
+/// their copies at this layer; their readers are checked in `r508_1a` (enlist tests) and
+/// `r614_1a` (riot tests). Undaunted 702.125c and toxic 702.164b (sum of all N values) have no
+/// reader test yet; their copies are kept at this layer as for riot.
 /// Keywords whose CR text says multiple instances are redundant (flying 702.9c,
 /// deathtouch 702.2f, trample 702.19g, vigilance 702.20c and the like) are correctly deduped.
 ///
