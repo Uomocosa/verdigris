@@ -13,6 +13,11 @@ file = "src/lib.rs"
 fn = "derive_event_args"
 reason = "proc-macro entry point"
 
+[[entry_points]]
+file = "src/lib.rs"
+fn = "keyword"
+reason = "proc-macro entry point"
+
 # LELECORE001 · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds…
 [rules.lint.atomic_file]
 workspace = true

@@ -2,6 +2,20 @@ use proc_macro::TokenStream;
 use quote::format_ident;
 use quote::quote;
 
+use crate::keyword_expansion::KeywordExpansion;
+
+#[path = "__basic__/mod.rs"]
+mod basic;
+
+mod keyword_expansion;
+
+#[proc_macro_attribute]
+pub fn keyword(attr: TokenStream, item: TokenStream) -> TokenStream {
+    KeywordExpansion::expanded(attr.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
 #[proc_macro_derive(EventArgs, attributes(arg))]
 pub fn derive_event_args(input: TokenStream) -> TokenStream {
     EventArgsExpansion::expanded(input.into()).unwrap_or_else(syn::Error::into_compile_error).into()

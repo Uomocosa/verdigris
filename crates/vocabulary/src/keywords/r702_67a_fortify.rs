@@ -17,19 +17,11 @@ use crate::prelude::*;
 /// same gap equip has for 301.5c. 702.67c: the activation check activates the first matching
 /// ability (`crates/rule-engine/__rules__/r602_2_activate_ability.rs:129`), so a second fortify
 /// instance is not reachable yet.
-#[must_use]
+#[keyword("702.67/fortify")]
 pub fn fortify(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.67/fortify");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            cost,
-            attach(THIS).to(target(1, land() & controlled_by(YOU)))
-        )
-        .only_as_a_sorcery()
-    ]
+    activated(
+        cost,
+        attach(THIS).to(target(1, land() & controlled_by(YOU))),
+    )
+    .only_as_a_sorcery()
 }

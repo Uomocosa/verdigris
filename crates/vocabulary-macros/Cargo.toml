@@ -3,7 +3,7 @@ name = "vocabulary-macros"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Derive EventArgs for game events"
+description = "Derive EventArgs for game events, and the #[keyword] attribute for keyword files"
 
 [lib]
 proc-macro = true

@@ -164,7 +164,11 @@ Ask in this order; stop at the first "yes".
 6. **Is it a new way a card changes a rule?** → first try an existing `Change`
    (`Restrict`, `AsThough`, `Allow`, `Instead`, `Hook`, `Skip`, `Perform`, values). A new `Change`
    variant needs the user's go.
-7. **Is it a CR keyword?** → a keyword file whose `abilities()` uses only blocks 1–6.
+7. **Is it a CR keyword?** → a keyword file whose `abilities()` uses only blocks 1–6. A keyword with
+   abilities is written as one `pub fn` under `#[keyword("CR id")]` (`crates/vocabulary/src/keywords/r702_67a_fortify.rs`):
+   the body is its abilities, separated by `;`, with `let` lines allowed before them; the macro stores the
+   parameters as the keyword's data and writes the `ID` const. `#[keyword(ID)]` uses a const written by hand.
+   `logic::Keyword::from_data` is for a keyword with data only (enchant, backup, ..).
 
 A **builder method** (`THIS.x()`, `all(..).x()`, `filter.x()`) is only sugar that reads like the
 Oracle text and returns a block. It may name a CR verb ("gain_life", "counts_as", "provided"),

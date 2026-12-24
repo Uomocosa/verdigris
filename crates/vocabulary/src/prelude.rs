@@ -45,5 +45,6 @@ pub use crate::terms::{activate, cast};
 #[cfg(feature = "testing")]
 pub use crate::testing;
 pub use crate::{card, cost, mana_symbol, modifications, pt};
+pub use vocabulary_macros::keyword;
 
 // no test_usage necessary
