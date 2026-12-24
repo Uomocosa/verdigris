@@ -26,27 +26,15 @@ use crate::prelude::*;
 /// battlefield, like renowned (702.112b).
 pub const DEVOURED: terms::Designation = terms::Designation("702.82/devoured");
 
-#[must_use]
+#[keyword(ID)]
 pub fn devour(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |per| abilities(*per))
+    devouring(terms::KeywordAmount(n), creature())
 }
 
 /// 702.82c: “Devour [quality] N”.
-#[must_use]
-pub fn devour_quality(n: i32, quality: impl Into<logic::Filter>) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        (terms::KeywordAmount(n), quality.into()),
-        abilities_quality,
-    )
+#[keyword(ID)]
+pub fn devour_quality(n: i32, quality: logic::Filter) -> logic::Keyword {
+    devouring(terms::KeywordAmount(n), quality)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.82/devour");
-
-fn abilities(per: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![devouring(per, creature())]
-}
-
-fn abilities_quality(params: &(terms::KeywordAmount, logic::Filter)) -> Vec<terms::Modification> {
-    modifications![devouring(params.0, params.1.clone())]
-}

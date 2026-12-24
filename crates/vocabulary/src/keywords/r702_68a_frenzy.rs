@@ -6,16 +6,9 @@ use crate::prelude::*;
 /// # Restates
 ///
 /// 702.68b If a creature has multiple instances of frenzy, each triggers separately.
-#[must_use]
+#[keyword("702.68/frenzy")]
 pub fn frenzy(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.68/frenzy");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![whenever(
-        THIS.provided(ATTACKING & ISNT_BLOCKED),
-        move |_| { THIS.get(pt!(+*n, +0)).until_end_of_turn() }
-    )]
+    whenever(THIS.provided(ATTACKING & ISNT_BLOCKED), move |_| {
+        THIS.get(pt!(+n, +0)).until_end_of_turn()
+    })
 }

@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use proc_macro2::TokenStream;
 use quote::quote;
 
@@ -166,14 +168,44 @@ impl KeywordExpansion {
                 )));
             }
         };
-        let lets = before
-            .iter()
-            .filter_map(|stmt| match stmt {
-                syn::Stmt::Local(local) => Some(local.clone()),
-                _ => None,
-            })
-            .collect();
+        let lets = Self::lets_used_by(before, &expr);
         Some(Ok(Ability { lets, expr }))
+    }
+
+    pub(crate) fn lets_used_by(before: &[syn::Stmt], expr: &TokenStream) -> Vec<syn::Local> {
+        let mut used = Self::names_of(expr);
+        Self::read_lets(Self::lets_in(before), &mut used).into_iter().rev().collect()
+    }
+
+    pub(crate) fn read_lets(lets: Vec<&syn::Local>, used: &mut HashSet<String>) -> Vec<syn::Local> {
+        let mut kept = Vec::new();
+        for local in lets.into_iter().rev() {
+            if Self::names_of(&local.pat).iter().any(|name| used.contains(name)) {
+                used.extend(Self::names_of(local));
+                kept.push(local.clone());
+            }
+        }
+        kept
+    }
+
+    pub(crate) fn lets_in(stmts: &[syn::Stmt]) -> Vec<&syn::Local> {
+        let mut lets = Vec::new();
+        for stmt in stmts {
+            if let syn::Stmt::Local(local) = stmt {
+                lets.push(local);
+            }
+        }
+        lets
+    }
+
+    pub(crate) fn names_of(tokens: &impl quote::ToTokens) -> HashSet<String> {
+        let text = quote!(#tokens).to_string();
+        Self::words(&text)
+    }
+
+    pub(crate) fn words(text: &str) -> HashSet<String> {
+        let split = text.split(|ch: char| !(ch.is_alphanumeric() || ch == '_'));
+        split.filter(|word| !word.is_empty()).map(str::to_owned).collect()
     }
 
     pub(crate) fn non_empty(abilities: Vec<Ability>) -> syn::Result<Vec<Ability>> {
@@ -314,7 +346,7 @@ mod tests {
         assert!(!expanded.contains("const ID"));
         assert!(expanded.contains("from_params (ID , (cost , n ,)"));
         assert_eq!(expanded.matches("Modification :: from").count(), 2);
-        assert_eq!(expanded.matches("let twice").count(), 2);
+        assert_eq!(expanded.matches("let twice").count(), 1);
         assert!(expanded.contains("let _ = & cost"));
         assert!(expanded.contains("let _ = & n"));
     }

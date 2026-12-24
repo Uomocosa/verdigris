@@ -22,24 +22,18 @@ use crate::prelude::*;
 /// combat phase.
 ///
 /// Choosing a planeswalker or battle is not modelled either.
-#[must_use]
+#[keyword("702.181/mobilize")]
 pub fn mobilize(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.181/mobilize");
-
-#[must_use]
-pub(crate) fn warrior_token() -> logic::CardDefinition {
-    cards::token([RED]).creature(pt!(1, 1)).subtype(WARRIOR)
-}
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(ATTACK), |attack| {
+    whenever(THIS.provided(ATTACK), move |attack| {
         let defender = attack.player();
         creates(n, warrior_token).tapped().then(move |created| {
             attack_with(created.tokens(), defender)
                 & delayed(at(the_next(END_STEP), move |_| sacrifice(created.tokens())))
         })
-    })]
+    })
+}
+
+#[must_use]
+pub(crate) fn warrior_token() -> logic::CardDefinition {
+    cards::token([RED]).creature(pt!(1, 1)).subtype(WARRIOR)
 }
