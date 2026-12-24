@@ -6,9 +6,9 @@ use atomic_delegate_macros::atomic_delegates;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TriggerEvent {
     BeginningOfStep(logic::Step, logic::Players),
-    /// The next time this step begins; a delayed triggered ability fires once and is gone. (CR
-    /// 603.7b)
-    BeginningOfNext(logic::Step),
+    /// The next time this step begins, for the given players; a delayed triggered ability fires
+    /// once and is gone. (CR 603.7b)
+    BeginningOfNext(logic::Step, logic::Players),
     /// `subject.provided(definition)`: the subject meets the definition as one of the events
     /// the definition is about happens.
     Provided {
@@ -20,7 +20,7 @@ pub enum TriggerEvent {
 impl TriggerEvent {
     #[must_use]
     pub const fn beginning_of_next_cleanup() -> Self {
-        Self::BeginningOfNext(logic::Step::Cleanup)
+        Self::BeginningOfNext(logic::Step::Cleanup, logic::Players::You)
     }
 
     /// 607.2b: a trigger whose event says “this way” joins the pair its replacement opened.

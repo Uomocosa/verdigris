@@ -1,4 +1,3 @@
-use crate::card_text::abilities::typed_trigger::TypedTrigger;
 use crate::logic;
 use crate::terms;
 
@@ -8,6 +7,6 @@ pub const fn beginning_of(step: logic::Step) -> terms::BeginningOf {
 }
 
 #[must_use]
-pub fn the_next(step: logic::Step) -> TypedTrigger<logic::NoRoles> {
-    TypedTrigger::the_next(step)
+pub const fn the_next(step: logic::Step) -> terms::NextBeginning {
+    terms::NextBeginning(step)
 }

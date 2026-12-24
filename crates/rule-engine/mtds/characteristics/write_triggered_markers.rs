@@ -13,7 +13,7 @@ pub fn write_triggered_markers(
         for ability in &characteristics.triggered_abilities {
             match ability.event {
                 abilities::TriggerEvent::BeginningOfStep(_, _)
-                | abilities::TriggerEvent::BeginningOfNext(_) => at_step.push(ability.clone()),
+                | abilities::TriggerEvent::BeginningOfNext(_, _) => at_step.push(ability.clone()),
                 abilities::TriggerEvent::Provided { .. } => {}
             }
         }

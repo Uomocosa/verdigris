@@ -41,7 +41,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.88a/rebound");
 /// mana cost.
 #[must_use]
 pub fn rebound_delayed() -> logic::Effect {
-    delayed(at(the_next(UPKEEP), |_| {
+    delayed(at(the_next(UPKEEP).of(YOU), |_| {
         cast_without_paying(terms::ArgRef::Created)
     }))
 }

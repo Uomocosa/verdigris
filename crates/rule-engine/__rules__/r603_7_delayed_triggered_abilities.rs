@@ -1,6 +1,7 @@
 use bevy::prelude::{Commands, Entity, MessageReader, Query, Res, ResMut};
 
 use crate::abilities;
+use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::turns;
@@ -48,6 +49,11 @@ use vocabulary::logic;
 /// (506.2, 508.4). With several defending players (802.2) the controller's choice is not modelled,
 /// and neither is attacking a planeswalker or battle.
 ///
+/// A `BeginningOfNext` delayed triggered ability fires at the next beginning of its step for the
+/// players it names: `the_next(STEP)` any player's, `the_next(STEP).of(YOU)` the controller's
+/// (rebound, 702.88a “your next upkeep”). `beginning_of_next_cleanup` (knight token) still names
+/// only the controller's turn, where 603.7b says any player's.
+///
 /// A `BeginningOfStep` delayed triggered ability is not consumed when it queues: epic
 /// (702.50a, “at the beginning of each of your upkeeps for the rest of the game”) has a
 /// stated duration, so it triggers at every matching step beginning (603.7b).
@@ -57,6 +63,7 @@ pub fn r603_7_delayed_triggered_abilities(
     mut queue: ResMut<stack::TriggerQueue>,
     delayed: Query<(Entity, &stack::DelayedTrigger)>,
     state: Res<turns::TurnState>,
+    players: players::Players,
     answers: rules::Rules,
 ) {
     let state = state.into_inner();
@@ -72,9 +79,13 @@ pub fn r603_7_delayed_triggered_abilities(
             .iter()
             .filter_map(|(entity, trigger)| {
                 let consumed = match &trigger.ability.event {
-                    abilities::TriggerEvent::BeginningOfNext(expected) => (*step == *expected
-                        && state.turn.active == trigger.controller)
-                        .then_some(true),
+                    abilities::TriggerEvent::BeginningOfNext(expected, who) => (*step == *expected
+                        && {
+                            let in_turn_order = players.in_turn_order();
+                            who.resolve(Some(trigger.controller), &in_turn_order)
+                                .contains(&state.turn.active)
+                        })
+                    .then_some(true),
                     abilities::TriggerEvent::BeginningOfStep(expected, _) => (*step == *expected
                         && state.turn.active == trigger.controller)
                         .then_some(false),
@@ -410,6 +421,43 @@ mod tests {
         game.pass_priority()?;
         assert!(game.moved(skirmisher).to(HAND).of(p1));
         game.player(p1).cards_in(HAND).exactly::<1>(KOLAGHAN_SKIRMISHER)?;
+        Ok(())
+    }
+
+    #[test]
+    fn a_creature_dashed_on_an_opponents_turn_returns_to_hand_at_that_turns_end_step() -> TestResult
+    {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([LEYLINE_OF_ANTICIPATION])
+                    .hand([KOLAGHAN_SKIRMISHER])
+                    .mana_pool(mana![2, B]),
+                P2.active(),
+            ]);
+        let [skirmisher] = game.player(p1).cards_in(HAND).exactly::<1>(KOLAGHAN_SKIRMISHER)?;
+        game.play([p2.pass_priority()])?;
+        game.play([p1.cast(skirmisher).accept()])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "accepting dash on the opponent's turn"
+        );
+        assert_eq!(game.mana_pool(p1), mana![]);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [skirmisher] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KOLAGHAN_SKIRMISHER)?;
+
+        game.play([p2.pass_to(turns::Step::End), p1.pass_to(turns::Step::End)])?;
+        game.pass_priority()?;
+        assert!(
+            game.trigger_sources().contains(&skirmisher.into()),
+            "603.7b: the next end step is the end step of the opponent's turn, where it began"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
+        assert!(game.moved(skirmisher).to(HAND).of(p1));
         Ok(())
     }
 

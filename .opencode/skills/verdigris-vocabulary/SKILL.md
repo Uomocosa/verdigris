@@ -233,7 +233,7 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
   `MoveToZone`: the new object in the destination zone, 400.6/603.6a), `CAST` (sugar
   `YOU.cast(filter)`), `BLOCK`, `BLOCK_A_CREATURE`, `BECOME_BLOCKED`, `ATTACK_AND_ISNT_BLOCKED`,
   `GAIN_LIFE`, `DEAL_COMBAT_DAMAGE`, `DIE`. `TriggerEvent` is only `Provided` plus the step moments
-  (`BeginningOfStep`, `BeginningOfNextCleanup`). Never add a `TriggerEvent` variant: add a definition.
+  (`BeginningOfStep`, `BeginningOfNext`; `the_next(STEP)` is any player's, `.of(YOU)` the controller's). Never add a `TriggerEvent` variant: add a definition.
 - A trigger rule for event `E` reads `Did<E>` and calls `TriggerQueue::push_provided(&event,
   sources, &answers)`; a new trigger word on an event no rule reads yet needs that one call in the
   rule that owns the event. Leaves-the-battlefield definitions also pass the leaving permanent as a

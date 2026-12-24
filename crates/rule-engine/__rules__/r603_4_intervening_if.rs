@@ -51,15 +51,13 @@ pub fn r603_4_intervening_if(
             let controller = **controller;
             for at_step in at_steps.iter() {
                 let triggered = match at_step.event {
-                    abilities::TriggerEvent::BeginningOfStep(expected, who) => {
+                    abilities::TriggerEvent::BeginningOfStep(expected, who)
+                    | abilities::TriggerEvent::BeginningOfNext(expected, who) => {
                         **step == expected && {
                             let players: Vec<players::PlayerId> =
                                 lives.iter().map(|(player, _)| players::PlayerId(player)).collect();
                             who.resolve(Some(controller), &players).contains(&state.turn.active)
                         }
-                    }
-                    abilities::TriggerEvent::BeginningOfNext(expected) => {
-                        **step == expected && state.turn.active == controller
                     }
                     abilities::TriggerEvent::Provided { .. } => false,
                 };
