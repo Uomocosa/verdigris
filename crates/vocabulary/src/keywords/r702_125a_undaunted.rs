@@ -12,21 +12,7 @@ use crate::prelude::*;
 /// you have.
 ///
 /// 702.125c If a spell has multiple instances of undaunted, each of them applies.
-#[must_use]
+#[keyword("702.125a/undaunted")]
 pub fn undaunted() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.125a/undaunted");
-
-fn abilities() -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::event::<crate::events::Cast>(),
-        change: terms::Change::CostReduction {
-            amount: terms::CostAmount {
-                mana: cost![1],
-                per: Some(terms::Count::Matching(player() & controlled_by(OPPONENT))),
-            },
-        },
-    })]
+    THIS.costs_less(cost![1] * count(OPPONENT))
 }

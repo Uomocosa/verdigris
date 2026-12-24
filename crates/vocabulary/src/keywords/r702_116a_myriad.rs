@@ -32,14 +32,12 @@ const ID: terms::KeywordId = terms::KeywordId("702.116/myriad");
 fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(THIS.provided(ATTACK), |_| {
         YOU.may(
-            creates_copy_of(count(player() & controlled_by(OPPONENT)) - 1, THIS)
-                .enters_tapped()
-                .then(|created| {
-                    attack_with(created.tokens(), OTHER_OPPONENTS)
-                        & delayed(at(the_next(END_OF_COMBAT), move |_| {
-                            exile_objects(created.tokens())
-                        }))
-                }),
+            creates_copy_of(count(OPPONENT) - 1, THIS).enters_tapped().then(|created| {
+                attack_with(created.tokens(), OTHER_OPPONENTS)
+                    & delayed(at(the_next(END_OF_COMBAT), move |_| {
+                        exile_objects(created.tokens())
+                    }))
+            }),
         )
     })]
 }

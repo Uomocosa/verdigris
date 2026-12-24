@@ -19,6 +19,11 @@ impl From<logic::Filter> for Count {
     fn from(filter: logic::Filter) -> Self { Self::Matching(filter) }
 }
 
+#[rustfmt::skip]
+impl From<logic::Players> for Count {
+    fn from(players: logic::Players) -> Self { Self::from(logic::Filter::from(players)) }
+}
+
 impl Count {
     #[must_use]
     pub fn is(self, comparison: logic::Comparison) -> logic::Condition {

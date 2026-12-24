@@ -41,13 +41,14 @@ fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
     modifications![
         activated(
             cost & exile_this(),
-            creates_copy_of(count(player() & controlled_by(OPPONENT)), THIS).then(
-                |created| created.tokens().gain(haste()).until_end_of_game()
-                    & created.tokens().must_attack().until_end_of_turn()
-                    & delayed(at(the_next(END_STEP), move |_| {
-                        sacrifice(created.tokens())
-                    }))
-            ),
+            creates_copy_of(count(OPPONENT), THIS).then(|created| created
+                .tokens()
+                .gain(haste())
+                .until_end_of_game()
+                & created.tokens().must_attack().until_end_of_turn()
+                & delayed(at(the_next(END_STEP), move |_| {
+                    sacrifice(created.tokens())
+                }))),
         )
         .from(GRAVEYARD)
         .only_as_a_sorcery()
