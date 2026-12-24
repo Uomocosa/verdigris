@@ -43,6 +43,11 @@ use crate::zones;
 /// which the legality verdict reads; this system does not check split second itself. Mana
 /// abilities and special actions (702.61b) are not casts and are unaffected.
 ///
+/// Known bug (702.50b, “A player can’t cast spells once a spell with epic they control
+/// resolves”): the cast that 702.88a offers at the upkeep (rebound) takes a path other than
+/// this 601.2a check, so it is still offered while the controller is epic-locked. The red test
+/// is `a_rebound_spell_is_not_cast_at_upkeep_once_epic_locks_its_controller`.
+///
 /// The form announced on `Action::Cast` (601.2b) is checked here, before the move to the
 /// stack, and an announced `Alternative` is kept on the spell: its alternative cost is
 /// recorded as `stack::CastWithAlternativeCost` when the card goes to the stack, and
@@ -1106,7 +1111,6 @@ mod tests {
             "702.50a: the delayed triggered ability"
         );
 
-        game.tick();
         game.act(p1, actions::Action::cast(bolt.into()))?;
         assert_eq!(
             game.last_rejection(),
@@ -1115,6 +1119,55 @@ mod tests {
         );
         assert!(game.card(bolt).is_in(HAND).of(p1));
         game.assert_legal_actions_agree()?;
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a rebound cast from exile is still offered at the upkeep after the controller's epic spell resolved; expected: 702.50b (\"A player can’t cast spells once a spell with epic they control resolves\"), 702.88a (rebound's cast at the upkeep); fix: the cast-during-resolution path asks the same legality check as 601.2a"]
+    fn a_rebound_spell_is_not_cast_at_upkeep_once_epic_locks_its_controller() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FAITHLESS_SALVAGING, ENDLESS_SWARM, GRIZZLY_BEARS])
+                .mana_pool(mana![5, G, G, G, 1, R]),
+            P2,
+        ]);
+        let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;
+        let [swarm] = game.player(p1).cards_in(HAND).exactly::<1>(ENDLESS_SWARM)?;
+        let [discarded] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(salvaging).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..10 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([p1.discard([discarded])])?;
+        game.tick();
+        game.tick();
+        let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(FAITHLESS_SALVAGING)?;
+        game.play([p1.cast(swarm).pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ENDLESS_SWARM)?;
+        for _ in 0..40 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.pass_priority_all()?;
+        }
+        if let Some(actions::Choice::Pick(choice)) = game.pending_choice() {
+            let triggers: Vec<bevy::prelude::Entity> =
+                choice.fixed().unwrap().iter().copied().collect();
+            game.play([p1.order_triggers([triggers[0], triggers[1]])])?;
+        }
+        for _ in 0..40 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.pass_priority_all()?;
+        }
+        game.play([p1.accept()])?;
+        assert!(
+            !game.stack().has(FAITHLESS_SALVAGING),
+            "702.50b: the epic-locked controller casts nothing, the rebound cast of {exiled:?} included"
+        );
         Ok(())
     }
 

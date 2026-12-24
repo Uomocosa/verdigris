@@ -17,7 +17,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The restriction is the keyword's two `cant` modifications above, each `as_long_as` a spell
-/// with this keyword is on the stack: no other spell may be cast (`players_casting()`), and no
+/// with this keyword is on the stack: no other spell may be cast (`cast_spells()`), and no
 /// non-mana ability may be activated (`activating_player()`). The legality verdicts read them
 /// at casting (601.2a, `r601_2a_cast`) and activating (602.2, `r602_2_activate_ability`); those
 /// systems do not check split second themselves. Mana abilities (605.3a) stay allowed, and

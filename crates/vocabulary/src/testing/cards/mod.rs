@@ -32,6 +32,7 @@ mod borg_scout_sphere;
 mod borrowed_hostility;
 mod brave_the_wilds;
 mod briarblade_adept;
+mod broken_bond;
 mod brotherhood_ambushers;
 mod bubble_smuggler;
 mod burrenton_bombardier;
@@ -319,6 +320,7 @@ pub use wear_tear::WEAR_TEAR;
 pub use zoetic_cavern::ZOETIC_CAVERN;
 
 pub use arrogant_wurm::ARROGANT_WURM;
+pub use broken_bond::BROKEN_BOND;
 pub use brotherhood_ambushers::BROTHERHOOD_AMBUSHERS;
 pub use demystify::DEMYSTIFY;
 pub use devoted_retainer::DEVOTED_RETAINER;

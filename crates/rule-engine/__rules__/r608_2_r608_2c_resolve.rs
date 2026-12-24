@@ -87,6 +87,20 @@ use vocabulary::terms;
 /// 608.2c's "follows its instructions in the order written". No pool card writes a creates-then
 /// follow-up before a `Choose`; recorded, not fixed.
 ///
+/// The re-queue of a held may (`resolve_effects`) runs only for a may that a later instruction
+/// held, never for the spell's first instruction's own may. No card reaches the double queue
+/// this guards against (a may held by a later instruction after an earlier one made the spell's
+/// own target illegal): a `then` may after a target-moving instruction is never offered (below),
+/// and `&` makes the may cover the whole spell (a `may` flag on the chain), so no card writes it.
+/// No red test is possible, so the one-line guard is recorded here only.
+///
+/// Known bug: 608.2b's "If all its targets are illegal, the spell or ability doesn't resolve"
+/// is applied again when a `then` follow-up is re-queued: a spell whose first instruction moves
+/// its own target (Broken Bond, “Destroy target artifact or enchantment. You may put a land card
+/// from your hand onto the battlefield.”) never offers its later may, while 608.2c says the
+/// instructions are followed “in the order written”. Test:
+/// `broken_bond_destroying_its_own_target_offers_its_later_may`. Fix: check targets only when
+/// resolution starts.
 /// Known bug: the fallback in `write_outputs` runs an effect's `then` also when the performer
 /// produced no output at all, e.g. a choose with too few legal objects or a failed move.
 /// 400.7j says “If an effect causes an object to move to a public zone, other parts of that
@@ -286,12 +300,16 @@ fn resolve_effects(world: &mut World) {
         loop {
             let held_before =
                 world.resource::<stack::ResolutionMayState>().pending_effect.is_some();
+            let is_later = next.is_some();
             let Some((follow_up, objects)) =
                 resolve_instruction(world, spell, next.take(), &created)
             else {
                 let newly_held = {
                     let may = world.resource::<stack::ResolutionMayState>();
-                    !held_before && may.pending == Some(spell) && may.pending_effect.is_some()
+                    is_later
+                        && !held_before
+                        && may.pending == Some(spell)
+                        && may.pending_effect.is_some()
                 };
                 if newly_held {
                     bevy::log::debug!(
@@ -1473,6 +1491,48 @@ mod tests {
         ])?;
         assert!(game.moved(bears).to(GRAVEYARD).of(p2));
         assert!(game.moved(fierce).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a spell whose first instruction destroys its own target never offers its later may; expected: 608.2c (the spell resolves, its later instruction is performed) and 608.2b (targets checked as resolution starts); fix: check targets only when resolution starts, not again on the re-queue"]
+    fn broken_bond_destroying_its_own_target_offers_its_later_may() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([BROKEN_BOND, FOREST]).battlefield([CLEARWATER_GOBLET]).mana_pool(mana![1, G]),
+            P2,
+        ]);
+        let [bond] = game.player(p1).cards_in(HAND).exactly::<1>(BROKEN_BOND)?;
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
+        let [goblet] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CLEARWATER_GOBLET)?;
+        game.play([
+            p1.cast(bond).targeting(goblet).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        for _ in 0..10 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([p1.accept()])?;
+        for _ in 0..10 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([p1.choose([forest])])?;
+        game.tick();
+        game.tick();
+        assert!(
+            game.moved(goblet).to(GRAVEYARD).of(p1),
+            "701.8a: the target is destroyed"
+        );
+        game.player(p1).cards_in(GRAVEYARD).exactly::<1>(BROKEN_BOND)?;
+        assert!(
+            game.card(forest).is_in(BATTLEFIELD).of(p1),
+            "608.2c: the may's land enters the battlefield"
+        );
         Ok(())
     }
 }

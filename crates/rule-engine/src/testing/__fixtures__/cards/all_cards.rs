@@ -159,6 +159,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::KJELDORAN_FROSTBEAST,
     testing::KNIGHT_OF_GRACE,
     testing::KROSAN_GRIP,
+    testing::BROKEN_BOND,
     testing::BROTHERHOOD_AMBUSHERS,
     testing::LABORATORY_MANIAC,
     testing::LAST_THOUGHTS,

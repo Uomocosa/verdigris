@@ -122,6 +122,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::JOURNEY_TO_NOWHERE,
     testing::KHENRA_ETERNAL,
     testing::KROSAN_GRIP,
+    testing::BROKEN_BOND,
     testing::BROTHERHOOD_AMBUSHERS,
     testing::LABORATORY_MANIAC,
     testing::LAST_THOUGHTS,

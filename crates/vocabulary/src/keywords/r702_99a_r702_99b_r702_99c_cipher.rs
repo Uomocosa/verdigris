@@ -30,6 +30,16 @@ use crate::prelude::*;
 /// apart from haunting (702.55b) and “exiled with” (607.2a): several cards can be encoded on
 /// one creature, and `LinkedObjects` keeps each link separate by designation.
 ///
+/// Known bug (702.99a, “Cipher means ‘If this spell is represented by a card, you may exile this
+/// card encoded on a creature you control’”): a cipher spell whose first instruction is a “you
+/// may” never offers the encode choice; the first may is answered and the cipher offer is lost.
+/// No card reaches it: the Scryfall cipher spells that open with “You may” (Hidden Strings:
+/// “You may tap or untap target permanent, then you may tap or untap another target permanent”;
+/// Arcane Heist: “You may cast target instant or sorcery card from an opponent’s graveyard”)
+/// need a tap-or-untap choice and a cast from an opponent’s graveyard, which the DSL cannot write.
+/// No red test is possible; expected: the encode offer is made after the spell’s instructions in
+/// the order written (608.2c).
+///
 /// The second ability of 702.99a is the static ability in `abilities` below: while this card
 /// is in exile it gives the creature it is encoded on the granted triggered ability, read from
 /// the `ENCODED` link at every moment (611.3a), so it ends when either object changes zones
