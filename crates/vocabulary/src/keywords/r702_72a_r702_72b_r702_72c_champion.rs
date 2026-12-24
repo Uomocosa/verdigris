@@ -34,24 +34,17 @@ use crate::prelude::*;
 ///
 /// A copied champion trigger cannot be played yet, so several cards from one pair cannot arise;
 /// the return `put` moves the first linked card only (see `r607_2a` Notes).
-#[must_use]
+///
+/// 118.12a, accepted and then nothing to exile: the player says yes, and the one chosen card
+/// leaves before the exile happens. The choice then finds nothing, nothing is exiled, and the
+/// sacrifice is not taken either. No priority window exists inside that resolution, so no play
+/// reaches it today; record a test when one does.
+#[keyword("702.72/champion")]
 pub fn champion(object: logic::Filter) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::ChampionFilter(object), abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.72/champion");
-
-fn abilities(object: &terms::ChampionFilter) -> Vec<terms::Modification> {
-    modifications![
-        when(THIS.provided(ENTER), |_| {
-            YOU.may(
-                choose(1, another((**object).clone()) & controlled_by(YOU))
-                    .then(|chosen| exile(chosen.object())),
-            )
-            .otherwise(sacrifice(THIS))
-        }),
-        whenever(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
-            put(the_exiled_card()).from(EXILE).into(BATTLEFIELD.under(OWNER))
-        }),
-    ]
+    when(THIS.provided(ENTER), |_| {
+        YOU.may(exile(one(another(object) & controlled_by(YOU)))).otherwise(sacrifice(THIS))
+    });
+    when(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
+        put(the_exiled_card()).from(EXILE).into(BATTLEFIELD.under(OWNER))
+    })
 }

@@ -53,8 +53,8 @@ pub fn convert(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
 }
 
 #[must_use]
-pub fn exile(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
-    logic::Effect::for_subject(terms::EffectKind::Exile, subject.into())
+pub fn exile(subject: impl Into<terms::Exiled>) -> logic::Effect {
+    logic::Effect::from(subject.into())
 }
 
 #[must_use]
