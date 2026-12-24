@@ -133,6 +133,7 @@ mod tests {
                         | terms::Amount::PaidAdditionalCost { .. }
                         | terms::Amount::Counters { .. }
                         | terms::Amount::ColorsOfManaSpent
+                        | terms::Amount::HappenedCount { .. }
                         | terms::Amount::RevealedCount => 0,
                     },
                 );

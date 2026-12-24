@@ -657,6 +657,23 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
+    pub(crate) fn happened_count<E: vocabulary::logic::event::Event>(
+        &self,
+        pattern: &rules::EventPattern,
+        window: rules::Window,
+        event: &E,
+        viewpoint: Option<bevy::prelude::Entity>,
+        before: Option<u32>,
+    ) -> Option<i32> {
+    }
+
+    pub(crate) fn spell_cast_seq(
+        &self,
+        history: &history::GameHistory,
+        spell: Entity,
+    ) -> Option<u32> {
+    }
+
     pub(crate) fn eval_this_way<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool {}
 
     pub(crate) fn spell_entity<E: vocabulary::logic::event::Event>(
@@ -704,6 +721,7 @@ impl Rules<'_, '_> {
         current: u32,
         window_start: u32,
         spans_turns: bool,
+        before: u32,
     ) -> i32 {
     }
 

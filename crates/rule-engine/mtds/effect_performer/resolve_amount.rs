@@ -81,6 +81,11 @@ pub fn resolve_amount<E: Event>(
             }
             terms::Amount::Times(factor, inner) => recursion(inner, context)
                 .saturating_mul(u32::try_from(**factor).unwrap_or_default()),
+            terms::Amount::HappenedCount {
+                pattern,
+                window,
+                before,
+            } => rules::EffectPerformer.happened_count_amount(context, pattern, *window, *before),
             terms::Amount::PaidAdditionalCost { id, of } => {
                 rules::EffectPerformer.paid_additional_count(context, *id, *of)
             }
@@ -96,6 +101,8 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::PLAYER;
     use crate::counters;
     use crate::events;
     use crate::mana;
@@ -110,8 +117,15 @@ mod tests {
     use super::resolve_amount;
 
     #[test]
-    fn test_usage() {
-        let (mut game, [p1, _]) = MockGame::new([P1, P2]);
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LIGHTNING_BOLT, LIGHTNING_BOLT]).mana_pool(mana![R, R]),
+            P2,
+        ]);
+        let [bolt_1, bolt_2] = game.player(p1).cards_in(HAND).exactly::<2>(LIGHTNING_BOLT)?;
+        game.play([p1.cast(bolt_1).targeting(p2), p1.cast(bolt_2).targeting(p2)])?;
+        let [first_cast, second_cast] = game.stack().exactly::<2>(LIGHTNING_BOLT)?;
+        let (first_cast, second_cast) = (*first_cast, *second_cast);
         let player = p1.id;
         let event = events::Draw {
             drawn: Vec::new(),
@@ -128,6 +142,20 @@ mod tests {
                     resolve_amount(&performer, &terms::Amount::Fixed(3), &context),
                     3
                 );
+                let casts_this_turn =
+                    card_text::happened(card_text::cast_by(PLAYER)).count().this_turn();
+                assert_eq!(resolve_amount(&performer, &casts_this_turn, &context), 2);
+                let storm = card_text::happened(card_text::cast_by(PLAYER))
+                    .count()
+                    .before(THIS)
+                    .this_turn();
+                for (spell, expected) in [(first_cast, 0), (second_cast, 1)] {
+                    let event = events::AbilityContext {
+                        spell_or_ability: spell,
+                    };
+                    let context = EffectContext::for_event(&event, &answers, &[], &[]);
+                    assert_eq!(resolve_amount(&performer, &storm, &context), expected);
+                }
                 assert_eq!(
                     resolve_amount(
                         &performer,
@@ -149,6 +177,7 @@ mod tests {
                 );
             })
             .unwrap();
+        Ok(())
     }
 
     #[test]

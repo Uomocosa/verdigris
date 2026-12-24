@@ -80,6 +80,7 @@ pub mod fused_target_requirements;
 pub mod game_is_a_draw;
 pub mod had_first_strike_as_damage_began;
 pub mod happened;
+pub mod happened_count;
 pub(crate) mod hasher_proxy;
 pub mod hidden_agenda_names;
 #[path = "if.rs"]
@@ -270,6 +271,7 @@ pub use fused_target_requirements::fused_target_requirements;
 pub use game_is_a_draw::GameIsADraw;
 pub use had_first_strike_as_damage_began::HadFirstStrikeAsDamageBegan;
 pub use happened::Happened;
+pub use happened_count::HappenedCount;
 pub use hidden_agenda_names::HiddenAgendaNames;
 pub use if_::If;
 pub use impending_ability::ImpendingAbility;

@@ -44,6 +44,13 @@ pub enum Amount {
         id: terms::KeywordId,
         of: terms::ArgRef,
     },
+    /// "how many" past events matched (608.2h), counted when the effect is applied; with `before`,
+    /// only those that happened before the object `before` names was cast (702.40a storm).
+    HappenedCount {
+        pattern: logic::EventPattern,
+        window: terms::Window,
+        before: Option<terms::ArgRef>,
+    },
     /// Sunburst: the entering counters, one for each color of mana spent to cast the object.
     /// The count is the entering object's `ColorsOfManaSpent` record (601.2h), read when the
     /// move is replaced (614.1c); the 614 pipeline turns it into `Fixed` before the move performs.

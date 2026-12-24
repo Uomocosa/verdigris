@@ -78,6 +78,7 @@ pub fn enter_battlefield(
             | terms::Amount::TappedCreaturePower
             | terms::Amount::Counters { .. }
             | terms::Amount::ColorsOfManaSpent
+            | terms::Amount::HappenedCount { .. }
             | terms::Amount::RevealedCount => 0,
         }
     };

@@ -357,6 +357,16 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn happened_count_amount<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        pattern: &rules::EventPattern,
+        window: rules::Window,
+        before: Option<terms::ArgRef>,
+    ) -> u32 {
+    }
+
+    #[must_use]
     pub(crate) fn paid_additional_count<E: Event>(
         &self,
         context: &rules::EffectContext<'_, E>,

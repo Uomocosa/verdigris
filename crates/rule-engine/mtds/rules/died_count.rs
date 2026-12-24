@@ -14,10 +14,12 @@ pub fn died_count<E: Event>(
     current: u32,
     window_start: u32,
     spans_turns: bool,
+    before: u32,
 ) -> i32 {
     let mut deaths = 0i32;
     for row in &history.happened_rows {
         if row.seq < window_start
+            || row.seq >= before
             || (!spans_turns && row.turn != current)
             || row.event != *events::MoveToZone::ID
             || row.arg != *events::MoveToZone::OBJECT

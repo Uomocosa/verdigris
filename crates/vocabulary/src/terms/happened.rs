@@ -16,6 +16,16 @@ impl Happened {
         self
     }
 
+    /// "how many": the number of matching past events, counted when the effect is applied.
+    #[must_use]
+    pub fn count(self) -> terms::HappenedCount {
+        let Self(pattern) = self;
+        terms::HappenedCount {
+            pattern,
+            before: None,
+        }
+    }
+
     #[must_use]
     pub fn this_turn(self) -> logic::Condition {
         let Self(pattern) = self;
