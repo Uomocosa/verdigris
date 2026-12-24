@@ -365,4 +365,4 @@ when(THIS.provided(last_time_counter_removed), |_| sacrifice_object(THIS))
 // Good — the keyword names the definition; its meaning lives in definitions/
 when(THIS.provided(last_counter_removed(TIME)), |_| sacrifice_object(THIS))
 ```
-**Fix:** move it to `definitions/<name>.rs` as a named `pub const` (RATIONALE #15).
+**Fix:** a CR-defined term becomes a named `pub const` in `definitions/<name>.rs`; anything else is composed from named pieces with `&` (RATIONALE #15).

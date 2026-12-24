@@ -31,6 +31,13 @@ disable-model-invocation: true
 - Hooks in a new shared folder or push clone: `just setup`.
 - A filter that ends in "0 tests run" exits 0: treat it as a failure (wrong name, or a build of other code).
 - One job = one mechanism, one keyword or one fix.
+- Files a brief names to read in full (`delta-orchestrator` §5), by kind of job:
+  | Job | Read in full |
+  |---|---|
+  | keyword or card text | `verdigris-vocabulary`, SMELLS of `verdigris-style` |
+  | rule engine | `verdigris-rules-style`, SMELLS of `lele-syntax-rs` |
+  | both | all four |
+  RATIONALE and `CHANGEABLE_RULES.md` only where one of these points to them. `worker-env.md` copied from an earlier epic: remove its own reading list.
 - **Sources for every keyword or rule job** (plan, edit and review): follow `verdigris-vocabulary` §3 step 1, rules document and
   online rulings. The report lists each source (CR number, or link and date), the sentence that decides, and the test that
   proves it. No ruling found: it says where the worker looked.
