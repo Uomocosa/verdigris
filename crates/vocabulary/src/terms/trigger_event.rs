@@ -18,9 +18,10 @@ pub enum TriggerEvent {
 }
 
 impl TriggerEvent {
+    /// “the next cleanup step” names no player (Waylay, 603.7b): any player's cleanup step.
     #[must_use]
     pub const fn beginning_of_next_cleanup() -> Self {
-        Self::BeginningOfNext(logic::Step::Cleanup, logic::Players::You)
+        Self::BeginningOfNext(logic::Step::Cleanup, logic::Players::All)
     }
 
     /// 607.2b: a trigger whose event says “this way” joins the pair its replacement opened.

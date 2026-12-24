@@ -51,8 +51,8 @@ use vocabulary::logic;
 ///
 /// A `BeginningOfNext` delayed triggered ability fires at the next beginning of its step for the
 /// players it names: `the_next(STEP)` any player's, `the_next(STEP).of(YOU)` the controller's
-/// (rebound, 702.88a “your next upkeep”). `beginning_of_next_cleanup` (knight token) still names
-/// only the controller's turn, where 603.7b says any player's.
+/// (rebound, 702.88a “your next upkeep”). `beginning_of_next_cleanup` (Waylay's knight tokens)
+/// names every player, as its text does.
 ///
 /// A `BeginningOfStep` delayed triggered ability is not consumed when it queues: epic
 /// (702.50a, “at the beginning of each of your upkeeps for the rest of the game”) has a
@@ -458,6 +458,38 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         game.pass_priority()?;
         assert!(game.moved(skirmisher).to(HAND).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn waylay_on_the_opponents_turn_is_gone_after_that_turn() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .turn(2, turns::Step::PrecombatMain)
+            .players([P1.hand([WAYLAY]).mana_pool(mana![2, W]), P2.active()]);
+        let [waylay] = game.player(p1).cards_in(HAND).exactly::<1>(WAYLAY)?;
+        game.play([
+            p2.pass_priority(),
+            p1.cast(waylay).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(game.player(p1).cards_in(BATTLEFIELD).count(), 3);
+        for _ in 0..60 {
+            if game.turn().active == p1.id {
+                break;
+            }
+            if let Some(actions::Choice::Pick(pick)) = game.pending_choice() {
+                let all: Vec<_> = pick.fixed().unwrap().iter().copied().collect();
+                game.play([p1.order_triggers([all[0], all[1], all[2]])])?;
+            }
+            game.pass_priority_all()?;
+        }
+        assert_eq!(game.turn().active, p1.id);
+        assert_eq!(
+            game.player(p1).cards_in(BATTLEFIELD).count(),
+            0,
+            "603.7b: the next cleanup step was the opponent's"
+        );
         Ok(())
     }
 
