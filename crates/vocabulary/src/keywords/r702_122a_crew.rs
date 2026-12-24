@@ -43,25 +43,18 @@ use crate::prelude::*;
 /// crewed it, it means only creatures that were tapped to pay the cost of the crew ability that
 /// caused it to trigger. No becomes-crewed trigger word is built yet; `TapOthersChosen` records the
 /// set it would read.
-#[must_use]
+#[keyword("702.122/crew")]
 pub fn crew(amount: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(amount), |amount| {
-        abilities(terms::TotalPower(u32::try_from(**amount).unwrap_or(0)))
-    })
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.122/crew");
-
-fn abilities(total: terms::TotalPower) -> Vec<terms::Modification> {
-    modifications![activated(
+    let total = terms::TotalPower(u32::try_from(amount).unwrap_or(0));
+    activated(
         logic::Cost::default() & terms::TapOthers::TotalPower(total),
         THIS.apply(terms::Modification::Characteristic(
             terms::Layered::BecomeTypes {
                 types: vec![ARTIFACT, CREATURE],
                 subtypes: vec![],
                 retention: terms::BecomeTypesRetention::RetainAll,
-            }
+            },
         ))
-        .until_end_of_turn()
-    )]
+        .until_end_of_turn(),
+    )
 }

@@ -8,7 +8,10 @@ pub const USHER_OF_THE_FALLEN: testing::ReferenceCard = testing::ReferenceCard {
             cards::creature("Usher of the Fallen", cost![W], pt!(2, 1))
                 .subtype(SPIRIT)
                 .subtype(WARRIOR);
-            boast(cost![1, W], creates(1, testing::tokens::HUMAN_WARRIOR_TOKEN.definition)),
+            boast(
+                cost![1, W],
+                creates(1, testing::tokens::HUMAN_WARRIOR_TOKEN.definition).into(),
+            ),
         }
     },
 };

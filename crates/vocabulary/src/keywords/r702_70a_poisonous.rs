@@ -14,16 +14,10 @@ use crate::prelude::*;
 /// 122.1f If a player has ten or more poison counters, that player loses the game as a state-based
 /// action. See rule 704. A player is “poisoned” if they have one or more poison counters. (See
 /// rule 810 for additional rules for Two-Headed Giant games.)
-#[must_use]
+#[keyword("702.70/poisonous")]
 pub fn poisonous(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.70/poisonous");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![whenever(
+    whenever(
         THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
         move |dealt| put_counters(n * POISON).on(dealt.recipient()),
-    )]
+    )
 }

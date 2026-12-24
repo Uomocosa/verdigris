@@ -137,7 +137,7 @@ impl CardDefinition {
             power_toughness: None,
             loyalty: Some(loyalty),
             text: vec![logic::Ability::from(card_text::statics::enters_with(
-                loyalty * crate::LOYALTY,
+                crate::terms::Amount::from(loyalty) * crate::LOYALTY,
             ))],
         })
     }

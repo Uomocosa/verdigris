@@ -12,21 +12,11 @@ use crate::prelude::*;
 /// it continues to exist while the object is on the battlefield and in all other zones. Therefore
 /// objects with reinforce will be affected by effects that depend on objects having one or more
 /// activated abilities.
-#[must_use]
+#[keyword("702.77/reinforce")]
 pub fn reinforce(n: i32, cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, (terms::KeywordAmount(n), cost), |(n, cost)| {
-        abilities(*n, *cost)
-    })
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.77/reinforce");
-
-fn abilities(n: terms::KeywordAmount, cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            cost & discard_this(),
-            put_counters(n * PLUS_ONE_PLUS_ONE).to(target(1, creature()))
-        )
-        .from(HAND)
-    ]
+    activated(
+        cost & discard_this(),
+        put_counters(n * PLUS_ONE_PLUS_ONE).to(target(1, creature())),
+    )
+    .from(HAND)
 }

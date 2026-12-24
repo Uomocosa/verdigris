@@ -25,7 +25,7 @@ impl logic::Gets for CounterAmount {
     }
 }
 
-impl std::ops::Mul<terms::CounterId> for u32 {
+impl std::ops::Mul<terms::CounterId> for i32 {
     type Output = terms::CounterAmount;
 
     fn mul(self, kind: terms::CounterId) -> terms::CounterAmount {

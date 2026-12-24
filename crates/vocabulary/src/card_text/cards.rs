@@ -71,7 +71,9 @@ pub fn planeswalker(
         power_toughness: None,
         loyalty: Some(loyalty),
         text: vec![logic::Ability::from(
-            crate::card_text::statics::enters_with(loyalty * crate::LOYALTY),
+            crate::card_text::statics::enters_with(
+                crate::terms::Amount::from(loyalty) * crate::LOYALTY,
+            ),
         )],
     })
 }

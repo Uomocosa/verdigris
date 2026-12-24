@@ -13,24 +13,16 @@ use crate::prelude::*;
 ///
 /// No card or effect reads the embalmed designation today, so the token is not stamped
 /// with it.
-#[must_use]
+#[keyword("702.128/embalm")]
 pub fn embalm(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.128/embalm");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            cost & exile_this(),
-            creates_copy_of(1, THIS)
-                .except_color(WHITE)
-                .no_mana_cost()
-                .in_addition_to_types(ZOMBIE)
-                .into(),
-        )
-        .from(GRAVEYARD)
-        .only_as_a_sorcery()
-    ]
+    activated(
+        cost & exile_this(),
+        creates_copy_of(1, THIS)
+            .except_color(WHITE)
+            .no_mana_cost()
+            .in_addition_to_types(ZOMBIE)
+            .into(),
+    )
+    .from(GRAVEYARD)
+    .only_as_a_sorcery()
 }

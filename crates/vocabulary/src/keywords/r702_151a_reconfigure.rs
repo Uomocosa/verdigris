@@ -21,22 +21,14 @@ use crate::prelude::*;
 /// duration `UntilUnattached`. The unattach half’s “only if this permanent is attached to a
 /// creature” is `count(creature() & equipped()).is(at_least(1))`: the equipped viewpoint is the
 /// creature this permanent is attached to.
-#[must_use]
+#[keyword("702.151a/reconfigure")]
 pub fn reconfigure(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.151a/reconfigure");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            cost,
-            attach(THIS).to(target(1, another_creature() & controlled_by(YOU)))
-        )
-        .only_as_a_sorcery(),
-        activated(cost, detach(THIS))
-            .only_as_a_sorcery()
-            .only_if(count(creature() & logic::Filter::equipped()).is(at_least(1))),
-    ]
+    activated(
+        cost,
+        attach(THIS).to(target(1, another_creature() & controlled_by(YOU))),
+    )
+    .only_as_a_sorcery();
+    activated(cost, detach(THIS))
+        .only_as_a_sorcery()
+        .only_if(count(creature() & logic::Filter::equipped()).is(at_least(1)))
 }

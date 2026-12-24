@@ -30,27 +30,16 @@ use crate::prelude::*;
 /// “The tokens gain haste” states no duration, so it lasts until the end of the game (611.2a),
 /// written `.until_end_of_game()` as in unearth (702.84a); the tokens are sacrificed at the
 /// beginning of the next end step regardless.
-#[must_use]
+#[keyword("702.141/encore")]
 pub fn encore(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.141/encore");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            cost & exile_this(),
-            creates_copy_of(count(OPPONENT), THIS).then(|created| created
-                .tokens()
-                .gain(haste())
-                .until_end_of_game()
+    activated(
+        cost & exile_this(),
+        creates_copy_of(count(OPPONENT), THIS).then(|created| {
+            created.tokens().gain(haste()).until_end_of_game()
                 & created.tokens().must_attack().until_end_of_turn()
-                & delayed(at(the_next(END_STEP), move |_| {
-                    sacrifice(created.tokens())
-                }))),
-        )
-        .from(GRAVEYARD)
-        .only_as_a_sorcery()
-    ]
+                & delayed(at(the_next(END_STEP), move |_| sacrifice(created.tokens())))
+        }),
+    )
+    .from(GRAVEYARD)
+    .only_as_a_sorcery()
 }

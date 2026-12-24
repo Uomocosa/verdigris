@@ -6,15 +6,9 @@ use crate::prelude::*;
 /// # Restates
 ///
 /// 702.86b If a creature has multiple instances of annihilator, each triggers separately.
-#[must_use]
+#[keyword("702.86/annihilator")]
 pub fn annihilator(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.86/annihilator");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(ATTACK), |_| {
-        DEFENDING_PLAYER.sacrifice(n * permanent())
-    })]
+    whenever(THIS.provided(ATTACK), move |_| {
+        DEFENDING_PLAYER.sacrifice(terms::KeywordAmount(n) * permanent())
+    })
 }

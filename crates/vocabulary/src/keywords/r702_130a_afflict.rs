@@ -6,15 +6,9 @@ use crate::prelude::*;
 /// # Restates
 ///
 /// 702.130b If a creature has multiple instances of afflict, each triggers separately.
-#[must_use]
+#[keyword("702.130/afflict")]
 pub fn afflict(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.130/afflict");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(BECOME_BLOCKED), |_| {
+    whenever(THIS.provided(BECOME_BLOCKED), move |_| {
         DEFENDING_PLAYER.lose_life(n)
-    })]
+    })
 }

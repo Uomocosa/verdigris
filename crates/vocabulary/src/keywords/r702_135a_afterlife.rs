@@ -9,12 +9,10 @@ use crate::prelude::*;
 /// # Restates
 ///
 /// 702.135b If a permanent has multiple instances of afterlife, each triggers separately.
-#[must_use]
+#[keyword("702.135/afterlife")]
 pub fn afterlife(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
+    when(THIS.provided(DIE), move |_| creates(n, spirit_token))
 }
-
-const ID: terms::KeywordId = terms::KeywordId("702.135/afterlife");
 
 #[must_use]
 pub(crate) fn spirit_token() -> logic::CardDefinition {
@@ -22,10 +20,4 @@ pub(crate) fn spirit_token() -> logic::CardDefinition {
         cards::token([WHITE, BLACK]).creature(pt!(1, 1)).subtype(SPIRIT);
         flying(),
     }
-}
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![when(THIS.provided(DIE), move |_| {
-        creates(n, spirit_token)
-    })]
 }

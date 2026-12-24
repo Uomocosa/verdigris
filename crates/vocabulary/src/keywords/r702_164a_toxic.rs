@@ -14,16 +14,8 @@ use crate::prelude::*;
 /// 120.3g Combat damage dealt to a player by a creature with toxic causes that creature’s
 /// controller to give the player a number of poison counters equal to that creature’s total toxic
 /// value, in addition to the damage’s other results. See rule 702.164, “Toxic.”
-#[must_use]
+#[keyword("702.164/toxic")]
 pub fn toxic(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.164/toxic");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![
-        THIS.whenever(deals_damage().provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())))
-            .also(put_counters(n * POISON).on(recipient())),
-    ]
+    THIS.whenever(deals_damage().provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())))
+        .also(put_counters(n * POISON).on(recipient()))
 }

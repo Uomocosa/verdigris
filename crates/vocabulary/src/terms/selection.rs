@@ -19,17 +19,6 @@ impl std::ops::Mul<logic::Filter> for terms::KeywordAmount {
     }
 }
 
-impl std::ops::Mul<logic::Filter> for u32 {
-    type Output = Selection;
-
-    fn mul(self, filter: logic::Filter) -> Selection {
-        Selection {
-            count: terms::Amount::Fixed(self),
-            filter,
-        }
-    }
-}
-
 impl std::ops::Mul<logic::Filter> for terms::Amount {
     type Output = Selection;
 

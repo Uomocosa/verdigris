@@ -20,25 +20,17 @@ use crate::prelude::*;
 ///
 /// No fixture has a characteristic-defining ability defining power/toughness or color, so
 /// this is not modelled.
-#[must_use]
+#[keyword("702.129/eternalize")]
 pub fn eternalize(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.129/eternalize");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            cost & exile_this(),
-            creates_copy_of(1, THIS)
-                .except_color(BLACK)
-                .except_power_toughness(pt!(4, 4))
-                .no_mana_cost()
-                .in_addition_to_types(ZOMBIE)
-                .into(),
-        )
-        .from(GRAVEYARD)
-        .only_as_a_sorcery()
-    ]
+    activated(
+        cost & exile_this(),
+        creates_copy_of(1, THIS)
+            .except_color(BLACK)
+            .except_power_toughness(pt!(4, 4))
+            .no_mana_cost()
+            .in_addition_to_types(ZOMBIE)
+            .into(),
+    )
+    .from(GRAVEYARD)
+    .only_as_a_sorcery()
 }

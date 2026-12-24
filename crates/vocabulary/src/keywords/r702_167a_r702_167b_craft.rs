@@ -38,25 +38,15 @@ use crate::prelude::*;
 /// is not double-faced, skip the move. Materials described with the word “card” (for example “a
 /// creature card”) are read the same way as type-only descriptions today: the printed pool uses
 /// only type-only descriptions for craft.
-#[must_use]
+#[keyword("702.167/craft")]
 pub fn craft(materials: terms::ExileMaterials, cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, (materials, cost), |(materials, cost)| {
-        abilities(materials.clone(), *cost)
-    })
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.167/craft");
-
-fn abilities(materials: terms::ExileMaterials, cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            (
-                cost,
-                exile_this(),
-                terms::CostAction::ExileMaterials(materials)
-            ),
-            put(THIS).transformed().into(BATTLEFIELD.under(OWNER)),
-        )
-        .only_as_a_sorcery()
-    ]
+    activated(
+        (
+            cost,
+            exile_this(),
+            terms::CostAction::ExileMaterials(materials),
+        ),
+        put(THIS).transformed().into(BATTLEFIELD.under(OWNER)),
+    )
+    .only_as_a_sorcery()
 }

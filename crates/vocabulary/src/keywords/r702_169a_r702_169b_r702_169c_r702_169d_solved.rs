@@ -40,40 +40,26 @@ use crate::prelude::*;
 /// checked again on resolution (608.2a), whose effect becomes `SOLVED` through the
 /// `BecomeDesignation` performer. 719.1’s illustration and 719.2’s frame have no rules
 /// meaning and are not modelled.
-#[must_use]
+#[keyword("702.169/solved")]
 pub fn solved(ability: logic::Ability) -> logic::Keyword {
-    logic::Keyword::from_params(ID, ability, |ability| abilities(ability.clone()))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.169/solved");
-
-fn abilities(ability: logic::Ability) -> Vec<terms::Modification> {
-    modifications![
-        terms::Continuous::new(
-            &all(THIS),
-            terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![ability])),
-        )
-        .as_long_as(THIS.is(SOLVED))
-    ]
+    terms::Continuous::new(
+        &all(THIS),
+        terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![ability])),
+    )
+    .as_long_as(THIS.is(SOLVED))
 }
 
 /// 719.3a “To solve — [Condition]” means “At the beginning of your end step, if [condition] and
 /// this Case is not solved, this Case becomes solved.”
-#[must_use]
+#[keyword(TO_SOLVE_ID)]
 pub fn to_solve(condition: logic::Condition) -> logic::Keyword {
-    logic::Keyword::from_params(TO_SOLVE_ID, condition, |condition| {
-        to_solve_abilities(condition.clone())
-    })
+    at(
+        beginning_of(END_STEP).of(YOU).if_(condition & !THIS.is(SOLVED)),
+        |_| THIS.becomes(SOLVED),
+    )
 }
 
 const TO_SOLVE_ID: terms::KeywordId = terms::KeywordId("719.3a/to-solve");
-
-fn to_solve_abilities(condition: logic::Condition) -> Vec<terms::Modification> {
-    modifications![at(
-        beginning_of(END_STEP).of(YOU).if_(condition & !THIS.is(SOLVED)),
-        |_| THIS.becomes(SOLVED)
-    )]
-}
 
 #[cfg(test)]
 mod tests {

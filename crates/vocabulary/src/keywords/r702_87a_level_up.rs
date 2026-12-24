@@ -17,13 +17,7 @@ use crate::prelude::*;
 ///
 /// 702.87b: the level symbols (rule 711) are separate keyword abilities, not part of this file. The
 /// level bands that set a leveler's power and toughness need layer 7b, which is not modelled yet.
-#[must_use]
+#[keyword("702.87/level-up")]
 pub fn level_up(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.87/level-up");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![activated(cost, put_counters(1 * LEVEL).on(THIS)).only_as_a_sorcery()]
+    activated(cost, put_counters(1 * LEVEL).on(THIS)).only_as_a_sorcery()
 }

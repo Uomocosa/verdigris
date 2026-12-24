@@ -17,20 +17,14 @@ use crate::prelude::*;
 /// searching player is the target player: `r701_23a` rebuilds a zone written `LIBRARY.of(YOU)` for
 /// the searching player before building candidates, so the offered candidates, the hand the found
 /// card is put into and the library that is shuffled are the target player's, whoever it is.
-#[must_use]
-pub fn partner_with(name: &str) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::CardName(name.to_owned()), abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.124/partner-with");
-
-fn abilities(name: &terms::CardName) -> Vec<terms::Modification> {
-    let named = card_text::conditions::name_is(name.as_str());
-    modifications![when(THIS.provided(ENTER), |_| {
+#[keyword("702.124/partner-with")]
+pub fn partner_with(name: &'static str) -> logic::Keyword {
+    let named = card_text::conditions::name_is(name);
+    when(THIS.provided(ENTER), |_| {
         let player = target(1, player());
         player.clone().do_(search(1, LIBRARY.of(YOU), named).into(HAND.of(YOU)))
             & player.do_(shuffle(LIBRARY.of(YOU)))
-    })]
+    })
 }
 
 #[cfg(test)]
@@ -43,10 +37,7 @@ mod tests {
     fn partner_with_ability_matches_its_definition() {
         let keyword = partner_with("Lore Weaver");
         assert_eq!(keyword.id, terms::KeywordId("702.124/partner-with"));
-        assert_eq!(
-            keyword.params::<terms::CardName>(),
-            Some(&terms::CardName("Lore Weaver".to_owned()))
-        );
+        assert_eq!(keyword.params::<(&'static str,)>(), Some(&("Lore Weaver",)));
         assert_eq!(keyword.abilities().len(), 1);
     }
 }

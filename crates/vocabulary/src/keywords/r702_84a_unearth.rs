@@ -15,12 +15,20 @@ use crate::prelude::*;
 /// grants state no duration, so they last until the end of the game; 400.7 ends them for this
 /// object when it leaves the battlefield. 603.7b: "the next end step" is the controller's next end
 /// step under 603.7's controller gate; unearth is sorcery speed, so it is always that turn.
-#[must_use]
+#[keyword("702.84/unearth")]
 pub fn unearth(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
+    activated(
+        cost,
+        put(THIS).from(GRAVEYARD).into(BATTLEFIELD.under(OWNER)).then(|returned| {
+            let it = returned;
+            card_text::gain(haste()).object_from(it).until_end_of_game()
+                & card_text::gain(exile_instead()).object_from(it).until_end_of_game()
+                & delayed(at(the_next(END_STEP), move |_| exile(it)))
+        }),
+    )
+    .from(GRAVEYARD)
+    .only_as_a_sorcery()
 }
-
-const ID: terms::KeywordId = terms::KeywordId("702.84/unearth");
 
 const EXILE_INSTEAD_ID: terms::KeywordId = terms::KeywordId("702.84a/exile-instead");
 
@@ -30,20 +38,4 @@ fn exile_instead_abilities() -> Vec<terms::Modification> {
 
 fn exile_instead() -> logic::Keyword {
     logic::Keyword::from_plain(EXILE_INSTEAD_ID, exile_instead_abilities)
-}
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            cost,
-            put(THIS).from(GRAVEYARD).into(BATTLEFIELD.under(OWNER)).then(|returned| {
-                let it = returned;
-                card_text::gain(haste()).object_from(it).until_end_of_game()
-                    & card_text::gain(exile_instead()).object_from(it).until_end_of_game()
-                    & delayed(at(the_next(END_STEP), move |_| exile(it)))
-            }),
-        )
-        .from(GRAVEYARD)
-        .only_as_a_sorcery()
-    ]
 }

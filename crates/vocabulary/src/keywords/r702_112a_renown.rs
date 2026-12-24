@@ -13,16 +13,10 @@ use crate::prelude::*;
 /// 702.112c If a creature has multiple instances of renown, each triggers separately. The first
 /// such ability to resolve will cause the creature to become renowned, and subsequent abilities
 /// will have no effect. (See rule 603.4)
-#[must_use]
+#[keyword("702.112/renown")]
 pub fn renown(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.112/renown");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![whenever(
+    whenever(
         THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())).if_(!THIS.is(RENOWNED)),
         move |_| put_counters(n * PLUS_ONE_PLUS_ONE).on(THIS) & THIS.becomes(RENOWNED),
-    )]
+    )
 }
