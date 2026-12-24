@@ -29,8 +29,9 @@ use crate::prelude::*;
 /// with the declaration and answered while priority is suspended for the open choice, so the
 /// pump lands before any player receives priority — but after the `Attack` attempts are
 /// written, not locked in beforehand (508.1h), and after the attacker has become attacking.
-/// Two enlist attackers’ candidate sets are both read at declaration time. 702.154d: several
-/// instances of enlist on one creature ask once, not once per instance.
+/// Each enlist attacker’s candidate set is read at declaration time. 702.154d: each instance of
+/// enlist on one creature asks on its own; the asks are not joined into one question unless they
+/// offer nothing in common (see `r508_1a_declare_attackers`).
 #[must_use]
 pub fn enlist() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)

@@ -47,31 +47,16 @@ pub fn answer_asks(
             }
             continue;
         }
+        let question = queue.shared_question();
         answered.write(actions::Answered {
-            choice: choice.clone(),
+            choice,
             answer: action.action.clone(),
         });
-        let mut has_removed_first_equal = false;
-        queue.retain(|ask| {
-            let asked: &actions::Choice = ask;
-            match (asked, &choice) {
-                (actions::Choice::Pick(asked), actions::Choice::Pick(answered))
-                    if asked.player == answered.player
-                        && asked.id == answered.id
-                        && asked.count.min == 0
-                        && answered.count.min == 0 =>
-                {
-                    false
-                }
-                (asked, answered) => {
-                    if !has_removed_first_equal && asked == answered {
-                        has_removed_first_equal = true;
-                        false
-                    } else {
-                        true
-                    }
-                }
-            }
+        let mut position = 0usize;
+        queue.retain(|_| {
+            let keep = !question.contains(&position);
+            position = position.saturating_add(1);
+            keep
         });
         *pending = actions::PendingChoice(None);
     }

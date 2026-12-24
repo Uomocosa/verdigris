@@ -1,3 +1,4 @@
+use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Messages, Resource};
 use derive_more::{Deref, DerefMut};
 
@@ -6,6 +7,12 @@ use crate::players;
 
 #[derive(Resource, Debug, Default, Deref, DerefMut)]
 pub struct AskQueue(pub Vec<actions::Ask>);
+
+#[atomic_delegates]
+impl AskQueue {
+    #[must_use]
+    pub(crate) fn shared_question(&self) -> Vec<usize> {}
+}
 
 impl AskQueue {
     pub(crate) fn ingest(&mut self, asks: &mut Messages<actions::Ask>, players: &players::Players) {

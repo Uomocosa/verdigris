@@ -10,12 +10,8 @@ pub struct PendingChoice(pub Option<actions::Choice>);
 impl PendingChoice {
     pub(crate) fn refresh(&mut self, queue: &actions::AskQueue, players: &players::Players) {
         let Self(pending) = self;
-        if pending.as_ref().is_some_and(|choice| !players.is_still_in_the_game(choice.player())) {
-            *pending = None;
-        }
-        if pending.is_none() {
-            *pending = actions::Choice::first_queued(queue);
-        }
+        *pending = actions::Choice::first_queued(queue)
+            .filter(|choice| players.is_still_in_the_game(choice.player()));
     }
 
     #[must_use]

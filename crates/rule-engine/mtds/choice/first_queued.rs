@@ -6,48 +6,37 @@ use crate::actions;
 
 pub fn first_queued(queue: &actions::AskQueue) -> Option<actions::Choice> {
     let first: &actions::Choice = queue.first()?;
-    let actions::Choice::Pick(first) = first else {
+    let actions::Choice::Pick(first_pick) = first else {
         return Some(first.clone());
     };
-    if first.count.min != 0 || matches!(&first.among, actions::Candidates::Matching { .. }) {
-        return Some(actions::Choice::Pick(first.clone()));
+    let group = queue.shared_question();
+    if group.len() <= 1 {
+        return Some(first.clone());
     }
-    let options: BTreeSet<Entity> = queue
+    let picks: Vec<&actions::PickChoice> = group
         .iter()
-        .filter_map(|ask| {
-            let asked: &actions::Choice = ask;
-            let actions::Choice::Pick(next) = asked else {
-                return None;
-            };
-            (next.player == first.player && next.id == first.id && next.count.min == 0)
-                .then(|| next.fixed())
+        .filter_map(|index| {
+            let asked: &actions::Choice = queue.get(*index)?;
+            match asked {
+                actions::Choice::Pick(pick) => Some(pick),
+                _ => None,
+            }
         })
-        .flatten()
-        .flatten()
-        .copied()
         .collect();
-    let count = actions::Count::up_to(u32::try_from(options.len()).unwrap_or(u32::MAX));
-    let mut source = first.source;
-    for ask in queue.iter() {
-        let asked: &actions::Choice = ask;
-        let actions::Choice::Pick(next) = asked else {
-            continue;
-        };
-        if next.player == first.player
-            && next.id == first.id
-            && next.count.min == 0
-            && next.source != first.source
-        {
-            source = None;
-            break;
-        }
-    }
+    let options: BTreeSet<Entity> =
+        picks.iter().filter_map(|pick| pick.fixed()).flatten().copied().collect();
+    let max: u32 = picks.iter().map(|pick| pick.count.max).sum();
+    let source = if picks.iter().all(|pick| pick.source == first_pick.source) {
+        first_pick.source
+    } else {
+        None
+    };
     Some(actions::Choice::Pick(actions::PickChoice {
-        player: first.player,
-        id: first.id,
+        player: first_pick.player,
+        id: first_pick.id,
         source,
         among: actions::Candidates::Fixed(options),
-        count,
+        count: actions::Count::up_to(max),
         ordered: false,
     }))
 }
