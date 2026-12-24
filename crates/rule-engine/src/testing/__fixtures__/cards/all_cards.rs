@@ -166,6 +166,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::SHADOW_SLICE,
     testing::LUDEVICS_TEST_SUBJECT,
     testing::LATCHKEY_FAERIE,
+    testing::LET_THE_GALAXY_BURN,
     testing::LEY_WEAVER,
     testing::LEYLINE_OF_ANTICIPATION,
     testing::LEYLINE_OF_SANCTITY,

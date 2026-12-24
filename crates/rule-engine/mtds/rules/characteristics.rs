@@ -2,6 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::cards;
 use crate::rules;
+use crate::stack;
 
 pub fn characteristics(
     answers: &rules::Rules,
@@ -47,7 +48,20 @@ pub fn characteristics(
         ?form,
         "characteristics in the prototyped or bestowed state if so, else the announced form on the stack, Normal elsewhere"
     );
-    answers.characteristics_in_form(entity, look_back, form)
+    let mut characteristics = answers.characteristics_in_form(entity, look_back, form);
+    if answers.is_on_stack(entity)
+        && let Some(chosen) = answers
+            .entities
+            .get(entity)
+            .ok()
+            .and_then(|found| found.get::<stack::ChosenX>().copied())
+        && let Some(definition) = answers.definitions.get(entity).ok()
+    {
+        characteristics.mana_value = characteristics
+            .mana_value
+            .saturating_add((*chosen).saturating_mul(definition.cost.variable));
+    }
+    characteristics
 }
 
 #[cfg(test)]

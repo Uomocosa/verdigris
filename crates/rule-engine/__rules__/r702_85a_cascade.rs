@@ -38,13 +38,17 @@ use vocabulary::terms;
 ///
 /// # Notes
 ///
-/// The mana values compared are the printed ones (202.3: off the stack an {X} is 0), so the
-/// “resulting spell’s mana value” of an {X} spell uses 0, not the chosen value: no {X} spell
-/// has been cascaded into yet. 702.85b’s “as you cascade” actions have no card yet: no effect
-/// offers one, so there is no action to take before the cast choice. Casting the found card
-/// goes through the ordinary casting stages (601.2c targets, 601.2f total cost, 601.2h
-/// payment) with the alternative cost of 118.9: its own additional costs are offered
-/// (601.2b), and cost increases and reductions apply to the free cast (118.9d, 601.2f).
+/// The spell’s mana value is read through `characteristics`, which adds the chosen X while the
+/// spell is on the stack (202.3e) and counts X as 0 otherwise, so a spell that left the stack
+/// compares its printed value. The found card’s mana value is printed: it is off the stack
+/// when it is compared. An {X} card cascaded in is cast without paying its mana cost, and 107.3b
+/// says “the only legal choice for X is 0” then: with untapped mana the cast gets X 0 without a
+/// question (`r601_2c_targets` test
+/// `cascaded_x_spell_with_untapped_mana_gets_x_zero_without_asking`). 702.85b’s “as you cascade”
+/// actions have no card yet: no effect offers one, so there is no action to take before the cast
+/// choice. Casting the found card goes through the ordinary casting stages (601.2c targets, 601.2f
+/// total cost, 601.2h payment) with the alternative cost of 118.9: its own additional costs are
+/// offered (601.2b), and cost increases and reductions apply to the free cast (118.9d, 601.2f).
 ///
 /// A cascaded card whose cast is then returned (732.1: the increased cost cannot be paid)
 /// stays in exile instead of joining the rest on the bottom: “put all cards exiled this way
@@ -120,6 +124,7 @@ fn exile_until_found(
     lookup: zones::ZoneLookup,
     contents: Query<&zones::ZoneContents>,
     cards: CascadedCard<'_, '_>,
+    answers: rules::Rules,
 ) {
     for cascade in cascades.read() {
         let cascade = (**cascade).clone();
@@ -129,8 +134,7 @@ fn exile_until_found(
         ) else {
             continue;
         };
-        let spell_mana_value =
-            cards.get(cascade.source).map_or(0, |(definition, ..)| definition.cost.mana_value());
+        let spell_mana_value = answers.characteristics(cascade.source, false).mana_value;
         let mut exiled: Vec<Entity> = Vec::new();
         let mut found: Option<Entity> = None;
         if let Ok(library_cards) = contents.get(library) {
@@ -426,6 +430,33 @@ mod tests {
 
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert!(game.player(p1).cards_in(BATTLEFIELD).has(BLOODBRAID_ELF));
+        Ok(())
+    }
+
+    #[test]
+    fn cascading_spell_with_x_compares_its_mana_value_with_the_chosen_x() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder().seed(7).players([
+            P1.hand([LET_THE_GALAXY_BURN]).mana_pool(mana![8, R]).library([
+                MOUNTAIN,
+                FOREST,
+                ENDLESS_SWARM,
+                GRIZZLY_BEARS,
+            ]),
+            P2,
+        ]);
+        let [burn] = game.player(p1).cards_in(HAND).exactly::<1>(LET_THE_GALAXY_BURN)?;
+
+        game.play([
+            p1.cast(burn).choose_number(3).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.play([p1.accept()])?;
+        assert!(
+            game.stack().has(ENDLESS_SWARM),
+            "202.3e: X is 3 on the stack, so the spell's mana value is 9 and Endless Swarm's 8 is less"
+        );
+        assert!(!game.stack().has(GRIZZLY_BEARS));
         Ok(())
     }
 
