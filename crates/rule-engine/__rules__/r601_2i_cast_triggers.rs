@@ -21,6 +21,7 @@ type FullyPaidSpells<'w, 's> = Query<
     (
         Without<stack::SpellCopy>,
         Without<stack::UnpaidCastCostParts>,
+        Without<stack::CastingStage>,
     ),
 >;
 
@@ -36,7 +37,10 @@ type FullyPaidSpells<'w, 's> = Query<
 /// new-target stage is not a cast (707.10: “a copy of a spell isn’t cast”). A spell still
 /// carrying `UnpaidCastCostParts` has not completed 601.2a–h however often its
 /// `CastingStage` comes and goes while a part is chosen, so those removals are not becoming
-/// cast; only the removal after the parts are paid is.
+/// cast; only the removal after the parts are paid is. A spell that carries a `CastingStage`
+/// when this system runs has not completed 601.2a–h either, so it is skipped too. Several
+/// removals of one spell read in one run (the X choice and the payment, for example) are one
+/// cast: each finished spell is handled once, in the order it was read.
 pub fn r601_2i_cast_triggers(
     mut commands: Commands,
     mut did_casts: MessageWriter<Did<events::Cast>>,
@@ -47,8 +51,14 @@ pub fn r601_2i_cast_triggers(
     answers: rules::Rules,
     zones: zones::ZoneLookup,
 ) {
-    let casts: Vec<events::Cast> = finished
-        .read()
+    let mut finished_spells: Vec<Entity> = Vec::new();
+    for spell in finished.read() {
+        if !finished_spells.contains(&spell) {
+            finished_spells.push(spell);
+        }
+    }
+    let casts: Vec<events::Cast> = finished_spells
+        .into_iter()
         .filter_map(|spell| {
             let (controller, in_zone, outcome) = spells.get(spell).ok()?;
             if let Some(outcome) = outcome {
@@ -79,7 +89,9 @@ pub fn r601_2i_cast_triggers(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
+    use crate::PLUS_ONE_PLUS_ONE;
     use crate::actions;
+    use crate::counters;
     use crate::mana;
     use crate::pt;
     use crate::testing::*;
@@ -379,6 +391,44 @@ mod tests {
             game.mana_pool(p1),
             mana![],
             "702.101a: the hybrid paid twice"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn beast_whisperer_draws_once_when_its_controller_casts_an_x_creature_spell() -> TestResult {
+        const BEAST_WHISPERER_CARD: Card =
+            Card::from_reference(vocabulary::testing::BEAST_WHISPERER);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BEAST_WHISPERER_CARD]).hand([JACKED_RABBIT]).mana_pool(mana![3, W]),
+            P2,
+        ]);
+        let [rabbit] = game.player(p1).cards_in(HAND).exactly::<1>(JACKED_RABBIT)?;
+
+        game.play([p1.cast(rabbit).choose_number(2)])?;
+        game.tick();
+        game.tick();
+
+        assert_eq!(
+            game.trigger_sources().len(),
+            1,
+            "601.2i: the spell becomes cast once, so 'whenever you cast a creature spell' triggers once"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.player(p1).cards_in(HAND).count(),
+            1,
+            "the one trigger draws one card"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(JACKED_RABBIT)?;
+        let mut wanted = counters::Counters::default();
+        wanted.add(PLUS_ONE_PLUS_ONE, 2);
+        assert_eq!(
+            game.get::<counters::Counters>(entered),
+            Some(wanted),
+            "702.156a: the spell resolves with the chosen X"
         );
         Ok(())
     }

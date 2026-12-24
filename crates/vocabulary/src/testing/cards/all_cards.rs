@@ -15,6 +15,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::BASILICA_SCREECHER,
     testing::BELOVED_BEGGAR,
     testing::BATTLEGROWTH,
+    testing::BEAST_WHISPERER,
     testing::BEDHEAD_BEASTIE,
     testing::BENALISH_HERO,
     testing::BLASTODERM,
