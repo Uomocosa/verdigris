@@ -285,7 +285,7 @@ THIS.provided(ATTACK & count(another_creature() & attacking() & power().is(great
 // when no blockers are declared, even for a creature put onto the battlefield attacking, so it
 // cannot be `ATTACK & …`: ATTACK (508.3a) is the declare-attackers event and needs a
 // declaration. Same for ATTACK_ALONE (506.5).
-THIS.provided(ATTACK_AND_ISNT_BLOCKED)
+THIS.provided(ATTACKING & ISNT_BLOCKED)
 // Bad: a new definition for a phrase that is just two existing pieces at one event
 THIS.provided(DEAL_COMBAT_DAMAGE_TO_A_PLAYER)
 ```

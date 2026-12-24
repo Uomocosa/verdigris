@@ -1,6 +1,5 @@
 use crate::ATTACK;
 use crate::ATTACK_ALONE;
-use crate::ATTACK_AND_ISNT_BLOCKED;
 use crate::BECOME_BLOCKED;
 use crate::BECOME_BLOCKED_BY;
 use crate::BECOME_TARGET;
@@ -19,6 +18,7 @@ use crate::ENTER_WITH_LORE;
 use crate::EXPLOIT;
 use crate::FIRST_STRIKE_DAMAGE_STEP;
 use crate::GAIN_LIFE;
+use crate::ISNT_BLOCKED;
 use crate::LEAVE_THE_BATTLEFIELD;
 use crate::LETHAL_DAMAGE;
 use crate::LORE_COUNTER_PUT;
@@ -32,6 +32,7 @@ use crate::logic;
 use crate::terms;
 
 pub const YOU: logic::You = logic::You;
+pub const ATTACKING: logic::AttackingCreature = logic::AttackingCreature;
 pub const OPPONENT: logic::Players = logic::Players::Opponents;
 pub const PLAYER: logic::Players = logic::Players::All;
 
@@ -396,7 +397,7 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             REGULAR_DAMAGE_STEP.into(),
             ATTACK.into(),
             ATTACK_ALONE.into(),
-            ATTACK_AND_ISNT_BLOCKED.into(),
+            ISNT_BLOCKED.into(),
             BECOME_BLOCKED.into(),
             BECOME_BLOCKED_BY.into(),
             BECOME_TARGET.into(),

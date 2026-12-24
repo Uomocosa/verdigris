@@ -71,6 +71,5 @@ fn unblocked_attacker() -> logic::Filter {
 /// asks for a 509.1h unblocking this combat, not merely an attacker with no
 /// `Blocked` marker yet.
 fn unblocked_attacker_this_combat() -> logic::Condition {
-    happened((creature() & controlled_by(YOU) & attacking()).provided(ATTACK_AND_ISNT_BLOCKED))
-        .this_combat()
+    happened((creature() & controlled_by(YOU) & attacking()).provided(ISNT_BLOCKED)).this_combat()
 }
