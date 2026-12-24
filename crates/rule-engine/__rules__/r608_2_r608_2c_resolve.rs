@@ -284,9 +284,25 @@ fn resolve_effects(world: &mut World) {
         let mut next: Option<logic::Effect> = None;
         let mut created: Vec<Entity> = Vec::new();
         loop {
+            let held_before =
+                world.resource::<stack::ResolutionMayState>().pending_effect.is_some();
             let Some((follow_up, objects)) =
                 resolve_instruction(world, spell, next.take(), &created)
             else {
+                let newly_held = {
+                    let may = world.resource::<stack::ResolutionMayState>();
+                    !held_before && may.pending == Some(spell) && may.pending_effect.is_some()
+                };
+                if newly_held {
+                    bevy::log::debug!(
+                        target: "verdigris::608.2d",
+                        ?spell,
+                        "a may later in the instructions is held: it is offered when reached"
+                    );
+                    world
+                        .resource_mut::<Messages<stack::Resolution>>()
+                        .write(stack::Resolution(spell));
+                }
                 break;
             };
             created = objects;

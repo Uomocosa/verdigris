@@ -60,6 +60,7 @@ fn abilities() -> Vec<terms::Modification> {
         |_| YOU.may(copy_card(ENCODED_CARD)).then(cast_without_paying),
     );
     modifications![
+        spell_ability(encoded_on()),
         terms::Continuous::new(
             &card_text::all(permanent() & linked_to(ENCODED, THIS)),
             terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![

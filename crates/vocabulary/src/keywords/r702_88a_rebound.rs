@@ -24,6 +24,9 @@ use crate::prelude::*;
 /// object the card became in exile (400.7j); when it fires at the controller's next upkeep
 /// (603.7), its object is that exiled card, so `cast_without_paying` names it by
 /// `ArgRef::Created` (the delayed trigger's remembered object).
+///
+/// 702.88a makes rebound a static ability that functions on the stack, not a spell ability, so
+/// it stays a keyword with no spell ability; its exile is the 608.2n replacement above.
 #[must_use]
 pub fn rebound() -> logic::Keyword {
     logic::Keyword::from_plain(ID, Vec::new)
