@@ -108,7 +108,7 @@ use crate::prelude::*;
 /// and 702.16p are not modelled.
 #[must_use]
 pub fn protection(quality: impl Into<logic::Filter>) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::ProtectionQuality::new(quality), abilities)
+    logic::Keyword::from_params(ID, terms::ProtectionQuality::new(quality), abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.16/protection");

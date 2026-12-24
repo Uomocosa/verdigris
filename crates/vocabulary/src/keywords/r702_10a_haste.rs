@@ -22,7 +22,7 @@ use crate::prelude::*;
 /// `r602_5a_activate_ability.rs`), so haste can never widen any other activation.
 #[must_use]
 pub fn haste() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.10/haste");

@@ -23,7 +23,7 @@ use crate::prelude::*;
 /// pool stops life changing, so this rarer case has no test.
 #[must_use]
 pub fn extort() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).per_instance()
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.101/extort");

@@ -10,7 +10,7 @@ use crate::prelude::*;
 /// Multiple instances of flash on the same object are redundant.
 #[must_use]
 pub fn flash() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.8/flash");

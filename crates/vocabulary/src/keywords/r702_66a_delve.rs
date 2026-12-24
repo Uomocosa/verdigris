@@ -20,7 +20,7 @@ use crate::prelude::*;
 /// read while the total is paid, 601.2h); colored mana must still be paid with mana.
 #[must_use]
 pub fn delve() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.66a/delve");

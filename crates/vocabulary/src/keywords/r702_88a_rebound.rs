@@ -29,7 +29,7 @@ use crate::prelude::*;
 /// it stays a keyword with no spell ability; its exile is the 608.2n replacement above.
 #[must_use]
 pub fn rebound() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, Vec::new)
+    logic::Keyword::from_plain(ID, Vec::new).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.88a/rebound");

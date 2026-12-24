@@ -40,12 +40,13 @@ use crate::prelude::*;
 #[must_use]
 pub fn hexproof_from(quality: impl Into<logic::Filter>) -> logic::Keyword {
     logic::Keyword::from_params(ID, terms::ProtectionQuality::new(quality), abilities_from)
+        .redundant()
 }
 
 /// The plain hexproof ability, quoted above with its 702.11d variant.
 #[must_use]
 pub fn hexproof() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.11/hexproof");

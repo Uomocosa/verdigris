@@ -11,7 +11,7 @@ pub fn with_layered(
             characteristics.subtypes.is_every_creature_type = true;
         }
         effects::Layered::GainKeyword(keyword) => {
-            if keyword.counts_instances() || !characteristics.keywords.contains(keyword) {
+            if !keyword.is_redundant() || !characteristics.keywords.contains(keyword) {
                 characteristics.keywords.push(keyword.clone());
             }
         }
@@ -251,6 +251,56 @@ mod tests {
                 twice.keywords.len(),
                 2,
                 "{name}: each instance applies separately"
+            );
+        }
+    }
+
+    #[test]
+    fn gaining_unmarked_keyword_twice_keeps_both_copies() {
+        use vocabulary::keywords;
+        let separate = [
+            ("702.63c vanishing", keywords::vanishing(1)),
+            ("702.43b modular", keywords::modular(1)),
+            ("702.58b graft", keywords::graft(1)),
+            ("702.64c absorb", keywords::absorb(1)),
+        ];
+        let bears = (testing::GRIZZLY_BEARS.definition)();
+        for (name, keyword) in separate {
+            let characteristics = cards::Characteristics::from_printed(&bears, true);
+            let once = with_layered(
+                characteristics,
+                &effects::Layered::GainKeyword(keyword.clone()),
+            );
+            let twice = with_layered(once, &effects::Layered::GainKeyword(keyword));
+            assert_eq!(
+                twice.keywords.len(),
+                2,
+                "{name}: each instance works separately (113.2c)"
+            );
+        }
+    }
+
+    #[test]
+    fn gaining_redundant_keyword_twice_keeps_one() {
+        use vocabulary::keywords;
+        let redundant = [
+            ("702.9c flying", keywords::flying()),
+            ("702.2f deathtouch", keywords::deathtouch()),
+            ("702.15f lifelink", keywords::lifelink()),
+            ("702.80d wither", keywords::wither()),
+        ];
+        let bears = (testing::GRIZZLY_BEARS.definition)();
+        for (name, keyword) in redundant {
+            let characteristics = cards::Characteristics::from_printed(&bears, true);
+            let once = with_layered(
+                characteristics,
+                &effects::Layered::GainKeyword(keyword.clone()),
+            );
+            let twice = with_layered(once, &effects::Layered::GainKeyword(keyword));
+            assert_eq!(
+                twice.keywords.len(),
+                1,
+                "{name}: multiple instances are redundant"
             );
         }
     }

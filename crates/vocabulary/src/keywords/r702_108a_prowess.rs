@@ -4,7 +4,7 @@ use crate::prelude::*;
 /// spell, this creature gets +1/+1 until end of turn.”
 #[must_use]
 pub fn prowess() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).per_instance()
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.108/prowess");

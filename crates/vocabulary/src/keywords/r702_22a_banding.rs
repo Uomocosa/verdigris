@@ -13,7 +13,7 @@ use crate::prelude::*;
 /// test card needs them: grep for `bands with other` in `src/testing/cards/` finds none.
 #[must_use]
 pub fn banding() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.22/banding");

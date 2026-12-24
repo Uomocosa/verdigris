@@ -7,7 +7,7 @@ use crate::prelude::*;
 /// Blockers Step.”)
 #[must_use]
 pub fn horsemanship() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.31/horsemanship");

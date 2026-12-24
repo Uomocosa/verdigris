@@ -7,7 +7,7 @@ use crate::prelude::*;
 /// assignment is valid, regardless of that creature’s toughness. See rules 510.1c–d.
 #[must_use]
 pub fn deathtouch() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.2/deathtouch");

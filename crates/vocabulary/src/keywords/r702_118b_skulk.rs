@@ -19,7 +19,7 @@ use crate::prelude::*;
 /// illegal.
 #[must_use]
 pub fn skulk() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.118/skulk");

@@ -21,7 +21,7 @@ use crate::prelude::*;
 /// counters are modelled.
 /// 702.44d: “If an object has multiple instances of sunburst, each one works separately.”
 /// Two instances on one permanent each apply: `replacements` lets a source apply a change once
-/// per matching instance (`mtds/rules/replacements.rs`), and the keyword is `per_instance()`.
+/// per matching instance (`mtds/rules/replacements.rs`); the keyword is not marked `redundant`.
 ///
 /// The count is the colors taken from the caster's pool at 601.2h
 /// (`stack::ColorsOfManaSpent`, recorded in `mtds/cost_payment/pay_total_cost.rs`): generic
@@ -32,7 +32,7 @@ use crate::prelude::*;
 /// sunburst and convoke/improvise or has a Phyrexian symbol (grep the fixtures).
 #[must_use]
 pub fn sunburst() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).per_instance()
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.44/sunburst");

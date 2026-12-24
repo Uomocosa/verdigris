@@ -98,34 +98,31 @@ type LayerCard<'w, 's> = Query<
 /// includes them (`with_keyword_abilities`), exactly as `rules::characteristics` does.
 ///
 /// 113.2c: "If an object has multiple instances of the same ability, each instance functions
-/// independently." `with_ability` and the `GainKeyword` arm of `with_layered` keep a second
-/// identical keyword only when `Keyword::counts_instances` (`per_instance()`). Marked keywords
-/// (prowess 702.108b, rampage, flanking, provoke, storm, bushido, soulshift, ripple, frenzy,
-/// gravestorm, poisonous, cascade, annihilator, battle cry, evolve, extort, dethrone, renown,
-/// ingest, myriad, melee, fabricate, afflict, mentor, afterlife, training, cumulative upkeep,
-/// affinity 702.41b)
-/// are tested together by `gaining_counting_keyword_twice_counts_twice` in `with_layered.rs`
-/// (affinity alone: `gaining_affinity_twice_counts_twice`, the same file).
-/// Amplify 702.38b, sunburst 702.44d and bloodthirst 702.54c are marked too
-/// (`gaining_enters_with_keyword_twice_keeps_both_instances`). Their second instance reaches the
-/// replacement pass as a second equal change from the same source; `mtds/rules/replacements.rs`
-/// lets a source apply a change once per matching instance of it (702.38b "each one works
-/// separately", 702.44d, 702.54c) and never more, so the same change consulted under two
-/// references still applies once. No card in the pool grants amplify, sunburst or bloodthirst,
-/// so no `MockGame` test reaches a second instance; the layer test above is the only check.
+/// independently." `with_ability`, the `GainKeyword` arm of `with_layered` and
+/// `with_merged_components` keep a second equal keyword unless `Keyword::is_redundant`
+/// (`redundant()`). Only the keywords whose CR text says "redundant" are marked, e.g. flying
+/// 702.9c, deathtouch 702.2f, lifelink 702.15f, wither 702.80d: their second copy is dropped.
+/// Every other keyword keeps each copy, tested by `gaining_counting_keyword_twice_counts_twice`
+/// (prowess 702.108b and the rest), `gaining_affinity_twice_counts_twice` (702.41b),
+/// `gaining_enters_with_keyword_twice_keeps_both_instances` (amplify 702.38b, sunburst 702.44d,
+/// bloodthirst 702.54c) and `gaining_unmarked_keyword_twice_keeps_both_copies` (vanishing
+/// 702.63c, modular 702.43b, graft 702.58b, absorb 702.64c), and the redundant ones by
+/// `gaining_redundant_keyword_twice_keeps_one`, all in `with_layered.rs`.
+/// Amplify, sunburst and bloodthirst: their second instance reaches the replacement pass as a
+/// second equal change from the same source; `mtds/rules/replacements.rs` lets a source apply a
+/// change once per matching instance of it (702.38b "each one works separately", 702.44d,
+/// 702.54c) and never more, so the same change consulted under two references still applies
+/// once. No card in the pool grants amplify, sunburst or bloodthirst, so no `MockGame` test
+/// reaches a second instance; the layer test above is the only check.
 ///
-/// Known bug (113.2c): the rest are not yet marked, so a granted second instance is deduplicated
-/// and does not work separately. Their CR text says each instance works separately:
-/// 702.63c "If a permanent has multiple instances of vanishing, each works separately."
-/// 702.43b "If a creature has multiple instances of modular, each one works separately."
-/// 702.58b "If a permanent has multiple instances of graft, each one works separately."
-/// 702.64c "If an object has multiple instances of absorb, each applies separately."
-/// 702.136b "If a permanent has multiple instances of riot, each works separately."
-/// Their effects come from enters-with, replacement and cost-reduction modifications, which
-/// `with_keyword_abilities` does not expand; the reader that sees a second instance was not
-/// checked, so each is left unmarked. Not yet tested: no ignored test exists for them.
-/// 702.125c (undaunted, "each of them applies") and 702.154d (enlist, "function independently";
-/// its abilities are empty here) are in the same position.
+/// Not checked after the default changed: a granted second copy of modular 702.43b, graft
+/// 702.58b and absorb 702.64c now reaches the layer pass, but their effects come from
+/// enters-with, replacement and cost-reduction modifications, which `with_keyword_abilities`
+/// does not expand. The reader that sees a second instance was not checked. 702.63c vanishing
+/// ("each works separately") is a trigger and is covered above. Undaunted 702.125c ("each of
+/// them applies"), riot 702.136b and enlist 702.154d were deduplicated before and now keep
+/// their copies at this layer; the readers of those copies are not checked here (their own
+/// jobs). Toxic 702.164b (sum of all N values) is in the same position.
 /// Keywords whose CR text says multiple instances are redundant (flying 702.9c,
 /// deathtouch 702.2f, trample 702.19g, vigilance 702.20c and the like) are correctly deduped.
 ///
@@ -285,7 +282,7 @@ fn with_merged_components(
             continue;
         };
         for keyword in component_definition.keywords() {
-            if !characteristics.keywords.contains(&keyword) {
+            if !keyword.is_redundant() || !characteristics.keywords.contains(&keyword) {
                 characteristics.keywords.push(keyword);
             }
         }

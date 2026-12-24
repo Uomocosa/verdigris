@@ -6,7 +6,7 @@ use crate::prelude::*;
 /// 702.115b If a creature has multiple instances of ingest, each triggers separately.
 #[must_use]
 pub fn ingest() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).per_instance()
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.115/ingest");

@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// (See rule 509, “Declare Blockers Step.”)
 #[must_use]
 pub fn landwalk(land: logic::Filter) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::LandwalkFilter(land), abilities)
+    logic::Keyword::from_params(ID, terms::LandwalkFilter(land), abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.14/landwalk");

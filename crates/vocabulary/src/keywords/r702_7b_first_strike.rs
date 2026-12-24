@@ -16,7 +16,7 @@ use crate::terms;
 /// the end of combat step.
 #[must_use]
 pub fn first_strike() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.7/first-strike");

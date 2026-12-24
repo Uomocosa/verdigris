@@ -16,7 +16,7 @@ use crate::prelude::*;
 /// 702.100d If a creature has multiple instances of evolve, each triggers separately.
 #[must_use]
 pub fn evolve() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).per_instance()
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.100/evolve");

@@ -6,7 +6,7 @@ use crate::prelude::*;
 /// damage, and they ignore the state-based action that checks for lethal damage (see rule 704.5g).
 #[must_use]
 pub fn indestructible() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.12/indestructible");

@@ -11,11 +11,11 @@ use crate::prelude::*;
 ///
 /// 702.54b: Bloodthirst X sums all damage your opponents have been dealt this turn; `enters_with`
 /// applies a `Fixed` counter amount only (`zone_lookup/enter_battlefield.rs`), so X is out of
-/// scope. 702.54c: each instance applies separately (`per_instance()`); `replacements` lets a
+/// scope. 702.54c: each instance applies separately (113.2c, not redundant); `replacements` lets a
 /// source apply a change once per matching instance (`mtds/rules/replacements.rs`).
 #[must_use]
 pub fn bloodthirst(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n)).per_instance()
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.54/bloodthirst");

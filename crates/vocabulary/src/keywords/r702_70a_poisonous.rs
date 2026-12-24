@@ -16,7 +16,7 @@ use crate::prelude::*;
 /// rule 810 for additional rules for Two-Headed Giant games.)
 #[must_use]
 pub fn poisonous(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n)).per_instance()
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.70/poisonous");

@@ -26,7 +26,7 @@ use crate::prelude::*;
 /// does not allow. Recorded deviation; two-player games are exact.
 #[must_use]
 pub fn provoke() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).per_instance()
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.39/provoke");

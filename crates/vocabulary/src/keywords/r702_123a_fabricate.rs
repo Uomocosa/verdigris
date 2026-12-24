@@ -20,7 +20,7 @@ use crate::prelude::*;
 /// create Servo tokens."
 #[must_use]
 pub fn fabricate(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n)).per_instance()
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.123/fabricate");

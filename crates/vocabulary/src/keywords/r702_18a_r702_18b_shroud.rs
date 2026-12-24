@@ -10,7 +10,7 @@ use crate::prelude::*;
 /// Multiple instances of shroud on the same permanent or player are redundant.
 #[must_use]
 pub fn shroud() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.18/shroud");

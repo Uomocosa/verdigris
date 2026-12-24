@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// 702.13c Multiple instances of intimidate on the same creature are redundant.
 #[must_use]
 pub fn intimidate() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.13/intimidate");

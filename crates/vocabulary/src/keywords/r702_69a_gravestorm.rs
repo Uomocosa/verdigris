@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// 702.69b If a spell has multiple instances of gravestorm, each triggers separately.
 #[must_use]
 pub fn gravestorm() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).per_instance()
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.69a/gravestorm");

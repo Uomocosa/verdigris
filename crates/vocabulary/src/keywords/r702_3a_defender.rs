@@ -5,7 +5,7 @@ use crate::prelude::*;
 /// Defender is a static ability.
 #[must_use]
 pub fn defender() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.3/defender");

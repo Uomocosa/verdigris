@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// additional abilities of the keyword.
 #[must_use]
 pub fn phasing() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.26/phasing");

@@ -6,7 +6,7 @@ use crate::prelude::*;
 /// control.”
 #[must_use]
 pub fn affinity_for(text: logic::Filter) -> logic::Keyword {
-    logic::Keyword::from_params(ID, text, abilities).per_instance()
+    logic::Keyword::from_params(ID, text, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.41a/affinity");

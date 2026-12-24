@@ -19,7 +19,7 @@ use crate::prelude::*;
 /// planeswalker/battle target and the Gatherer "doesn't trigger" ruling above remain unmodelled.
 #[must_use]
 pub fn dethrone() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).per_instance()
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.105/dethrone");

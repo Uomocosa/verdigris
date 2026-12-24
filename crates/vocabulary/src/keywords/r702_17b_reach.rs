@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// "This creature can block creatures with flying."
 #[must_use]
 pub fn reach() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.17/reach");

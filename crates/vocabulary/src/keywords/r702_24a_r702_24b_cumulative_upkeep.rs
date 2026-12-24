@@ -26,7 +26,7 @@ use crate::prelude::*;
 /// when the pay instruction resolves (608.2h).
 #[must_use]
 pub fn cumulative_upkeep(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost)).per_instance()
+    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.24/cumulative_upkeep");

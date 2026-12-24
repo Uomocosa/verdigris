@@ -21,7 +21,7 @@ use crate::prelude::*;
 /// number is not restricted, as the rule requires.
 #[must_use]
 pub fn read_ahead() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.155/read-ahead");

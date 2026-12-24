@@ -24,7 +24,7 @@ use crate::prelude::*;
 /// triggered abilities are untouched.
 #[must_use]
 pub fn split_second() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.61/split-second");

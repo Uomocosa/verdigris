@@ -24,7 +24,7 @@ use crate::prelude::*;
 /// pick_candidate_facts.rs:37`); reading the filter waits for that.
 #[must_use]
 pub fn amplify(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |per| abilities(*per)).per_instance()
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |per| abilities(*per))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.38/amplify");

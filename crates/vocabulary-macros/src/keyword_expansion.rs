@@ -6,6 +6,7 @@ use crate::basic::structs::Ability;
 
 pub struct KeywordExpansion {
     id: KeywordId,
+    redundant: bool,
     params: Vec<syn::Ident>,
     item: syn::ItemFn,
     abilities: Vec<Ability>,
@@ -13,16 +14,21 @@ pub struct KeywordExpansion {
 
 impl KeywordExpansion {
     pub(crate) fn try_from_tokens(attr: TokenStream, item: TokenStream) -> syn::Result<Self> {
-        let id = Self::id_from(attr)?;
+        let (id, redundant) = Self::id_from(attr)?;
         let item: syn::ItemFn = syn::parse2(item)?;
-        Self::try_from_item(id, item)
+        Self::try_from_item(id, redundant, item)
     }
 
-    pub(crate) fn try_from_item(id: KeywordId, item: syn::ItemFn) -> syn::Result<Self> {
+    pub(crate) fn try_from_item(
+        id: KeywordId,
+        redundant: bool,
+        item: syn::ItemFn,
+    ) -> syn::Result<Self> {
         let params = Self::signature(&item)?;
         let abilities = Self::abilities_from(&item.block.stmts)?;
         Ok(Self {
             id,
+            redundant,
             params,
             item,
             abilities,
@@ -34,9 +40,28 @@ impl KeywordExpansion {
         Ok(expansion.tokens())
     }
 
-    pub(crate) fn id_from(attr: TokenStream) -> syn::Result<KeywordId> {
+    pub(crate) fn id_from(attr: TokenStream) -> syn::Result<(KeywordId, bool)> {
         let args = Self::arguments(attr)?;
-        Self::id_of(&args)
+        match args.as_slice() {
+            [] => Err(Self::error(
+                "#[keyword] needs its CR id, e.g. #[keyword(\"702.67/fortify\")], or the name of a const",
+            )),
+            [id] => Ok((Self::id_of(id)?, false)),
+            [id, mark] if Self::is_redundant_mark(mark) => Ok((Self::id_of(id)?, true)),
+            [_, _] => Err(Self::error(
+                "#[keyword] takes `redundant` as its second argument, and nothing else",
+            )),
+            _ => Err(Self::error(
+                "#[keyword] takes a CR id and, optionally, `redundant`",
+            )),
+        }
+    }
+
+    pub(crate) fn is_redundant_mark(arg: &syn::Expr) -> bool {
+        match arg {
+            syn::Expr::Path(path) => path.path.is_ident("redundant"),
+            _ => false,
+        }
     }
 
     pub(crate) fn arguments(attr: TokenStream) -> syn::Result<Vec<syn::Expr>> {
@@ -46,22 +71,16 @@ impl KeywordExpansion {
             .map(|args| args.into_iter().collect())
     }
 
-    pub(crate) fn id_of(args: &[syn::Expr]) -> syn::Result<KeywordId> {
-        match args {
-            [
-                syn::Expr::Lit(syn::ExprLit {
-                    lit: syn::Lit::Str(text),
-                    ..
-                }),
-            ] => Ok(KeywordId::Generated(text.clone())),
-            [path @ syn::Expr::Path(_)] => Ok(KeywordId::Given(Box::new(path.clone()))),
-            [] => Err(Self::error(
-                "#[keyword] needs its CR id, e.g. #[keyword(\"702.67/fortify\")], or the name of a const",
-            )),
-            [_] => Err(Self::error(
+    pub(crate) fn id_of(arg: &syn::Expr) -> syn::Result<KeywordId> {
+        match arg {
+            syn::Expr::Lit(syn::ExprLit {
+                lit: syn::Lit::Str(text),
+                ..
+            }) => Ok(KeywordId::Generated(text.clone())),
+            syn::Expr::Path(_) => Ok(KeywordId::Given(Box::new(arg.clone()))),
+            _ => Err(Self::error(
                 "#[keyword] takes a CR id string, or the name of a const",
             )),
-            _ => Err(Self::error("#[keyword] takes one argument, not several")),
         }
     }
 
@@ -220,10 +239,12 @@ impl KeywordExpansion {
 
     pub(crate) fn call(&self, id_expr: &TokenStream, blocks: &[TokenStream]) -> TokenStream {
         let params = &self.params;
+        let mark = self.redundant.then(|| quote!(.redundant()));
         quote! {
             crate::logic::Keyword::from_params(#id_expr, (#(#params,)*), |__keyword_params| {
                 vec![#(#blocks),*]
             })
+            #mark
         }
     }
 }
@@ -251,6 +272,33 @@ mod tests {
         assert!(expanded.contains("let (cost ,) = __keyword_params . clone ()"));
         assert!(expanded.contains("Modification :: from"));
         assert!(expanded.contains("only_as_a_sorcery"));
+        assert!(!expanded.contains("redundant"));
+    }
+
+    #[test]
+    fn test_usage_redundant_mark() {
+        let input = quote! {
+            pub fn flying() -> logic::Keyword {
+                attach(THIS).to(target(1, land()))
+            }
+        };
+        let expanded = KeywordExpansion::expanded(quote!("702.9/flying", redundant), input)
+            .unwrap()
+            .to_string();
+        assert!(expanded.contains("from_params (ID , () , | __keyword_params |"));
+        assert!(expanded.contains(". redundant ()"));
+        let unknown = quote!("702.9/flying", other);
+        assert!(
+            KeywordExpansion::expanded(
+                unknown,
+                quote!(
+                    pub fn f() -> logic::Keyword {
+                        x
+                    }
+                )
+            )
+            .is_err()
+        );
     }
 
     #[test]

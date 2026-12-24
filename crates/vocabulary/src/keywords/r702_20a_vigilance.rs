@@ -5,7 +5,7 @@ use crate::prelude::*;
 /// Vigilance is a static ability that modifies the rules for the declare attackers step.
 #[must_use]
 pub fn vigilance() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.20/vigilance");

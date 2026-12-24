@@ -16,7 +16,7 @@ use crate::{FIRST_STRIKE_DAMAGE_STEP, REGULAR_DAMAGE_STEP};
 /// the end of combat step.
 #[must_use]
 pub fn double_strike() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.4/double-strike");

@@ -18,7 +18,7 @@ use crate::prelude::*;
 /// to put that many -1/-1 counters on that creature.
 #[must_use]
 pub fn infect() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.90/infect");

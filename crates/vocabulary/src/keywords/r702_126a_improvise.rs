@@ -20,7 +20,7 @@ use crate::prelude::*;
 /// {C} is not generic (107.4c), so improvise never pays it.
 #[must_use]
 pub fn improvise() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.126a/improvise");

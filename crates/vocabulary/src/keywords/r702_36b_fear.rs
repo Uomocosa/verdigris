@@ -6,7 +6,7 @@ use crate::prelude::*;
 /// rule 509, “Declare Blockers Step.”)
 #[must_use]
 pub fn fear() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.36/fear");

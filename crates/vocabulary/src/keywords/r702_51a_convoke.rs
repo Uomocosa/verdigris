@@ -27,7 +27,7 @@ use crate::prelude::*;
 /// same way. "Convoked" (702.51c) is not modelled: no card reads it yet.
 #[must_use]
 pub fn convoke() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.51a/convoke");

@@ -24,7 +24,7 @@ use crate::prelude::*;
 /// creature are indistinguishable here, as with melee (702.121a).
 #[must_use]
 pub fn myriad() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).per_instance()
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.116/myriad");

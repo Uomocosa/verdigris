@@ -8,7 +8,7 @@ use crate::prelude::*;
 /// and rule 702.17, “Reach.”)
 #[must_use]
 pub fn flying() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.9/flying");

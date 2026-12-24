@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// Multiple instances of shadow on the same creature are redundant.
 #[must_use]
 pub fn shadow() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    logic::Keyword::from_plain(ID, abilities).redundant()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.28/shadow");
