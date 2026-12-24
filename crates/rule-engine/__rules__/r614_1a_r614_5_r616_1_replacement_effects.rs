@@ -635,10 +635,16 @@ fn choose<E: Event>(
     asked: &mut bool,
     instruction_only: bool,
 ) -> Option<(rules::ReplacementInstance, rules::ReplacementOutcome)> {
+    let mut unused_applied = applied.to_vec();
     let options: Vec<_> = answers
         .replacements(event)
         .into_iter()
-        .filter(|(instance, _)| !applied.contains(instance))
+        .filter(|(instance, _)| {
+            unused_applied.iter().position(|done| done == instance).is_none_or(|index| {
+                unused_applied.swap_remove(index);
+                false
+            })
+        })
         .filter(|(instance, _)| {
             !instruction_only
                 || change_refers_to_amount(&instance.change.change, events::Draw::AMOUNT)
@@ -1567,7 +1573,21 @@ mod tests {
     #[test]
     fn riot_declined_enters_without_a_counter_and_can_attack() -> TestResult {
         use crate::BATTLEFIELD;
+        use crate::PLUS_ONE_PLUS_ONE;
         use crate::counters;
+
+        const RIOT_TWICE_GOBLIN: Card = Card {
+            name: TestCardName("Riot Twice Goblin"),
+            definition: || {
+                use vocabulary::prelude::*;
+                card! {
+                    cards::creature("Riot Twice Goblin", cost![R, G], pt!(2, 2))
+                        .subtype(GOBLIN);
+                    riot(),
+                    riot(),
+                }
+            },
+        };
 
         let (mut game, [p1, p2]) =
             MockGame::new([P1.hand([ZHUR_TAA_GOBLIN]).mana_pool(mana![R, G]), P2]);
@@ -1585,6 +1605,47 @@ mod tests {
 
         let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ZHUR_TAA_GOBLIN)?;
         assert_eq!(game.get::<counters::Counters>(entered), None);
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([entered]),
+        ])?;
+        assert_eq!(game.last_rejection(), None);
+        assert!(game.is_attacking(entered));
+
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([RIOT_TWICE_GOBLIN]).mana_pool(mana![R, G]), P2]);
+        let [twice] = game.player(p1).cards_in(HAND).exactly::<1>(RIOT_TWICE_GOBLIN)?;
+        game.play([p1.cast(twice).pass_priority(), p2.pass_priority()])?;
+        let Some(actions::Choice::Replacement(first)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose the first riot instance");
+        };
+        assert_eq!(first.options.len(), 4);
+        game.play([p1.choose_replacement(0)])?;
+        let Some(actions::Choice::Replacement(second)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose the second riot instance");
+        };
+        assert_eq!(second.options.len(), 2);
+        game.play([p1.choose_replacement(0)])?;
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RIOT_TWICE_GOBLIN)?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 2);
+        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([RIOT_TWICE_GOBLIN]).mana_pool(mana![R, G]), P2]);
+        let [twice] = game.player(p1).cards_in(HAND).exactly::<1>(RIOT_TWICE_GOBLIN)?;
+        game.play([p1.cast(twice).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.choose_replacement(0)])?;
+        game.play([p1.choose_replacement(1)])?;
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RIOT_TWICE_GOBLIN)?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 1);
+        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),

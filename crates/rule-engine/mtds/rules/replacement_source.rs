@@ -48,7 +48,12 @@ pub fn replacement_source(
                         })
             })
             .map_or(affected, |effect| effect.source.unwrap_or(affected));
-        (count_used(source) == 0).then_some(source)
+        let allowed = if source == affected {
+            answers.changes(affected, target).iter().filter(|held| *held == change).count().max(1)
+        } else {
+            1
+        };
+        (count_used(source) < allowed).then_some(source)
     })
 }
 

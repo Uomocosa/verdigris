@@ -12,9 +12,9 @@ use crate::prelude::*;
 /// 614.12a/616.1e: the entering permanent's controller chooses before it enters; the counter is
 /// taken with the move (614.1c, 122.6a) and declining writes the haste into the move's 400.7j
 /// follow-up. 611.2e: "gains [an ability]" applies after the permanent is on the battlefield.
-/// 702.136b: multiple instances on one permanent are not distinguished yet - `replacements`
-/// keeps one change per source (`mtds/rules/replacements.rs`) and `ReplacementInstance` equality
-/// cannot tell two equal instances apart.
+/// 702.136b: each instance asks once: equal instances on one permanent are counted per source
+/// (`mtds/rules/replacement_source.rs`) and the applied set uses one copy per option
+/// (`__rules__/r614_1a_r614_5_r616_1_replacement_effects.rs`).
 /// The haste lasts indefinitely (Gatherer ruling, Gruul Spellbreaker 2019-01-25): it is created
 /// with `UntilEndOfGame` and 400.7 ends it when the permanent changes zones.
 #[must_use]
