@@ -61,7 +61,7 @@ pub fn was_prowled() -> logic::Condition {
 /// that damage, was under your control and had any of this spell's creature types.
 fn prowl_condition() -> logic::Condition {
     happened(
-        (any_source() & controlled_by(YOU) & sharing_a_creature_type_with(THIS))
+        (any_source() & controlled_by(YOU) & sharing_a(CREATURE_TYPE).with(THIS))
             .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
     )
     .this_turn()

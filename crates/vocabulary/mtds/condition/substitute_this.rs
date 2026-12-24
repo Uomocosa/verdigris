@@ -48,6 +48,7 @@ mod tests {
     use crate::ATTACK;
     use crate::THIS;
     use crate::card_text;
+    use crate::constants::COLOR;
     use crate::events;
     use crate::logic;
     use crate::terms;
@@ -56,8 +57,8 @@ mod tests {
     fn test_usage() {
         let attacker = events::DeclareBlocker::ATTACKER;
         assert_eq!(
-            (*card_text::sharing_a_color_with(THIS)).substitute_this(attacker),
-            *card_text::sharing_a_color_with(attacker)
+            (*card_text::sharing_a(COLOR).with(THIS)).substitute_this(attacker),
+            *card_text::sharing_a(COLOR).with(attacker)
         );
         let lands = logic::Filter::card_type(terms::CardType::Land);
         assert_eq!(

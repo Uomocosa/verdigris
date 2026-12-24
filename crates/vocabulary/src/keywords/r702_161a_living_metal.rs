@@ -53,7 +53,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.161a/living-metal");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![
-        all(logic::Filter::source())
+        all(THIS)
             .becomes_types(
                 [ARTIFACT, CREATURE],
                 [],

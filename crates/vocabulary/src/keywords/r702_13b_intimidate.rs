@@ -21,7 +21,7 @@ pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.13b/b
 fn abilities() -> Vec<terms::Modification> {
     modifications![
         THIS.cant_be(blocked())
-            .except_by(creature() & (artifact() | sharing_a_color_with(THIS)))
+            .except_by(creature() & (artifact() | sharing_a(COLOR).with(THIS)))
             .per(BLOCKERS),
     ]
 }
@@ -29,6 +29,7 @@ fn abilities() -> Vec<terms::Modification> {
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+    use crate::constants::COLOR;
     use crate::events;
     use crate::terms;
 
@@ -47,9 +48,8 @@ mod tests {
                     restriction: BLOCKERS.restriction(
                         !(!((card_text::creature()
                             & (card_text::artifact()
-                                | card_text::sharing_a_color_with(
-                                    events::DeclareBlocker::ATTACKER
-                                )))
+                                | card_text::sharing_a(COLOR)
+                                    .with(events::DeclareBlocker::ATTACKER)))
                         .of(events::DeclareBlocker::BLOCKER)))
                     ),
                 },

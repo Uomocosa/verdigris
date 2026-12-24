@@ -7,7 +7,7 @@ pub const WOLFIR_SILVERHEART: testing::ReferenceCard = testing::ReferenceCard {
                 .subtype(WOLF)
                 .subtype(WARRIOR);
             soulbond(),
-            all(creature() & (logic::Filter::source() | paired_with(THIS)))
+            all(creature() & (THIS | paired_with(THIS)))
                 .get_pt(4, 4)
                 .as_long_as(paired().of(THIS)),
         }

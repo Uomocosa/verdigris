@@ -36,7 +36,7 @@ pub fn conspire() -> logic::Keyword {
             mana: logic::Cost::default(),
             parts: vec![terms::CastCostPart::tap_exactly(
                 2,
-                creature() & sharing_a_color_with(THIS),
+                creature() & sharing_a(COLOR).with(THIS),
             )],
             when: terms::AdditionalCostWhen::Announced,
             repeatable: false,

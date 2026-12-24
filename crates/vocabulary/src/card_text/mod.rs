@@ -20,6 +20,7 @@ pub mod replacements;
 pub mod restrictions;
 pub mod reveal;
 pub mod rules;
+pub mod sharing_a;
 pub mod statics;
 pub mod turns;
 
@@ -52,13 +53,13 @@ pub use effects::{
     take_an_extra_turn, target, target_up_to, transform, turn_face_down, win_the_game,
 };
 pub use filters::{
-    another_creature, another_permanent, any_source, any_target, artifact, attacking, aura, black,
-    blocking_or_blocked_by, blue, card, card_type, color, commander, controlled_by, creature,
-    creature_blocking, creature_spell, enchanted_permanent, enchantment, enchantment_spell,
-    equipment, fortification, green, has_designation, instant, instant_spell, land,
-    nonblack_creature, noncreature_spell, owned_by, paired, paired_with, permanent, phased_out,
-    planeswalker, player, red, sharing_a_color_with, sharing_a_creature_type_with, sorcery, spell,
-    subtype, supertype, token, unpaired, white, with,
+    another, another_creature, another_permanent, any_source, any_target, artifact, attacking,
+    aura, black, blocking_or_blocked_by, blue, card, card_type, color, commander, controlled_by,
+    creature, creature_blocking, creature_spell, enchanted_permanent, enchantment,
+    enchantment_spell, equipment, fortification, green, has_designation, instant, instant_spell,
+    land, nonblack_creature, noncreature_spell, owned_by, paired, paired_with, permanent,
+    phased_out, planeswalker, player, red, sorcery, spell, subtype, supertype, token, unpaired,
+    white, with,
 };
 pub use keywords::*;
 pub use last_counter_removed::last_counter_removed;
@@ -82,6 +83,7 @@ pub use restrictions::{
 };
 pub use reveal::{any_number_of, as_enters, reveal};
 pub use rules::may;
+pub use sharing_a::{SharingA, sharing_a};
 pub use statics::{
     all, as_turned_face_up, colors_of_mana_spent, compleated_entering, devouring, each_opponent,
     enter_tapped, enters_with, enters_with_read_ahead, if_, if_a, if_a_player, if_an_opponent,

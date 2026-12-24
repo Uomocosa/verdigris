@@ -7,7 +7,7 @@ pub const NEARHEATH_PILGRIM: testing::ReferenceCard = testing::ReferenceCard {
                 .subtype(HUMAN)
                 .subtype(CLERIC);
             soulbond(),
-            all(creature() & (logic::Filter::source() | paired_with(THIS)))
+            all(creature() & (THIS | paired_with(THIS)))
                 .gain(lifelink())
                 .as_long_as(paired().of(THIS)),
         }

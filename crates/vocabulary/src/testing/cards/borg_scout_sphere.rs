@@ -12,7 +12,7 @@ pub const BORG_SCOUT_SPHERE: testing::ReferenceCard = testing::ReferenceCard {
             all(artifact() & creature() & controlled_by(YOU))
                 .gain(flying())
                 .as_long_as(counters(CHARGE).of(THIS).is(at_least(6))),
-            all(logic::Filter::source())
+            all(THIS)
                 .becomes_types(
                     [CREATURE],
                     [],

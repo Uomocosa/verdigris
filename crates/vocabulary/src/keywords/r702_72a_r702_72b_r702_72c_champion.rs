@@ -45,11 +45,8 @@ fn abilities(object: &terms::ChampionFilter) -> Vec<terms::Modification> {
     modifications![
         when(THIS.provided(ENTER), |_| {
             YOU.may(
-                choose(
-                    1,
-                    (**object).clone() & controlled_by(YOU) & !logic::Filter::source(),
-                )
-                .then(|chosen| exile(chosen.object())),
+                choose(1, another((**object).clone()) & controlled_by(YOU))
+                    .then(|chosen| exile(chosen.object())),
             )
             .otherwise(sacrifice_object(THIS))
         }),

@@ -28,6 +28,13 @@ impl IsOfThis for logic::Condition {
     }
 }
 
+/// `THIS | filter`: the source, or any object the filter names, as one filter.
+#[rustfmt::skip]
+impl std::ops::BitOr<logic::Filter> for This {
+    type Output = logic::Filter;
+    fn bitor(self, rhs: logic::Filter) -> logic::Filter { logic::Filter::source() | rhs }
+}
+
 #[rustfmt::skip]
 impl This {
     /// "THIS may pay ...": names the mana a payment option stands in for (702.51a, 702.66a, 702.126a).

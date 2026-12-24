@@ -34,7 +34,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.186/infinity");
 fn abilities(ability: logic::Ability) -> Vec<terms::Modification> {
     modifications![
         terms::Continuous::new(
-            &all(logic::Filter::source()),
+            &all(THIS),
             terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![ability])),
         )
         .as_long_as(THIS.is(HARNESSED))

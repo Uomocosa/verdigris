@@ -52,6 +52,7 @@ impl RestrictionFilter {
 mod tests {
     use crate::THIS;
     use crate::card_text;
+    use crate::constants::COLOR;
     use crate::events;
     use crate::keywords;
     use crate::terms;
@@ -95,7 +96,8 @@ mod tests {
                 .of(events::DeclareBlocker::BLOCKER)
         );
         let intimidating = RestrictionFilter::from(
-            card_text::creature() & (card_text::artifact() | card_text::sharing_a_color_with(THIS)),
+            card_text::creature()
+                & (card_text::artifact() | card_text::sharing_a(COLOR).with(THIS)),
         );
         assert_eq!(
             intimidating.condition(
@@ -104,7 +106,7 @@ mod tests {
             ),
             (card_text::creature()
                 & (card_text::artifact()
-                    | card_text::sharing_a_color_with(events::DeclareBlocker::ATTACKER)))
+                    | card_text::sharing_a(COLOR).with(events::DeclareBlocker::ATTACKER)))
             .of(events::DeclareBlocker::BLOCKER)
         );
         let quality = RestrictionFilter::Quality(card_text::black());

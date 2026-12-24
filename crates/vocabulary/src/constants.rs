@@ -74,6 +74,9 @@ pub const THIS: terms::This = terms::This;
 /// 205.3m: the subtype category creatures and kindreds share ("every creature type", 702.73a).
 pub const CREATURE_TYPE: terms::CreatureType = terms::CreatureType;
 
+/// 105.1: the color, the quality `sharing_a(COLOR)` asks about.
+pub const COLOR: terms::SharedQuality = terms::SharedQuality::Color;
+
 pub const WHITE: terms::Color = terms::Color::White;
 pub const BLUE: terms::Color = terms::Color::Blue;
 pub const BLACK: terms::Color = terms::Color::Black;

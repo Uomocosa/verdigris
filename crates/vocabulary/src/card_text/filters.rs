@@ -130,16 +130,6 @@ pub const fn black() -> logic::Filter {
 }
 
 #[must_use]
-pub fn sharing_a_color_with(who: impl Into<terms::ArgRef>) -> logic::Filter {
-    logic::Filter::sharing_a_color_with(who)
-}
-
-#[must_use]
-pub fn sharing_a_creature_type_with(who: impl Into<terms::ArgRef>) -> logic::Filter {
-    logic::Filter::sharing_a_creature_type_with(who)
-}
-
-#[must_use]
 pub fn enchantment() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Enchantment)
 }
@@ -180,14 +170,20 @@ pub fn any_target() -> logic::Filter {
     creature() | logic::Filter::player()
 }
 
+/// "Another": the filter, but never the spell or ability's own source (e.g. "another creature").
+#[must_use]
+pub fn another(filter: logic::Filter) -> logic::Filter {
+    filter & !logic::Filter::source()
+}
+
 #[must_use]
 pub fn another_creature() -> logic::Filter {
-    creature() & !logic::Filter::source()
+    another(creature())
 }
 
 #[must_use]
 pub fn another_permanent() -> logic::Filter {
-    permanent() & !logic::Filter::source()
+    another(permanent())
 }
 
 /// 115.5. A spell or ability on the stack is an illegal target for itself.
