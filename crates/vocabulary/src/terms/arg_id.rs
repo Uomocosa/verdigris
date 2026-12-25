@@ -92,6 +92,9 @@ impl ArgId {
             logic::Controllers::Role(role) => {
                 card_text::points_to::<terms::Controller>(role).of(self)
             }
+            logic::Controllers::Target(target) => {
+                logic::Condition::ControlledByTarget(Box::new(target)).of(self)
+            }
         }
     }
 }

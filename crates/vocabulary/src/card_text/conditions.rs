@@ -57,8 +57,14 @@ pub const fn represented_by_card() -> logic::Condition {
 }
 
 #[must_use]
-pub fn controlled_by(players: impl Into<logic::Players>) -> logic::Condition {
-    logic::Condition::ControlledBy(players.into())
+pub fn controlled_by(who: impl Into<logic::Controllers>) -> logic::Condition {
+    match who.into() {
+        logic::Controllers::Players(players) => logic::Condition::ControlledBy(players),
+        logic::Controllers::Role(reference) => points_to::<terms::Controller>(reference),
+        logic::Controllers::Target(target) => {
+            logic::Condition::ControlledByTarget(Box::new(target))
+        }
+    }
 }
 
 pub fn owned_by(players: impl Into<logic::Players>) -> logic::Condition {

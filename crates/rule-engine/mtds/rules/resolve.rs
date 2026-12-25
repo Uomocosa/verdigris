@@ -32,9 +32,8 @@ pub fn resolve<E: EventArgs>(
     if let rules::ArgRef::TopCardOfLibrary { player } = reference {
         return answers.resolve_top_card_of_library(player, event);
     }
-    if reference == rules::ArgRef::GiftRecipient {
-        return answers.gift_recipient(event);
-    }
+    if reference == rules::ArgRef::GiftRecipient { return answers.gift_recipient(event); }
+    if let rules::ArgRef::ChosenTargetPlayer(index) = reference { return answers.chosen_target_player(index, event); }
     if reference == rules::ArgRef::ExiledByPair { return answers.exiled_by_pair(event); }
     let id = match reference {
         rules::ArgRef::Arg(id) => return event.arg(id),
@@ -48,7 +47,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::Entity(_)
         | rules::ArgRef::Created | rules::ArgRef::Chosen | rules::ArgRef::ExiledByPair
-        | rules::ArgRef::GiftRecipient
+        | rules::ArgRef::GiftRecipient | rules::ArgRef::ChosenTargetPlayer(_)
         | rules::ArgRef::OtherOpponents => return None,
     };
     let fallback = (reference == rules::YOU).then_some(E::WOULD_BE_CONTROLLER).flatten();
@@ -107,7 +106,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::ControllerOfTriggerArg(_)
         | rules::ArgRef::Entity(_)
         | rules::ArgRef::Created | rules::ArgRef::Chosen | rules::ArgRef::ExiledByPair
-        | rules::ArgRef::GiftRecipient
+        | rules::ArgRef::GiftRecipient | rules::ArgRef::ChosenTargetPlayer(_)
         | rules::ArgRef::OtherOpponents => None,
     }
 }

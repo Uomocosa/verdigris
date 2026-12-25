@@ -62,6 +62,7 @@ mod tests {
     use crate::events;
     use crate::mana;
     use crate::testing::*;
+    use crate::turns;
 
     #[test]
     fn zero_life_gain_does_not_put_a_counter_on_pridemate() -> TestResult {
@@ -141,6 +142,19 @@ mod tests {
             p2.pass_priority(),
         ])?;
         assert!(game.has_lost(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn bitterblossom_makes_its_controller_lose_a_life_and_create_a_faerie_rogue_at_upkeep()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .turn(1, turns::Step::Untap)
+            .players([P1.battlefield([BITTERBLOSSOM]), P2]);
+        game.play([p1.pass_priority(), p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p1), 19, "119.3: you lose 1 life");
+        assert_eq!(game.life(p2), 20);
+        let [_token] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FAERIE_ROGUE_TOKEN)?;
         Ok(())
     }
 }

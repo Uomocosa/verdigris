@@ -604,4 +604,54 @@ mod tests {
         );
         Ok(())
     }
+
+    #[test]
+    fn mistbind_clique_taps_all_lands_the_target_player_controls() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([MISTBIND_CLIQUE]).mana_pool(mana![3, U]).battlefield([BITTERBLOSSOM, FOREST]),
+            P2.battlefield([FOREST, FOREST]),
+        ]);
+        let [clique_card] = game.player(p1).cards_in(HAND).exactly::<1>(MISTBIND_CLIQUE)?;
+        let [own_faerie] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BITTERBLOSSOM)?;
+        let [own_forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [foe_forest_1, foe_forest_2] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(FOREST)?;
+        game.play([p1.cast(clique_card).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..30 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.pass_priority_all()?;
+            game.tick();
+        }
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        assert!(game.moved(own_faerie).to(EXILE).of(p1));
+        for _ in 0..30 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.pass_priority_all()?;
+            game.tick();
+        }
+        game.play([
+            TestPlayerActions::of(p1).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.is_tapped(foe_forest_1),
+            "702.72c trigger taps the target player's lands"
+        );
+        assert!(
+            game.is_tapped(foe_forest_2),
+            "702.72c trigger taps the target player's lands"
+        );
+        assert!(
+            !game.is_tapped(own_forest),
+            "the other player's lands stay untapped"
+        );
+        Ok(())
+    }
 }

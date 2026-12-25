@@ -106,8 +106,8 @@ impl Filter {
     }
 
     #[must_use]
-    pub fn controlled_by(players: impl Into<logic::Players>) -> Self {
-        Self(card_text::conditions::controlled_by(players))
+    pub fn controlled_by(who: impl Into<logic::Controllers>) -> Self {
+        Self(card_text::conditions::controlled_by(who))
     }
 
     #[must_use]

@@ -46,6 +46,11 @@ pub enum ArgRef {
     /// the exile zone for that ability's source and pair. Resolves to every such card; the
     /// effect performer acts on each.
     ExiledByPair,
+    /// 115.1/608.2c: the player chosen as the target at the given index of the resolving spell
+    /// or ability's chosen targets (“target player”, as in “tap all lands target player
+    /// controls”). The index counts every chosen target in the order the targets were chosen
+    /// (115.1d, 601.2c); it resolves only while the spell or ability resolves.
+    ChosenTargetPlayer(u32),
 }
 
 /// The controller of the spell or ability being written.
@@ -184,6 +189,7 @@ impl ArgRef {
             | Self::Chosen
             | Self::GiftRecipient
             | Self::ExiledByPair
+            | Self::ChosenTargetPlayer(_)
             | Self::OtherOpponents => self,
         }
     }

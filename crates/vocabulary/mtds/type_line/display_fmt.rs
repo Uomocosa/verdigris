@@ -24,6 +24,7 @@ pub fn display_fmt(line: &logic::TypeLine, formatter: &mut fmt::Formatter<'_>) -
         terms::CardType::Enchantment => "Enchantment",
         terms::CardType::Planeswalker => "Planeswalker",
         terms::CardType::Conspiracy => "Conspiracy",
+        terms::CardType::Kindred => "Kindred",
     }));
     let mut text = parts.join(" ");
     if !line.subtypes.is_empty() {

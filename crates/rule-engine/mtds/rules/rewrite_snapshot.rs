@@ -90,6 +90,7 @@ pub fn rewrite_snapshot(
                             vocabulary::terms::CardType::Enchantment => "Enchantment",
                             vocabulary::terms::CardType::Planeswalker => "Planeswalker",
                             vocabulary::terms::CardType::Conspiracy => "Conspiracy",
+                            vocabulary::terms::CardType::Kindred => "Kindred",
                         })
             });
             if listed { rules::Condition::True } else { no() }

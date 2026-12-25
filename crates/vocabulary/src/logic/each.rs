@@ -1,3 +1,5 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::card_text;
 use crate::logic;
 use crate::terms;
@@ -37,6 +39,8 @@ impl Each {
     #[must_use]
     pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
+    pub fn tap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Tap)) }
+    #[must_use]
     pub fn win_the_game(self) -> logic::Effect { self.do_(card_text::win_the_game()) }
     #[must_use]
     pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
@@ -62,11 +66,56 @@ impl Each {
                 affected: Some(terms::Subject::Each(players)),
                 ..effect
             },
-            Self::Objects(filter) => logic::Effect {
-                kind: terms::EffectKind::Each(filter, Box::new(effect.kind)),
-                ..effect
-            },
+            Self::Objects(filter) => Self::objects_each(&filter, effect),
         }
+    }
+
+    pub(crate) fn hoist_target(
+        condition: logic::Condition,
+        base: u32,
+        targets: &mut Vec<logic::Target>,
+    ) -> logic::Condition {
+        match condition {
+            logic::Condition::ControlledByTarget(target) => {
+                Self::controlled_by_target(*target, base, targets)
+            }
+            logic::Condition::All(conditions) => logic::Condition::All(
+                conditions
+                    .into_iter()
+                    .map(|condition| Self::hoist_target(condition, base, targets))
+                    .collect(),
+            ),
+            logic::Condition::Any(conditions) => logic::Condition::Any(
+                conditions
+                    .into_iter()
+                    .map(|condition| Self::hoist_target(condition, base, targets))
+                    .collect(),
+            ),
+            logic::Condition::Not(inner) => !Self::hoist_target(*inner, base, targets),
+            logic::Condition::Of(role, inner) => {
+                logic::Condition::Of(role, Box::new(Self::hoist_target(*inner, base, targets)))
+            }
+            logic::Condition::CountOf(inner, comparison) => logic::Condition::CountOf(
+                Box::new(Self::hoist_target(*inner, base, targets)),
+                comparison,
+            ),
+            logic::Condition::Bracketed(inner) => {
+                logic::Condition::Bracketed(Box::new(Self::hoist_target(*inner, base, targets)))
+            }
+            other => other,
+        }
+    }
+}
+
+#[atomic_delegates]
+impl Each {
+    fn objects_each(filter: &logic::Filter, effect: logic::Effect) -> logic::Effect {}
+
+    fn controlled_by_target(
+        target: logic::Target,
+        base: u32,
+        targets: &mut Vec<logic::Target>,
+    ) -> logic::Condition {
     }
 }
 
@@ -139,5 +188,14 @@ mod tests {
             logic::Condition::EachAssigned(Box::new(logic::Filter::attacking()), definition)
         );
         assert_eq!(each.is_assigned(definition), !logic::Condition::True);
+        let tapped = card_text::each(
+            card_text::land() & card_text::controlled_by(card_text::target(1, card_text::player())),
+        )
+        .tap();
+        assert_eq!(
+            tapped.target,
+            Some(card_text::target(1, card_text::player()))
+        );
+        assert!(matches!(tapped.kind, terms::EffectKind::Each(_, _)));
     }
 }

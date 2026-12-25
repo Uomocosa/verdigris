@@ -393,6 +393,16 @@ impl CardDefinition {
         self
     }
 
+    /// 308.1: add the kindred card type to this card's type line (308.2: printed
+    /// first, before the other card type: "Kindred Enchantment — Faerie").
+    #[must_use]
+    pub fn kindred(mut self) -> Self {
+        if !self.type_line.types.contains(&terms::CardType::Kindred) {
+            self.type_line.types.insert(0, terms::CardType::Kindred);
+        }
+        self
+    }
+
     #[must_use]
     pub fn artifact(mut self) -> Self {
         if !self.type_line.types.contains(&terms::CardType::Artifact) {

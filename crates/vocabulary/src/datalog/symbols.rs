@@ -16,6 +16,7 @@ impl Symbols {
             terms::CardType::Enchantment => "Enchantment",
             terms::CardType::Planeswalker => "Planeswalker",
             terms::CardType::Conspiracy => "Conspiracy",
+            terms::CardType::Kindred => "Kindred",
         }
     }
 

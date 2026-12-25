@@ -2,10 +2,11 @@ use crate::logic;
 use crate::terms;
 
 /// Whose control is being asked about: a relative player set, or the controller of a role.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Controllers {
     Players(logic::Players),
     Role(terms::ArgRef),
+    Target(logic::Target),
 }
 
 #[rustfmt::skip]
@@ -24,12 +25,18 @@ impl From<terms::ArgRef> for Controllers {
 }
 
 #[rustfmt::skip]
+impl From<logic::Target> for Controllers {
+    fn from(target: logic::Target) -> Self { Self::Target(target) }
+}
+
+#[rustfmt::skip]
 impl From<terms::ArgId> for Controllers {
     fn from(id: terms::ArgId) -> Self { Self::Role(terms::ArgRef::Arg(id)) }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
     use crate::logic;
 
     use super::Controllers;
@@ -38,5 +45,10 @@ mod tests {
     fn test_usage() {
         let from_players = Controllers::from(logic::Players::You);
         assert_eq!(from_players, Controllers::Players(logic::Players::You));
+        let from_target = Controllers::from(card_text::target(1, card_text::player()));
+        assert_eq!(
+            from_target,
+            Controllers::Target(card_text::target(1, card_text::player()))
+        );
     }
 }

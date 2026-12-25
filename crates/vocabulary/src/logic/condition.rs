@@ -38,6 +38,11 @@ pub enum Condition {
     /// card, so this is false for them.
     RepresentedByCard,
     ControlledBy(logic::Players),
+    /// 115.1: the subject is controlled by the player chosen for this target
+    /// (“lands target player controls”); the builder that turns the filter into
+    /// an effect hoists the target onto the effect and rewrites this to the
+    /// chosen target at its index, so the engine only sees that rewritten form.
+    ControlledByTarget(Box<logic::Target>),
     OwnedBy(logic::Players),
     Enchanted,
     Characteristic(terms::Characteristic, logic::Comparison),

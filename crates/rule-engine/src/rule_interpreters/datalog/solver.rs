@@ -1147,6 +1147,7 @@ impl Solver {
             cards::CardType::Enchantment => "Enchantment",
             cards::CardType::Planeswalker => "Planeswalker",
             cards::CardType::Conspiracy => "Conspiracy",
+            cards::CardType::Kindred => "Kindred",
         }
     }
     #[must_use]

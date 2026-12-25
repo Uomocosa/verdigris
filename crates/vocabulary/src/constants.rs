@@ -219,6 +219,7 @@ pub const LAND: terms::CardType = terms::CardType::Land;
 pub const PLANESWALKER: terms::CardType = terms::CardType::Planeswalker;
 pub const CONSPIRACY: terms::CardType = terms::CardType::Conspiracy;
 pub const SORCERY: terms::CardType = terms::CardType::Sorcery;
+pub const KINDRED: terms::CardType = terms::CardType::Kindred;
 
 pub const ALLY: terms::SubtypeId = terms::SubtypeId("205.3m/ally");
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");

@@ -10,6 +10,9 @@ pub enum CardType {
     Land,
     Artifact,
     Enchantment,
+    /// 308.1. Each kindred card has another card type. Casting and resolving a kindred card
+    /// follows the rules for casting and resolving a card of the other card type.
+    Kindred,
     Planeswalker,
     /// 315.
     ///

@@ -144,6 +144,14 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
+    pub fn chosen_target_player<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        index: u32,
+        event: &E,
+    ) -> Option<rules::ArgValue> {
+    }
+
+    #[must_use]
     pub fn exiled_by_pair<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         event: &E,

@@ -214,8 +214,8 @@ pub fn instant_spell() -> logic::Filter {
 }
 
 #[must_use]
-pub fn controlled_by(players: impl Into<logic::Players>) -> logic::Filter {
-    logic::Filter::controlled_by(players)
+pub fn controlled_by(who: impl Into<logic::Controllers>) -> logic::Filter {
+    logic::Filter::controlled_by(who)
 }
 
 #[must_use]
