@@ -27,9 +27,12 @@ pub struct Effect {
 /// must hold for the cost to be offered (601.2b, 601.2f), and `.from(zone)` the zone the
 /// spell is cast from for this cost (the caster’s hand unless stated). The enclosing
 /// keyword stamps its id onto the cost (`Keyword::abilities`); the builder does not name it.
+/// `.with(part)` adds a non-mana part of the cost (702.119a: “paying [cost] and sacrificing a
+/// creature”), as `MayPay::with` does for a mana-symbol cost.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RatherThan {
     pub(crate) mana: logic::Cost,
+    pub(crate) parts: Vec<terms::CastCostPart>,
     pub(crate) condition: Option<logic::Condition>,
     pub(crate) from: terms::ZoneName,
 }
@@ -48,6 +51,10 @@ impl RatherThan {
     /// The zone this cost casts the spell from (702.34a flashback: the graveyard).
     #[must_use]
     pub const fn from(mut self, zone: terms::ZoneName) -> Self { self.from = zone; self }
+
+    /// A non-mana part of this cost, paid with it (702.119a: sacrificing a creature).
+    #[must_use]
+    pub fn with(mut self, part: terms::CastCostPart) -> Self { self.parts.push(part); self }
 }
 
 impl From<RatherThan> for terms::Modification {

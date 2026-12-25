@@ -10,9 +10,11 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AlternativeCost`, from the caster's hand): its
-/// mana part locks in at 601.2f like any mana cost, and its `condition` must hold for the cost
-/// to be offered at all. “A player” is any player (no opponent restriction). “At the time it
+/// The cost is an ability of the spell (`Modification::CastingCost`, from the caster's hand):
+/// its mana part locks in at 601.2f like any mana cost, and its `condition` must hold for the
+/// cost to be offered at all. Because it is an ability, the casting rules read it as layered
+/// (613.1f), so a granted freerunning is offered like a printed one. “A player” is any player
+/// (no opponent restriction). “At the time it
 /// dealt that damage” is answered from the snapshot recorded for that `DealDamage` event
 /// (controller, card types and creature types, taken after state-based actions from last known
 /// information), not from the source's current characteristics; see 608.2i. The snapshot is
@@ -39,23 +41,10 @@ use crate::prelude::*;
 /// refused before the card moves. A `CastForm::Normal` cast from hand is still put the
 /// “you may pay” question in `r601_2c` as before, which differs from 601.2b’s announcement
 /// as the cast begins.
-#[must_use]
+#[keyword("702.173a/freerunning")]
 pub fn freerunning(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AlternativeCost {
-            id: ID,
-            mana,
-            parts: Vec::new(),
-            condition: Some(freerunning_condition()),
-            from: terms::ZoneName::Hand,
-            to_graveyard_if_not_cast: false,
-        },
-        |_alternative_cost| abilities(),
-    )
+    YOU.may(pay(mana)).rather_than(MANA_COST).if_(freerunning_condition())
 }
-
-const ID: terms::KeywordId = terms::KeywordId("702.173a/freerunning");
 
 /// 702.173a: a player was dealt combat damage this turn by a creature that, at the time it
 /// dealt that damage, was an Assassin creature or a commander under your control.
@@ -70,8 +59,4 @@ fn freerunning_condition() -> logic::Condition {
                 .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
         )
         .this_turn()
-}
-
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
 }

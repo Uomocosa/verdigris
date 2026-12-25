@@ -19,8 +19,10 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AlternativeCost`, from the caster's hand): its
-/// mana part locks in at 601.2f like any mana cost. “You may pay” is the caster's yes/no pick
+/// The cost is an ability of the spell (`Modification::CastingCost`, from the caster's hand):
+/// its mana part locks in at 601.2f like any mana cost. Because it is an ability, the casting
+/// rules read it as layered (613.1f), so a granted blitz is offered like a printed one.
+/// “You may pay” is the caster's yes/no pick
 /// while casting, asked by `r601_2c_targets`. Haste and the dies draw are battlefield abilities
 /// read back from `CastWithAlternativeCost` via `PaidAlternativeCost`: haste is a static ability
 /// that applies as long as the paid marker reads back true
@@ -41,23 +43,12 @@ use crate::prelude::*;
 /// form (601.3e). A `CastForm::Normal` cast from hand is still put the “you may pay”
 /// question in `r601_2c` as before, which differs from 601.2b’s announcement as the
 /// cast begins.
-#[must_use]
+#[keyword("702.152a/blitz")]
 pub fn blitz(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AlternativeCost::mana_only(ID, mana, terms::ZoneName::Hand),
-        |_alternative_cost| abilities(),
-    )
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.152a/blitz");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        this().gain(haste()).as_long_as(cost(ID).was_paid()),
-        when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| delayed(
-            at(the_next(END_STEP), |_| sacrifice(THIS))
-        )),
-        when(THIS.provided(DIE).if_(cost(ID).was_paid()), |_| draw(1)),
-    ]
+    YOU.may(pay(mana)).rather_than(MANA_COST);
+    this().gain(haste()).as_long_as(cost(ID).was_paid());
+    when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
+        delayed(at(the_next(END_STEP), |_| sacrifice(THIS)))
+    });
+    when(THIS.provided(DIE).if_(cost(ID).was_paid()), |_| draw(1))
 }

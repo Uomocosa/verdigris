@@ -8,6 +8,7 @@ pub fn rather_than(effect: logic::Effect, _instead_of: terms::ManaCost) -> logic
     };
     logic::RatherThan {
         mana,
+        parts: Vec::new(),
         condition: None,
         from: terms::ZoneName::Hand,
     }

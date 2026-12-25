@@ -6,7 +6,7 @@ pub fn build(cost: logic::RatherThan, condition: Option<logic::Condition>) -> te
         terms::AlternativeCost {
             id: terms::KeywordId(""),
             mana: cost.mana,
-            parts: Vec::new(),
+            parts: cost.parts,
             condition: condition.or(cost.condition),
             from: cost.from,
             to_graveyard_if_not_cast: false,
@@ -17,7 +17,7 @@ pub fn build(cost: logic::RatherThan, condition: Option<logic::Condition>) -> te
 #[cfg(test)]
 mod tests {
     use crate::YOU;
-    use crate::card_text::pay;
+    use crate::card_text::{creature, pay};
     use crate::cost;
     use crate::logic;
     use crate::terms;
@@ -69,6 +69,25 @@ mod tests {
                 if matches!(&**cost, terms::CastingCost::Alternative(alternative)
                     if alternative.condition.is_none()
                         && alternative.from == terms::ZoneName::Hand)
+        ));
+        let with_part: terms::Modification = YOU
+            .may(pay(cost![5, U]))
+            .rather_than(MANA_COST)
+            .with(terms::CastCostPart::Sacrifice {
+                count: 1,
+                filter: creature(),
+            })
+            .into();
+        assert!(matches!(
+            with_part,
+            terms::Modification::CastingCost(ref cost)
+                if matches!(&**cost, terms::CastingCost::Alternative(alternative)
+                    if alternative.mana == cost![5, U]
+                        && alternative.parts
+                            == [terms::CastCostPart::Sacrifice {
+                                count: 1,
+                                filter: creature(),
+                            }])
         ));
     }
 }

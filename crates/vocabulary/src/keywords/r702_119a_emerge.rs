@@ -22,44 +22,31 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AlternativeCost` from the hand) with one
+/// The cost is an ability of the spell (`Modification::CastingCost` from the hand) with one
 /// `CastCostPart::Sacrifice` part: the permanent is chosen at 601.2e and sacrificed at 601.2h as
-/// a `Sacrifice` attempt (701.21a), so it cannot be responded to. Taking the chosen permanent
+/// a `Sacrifice` attempt (701.21a), so it cannot be responded to. Because it is an ability, the
+/// casting rules read it as layered (613.1f), so a granted emerge is offered like a printed one.
+/// Taking the chosen permanent
 /// lowers the spell's generic mana by its mana value when the answer is taken (the harmonize
 /// shape, 702.180a, in `r601_2h_pay`); a token sacrificed has no mana cost, so it reduces by
 /// nothing. No card here reads “was cast with emerge” back, so no such builder is offered yet.
-#[must_use]
+#[keyword("702.119a/emerge")]
 pub fn emerge(mana: logic::Cost) -> logic::Keyword {
-    with_cost_and_filter(ID, mana, creature())
+    YOU.may(pay(mana)).rather_than(MANA_COST).with(terms::CastCostPart::Sacrifice {
+        count: 1,
+        filter: creature(),
+    })
 }
 
 /// 702.119b: “[Quality] offering”'s emerge variant ("Emerge from an artifact [cost]") sacrifices
 /// a permanent matching `filter` rather than a creature.
-#[must_use]
-pub fn emerge_from(filter: logic::Filter, mana: logic::Cost) -> logic::Keyword {
-    with_cost_and_filter(EMERGE_FROM_ID, mana, filter)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.119a/emerge");
 const EMERGE_FROM_ID: terms::KeywordId = terms::KeywordId("702.119b/emerge-from");
 
-fn with_cost_and_filter(
-    id: terms::KeywordId,
-    mana: logic::Cost,
-    filter: logic::Filter,
-) -> logic::Keyword {
-    logic::Keyword::from_params(
-        id,
-        terms::AlternativeCost {
-            id,
-            mana,
-            parts: vec![terms::CastCostPart::Sacrifice { count: 1, filter }],
-            condition: None,
-            from: terms::ZoneName::Hand,
-            to_graveyard_if_not_cast: false,
-        },
-        |_alternative_cost| Vec::new(),
-    )
+#[keyword(EMERGE_FROM_ID)]
+pub fn emerge_from(filter: logic::Filter, mana: logic::Cost) -> logic::Keyword {
+    YOU.may(pay(mana))
+        .rather_than(MANA_COST)
+        .with(terms::CastCostPart::Sacrifice { count: 1, filter })
 }
 
 #[cfg(test)]
@@ -70,7 +57,20 @@ mod tests {
     fn test_usage() {
         let keyword = emerge(cost![5, U]);
         assert_eq!(keyword.id, terms::KeywordId("702.119a/emerge"));
-        assert_eq!(keyword.abilities(), Vec::<terms::Modification>::new());
+        assert_eq!(
+            keyword.alternative_cost(),
+            Some(terms::AlternativeCost {
+                id: ID,
+                mana: cost![5, U],
+                parts: vec![terms::CastCostPart::Sacrifice {
+                    count: 1,
+                    filter: creature(),
+                }],
+                condition: None,
+                from: terms::ZoneName::Hand,
+                to_graveyard_if_not_cast: false,
+            })
+        );
         let card = cards::creature("Wretched Gryff", cost![7], pt!(3, 4)).keyword(keyword);
         assert_eq!(
             card.alternative_cast_cost_from(terms::ZoneName::Hand),
