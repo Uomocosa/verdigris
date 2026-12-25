@@ -738,6 +738,14 @@ impl std::ops::Mul<terms::Amount> for CopyOf {
     }
 }
 
+impl std::ops::BitAnd<logic::Effect> for CopyOf {
+    type Output = logic::Effect;
+
+    fn bitand(self, next: logic::Effect) -> Self::Output {
+        self.with_count(terms::Amount::Fixed(1)) & next
+    }
+}
+
 #[must_use]
 pub const fn open_attraction() -> logic::Effect {
     logic::Effect::from_kind(terms::EffectKind::OpenAttraction)
