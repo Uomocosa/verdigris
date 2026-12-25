@@ -91,15 +91,8 @@ pub const fn colors_of_mana_spent() -> terms::Amount {
 }
 
 #[must_use]
-pub fn ravenous_entering() -> terms::Replacement {
-    terms::Replacement::Rule(Box::new(terms::RuleChange {
-        target: terms::Target::event::<events::MoveToZone>(),
-        change: terms::Change::Modify {
-            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
-            when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
-            modification: terms::EnteringModification::Ravenous,
-        },
-    }))
+pub const fn chosen_variable(variable: terms::VariableName) -> terms::Amount {
+    terms::Amount::ChosenVariable(variable)
 }
 
 #[must_use]

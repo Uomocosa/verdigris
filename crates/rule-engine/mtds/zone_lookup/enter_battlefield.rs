@@ -79,12 +79,16 @@ pub fn enter_battlefield(
             | terms::Amount::Counters { .. }
             | terms::Amount::ColorsOfManaSpent
             | terms::Amount::HappenedCount { .. }
-            | terms::Amount::ChosenAsEntersCount => 0,
+            | terms::Amount::ChosenAsEntersCount
+            | terms::Amount::ChosenVariable(_) => 0,
         }
     };
     let mut held = counters::Counters::default();
     for amount in &event.counters {
-        held.add(amount.kind, fixed(amount));
+        let count = fixed(amount);
+        if count > 0 {
+            held.add(amount.kind, count);
+        }
     }
     if held.is_empty() {
         commands.entity(entered).remove::<counters::Counters>();

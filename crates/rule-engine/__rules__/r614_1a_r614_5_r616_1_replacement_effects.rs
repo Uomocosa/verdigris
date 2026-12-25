@@ -5,7 +5,6 @@ use crate::Attempt;
 use crate::Game;
 use crate::MAY;
 use crate::May;
-use crate::PLUS_ONE_PLUS_ONE;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
@@ -755,15 +754,31 @@ fn choose<E: Event>(
     }
 }
 
-fn resolve_colors_spent<E: Event>(
+fn resolve_entering_amount<E: Event>(
     modification: vocabulary::terms::EnteringModification,
     event: &E,
     answers_rules: &rules::Rules,
 ) -> vocabulary::terms::EnteringModification {
-    match modification {
-        vocabulary::terms::EnteringModification::EntersWithCounters(amount)
-            if matches!(amount.count, vocabulary::terms::Amount::ColorsOfManaSpent) =>
-        {
+    let vocabulary::terms::EnteringModification::EntersWithCounters(amount) = &modification else {
+        return modification;
+    };
+    let count = resolve_entering_count(&amount.count, event, answers_rules);
+    if count == amount.count {
+        return modification;
+    }
+    vocabulary::terms::EnteringModification::EntersWithCounters(vocabulary::terms::CounterAmount {
+        count,
+        kind: amount.kind,
+    })
+}
+
+fn resolve_entering_count<E: Event>(
+    amount: &vocabulary::terms::Amount,
+    event: &E,
+    answers_rules: &rules::Rules,
+) -> vocabulary::terms::Amount {
+    match amount {
+        vocabulary::terms::Amount::ColorsOfManaSpent => {
             let count = entering_object(event)
                 .and_then(|found| answers_rules.entities.get(found).ok())
                 .and_then(|entity| entity.get::<stack::ColorsOfManaSpent>().copied())
@@ -773,52 +788,31 @@ fn resolve_colors_spent<E: Event>(
                 count,
                 "sunburst: a counter for each color of mana spent"
             );
-            vocabulary::terms::EnteringModification::EntersWithCounters(
-                vocabulary::terms::CounterAmount {
-                    count: vocabulary::terms::Amount::Fixed(count),
-                    kind: amount.kind,
-                },
-            )
+            vocabulary::terms::Amount::Fixed(count)
         }
-        other => other,
+        vocabulary::terms::Amount::ChosenVariable(vocabulary::terms::VariableName::X) => {
+            let count = entering_object(event)
+                .and_then(|found| answers_rules.entities.get(found).ok())
+                .and_then(|entity| entity.get::<stack::ChosenX>().copied())
+                .map_or(0, |chosen| *chosen);
+            bevy::log::trace!(
+                target: "verdigris::107.3m",
+                count,
+                "enters with the value of X chosen for the spell that became it"
+            );
+            vocabulary::terms::Amount::Fixed(count)
+        }
+        vocabulary::terms::Amount::ChosenVariable(_) => vocabulary::terms::Amount::Fixed(0),
+        vocabulary::terms::Amount::Times(factor, inner) => {
+            match resolve_entering_count(inner, event, answers_rules) {
+                vocabulary::terms::Amount::Fixed(count) => vocabulary::terms::Amount::Fixed(
+                    u32::try_from(**factor).unwrap_or_default().saturating_mul(count),
+                ),
+                other => vocabulary::terms::Amount::Times(*factor, Box::new(other)),
+            }
+        }
+        other => other.clone(),
     }
-}
-
-fn apply_ravenous<E: Event>(
-    instance: rules::ReplacementInstance,
-    event: &E,
-    mut applied: Vec<rules::ReplacementInstance>,
-    answers_rules: &rules::Rules,
-    commands: &mut Commands,
-) {
-    let object = entering_object(event);
-    let count = object
-        .and_then(|found| answers_rules.entities.get(found).ok())
-        .and_then(|entity| entity.get::<stack::ChosenX>().copied())
-        .map_or(0, |chosen| *chosen);
-    let counters = (count > 0).then_some(vocabulary::terms::CounterAmount {
-        count: vocabulary::terms::Amount::Fixed(count),
-        kind: PLUS_ONE_PLUS_ONE,
-    });
-    bevy::log::trace!(
-        target: "verdigris::702.156a",
-        ?object,
-        ?counters,
-        "ravenous: enters with the announced value of X +1/+1 counters on it"
-    );
-    applied.push(instance);
-    let modified_event = counters.map_or_else(
-        || event.clone(),
-        |amount| {
-            event
-                .modified(&vocabulary::terms::EnteringModification::EntersWithCounters(amount))
-                .unwrap_or_else(|| event.clone())
-        },
-    );
-    commands.write_message(rules::ReplacedAttempt {
-        event: modified_event,
-        applied,
-    });
 }
 
 fn apply_compleated<E: Event>(
@@ -874,24 +868,6 @@ fn apply_compleated<E: Event>(
     });
 }
 
-fn apply_enters_with_counters<E: Event>(
-    modification: &vocabulary::terms::EnteringModification,
-    instance: rules::ReplacementInstance,
-    event: &E,
-    applied: Vec<rules::ReplacementInstance>,
-    answers_rules: &rules::Rules,
-    commands: &mut Commands,
-) {
-    match modification {
-        vocabulary::terms::EnteringModification::Ravenous => {
-            apply_ravenous(instance, event, applied, answers_rules, commands);
-        }
-        _ => {
-            apply_compleated(instance, event, applied, answers_rules, commands);
-        }
-    }
-}
-
 fn apply_modified<E: Event>(
     modification: vocabulary::terms::EnteringModification,
     instance: rules::ReplacementInstance,
@@ -903,17 +879,9 @@ fn apply_modified<E: Event>(
 ) {
     if matches!(
         modification,
-        vocabulary::terms::EnteringModification::Ravenous
-            | vocabulary::terms::EnteringModification::Compleated
+        vocabulary::terms::EnteringModification::Compleated
     ) {
-        apply_enters_with_counters(
-            &modification,
-            instance,
-            event,
-            applied,
-            answers_rules,
-            commands,
-        );
+        apply_compleated(instance, event, applied, answers_rules, commands);
         return;
     }
     if matches!(
@@ -931,7 +899,7 @@ fn apply_modified<E: Event>(
         );
         return;
     }
-    let modification = resolve_colors_spent(modification, event, answers_rules);
+    let modification = resolve_entering_amount(modification, event, answers_rules);
     let modified = event.modified(&modification);
     bevy::log::trace!(
         target: "verdigris::614.1c",

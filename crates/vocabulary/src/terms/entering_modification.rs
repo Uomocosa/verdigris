@@ -19,10 +19,6 @@ pub enum EnteringModification {
         choice: Box<terms::EnteringChoice>,
         then: Box<Self>,
     },
-    /// Ravenous (702.156a): the count is the value of X announced as the spell was cast
-    /// (601.2b, 107.3m), read when the move is replaced (614.1c), so `modified` leaves the
-    /// move unchanged and the 614 pipeline resolves this variant first, like devour.
-    Ravenous,
     /// Compleated (702.150a): the count to take off is two for each Phyrexian mana symbol
     /// the caster chose to pay with life (601.2b, 107.4f), recorded on the spell when its
     /// cost was paid and read back when the move is replaced (614.1c), so `modified`

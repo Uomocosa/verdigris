@@ -59,6 +59,13 @@ pub enum Amount {
     /// (614.12a) chose, read when the choice is answered. The 614 pipeline turns it into `Fixed`
     /// before the move performs, like `ColorsOfManaSpent`.
     ChosenAsEntersCount,
+    /// The value announced for the named variable as the spell that became the entering
+    /// permanent was cast (107.3a, 107.3m). Zero when no value was announced, as for a
+    /// permanent put onto the battlefield without being cast (107.3m: “although the value
+    /// of X for that permanent is 0”). The 614 pipeline turns it into `Fixed` when the move
+    /// is replaced (614.1c), like `ColorsOfManaSpent`; only X is recorded on the spell
+    /// today, so Y and Z resolve to 0, as `Condition::ChosenVariable` answers them.
+    ChosenVariable(terms::VariableName),
 }
 
 impl From<terms::KeywordAmount> for Amount {

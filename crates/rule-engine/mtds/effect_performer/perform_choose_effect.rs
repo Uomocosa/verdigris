@@ -119,7 +119,8 @@ mod tests {
             | terms::Amount::Counters { .. }
             | terms::Amount::ColorsOfManaSpent
             | terms::Amount::HappenedCount { .. }
-            | terms::Amount::ChosenAsEntersCount => 0,
+            | terms::Amount::ChosenAsEntersCount
+            | terms::Amount::ChosenVariable(_) => 0,
         };
         game.app
             .world_mut()

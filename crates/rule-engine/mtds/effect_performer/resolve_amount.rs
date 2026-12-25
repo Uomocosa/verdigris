@@ -89,7 +89,9 @@ pub fn resolve_amount<E: Event>(
             terms::Amount::PaidAdditionalCost { id, of } => {
                 rules::EffectPerformer.paid_additional_count(context, *id, *of)
             }
-            terms::Amount::ColorsOfManaSpent | terms::Amount::ChosenAsEntersCount => 0,
+            terms::Amount::ColorsOfManaSpent
+            | terms::Amount::ChosenAsEntersCount
+            | terms::Amount::ChosenVariable(_) => 0,
         }
     }
 
