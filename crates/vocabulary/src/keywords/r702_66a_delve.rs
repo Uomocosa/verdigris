@@ -18,17 +18,7 @@ use crate::prelude::*;
 /// Delve is not a cost reduction (702.66b): it is a payment option. Each card exiled from the
 /// caster's graveyard pays one generic mana of the locked-in total (`THIS.may_pay(GENERIC)`,
 /// read while the total is paid, 601.2h); colored mana must still be paid with mana.
-#[must_use]
+#[keyword("702.66a/delve", redundant)]
 pub fn delve() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.66a/delve");
-
-fn abilities() -> Vec<terms::Modification> {
-    vec![
-        crate::THIS
-            .may_pay(terms::PaidSymbol::Generic)
-            .with(terms::CastCostPart::exile_from_graveyard(1)),
-    ]
+    THIS.may_pay(terms::PaidSymbol::Generic).with(terms::CastCostPart::exile_from_graveyard(1))
 }

@@ -17,21 +17,13 @@ use crate::prelude::*;
 /// checked when the creature enters and again as the ability resolves. 603.5: "you may" is the
 /// resolution choice of the controller of the graft permanent. 702.58b: each instance is a separate
 /// object's ability, so each one triggers and moves its own counter.
-#[must_use]
+#[keyword("702.58/graft")]
 pub fn graft(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.58/graft");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![
-        enters_with(n * PLUS_ONE_PLUS_ONE),
-        whenever(
-            another_creature()
-                .provided(ENTER)
-                .if_(counters(PLUS_ONE_PLUS_ONE).of(THIS).is(at_least(1))),
-            |entered| { YOU.may(move_counter(1 * PLUS_ONE_PLUS_ONE).from(THIS).onto(entered)) },
-        ),
-    ]
+    enters_with(n * PLUS_ONE_PLUS_ONE);
+    whenever(
+        another_creature()
+            .provided(ENTER)
+            .if_(counters(PLUS_ONE_PLUS_ONE).of(THIS).is(at_least(1))),
+        |entered| YOU.may(move_counter(1 * PLUS_ONE_PLUS_ONE).from(THIS).onto(entered)),
+    )
 }

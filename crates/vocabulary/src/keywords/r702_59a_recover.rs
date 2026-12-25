@@ -26,19 +26,11 @@ use crate::prelude::*;
 ///
 /// A creature that dies at the same time as the card with recover is put into the graveyard: no
 /// pool card reaches it (the only creature with recover, Garza's Assassin, can't be written yet).
-#[must_use]
+#[keyword("702.59a/recover")]
 pub fn recover(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.59a/recover");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        when((creature() & owned_by(YOU)).provided(DIE), |_| {
-            YOU.may(pay(cost).object_from(THIS) & put(THIS).from(GRAVEYARD).into(HAND.of(YOU)))
-                .otherwise(exile(THIS))
-        },)
-        .functions_in(GRAVEYARD)
-    ]
+    when((creature() & owned_by(YOU)).provided(DIE), move |_| {
+        YOU.may(pay(cost).object_from(THIS) & put(THIS).from(GRAVEYARD).into(HAND.of(YOU)))
+            .otherwise(exile(THIS))
+    })
+    .functions_in(GRAVEYARD)
 }

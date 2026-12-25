@@ -10,13 +10,7 @@ use crate::prelude::*;
 /// different time.
 ///
 /// 702.64c If an object has multiple instances of absorb, each applies separately.
-#[must_use]
+#[keyword("702.64/absorb")]
 pub fn absorb(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.64/absorb");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![if_a(any_source()).would(DEAL_DAMAGE).to(THIS).prevent(n).modification]
+    if_a(any_source()).would(DEAL_DAMAGE).to(THIS).prevent(n).modification
 }

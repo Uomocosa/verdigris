@@ -34,30 +34,22 @@ use crate::prelude::*;
 /// (509.1h), a gap shared with mobilize (702.181a) and myriad (702.116a) tokens. Paying
 /// `reveal_this()` changes no state (701.20b), so 702.49b’s “remains revealed” is only the
 /// payment log at `verdigris::701.20a`, as with forecast (702.57b).
-#[must_use]
+#[keyword("702.49/ninjutsu")]
 pub fn ninjutsu(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.49/ninjutsu");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            (
-                cost,
-                reveal_this(),
-                terms::CostAction::ReturnToHand(unblocked_attacker()),
-            ),
-            put(THIS)
-                .from(HAND)
-                .tapped()
-                .into(BATTLEFIELD.under(OWNER))
-                .then(|returned| attack_with(returned, DEFENDING_PLAYER)),
-        )
-        .from(HAND)
-        .only_if(unblocked_attacker_this_combat())
-    ]
+    activated(
+        (
+            cost,
+            reveal_this(),
+            terms::CostAction::ReturnToHand(unblocked_attacker()),
+        ),
+        put(THIS)
+            .from(HAND)
+            .tapped()
+            .into(BATTLEFIELD.under(OWNER))
+            .then(|returned| attack_with(returned, DEFENDING_PLAYER)),
+    )
+    .from(HAND)
+    .only_if(unblocked_attacker_this_combat())
 }
 
 /// The return part of the 702.49a cost: an attacking creature (509.1h) with no

@@ -22,9 +22,16 @@ use crate::prelude::*;
 /// at casting (601.2a, `r601_2a_cast`) and activating (602.2, `r602_2_activate_ability`); those
 /// systems do not check split second themselves. Mana abilities (605.3a) stay allowed, and
 /// triggered abilities are untouched.
-#[must_use]
+#[keyword(ID, redundant)]
 pub fn split_second() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
+    all(PLAYER)
+        .cant::<events::Cast>(cast_spells())
+        .as_long_as(in_zone(STACK).of(THIS))
+        .functions_in(STACK);
+    all(PLAYER)
+        .cant::<events::Activate>(activating_player())
+        .as_long_as(in_zone(STACK).of(THIS))
+        .functions_in(STACK)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.61/split-second");
@@ -32,19 +39,6 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.61/split-second");
 /// The 702.61a restriction: no other spell may be cast, and no non-mana ability may be
 /// activated, while a spell with split second is on the stack.
 pub const SPLIT_SECOND: logic::RestrictionId = logic::RestrictionId::rule("702.61a/split-second");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        all(PLAYER)
-            .cant::<events::Cast>(cast_spells())
-            .as_long_as(in_zone(STACK).of(THIS))
-            .functions_in(STACK),
-        all(PLAYER)
-            .cant::<events::Activate>(activating_player())
-            .as_long_as(in_zone(STACK).of(THIS))
-            .functions_in(STACK),
-    ]
-}
 
 #[cfg(test)]
 mod tests {

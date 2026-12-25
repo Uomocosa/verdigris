@@ -17,21 +17,13 @@ use crate::prelude::*;
 /// known information (the permanent has left the battlefield). `counters_of` uses the one
 /// `zones::LastKnown` snapshot that leaves-the-battlefield conditions read, not a second store.
 /// 702.43b: each instance contributes its own enters-with and triggered ability.
-#[must_use]
+#[keyword("702.43/modular")]
 pub fn modular(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.43/modular");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![
-        enters_with(n * PLUS_ONE_PLUS_ONE),
-        when(THIS.provided(DIE), |_| {
-            YOU.may(
-                put_counters(counters_of(PLUS_ONE_PLUS_ONE, THIS) * PLUS_ONE_PLUS_ONE)
-                    .to(target(1, artifact() & creature())),
-            )
-        }),
-    ]
+    enters_with(n * PLUS_ONE_PLUS_ONE);
+    when(THIS.provided(DIE), |_| {
+        YOU.may(
+            put_counters(counters_of(PLUS_ONE_PLUS_ONE, THIS) * PLUS_ONE_PLUS_ONE)
+                .to(target(1, artifact() & creature())),
+        )
+    })
 }

@@ -18,26 +18,17 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AdditionalCost`, `repeatable` like squad,
-/// 702.157a). The triggered ability is an intervening-if (603.4) on the paid marker, and its
+/// The cost is an ability of the spell (`additional_cost(ID).may(pay(mana))`, `repeatable` like
+/// squad, 702.157a). The triggered ability is an intervening-if (603.4) on the paid marker, and its
 /// copy count is the paid count (`copy(THIS) * cost(ID).times_paid()`).
 /// Each instance is paid and reads only its own payments (702.56b, under `# Restates`
 /// above): the instance is stamped onto the cost and this ability's paid reads when the
 /// object's keyword list is expanded (`Keyword::abilities_with_instance`), and the paid
 /// marker records (keyword id, instance), one entry per payment.
-#[must_use]
+#[keyword("702.56a/replicate")]
 pub fn replicate(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AdditionalCost::optional(ID, mana).any_number_of_times(),
-        |_additional_cost| abilities(),
-    )
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.56a/replicate");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| {
+    additional_cost(ID).may(pay(mana)).any_number_of_times();
+    when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| {
         copy(THIS) * cost(ID).times_paid()
-    })]
+    })
 }

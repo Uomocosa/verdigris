@@ -6,15 +6,9 @@ use crate::prelude::*;
 /// # Restates
 ///
 /// 702.45b If a creature has multiple instances of bushido, each triggers separately.
-#[must_use]
+#[keyword("702.45/bushido")]
 pub fn bushido(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.45/bushido");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(BLOCK | BECOME_BLOCKED), |_| {
-        THIS.get(pt!(+*n, +*n)).until_end_of_turn()
-    })]
+    whenever(THIS.provided(BLOCK | BECOME_BLOCKED), move |_| {
+        THIS.get(pt!(+n, +n)).until_end_of_turn()
+    })
 }

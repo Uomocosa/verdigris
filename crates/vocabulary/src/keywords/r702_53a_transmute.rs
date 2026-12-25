@@ -16,23 +16,15 @@ use crate::prelude::*;
 ///
 /// “Reveal that card” (702.53a) is not modelled yet: no revealed marker exists for a card moving
 /// to a hidden zone (see `r701_23a_r701_23b_r701_23e_search`).
-#[must_use]
+#[keyword("702.53/transmute")]
 pub fn transmute(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.53/transmute");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            cost & discard_this(),
-            YOU.search(LIBRARY.of(YOU))
-                .for_(one(mana_value().is(exactly(mana_value().of(THIS)))))
-                .then(|found| put(found).into(HAND.of(YOU)))
-                & YOU.shuffle()
-        )
-        .from(HAND)
-        .only_as_a_sorcery()
-    ]
+    activated(
+        cost & discard_this(),
+        YOU.search(LIBRARY.of(YOU))
+            .for_(one(mana_value().is(exactly(mana_value().of(THIS)))))
+            .then(|found| put(found).into(HAND.of(YOU)))
+            & YOU.shuffle(),
+    )
+    .from(HAND)
+    .only_as_a_sorcery()
 }

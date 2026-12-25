@@ -19,19 +19,13 @@ use crate::prelude::*;
 /// in the target-pick path. 400.3 sends a card to its owner's graveyard, so `GRAVEYARD.of(YOU)`
 /// is the whole "from your graveyard" condition. 202.3e: X counts as 0 off the stack, which is
 /// right for a card in a graveyard.
-#[must_use]
+#[keyword("702.46/soulshift")]
 pub fn soulshift(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.46/soulshift");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![when(THIS.provided(DIE), |_| {
+    when(THIS.provided(DIE), move |_| {
         let spirit = target(
             1,
-            subtype(SPIRIT) & in_zone(GRAVEYARD.of(YOU)) & mana_value().is(Value(*n).or_less()),
+            subtype(SPIRIT) & in_zone(GRAVEYARD.of(YOU)) & mana_value().is(Value(n).or_less()),
         );
         YOU.may(put(spirit).from(GRAVEYARD).into(HAND.of(YOU)))
-    })]
+    })
 }

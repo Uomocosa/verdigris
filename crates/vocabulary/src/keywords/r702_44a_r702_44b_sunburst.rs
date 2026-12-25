@@ -30,21 +30,13 @@ use crate::prelude::*;
 /// a Phyrexian symbol (107.4f) — is not in that record yet, so a sunburst spell paid that
 /// way undercounts; ordered there in `r601_2h_pay.rs` # Notes. No card in the pool is both
 /// sunburst and convoke/improvise or has a Phyrexian symbol (grep the fixtures).
-#[must_use]
+#[keyword("702.44/sunburst")]
 pub fn sunburst() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.44/sunburst");
-
-/// 702.44a: “If this object is entering as a creature … it enters with a +1/+1 counter … for each
-/// color … Otherwise, it enters with a charge counter … for each color.” The type is the entering
-/// object's (`MoveToZone::OBJECT`), read when the move is replaced.
-fn abilities() -> Vec<terms::Modification> {
+    // 702.44a: “If this object is entering as a creature … it enters with a +1/+1 counter … for
+    // each color … Otherwise, it enters with a charge counter … for each color.” The type is
+    // the entering object's (`MoveToZone::OBJECT`), read when the move is replaced.
     let entering_as_creature = card_type(CREATURE).of(events::MoveToZone::OBJECT);
-    modifications![
-        enters_with(colors_of_mana_spent() * PLUS_ONE_PLUS_ONE).if_(entering_as_creature.clone()),
-        enters_with(colors_of_mana_spent() * CHARGE)
-            .if_(logic::Condition::Not(Box::new(entering_as_creature))),
-    ]
+    enters_with(colors_of_mana_spent() * PLUS_ONE_PLUS_ONE).if_(entering_as_creature);
+    enters_with(colors_of_mana_spent() * CHARGE)
+        .if_(logic::Condition::Not(Box::new(entering_as_creature)))
 }

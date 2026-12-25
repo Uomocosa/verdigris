@@ -4,7 +4,23 @@ use crate::terms;
 pub fn suspend_abilities(definition: &logic::CardDefinition) -> Vec<terms::SuspendAbility> {
     definition
         .keywords()
-        .filter_map(|keyword| keyword.params::<terms::SuspendAbility>().cloned())
+        .filter_map(|keyword| {
+            let (amount, suspend_cost) = *keyword.params::<(i32, logic::Cost)>()?;
+            Some(terms::SuspendAbility {
+                id: keyword.id,
+                amount: terms::KeywordAmount(amount),
+                suspend_cost,
+                cast: terms::AlternativeCost {
+                    id: keyword.id,
+                    instance: 0,
+                    mana: logic::Cost::default(),
+                    parts: Vec::new(),
+                    condition: None,
+                    from: terms::ZoneName::Exile,
+                    to_graveyard_if_not_cast: false,
+                },
+            })
+        })
         .collect()
 }
 

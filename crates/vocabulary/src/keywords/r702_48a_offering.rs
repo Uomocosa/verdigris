@@ -21,7 +21,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AdditionalCost::sacrifice`): one
+/// The cost is an ability of the spell (`additional_cost(ID).may(sacrifice(one(..)))`, one
 /// `CastCostPart::Sacrifice` part, chosen at 601.2e and paid at 601.2h as a `Sacrifice` attempt
 /// (701.21a). Taking the chosen permanent reduces the spell's total cost by that permanent's
 /// mana cost (702.48c, rule 118.7's `reduced_by` shape) when the answer is taken, in
@@ -33,19 +33,10 @@ use crate::prelude::*;
 /// enforced when the announcement is taken (`r601_2c_targets`): declining offering at a moment
 /// sorcery timing forbids (no sorcery window, no other timing waiver) returns the cast
 /// (`CannotCast`), as 702.48a allows it only “[i]f you chose to pay the additional cost”.
-#[must_use]
+#[keyword("702.48a/offering")]
 pub fn offering(filter: logic::Filter) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AdditionalCost::sacrifice(ID, filter),
-        |_additional_cost| abilities(),
-    )
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.48a/offering");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![THIS.ignores(events::cast::SORCERY_TIMING).when(&casting())]
+    additional_cost(ID).may(sacrifice(one(filter)));
+    THIS.ignores(events::cast::SORCERY_TIMING).when(&casting())
 }
 
 #[cfg(test)]
@@ -62,14 +53,15 @@ mod tests {
             card.additional_cast_costs(),
             vec![terms::AdditionalCost::sacrifice(ID, subtype(MOONFOLK))]
         );
+        assert_eq!(offering(subtype(MOONFOLK)).abilities().len(), 2);
         assert_eq!(
-            offering(subtype(MOONFOLK)).abilities(),
-            vec![terms::Modification::Rule(terms::RuleChange {
+            offering(subtype(MOONFOLK)).abilities()[1],
+            terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::Restriction(events::cast::SORCERY_TIMING),
                 change: terms::Change::AsThough {
                     holder: events::Cast::SPELL.into(),
                 },
-            })]
+            })
         );
     }
 }

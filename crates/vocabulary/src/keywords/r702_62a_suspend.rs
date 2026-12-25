@@ -26,8 +26,8 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The suspend cost and the time-counter count are carried together as keyword data
-/// (`terms::SuspendAbility`, read back by `CardDefinition::suspend_abilities`): the special
+/// The suspend cost and the time-counter count are the keyword's parameters, read back as
+/// `terms::SuspendAbility` by `CardDefinition::suspend_abilities`: the special
 /// action (`r116_2f_suspend_special_action`) pays the suspend cost and exiles the card with
 /// N time counters on it. The cast when the last counter is removed is the alternative
 /// cost carried here (mana {0}, from exile), announced by the trigger as an effect
@@ -57,26 +57,27 @@ use crate::prelude::*;
 /// rule for the card’s type (702.62a “could begin to cast this card by putting it onto the
 /// stack”), without targets or total-cost steps (Scryfall ruling 2024-02-02). A
 /// card-level “can’t cast” restriction that is not timing is not separately judged there.
-#[must_use]
-pub fn suspend(n: i32, cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::SuspendAbility {
-            id: ID,
-            amount: terms::KeywordAmount(n),
-            suspend_cost: cost,
-            cast: terms::AlternativeCost {
-                id: ID,
-                instance: 0,
-                mana: logic::Cost::default(),
-                parts: Vec::new(),
-                condition: None,
-                from: terms::ZoneName::Exile,
-                to_graveyard_if_not_cast: false,
-            },
-        },
-        abilities,
+#[keyword("702.62a/suspend")]
+pub fn suspend(n: i32, suspend_cost: logic::Cost) -> logic::Keyword {
+    let cast = terms::AlternativeCost {
+        id: ID,
+        instance: 0,
+        mana: logic::Cost::default(),
+        parts: Vec::new(),
+        condition: None,
+        from: terms::ZoneName::Exile,
+        to_graveyard_if_not_cast: false,
+    };
+    this().gain(haste()).as_long_as(cost(ID).was_paid());
+    at(
+        beginning_of(UPKEEP).of(YOU).if_(THIS.is(suspended())),
+        |_| remove(1 * TIME).from(THIS),
     )
+    .functions_in(EXILE);
+    when(THIS.provided(last_counter_removed(TIME)), move |_| {
+        cast_for(cast).object_from(THIS)
+    })
+    .functions_in(EXILE)
 }
 
 /// 702.62b A card is “suspended” if it’s in the exile zone, has suspend, and has a time counter
@@ -89,21 +90,4 @@ pub fn suspend(n: i32, cost: logic::Cost) -> logic::Keyword {
 #[must_use]
 pub fn suspended() -> logic::Condition {
     counters(TIME).of(THIS).is(at_least(1))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.62a/suspend");
-
-fn abilities(ability: &terms::SuspendAbility) -> Vec<terms::Modification> {
-    modifications![
-        this().gain(haste()).as_long_as(cost(ID).was_paid()),
-        at(
-            beginning_of(UPKEEP).of(YOU).if_(THIS.is(suspended())),
-            |_| remove(1 * TIME).from(THIS),
-        )
-        .functions_in(EXILE),
-        when(THIS.provided(last_counter_removed(TIME)), |_| {
-            cast_for(ability.cast.clone()).object_from(THIS)
-        })
-        .functions_in(EXILE),
-    ]
 }

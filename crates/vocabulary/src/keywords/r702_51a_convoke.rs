@@ -25,20 +25,8 @@ use crate::prelude::*;
 /// generic mana by any creature (`THIS.may_pay(..).with(..)`, read by the engine once 601.2f
 /// has locked the total in). A granted convoke is read from the spell's characteristics the
 /// same way. "Convoked" (702.51c) is not modelled: no card reads it yet.
-#[must_use]
+#[keyword("702.51a/convoke", redundant)]
 pub fn convoke() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.51a/convoke");
-
-fn abilities() -> Vec<terms::Modification> {
-    vec![
-        crate::THIS
-            .may_pay(terms::PaidSymbol::Colored)
-            .with(terms::CastCostPart::tap_exactly(1, creature())),
-        crate::THIS
-            .may_pay(terms::PaidSymbol::Generic)
-            .with(terms::CastCostPart::tap_exactly(1, creature())),
-    ]
+    THIS.may_pay(terms::PaidSymbol::Colored).with(terms::CastCostPart::tap_exactly(1, creature()));
+    THIS.may_pay(terms::PaidSymbol::Generic).with(terms::CastCostPart::tap_exactly(1, creature()))
 }

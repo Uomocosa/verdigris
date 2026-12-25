@@ -40,21 +40,13 @@ use crate::prelude::*;
 /// (crossing the subjects with the definitions), draining when Blind Hunter itself dies.
 pub const HAUNTING: terms::Designation = terms::Designation("702.55/haunting");
 
-#[must_use]
+#[keyword("702.55/haunt")]
 pub fn haunt() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.55/haunt");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        when(THIS.provided(DIE), haunt_a_creature),
-        when(
-            THIS.provided(PUT_INTO_GRAVEYARD_DURING_RESOLUTION),
-            haunt_a_creature
-        ),
-    ]
+    when(THIS.provided(DIE), haunt_a_creature);
+    when(
+        THIS.provided(PUT_INTO_GRAVEYARD_DURING_RESOLUTION),
+        haunt_a_creature,
+    )
 }
 
 /// 702.55a: exile it haunting target creature.

@@ -11,22 +11,14 @@ use crate::prelude::*;
 ///
 /// 702.52b A player with fewer cards in their library than the number required by a dredge
 /// ability can’t mill any of them this way.
-#[must_use]
+#[keyword("702.52/dredge")]
 pub fn dredge(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.52/dredge");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![
-        if_you()
-            .would(DRAW)
-            .when(cards_in_library().of(events::Draw::PLAYER).is(at_least(*n)))
-            .instead(may(vec![
-                mill(n),
-                put(THIS).from(GRAVEYARD).into(HAND.of(YOU))
-            ]))
-            .functions_in(GRAVEYARD)
-    ]
+    if_you()
+        .would(DRAW)
+        .when(cards_in_library().of(events::Draw::PLAYER).is(at_least(n)))
+        .instead(may(vec![
+            mill(n),
+            put(THIS).from(GRAVEYARD).into(HAND.of(YOU)),
+        ]))
+        .functions_in(GRAVEYARD)
 }

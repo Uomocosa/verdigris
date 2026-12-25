@@ -20,22 +20,14 @@ use crate::prelude::*;
 /// The last-counter trigger reads `Did<RemoveCounters>`; the performer writes it only when a
 /// counter was actually removed (122.1: a removal that removes no counter did not remove a
 /// counter), so an impossible removal cannot trigger it.
-#[must_use]
+#[keyword("702.63/vanishing")]
 pub fn vanishing(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.63/vanishing");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![
-        enters_with(n * TIME),
-        at(
-            beginning_of(UPKEEP).of(YOU).if_(counters(TIME).of(THIS).is(at_least(1))),
-            |_| remove(1 * TIME).from(THIS),
-        ),
-        when(THIS.provided(last_counter_removed(TIME)), |_| {
-            sacrifice(THIS)
-        }),
-    ]
+    enters_with(n * TIME);
+    at(
+        beginning_of(UPKEEP).of(YOU).if_(counters(TIME).of(THIS).is(at_least(1))),
+        |_| remove(1 * TIME).from(THIS),
+    );
+    when(THIS.provided(last_counter_removed(TIME)), |_| {
+        sacrifice(THIS)
+    })
 }

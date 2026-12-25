@@ -24,21 +24,13 @@ use crate::prelude::*;
 ///
 /// Difference from 702.50b: the lock is a restriction a permission can waive only where that
 /// permission names the cast restriction; the rule states no exception at all.
-#[must_use]
+#[keyword("702.50a/epic")]
 pub fn epic() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.50a/epic");
-
-fn abilities() -> Vec<terms::Modification> {
-    vec![
-        spell_ability(YOU.cant(cast_spells()).for_the_rest_of_the_game()),
-        spell_ability(
-            at_each(beginning_of(UPKEEP).of(YOU), |_| copy(THIS).except(&epic()))
-                .for_the_rest_of_the_game(),
-        ),
-    ]
+    spell_ability(YOU.cant(cast_spells()).for_the_rest_of_the_game());
+    spell_ability(
+        at_each(beginning_of(UPKEEP).of(YOU), |_| copy(THIS).except(&epic()))
+            .for_the_rest_of_the_game(),
+    )
 }
 
 #[cfg(test)]
