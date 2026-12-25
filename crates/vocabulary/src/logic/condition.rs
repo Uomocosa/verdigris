@@ -110,6 +110,7 @@ pub enum Condition {
     PaidAlternativeCost(terms::KeywordId, u32),
     /// The subject was cast paying the named additional cost at least once (CR 702.33d), for
     /// the named instance of that keyword on it (702.157b: each squad instance separately).
+    /// `terms::ANY_INSTANCE` reads a payment to any instance (702.33d).
     PaidAdditionalCost(terms::KeywordId, u32),
     /// The subject was cast from the named zone (601.2a: a spell is cast from where the
     /// card is; 702.127a: “cast from a graveyard”).

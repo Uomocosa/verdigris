@@ -437,7 +437,7 @@ mod tests {
         let err = game
             .play([p1.cast_in_form(
                 ox,
-                terms::CastForm::Alternative(terms::KeywordId("702.138a/escape")),
+                terms::CastForm::Alternative(terms::KeywordId("702.138a/escape"), 0),
             )])
             .unwrap_err();
         let [ox_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(OX_OF_AGONAS)?;

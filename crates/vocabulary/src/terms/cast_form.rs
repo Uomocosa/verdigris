@@ -39,9 +39,10 @@ pub enum CastForm {
     #[default]
     Normal,
     /// 118.9: an alternative cost, named by the keyword that grants it (flashback, 702.34a;
-    /// warp, 702.185a; ...). The cost data stays in that keyword's parameters
-    /// (`terms::AlternativeCost`).
-    Alternative(terms::KeywordId),
+    /// warp, 702.185a; ...) and by which instance of that keyword grants it (702.152b:
+    /// each blitz instance refers only to its own payment). The cost data stays in that
+    /// keyword's parameters (`terms::AlternativeCost`).
+    Alternative(terms::KeywordId, u32),
     /// 702.37a: cast face down as a 2/2 creature with no text, no name, no subtypes, and no mana
     /// cost, named by the face-down ability that grants it (morph, 702.37a). The {3} is an
     /// alternative cost (702.37c), and the considered characteristics are the ones that ability
@@ -109,21 +110,21 @@ impl CastForm {
         printed: &'definition logic::CardDefinition,
     ) -> Cow<'definition, logic::CardDefinition> {
         match self {
-            Self::Normal | Self::Alternative(_) if printed.is_split() => {
+            Self::Normal | Self::Alternative(..) if printed.is_split() => {
                 Cow::Owned(combined_definition(printed))
             }
-            Self::Alternative(id) if *id == keywords::overload::ID => {
+            Self::Alternative(id, _) if *id == keywords::overload::ID => {
                 Cow::Owned(overload_definition(printed))
             }
-            Self::Alternative(id) if *id == keywords::cleave::ID => {
+            Self::Alternative(id, _) if *id == keywords::cleave::ID => {
                 Cow::Owned(cleave_definition(printed, true))
             }
-            Self::Normal | Self::Alternative(_)
+            Self::Normal | Self::Alternative(..)
                 if printed.keywords().any(|keyword| keyword.id == keywords::cleave::ID) =>
             {
                 Cow::Owned(cleave_definition(printed, false))
             }
-            Self::Normal | Self::Alternative(_) => Cow::Borrowed(printed),
+            Self::Normal | Self::Alternative(..) => Cow::Borrowed(printed),
             Self::SplitHalf(face) => Cow::Owned(split_half_definition(printed, *face)),
             Self::Fused => Cow::Owned(combined_definition(printed)),
             Self::BackFace(_) => Cow::Owned(back_face_definition(printed)),
@@ -149,7 +150,7 @@ impl CastForm {
     pub const fn keyword_id(&self) -> Option<terms::KeywordId> {
         match self {
             Self::Normal | Self::SplitHalf(_) => None,
-            Self::Alternative(keyword)
+            Self::Alternative(keyword, _)
             | Self::FaceDown(keyword)
             | Self::Bestowed(keyword)
             | Self::BackFace(keyword)
@@ -166,7 +167,11 @@ impl CastForm {
     /// This is the one decode from the one announced-form memory
     /// (`stack::CastWithAlternativeCost`).
     #[must_use]
-    pub fn for_alternative_cost(printed: &logic::CardDefinition, id: terms::KeywordId) -> Self {
+    pub fn for_alternative_cost(
+        printed: &logic::CardDefinition,
+        id: terms::KeywordId,
+        instance: u32,
+    ) -> Self {
         if printed.face_down_ability(id).is_some() {
             Self::FaceDown(id)
         } else if id == keywords::bestow::ID {
@@ -178,7 +183,7 @@ impl CastForm {
         } else if id == keywords::prototype::ID {
             Self::Prototype(id)
         } else {
-            Self::Alternative(id)
+            Self::Alternative(id, instance)
         }
     }
 
@@ -191,7 +196,7 @@ impl CastForm {
         match self {
             Self::FaceDown(id) => printed.face_down_ability(*id),
             Self::Normal
-            | Self::Alternative(_)
+            | Self::Alternative(..)
             | Self::Bestowed(_)
             | Self::BackFace(_)
             | Self::Mutating(_)
@@ -701,7 +706,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let form = CastForm::Alternative(terms::KeywordId("702.34a/flashback"));
+        let form = CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0);
         assert_eq!(
             form.keyword_id(),
             Some(terms::KeywordId("702.34a/flashback"))
@@ -711,7 +716,7 @@ mod tests {
         assert_ne!(form, CastForm::Normal);
         assert_eq!(
             form,
-            CastForm::Alternative(terms::KeywordId("702.34a/flashback"))
+            CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0)
         );
         let copied = form;
         assert_eq!(copied, form);
@@ -736,13 +741,13 @@ mod tests {
         assert_eq!(face_down.type_line.types, vec![terms::CardType::Creature]);
         assert!(face_down.name.is_empty(), "702.37a: no name");
         assert_eq!(
-            CastForm::for_alternative_cost(&with_morph, terms::KeywordId("702.37a/morph")),
+            CastForm::for_alternative_cost(&with_morph, terms::KeywordId("702.37a/morph"), 0),
             morph,
             "702.37c: morph's alternative cost is the face-down form"
         );
         assert_eq!(
-            CastForm::for_alternative_cost(&with_morph, terms::KeywordId("702.34a/flashback")),
-            CastForm::Alternative(terms::KeywordId("702.34a/flashback"))
+            CastForm::for_alternative_cost(&with_morph, terms::KeywordId("702.34a/flashback"), 0),
+            CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0)
         );
         assert_eq!(
             morph.face_down_ability(&with_morph).map(|ability| ability.cast_cost),
@@ -781,7 +786,7 @@ mod tests {
             "702.103b: gains enchant creature"
         );
         assert_eq!(
-            CastForm::for_alternative_cost(&with_bestow, terms::KeywordId("702.103a/bestow")),
+            CastForm::for_alternative_cost(&with_bestow, terms::KeywordId("702.103a/bestow"), 0),
             bestow,
             "702.103a: bestow's alternative cost is the bestowed form"
         );
@@ -810,7 +815,7 @@ mod tests {
             "702.140a: a mutating creature spell targets a non-Human creature with the same owner as this spell"
         );
         assert_eq!(
-            CastForm::for_alternative_cost(&with_mutate, terms::KeywordId("702.140a/mutate")),
+            CastForm::for_alternative_cost(&with_mutate, terms::KeywordId("702.140a/mutate"), 0),
             mutate,
             "702.140a: mutate's alternative cost is the mutating form"
         );
@@ -846,14 +851,15 @@ mod tests {
             "712.8c: cast transformed, only the back face, back face up"
         );
         assert_eq!(
-            CastForm::for_alternative_cost(&two_faced, terms::KeywordId("702.146a/disturb")),
+            CastForm::for_alternative_cost(&two_faced, terms::KeywordId("702.146a/disturb"), 0),
             disturb,
             "702.146a: disturb's alternative cost is the back-face form"
         );
         assert_eq!(
             CastForm::for_alternative_cost(
                 &two_faced,
-                terms::KeywordId("702.162a/more-than-meets-the-eye")
+                terms::KeywordId("702.162a/more-than-meets-the-eye"),
+                0
             ),
             CastForm::BackFace(terms::KeywordId("702.162a/more-than-meets-the-eye")),
             "702.162a: the converted cost is the back-face form"
@@ -925,7 +931,7 @@ mod tests {
         assert_eq!(prototyped.power_toughness, Some(pt!(3, 5)));
         assert_eq!(prototyped.colors(), vec![terms::Color::Green]);
         assert_eq!(
-            CastForm::for_alternative_cost(&printed, terms::KeywordId("702.160a/prototype")),
+            CastForm::for_alternative_cost(&printed, terms::KeywordId("702.160a/prototype"), 0),
             prototype,
             "702.160a: prototype's alternative cost is the prototyped form"
         );
@@ -949,7 +955,8 @@ mod tests {
                 ))
                 .into(HAND.of(OWNER)),
             );
-        let overloaded = CastForm::Alternative(keywords::overload::ID).considered_definition(&rift);
+        let overloaded =
+            CastForm::Alternative(keywords::overload::ID, 0).considered_definition(&rift);
         let spell = overloaded.spell_ability().expect("rift has a spell ability");
         assert_eq!(spell.target, None, "702.96b: overload requires no targets");
         assert_eq!(
@@ -979,7 +986,7 @@ mod tests {
                 card_text::creature()
                     & keywords::bracketed(card_text::mana_value().is(card_text::exactly(2))),
             ));
-        let cleaved = CastForm::Alternative(keywords::cleave::ID).considered_definition(&path);
+        let cleaved = CastForm::Alternative(keywords::cleave::ID, 0).considered_definition(&path);
         assert_eq!(
             cleaved.spell_ability().map(|spell| spell.kind.clone()),
             Some(terms::EffectKind::DestroyAll(card_text::creature())),

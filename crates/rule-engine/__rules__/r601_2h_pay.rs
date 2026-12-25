@@ -434,7 +434,7 @@ fn take_the_chosen_cost_cards(
             continue;
         };
         let form = alternative.map_or(terms::CastForm::Normal, |alternative| {
-            terms::CastForm::for_alternative_cost(definition, alternative.id)
+            terms::CastForm::for_alternative_cost(definition, alternative.id, alternative.instance)
         });
         let considered = form.considered_definition(definition);
         let base_mana = alternative.map_or(considered.cost, |alternative| alternative.mana);
@@ -957,7 +957,7 @@ mod tests {
 
         game.play([p1.cast_in_form(
             ox,
-            terms::CastForm::Alternative(terms::KeywordId("702.138a/escape")),
+            terms::CastForm::Alternative(terms::KeywordId("702.138a/escape"), 0),
         )])?;
         game.play([p1.exile(bears)])?;
         game.play([p1.arrange_graveyard(bears)])?;
@@ -1378,7 +1378,7 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.cast_in_form(
             dragonfire,
-            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize")),
+            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize"), 0),
         )])?;
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
         game.play([p1.tap([bears])])?;
@@ -1421,7 +1421,7 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.cast_in_form(
             dragonfire,
-            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize")),
+            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize"), 0),
         )])?;
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
         game.play([p1.tap([])])?;
@@ -1467,7 +1467,7 @@ mod tests {
         assert_eq!(game.pt(bears), Some(crate::pt!(8, 8)));
         game.play([p1.cast_in_form(
             dragonfire,
-            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize")),
+            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize"), 0),
         )])?;
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
         game.play([p1.tap([bears])])?;
@@ -1499,7 +1499,7 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.cast_in_form(
             gryff,
-            terms::CastForm::Alternative(terms::KeywordId("702.119a/emerge")),
+            terms::CastForm::Alternative(terms::KeywordId("702.119a/emerge"), 0),
         )])?;
         game.play([p1.sacrifice([bears])])?;
         assert_eq!(
@@ -1533,7 +1533,7 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.cast_in_form(
             gryff,
-            terms::CastForm::Alternative(terms::KeywordId("702.119a/emerge")),
+            terms::CastForm::Alternative(terms::KeywordId("702.119a/emerge"), 0),
         )])?;
         let err = game.play([p1.sacrifice([bears])]).unwrap_err();
         let [gryff_back] = game.player(p1).cards_in(HAND).exactly::<1>(WRETCHED_GRYFF)?;
@@ -1629,7 +1629,7 @@ mod tests {
             game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
         game.play([p1.cast_in_form(
             bolt_in_graveyard,
-            terms::CastForm::Alternative(terms::KeywordId("702.187a/mayhem")),
+            terms::CastForm::Alternative(terms::KeywordId("702.187a/mayhem"), 0),
         )])?;
         game.tick();
         game.tick();
@@ -1777,7 +1777,7 @@ mod tests {
         let [spider] = game.player(p1).cards_in(HAND).exactly::<1>(SPIDER_MAN_WEB_SLINGER)?;
         game.play([p1.cast_in_form(
             spider,
-            terms::CastForm::Alternative(terms::KeywordId("702.188a/web-slinging")),
+            terms::CastForm::Alternative(terms::KeywordId("702.188a/web-slinging"), 0),
         )])?;
         game.play([p1.choose([bears])])?;
         assert_eq!(
@@ -1820,7 +1820,7 @@ mod tests {
         let err = game
             .play([p1.cast_in_form(
                 spider,
-                terms::CastForm::Alternative(terms::KeywordId("702.188a/web-slinging")),
+                terms::CastForm::Alternative(terms::KeywordId("702.188a/web-slinging"), 0),
             )])
             .unwrap_err();
         assert_eq!(
@@ -1932,7 +1932,7 @@ mod tests {
         game.assert_legal_actions_agree()?;
         game.play([p1.cast_in_form(
             skewer,
-            terms::CastForm::Alternative(terms::KeywordId("702.137a/spectacle")),
+            terms::CastForm::Alternative(terms::KeywordId("702.137a/spectacle"), 0),
         )])?;
         let [on_stack] = game.stack().exactly::<1>(SKEWER_THE_CRITICS)?;
         let alternative = game
@@ -1964,7 +1964,7 @@ mod tests {
         let err = game
             .play([p1.cast_in_form(
                 skewer,
-                terms::CastForm::Alternative(terms::KeywordId("702.137a/spectacle")),
+                terms::CastForm::Alternative(terms::KeywordId("702.137a/spectacle"), 0),
             )])
             .unwrap_err();
         assert_eq!(
@@ -2427,7 +2427,7 @@ mod tests {
         game.assert_legal_actions_agree()?;
         game.play([p1.cast_in_form(
             freerunner,
-            terms::CastForm::Alternative(terms::KeywordId("702.117a/surge")),
+            terms::CastForm::Alternative(terms::KeywordId("702.117a/surge"), 0),
         )])?;
         assert!(
             game.pending_choice().is_none(),
@@ -2462,7 +2462,7 @@ mod tests {
         let err = game
             .play([p1.cast_in_form(
                 freerunner,
-                terms::CastForm::Alternative(terms::KeywordId("702.117a/surge")),
+                terms::CastForm::Alternative(terms::KeywordId("702.117a/surge"), 0),
             )])
             .unwrap_err();
         assert_eq!(
@@ -3032,6 +3032,30 @@ mod tests {
     }
 
     #[test]
+    fn multiple_instances_of_casualty_each_pay_separately() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS])
+                .hand([GARY_MAESTRO])
+                .mana_pool(mana![4, B]),
+            P2,
+        ]);
+        let [maestro] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_MAESTRO)?;
+        let [bear_one, bear_two] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(maestro).accept()])?;
+        game.play([p1.decline()])?;
+        game.play([p1.sacrifice([bear_one])])?;
+        assert!(game.moved(bear_one).to(GRAVEYARD).of(p1));
+        assert!(game.card(bear_two).is_in(BATTLEFIELD).of(p1));
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        let [_one, _two] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(OGRE_WARRIOR_TOKEN)?;
+        Ok(())
+    }
+
+    #[test]
     fn casualty_rejects_a_creature_with_power_less_than_two() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([
             P1.battlefield([ORNITHOPTER, GRIZZLY_BEARS])
@@ -3220,6 +3244,29 @@ mod tests {
     }
 
     #[test]
+    fn multiple_instances_of_conspire_each_pay_separately() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS])
+                .hand([GARY_CONSPIRATOR])
+                .mana_pool(mana![1, G]),
+            P2,
+        ]);
+        let [conspirator] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_CONSPIRATOR)?;
+        let [bear_one, bear_two] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(conspirator).decline()])?;
+        game.play([p1.accept()])?;
+        game.play([p1.tap([bear_one, bear_two])])?;
+        assert_eq!(game.last_rejection(), None, "702.78b: second conspire paid");
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        let [_one, _two] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(OGRE_WARRIOR_TOKEN)?;
+        Ok(())
+    }
+
+    #[test]
     fn conspire_cannot_be_paid_twice_with_the_same_creature() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS])
@@ -3397,7 +3444,7 @@ mod tests {
         let [elves] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
         game.play([p1.cast_in_form(
             dragonfire,
-            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize")),
+            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize"), 0),
         )])?;
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
         game.play([p1.tap([elves])])?;
@@ -4087,6 +4134,61 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         let copies = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(FLOWERFOOT_SWORDMASTER)?;
         assert!(copies.iter().any(|copy| game.pt(*copy) == Some(crate::pt!(1, 1))));
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn multiple_instances_of_offspring_each_pay_separately() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([GARY_PARENT]).mana_pool(mana![3, W]), P2]);
+        let [parent] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_PARENT)?;
+        game.play([p1.cast(parent).decline()])?;
+        game.play([p1.accept()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GARY_PARENT)?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let copies = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GARY_PARENT)?;
+        assert_eq!(
+            copies.iter().filter(|copy| game.pt(**copy) == Some(crate::pt!(1, 1))).count(),
+            1,
+            "702.175b: only the second offspring instance was paid, so one 1/1 copy"
+        );
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn casting_gary_burst_kicked_with_its_second_kicker_deals_four() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([GARY_BURST]).mana_pool(mana![2, R]), P2]);
+        let [burst] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_BURST)?;
+        game.play([p1.cast(burst).decline()])?;
+        game.play([p1.accept()])?;
+        game.play([
+            TestPlayerActions::of(p1).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.life(p2), 16, "702.33d: kicked with its second kicker");
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn casting_gary_lightkeeper_kicked_once_with_its_second_kicker_gains_two_life() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([GARY_LIGHTKEEPER]).mana_pool(mana![5, W]), P2]);
+        let [keeper] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_LIGHTKEEPER)?;
+        game.play([p1.cast(keeper).decline()])?;
+        game.play([p1.accept()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GARY_LIGHTKEEPER)?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.life(p1),
+            22,
+            "702.33d: kicked once, with its second kicker"
+        );
         assert_eq!(game.mana_pool(p1), mana![]);
         Ok(())
     }

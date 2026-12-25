@@ -25,7 +25,11 @@ pub fn requirement_holds(
         }
         _ => match stack::Paid::of(condition) {
             Some(stack::Paid::Alternative(id, instance)) => match paid_alternative {
-                stack::PaidAlternative::Settled(paid) => paid == Some((id, instance)),
+                stack::PaidAlternative::Settled(paid) => {
+                    paid == Some((id, instance))
+                        || (instance == vocabulary::terms::ANY_INSTANCE
+                            && paid.is_some_and(|(paid_id, _)| paid_id == id))
+                }
                 stack::PaidAlternative::InWorld => answers.eval(
                     &rules::Condition::PaidAlternativeCost(id, instance),
                     &events::Cast { spell, caster },
@@ -33,7 +37,11 @@ pub fn requirement_holds(
                 ),
             },
             Some(stack::Paid::Additional(id, instance)) => match paid_additional {
-                stack::PaidAdditional::Settled(paid) => paid.contains(&(id, instance)),
+                stack::PaidAdditional::Settled(paid) => {
+                    paid.contains(&(id, instance))
+                        || (instance == vocabulary::terms::ANY_INSTANCE
+                            && paid.iter().any(|(paid_id, _)| *paid_id == id))
+                }
                 stack::PaidAdditional::InWorld => answers.eval(
                     &rules::Condition::PaidAdditionalCost(id, instance),
                     &events::Cast { spell, caster },

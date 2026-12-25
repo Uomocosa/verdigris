@@ -23,9 +23,10 @@ use crate::prelude::*;
 /// creature’s current power, read by the shared filter at 601.2e, not its printed
 /// power. The triggered ability is an intervening-if (603.4) on the paid marker,
 /// copying once (`copy(THIS)`); 707.10c machinery chooses new targets for
-/// the copy. Deviation: multiple instances of casualty share this one keyword id, so
-/// each instance’s trigger reads the total payments for casualty (702.153b, under
-/// `# Restates` above) instead of only its own payments.
+/// the copy. Each instance is paid and triggers based on only its own payments
+/// (702.153b, under `# Restates` above): the instance is stamped onto the cost and this
+/// ability's paid reads when the object's keyword list is expanded
+/// (`Keyword::abilities_with_instance`), as squad (702.157b).
 #[keyword("702.153a/casualty")]
 pub fn casualty(n: i32) -> logic::Keyword {
     additional_cost(ID).may(sacrifice(one(creature() & power().is(at_least(n)))));

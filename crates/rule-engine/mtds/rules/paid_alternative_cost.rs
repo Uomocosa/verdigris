@@ -17,7 +17,9 @@ pub fn paid_alternative_cost(
             .get(entity)
             .ok()
             .and_then(|e| e.get::<stack::CastWithAlternativeCost>())
-            .is_some_and(|m| m.id == id && m.instance == instance)
+            .is_some_and(|m| {
+                m.id == id && (instance == terms::ANY_INSTANCE || m.instance == instance)
+            })
     };
     viewpoint.is_some_and(|subject| {
         paid(subject)

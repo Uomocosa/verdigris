@@ -394,6 +394,7 @@ mod tests {
 
     const IMPENDING_FORM: vocabulary::terms::CastForm = vocabulary::terms::CastForm::Alternative(
         vocabulary::terms::KeywordId("702.176a/impending"),
+        0,
     );
 
     #[test]

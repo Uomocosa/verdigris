@@ -156,9 +156,10 @@ mod tests {
                     &answers,
                     *bears,
                     false,
-                    vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
-                        "702.34a/flashback",
-                    )),
+                    vocabulary::terms::CastForm::Alternative(
+                        vocabulary::terms::KeywordId("702.34a/flashback"),
+                        0,
+                    ),
                 );
                 assert_eq!(alternative.types, normal.types);
             })

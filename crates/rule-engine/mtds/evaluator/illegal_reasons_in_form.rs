@@ -55,14 +55,14 @@ mod tests {
                     illegal_reasons_in_form(
                         &answers,
                         &event,
-                        terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+                        terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
                     ),
                     Vec::new()
                 );
                 assert!(rust::Evaluator::legal_in_form(
                     &answers,
                     &event,
-                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
                 ));
             })
             .unwrap();

@@ -22,8 +22,8 @@ pub fn legal_modes(
 ) -> BTreeSet<usize> {
     let paid_alternative = match form {
         terms::CastForm::Normal | terms::CastForm::SplitHalf(_) | terms::CastForm::Fused => None,
-        terms::CastForm::Alternative(id)
-        | terms::CastForm::FaceDown(id)
+        terms::CastForm::Alternative(id, instance) => Some((id, instance)),
+        terms::CastForm::FaceDown(id)
         | terms::CastForm::Bestowed(id)
         | terms::CastForm::BackFace(id)
         | terms::CastForm::Prototype(id)

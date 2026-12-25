@@ -90,7 +90,7 @@ mod tests {
         let [bolt, bolt_held] = game.player(p1).cards_in(HAND).exactly::<2>(LIGHTNING_BOLT)?;
         game.play([p1.cast_in_form(
             think_twice,
-            terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+            terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
         )])?;
         let [flashback_on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
         game.play([p1.cast(bolt).targeting(p2)])?;
@@ -107,7 +107,7 @@ mod tests {
                     answers.characteristics_in_form(
                         *flashback_on_stack,
                         false,
-                        terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+                        terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
                     ),
                     "a stack spell's characteristics use its announced form"
                 );

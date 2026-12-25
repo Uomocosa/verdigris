@@ -143,9 +143,10 @@ mod tests {
             actions::Action::cast(spell),
             actions::Action::from_cast_in_form(
                 spell,
-                vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
-                    "702.34a/flashback",
-                )),
+                vocabulary::terms::CastForm::Alternative(
+                    vocabulary::terms::KeywordId("702.34a/flashback",),
+                    0
+                ),
             )
         );
         assert_eq!(actions::Action::cast(spell).cast_spell(), Some(spell));

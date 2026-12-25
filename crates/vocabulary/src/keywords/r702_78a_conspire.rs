@@ -25,9 +25,10 @@ use crate::prelude::*;
 /// the spell’s current
 /// colours. The triggered ability is the replicate shape: an intervening-if (603.4) on the
 /// paid marker, copying once (707.10); 707.10c machinery chooses new targets. A copy is not
-/// cast, so it makes no further copies. Deviation: multiple instances of conspire share this
-/// one keyword id, so each instance’s trigger reads the total payments for conspire
-/// (702.78b, under `# Restates` above) instead of only its own, as squad and replicate.
+/// cast, so it makes no further copies. Each instance is paid and triggers based on only
+/// its own payment (702.78b, under `# Restates` above): the instance is stamped onto the
+/// cost and this ability's paid reads when the object's keyword list is expanded
+/// (`Keyword::abilities_with_instance`), as squad (702.157b).
 #[keyword("702.78a/conspire")]
 pub fn conspire() -> logic::Keyword {
     additional_cost(ID).may(terms::CastCostPart::tap_exactly(

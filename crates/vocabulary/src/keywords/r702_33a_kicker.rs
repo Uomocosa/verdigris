@@ -39,10 +39,12 @@ use crate::prelude::*;
 /// The cost is carried as keyword data (`terms::AdditionalCost`): its mana part is added to
 /// the total cost locked in at 601.2f, and whether it was paid is read back from the spell's
 /// paid marker through `cost(ID)` (702.33d) — see `was_kicked` below, the builder a card's own
-/// “if this spell was kicked” ability uses. Two deviations: cards with
-/// more than one kicker cost share this one keyword id, so “if it was kicked with its [A]
-/// kicker” / “[B] kicker” (702.33f, under `# See also` below) cannot yet tell the first kicker cost
-/// from the second; and kicked-only targets (702.33g) are not modelled — a kicked conditional
+/// “if this spell was kicked” ability uses. It reads every kicker instance (702.33d: “any of
+/// that spell’s kicker costs”), so a spell kicked with only its second kicker cost still
+/// reads kicked. Two deviations: “if it was kicked with its [A] kicker” / “[B] kicker”
+/// (702.33f, under `# See also` below) cannot yet tell the first kicker cost from the second
+/// — no syntax names one kicker instance in spell text and no test card has that phrasing;
+/// and kicked-only targets (702.33g) are not modelled — a kicked conditional
 /// part's targets are still the spell's single target, chosen whether or not it was kicked.
 #[must_use]
 pub fn kicker(mana: logic::Cost) -> logic::Keyword {
@@ -55,14 +57,17 @@ pub fn kicker(mana: logic::Cost) -> logic::Keyword {
 
 pub(crate) const ID: terms::KeywordId = terms::KeywordId("702.33a/kicker");
 
-/// “If this spell was kicked” (702.33d), read off this spell's paid marker.
+/// “If this spell was kicked” (702.33d: “declares the intention to pay any of that
+/// spell’s kicker costs”), read off this spell's paid marker across every kicker
+/// instance it has.
 #[must_use]
 pub fn was_kicked() -> logic::Condition {
-    cost(ID).was_paid()
+    cost(ID).any_instance().was_paid()
 }
 
-/// “For each time it was kicked” (702.33d), read off this object's paid marker.
+/// “For each time it was kicked” (702.33d: “it may be kicked multiple times”), read
+/// off this object's paid marker across every kicker instance it has.
 #[must_use]
 pub fn times_kicked() -> terms::Amount {
-    cost(ID).times_paid()
+    cost(ID).any_instance().times_paid()
 }

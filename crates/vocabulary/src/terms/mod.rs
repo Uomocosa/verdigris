@@ -310,6 +310,7 @@ pub use optional_entering::OptionalEntering;
 pub use origin_zone::OriginZone;
 pub use owned_zone_name::OwnedZoneName;
 pub use owner::Owner;
+pub use paid_cost::ANY_INSTANCE;
 pub use paid_cost::PaidCost;
 pub use paid_symbol::PaidSymbol;
 pub use paired_with::PairedWith;

@@ -246,7 +246,7 @@ impl Rules<'_, '_> {
     ) -> bool {
         match form {
             vocabulary::terms::CastForm::Normal => self.normal_zone_permission(spell, caster),
-            vocabulary::terms::CastForm::Alternative(keyword)
+            vocabulary::terms::CastForm::Alternative(keyword, _)
             | vocabulary::terms::CastForm::Bestowed(keyword)
             | vocabulary::terms::CastForm::BackFace(keyword)
             | vocabulary::terms::CastForm::Prototype(keyword)

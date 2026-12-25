@@ -817,9 +817,10 @@ mod tests {
             game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
         game.play([p1.cast_in_form(
             bolt_in_graveyard,
-            vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
-                "702.187a/mayhem",
-            )),
+            vocabulary::terms::CastForm::Alternative(
+                vocabulary::terms::KeywordId("702.187a/mayhem"),
+                0,
+            ),
         )])?;
         game.tick();
         game.tick();
@@ -879,7 +880,7 @@ mod tests {
         let (mut game, [p1, ..]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]).graveyard([THINK_TWICE]).mana_pool(mana![2, U]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
-        game.play([p1.cast_in_form(think_twice, vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.34a/flashback")))])?;
+        game.play([p1.cast_in_form(think_twice, vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.34a/flashback"), 0))])?;
         let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
         let condition = sample(&rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback"), 0)).condition;
         game.read_rules(|answers, _legal| {

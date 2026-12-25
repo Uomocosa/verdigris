@@ -52,7 +52,7 @@ mod tests {
                     &event,
                     p1.id,
                     &mut failures,
-                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
                 ),
                 Some(rules::Legality::Legal),
             );

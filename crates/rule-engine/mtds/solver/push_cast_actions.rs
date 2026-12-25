@@ -132,7 +132,7 @@ mod tests {
             assert!(legal.actions.contains(&(
                 actions::Action::from_cast_in_form(
                     *think_twice,
-                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
                 ),
                 rules::Legality::Legal,
             )));

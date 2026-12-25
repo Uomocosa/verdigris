@@ -659,4 +659,68 @@ mod tests {
         assert!(game.is_tapped(rogue));
         Ok(())
     }
+
+    #[test]
+    fn multiple_instances_of_blitz_each_refer_to_their_own_payment() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([GARY_GOONS]).mana_pool(mana![1, B]), P2]);
+        let [goons] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_GOONS)?;
+        game.play([p1.cast(goons).decline()])?;
+        game.play([p1.accept()])?;
+        assert_eq!(game.last_rejection(), None, "702.152b: second blitz paid");
+        assert_eq!(game.mana_pool(p1), mana![]);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [goons] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GARY_GOONS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([goons]),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.life(p2), 16, "702.152a: blitzed this turn has haste");
+        game.play([p1.pass_to(turns::Step::End), p2.pass_to(turns::Step::End)])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GARY_GOONS)?;
+        game.pass_priority()?;
+        assert!(game.trigger_sources().contains(&goons.into()));
+        game.pass_priority()?;
+        game.pass_priority()?;
+        assert!(game.moved(goons).to(GRAVEYARD).of(p1));
+        for _ in 0..4 {
+            game.pass_priority()?;
+        }
+        game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        Ok(())
+    }
+
+    #[test]
+    fn casting_the_second_blitz_by_its_announced_form_pays_only_that_blitz() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([GARY_GOONS]).mana_pool(mana![1, B]), P2]);
+        let [goons] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_GOONS)?;
+        game.play([p1.cast_in_form(
+            goons,
+            vocabulary::terms::CastForm::Alternative(
+                vocabulary::terms::KeywordId("702.152a/blitz"),
+                1,
+            ),
+        )])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.152b: second blitz is payable"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GARY_GOONS)?;
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
 }

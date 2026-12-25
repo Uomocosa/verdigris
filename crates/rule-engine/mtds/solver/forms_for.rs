@@ -37,7 +37,8 @@ pub fn forms_for(answers: &rules::Rules, card: Entity) -> Vec<terms::CastForm> {
         return forms;
     };
     for alternative in answers.alternative_cast_costs(card, origin) {
-        let form = terms::CastForm::for_alternative_cost(definition, alternative.id);
+        let form =
+            terms::CastForm::for_alternative_cost(definition, alternative.id, alternative.instance);
         if !forms.contains(&form) {
             forms.push(form);
         }
@@ -74,7 +75,7 @@ mod tests {
                 forms_for(&answers.rules, *think_twice),
                 vec![
                     terms::CastForm::Normal,
-                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
                 ]
             );
         })

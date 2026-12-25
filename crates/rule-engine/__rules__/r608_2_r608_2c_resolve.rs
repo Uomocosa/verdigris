@@ -1413,9 +1413,10 @@ mod tests {
 
     #[test]
     fn cyclonic_rift_cast_for_overload_returns_each_opponent_nonland_permanent() -> TestResult {
-        let overload = vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
-            "702.96a/overload",
-        ));
+        let overload = vocabulary::terms::CastForm::Alternative(
+            vocabulary::terms::KeywordId("702.96a/overload"),
+            0,
+        );
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([CYCLONIC_RIFT]).mana_pool(mana![6, U]).battlefield([GRIZZLY_BEARS]),
             P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS, FOREST]),
@@ -1452,9 +1453,10 @@ mod tests {
 
     #[test]
     fn path_of_peril_cast_for_cleave_destroys_all_creatures() -> TestResult {
-        let cleave = vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
-            "702.148a/cleave",
-        ));
+        let cleave = vocabulary::terms::CastForm::Alternative(
+            vocabulary::terms::KeywordId("702.148a/cleave"),
+            0,
+        );
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([PATH_OF_PERIL]).mana_pool(mana![4, W, B]),
             P2.battlefield([GRIZZLY_BEARS, GIANT_SPIDER]),
@@ -1492,9 +1494,10 @@ mod tests {
 
     #[test]
     fn fierce_retribution_cast_for_cleave_destroys_a_nonattacking_creature() -> TestResult {
-        let cleave = vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
-            "702.148a/cleave",
-        ));
+        let cleave = vocabulary::terms::CastForm::Alternative(
+            vocabulary::terms::KeywordId("702.148a/cleave"),
+            0,
+        );
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([FIERCE_RETRIBUTION]).mana_pool(mana![5, W]),
             P2.battlefield([GRIZZLY_BEARS]),

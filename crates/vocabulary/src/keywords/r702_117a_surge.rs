@@ -16,7 +16,7 @@ use crate::prelude::*;
 /// “you or one of your teammates” is “you” until teams exist. “You may pay” is the caster's
 /// yes/no pick while casting, asked by `r601_2c_targets`.
 ///
-/// An announced `CastForm::Alternative(702.117a/surge)` (601.2b “the player announces their
+/// An announced `CastForm::Alternative(702.117a/surge, 0)` (601.2b “the player announces their
 /// intentions to pay any or all of those costs”) is recorded on the spell in `r601_2a`
 /// and taken exactly in `r601_2c` without asking again; legality is judged in that
 /// form (601.3e), so an announced surge cast whose condition is false is refused

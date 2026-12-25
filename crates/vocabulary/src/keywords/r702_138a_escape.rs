@@ -22,7 +22,7 @@ use crate::prelude::*;
 ///
 /// Legality turns on the announced form (601.3e): a `CastForm::Normal` cast from the
 /// graveyard is refused in `r601_2a` (only the alternative cost allows casting from
-/// there), while an announced `CastForm::Alternative(702.138a/escape)` is recorded on the spell
+/// there), while an announced `CastForm::Alternative(702.138a/escape, 0)` is recorded on the spell
 /// and taken exactly in `r601_2c`, never re-asked (601.2b).
 #[must_use]
 pub fn escape(mana: logic::Cost, parts: Vec<terms::CastCostPart>) -> logic::Keyword {

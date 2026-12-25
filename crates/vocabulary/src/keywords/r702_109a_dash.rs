@@ -28,7 +28,7 @@ use crate::prelude::*;
 /// would be created as the spell resolves; here, countering the entering trigger prevents the
 /// delayed trigger from ever being created.
 ///
-/// An announced `CastForm::Alternative(702.109a/dash)` (601.2b “the player announces their
+/// An announced `CastForm::Alternative(702.109a/dash, 0)` (601.2b “the player announces their
 /// intentions to pay any or all of those costs”) is recorded on the spell in `r601_2a`
 /// and taken exactly in `r601_2c` without asking again; legality is judged in that
 /// form (601.3e). A `CastForm::Normal` cast from hand is still put the “you may pay”

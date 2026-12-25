@@ -628,10 +628,10 @@ type AlternativeCostSpell<'w, 's> = Query<
 
 fn form_of_paid_alternative(
     definition: &cards::CardDefinition,
-    paid_alternative: Option<terms::KeywordId>,
+    paid_alternative: Option<(terms::KeywordId, u32)>,
 ) -> terms::CastForm {
-    paid_alternative.map_or(terms::CastForm::Normal, |id| {
-        terms::CastForm::for_alternative_cost(definition, id)
+    paid_alternative.map_or(terms::CastForm::Normal, |(id, instance)| {
+        terms::CastForm::for_alternative_cost(definition, id, instance)
     })
 }
 
@@ -639,7 +639,7 @@ fn form_for_cast(
     answers: &datalog::Answers,
     spell: Entity,
     definition: &cards::CardDefinition,
-    paid_alternative: Option<terms::KeywordId>,
+    paid_alternative: Option<(terms::KeywordId, u32)>,
 ) -> terms::CastForm {
     if let Some(split) = answers
         .rules
@@ -678,7 +678,7 @@ fn alternative_and_target(
         answers,
         spell,
         definition,
-        alternative.as_ref().map(|a| a.id),
+        alternative.as_ref().map(|a| (a.id, a.instance)),
     );
     let considered = form.considered_definition(definition);
     let target = next_chosen_mode_target(
@@ -824,7 +824,7 @@ fn take_the_alternative_cost_answer(
             &answers,
             spell,
             definition,
-            alternative.as_ref().map(|alternative| alternative.id),
+            alternative.as_ref().map(|alternative| (alternative.id, alternative.instance)),
         );
         ask_first_target_or_refuse(
             &mut commands,
@@ -874,7 +874,7 @@ fn handle_declined_alternative_cost(
             definition,
             spell,
             controller,
-            current.id,
+            current,
             &lookups.cast_from,
             zones,
             **owner,
@@ -926,7 +926,7 @@ fn next_alternative_cost(
     definition: &cards::CardDefinition,
     spell: Entity,
     controller: players::PlayerId,
-    current: terms::KeywordId,
+    current: &terms::AlternativeCost,
     cast_from: &Query<&stack::CastFromZone>,
     zones: &zones::ZoneLookup,
     owner: players::PlayerId,
@@ -942,7 +942,9 @@ fn next_alternative_cost(
         zones.find(GRAVEYARD, Some(owner)),
         zones.find(EXILE, None),
     );
-    let offered = alternatives.iter().position(|alternative| alternative.id == current)?;
+    let offered = alternatives.iter().position(|alternative| {
+        alternative.id == current.id && alternative.instance == current.instance
+    })?;
     alternatives.into_iter().nth(offered.saturating_add(1))
 }
 
@@ -1624,7 +1626,7 @@ fn continue_after_additional_costs(
     } = cast;
     let paid_alternative = alternative.as_ref().map(|a| (a.id, a.instance));
     let paid_additional = additional.paid.clone();
-    let form_id = paid_alternative.map(|(id, _)| id);
+    let form_id = paid_alternative;
     let form = form_for_cast(answers, spell, definition, form_id);
     let considered = form.considered_definition(definition);
     let (mana, parts) = cast_costs(&considered, alternative, Some(&additional), chosen_x);
@@ -1817,7 +1819,7 @@ fn ask_for_targets(
         }
         let controller = **controller;
         if chosen_modes.is_none() && stage != Some(&stack::CastingStage::AwaitingModeChoice) {
-            let announced_id = announced.map(|alternative| alternative.id);
+            let announced_id = announced.map(|alternative| (alternative.id, alternative.instance));
             let form = form_for_cast(&answers, spell, definition, announced_id);
             let considered = form.considered_definition(definition);
             let cast = stack::ContinuingCast {
@@ -2279,7 +2281,7 @@ fn continue_casting(
     }
     let alternative = announced_alternative.or_else(|| alternatives.into_iter().next());
     let paid_alternative = alternative.as_ref().map(|a| (a.id, a.instance));
-    let form_id = paid_alternative.map(|(id, _)| id);
+    let form_id = paid_alternative;
     let form = form_for_cast(answers, spell, definition, form_id);
     let considered = form.considered_definition(definition);
     let mana = with_announced_x(
@@ -2438,7 +2440,7 @@ fn take_the_chosen_targets(
             &answers,
             spell,
             definition,
-            alternative.as_ref().map(|alternative| alternative.id),
+            alternative.as_ref().map(|alternative| (alternative.id, alternative.instance)),
         );
         let considered = form.considered_definition(definition);
         let (mana, cost_parts) = cast_costs(
@@ -4342,7 +4344,7 @@ mod tests {
         let err = game
             .play([p1.cast_in_form(
                 think_twice,
-                terms::CastForm::Alternative(terms::KeywordId("702.185a/warp")),
+                terms::CastForm::Alternative(terms::KeywordId("702.185a/warp"), 0),
             )])
             .unwrap_err();
         assert_eq!(
@@ -4355,7 +4357,7 @@ mod tests {
         assert_eq!(game.mana_pool(p1), mana![2, U]);
         game.play([p1.cast_in_form(
             think_twice,
-            terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+            terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
         )])?;
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
@@ -4381,7 +4383,7 @@ mod tests {
         let [colossus] = game.player(p1).cards_in(HAND).exactly::<1>(BYGONE_COLOSSUS)?;
         game.play([p1.cast_in_form(
             colossus,
-            terms::CastForm::Alternative(terms::KeywordId("702.185a/warp")),
+            terms::CastForm::Alternative(terms::KeywordId("702.185a/warp"), 0),
         )])?;
         assert!(
             game.pending_choice().is_none(),
@@ -4423,7 +4425,7 @@ mod tests {
         let err = game
             .play([p1.cast_in_form(
                 think_twice_back,
-                terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+                terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
             )])
             .unwrap_err();
         let [think_twice_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
@@ -4450,7 +4452,7 @@ mod tests {
         game.play([p1
             .cast_in_form(
                 think_twice,
-                terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+                terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
             )
             .pass_priority()])?;
         let [think_twice_on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;

@@ -60,7 +60,7 @@ mod tests {
                     &event,
                     p1.id,
                     &facts,
-                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
                 )
                 .unwrap(),
                 Some(rules::Legality::Legal),

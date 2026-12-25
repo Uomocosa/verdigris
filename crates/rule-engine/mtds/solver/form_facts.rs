@@ -142,7 +142,7 @@ mod tests {
         let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let flashback = terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"));
+            let flashback = terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0);
             assert!(answers.rules.announced_form_usable(*think_twice, p1.id, flashback));
             assert!(!answers.rules.announced_form_usable(
                 *think_twice,

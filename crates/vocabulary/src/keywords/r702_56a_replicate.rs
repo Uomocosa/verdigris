@@ -21,9 +21,10 @@ use crate::prelude::*;
 /// The cost is carried as keyword data (`terms::AdditionalCost`, `repeatable` like squad,
 /// 702.157a). The triggered ability is an intervening-if (603.4) on the paid marker, and its
 /// copy count is the paid count (`copy(THIS) * cost(ID).times_paid()`).
-/// Deviation: multiple instances of replicate share this one keyword id, so each instance's
-/// trigger reads the total payments for replicate (702.56b, under `# Restates` above) instead of
-/// only its own payments.
+/// Each instance is paid and reads only its own payments (702.56b, under `# Restates`
+/// above): the instance is stamped onto the cost and this ability's paid reads when the
+/// object's keyword list is expanded (`Keyword::abilities_with_instance`), and the paid
+/// marker records (keyword id, instance), one entry per payment.
 #[must_use]
 pub fn replicate(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(

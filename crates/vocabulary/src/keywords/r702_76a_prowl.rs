@@ -30,7 +30,7 @@ use crate::prelude::*;
 /// of “combat damage” in history, so a card that widens that definition is not seen against
 /// “a player was dealt combat damage this turn”.
 ///
-/// An announced `CastForm::Alternative(702.76a/prowl)` (601.2b “the player announces their
+/// An announced `CastForm::Alternative(702.76a/prowl, 0)` (601.2b “the player announces their
 /// intentions to pay any or all of those costs”) is recorded on the spell in `r601_2a`
 /// and taken exactly in `r601_2c` without asking again; legality is judged in that form
 /// (601.3e), so an announced prowl cast whose condition is false is refused before the

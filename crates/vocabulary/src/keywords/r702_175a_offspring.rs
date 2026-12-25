@@ -15,10 +15,11 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The cost is an ability of the spell (`Modification::CastingCost`), like kicker (702.33a).
-/// The linked triggered ability is an intervening-if (603.4) on the paid marker. Deviation:
-/// multiple instances of offspring share this one keyword id, so each instance's trigger
-/// reads payments for offspring as a whole (702.175b, under `# Restates` above) instead of only its
-/// own payment.
+/// The linked triggered ability is an intervening-if (603.4) on the paid marker. Each
+/// instance is paid and triggers based on only its own payment (702.175b, under
+/// `# Restates` above): the instance is stamped onto the cost and this ability's paid
+/// reads when the object's keyword list is expanded (`Keyword::abilities_with_instance`),
+/// as squad (702.157b).
 #[keyword("702.175a/offspring")]
 pub fn offspring(mana: logic::Cost) -> logic::Keyword {
     additional_cost(ID).may(pay(mana));

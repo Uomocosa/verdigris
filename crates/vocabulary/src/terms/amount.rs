@@ -43,7 +43,8 @@ pub enum Amount {
     /// “create a token … for each time its squad cost was paid”).
     PaidAdditionalCost {
         id: terms::KeywordId,
-        /// The keyword instance whose payments are counted (702.157b).
+        /// The keyword instance whose payments are counted (702.157b);
+        /// `terms::ANY_INSTANCE` counts every instance (702.33d).
         instance: u32,
         of: terms::ArgRef,
     },

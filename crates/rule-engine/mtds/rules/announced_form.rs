@@ -23,12 +23,16 @@ pub fn announced_form(answers: &rules::Rules, entity: Entity) -> terms::CastForm
         .ok()
         .and_then(|found| found.get::<stack::CastWithAlternativeCost>());
     let form = marker.map_or(terms::CastForm::Normal, |alternative| {
-        answers
-            .definitions
-            .get(entity)
-            .map_or(terms::CastForm::Alternative(alternative.id), |definition| {
-                terms::CastForm::for_alternative_cost(definition, alternative.id)
-            })
+        answers.definitions.get(entity).map_or(
+            terms::CastForm::Alternative(alternative.id, alternative.instance),
+            |definition| {
+                terms::CastForm::for_alternative_cost(
+                    definition,
+                    alternative.id,
+                    alternative.instance,
+                )
+            },
+        )
     });
     bevy::log::trace!(
         target: "verdigris::601.2b",
@@ -67,7 +71,7 @@ mod tests {
         let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
         game.play([p1.cast_in_form(
             think_twice,
-            terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+            terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0),
         )])?;
         let [flashback_on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
         game.play([p1.cast(bolt).targeting(p2)])?;
@@ -78,7 +82,7 @@ mod tests {
                 assert_eq!(announced_form(&answers, *bears), terms::CastForm::Normal);
                 assert_eq!(
                     announced_form(&answers, *flashback_on_stack),
-                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"))
+                    terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback"), 0)
                 );
                 assert_eq!(
                     announced_form(&answers, *bolt_on_stack),

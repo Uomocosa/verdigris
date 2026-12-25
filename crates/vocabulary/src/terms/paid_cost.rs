@@ -1,6 +1,13 @@
 use crate::logic;
 use crate::terms;
 
+/// Any instance of the keyword (702.33d).
+///
+/// A paid read with this instance matches every instance of the id and counts all of
+/// them: a spell has been “kicked” if any of its kicker costs was paid, and may be
+/// kicked multiple times across its kicker costs.
+pub const ANY_INSTANCE: u32 = u32::MAX;
+
 /// 702.33d
 ///
 /// If a spell’s controller declares the intention to pay any of that spell’s kicker
@@ -20,13 +27,21 @@ pub struct PaidCost {
     pub id: terms::KeywordId,
     /// Which instance of that keyword's cost is read (702.157b). `0` until the enclosing
     /// keyword's abilities are stamped with the instance
-    /// (`Keyword::abilities_with_instance`), as its casting cost is.
+    /// (`Keyword::abilities_with_instance`), as its casting cost is. `ANY_INSTANCE`
+    /// reads every instance (702.33d).
     pub instance: u32,
     /// The object whose paid marker is read.
     pub object: terms::ArgRef,
 }
 
 impl PaidCost {
+    /// Reads every instance of this cost, not one instance's own payment (702.33d).
+    #[must_use]
+    pub const fn any_instance(mut self) -> Self {
+        self.instance = ANY_INSTANCE;
+        self
+    }
+
     /// Reads the paid marker of another object than this one.
     #[must_use]
     pub fn of(mut self, object: impl Into<terms::ArgRef>) -> Self {
@@ -75,10 +90,23 @@ mod tests {
                 | logic::Condition::PaidAlternativeCost(id, 0).of(THIS)
         );
         assert_eq!(
-            paid.of(THIS).times_paid(),
+            paid.clone().of(THIS).times_paid(),
             terms::Amount::PaidAdditionalCost {
                 id,
                 instance: 0,
+                of: THIS.into(),
+            }
+        );
+        assert_eq!(
+            paid.clone().any_instance().was_paid(),
+            logic::Condition::PaidAdditionalCost(id, terms::ANY_INSTANCE).of(THIS)
+                | logic::Condition::PaidAlternativeCost(id, terms::ANY_INSTANCE).of(THIS)
+        );
+        assert_eq!(
+            paid.any_instance().times_paid(),
+            terms::Amount::PaidAdditionalCost {
+                id,
+                instance: terms::ANY_INSTANCE,
                 of: THIS.into(),
             }
         );

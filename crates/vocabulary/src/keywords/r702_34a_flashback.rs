@@ -20,7 +20,7 @@ use crate::prelude::*;
 /// ability is a stack replacement: if flashback cost was paid, the spell is exiled instead of
 /// being put anywhere else when it would leave the stack (P6-4).
 ///
-/// An announced `CastForm::Alternative(702.34a/flashback)` (601.2b “announces their
+/// An announced `CastForm::Alternative(702.34a/flashback, 0)` (601.2b “announces their
 /// intentions to pay ... alternative cost”) is recorded on the spell in `r601_2a` and
 /// `r601_2c` takes exactly that cost; an `Alternative` naming a keyword with no cost
 /// usable from the card's zone is refused there. Legality turns on the announced

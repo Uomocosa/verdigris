@@ -5,7 +5,7 @@ pub fn stamp_paid_instance(condition: &mut logic::Condition, id: terms::KeywordI
     match condition {
         logic::Condition::PaidAdditionalCost(paid, stamped)
         | logic::Condition::PaidAlternativeCost(paid, stamped)
-            if *paid == id =>
+            if *paid == id && *stamped != terms::ANY_INSTANCE =>
         {
             *stamped = instance;
         }

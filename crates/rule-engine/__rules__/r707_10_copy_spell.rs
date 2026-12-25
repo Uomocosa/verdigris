@@ -736,6 +736,44 @@ mod tests {
     }
 
     #[test]
+    fn multiple_instances_of_replicate_each_pay_separately() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.hand([GARY_REPLICATOR]).mana_pool(mana![3, U, U]), P2]);
+        let [gary] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_REPLICATOR)?;
+        game.play([p1.cast(gary).decline()])?;
+        game.play([p1.accept()])?;
+        game.play([p1.decline()])?;
+        assert_eq!(game.mana_pool(p1), mana![]);
+        game.pass_priority_all()?;
+        let [a, b] = game.stack().exactly::<2>(GARY_REPLICATOR)?;
+        let copies: Vec<Entity> = [a, b]
+            .into_iter()
+            .map(|card| *card)
+            .filter(|entity| game.has::<stack::SpellCopy>(*entity))
+            .collect();
+        assert_eq!(
+            copies.len(),
+            1,
+            "702.56b: one copy for the one instance paid"
+        );
+        assert_eq!(
+            game.get::<stack::CastWithAdditionalCosts>(copies[0])
+                .map(|marker| marker
+                    .times_paid(vocabulary::terms::KeywordId("702.56a/replicate"), 1)),
+            Some(1),
+            "702.56b: the copy carries the second instance's payment"
+        );
+        assert_eq!(
+            game.get::<stack::CastWithAdditionalCosts>(copies[0])
+                .map(|marker| marker
+                    .times_paid(vocabulary::terms::KeywordId("702.56a/replicate"), 0)),
+            Some(0),
+            "702.56b: the first instance was not paid"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn train_of_thought_without_replicate_draws_one_and_does_not_trigger() -> TestResult {
         let (mut game, [p1, _p2]) =
             MockGame::new([P1.hand([TRAIN_OF_THOUGHT]).mana_pool(mana![1, U]), P2]);

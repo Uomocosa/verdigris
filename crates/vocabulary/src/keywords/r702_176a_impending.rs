@@ -29,7 +29,7 @@ use crate::prelude::*;
 /// `creature()` filter of `this()` would stop matching once the type is lost. The end-step
 /// removal is an intervening-if (603.4) trigger, checked again on resolution (608.2a).
 ///
-/// An announced `CastForm::Alternative(702.176a/impending)` (601.2b “the player announces
+/// An announced `CastForm::Alternative(702.176a/impending, 0)` (601.2b “the player announces
 /// their intentions to pay any or all of those costs”) is recorded on the spell in
 /// `r601_2a` and taken exactly in `r601_2c` without asking again; legality is judged in
 /// that form (601.3e). A `CastForm::Normal` cast from hand is still put the “you may pay”

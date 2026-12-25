@@ -6,7 +6,7 @@ pub fn stamp_paid_instance(amount: &mut terms::Amount, id: terms::KeywordId, ins
             id: paid,
             instance: stamped,
             ..
-        } if *paid == id => {
+        } if *paid == id && *stamped != terms::ANY_INSTANCE => {
             *stamped = instance;
         }
         terms::Amount::Count(filter) => filter.stamp_paid_instance(id, instance),

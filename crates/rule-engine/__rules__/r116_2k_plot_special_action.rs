@@ -145,7 +145,7 @@ mod tests {
     use crate::turns;
 
     const PLOT_FORM: vocabulary::terms::CastForm =
-        vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.170a/plot"));
+        vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.170a/plot"), 0);
     const PLOTTED: vocabulary::terms::Designation = vocabulary::keywords::plot::PLOTTED;
 
     #[test]

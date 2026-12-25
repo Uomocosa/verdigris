@@ -34,10 +34,14 @@ use crate::prelude::*;
 /// spell’s blitz cost was paid, sacrifice the permanent this spell becomes at the beginning of
 /// the next end step.” As a stack static (603.7g) the delayed trigger would be created as the
 /// spell resolves; here, countering the entering trigger prevents the delayed trigger from ever
-/// being created. Multiple instances of blitz share this one keyword id, so each instance reads
-/// the payments for blitz (702.152b, under `# Restates` above) instead of only its own payments.
+/// being created. Each instance refers only to payments made for that blitz ability
+/// (702.152b, under `# Restates` above): the instance is stamped onto this keyword's
+/// paid reads when the object's keyword list is expanded
+/// (`Keyword::abilities_with_instance`), the paid marker records the chosen instance
+/// (`CastForm::Alternative(id, instance)`), and only one instance may be used to cast
+/// that spell (702.152b first sentence).
 ///
-/// An announced `CastForm::Alternative(702.152a/blitz)` (601.2b “the player announces their
+/// An announced `CastForm::Alternative(702.152a/blitz, 0)` (601.2b “the player announces their
 /// intentions to pay any or all of those costs”) is recorded on the spell in `r601_2a`
 /// and taken exactly in `r601_2c` without asking again; legality is judged in that
 /// form (601.3e). A `CastForm::Normal` cast from hand is still put the “you may pay”

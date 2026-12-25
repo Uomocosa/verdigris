@@ -115,7 +115,7 @@ pub fn r601_2a_cast(
             announced_alternative_cost(&spells, &zone_lookup, &answers, spell, action.player, form);
         if matches!(
             form,
-            vocabulary::terms::CastForm::Alternative(_)
+            vocabulary::terms::CastForm::Alternative(..)
                 | vocabulary::terms::CastForm::FaceDown(_)
                 | vocabulary::terms::CastForm::Bestowed(_)
                 | vocabulary::terms::CastForm::BackFace(_)
@@ -227,7 +227,7 @@ fn refuse_misannounced_split_form(
         spells.get(spell).is_ok_and(|(definition, _, _, _)| definition.is_split());
     let split_form_announced_correctly = match form {
         vocabulary::terms::CastForm::Normal
-        | vocabulary::terms::CastForm::Alternative(_)
+        | vocabulary::terms::CastForm::Alternative(..)
         | vocabulary::terms::CastForm::FaceDown(_)
         | vocabulary::terms::CastForm::Bestowed(_)
         | vocabulary::terms::CastForm::BackFace(_)
@@ -273,7 +273,7 @@ fn insert_cast_form(
             commands.entity(moved).insert(cards::SplitCast(form));
         }
         vocabulary::terms::CastForm::Normal
-        | vocabulary::terms::CastForm::Alternative(_)
+        | vocabulary::terms::CastForm::Alternative(..)
         | vocabulary::terms::CastForm::Mutating(_)
         | vocabulary::terms::CastForm::FaceDown(_) => {}
     }
@@ -309,12 +309,12 @@ fn announced_alternative_cost(
             })
         });
     }
-    let keyword = match form {
-        vocabulary::terms::CastForm::Alternative(keyword)
-        | vocabulary::terms::CastForm::Bestowed(keyword)
+    let (keyword, instance) = match form {
+        vocabulary::terms::CastForm::Alternative(keyword, instance) => (keyword, Some(instance)),
+        vocabulary::terms::CastForm::Bestowed(keyword)
         | vocabulary::terms::CastForm::BackFace(keyword)
         | vocabulary::terms::CastForm::Prototype(keyword)
-        | vocabulary::terms::CastForm::Mutating(keyword) => keyword,
+        | vocabulary::terms::CastForm::Mutating(keyword) => (keyword, None),
         vocabulary::terms::CastForm::Normal
         | vocabulary::terms::CastForm::FaceDown(_)
         | vocabulary::terms::CastForm::SplitHalf(_)
@@ -327,6 +327,7 @@ fn announced_alternative_cost(
     })?;
     answers.rules.alternative_cast_costs(spell, zone_name).into_iter().find(|alternative| {
         alternative.id == keyword
+            && instance.is_none_or(|instance| alternative.instance == instance)
             && alternative.condition.as_ref().is_none_or(|condition| {
                 answers.rules.eval(condition, &events::Cast { spell, caster }, Some(spell))
             })

@@ -238,9 +238,10 @@ mod tests {
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
         game.play([p1.cast_in_form(
             think_twice,
-            vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
-                "702.34a/flashback",
-            )),
+            vocabulary::terms::CastForm::Alternative(
+                vocabulary::terms::KeywordId("702.34a/flashback"),
+                0,
+            ),
         )])?;
         let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
         game.read_rules(|answers, _legal| {

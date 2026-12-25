@@ -140,8 +140,10 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
 
-    const FORETELL_FORM: vocabulary::terms::CastForm =
-        vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.143a/foretell"));
+    const FORETELL_FORM: vocabulary::terms::CastForm = vocabulary::terms::CastForm::Alternative(
+        vocabulary::terms::KeywordId("702.143a/foretell"),
+        0,
+    );
     const FORETOLD: vocabulary::terms::Designation = vocabulary::keywords::foretell::FORETOLD;
     const FACE_DOWN: vocabulary::terms::Designation = vocabulary::FACE_DOWN;
 
