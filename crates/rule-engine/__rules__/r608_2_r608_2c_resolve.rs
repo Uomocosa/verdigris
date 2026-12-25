@@ -127,6 +127,14 @@ use vocabulary::terms;
 /// the life (`r601_2h_pay`'s
 /// `promising_gift_to_a_warden_that_the_spell_bounces_still_gains_the_life`).
 ///
+/// Known bug: the same target used in two chained instructions, followed by a different
+/// target, loses the last instruction: resolution counts one target per instruction while
+/// casting asks each distinct target once, so the third instruction finds no target (the
+/// land gains flying instead of being destroyed). That misses 608.2c's “follows its
+/// instructions in the order written”. The ignored test
+/// `same_target_in_two_instructions_then_a_land_pumps_and_destroys_the_land` records it.
+/// Fix: count distinct requirements in both casting and resolution.
+///
 /// # See also
 ///
 /// 700.2. A spell or ability is modal if it has two or more options in a bulleted list preceded
@@ -1279,6 +1287,8 @@ fn resolve_player_targets(
 
 #[cfg(test)]
 mod tests {
+    use crate::cards;
+    use crate::cost;
     use crate::mana;
     use crate::pt;
     use crate::testing::*;
@@ -1606,6 +1616,67 @@ mod tests {
             game.card(forest).is_in(BATTLEFIELD).of(p1),
             "608.2c: the may's land enters the battlefield"
         );
+        Ok(())
+    }
+
+    const PUMP_AND_RAZE: Card = Card {
+        name: TestCardName("Pump And Raze"),
+        definition: || {
+            cards::sorcery("Pump And Raze", cost![B]).spell(
+                vocabulary::card_text::target(1, vocabulary::card_text::creature())
+                    .get(pt!(+1, +1))
+                    .until_end_of_turn()
+                    .then(|_| {
+                        vocabulary::card_text::target(1, vocabulary::card_text::creature())
+                            .gain(vocabulary::keywords::flying())
+                            .until_end_of_turn()
+                            .then(|_| {
+                                vocabulary::card_text::destroy(vocabulary::card_text::target(
+                                    1,
+                                    vocabulary::card_text::land(),
+                                ))
+                            })
+                    }),
+            )
+        },
+    };
+
+    #[test]
+    #[ignore = "known bug: the same target used in two chained instructions, followed by a different target, loses the last instruction (the land gains flying instead of being destroyed), because casting asks each distinct target once while resolution counts one target per instruction; expected: 608.2c \"follows its instructions in the order written\"; fix: count distinct requirements in both casting and resolution"]
+    fn same_target_in_two_instructions_then_a_land_pumps_and_destroys_the_land() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([PUMP_AND_RAZE]).mana_pool(mana![B]).battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([FOREST]),
+        ]);
+        let [pump_and_raze] = game.player(p1).cards_in(HAND).exactly::<1>(PUMP_AND_RAZE)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [forest] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([p1.cast(pump_and_raze)])?;
+        for _ in 0..12 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        for _ in 0..12 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([
+            TestPlayerActions::of(p1).targeting(forest).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.tick();
+        assert_eq!(game.pt(bears), Some(pt!(3, 3)));
+        assert!(
+            game.card(bears).is_in(BATTLEFIELD).of(p1),
+            "bears must survive"
+        );
+        assert!(game.moved(forest).to(GRAVEYARD).of(p2), "forest destroyed");
         Ok(())
     }
 }

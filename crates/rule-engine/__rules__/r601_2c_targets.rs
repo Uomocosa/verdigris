@@ -253,7 +253,7 @@ fn spell_chain(
         .entities
         .get(spell)
         .is_ok_and(|found| found.get::<stack::SplicedCards>().is_some());
-    if form == terms::CastForm::Fused || spliced {
+    if form == terms::CastForm::Fused && !spliced {
         considered.spell_ability().cloned()
     } else {
         answers.rules.characteristics(spell, false).spell_ability
@@ -604,9 +604,10 @@ fn record_mode_target(
 /// every half’s `count` is met (see `next_fused_requirement`); only then does payment begin.
 /// A target requirement on an instruction after the head (a keyword's contributed spell
 /// ability, appended after the card's own instructions: awaken's land, 702.113a) is asked
-/// the same way, one requirement at a time down the chain; a fused or spliced cast reads
-/// its considered definition for them, any other cast reads the spell's characteristics,
-/// which carry the keyword's instructions — the printed definition does not have them yet.
+/// the same way, one requirement at a time down the chain; a fused cast reads its
+/// considered definition for them, any other cast (a spliced one included, 702.47c)
+/// reads the spell's characteristics, which carry the keyword's instructions — the
+/// printed definition does not have them yet.
 /// Before the first ask, every half’s required target must have a legal candidate
 /// (`fused_half_without_a_legal_target`): a fused spell with no legal target for a
 /// later half is refused with `NoLegalTargets` and never asks the earlier halves.
@@ -626,6 +627,30 @@ fn record_mode_target(
 /// countered, or a rule or effect moves it elsewhere.” The ignored tests
 /// `red_elemental_blast_listing_agrees_while_a_blue_spell_is_on_the_stack` and
 /// `gainsay_listing_agrees_while_a_blue_spell_is_on_the_stack` record it.
+///
+/// Known bug: a spell with two different targets and a choice-asking cost never asks its
+/// second target. After the first target, `take_the_chosen_targets` goes to the cost choice
+/// and skips `ask_next_target`, so the spell is cast without that target. That misses
+/// 601.2c's “for each target the spell requires” and, for a gift-only target, 702.174m's
+/// “the spell’s controller chooses those targets only if the gift was promised”. The ignored
+/// test `gift_spell_with_a_gift_only_second_target_asks_both_targets` records it. Fix: ask
+/// the next target before the cost choice.
+///
+/// Known bug: two instances of the word “target” with the same filter in one spell are asked
+/// once, because `distinct_requirements` deduplicates equal requirements. That misses
+/// 115.3's “the same object or player can be chosen once for each instance of the word
+/// “target””. The ignored test
+/// `spell_with_the_same_target_word_twice_asks_a_target_for_each_instance` records it. Fix:
+/// give each printed “target” its own identity.
+///
+/// Known bug: with two instances of retrace, accepting the first and declining the second
+/// returns the cast (`CannotCast`), because `additional_decline_returns_cast` only looks at
+/// the instance just declined. That misses 601.3's “A player can begin to cast a spell only
+/// if a rule or effect allows that player to cast it” with 702.81a's permission: “You may
+/// cast this card from your graveyard by discarding a land card as an additional cost to
+/// cast it.” The ignored test
+/// `two_retraces_accepting_the_first_and_declining_the_second_still_casts` records it. Fix:
+/// return the cast only if no cost tied to that zone was paid and none is still to be asked.
 ///
 /// # See also
 ///
@@ -4660,6 +4685,215 @@ mod tests {
             "107.3b: the cascaded spell is cast without paying its mana cost, so X is 0 and not asked"
         );
         let [_original, _copy] = game.stack().exactly::<2>(LET_THE_GALAXY_BURN)?;
+        Ok(())
+    }
+
+    const ARCANE_AWAKEN: Card = Card {
+        name: TestCardName("Arcane Awaken"),
+        definition: || {
+            cards::instant("Arcane Awaken", cost![U])
+                .subtype(vocabulary::prelude::ARCANE)
+                .keyword(vocabulary::keywords::awaken(4, cost![1, U]))
+                .spell(vocabulary::card_text::draw(1))
+        },
+    };
+    const GIFT_TWO: Card = Card {
+        name: TestCardName("Gift Two"),
+        definition: || {
+            cards::sorcery("Gift Two", cost![B])
+                .keyword(vocabulary::keywords::gift(vocabulary::keywords::a_card()))
+                .spell(
+                    vocabulary::card_text::destroy(vocabulary::card_text::target(
+                        1,
+                        vocabulary::card_text::creature(),
+                    ))
+                    .then(|_| {
+                        vocabulary::card_text::destroy(
+                            vocabulary::card_text::target(1, vocabulary::card_text::land())
+                                .only_if(vocabulary::keywords::was_gift_promised()),
+                        )
+                    }),
+                )
+        },
+    };
+    const SAME_TWICE: Card = Card {
+        name: TestCardName("Same Twice"),
+        definition: || {
+            cards::sorcery("Same Twice", cost![B]).spell(
+                vocabulary::card_text::destroy(vocabulary::card_text::target(
+                    1,
+                    vocabulary::card_text::creature(),
+                ))
+                .then(|_| {
+                    vocabulary::card_text::destroy(vocabulary::card_text::target(
+                        1,
+                        vocabulary::card_text::creature(),
+                    ))
+                }),
+            )
+        },
+    };
+    const RETRACE_TWICE: Card = Card {
+        name: TestCardName("Retrace Twice"),
+        definition: || {
+            cards::sorcery("Retrace Twice", cost![G])
+                .keyword(vocabulary::keywords::retrace())
+                .keyword(vocabulary::keywords::retrace())
+                .spell(vocabulary::card_text::gain_life(3))
+        },
+    };
+
+    #[test]
+    fn splicing_glacial_ray_onto_an_awaken_spell_still_asks_the_awaken_target() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([FOREST]).hand([ARCANE_AWAKEN, GLACIAL_RAY]).mana_pool(mana![2, U, R]),
+            P2,
+        ]);
+        let [arcane] = game.player(p1).cards_in(HAND).exactly::<1>(ARCANE_AWAKEN)?;
+        let [ray] = game.player(p1).cards_in(HAND).exactly::<1>(GLACIAL_RAY)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([p1.cast(arcane)])?;
+        let mut asked_ray_target = false;
+        for _ in 0..8 {
+            for _ in 0..12 {
+                if game.pending_choice().is_some() {
+                    break;
+                }
+                game.tick();
+            }
+            let Some(choice) = game.pending_choice().map(|choice| format!("{choice:?}")) else {
+                break;
+            };
+            if choice.contains(&format!("{:?}", *ray)) {
+                game.play([p1.choose([ray])])?;
+            } else if choice.contains("601.2c") && !asked_ray_target {
+                asked_ray_target = true;
+                game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+            } else if choice.contains("601.2c") {
+                game.play([TestPlayerActions::of(p1).targeting(forest)])?;
+            } else {
+                game.play([p1.accept()])?;
+            }
+        }
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        for _ in 0..12 {
+            game.tick();
+        }
+        assert_eq!(
+            game.life(p2),
+            18,
+            "702.47a/c: the spliced text deals 2 damage"
+        );
+        assert_eq!(
+            game.pt(forest),
+            Some(crate::pt!(4, 4)),
+            "702.113a: the awaken target land becomes a 0/0 Elemental with four counters"
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a spell with two different targets and a cost that asks a choice never asks its second target: after the first target, take_the_chosen_targets goes to the cost choice and skips ask_next_target, and the spell is cast without the gift-only land; expected: 601.2c announces a choice \"for each target the spell requires\" and 702.174m \"the spell’s controller chooses those targets only if the gift was promised\"; fix: ask the next target before the cost choice in take_the_chosen_targets"]
+    fn gift_spell_with_a_gift_only_second_target_asks_both_targets() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GIFT_TWO]).mana_pool(mana![B]),
+            P2.battlefield([GRIZZLY_BEARS, FOREST]),
+        ]);
+        let [gift_two] = game.player(p1).cards_in(HAND).exactly::<1>(GIFT_TWO)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [forest] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([p1.cast(gift_two).accept()])?;
+        for _ in 0..10 {
+            for _ in 0..12 {
+                if game.pending_choice().is_some() {
+                    break;
+                }
+                game.tick();
+            }
+            let Some(choice) = game.pending_choice().map(|choice| format!("{choice:?}")) else {
+                break;
+            };
+            if choice.contains("CardType(Land)") {
+                game.play([TestPlayerActions::of(p1).targeting(forest)])?;
+            } else if choice.contains("CardType(Creature)") {
+                game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+            } else if choice.contains("Opponents") {
+                game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+            } else {
+                game.play([p1.accept()])?;
+            }
+        }
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        for _ in 0..12 {
+            game.tick();
+        }
+        assert!(
+            game.moved(bears).to(GRAVEYARD).of(p2),
+            "the creature target is destroyed"
+        );
+        assert!(
+            game.moved(forest).to(GRAVEYARD).of(p2),
+            "702.174m: the gift-only land target is asked and destroyed"
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: two instances of the word 'target' with the same filter in one spell are asked once, because distinct_requirements deduplicates equal requirements; expected: 115.3 \"the same object or player can be chosen once for each instance of the word “target”\", with 601.2c; fix: give each printed 'target' its own identity instead of deduplicating by filter"]
+    fn spell_with_the_same_target_word_twice_asks_a_target_for_each_instance() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([SAME_TWICE]).mana_pool(mana![B]),
+            P2.battlefield([GRIZZLY_BEARS, GIANT_SPIDER]),
+        ]);
+        let [same_twice] = game.player(p1).cards_in(HAND).exactly::<1>(SAME_TWICE)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [spider] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GIANT_SPIDER)?;
+        game.play([p1.cast(same_twice)])?;
+        for target in [bears, spider] {
+            for _ in 0..12 {
+                if game.pending_choice().is_some() {
+                    break;
+                }
+                game.tick();
+            }
+            if game.pending_choice().is_some() {
+                game.play([TestPlayerActions::of(p1).targeting(target)])?;
+            }
+        }
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        for _ in 0..12 {
+            game.tick();
+        }
+        assert!(
+            game.moved(bears).to(GRAVEYARD).of(p2),
+            "first instance of 'target creature'"
+        );
+        assert!(
+            game.moved(spider).to(GRAVEYARD).of(p2),
+            "115.3: a choice for the second instance of 'target creature'"
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: with two instances of retrace, accepting the first and declining the second returns the cast with CannotCast, because additional_decline_returns_cast only looks at the instance just declined; expected: 601.3 \"A player can begin to cast a spell only if a rule or effect allows that player to cast it\" with 702.81a \"You may cast this card from your graveyard by discarding a land card\"; fix: return the cast only if no cost tied to that zone was paid and none is still to be asked"]
+    fn two_retraces_accepting_the_first_and_declining_the_second_still_casts() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.hand([FOREST]).graveyard([RETRACE_TWICE]).mana_pool(mana![G]),
+            P2,
+        ]);
+        let [retrace_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RETRACE_TWICE)?;
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
+        game.play([p1.cast(retrace_twice).accept()])?;
+        game.play([p1.decline()])?;
+        game.play([p1.discard([forest])])?;
+        for _ in 0..12 {
+            game.tick();
+        }
+        assert!(
+            game.stack().has(RETRACE_TWICE),
+            "601.3: one retrace paid is permission enough"
+        );
         Ok(())
     }
 }
