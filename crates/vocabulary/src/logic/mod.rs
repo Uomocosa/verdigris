@@ -1,4 +1,5 @@
 pub mod ability;
+pub mod additional;
 pub mod arg_value;
 pub mod attacking;
 pub mod band;
@@ -76,6 +77,7 @@ pub mod would;
 pub mod you;
 
 pub use ability::Ability;
+pub use additional::{Additional, PaidAsAdditionalCost};
 pub use arg_value::ArgValue;
 pub use attacking::AttackingCreature;
 pub use band::Band;

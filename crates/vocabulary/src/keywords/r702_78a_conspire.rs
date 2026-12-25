@@ -18,37 +18,39 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AdditionalCost`) with one
-/// `terms::CastCostPart::Tap` part: the engine adds “you control” and “untapped” (701.26a)
-/// when it asks (`r601_2e_legality`). THIS resolves to the spell on the stack, so “share a
-/// color with it” is 105.1–105.2: each creature’s current colours against the spell’s current
+/// The cost is an ability of the spell (`Modification::CastingCost`) with one
+/// `terms::CastCostPart::Tap` part, announced (601.2b): the engine adds “you control” and
+/// “untapped” (701.26a) when it asks (`r601_2e_legality`). THIS resolves to the spell on the
+/// stack, so “share a color with it” is 105.1–105.2: each creature’s current colours against
+/// the spell’s current
 /// colours. The triggered ability is the replicate shape: an intervening-if (603.4) on the
 /// paid marker, copying once (707.10); 707.10c machinery chooses new targets. A copy is not
 /// cast, so it makes no further copies. Deviation: multiple instances of conspire share this
 /// one keyword id, so each instance’s trigger reads the total payments for conspire
 /// (702.78b, under `# Restates` above) instead of only its own, as squad and replicate.
-#[must_use]
+#[keyword("702.78a/conspire")]
 pub fn conspire() -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AdditionalCost {
-            id: ID,
-            mana: logic::Cost::default(),
-            parts: vec![terms::CastCostPart::tap_exactly(
-                2,
-                creature() & sharing_a(COLOR).with(THIS),
-            )],
-            when: terms::AdditionalCostWhen::Announced,
-            repeatable: false,
-        },
-        |_additional_cost| abilities(),
-    )
+    additional_cost(ID).may(terms::CastCostPart::tap_exactly(
+        2,
+        creature() & sharing_a(COLOR).with(THIS),
+    ));
+    when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| copy(THIS))
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.78a/conspire");
+#[cfg(test)]
+mod tests {
+    use crate::terms;
 
-fn abilities() -> Vec<terms::Modification> {
-    modifications![when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| {
-        copy(THIS)
-    })]
+    use super::conspire;
+
+    #[test]
+    fn test_usage() {
+        let keyword = conspire();
+        assert_eq!(keyword.id, terms::KeywordId("702.78a/conspire"));
+        let additional = keyword.additional_cost().unwrap();
+        assert_eq!(additional.id, terms::KeywordId("702.78a/conspire"));
+        assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
+        assert!(!additional.repeatable);
+        assert_eq!(additional.parts.len(), 1);
+    }
 }

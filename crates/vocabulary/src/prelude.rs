@@ -8,13 +8,13 @@ pub use crate::events;
 pub use crate::events::*;
 pub use crate::logic;
 pub use crate::logic::{
-    Ability, ArgValue, BlockedBy, Blocking, CardDefinition, Comparison, ComponentRef, Condition,
-    Controllers, Cost, CostFromSymbolError, Counters, Damage, Dealt, Definition, DefinitionRef,
-    Designations, Each, Effect, EffectiveColors, EntityComponent, Event, EventArgs, EventPattern,
-    EventRule, Filter, Forbidden, ForbiddenEventRule, Gets, HookEvent, Hooked, Keyword,
-    KeywordParams, KeywordRuleChange, LandType, LandsPlayedThisTurn, Limit, ManaType, Phase,
-    Players, RatherThan, RestrictionId, Step, TokenDefinition, TurnOrder, TypeLine, ValueRule,
-    Would, You,
+    Ability, Additional, ArgValue, BlockedBy, Blocking, CardDefinition, Comparison, ComponentRef,
+    Condition, Controllers, Cost, CostFromSymbolError, Counters, Damage, Dealt, Definition,
+    DefinitionRef, Designations, Each, Effect, EffectiveColors, EntityComponent, Event, EventArgs,
+    EventPattern, EventRule, Filter, Forbidden, ForbiddenEventRule, Gets, HookEvent, Hooked,
+    Keyword, KeywordParams, KeywordRuleChange, LandType, LandsPlayedThisTurn, Limit, ManaType,
+    PaidAsAdditionalCost, Phase, Players, RatherThan, RestrictionId, Step, TokenDefinition,
+    TurnOrder, TypeLine, ValueRule, Would, You,
 };
 pub use crate::terms;
 pub use crate::terms::arg_ref::{

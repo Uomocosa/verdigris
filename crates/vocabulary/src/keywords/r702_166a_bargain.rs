@@ -23,7 +23,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AdditionalCost::sacrifice`): one
+/// The cost is an ability of the spell (`Modification::CastingCost`): one
 /// `CastCostPart::Sacrifice` part, chosen at 601.2e and paid at 601.2h as a `Sacrifice`
 /// attempt (701.21a), so it cannot be responded to and any “dies” triggers wait for the spell
 /// to become cast (601.2i). Whether it was bargained is read back from the spell's paid
@@ -32,16 +32,10 @@ use crate::prelude::*;
 /// 702.166c asks for. A bargained-only part's targets are written `only_if(was_bargained())`
 /// on the card: the 601.2b announcement is known when targets are chosen at 601.2c, through
 /// the shared `PaidAdditionalCost` requirement (the awaken shape, 702.113b).
-#[must_use]
+#[keyword("702.166a/bargain")]
 pub fn bargain() -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AdditionalCost::sacrifice(ID, artifact() | enchantment() | token()),
-        |_additional_cost| Vec::new(),
-    )
+    additional_cost(ID).may(sacrifice(one(artifact() | enchantment() | token())))
 }
-
-const ID: terms::KeywordId = terms::KeywordId("702.166a/bargain");
 
 /// “If this spell was bargained” (702.166b), read off this spell's paid marker.
 #[must_use]
@@ -57,7 +51,7 @@ mod tests {
     fn test_usage() {
         let keyword = bargain();
         assert_eq!(keyword.id, terms::KeywordId("702.166a/bargain"));
-        assert_eq!(keyword.abilities(), Vec::<terms::Modification>::new());
+        assert_eq!(keyword.abilities().len(), 1);
         let card = cards::instant("Candy Grapple", cost![1, B]).keyword(keyword);
         assert_eq!(
             card.additional_cast_costs(),

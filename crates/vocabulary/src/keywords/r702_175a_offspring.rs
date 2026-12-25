@@ -14,24 +14,34 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AdditionalCost`), like kicker (702.33a). The
-/// linked triggered ability is an intervening-if (603.4) on the paid marker. Deviation:
+/// The cost is an ability of the spell (`Modification::CastingCost`), like kicker (702.33a).
+/// The linked triggered ability is an intervening-if (603.4) on the paid marker. Deviation:
 /// multiple instances of offspring share this one keyword id, so each instance's trigger
 /// reads payments for offspring as a whole (702.175b, under `# Restates` above) instead of only its
 /// own payment.
-#[must_use]
+#[keyword("702.175a/offspring")]
 pub fn offspring(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AdditionalCost::optional(ID, mana),
-        |_additional_cost| abilities(),
-    )
+    additional_cost(ID).may(pay(mana));
+    when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
+        creates_copy_of(1, THIS).except_power_toughness(pt!(1, 1))
+    })
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.175a/offspring");
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::terms;
 
-fn abilities() -> Vec<terms::Modification> {
-    modifications![when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
-        creates_copy_of(1, THIS).except_power_toughness(pt!(1, 1))
-    })]
+    use super::offspring;
+
+    #[test]
+    fn test_usage() {
+        let keyword = offspring(cost![1, R]);
+        assert_eq!(keyword.id, terms::KeywordId("702.175a/offspring"));
+        let additional = keyword.additional_cost().unwrap();
+        assert_eq!(additional.id, terms::KeywordId("702.175a/offspring"));
+        assert_eq!(additional.mana, cost![1, R]);
+        assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
+        assert!(!additional.repeatable);
+    }
 }

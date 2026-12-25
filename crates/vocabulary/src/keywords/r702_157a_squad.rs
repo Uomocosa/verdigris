@@ -19,25 +19,35 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AdditionalCost`, `repeatable` like
+/// The cost is an ability of the spell (`Modification::CastingCost`, `repeatable` like
 /// multikicker, 702.33c). The linked triggered ability is an intervening-if (603.4) on the
 /// paid marker, and its token count is the paid count (`Amount::PaidAdditionalCost`).
 /// Deviation: multiple instances of squad share this one keyword id, so each instance's
 /// trigger reads the total payments for squad (702.157b, under `# Restates` above) instead of only
 /// its own payments.
-#[must_use]
+#[keyword("702.157a/squad")]
 pub fn squad(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AdditionalCost::optional(ID, mana).any_number_of_times(),
-        |_additional_cost| abilities(),
-    )
+    additional_cost(ID).may(pay(mana)).any_number_of_times();
+    when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
+        creates_copy_of(cost(ID).times_paid(), THIS)
+    })
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.157a/squad");
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::terms;
 
-fn abilities() -> Vec<terms::Modification> {
-    modifications![when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
-        creates_copy_of(cost(ID).times_paid(), THIS)
-    })]
+    use super::squad;
+
+    #[test]
+    fn test_usage() {
+        let keyword = squad(cost![2, W]);
+        assert_eq!(keyword.id, terms::KeywordId("702.157a/squad"));
+        let additional = keyword.additional_cost().unwrap();
+        assert_eq!(additional.id, terms::KeywordId("702.157a/squad"));
+        assert_eq!(additional.mana, cost![2, W]);
+        assert!(additional.repeatable);
+        assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
+    }
 }

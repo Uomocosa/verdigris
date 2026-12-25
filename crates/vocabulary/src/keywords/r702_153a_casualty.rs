@@ -18,7 +18,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AdditionalCost::sacrifice`): one
+/// The cost is an ability of the spell (`Modification::CastingCost`): one
 /// `CastCostPart::Sacrifice` part for a creature with power N or greater — the
 /// creature’s current power, read by the shared filter at 601.2e, not its printed
 /// power. The triggered ability is an intervening-if (603.4) on the paid marker,
@@ -26,19 +26,28 @@ use crate::prelude::*;
 /// the copy. Deviation: multiple instances of casualty share this one keyword id, so
 /// each instance’s trigger reads the total payments for casualty (702.153b, under
 /// `# Restates` above) instead of only its own payments.
-#[must_use]
+#[keyword("702.153a/casualty")]
 pub fn casualty(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AdditionalCost::sacrifice(ID, creature() & power().is(at_least(n))),
-        |_additional_cost| abilities(),
-    )
+    additional_cost(ID).may(sacrifice(one(creature() & power().is(at_least(n)))));
+    when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| copy(THIS))
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.153a/casualty");
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::terms;
 
-fn abilities() -> Vec<terms::Modification> {
-    modifications![when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| {
-        copy(THIS)
-    })]
+    use super::casualty;
+
+    #[test]
+    fn test_usage() {
+        let keyword = casualty(2);
+        assert_eq!(keyword.id, terms::KeywordId("702.153a/casualty"));
+        let additional = keyword.additional_cost().unwrap();
+        assert_eq!(additional.id, terms::KeywordId("702.153a/casualty"));
+        assert_eq!(additional.mana, logic::Cost::default());
+        assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
+        assert!(!additional.repeatable);
+        assert_eq!(additional.parts.len(), 1);
+    }
 }

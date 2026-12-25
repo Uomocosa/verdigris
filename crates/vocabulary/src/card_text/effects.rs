@@ -106,6 +106,16 @@ pub fn pay(cost: impl Into<terms::ScaledCost>) -> logic::Effect {
 }
 
 #[must_use]
+pub fn additional_cost(id: terms::KeywordId) -> logic::Additional {
+    logic::Additional {
+        id,
+        mana: logic::Cost::default(),
+        parts: Vec::new(),
+        repeatable: false,
+    }
+}
+
+#[must_use]
 pub fn lose_life(amount: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::LoseLife(amount.into()),
