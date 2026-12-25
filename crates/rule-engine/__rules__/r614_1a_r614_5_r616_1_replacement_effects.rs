@@ -514,6 +514,9 @@ fn chosen_follow_up(
     let mut effect = (**effect).clone();
     if let vocabulary::terms::EffectKind::Devour(count) = &effect.kind {
         effect.kind = vocabulary::terms::EffectKind::Devour(chosen_amount(count, chosen));
+        if chosen == 0 {
+            return effect.then.map(|then| *then);
+        }
     }
     if matches!(
         effect.kind,
@@ -1277,7 +1280,10 @@ fn process_attempt<E: Event>(
 /// as-enters choice (read ahead, 702.155b) asks its controller for one Modes index from
 /// 0 to its final chapter number minus one (read from its characteristics) and enters
 /// with that chosen number of the follow-up's counters, and the new object is marked
-/// through the move's 400.7j follow-up (`Devoured` records its count even at zero;
+/// through the move's 400.7j follow-up (`Devoured` records its count, but at zero no
+/// follow-up is added at all — as `chosen_counters` adds no counters for a fixed 0, an
+/// absent `Devoured` reads as 0, and a 0-count devour must not swallow the follow-up
+/// chained after it, e.g. riot's haste (702.136a);
 /// tribute's `TRIBUTE_PAID` is written by its keyword only when the counters went on).
 ///
 /// 702.44a sunburst needs no pick: the pipeline reads the entering spell's
@@ -1704,6 +1710,165 @@ mod tests {
             })
         );
         assert!(!game.is_attacking(entered));
+        Ok(())
+    }
+
+    const RIOT_WURM: Card = Card {
+        name: TestCardName("Riot Wurm"),
+        definition: || {
+            use vocabulary::prelude::*;
+            card! {
+                cards::creature("Riot Wurm", cost![R, G], pt!(5, 5));
+                devour(1),
+                riot(),
+            }
+        },
+    };
+
+    #[test]
+    fn riot_wurm_devouring_nothing_and_declining_riot_can_attack() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::GRAVEYARD;
+        use crate::counters;
+
+        use crate::HAND;
+        use vocabulary::terms::{EnteringChoice, EnteringModification, ReplacementOutcome};
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([RIOT_WURM]).mana_pool(mana![R, G]),
+            P2,
+        ]);
+        let [wurm] = game.player(p1).cards_in(HAND).exactly::<1>(RIOT_WURM)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(wurm).pass_priority(), p2.pass_priority()])?;
+        let Some(actions::Choice::Replacement(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose an entering replacement for Riot Wurm");
+        };
+        let devour = choice
+            .options
+            .iter()
+            .position(|option| {
+                matches!(
+                    option,
+                    ReplacementOutcome::Modified(EnteringModification::AsEnters {
+                        choice,
+                        ..
+                    }) if matches!(&**choice, EnteringChoice::Sacrifice(_))
+                )
+            })
+            .expect("one option is devour");
+        game.play([p1.choose_replacement(devour)])?;
+        game.act(p1, actions::Action::Choose(vec![]))?;
+        let Some(actions::Choice::Replacement(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose whether Riot Wurm enters with a counter");
+        };
+        let declined = choice
+            .options
+            .iter()
+            .position(|option| {
+                matches!(
+                    option,
+                    ReplacementOutcome::Modified(EnteringModification::Declined(Some(_)))
+                )
+            })
+            .expect("one option declines the riot counter");
+        game.play([p1.choose_replacement(declined)])?;
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RIOT_WURM)?;
+        assert_eq!(game.get::<counters::Counters>(entered), None);
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has(GRIZZLY_BEARS));
+        assert!(!game.moved(bears).to(GRAVEYARD).of(p1));
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([entered]),
+        ])?;
+        assert_eq!(game.last_rejection(), None);
+        assert!(
+            game.is_attacking(entered),
+            "702.136a: riot declined, so it gains haste even though devour sacrificed nothing"
+        );
+        assert_eq!(
+            game.get::<vocabulary::logic::Devoured>(entered),
+            None,
+            "702.82b: nothing sacrificed, so it devoured 0 creatures (no record, as with 0 counters)"
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: only the first follow-up of an entering move is performed, so devouring one creature loses riot's haste; expected: 702.136a \"it gains haste\"; fix: perform the remaining then in 400.7j (r400_7j_perform_follow_up_on_moved_object.rs, perform_and_write drops the chain after a follow-up whose event carries no then)"]
+    fn riot_wurm_devouring_a_creature_and_declining_riot_can_attack() -> TestResult {
+        use crate::{GRAVEYARD, PLUS_ONE_PLUS_ONE, counters};
+
+        use crate::{BATTLEFIELD, HAND};
+        use vocabulary::terms::{EnteringChoice, EnteringModification, ReplacementOutcome};
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([RIOT_WURM]).mana_pool(mana![R, G]),
+            P2,
+        ]);
+        let [wurm] = game.player(p1).cards_in(HAND).exactly::<1>(RIOT_WURM)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(wurm).pass_priority(), p2.pass_priority()])?;
+        let Some(actions::Choice::Replacement(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose an entering replacement for Riot Wurm");
+        };
+        let devour = choice
+            .options
+            .iter()
+            .position(|option| {
+                matches!(
+                    option,
+                    ReplacementOutcome::Modified(EnteringModification::AsEnters {
+                        choice,
+                        ..
+                    }) if matches!(&**choice, EnteringChoice::Sacrifice(_))
+                )
+            })
+            .expect("one option is devour");
+        game.play([p1.choose_replacement(devour)])?;
+        game.play([p1.sacrifice([bears])])?;
+        let Some(actions::Choice::Replacement(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose whether Riot Wurm enters with a counter");
+        };
+        let declined = choice
+            .options
+            .iter()
+            .position(|option| {
+                matches!(
+                    option,
+                    ReplacementOutcome::Modified(EnteringModification::Declined(Some(_)))
+                )
+            })
+            .expect("one option declines the riot counter");
+        game.play([p1.choose_replacement(declined)])?;
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RIOT_WURM)?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        assert_eq!(
+            game.get::<vocabulary::logic::Devoured>(entered),
+            Some(vocabulary::logic::Devoured(1))
+        );
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 1);
+        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([entered]),
+        ])?;
+        assert_eq!(game.last_rejection(), None);
+        assert!(
+            game.is_attacking(entered),
+            "702.136a: riot declined, so it gains haste after devouring one creature"
+        );
         Ok(())
     }
 

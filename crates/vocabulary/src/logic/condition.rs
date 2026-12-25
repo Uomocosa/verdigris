@@ -42,6 +42,14 @@ pub enum Condition {
     /// (“lands target player controls”); the builder that turns the filter into
     /// an effect hoists the target onto the effect and rewrites this to the
     /// chosen target at its index, so the engine only sees that rewritten form.
+    ///
+    /// # Notes
+    ///
+    /// Outside `each(..)` — and for a second, different target inside one `each(..)` —
+    /// the target is never hoisted, so `ControlledByTarget` reaches the engine
+    /// unrewritten and evaluates silently false
+    /// (`crates/rule-engine/mtds/rules/eval_with_proposal.rs:51`). No card in the pool
+    /// uses either shape.
     ControlledByTarget(Box<logic::Target>),
     OwnedBy(logic::Players),
     Enchanted,

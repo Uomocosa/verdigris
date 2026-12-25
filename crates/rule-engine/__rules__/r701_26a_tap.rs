@@ -7,6 +7,13 @@ use crate::cards;
 
 /// 701.26a To tap a permanent, turn it sideways from an upright position. Only untapped permanents
 /// can be tapped.
+///
+/// # Notes
+///
+/// A `tap()` effect writes `Attempt<Tap>` and this resolver runs in the resolution-actions
+/// pipeline (`resolution_actions_pipeline.rs:66`), not in a settle step between the
+/// instructions of a resolving spell or ability: a later instruction that asks whether the
+/// permanent is tapped still sees it untapped. No card in the pool does that yet.
 pub fn r701_26a_tap(
     mut taps: MessageReader<Resolve<events::Tap>>,
     mut did_taps: MessageWriter<Did<events::Tap>>,

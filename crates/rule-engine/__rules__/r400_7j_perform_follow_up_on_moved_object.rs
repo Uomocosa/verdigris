@@ -28,6 +28,12 @@ use crate::zones;
 ///
 /// The follow-up runs with the moved object’s controller when it has one (a spell on the stack
 /// carries its caster as its controller), falling back to its owner.
+///
+/// Known bug: only the first follow-up of a chain is performed — `perform_and_write` drops
+/// the remaining `then` after a follow-up whose event carries no `then` of its own, so a
+/// creature that devours one creature and declines riot’s counter loses the haste 702.136a
+/// (“it gains haste”) promises. See the ignored test in
+/// `r614_1a_r614_5_r616_1_replacement_effects.rs` (`riot_wurm_devouring_a_creature_...`).
 pub fn r400_7j_perform_follow_up_on_moved_object(
     mut moves: MessageReader<Did<events::MoveToZone>>,
     mut commands: Commands,

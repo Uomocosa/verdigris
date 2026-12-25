@@ -78,7 +78,7 @@ pub fn perform_game_effects<E: Event>(
                     player: context.controller,
                     cause,
                     source: context.source,
-                    spell: context.source,
+                    spell,
                     count: *count,
                     zone: *zone,
                     then: then.clone(),

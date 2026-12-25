@@ -210,6 +210,54 @@ mod tests {
 
     const FACE_DOWN: vocabulary::terms::Designation = vocabulary::FACE_DOWN;
 
+    const LOOK_AND_GAIN: Card = Card {
+        name: TestCardName("Look and Gain Seer"),
+        definition: || {
+            use vocabulary::prelude::*;
+            card! {
+                cards::creature("Look and Gain Seer", cost![U], pt!(1, 1));
+                when(THIS.provided(ENTER), |_| {
+                    vocabulary::logic::Effect::from(look_at_top(1, LIBRARY)) & YOU.gain_life(3)
+                }),
+            }
+        },
+    };
+
+    #[test]
+    fn a_look_followed_by_gaining_life_in_an_enters_trigger_finishes() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder().seed(7).players([
+            P1.hand([LOOK_AND_GAIN]).mana_pool(mana![U]).library([LIGHTNING_BOLT]),
+            P2,
+        ]);
+        let [seer] = game.player(p1).cards_in(HAND).exactly::<1>(LOOK_AND_GAIN)?;
+        let [bolt] = game.player(p1).cards_in(LIBRARY).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([p1.cast(seer).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..100 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.pass_priority()?;
+        }
+        assert!(
+            game.pending_choice().is_some(),
+            "701.20e: look at the top card of your library"
+        );
+        game.play([p1.choose([bolt])])?;
+        for _ in 0..100 {
+            if game.stack().count() == 0 {
+                break;
+            }
+            game.pass_priority()?;
+        }
+        assert_eq!(game.stack().count(), 0, "the enters trigger left the stack");
+        assert_eq!(
+            game.life(p1),
+            23,
+            "608.2c: the next instruction, gain 3 life, resolves"
+        );
+        Ok(())
+    }
+
     #[test]
     fn hideaway_exiles_one_looked_at_card_face_down_and_puts_the_rest_on_the_bottom() -> TestResult
     {
