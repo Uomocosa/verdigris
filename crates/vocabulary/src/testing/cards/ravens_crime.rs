@@ -5,7 +5,7 @@ pub const RAVENS_CRIME: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         cards::sorcery("Raven's Crime", cost![B])
             .spell(target(1, PLAYER).discard(1))
-            .keyword(keywords::retrace(cost![B]))
+            .keyword(keywords::retrace())
     },
 };
 // no test_usage necessary

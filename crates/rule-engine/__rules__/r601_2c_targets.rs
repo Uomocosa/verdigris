@@ -463,7 +463,11 @@ fn record_mode_target(
 /// to pay any or all of those costs”): each is put to the caster as a `MAY` pick before targets
 /// are asked, a repeatable one (multikicker, 702.33c; squad, 702.157a) is asked again after
 /// each payment until declined, and accepted mana and parts are added to the spell's total
-/// (601.2f) and paid marker (`stack::CastWithAdditionalCosts`, 702.33d). Declining offering
+/// (601.2f) and paid marker (`stack::CastWithAdditionalCosts`, 702.33d). An additional cost
+/// tied to a zone (`AdditionalCost::from`, retrace 702.81a and jump-start 702.133a from the
+/// graveyard) is offered only when the spell is cast from that zone, and declining it on such
+/// a cast that paid no alternative cost returns the cast (`CannotCast`, 601.3): the permission
+/// to cast from that zone was the ability that grants the cost. Declining offering
 /// (702.48a) at a moment sorcery timing forbids returns the cast (`CannotCast`, 601.2e/732.1):
 /// its instant-speed permission applies only “[i]f you chose to pay the additional cost”.
 /// The return is skipped in a sorcery window (main phase, active player, no other stack
@@ -806,6 +810,7 @@ fn take_the_alternative_cost_answer(
                 controller,
                 additional_marker.cloned(),
                 &answers.rules.additional_cast_costs(spell),
+                cast_from_zone_name(&lookups, &zones, spell),
             )
         {
             continue;
@@ -1049,6 +1054,15 @@ fn offer_alternative_cost(
     true
 }
 
+fn cast_from_zone_name(
+    lookups: &stack::CastLookup<'_, '_>,
+    zones: &zones::ZoneLookup<'_, '_>,
+    spell: Entity,
+) -> Option<terms::ZoneName> {
+    let zone_entity = lookups.cast_from.get(spell).ok().map(|zone| **zone)?;
+    zones.get(zone_entity).ok().map(|(_, name, _)| *name)
+}
+
 fn offer_additional_costs(
     asks: &mut MessageWriter<actions::Ask>,
     commands: &mut Commands,
@@ -1056,10 +1070,14 @@ fn offer_additional_costs(
     controller: players::PlayerId,
     existing: Option<stack::CastWithAdditionalCosts>,
     costs: &[terms::AdditionalCost],
+    origin: Option<terms::ZoneName>,
 ) -> bool {
     let announced: Vec<terms::AdditionalCost> = costs
         .iter()
-        .filter(|cost| cost.when == terms::AdditionalCostWhen::Announced)
+        .filter(|cost| {
+            cost.when == terms::AdditionalCostWhen::Announced
+                && cost.from.is_none_or(|from| Some(from) == origin)
+        })
         .cloned()
         .collect();
     if announced.is_empty() {
@@ -1464,30 +1482,61 @@ fn offering_decline_returns_the_cast(
     !in_sorcery_window && !has_another_timing_waiver(answers, spell, controller)
 }
 
-fn handle_declined_offering(
+fn additional_decline_returns_cast(
+    answers: &datalog::Answers,
+    cards: &AdditionalCostSpell<'_, '_>,
+    lookups: &stack::CastLookup<'_, '_>,
+    zones: &zones::ZoneLookup<'_, '_>,
+    spell: Entity,
+    current: &terms::AdditionalCost,
+    picked_empty: bool,
+    alternative_paid: bool,
+    paid: &[(terms::KeywordId, u32)],
+) -> bool {
+    if !picked_empty {
+        return false;
+    }
+    if current.id == terms::KeywordId("702.48a/offering") {
+        let Ok((definition, controller, ..)) = cards.get(spell) else {
+            return false;
+        };
+        return offering_decline_returns_the_cast(answers, definition, spell, **controller);
+    }
+    !alternative_paid
+        && current.from.is_some()
+        && current.from == cast_from_zone_name(lookups, zones, spell)
+        && !paid.contains(&(current.id, current.instance))
+}
+
+fn handle_declined_additional_cost(
     commands: &mut Commands,
     rejected: &mut MessageWriter<actions::Rejected>,
-    answers: &datalog::Answers,
     cards: &AdditionalCostSpell<'_, '_>,
     lookups: &stack::CastLookup<'_, '_>,
     zones: &zones::ZoneLookup,
     spell: Entity,
-    declined_offering: bool,
+    declined_returns_cast: bool,
+    offering: bool,
 ) -> bool {
-    if !declined_offering {
+    if !declined_returns_cast {
         return false;
     }
-    let Ok((definition, controller, owner, has_token, _, _, _, outcome)) = cards.get(spell) else {
+    let Ok((definition, _, owner, has_token, _, _, _, outcome)) = cards.get(spell) else {
         return false;
     };
-    if !offering_decline_returns_the_cast(answers, definition, spell, **controller) {
-        return false;
+    if offering {
+        bevy::log::trace!(
+            target: "verdigris::702.48a",
+            ?spell,
+            "702.48a: offering declined where sorcery timing forbids the cast, so the cast is returned"
+        );
+    } else {
+        bevy::log::trace!(
+            target: "verdigris::601.3",
+            ?spell,
+            "601.3: the additional cost tied to the zone the spell is cast from was declined and no alternative cost was paid, so no rule or effect allows the cast and it is returned"
+        );
     }
-    bevy::log::trace!(
-        target: "verdigris::702.48a",
-        ?spell,
-        "702.48a: offering declined where sorcery timing forbids the cast, so the cast is returned"
-    );
     return_to_before_the_cast(
         commands,
         rejected,
@@ -1551,6 +1600,81 @@ fn record_unpaid_parts(
     true
 }
 
+fn continue_after_additional_costs(
+    commands: &mut Commands,
+    rejected: &mut MessageWriter<actions::Rejected>,
+    asks: &mut MessageWriter<actions::Ask>,
+    failures: &mut ResMut<datalog::TranslationFailures>,
+    answers: &datalog::Answers,
+    lookups: &stack::CastLookup<'_, '_>,
+    zones: &zones::ZoneLookup<'_, '_>,
+    cast: stack::AfterAdditionalCosts<'_>,
+) {
+    let stack::AfterAdditionalCosts {
+        spell,
+        definition,
+        controller,
+        owner,
+        has_token,
+        outcome,
+        alternative,
+        additional,
+        chosen_modes,
+        chosen_x,
+    } = cast;
+    let paid_alternative = alternative.as_ref().map(|a| (a.id, a.instance));
+    let paid_additional = additional.paid.clone();
+    let form_id = paid_alternative.map(|(id, _)| id);
+    let form = form_for_cast(answers, spell, definition, form_id);
+    let considered = form.considered_definition(definition);
+    let (mana, parts) = cast_costs(&considered, alternative, Some(&additional), chosen_x);
+    commands.entity(spell).insert(additional);
+    if record_unpaid_parts(commands, spell, parts) {
+        return;
+    }
+    let target = required_first_target(
+        answers,
+        &considered,
+        form,
+        chosen_modes,
+        spell,
+        controller,
+        stack::PaidAlternative::Settled(paid_alternative),
+        stack::PaidAdditional::Settled(&paid_additional),
+    );
+    let Some(target) = target else {
+        commands.entity(spell).insert((
+            stack::CastingStage::AwaitingPayment,
+            stack::UnpaidCost {
+                mana,
+                ..Default::default()
+            },
+        ));
+        return;
+    };
+    ask_first_target_or_refuse(
+        commands,
+        rejected,
+        asks,
+        answers,
+        failures,
+        lookups,
+        zones,
+        &stack::FirstTargetAsk {
+            spell,
+            definition,
+            controller,
+            owner,
+            has_token,
+            outcome,
+            target: &target,
+            form,
+            paid_alternative: stack::PaidAlternative::Settled(paid_alternative),
+            paid_additional: stack::PaidAdditional::Settled(&paid_additional),
+        },
+    );
+}
+
 fn take_the_additional_cost_answer(
     mut answered: MessageReader<actions::Answered>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -1587,15 +1711,25 @@ fn take_the_additional_cost_answer(
             continue;
         };
         additional.pending.remove(0);
-        if handle_declined_offering(
+        if handle_declined_additional_cost(
             &mut commands,
             &mut rejected,
-            &answers,
             &cards,
             &lookups,
             &zones,
             spell,
-            picked.is_empty() && current.id == terms::KeywordId("702.48a/offering"),
+            additional_decline_returns_cast(
+                &answers,
+                &cards,
+                &lookups,
+                &zones,
+                spell,
+                &current,
+                picked.is_empty(),
+                alternative.is_some(),
+                &additional.paid,
+            ),
+            current.id == terms::KeywordId("702.48a/offering"),
         ) {
             continue;
         }
@@ -1612,60 +1746,29 @@ fn take_the_additional_cost_answer(
         {
             continue;
         }
-        let paid_alternative = alternative.as_ref().map(|a| (a.id, a.instance));
-        let paid_additional = additional.paid.clone();
-        let form_id = paid_alternative.map(|(id, _)| id);
-        let form = form_for_cast(&answers, spell, definition, form_id);
-        let considered = form.considered_definition(definition);
-        let (mana, parts) = cast_costs(&considered, alternative, Some(&additional), chosen_x);
-        commands.entity(spell).insert(additional);
-        if record_unpaid_parts(&mut commands, spell, parts) {
-            continue;
-        }
-        let target = required_first_target(
-            &answers,
-            &considered,
-            form,
-            chosen_modes,
-            spell,
-            controller,
-            stack::PaidAlternative::Settled(paid_alternative),
-            stack::PaidAdditional::Settled(&paid_additional),
-        );
-        let Some(target) = target else {
-            commands.entity(spell).insert((
-                stack::CastingStage::AwaitingPayment,
-                stack::UnpaidCost {
-                    mana,
-                    ..Default::default()
-                },
-            ));
-            continue;
-        };
-        ask_first_target_or_refuse(
+        continue_after_additional_costs(
             &mut commands,
             &mut rejected,
             &mut asks,
-            &answers,
             &mut failures,
+            &answers,
             &lookups,
             &zones,
-            &stack::FirstTargetAsk {
+            stack::AfterAdditionalCosts {
                 spell,
                 definition,
                 controller,
                 owner: *owner,
                 has_token,
                 outcome,
-                target: &target,
-                form,
-                paid_alternative: stack::PaidAlternative::Settled(paid_alternative),
-                paid_additional: stack::PaidAdditional::Settled(&paid_additional),
+                alternative,
+                additional,
+                chosen_modes,
+                chosen_x,
             },
         );
     }
 }
-
 fn spell_target(considered: &cards::CardDefinition) -> Option<effects::Target> {
     considered
         .spell_ability()
@@ -2204,6 +2307,7 @@ fn continue_casting(
         controller,
         mode_marker,
         &answers.rules.additional_cast_costs(spell),
+        cast_from_zone_name(lookups, zones, spell),
     ) {
         return;
     }

@@ -26,8 +26,8 @@ pub use basic::resources::{
     PendingExilesFromTop, PendingFreeCasts, PendingRevealsFromTop, ResolutionPayment,
 };
 pub use basic::structs::{
-    CastLookup, ChosenMode, ContinuingCast, CostAnnouncer, FirstTargetAsk, ResolutionLookups,
-    UnpaidCastCostPart,
+    AfterAdditionalCosts, CastLookup, ChosenMode, ContinuingCast, CostAnnouncer, FirstTargetAsk,
+    ResolutionLookups, UnpaidCastCostPart,
 };
 
 mod cost_payment;

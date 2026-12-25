@@ -7,22 +7,34 @@ use crate::terms;
 /// “You may cast this card from your graveyard” is a waiver on `events::cast::NOT_IN_HAND` while
 /// the spell is in its caster's `zone`. Built by `THIS.may_be_cast_from(zone)`; `.if_(condition)`
 /// adds the condition the spell must also meet (flashback: an instant or sorcery spell).
+/// `.with(additional_cost(..))` also grants that additional cost, tied to the zone: casting
+/// from the zone pays it as an additional cost (702.81a retrace, 702.133a jump-start), and a
+/// cast from any other zone is not offered it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MayCastFrom {
     pub(crate) zone: terms::OwnedZoneName,
+    pub(crate) when: Option<logic::Condition>,
 }
 
-#[rustfmt::skip]
 impl MayCastFrom {
     /// Permit the cast from the zone only when the spell also meets the condition.
     #[must_use]
-    pub fn if_(self, when: logic::Condition) -> terms::Modification { self.build(Some(when)) }
-}
+    pub fn if_(mut self, condition: logic::Condition) -> Self {
+        self.when = Some(condition);
+        self
+    }
 
-impl MayCastFrom {
-    fn build(self, when: Option<logic::Condition>) -> terms::Modification {
+    /// “… by discarding a land card as an additional cost to cast it” (702.81a): the
+    /// permission to cast from the zone, and the additional cost tied to that zone.
+    #[must_use]
+    pub fn with(self, mut cost: logic::Additional) -> Vec<terms::Modification> {
+        let zone = terms::ZoneName::from(self.zone);
+        cost.from = Some(zone);
+        vec![self.build(), terms::Modification::from(cost)]
+    }
+    fn build(self) -> terms::Modification {
         let from_zone = events::Cast::SPELL.is_in(self.zone.of(events::Cast::CASTER));
-        let when = match when {
+        let when = match self.when {
             Some(when) => from_zone & when,
             None => from_zone,
         };
@@ -38,7 +50,7 @@ impl MayCastFrom {
 
 impl From<MayCastFrom> for terms::Modification {
     fn from(permission: MayCastFrom) -> Self {
-        permission.build(None)
+        permission.build()
     }
 }
 
@@ -46,6 +58,7 @@ impl From<MayCastFrom> for terms::Modification {
 mod tests {
     use crate::GRAVEYARD;
     use crate::THIS;
+    use crate::card_text::additional_cost;
     use crate::events;
     use crate::logic;
     use crate::terms;
@@ -64,7 +77,8 @@ mod tests {
                 },
             })
         );
-        let conditional = THIS.may_be_cast_from(GRAVEYARD).if_(logic::Condition::True);
+        let conditional: terms::Modification =
+            THIS.may_be_cast_from(GRAVEYARD).if_(logic::Condition::True).into();
         assert_eq!(
             conditional,
             terms::Modification::Rule(terms::RuleChange {
@@ -74,6 +88,25 @@ mod tests {
                     when: from_zone & logic::Condition::True,
                 },
             })
+        );
+        let with_cost = THIS.may_be_cast_from(GRAVEYARD).with(
+            additional_cost(terms::KeywordId("702.81a/retrace"))
+                .may(terms::CastCostPart::discard_land_from_hand(1)),
+        );
+        assert_eq!(with_cost[0], plain);
+        assert_eq!(
+            with_cost[1],
+            terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
+                terms::AdditionalCost {
+                    id: terms::KeywordId("702.81a/retrace"),
+                    instance: 0,
+                    mana: logic::Cost::default(),
+                    parts: vec![terms::CastCostPart::discard_land_from_hand(1)],
+                    from: Some(terms::ZoneName::Graveyard),
+                    when: terms::AdditionalCostWhen::Announced,
+                    repeatable: false,
+                }
+            ))))
         );
     }
 }

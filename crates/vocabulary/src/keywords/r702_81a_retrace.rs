@@ -9,51 +9,48 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// v1 models the static ability (the graveyard-cast permission) as a waiver on
-/// `events::cast::NOT_IN_HAND` when the spell is in its caster's graveyard, with no
-/// instant-or-sorcery limit (702.81a has none). The discard is carried as keyword data
-/// (`terms::AlternativeCost` with one `CastCostPart::Discard` filtered to land cards) and chosen
-/// and paid at 601.2c/601.2h like jump-start's part (702.133a). Unlike jump-start and flashback
-/// there is no second stack ability: nothing replaces the spell leaving the stack, so it goes
-/// to its owner's graveyard as usual and can be retraced again.
-///
-/// Difference from the CR: 702.81a says “by discarding a land card as an additional cost to
-/// cast it” and that casting with retrace follows the rules for paying additional costs, but v1
-/// carries it as an alternative cost (118.9: a cost its controller may pay rather than paying
-/// the spell's mana cost) with `mana` set to the card's own mana cost at the call site, because
-/// `alternative_cast_cost_from` is the only graveyard-cost path the engine reads. The observable
-/// payment is the same (mana cost plus discard a land card, 601.2f); what differs is the kind of
-/// cost it is recorded as, so cost-increasing/reducing effects that distinguish additional from
-/// alternative costs would miss it (601.2f).
-///
-/// An announced `CastForm::Alternative(702.81a/retrace)` (601.2b “announces their
-/// intentions to pay ... alternative cost”) is recorded on the spell in `r601_2a` and
-/// `r601_2c` takes exactly that cost; an `Alternative` naming a keyword with no cost
-/// usable from the card's zone is refused there. Legality turns on the announced
-/// form (601.3e): a `CastForm::Normal` cast from the graveyard is refused in `r601_2a`
-/// (only the retrace cost allows casting from there), so the zone inference in
-/// `r601_2c` no longer casts a graveyard spell for its retrace cost; an announced
-/// form selects its cost by keyword id when a card has two usable from one zone
-/// (flashback + retrace).
+/// One static ability, written as the CR writes it: the permission to cast from the graveyard
+/// (`THIS.may_be_cast_from(GRAVEYARD)`, a waiver on `events::cast::NOT_IN_HAND` when the spell
+/// is in its caster's graveyard, with no instant-or-sorcery limit — 702.81a has none) carries
+/// the additional cost tied to that zone (discard a land card, 701.9a). Because the cost is
+/// additional (118.8), it stacks on the mana cost or on any alternative cost paid (601.2f:
+/// “The total cost is the mana cost or alternative cost …, plus all additional costs”); because
+/// it is tied to the graveyard, a cast from hand is not offered it, and declining it on a
+/// graveyard cast that paid no alternative cost aborts the cast — the permission to cast from
+/// there was this ability's (601.3). Unlike jump-start and flashback there is no second stack
+/// ability: nothing replaces the spell leaving the stack, so it goes to its owner's graveyard
+/// as usual and can be retraced again.
 #[must_use]
-pub fn retrace(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AlternativeCost {
-            id: ID,
-            instance: 0,
-            mana,
-            parts: vec![terms::CastCostPart::discard_land_from_hand(1)],
-            condition: None,
-            from: terms::ZoneName::Graveyard,
-            to_graveyard_if_not_cast: false,
-        },
-        |_alternative_cost| abilities(),
-    )
+pub fn retrace() -> logic::Keyword {
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.81a/retrace");
 
 fn abilities() -> Vec<terms::Modification> {
-    modifications![THIS.may_be_cast_from(GRAVEYARD)]
+    THIS.may_be_cast_from(GRAVEYARD)
+        .with(additional_cost(ID).may(terms::CastCostPart::discard_land_from_hand(1)))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::terms;
+
+    use super::retrace;
+
+    #[test]
+    fn test_usage() {
+        let keyword = retrace();
+        assert_eq!(keyword.id, terms::KeywordId("702.81a/retrace"));
+        assert_eq!(keyword.alternative_cost(), None);
+        let additional = keyword.additional_cost().unwrap();
+        assert_eq!(additional.id, terms::KeywordId("702.81a/retrace"));
+        assert_eq!(additional.mana, logic::Cost::default());
+        assert_eq!(additional.from, Some(terms::ZoneName::Graveyard));
+        assert_eq!(
+            additional.parts,
+            vec![terms::CastCostPart::discard_land_from_hand(1)]
+        );
+    }
 }

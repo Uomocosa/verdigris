@@ -56,10 +56,7 @@ mod tests {
         let [temper] = game.player(p1).cards_in(HAND).exactly::<1>(FIERY_TEMPER)?;
         let [radical_idea] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RADICAL_IDEA)?;
 
-        game.play([p1.cast_in_form(
-            radical_idea,
-            terms::CastForm::Alternative(terms::KeywordId("702.133a/jump-start")),
-        )])?;
+        game.play([p1.cast(radical_idea).accept()])?;
         game.play([p1.discard([temper])])?;
 
         assert!(

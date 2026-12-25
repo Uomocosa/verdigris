@@ -39,6 +39,12 @@ pub struct AdditionalCost {
     pub instance: u32,
     pub mana: logic::Cost,
     pub parts: Vec<terms::CastCostPart>,
+    /// The zone the spell must be cast from for this cost to apply (702.81a retrace:
+    /// cast from the graveyard; 702.133a jump-start alike). `None` applies to a cast
+    /// from any zone. A cast from a zone this names needs this cost paid when no
+    /// alternative cost was paid: the permission to cast from there is this ability's
+    /// (601.3), so declining it leaves no permission.
+    pub from: Option<terms::ZoneName>,
     /// When the cost is announced as the spell is cast (601.2b, 702.42a, 702.120a).
     pub when: terms::AdditionalCostWhen,
     /// “Any number of times” (702.33c multikicker, 702.157a squad): the caster is asked again
@@ -56,6 +62,7 @@ impl AdditionalCost {
             instance: 0,
             mana,
             parts: Vec::new(),
+            from: None,
             when: terms::AdditionalCostWhen::Announced,
             repeatable: false,
         }
@@ -82,6 +89,7 @@ impl AdditionalCost {
             instance: 0,
             mana,
             parts,
+            from: None,
             when: terms::AdditionalCostWhen::ToChooseAllModes,
             repeatable: false,
         }
@@ -100,6 +108,7 @@ impl AdditionalCost {
             instance: 0,
             mana,
             parts,
+            from: None,
             when: terms::AdditionalCostWhen::ForEachModeBeyondFirst,
             repeatable: false,
         }
@@ -118,6 +127,7 @@ impl AdditionalCost {
             instance: 0,
             mana,
             parts,
+            from: None,
             when: terms::AdditionalCostWhen::ForChosenMode,
             repeatable: false,
         }
@@ -137,6 +147,7 @@ impl AdditionalCost {
             instance: 0,
             mana: logic::Cost::default(),
             parts: vec![terms::CastCostPart::ChooseOpponent { filter }],
+            from: None,
             when: terms::AdditionalCostWhen::Announced,
             repeatable: false,
         }
@@ -149,6 +160,7 @@ impl AdditionalCost {
             instance: 0,
             mana: logic::Cost::default(),
             parts: vec![terms::CastCostPart::Sacrifice { count: 1, filter }],
+            from: None,
             when: terms::AdditionalCostWhen::Announced,
             repeatable: false,
         }

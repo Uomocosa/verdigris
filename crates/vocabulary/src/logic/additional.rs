@@ -45,6 +45,9 @@ pub struct Additional {
     pub(crate) id: terms::KeywordId,
     pub(crate) mana: logic::Cost,
     pub(crate) parts: Vec<terms::CastCostPart>,
+    /// The zone the spell must be cast from for this cost to apply (`None`: any zone).
+    /// Set by `THIS.may_be_cast_from(zone).with(..)` (702.81a, 702.133a).
+    pub(crate) from: Option<terms::ZoneName>,
     pub(crate) repeatable: bool,
 }
 
@@ -97,6 +100,7 @@ mod tests {
             id: terms::KeywordId("test/additional"),
             mana: logic::Cost::default(),
             parts: Vec::new(),
+            from: None,
             repeatable: false,
         };
         assert!(builder.any_number_of_times().repeatable);

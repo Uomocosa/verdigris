@@ -83,6 +83,19 @@ pub struct FirstTargetAsk<'a> {
     pub paid_additional: stack::PaidAdditional<'a>,
 }
 
+pub struct AfterAdditionalCosts<'a> {
+    pub spell: Entity,
+    pub definition: &'a cards::CardDefinition,
+    pub controller: players::PlayerId,
+    pub owner: cards::Owner,
+    pub has_token: bool,
+    pub outcome: Option<&'a stack::CastDuringResolutionOutcome>,
+    pub alternative: Option<&'a stack::CastWithAlternativeCost>,
+    pub additional: stack::CastWithAdditionalCosts,
+    pub chosen_modes: Option<&'a stack::ChosenModes>,
+    pub chosen_x: Option<u32>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnpaidCastCostPart {
     pub part: terms::CastCostPart,
