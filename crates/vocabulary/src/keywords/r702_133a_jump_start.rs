@@ -39,11 +39,7 @@ fn abilities() -> Vec<terms::Modification> {
     abilities.push(
         // 702.133a: "If this spell was cast using its jump-start ability, exile this card instead
         // of putting it anywhere else any time it would leave the stack."
-        if_(THIS)
-            .would(leave(STACK) & !put_into(EXILE))
-            .when(cost(ID).was_paid())
-            .instead(exile(THIS))
-            .modification,
+        exile_instead_of_putting_it_anywhere_else(cost(ID).was_paid()),
     );
     abilities
 }

@@ -1,3 +1,7 @@
+use crate::EXILE;
+use crate::STACK;
+use crate::THIS;
+use crate::card_text::{exile, if_, leave, put_into};
 use crate::events;
 use crate::logic;
 use crate::terms;
@@ -40,4 +44,9 @@ pub const fn its_controller() -> terms::ArgRef {
 #[must_use]
 pub const fn tap() -> logic::EventVerb {
     logic::EventVerb::of::<events::Tap>()
+}
+
+#[must_use]
+pub fn exile_instead_of_putting_it_anywhere_else(when: logic::Condition) -> terms::Modification {
+    if_(THIS).would(leave(STACK) & !put_into(EXILE)).when(when).instead(exile(THIS)).modification
 }

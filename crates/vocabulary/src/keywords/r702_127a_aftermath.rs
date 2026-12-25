@@ -41,14 +41,9 @@ pub fn aftermath() -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD);
     // 702.127a: "If this spell was cast from a graveyard, exile it instead of putting
     // it anywhere else any time it would leave the stack."
-    if_(THIS)
-        .would(leave(STACK) & !put_into(EXILE))
-        .when(
-            logic::Condition::CastFromZone(terms::ZoneName::Graveyard)
-                .of(events::MoveToZone::OBJECT),
-        )
-        .instead(exile(THIS))
-        .modification
+    exile_instead_of_putting_it_anywhere_else(
+        logic::Condition::CastFromZone(terms::ZoneName::Graveyard).of(events::MoveToZone::OBJECT),
+    )
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.127a/aftermath");

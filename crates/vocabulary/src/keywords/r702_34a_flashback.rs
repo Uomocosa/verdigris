@@ -13,12 +13,13 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// v1 models the first static ability (the graveyard-cast permission) as a waiver on
-/// `events::cast::NOT_IN_HAND` when the spell is in its caster's graveyard and is an instant or
-/// sorcery. The alternative cost is carried as keyword data (`terms::AlternativeCost`) and read by
-/// Rust at cost lock-in when the spell is cast from its `from` zone (P6-3). The second static
-/// ability is a stack replacement: if flashback cost was paid, the spell is exiled instead of
-/// being put anywhere else when it would leave the stack (P6-4).
+/// The first static ability is the graveyard-cast permission (`THIS.may_be_cast_from(GRAVEYARD)`
+/// with the instant-or-sorcery condition), and the alternative cost is an ability of the spell
+/// (`YOU.may(pay(mana)).rather_than(MANA_COST).from(terms::ZoneName::Graveyard)`, from the
+/// graveyard), read at cost lock-in when the spell is cast from its `from` zone. The second
+/// static ability is the shared stack replacement (`exile_instead_of_putting_it_anywhere_else`):
+/// if the flashback cost was paid, the spell is exiled instead of being put anywhere else when
+/// it would leave the stack.
 ///
 /// An announced `CastForm::Alternative(702.34a/flashback, 0)` (601.2b “announces their
 /// intentions to pay ... alternative cost”) is recorded on the spell in `r601_2a` and
@@ -29,26 +30,34 @@ use crate::prelude::*;
 /// `r601_2c` no longer casts a graveyard spell for its flashback cost; an announced
 /// form selects its cost by keyword id when a card has two usable from one zone
 /// (flashback + escape, 702.138a).
-#[must_use]
-pub fn flashback(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AlternativeCost::mana_only(ID, cost, terms::ZoneName::Graveyard),
-        |_alternative_cost| abilities(),
-    )
+#[keyword("702.34a/flashback")]
+pub fn flashback(mana: logic::Cost) -> logic::Keyword {
+    THIS.may_be_cast_from(GRAVEYARD).if_(events::Cast::SPELL.is_a(instant() | sorcery()));
+    YOU.may(pay(mana)).rather_than(MANA_COST).from(terms::ZoneName::Graveyard);
+    // 702.34a: "If the flashback cost was paid, exile this card instead of putting it anywhere
+    // else any time it would leave the stack."
+    exile_instead_of_putting_it_anywhere_else(cost(ID).was_paid())
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.34a/flashback");
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::terms;
 
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        THIS.may_be_cast_from(GRAVEYARD).if_(events::Cast::SPELL.is_a(instant() | sorcery())),
-        // 702.34a: "If the flashback cost was paid, exile this card instead of putting it
-        // anywhere else any time it would leave the stack."
-        if_(THIS)
-            .would(leave(STACK) & !put_into(EXILE))
-            .when(cost(ID).was_paid())
-            .instead(exile(THIS))
-            .modification,
-    ]
+    use super::flashback;
+
+    #[test]
+    fn test_usage() {
+        let keyword = flashback(cost![2, U]);
+        assert_eq!(keyword.id, terms::KeywordId("702.34a/flashback"));
+        assert_eq!(
+            keyword.alternative_cost(),
+            Some(terms::AlternativeCost::mana_only(
+                terms::KeywordId("702.34a/flashback"),
+                cost![2, U],
+                terms::ZoneName::Graveyard,
+            ))
+        );
+        assert_eq!(keyword.abilities().len(), 3);
+    }
 }

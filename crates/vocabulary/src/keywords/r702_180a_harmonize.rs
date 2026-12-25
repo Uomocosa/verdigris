@@ -18,46 +18,56 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The graveyard permission is a waiver on `events::cast::NOT_IN_HAND` while the spell is in its
-/// caster's graveyard (the escape shape, 702.138a). The cost is carried as keyword data
-/// (`terms::AlternativeCost` from the graveyard) with one `CastCostPart::Tap` part: the
-/// creature is chosen and tapped at 601.2e, before the 601.2g mana window, and taking the chosen
-/// creature lowers the spell's generic mana by its current power when the cost is taken at 601.2h.
-/// The third static ability is the flashback stack replacement (702.34a): if the harmonize cost was
-/// paid, the spell is exiled instead of being put anywhere else when it would leave the stack.
+/// The graveyard permission is `THIS.may_be_cast_from(GRAVEYARD)` while the spell is in its
+/// caster's graveyard (the escape shape, 702.138a). The cost is an ability of the spell
+/// (`YOU.may(pay(mana)).rather_than(MANA_COST).from(terms::ZoneName::Graveyard)`) with one
+/// `CastCostPart::Tap` part added by `.with(..)`: the creature is chosen and tapped at 601.2e,
+/// before the 601.2g mana window, and taking the chosen creature lowers the spell's generic mana
+/// by its current power when the cost is taken at 601.2h. The third static ability is the shared
+/// stack replacement (`exile_instead_of_putting_it_anywhere_else`, the flashback shape,
+/// 702.34a): if the harmonize cost was paid, the spell is exiled instead of being put anywhere
+/// else when it would leave the stack.
 ///
 /// Legality turns on the announced form (601.3e): a `CastForm::Normal` cast from the
 /// graveyard is refused in `r601_2a` (only the alternative cost allows casting from
 /// there), while an announced `CastForm::Alternative(702.180a/harmonize, 0)` is recorded on the
 /// spell and taken exactly in `r601_2c`, never re-asked (601.2b).
-#[must_use]
+#[keyword("702.180a/harmonize")]
 pub fn harmonize(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AlternativeCost {
-            id: ID,
-            instance: 0,
-            mana,
-            parts: vec![terms::CastCostPart::tap_up_to(1, creature())],
-            condition: None,
-            from: terms::ZoneName::Graveyard,
-            to_graveyard_if_not_cast: false,
-        },
-        |_alternative_cost| abilities(),
-    )
+    THIS.may_be_cast_from(GRAVEYARD);
+    YOU.may(pay(mana))
+        .rather_than(MANA_COST)
+        .from(terms::ZoneName::Graveyard)
+        .with(terms::CastCostPart::tap_up_to(1, creature()));
+    // 702.180a: "If the harmonize cost was paid, exile this card instead of putting it anywhere
+    // else any time it would leave the stack."
+    exile_instead_of_putting_it_anywhere_else(cost(ID).was_paid())
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.180a/harmonize");
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::creature;
+    use crate::terms;
 
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        THIS.may_be_cast_from(GRAVEYARD),
-        // 702.180a: "If the harmonize cost was paid, exile this card instead of putting it
-        // anywhere else any time it would leave the stack."
-        if_(THIS)
-            .would(leave(STACK) & !put_into(EXILE))
-            .when(cost(ID).was_paid())
-            .instead(exile(THIS))
-            .modification,
-    ]
+    use super::harmonize;
+
+    #[test]
+    fn test_usage() {
+        let keyword = harmonize(cost![5, R, R]);
+        assert_eq!(keyword.id, terms::KeywordId("702.180a/harmonize"));
+        assert_eq!(
+            keyword.alternative_cost(),
+            Some(terms::AlternativeCost {
+                id: terms::KeywordId("702.180a/harmonize"),
+                instance: 0,
+                mana: cost![5, R, R],
+                parts: vec![terms::CastCostPart::tap_up_to(1, creature())],
+                condition: None,
+                from: terms::ZoneName::Graveyard,
+                to_graveyard_if_not_cast: false,
+            })
+        );
+        assert_eq!(keyword.abilities().len(), 3);
+    }
 }
