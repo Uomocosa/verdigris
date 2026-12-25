@@ -8,17 +8,12 @@ use crate::prelude::*;
 /// 702.18b
 ///
 /// Multiple instances of shroud on the same permanent or player are redundant.
-#[must_use]
+#[keyword("702.18/shroud", redundant)]
 pub fn shroud() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
+    THIS.cant_be(targeted()).per(CANT_BE_TARGETED)
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.18/shroud");
 pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("702.18a/shroud");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![THIS.cant_be(targeted()).per(CANT_BE_TARGETED)]
-}
 
 #[cfg(test)]
 mod tests {

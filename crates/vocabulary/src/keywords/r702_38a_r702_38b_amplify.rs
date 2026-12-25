@@ -22,18 +22,11 @@ use crate::prelude::*;
 /// (`r614_1a_r614_5_r616_1`), the same set. A `Matching` pick does not add the entering object's
 /// facts, so `sharing_a(CREATURE_TYPE).with(THIS)` cannot be solved there (`mtds/solver/
 /// pick_candidate_facts.rs:37`); reading the filter waits for that.
-#[must_use]
+#[keyword("702.38/amplify")]
 pub fn amplify(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |per| abilities(*per))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.38/amplify");
-
-fn abilities(per: terms::KeywordAmount) -> Vec<terms::Modification> {
     let reveal_from_hand =
         any_number_of(card() & in_zone(HAND.of(YOU)) & sharing_a(CREATURE_TYPE).with(THIS));
-    modifications![
-        as_enters(reveal(reveal_from_hand))
-            .then(|revealed| enters_with(per * revealed.count() * PLUS_ONE_PLUS_ONE)),
-    ]
+    as_enters(reveal(reveal_from_hand)).then(|revealed| {
+        enters_with(terms::KeywordAmount(n) * revealed.count() * PLUS_ONE_PLUS_ONE)
+    })
 }

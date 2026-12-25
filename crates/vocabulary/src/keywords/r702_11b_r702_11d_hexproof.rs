@@ -37,37 +37,23 @@ use crate::prelude::*;
 /// wrongly let losing protection from black strip protection from white (702.16b). The other two
 /// halves of 702.11e (waivers and "looks for a card with hexproof") hold for free: the quality uses
 /// this keyword's `ID` and `CANT_BE_TARGETED`.
-#[must_use]
-pub fn hexproof_from(quality: impl Into<logic::Filter>) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::ProtectionQuality::new(quality), abilities_from)
-        .redundant()
+#[keyword(ID, redundant)]
+pub fn hexproof_from(quality: logic::Filter) -> logic::Keyword {
+    THIS.cant_be(targeted())
+        .by(spells_or_abilities().your_opponents_control().with(quality))
+        .per(CANT_BE_TARGETED)
 }
 
 /// The plain hexproof ability, quoted above with its 702.11d variant.
-#[must_use]
+#[keyword(ID, redundant)]
 pub fn hexproof() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
+    THIS.cant_be(targeted())
+        .by(spells_or_abilities().your_opponents_control())
+        .per(CANT_BE_TARGETED)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.11/hexproof");
 pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("702.11b/hexproof");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        THIS.cant_be(targeted())
-            .by(spells_or_abilities().your_opponents_control())
-            .per(CANT_BE_TARGETED),
-    ]
-}
-
-fn abilities_from(quality: &terms::ProtectionQuality) -> Vec<terms::Modification> {
-    let quality = (**quality).clone();
-    modifications![
-        THIS.cant_be(targeted())
-            .by(spells_or_abilities().your_opponents_control().with(quality))
-            .per(CANT_BE_TARGETED),
-    ]
-}
 
 #[cfg(test)]
 mod tests {

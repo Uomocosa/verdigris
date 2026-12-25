@@ -12,25 +12,16 @@ use crate::prelude::*;
 /// 702.28c
 ///
 /// Multiple instances of shadow on the same creature are redundant.
-#[must_use]
+#[keyword("702.28/shadow", redundant)]
 pub fn shadow() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
+    THIS.cant_be(blocked()).by(creature() & !with(shadow())).per(CANT_BE_BLOCKED_WITHOUT_SHADOW);
+    THIS.cant(block()).by(creature() & !with(shadow())).per(CANT_BLOCK_WITHOUT_SHADOW)
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.28/shadow");
 pub const CANT_BE_BLOCKED_WITHOUT_SHADOW: logic::RestrictionId =
     logic::RestrictionId::rule("702.28b/blockers");
 pub const CANT_BLOCK_WITHOUT_SHADOW: logic::RestrictionId =
     logic::RestrictionId::rule("702.28b/attackers");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        THIS.cant_be(blocked())
-            .by(creature() & !with(shadow()))
-            .per(CANT_BE_BLOCKED_WITHOUT_SHADOW),
-        THIS.cant(block()).by(creature() & !with(shadow())).per(CANT_BLOCK_WITHOUT_SHADOW),
-    ]
-}
 
 #[cfg(test)]
 mod tests {

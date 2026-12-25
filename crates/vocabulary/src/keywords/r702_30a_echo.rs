@@ -31,18 +31,12 @@ use crate::prelude::*;
 /// 702.30b Urza block cards with the echo ability were printed without an echo cost. These cards
 /// have been given errata in the Oracle card reference; each one now has an echo cost equal to its
 /// mana cost.
-#[must_use]
+#[keyword("702.30/echo")]
 pub fn echo(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.30/echo");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![at(
+    at(
         beginning_of(UPKEEP).of(YOU).if_(
             happened(THIS.provided(COME_UNDER_CONTROL)).since_the_beginning_of_your_last(UPKEEP),
         ),
         |_| sacrifice(THIS).unless(YOU.pay(cost)),
-    )]
+    )
 }

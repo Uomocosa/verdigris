@@ -20,19 +20,11 @@ use crate::prelude::*;
 /// 702.6e “Equip planeswalker” is a variant of the equip ability. “Equip planeswalker [cost]” means
 /// “[Cost]: Attach this permanent to target planeswalker you control as though that planeswalker
 /// were a creature. Activate only as a sorcery.”
-#[must_use]
+#[keyword("702.6/equip")]
 pub fn equip(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.6/equip");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            cost,
-            attach(THIS).to(target(1, creature() & controlled_by(YOU)))
-        )
-        .only_as_a_sorcery()
-    ]
+    activated(
+        cost,
+        attach(THIS).to(target(1, creature() & controlled_by(YOU))),
+    )
+    .only_as_a_sorcery()
 }

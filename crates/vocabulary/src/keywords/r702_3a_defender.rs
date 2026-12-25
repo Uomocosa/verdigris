@@ -3,17 +3,12 @@ use crate::prelude::*;
 /// 702.3a
 ///
 /// Defender is a static ability.
-#[must_use]
+#[keyword("702.3/defender", redundant)]
 pub fn defender() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
+    THIS.cant(attack()).per(CANT_ATTACK)
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.3/defender");
 pub const CANT_ATTACK: logic::RestrictionId = logic::RestrictionId::rule("702.3b/defender");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![THIS.cant(attack()).per(CANT_ATTACK)]
-}
 
 #[cfg(test)]
 mod tests {

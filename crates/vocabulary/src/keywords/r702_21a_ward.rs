@@ -9,19 +9,13 @@ use crate::prelude::*;
 ///
 /// 702.21b Some ward abilities include an X in their cost and state what X is equal to. This value
 /// is determined at the time the ability resolves, not locked in as the ability triggers.
-#[must_use]
+#[keyword("702.21/ward")]
 pub fn ward(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.21/ward");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![whenever(
+    whenever(
         THIS.provided(BECOME_TARGET & spell_or_ability().controlled_by(OPPONENT)),
         move |targeted| {
             let that_player = targeted.spell_or_ability().controller();
             counter(targeted.spell_or_ability()).unless(that_player.pay(cost))
         },
-    )]
+    )
 }

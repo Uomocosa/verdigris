@@ -106,36 +106,23 @@ use crate::prelude::*;
 /// already-attached cases are handled by 704.5m (Auras) and 704.5n (Equipment/Fortification),
 /// which read the same restrictions. 702.16k's “owns not controlled by another player”, 702.16n
 /// and 702.16p are not modelled.
-#[must_use]
-pub fn protection(quality: impl Into<logic::Filter>) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::ProtectionQuality::new(quality), abilities).redundant()
+#[keyword("702.16/protection", redundant)]
+pub fn protection(quality: logic::Filter) -> logic::Keyword {
+    THIS.cant_be(targeted()).by(spells_or_abilities().with(quality)).per(CANT_BE_TARGETED);
+    THIS.cant_be(attached()).by((aura() | card() & subtype(AURA)) & quality).per(CANT_BE_ENCHANTED);
+    THIS.cant_be(attached())
+        .by(((equipment() | card() & subtype(EQUIPMENT))
+            | (fortification() | card() & subtype(FORTIFICATION)))
+            & quality)
+        .per(CANT_BE_EQUIPPED);
+    prevent(all_damage()).from(quality).to(THIS);
+    THIS.cant_be(blocked()).by(creature() & quality).per(CANT_BE_BLOCKED)
 }
-
-const ID: terms::KeywordId = terms::KeywordId("702.16/protection");
 
 pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("702.16b/targeted");
 pub const CANT_BE_ENCHANTED: logic::RestrictionId = logic::RestrictionId::rule("702.16c/enchanted");
 pub const CANT_BE_EQUIPPED: logic::RestrictionId = logic::RestrictionId::rule("702.16d/equipped");
 pub const CANT_BE_BLOCKED: logic::RestrictionId = logic::RestrictionId::rule("702.16f/blocked");
-
-fn abilities(quality: &terms::ProtectionQuality) -> Vec<terms::Modification> {
-    let quality = (**quality).clone();
-    modifications![
-        THIS.cant_be(targeted())
-            .by(spells_or_abilities().with(quality.clone()))
-            .per(CANT_BE_TARGETED),
-        THIS.cant_be(attached())
-            .by((aura() | card() & subtype(AURA)) & quality.clone())
-            .per(CANT_BE_ENCHANTED),
-        THIS.cant_be(attached())
-            .by(((equipment() | card() & subtype(EQUIPMENT))
-                | (fortification() | card() & subtype(FORTIFICATION)))
-                & quality.clone(),)
-            .per(CANT_BE_EQUIPPED),
-        prevent(all_damage()).from(quality.clone()).to(THIS),
-        THIS.cant_be(blocked()).by(creature() & quality).per(CANT_BE_BLOCKED),
-    ]
-}
 
 #[cfg(test)]
 mod tests {

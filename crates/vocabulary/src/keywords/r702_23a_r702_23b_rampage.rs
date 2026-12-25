@@ -14,16 +14,10 @@ use crate::prelude::*;
 /// # Restates
 ///
 /// 702.23c If a creature has multiple instances of rampage, each triggers separately.
-#[must_use]
+#[keyword("702.23/rampage")]
 pub fn rampage(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.23/rampage");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(BECOME_BLOCKED), move |_| {
-        let beyond_first = n * (count(creature_blocking(THIS)) - 1);
+    whenever(THIS.provided(BECOME_BLOCKED), move |_| {
+        let beyond_first = terms::KeywordAmount(n) * (count(creature_blocking(THIS)) - 1);
         THIS.get(pt!(+beyond_first.clone(), +beyond_first)).until_end_of_turn()
-    })]
+    })
 }

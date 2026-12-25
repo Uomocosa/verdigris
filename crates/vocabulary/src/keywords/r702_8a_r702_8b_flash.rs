@@ -8,15 +8,9 @@ use crate::prelude::*;
 /// 702.8b
 ///
 /// Multiple instances of flash on the same object are redundant.
-#[must_use]
+#[keyword("702.8/flash", redundant)]
 pub fn flash() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.8/flash");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![THIS.ignores(events::cast::SORCERY_TIMING).when(&casting())]
+    THIS.ignores(events::cast::SORCERY_TIMING).when(&casting())
 }
 
 #[cfg(test)]

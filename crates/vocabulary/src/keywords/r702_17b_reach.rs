@@ -9,15 +9,9 @@ use crate::prelude::*;
 /// # Reminder text
 ///
 /// "This creature can block creatures with flying."
-#[must_use]
+#[keyword("702.17/reach", redundant)]
 pub fn reach() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.17/reach");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![THIS.ignores(keywords::flying::BLOCKERS).when(&block())]
+    THIS.ignores(keywords::flying::BLOCKERS).when(&block())
 }
 
 #[cfg(test)]

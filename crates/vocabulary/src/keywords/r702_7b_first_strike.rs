@@ -1,8 +1,5 @@
 use crate::FIRST_STRIKE_DAMAGE_STEP;
-use crate::THIS;
-use crate::logic;
-use crate::modifications;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.7b
 ///
@@ -14,13 +11,7 @@ use crate::terms;
 /// strike nor double strike as the first combat damage step began, as well as the remaining
 /// attackers and blockers that currently have double strike. After that step, the phase proceeds to
 /// the end of combat step.
-#[must_use]
+#[keyword("702.7/first-strike", redundant)]
 pub fn first_strike() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.7/first-strike");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![THIS.join(FIRST_STRIKE_DAMAGE_STEP)]
+    THIS.join(FIRST_STRIKE_DAMAGE_STEP)
 }

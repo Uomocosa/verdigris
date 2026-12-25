@@ -24,18 +24,12 @@ use crate::prelude::*;
 /// multiplayer game creatures controlled by opponents other than the defending player
 /// can be chosen too, which 702.39a's “target creature defending player controls”
 /// does not allow. Recorded deviation; two-player games are exact.
-#[must_use]
+#[keyword("702.39/provoke")]
 pub fn provoke() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.39/provoke");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(ATTACK), |_| {
+    whenever(THIS.provided(ATTACK), |_| {
         let victim = target(1, creature() & controlled_by(OPPONENT));
         YOU.may(victim.clone().must_block_this(THIS).until_end_of_combat() & victim.untap())
-    })]
+    })
 }
 
 #[cfg(test)]

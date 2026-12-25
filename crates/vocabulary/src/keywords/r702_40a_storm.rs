@@ -9,14 +9,9 @@ use crate::prelude::*;
 /// # See also
 ///
 /// 702.40b If a spell has multiple instances of storm, each triggers separately.
-#[must_use]
+#[keyword("702.40a/storm")]
 pub fn storm() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.40a/storm");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(CAST), |_| copy(THIS)
-        * happened(cast_by(PLAYER)).count().before(THIS).this_turn())]
+    whenever(THIS.provided(CAST), |_| {
+        copy(THIS) * happened(cast_by(PLAYER)).count().before(THIS).this_turn()
+    })
 }

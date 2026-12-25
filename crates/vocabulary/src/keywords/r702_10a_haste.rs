@@ -20,18 +20,10 @@ use crate::prelude::*;
 /// Haste waives only `activate::SUMMONING_SICK` (702.10c). The {T}/{Q} scope lives in that
 /// restriction's condition (`Activate::PERMANENT_SYMBOLS.is_amount(greater_than(0))` in
 /// `r602_5a_activate_ability.rs`), so haste can never widen any other activation.
-#[must_use]
+#[keyword("702.10/haste", redundant)]
 pub fn haste() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.10/haste");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        THIS.ignores(events::attack::SUMMONING_SICK).when(&attack()),
-        THIS.ignores(events::activate::SUMMONING_SICK).when(&activating()),
-    ]
+    THIS.ignores(events::attack::SUMMONING_SICK).when(&attack());
+    THIS.ignores(events::activate::SUMMONING_SICK).when(&activating())
 }
 
 #[cfg(test)]

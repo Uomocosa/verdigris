@@ -28,34 +28,20 @@ use crate::prelude::*;
 ///
 /// 702.29d Some cards have abilities that trigger whenever a player “cycles or discards” a card.
 /// These abilities trigger only once when a card is cycled.
-#[must_use]
+#[keyword(ID)]
 pub fn cycling(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
+    activated(cost & discard_this(), YOU.draw(1)).from(HAND)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.29/cycling");
 
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![activated(cost & discard_this(), YOU.draw(1)).from(HAND)]
-}
-
 /// Typecycling with the given card filter and cost, under cycling’s keyword id (702.29f).
-#[must_use]
+#[keyword(ID)]
 pub fn typecycling(filter: logic::Filter, cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, (filter, cost), |(filter, cost)| {
-        typecycling_abilities(filter, *cost)
-    })
-}
-
-fn typecycling_abilities(filter: &logic::Filter, cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        activated(
-            cost & discard_this(),
-            YOU.search(LIBRARY.of(YOU))
-                .for_(one(filter.clone()))
-                .then(|found| put(found).into(HAND.of(YOU)))
-                & YOU.shuffle()
-        )
-        .from(HAND)
-    ]
+    activated(
+        cost & discard_this(),
+        YOU.search(LIBRARY.of(YOU)).for_(one(filter)).then(|found| put(found).into(HAND.of(YOU)))
+            & YOU.shuffle(),
+    )
+    .from(HAND)
 }

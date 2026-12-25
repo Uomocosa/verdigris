@@ -36,23 +36,19 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AdditionalCost`): its mana part is added to
-/// the total cost locked in at 601.2f, and whether it was paid is read back from the spell's
-/// paid marker through `cost(ID)` (702.33d) — see `was_kicked` below, the builder a card's own
-/// “if this spell was kicked” ability uses. It reads every kicker instance (702.33d: “any of
+/// The cost is an ability of the spell (`additional_cost(ID).may(pay(mana))`): its mana part is
+/// added to the total cost locked in at 601.2f, and whether it was paid is read back from the
+/// spell's paid marker through `cost(ID)` (702.33d) — see `was_kicked` below, the builder a card's
+/// own “if this spell was kicked” ability uses. It reads every kicker instance (702.33d: “any of
 /// that spell’s kicker costs”), so a spell kicked with only its second kicker cost still
 /// reads kicked. Two deviations: “if it was kicked with its [A] kicker” / “[B] kicker”
 /// (702.33f, under `# See also` below) cannot yet tell the first kicker cost from the second
 /// — no syntax names one kicker instance in spell text and no test card has that phrasing;
 /// and kicked-only targets (702.33g) are not modelled — a kicked conditional
 /// part's targets are still the spell's single target, chosen whether or not it was kicked.
-#[must_use]
+#[keyword(ID)]
 pub fn kicker(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AdditionalCost::optional(ID, mana),
-        |_additional_cost| Vec::new(),
-    )
+    additional_cost(ID).may(pay(mana))
 }
 
 pub(crate) const ID: terms::KeywordId = terms::KeywordId("702.33a/kicker");

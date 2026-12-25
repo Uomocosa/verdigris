@@ -3,15 +3,9 @@ use crate::prelude::*;
 /// 702.20a
 ///
 /// Vigilance is a static ability that modifies the rules for the declare attackers step.
-#[must_use]
+#[keyword("702.20/vigilance", redundant)]
 pub fn vigilance() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.20/vigilance");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![THIS.doesnt(tap()).when_caused_by(attack())]
+    THIS.doesnt(tap()).when_caused_by(attack())
 }
 
 #[cfg(test)]

@@ -4,19 +4,12 @@ use crate::prelude::*;
 ///
 /// A creature with fear can’t be blocked except by artifact creatures and/or black creatures. (See
 /// rule 509, “Declare Blockers Step.”)
-#[must_use]
+#[keyword("702.36/fear", redundant)]
 pub fn fear() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
+    THIS.cant_be(blocked()).except_by(creature() & (artifact() | black())).per(BLOCKERS)
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.36/fear");
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.36b/blockers");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        THIS.cant_be(blocked()).except_by(creature() & (artifact() | black())).per(BLOCKERS)
-    ]
-}
 
 #[cfg(test)]
 mod tests {

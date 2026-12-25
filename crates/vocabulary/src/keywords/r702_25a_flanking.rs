@@ -27,16 +27,10 @@ use crate::prelude::*;
 /// path puts a creature onto the battlefield blocking. The 509.3f words “or at the point an effect
 /// causes it to block” are likewise unimplemented for effects that do not perform
 /// `DeclareBlocker`.
-#[must_use]
+#[keyword("702.25/flanking")]
 pub fn flanking() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.25/flanking");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(
+    whenever(
         THIS.provided(BECOME_BLOCKED_BY & (creature() & !with(flanking())).of(BLOCKING_CREATURE)),
         |block| block.blocker().get(pt!(-1, -1)).until_end_of_turn(),
-    )]
+    )
 }

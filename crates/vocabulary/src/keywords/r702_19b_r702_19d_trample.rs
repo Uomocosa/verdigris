@@ -37,17 +37,9 @@ use crate::prelude::*;
 /// planeswalker-removed-from-combat exception and 702.19f's "none of its combat damage can be
 /// assigned to the defending player" all require an attacked planeswalker, which the engine does
 /// not support.
-#[must_use]
+#[keyword("702.19/trample", redundant)]
 pub fn trample() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.19/trample");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        THIS.may(&assign_combat_damage())
-            .to(attacked_by(THIS))
-            .once(each(creature_blocking(THIS)).is_assigned(LETHAL_DAMAGE))
-    ]
+    THIS.may(&assign_combat_damage())
+        .to(attacked_by(THIS))
+        .once(each(creature_blocking(THIS)).is_assigned(LETHAL_DAMAGE))
 }

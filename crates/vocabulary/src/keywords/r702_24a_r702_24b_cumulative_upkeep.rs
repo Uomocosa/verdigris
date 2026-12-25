@@ -24,17 +24,13 @@ use crate::prelude::*;
 /// The age counter resolves as its own instruction before the choice: resolution splits a chain
 /// whose last instruction is a may-or-else (`Effect::split_at_may`), and 702.24b's count is read
 /// when the pay instruction resolves (608.2h).
-#[must_use]
+#[keyword("702.24/cumulative_upkeep")]
 pub fn cumulative_upkeep(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.24/cumulative_upkeep");
-
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![at(
+    at(
         beginning_of(UPKEEP).of(YOU).if_(has::<OnBattlefield>().of(THIS)),
-        |_| put_counters(1 * AGE).on(THIS)
-            & YOU.may(pay(cost * counters_of(AGE, THIS))).otherwise(sacrifice(THIS)),
-    )]
+        |_| {
+            put_counters(1 * AGE).on(THIS)
+                & YOU.may(pay(cost * counters_of(AGE, THIS))).otherwise(sacrifice(THIS))
+        },
+    )
 }

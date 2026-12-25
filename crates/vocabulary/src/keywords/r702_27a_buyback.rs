@@ -10,30 +10,20 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AdditionalCost`), like kicker (702.33a). The
+/// The cost is an ability of the spell (`additional_cost(ID).may(pay(mana))`), like kicker
+/// (702.33a). The
 /// second static ability is a stack replacement in the flashback shape (702.34a): if the
 /// buyback cost was paid, the spell is put into its owner's hand instead of a graveyard as
 /// it resolves (`DURING_RESOLUTION`), read back from the spell's paid marker by
 /// `cost(ID).was_paid()`.
-#[must_use]
+#[keyword("702.27a/buyback")]
 pub fn buyback(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AdditionalCost::optional(ID, mana),
-        |_additional_cost| abilities(),
-    )
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.27a/buyback");
-
-fn abilities() -> Vec<terms::Modification> {
+    additional_cost(ID).may(pay(mana));
     // 702.27a: "If the buyback cost was paid, put this spell into its owner's hand instead of into
     // that player's graveyard as it resolves."
-    modifications![
-        if_(THIS)
-            .would(leave(STACK) & put_into(GRAVEYARD) & DURING_RESOLUTION)
-            .when(cost(ID).was_paid())
-            .instead(put(THIS).into(HAND.of(OWNER)))
-            .modification,
-    ]
+    if_(THIS)
+        .would(leave(STACK) & put_into(GRAVEYARD) & DURING_RESOLUTION)
+        .when(cost(ID).was_paid())
+        .instead(put(THIS).into(HAND.of(OWNER)))
+        .modification
 }

@@ -4,18 +4,13 @@ use crate::prelude::*;
 ///
 /// A permanent with indestructible can’t be destroyed. Such permanents aren’t destroyed by lethal
 /// damage, and they ignore the state-based action that checks for lethal damage (see rule 704.5g).
-#[must_use]
+#[keyword("702.12/indestructible", redundant)]
 pub fn indestructible() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
+    THIS.cant_be(destroyed()).per(CANT_BE_DESTROYED)
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.12/indestructible");
 pub const CANT_BE_DESTROYED: logic::RestrictionId =
     logic::RestrictionId::rule("702.12b/indestructible");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![THIS.cant_be(destroyed()).per(CANT_BE_DESTROYED)]
-}
 
 #[cfg(test)]
 mod tests {

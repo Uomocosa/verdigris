@@ -6,21 +6,14 @@ use crate::prelude::*;
 /// A creature with flying can’t be blocked except by creatures with flying and/or reach. A creature
 /// with flying can block a creature with or without flying. (See rule 509, “Declare Blockers Step,”
 /// and rule 702.17, “Reach.”)
-#[must_use]
+#[keyword("702.9/flying", redundant)]
 pub fn flying() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
+    THIS.cant_be(blocked())
+        .except_by(creature() & (with(flying()) | with(keywords::reach())))
+        .per(BLOCKERS)
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.9/flying");
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.9b/blockers");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        THIS.cant_be(blocked())
-            .except_by(creature() & (with(flying()) | with(keywords::reach())))
-            .per(BLOCKERS),
-    ]
-}
 
 #[cfg(test)]
 mod tests {
