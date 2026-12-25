@@ -8,6 +8,11 @@ pub enum EnteringChoice {
     Reveal(terms::AnyNumberOf),
     /// 702.82a/c: sacrifice any number of permanents matching the filter (devour).
     Sacrifice(terms::AnyNumberOf),
+    /// 702.155b/714.3a: choose a number from one to the entering Saga's final chapter
+    /// number (read ahead); the follow-up reads the number chosen. The upper bound is
+    /// that final chapter number, read from the entering object's characteristics when
+    /// the choice is asked (614.12a).
+    ChooseNumber,
 }
 
 #[cfg(test)]
@@ -28,7 +33,8 @@ mod tests {
         );
         assert_ne!(
             EnteringChoice::Reveal(any.clone()),
-            EnteringChoice::Sacrifice(any)
+            EnteringChoice::Sacrifice(any.clone())
         );
+        assert_ne!(EnteringChoice::ChooseNumber, EnteringChoice::Reveal(any));
     }
 }

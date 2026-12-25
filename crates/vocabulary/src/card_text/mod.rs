@@ -88,7 +88,7 @@ pub use rules::may;
 pub use sharing_a::{SharingA, sharing_a};
 pub use statics::{
     all, as_turned_face_up, colors_of_mana_spent, compleated_entering, each_opponent, enter_tapped,
-    enters_with, enters_with_read_ahead, if_, if_a, if_a_player, if_an_opponent, if_you,
-    ravenous_entering, this, tributing, you,
+    enters_with, if_, if_a, if_a_player, if_an_opponent, if_you, ravenous_entering, this,
+    tributing, you,
 };
 pub use turns::{beginning_of, the_next};

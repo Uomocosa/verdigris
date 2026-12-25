@@ -106,7 +106,6 @@ impl Event for MoveToZone {
             }
             terms::EnteringModification::AsEnters { .. }
             | terms::EnteringModification::WithFollowUp { .. }
-            | terms::EnteringModification::ReadAhead
             | terms::EnteringModification::Ravenous
             | terms::EnteringModification::Compleated
             | terms::EnteringModification::Tribute { .. } => None,

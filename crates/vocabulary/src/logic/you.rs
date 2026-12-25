@@ -54,6 +54,12 @@ impl You {
     pub const fn may_sacrifice(self, cards: terms::AnyNumberOf) -> terms::EnteringChoice {
         terms::EnteringChoice::Sacrifice(cards)
     }
+    /// 702.155b: “its controller chooses a number from one to that Saga’s final chapter
+    /// number” as the choice of an entering object.
+    #[must_use]
+    pub const fn choose_number(self) -> terms::EnteringChoice {
+        terms::EnteringChoice::ChooseNumber
+    }
 }
 
 #[atomic_delegates]
@@ -192,6 +198,7 @@ mod tests {
         let optional = YOU.may(YOU.draw(1));
         assert_eq!(optional.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
         assert_eq!(optional.object, None);
+        assert_eq!(YOU.choose_number(), terms::EnteringChoice::ChooseNumber);
         let optional_entering = YOU.may_have(card_text::enters_with(1 * POISON));
         assert_eq!(optional_entering.otherwise, None);
         assert_eq!(

@@ -1,7 +1,7 @@
 use crate::terms;
 
-/// The number an entering choice chose (702.38a reveal, 702.82a sacrifice), as the follow-up's
-/// count.
+/// The number an entering choice chose (702.38a reveal, 702.82a sacrifice, 702.155b choose a
+/// number), as the follow-up's count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ChosenAsEnters;
 

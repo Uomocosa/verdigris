@@ -3,7 +3,6 @@ use std::collections::VecDeque;
 
 use crate::Attempt;
 use crate::Game;
-use crate::LORE;
 use crate::MAY;
 use crate::May;
 use crate::PLUS_ONE_PLUS_ONE;
@@ -48,16 +47,6 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
         Some(vocabulary::logic::ArgValue::Entity(entity)) => Some(entity),
         _ => None,
     }
-}
-
-const fn lore_counters(count: u32) -> Option<vocabulary::terms::CounterAmount> {
-    if count == 0 {
-        return None;
-    }
-    Some(vocabulary::terms::CounterAmount {
-        count: vocabulary::terms::Amount::Fixed(count),
-        kind: LORE,
-    })
 }
 
 fn plus_one_counters(count: i32) -> Option<vocabulary::terms::CounterAmount> {
@@ -146,10 +135,11 @@ const fn entering_pick_id(
     modification: &vocabulary::terms::EnteringModification,
 ) -> Option<vocabulary::terms::ChoiceId> {
     match modification {
-        vocabulary::terms::EnteringModification::AsEnters { choice, .. } => Some(match &**choice {
-            vocabulary::terms::EnteringChoice::Sacrifice(_) => DEVOUR_PICK,
-            vocabulary::terms::EnteringChoice::Reveal(_) => AMPLIFY_PICK,
-        }),
+        vocabulary::terms::EnteringModification::AsEnters { choice, .. } => match &**choice {
+            vocabulary::terms::EnteringChoice::Sacrifice(_) => Some(DEVOUR_PICK),
+            vocabulary::terms::EnteringChoice::Reveal(_) => Some(AMPLIFY_PICK),
+            vocabulary::terms::EnteringChoice::ChooseNumber => None,
+        },
         vocabulary::terms::EnteringModification::Tribute { .. } => Some(TRIBUTE_PICK),
         _ => None,
     }
@@ -166,7 +156,7 @@ fn entering_already_asked<E: Event>(
     })
 }
 
-fn ask_read_ahead_choice<E: Event>(
+fn ask_choose_number_choice<E: Event>(
     instance: rules::ReplacementInstance,
     modification: vocabulary::terms::EnteringModification,
     event: &E,
@@ -222,7 +212,7 @@ fn ask_read_ahead_choice<E: Event>(
         target: "verdigris::614.12a",
         final_chapter,
         player = ?controller,
-        "ask read ahead entering choice"
+        "ask chosen number entering choice"
     );
     commands.write_message(actions::Ask(choice.clone()));
     entering.push(rules::PendingEntering {
@@ -274,23 +264,30 @@ fn as_enters_candidates(
     controller: players::PlayerId,
     object: Entity,
     context: events::AbilityContext,
-) -> actions::Candidates {
+) -> Option<actions::Candidates> {
     match choice {
         vocabulary::terms::EnteringChoice::Reveal(_) => {
-            amplify_candidates(answers_rules, controller, object)
+            Some(amplify_candidates(answers_rules, controller, object))
         }
         vocabulary::terms::EnteringChoice::Sacrifice(cards)
             if cards.filter == effects::creature() =>
         {
-            devour_creature_candidates(answers_rules, controller, object)
+            Some(devour_creature_candidates(
+                answers_rules,
+                controller,
+                object,
+            ))
         }
-        vocabulary::terms::EnteringChoice::Sacrifice(cards) => actions::Candidates::Matching {
-            filter: cards.filter.clone() & effects::controlled_by(rules::You),
-            context,
-            check: actions::CandidateCheck::Sacrifice {
-                cause: DEVOUR_CAUSE,
-            },
-        },
+        vocabulary::terms::EnteringChoice::Sacrifice(cards) => {
+            Some(actions::Candidates::Matching {
+                filter: cards.filter.clone() & effects::controlled_by(rules::You),
+                context,
+                check: actions::CandidateCheck::Sacrifice {
+                    cause: DEVOUR_CAUSE,
+                },
+            })
+        }
+        vocabulary::terms::EnteringChoice::ChooseNumber => None,
     }
 }
 
@@ -313,10 +310,13 @@ fn ask_entering_choice<E: Event>(
         spell_or_ability: *controller,
     };
     if matches!(
-        modification,
-        vocabulary::terms::EnteringModification::ReadAhead
+        &modification,
+        vocabulary::terms::EnteringModification::AsEnters {
+            choice,
+            ..
+        } if matches!(&**choice, vocabulary::terms::EnteringChoice::ChooseNumber)
     ) {
-        ask_read_ahead_choice(
+        ask_choose_number_choice(
             instance,
             modification,
             event,
@@ -336,11 +336,14 @@ fn ask_entering_choice<E: Event>(
         return;
     }
     let (id, among, count) = match &modification {
-        vocabulary::terms::EnteringModification::AsEnters { choice, .. } => (
-            pick_id,
-            as_enters_candidates(choice, answers_rules, controller, object, context),
-            actions::Count::up_to(u32::MAX),
-        ),
+        vocabulary::terms::EnteringModification::AsEnters { choice, .. } => {
+            let Some(among) =
+                as_enters_candidates(choice, answers_rules, controller, object, context)
+            else {
+                return;
+            };
+            (pick_id, among, actions::Count::up_to(u32::MAX))
+        }
         vocabulary::terms::EnteringModification::Tribute { .. } => (
             TRIBUTE_PICK,
             actions::Candidates::Matching {
@@ -377,7 +380,7 @@ fn ask_entering_choice<E: Event>(
     });
 }
 
-fn apply_read_ahead_answer<E: Event>(
+fn apply_choose_number_answer<E: Event>(
     answered: &actions::Answered,
     entering: &mut Vec<rules::PendingEntering<E>>,
     commands: &mut Commands,
@@ -388,6 +391,11 @@ fn apply_read_ahead_answer<E: Event>(
     let Some(index) = entering.iter().position(|pending| {
         matches!(&pending.choice, actions::Choice::Modes(pending_asked)
             if pending_asked.player == asked.player && pending_asked.source == asked.source)
+            && matches!(
+                &pending.modification,
+                vocabulary::terms::EnteringModification::AsEnters { choice, .. }
+                if matches!(&**choice, vocabulary::terms::EnteringChoice::ChooseNumber)
+            )
     }) else {
         return true;
     };
@@ -398,12 +406,14 @@ fn apply_read_ahead_answer<E: Event>(
         return true;
     };
     let pending = entering.remove(index);
-    finish_entering(
-        pending,
-        lore_counters(u32::try_from(mode.saturating_add(1)).unwrap_or(u32::MAX)),
-        None,
-        commands,
-    );
+    let count = u32::try_from(mode.saturating_add(1)).unwrap_or(u32::MAX);
+    let (counters, follow) = match &pending.modification {
+        vocabulary::terms::EnteringModification::AsEnters { then, .. } => {
+            (chosen_counters(then, count), chosen_follow_up(then, count))
+        }
+        _ => (None, None),
+    };
+    finish_entering(pending, counters, follow, commands);
     true
 }
 
@@ -414,7 +424,7 @@ fn apply_entering_answers<E: Event>(
     commands: &mut Commands,
 ) {
     for answered in answers {
-        if apply_read_ahead_answer(answered, entering, commands) {
+        if apply_choose_number_answer(answered, entering, commands) {
             continue;
         }
         let Some(index) = entering.iter().position(|pending| {
@@ -922,7 +932,6 @@ fn apply_modified<E: Event>(
     if matches!(
         modification,
         vocabulary::terms::EnteringModification::AsEnters { .. }
-            | vocabulary::terms::EnteringModification::ReadAhead
             | vocabulary::terms::EnteringModification::Tribute { .. }
     ) {
         ask_entering_choice(
@@ -1301,9 +1310,10 @@ fn process_attempt<E: Event>(
 /// 702.82a), any number of hand cards sharing a creature type with the entering object, or an
 /// opponent who then decides with the shared `MAY` pick (702.104a). The move is paused in
 /// `PendingEntering` until the pick is answered; only then are the sacrifices announced, the
-/// counters added to the move (614.1c, 122.6a), a read ahead (702.155b) asks its controller
-/// for one Modes index from 0 to its final chapter number minus one and enters with that
-/// many lore counters, and, for devour/tribute, the new object marked
+/// counters added to the move (614.1c, 122.6a), a choose-a-number as-enters choice (read
+/// ahead, 702.155b) asks its controller for one Modes index from 0 to its final chapter
+/// number minus one (read from its characteristics) and enters with that chosen number of
+/// the follow-up's counters, and, for devour/tribute, the new object marked
 /// (`Devoured`, `TRIBUTE_PAID`) through the move's 400.7j follow-up.
 ///
 /// 702.44a sunburst needs no pick: the pipeline reads the entering spell's

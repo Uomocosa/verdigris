@@ -18,7 +18,11 @@ use crate::prelude::*;
 /// 702.155a: the turn it entered restriction is met by the chapter trigger itself (714.2b):
 /// on entry the lore count is the chosen number, so only a chapter whose number is exactly
 /// that count reaches it. A chapter ability triggered later by a `PutCounters` of exactly its
-/// number is not restricted, as the rule requires.
+/// number is not restricted, as the rule requires. 702.155b/714.3a: the choice of a number
+/// from one to the final chapter number is made before the Saga enters (614.12a), through the
+/// same `as_enters` choice as devour and amplify; the Saga enters with that many lore
+/// counters (`chosen.count()`, "what was chosen as this entered"). The final chapter number
+/// is read from the entering Saga's characteristics when the choice is asked.
 #[must_use]
 pub fn read_ahead() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities).redundant()
@@ -27,7 +31,7 @@ pub fn read_ahead() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.155/read-ahead");
 
 fn abilities() -> Vec<terms::Modification> {
-    modifications![enters_with_read_ahead()]
+    modifications![as_enters(YOU.choose_number()).then(|chosen| enters_with(chosen.count() * LORE)),]
 }
 
 #[cfg(test)]
@@ -47,7 +51,15 @@ mod tests {
                 change: terms::Change::Modify {
                     holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
                     when: crate::card_text::zone_is(crate::BATTLEFIELD).of(events::MoveToZone::TO),
-                    modification: terms::EnteringModification::ReadAhead,
+                    modification: terms::EnteringModification::AsEnters {
+                        choice: Box::new(terms::EnteringChoice::ChooseNumber),
+                        then: Box::new(terms::EnteringModification::EntersWithCounters(
+                            terms::CounterAmount {
+                                count: terms::Amount::ChosenAsEntersCount,
+                                kind: crate::LORE,
+                            },
+                        )),
+                    },
                 },
             })]
         );
