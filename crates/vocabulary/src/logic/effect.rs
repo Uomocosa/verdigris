@@ -20,6 +20,42 @@ pub struct Effect {
     pub object: Option<terms::ArgRef>,
 }
 
+/// “You may pay [cost] rather than pay this spell’s mana cost” (118.9).
+///
+/// An alternative casting cost, written as an ability of the spell (702.76a prowl). Built by
+/// `YOU.may(pay(mana)).rather_than(MANA_COST)`; `.if_(condition)` adds the condition that
+/// must hold for the cost to be offered (601.2b, 601.2f), and `.from(zone)` the zone the
+/// spell is cast from for this cost (the caster’s hand unless stated). The enclosing
+/// keyword stamps its id onto the cost (`Keyword::abilities`); the builder does not name it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct RatherThan {
+    pub(crate) mana: logic::Cost,
+    pub(crate) condition: Option<logic::Condition>,
+    pub(crate) from: terms::ZoneName,
+}
+
+#[atomic_delegates]
+impl RatherThan {
+    pub(crate) fn build(self, condition: Option<logic::Condition>) -> terms::Modification {}
+}
+
+#[rustfmt::skip]
+impl RatherThan {
+    /// “if [condition]” (702.76a): the cost is offered only while the condition holds.
+    #[must_use]
+    pub fn if_(self, condition: logic::Condition) -> terms::Modification { self.build(Some(condition)) }
+
+    /// The zone this cost casts the spell from (702.34a flashback: the graveyard).
+    #[must_use]
+    pub const fn from(mut self, zone: terms::ZoneName) -> Self { self.from = zone; self }
+}
+
+impl From<RatherThan> for terms::Modification {
+    fn from(cost: RatherThan) -> Self {
+        cost.build(None)
+    }
+}
+
 impl Effect {
     /// Copies of a spell leave out the spell ability of the named keyword, as in 702.50a (“copy
     /// this spell except for its epic ability”).
@@ -127,6 +163,11 @@ impl std::ops::BitAnd for Effect {
 impl Effect {
     #[must_use]
     pub fn to(self, target: impl Into<logic::Target>) -> Self {}
+
+    /// 118.9: “You may pay [cost] rather than pay this spell’s mana cost” — the paid effect
+    /// becomes an alternative casting cost (`logic::RatherThan`), finished by `.if_(..)`.
+    #[must_use]
+    pub fn rather_than(self, instead_of: terms::ManaCost) -> logic::RatherThan {}
 
     #[must_use]
     pub fn affected_by(self, affected: impl Into<terms::Subject>) -> Self {}

@@ -1,0 +1,41 @@
+use crate::logic;
+use crate::terms;
+
+pub fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
+    (keyword.abilities)(keyword.params.as_ref())
+        .into_iter()
+        .map(|modification| modification.stamp_cost_id(keyword.id))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::keywords;
+    use crate::logic;
+    use crate::terms;
+
+    use super::abilities;
+
+    #[test]
+    fn test_usage() {
+        let plain = logic::Keyword::from_plain(terms::KeywordId("test/plain"), Vec::new);
+        assert_eq!(abilities(&plain), Vec::new());
+        let prowl = keywords::prowl(cost![2, U]);
+        let stamped = abilities(&prowl);
+        assert_eq!(stamped.len(), 1);
+        assert_eq!(
+            stamped[0],
+            terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
+                terms::AlternativeCost {
+                    id: terms::KeywordId("702.76a/prowl"),
+                    mana: cost![2, U],
+                    parts: Vec::new(),
+                    condition: prowl.alternative_cost().unwrap().condition,
+                    from: terms::ZoneName::Hand,
+                    to_graveyard_if_not_cast: false,
+                }
+            ))))
+        );
+    }
+}

@@ -36,7 +36,7 @@ pub fn forms_for(answers: &rules::Rules, card: Entity) -> Vec<terms::CastForm> {
     else {
         return forms;
     };
-    for alternative in definition.alternative_cast_costs_from(origin) {
+    for alternative in answers.alternative_cast_costs(card, origin) {
         let form = terms::CastForm::for_alternative_cost(definition, alternative.id);
         if !forms.contains(&form) {
             forms.push(form);

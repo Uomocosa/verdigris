@@ -25,7 +25,9 @@ pub fn with_keyword_abilities(
                     None => spell,
                 });
             }
-            effects::Modification::Characteristic(_) | effects::Modification::Rule(_) => {}
+            effects::Modification::Characteristic(_)
+            | effects::Modification::Rule(_)
+            | effects::Modification::CastingCost(_) => {}
         }
     }
     let mut pairs = abilities::PairNumbering::default();

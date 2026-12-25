@@ -367,6 +367,8 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::WRETCHED_GRYFF,
     testing::YOUNG_WOLF,
     testing::ZHUR_TAA_GOBLIN,
+    testing::COLOSSAL_DREADMAW,
+    testing::HUNTING_VELOCIRAPTOR,
 ];
 
 #[cfg(test)]

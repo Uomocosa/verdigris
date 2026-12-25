@@ -5,29 +5,16 @@ pub fn alternative_cast_costs_from(
     definition: &logic::CardDefinition,
     zone: terms::ZoneName,
 ) -> Vec<terms::AlternativeCost> {
-    definition
-        .keywords()
-        .filter_map(|keyword| {
-            keyword
-                .params::<terms::AlternativeCost>()
-                .cloned()
-                .or_else(|| {
-                    keyword.params::<terms::PlotAbility>().map(|ability| ability.cast.clone())
-                })
-                .or_else(|| {
-                    keyword.params::<terms::ForetellAbility>().map(|ability| ability.cast.clone())
-                })
-                .or_else(|| {
-                    keyword
-                        .params::<terms::PrototypeAbility>()
-                        .map(terms::PrototypeAbility::alternative_cost)
-                })
-                .or_else(|| {
-                    keyword.params::<terms::ImpendingAbility>().map(|ability| ability.cast.clone())
-                })
-        })
-        .filter(|alternative| alternative.from == zone)
-        .collect()
+    let mut costs: Vec<terms::AlternativeCost> = Vec::new();
+    for keyword in definition.keywords() {
+        if let Some(alternative) = keyword.alternative_cost()
+            && alternative.from == zone
+            && !costs.contains(&alternative)
+        {
+            costs.push(alternative);
+        }
+    }
+    costs
 }
 
 #[cfg(test)]

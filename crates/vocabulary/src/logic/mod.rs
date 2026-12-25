@@ -104,7 +104,7 @@ pub use designations::Designations;
 pub use devoured::Devoured;
 pub use double_faced_kind::DoubleFacedKind;
 pub use each::Each;
-pub use effect::Effect;
+pub use effect::{Effect, RatherThan};
 pub use effect_subject::EffectSubject;
 pub use effective_colors::EffectiveColors;
 pub use effective_subtypes::EffectiveSubtypes;

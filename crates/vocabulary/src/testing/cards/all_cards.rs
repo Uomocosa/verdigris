@@ -235,6 +235,8 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::WINGS_OF_THE_GUARD,
     testing::YOUNG_WOLF,
     testing::ZHUR_TAA_GOBLIN,
+    testing::COLOSSAL_DREADMAW,
+    testing::HUNTING_VELOCIRAPTOR,
 ];
 
 #[cfg(test)]

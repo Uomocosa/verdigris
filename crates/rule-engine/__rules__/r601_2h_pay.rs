@@ -2150,6 +2150,54 @@ mod tests {
     }
 
     #[test]
+    fn casting_a_dinosaur_for_the_prowl_cost_granted_by_hunting_velociraptor() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([
+                HUNTING_VELOCIRAPTOR,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                FOREST,
+                FOREST,
+                FOREST,
+            ])
+            .hand([COLOSSAL_DREADMAW]),
+            P2,
+        ]);
+        let [velociraptor] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HUNTING_VELOCIRAPTOR)?;
+        let [mountain1, mountain2, mountain3] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(MOUNTAIN)?;
+        let [dreadmaw] = game.player(p1).cards_in(HAND).exactly::<1>(COLOSSAL_DREADMAW)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([velociraptor]),
+            p1.pass_to(turns::Step::PostcombatMain),
+            p2.pass_to(turns::Step::PostcombatMain),
+        ])?;
+        assert_eq!(game.life(p2), 17);
+        game.play([p1
+            .activate_ability(mountain1.ability())
+            .activate_ability(mountain2.ability())
+            .activate_ability(mountain3.ability())])?;
+        game.play([p1.cast(dreadmaw).accept()])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "accepting the granted prowl cost: {:?}",
+            game.last_rejection()
+        );
+        assert_eq!(game.mana_pool(p1), mana![]);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(COLOSSAL_DREADMAW)?;
+        Ok(())
+    }
+
+    #[test]
     fn casting_brotherhood_ambushers_for_its_freerunning_cost_after_an_assassin_died() -> TestResult
     {
         let (mut game, [p1, p2]) = MockGame::new([

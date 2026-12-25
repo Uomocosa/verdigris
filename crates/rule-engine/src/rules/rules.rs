@@ -67,6 +67,17 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
+    pub fn alternative_cast_costs(
+        &self,
+        spell: Entity,
+        zone: vocabulary::terms::ZoneName,
+    ) -> Vec<vocabulary::terms::AlternativeCost> {
+    }
+
+    #[must_use]
+    pub fn additional_cast_costs(&self, spell: Entity) -> Vec<vocabulary::terms::AdditionalCost> {}
+
+    #[must_use]
     pub fn normal_zone_permission(&self, spell: Entity, caster: players::PlayerId) -> bool {}
 
     #[must_use]
@@ -384,6 +395,8 @@ impl Rules<'_, '_> {
 #[atomic_delegates]
 impl Rules<'_, '_> {
     #[must_use]
+    pub(crate) fn granted_keywords(&self, spell: Entity) -> Vec<vocabulary::logic::Keyword> {}
+
     pub(crate) fn chosen_variable(
         &self,
         variable: terms::VariableName,

@@ -31,6 +31,7 @@ pub mod player_quantity;
 pub mod players;
 pub mod power_toughness;
 pub mod prototype_ability;
+pub mod rather_than;
 pub mod restriction_id;
 pub mod statement;
 pub mod subject;

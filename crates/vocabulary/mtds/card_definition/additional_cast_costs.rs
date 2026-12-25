@@ -2,10 +2,15 @@ use crate::logic;
 use crate::terms;
 
 pub fn additional_cast_costs(definition: &logic::CardDefinition) -> Vec<terms::AdditionalCost> {
-    definition
-        .keywords()
-        .filter_map(|keyword| keyword.params::<terms::AdditionalCost>().cloned())
-        .collect()
+    let mut costs: Vec<terms::AdditionalCost> = Vec::new();
+    for keyword in definition.keywords() {
+        if let Some(additional) = keyword.additional_cost()
+            && !costs.contains(&additional)
+        {
+            costs.push(additional);
+        }
+    }
+    costs
 }
 
 #[cfg(test)]

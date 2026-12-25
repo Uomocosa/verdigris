@@ -1,7 +1,7 @@
 use crate::terms;
 use std::sync::Arc;
 
-use atomic_delegate_macros::atomic_delegate;
+use atomic_delegate_macros::{atomic_delegate, atomic_delegates};
 
 use crate::logic::keyword_params::KeywordParams;
 
@@ -88,14 +88,30 @@ impl std::fmt::Debug for Keyword {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {}
 }
 
+#[atomic_delegates]
+impl Keyword {
+    #[must_use]
+    pub fn abilities(&self) -> Vec<terms::Modification> {}
+
+    /// The alternative casting cost this keyword instance grants (118.9), from its ability
+    /// (`Modification::CastingCost`) or, for a keyword not yet written as an ability, from
+    /// its data (`AlternativeCost`, or the cast carried by plot, foretell, prototype or
+    /// impending). One place turns both sources into the same data.
+    #[must_use]
+    pub fn alternative_cost(&self) -> Option<terms::AlternativeCost> {}
+
+    /// The additional casting cost this keyword instance grants (118.8), from its ability
+    /// (`Modification::CastingCost`) or, for a keyword not yet written as an ability, from
+    /// its data (`AdditionalCost`).
+    #[must_use]
+    pub fn additional_cost(&self) -> Option<terms::AdditionalCost> {}
+}
+
 #[rustfmt::skip]
 impl Keyword {
     /// True when a second equal instance of this keyword is redundant and not kept (702.9c).
     #[must_use]
     pub const fn is_redundant(&self) -> bool { self.redundant }
-
-    #[must_use]
-    pub fn abilities(&self) -> Vec<terms::Modification> { (self.abilities)(self.params.as_ref()) }
 
     #[must_use]
     pub fn params<P: 'static>(&self) -> Option<&P> { self.params.as_any().downcast_ref::<P>() }

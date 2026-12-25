@@ -239,7 +239,8 @@ mod tests {
             | effects::Modification::Continuous(_)
             | effects::Modification::Triggered(_)
             | effects::Modification::Activated(_)
-            | effects::Modification::Spell(_) => None,
+            | effects::Modification::Spell(_)
+            | effects::Modification::CastingCost(_) => None,
         });
         for restriction in rules::Rules::base_restrictions::<events::DeclareBlocker>()
             .into_iter()

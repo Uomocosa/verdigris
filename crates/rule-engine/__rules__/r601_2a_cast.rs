@@ -321,15 +321,14 @@ fn announced_alternative_cost(
             return None;
         }
     };
-    spells.get(spell).ok().and_then(|(definition, _, in_zone, _)| {
-        zone_lookup.get(**in_zone).ok().and_then(|(_, zone_name, _)| {
-            definition.alternative_cast_costs_from(*zone_name).into_iter().find(|alternative| {
-                alternative.id == keyword
-                    && alternative.condition.as_ref().is_none_or(|condition| {
-                        answers.rules.eval(condition, &events::Cast { spell, caster }, Some(spell))
-                    })
+    let zone_name = spells.get(spell).ok().and_then(|(_, _, in_zone, _)| {
+        zone_lookup.get(**in_zone).ok().map(|(_, zone_name, _)| *zone_name)
+    })?;
+    answers.rules.alternative_cast_costs(spell, zone_name).into_iter().find(|alternative| {
+        alternative.id == keyword
+            && alternative.condition.as_ref().is_none_or(|condition| {
+                answers.rules.eval(condition, &events::Cast { spell, caster }, Some(spell))
             })
-        })
     })
 }
 

@@ -60,7 +60,7 @@ fn unpaid_cast_cost_parts(
 
 fn alternative_cast_costs(
     answers: &datalog::Answers,
-    definition: &cards::CardDefinition,
+    _definition: &cards::CardDefinition,
     spell: Entity,
     controller: players::PlayerId,
     origin: Option<Entity>,
@@ -78,8 +78,9 @@ fn alternative_cast_costs(
         None
     };
     zone.map_or_else(Vec::new, |zone| {
-        definition
-            .alternative_cast_costs_from(zone)
+        answers
+            .rules
+            .alternative_cast_costs(spell, zone)
             .into_iter()
             .filter(|alternative| {
                 alternative.condition.as_ref().is_none_or(|condition| {
@@ -800,7 +801,7 @@ fn take_the_alternative_cost_answer(
                 spell,
                 controller,
                 additional_marker.cloned(),
-                &definition.additional_cast_costs(),
+                &answers.rules.additional_cast_costs(spell),
             )
         {
             continue;
@@ -1331,15 +1332,13 @@ fn take_the_splice_answer(
     }
 }
 
-fn entwine_cost(definition: &cards::CardDefinition) -> Option<terms::AdditionalCost> {
-    definition
-        .additional_cast_costs()
-        .into_iter()
-        .find(|cost| cost.when == terms::AdditionalCostWhen::ToChooseAllModes)
+fn entwine_cost(costs: &[terms::AdditionalCost]) -> Option<terms::AdditionalCost> {
+    costs.iter().find(|cost| cost.when == terms::AdditionalCostWhen::ToChooseAllModes).cloned()
 }
 
 fn charged_mode_costs(
     considered: &cards::CardDefinition,
+    costs: &[terms::AdditionalCost],
     chosen_modes: Option<&stack::ChosenModes>,
 ) -> Option<stack::CastWithAdditionalCosts> {
     let modes = considered.spell_ability().and_then(|effect| effect.modes())?;
@@ -1353,7 +1352,7 @@ fn charged_mode_costs(
         pending: Vec::new(),
     };
     let mut charged = false;
-    for cost in considered.additional_cast_costs() {
+    for cost in costs {
         let times = match cost.when {
             terms::AdditionalCostWhen::ToChooseAllModes
                 if count == total && count > modes.count.resolved_max(total) =>
@@ -1405,14 +1404,14 @@ fn charged_mode_costs(
 }
 
 fn mode_choice_count(
-    considered: &cards::CardDefinition,
+    costs: &[terms::AdditionalCost],
     modes: &terms::Modes,
     legal_count: u32,
     total: usize,
 ) -> actions::Count {
     let resolved_max = modes.count.resolved_max(u32::try_from(total).unwrap_or(u32::MAX));
-    let all_modes = entwine_cost(considered).is_some()
-        && legal_count == u32::try_from(total).unwrap_or(u32::MAX);
+    let all_modes =
+        entwine_cost(costs).is_some() && legal_count == u32::try_from(total).unwrap_or(u32::MAX);
     actions::Count {
         min: modes.count.min,
         max: if all_modes {
@@ -1803,7 +1802,12 @@ fn offer_mode_choice(
         return true;
     }
     let legal_count = u32::try_from(legal.len()).unwrap_or(u32::MAX);
-    let count = mode_choice_count(considered, modes, legal_count, total);
+    let count = mode_choice_count(
+        &answers.rules.additional_cast_costs(spell),
+        modes,
+        legal_count,
+        total,
+    );
     asks.write(actions::Ask(actions::Choice::Modes(actions::ModeChoice {
         player: controller,
         source: spell,
@@ -2093,6 +2097,23 @@ fn alternatives_for_cast(
     )
 }
 
+fn mode_marker_for(
+    answers: &datalog::Answers,
+    spell: Entity,
+    definition: &cards::CardDefinition,
+    additional: Option<stack::CastWithAdditionalCosts>,
+    chosen_modes: Option<&stack::ChosenModes>,
+) -> Option<stack::CastWithAdditionalCosts> {
+    merged_mode_marker(
+        additional,
+        charged_mode_costs(
+            definition,
+            &answers.rules.additional_cast_costs(spell),
+            chosen_modes,
+        ),
+    )
+}
+
 fn merged_mode_marker(
     additional: Option<stack::CastWithAdditionalCosts>,
     mode_marker: Option<stack::CastWithAdditionalCosts>,
@@ -2139,7 +2160,7 @@ fn continue_casting(
     );
     let announced_alternative =
         announced.map(|stack::CastWithAlternativeCost(alternative)| alternative);
-    let mode_marker = merged_mode_marker(additional, charged_mode_costs(definition, chosen_modes));
+    let mode_marker = mode_marker_for(answers, spell, definition, additional, chosen_modes);
     if let Some(marker) = mode_marker.clone() {
         commands.entity(spell).insert(marker);
     }
@@ -2176,7 +2197,7 @@ fn continue_casting(
         spell,
         controller,
         mode_marker,
-        &considered.additional_cast_costs(),
+        &answers.rules.additional_cast_costs(spell),
     ) {
         return;
     }

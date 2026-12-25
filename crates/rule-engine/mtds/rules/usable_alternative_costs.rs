@@ -10,9 +10,6 @@ pub fn usable_alternative_costs(
     spell: Entity,
     caster: players::PlayerId,
 ) -> Vec<vocabulary::terms::AlternativeCost> {
-    let Ok(definition) = answers.definitions.get(spell) else {
-        return Vec::new();
-    };
     let Some(in_zone) =
         answers.entities.get(spell).ok().and_then(|found| found.get::<zones::InZone>())
     else {
@@ -22,8 +19,8 @@ pub fn usable_alternative_costs(
         return Vec::new();
     };
     let event = events::Cast { spell, caster };
-    definition
-        .alternative_cast_costs_from(*origin)
+    answers
+        .alternative_cast_costs(spell, *origin)
         .into_iter()
         .filter(|alternative| {
             alternative
