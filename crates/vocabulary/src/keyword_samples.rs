@@ -104,7 +104,7 @@ macro_rules! for_each_keyword_sample {
             megamorph => $crate::keywords::megamorph($crate::cost![1, G]),
             mutate => $crate::keywords::mutate($crate::cost![1, G, G]),
             disguise => $crate::keywords::disguise($crate::cost![4, B, B]),
-            awaken => $crate::keywords::awaken($crate::cost![5, U]),
+            awaken => $crate::keywords::awaken(4, $crate::cost![5, U]),
             living_metal => $crate::keywords::living_metal(),
             evoke => $crate::keywords::evoke($crate::cost![2, U]),
             dash => $crate::keywords::dash($crate::cost![2, B]),

@@ -217,20 +217,93 @@ fn next_chosen_mode_target(
             })
         }
         (Some(_), None) => None,
-        _ if chained_targets(answers, form, spell) => {
-            fused_requirements(considered).into_iter().next().or_else(|| spell_target(considered))
+        _ if chained_targets(answers, form, spell, considered) => {
+            spell_requirements(answers, form, spell, considered)
+                .into_iter()
+                .next()
+                .or_else(|| spell_target(considered))
         }
         _ => spell_target(considered),
     }
 }
 
-fn chained_targets(answers: &datalog::Answers, form: terms::CastForm, spell: Entity) -> bool {
+fn chained_targets(
+    answers: &datalog::Answers,
+    form: terms::CastForm,
+    spell: Entity,
+    considered: &cards::CardDefinition,
+) -> bool {
     form == terms::CastForm::Fused
         || answers
             .rules
             .entities
             .get(spell)
             .is_ok_and(|found| found.get::<stack::SplicedCards>().is_some())
+        || targets_beyond_head(answers, form, spell, considered)
+}
+
+fn spell_chain(
+    answers: &datalog::Answers,
+    form: terms::CastForm,
+    spell: Entity,
+    considered: &cards::CardDefinition,
+) -> Option<vocabulary::logic::Effect> {
+    let spliced = answers
+        .rules
+        .entities
+        .get(spell)
+        .is_ok_and(|found| found.get::<stack::SplicedCards>().is_some());
+    if form == terms::CastForm::Fused || spliced {
+        considered.spell_ability().cloned()
+    } else {
+        answers.rules.characteristics(spell, false).spell_ability
+    }
+}
+
+fn spell_requirements(
+    answers: &datalog::Answers,
+    form: terms::CastForm,
+    spell: Entity,
+    considered: &cards::CardDefinition,
+) -> Vec<effects::Target> {
+    let spliced = answers
+        .rules
+        .entities
+        .get(spell)
+        .is_ok_and(|found| found.get::<stack::SplicedCards>().is_some());
+    let chain = spell_chain(answers, form, spell, considered);
+    let Some(effect) = chain else {
+        return Vec::new();
+    };
+    let requirements = terms::fused_target_requirements(&effect);
+    if form == terms::CastForm::Fused || spliced {
+        requirements
+    } else {
+        distinct_requirements(&requirements)
+    }
+}
+
+fn distinct_requirements(requirements: &[effects::Target]) -> Vec<effects::Target> {
+    let mut distinct: Vec<effects::Target> = Vec::new();
+    for requirement in requirements {
+        if !distinct.contains(requirement) {
+            distinct.push(requirement.clone());
+        }
+    }
+    distinct
+}
+
+fn targets_beyond_head(
+    answers: &datalog::Answers,
+    form: terms::CastForm,
+    spell: Entity,
+    considered: &cards::CardDefinition,
+) -> bool {
+    let Some(effect) = spell_chain(answers, form, spell, considered) else {
+        return false;
+    };
+    let head = usize::from(effect.target.is_some());
+    distinct_requirements(&terms::fused_target_requirements(&effect)).len() > head
 }
 
 fn fused_requirements(considered: &cards::CardDefinition) -> Vec<effects::Target> {
@@ -262,7 +335,7 @@ fn fused_half_without_a_legal_target(
     paid_alternative: stack::PaidAlternative,
     paid_additional: stack::PaidAdditional<'_>,
 ) -> bool {
-    chained_targets(answers, form, spell)
+    chained_targets(answers, form, spell, considered)
         && !datalog::Solver::fused_targets_legal(
             answers,
             spell,
@@ -529,6 +602,11 @@ fn record_mode_target(
 /// its own half’s restriction: the first ask reads the left half’s requirement, each
 /// answer is appended to `ChosenTargets`, and the next half’s requirement is asked until
 /// every half’s `count` is met (see `next_fused_requirement`); only then does payment begin.
+/// A target requirement on an instruction after the head (a keyword's contributed spell
+/// ability, appended after the card's own instructions: awaken's land, 702.113a) is asked
+/// the same way, one requirement at a time down the chain; a fused or spliced cast reads
+/// its considered definition for them, any other cast reads the spell's characteristics,
+/// which carry the keyword's instructions — the printed definition does not have them yet.
 /// Before the first ask, every half’s required target must have a legal candidate
 /// (`fused_half_without_a_legal_target`): a fused spell with no legal target for a
 /// later half is refused with `NoLegalTargets` and never asks the earlier halves.
@@ -1772,9 +1850,9 @@ fn take_the_additional_cost_answer(
     }
 }
 fn spell_target(considered: &cards::CardDefinition) -> Option<effects::Target> {
-    considered
-        .spell_ability()
-        .and_then(|effect| effect.target.clone())
+    fused_requirements(considered)
+        .into_iter()
+        .next()
         .or_else(|| considered.enchant().map(|filter| effects::target(1, filter)))
 }
 
@@ -2370,6 +2448,7 @@ fn announce_become_target(
 
 fn fused_after_pick(
     chained: bool,
+    form: terms::CastForm,
     previous: &[Entity],
     targets: &[Entity],
     considered: &cards::CardDefinition,
@@ -2382,7 +2461,7 @@ fn fused_after_pick(
     }
     let mut merged = previous.to_vec();
     merged.extend(targets.iter().copied());
-    let requirements: Vec<effects::Target> = fused_requirements(considered)
+    let requirements: Vec<effects::Target> = spell_requirements(answers, form, spell, considered)
         .into_iter()
         .filter(|requirement| {
             answers.rules.target_required(
@@ -2463,7 +2542,8 @@ fn take_the_chosen_targets(
             .get(spell)
             .map_or_else(|_| Vec::new(), |previous| previous.targets.clone());
         let (merged_targets, next_fused) = fused_after_pick(
-            chained_targets(&answers, form, spell),
+            chained_targets(&answers, form, spell, &considered),
+            form,
             &previous,
             targets,
             &considered,

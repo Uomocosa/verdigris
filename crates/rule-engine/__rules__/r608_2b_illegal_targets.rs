@@ -80,6 +80,10 @@ type FizzlingAbility<'w, 's> = Query<
 /// left in place and resolution re-checks each half’s target at its own instruction, so
 /// one illegal target does not stop the other half (see `fused_still_resolves`).
 ///
+/// Several target requirements down a spell's chain check each in its slice the same way
+/// (a keyword's contributed ability after the card's own target, 702.113a); one requirement
+/// keeps the strip path below, which knows an `only_if` target was never chosen (702.113b).
+///
 /// A non-modal spell or ability with several chosen targets checks every target in
 /// `ChosenTargets` against its one target requirement: it does not resolve only when every
 /// chosen target is illegal, and otherwise the illegal entries are stripped (with
@@ -135,13 +139,21 @@ pub fn r608_2b_illegal_targets(
                 );
                 continue;
             }
+            let requirements = vocabulary::terms::fused_target_requirements(effect);
+            let mut distinct: Vec<effects::Target> = Vec::new();
+            for requirement in &requirements {
+                if !distinct.contains(requirement) {
+                    distinct.push(requirement.clone());
+                }
+            }
             if split_cast.is_some_and(|split| **split == vocabulary::terms::CastForm::Fused)
                 || spliced.is_some()
+                || distinct.len() > 1
             {
                 fused_still_resolves(&mut burials, &targeting, object, effect, chosen, all_chosen);
                 continue;
             }
-            let Some(requirement) = effect.target.as_ref() else {
+            let Some(requirement) = requirements.first() else {
                 continue;
             };
             let chosen_targets = chosen_targets_of(chosen, all_chosen);

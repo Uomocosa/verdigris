@@ -47,6 +47,9 @@ use vocabulary::terms;
 /// A modal spell's modes are chained the same way: `expand_mode` puts the Modes effect after the
 /// current mode's own follow-ups, so every chosen mode runs in printed order, and the Modes
 /// effect's own `then` (instructions after every mode) runs when no chosen entry is left.
+/// A target requirement after the head instruction takes its slice of the chosen targets
+/// in instruction order, like a fused half's: a keyword's contributed spell ability
+/// appended after the card's own instructions carries awaken's land target (702.113a).
 ///
 /// 608.2d: "The player can’t choose an option that’s illegal or impossible" is checked only for a
 /// `MayOrElse` effect: its yes branch is dry-run through `EffectPerformer::can_perform`, and an
@@ -823,7 +826,18 @@ fn fused_targets_for(
     effect: &logic::Effect,
 ) -> Option<Vec<Entity>> {
     let fused = lookups.split_casts.get(spell).is_ok_and(|split| **split == terms::CastForm::Fused);
-    if !fused && lookups.spliced_cards.get(spell).is_err() {
+    let beyond_head = lookups.abilities.get(spell).is_err()
+        && answers.characteristics(spell, false).spell_ability.is_some_and(|full| {
+            let head = usize::from(full.target.is_some());
+            let mut distinct: Vec<effects::Target> = Vec::new();
+            for requirement in terms::fused_target_requirements(&full) {
+                if !distinct.contains(&requirement) {
+                    distinct.push(requirement);
+                }
+            }
+            distinct.len() > head
+        });
+    if !fused && !beyond_head && lookups.spliced_cards.get(spell).is_err() {
         return None;
     }
     let requirement = effect.target.as_ref()?;

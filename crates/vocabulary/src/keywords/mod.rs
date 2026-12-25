@@ -431,7 +431,6 @@ pub use r702_112a_renown as renown;
 pub use r702_112a_renown::renown;
 pub use r702_113a_awaken as awaken;
 pub use r702_113a_awaken::awaken;
-pub use r702_113a_awaken::awakened_land;
 pub use r702_113a_awaken::was_awakened;
 pub use r702_114a_devoid as devoid;
 pub use r702_114a_devoid::devoid;

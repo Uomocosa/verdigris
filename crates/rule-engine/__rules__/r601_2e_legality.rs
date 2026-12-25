@@ -263,7 +263,7 @@ fn spell_or_mode_target(
         (Some(_), None) => None,
         _ => considered
             .spell_ability()
-            .and_then(|effect| effect.target.clone())
+            .and_then(|effect| terms::fused_target_requirements(effect).into_iter().next())
             .or_else(|| considered.enchant().map(|filter| effects::target(1, filter))),
     }
 }

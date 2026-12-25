@@ -235,12 +235,15 @@ fn perform_copies(
         });
         let has_targets = split_cast
             .map_or_else(
-                || definition.spell_ability().and_then(|effect| effect.target.clone()),
+                || {
+                    definition.spell_ability().and_then(|effect| {
+                        terms::fused_target_requirements(effect).into_iter().next()
+                    })
+                },
                 |split| {
-                    (**split)
-                        .considered_definition(definition)
-                        .spell_ability()
-                        .and_then(|effect| effect.target.clone())
+                    (**split).considered_definition(definition).spell_ability().and_then(|effect| {
+                        terms::fused_target_requirements(effect).into_iter().next()
+                    })
                 },
             )
             .or_else(|| bestowed_enchant.map(|filter| effects::target(1, filter)))
