@@ -94,6 +94,7 @@ pub fn perform_card_effects<E: Event>(
         }
         terms::EffectKind::SacrificeObjects(_)
         | terms::EffectKind::ExileObjects(_)
+        | terms::EffectKind::CastObjects(_)
         | terms::EffectKind::PutObjects { .. }
         | terms::EffectKind::BecomeAttacking { .. } => {
             outputs.extend(performer.perform_reference_effects(kind, context, cause));

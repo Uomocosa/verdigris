@@ -5,7 +5,7 @@ use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn perform_game_effects<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
     affected: &[players::PlayerId],
@@ -18,6 +18,7 @@ pub fn perform_game_effects<E: Event>(
             affected.to_vec()
         }
     };
+    let spell = performer.spell_of(context);
     let mut outputs = Vec::new();
     match kind {
         terms::EffectKind::WinTheGame => {
@@ -43,9 +44,10 @@ pub fn perform_game_effects<E: Event>(
             }
         }
         terms::EffectKind::LoseTheGame => {
-            let player = affected.first().copied().unwrap_or(context.controller);
             outputs.push(rules::EffectOutput::Event(rules::AnyEvent::LoseGame(
-                events::LoseGame { player },
+                events::LoseGame {
+                    player: affected.first().copied().unwrap_or(context.controller),
+                },
             )));
         }
         terms::EffectKind::OpenAttraction => {
@@ -57,11 +59,6 @@ pub fn perform_game_effects<E: Event>(
             )));
         }
         terms::EffectKind::ExileFromTop { zone, until, then } => {
-            let spell = context
-                .event
-                .arg(events::AbilityContext::SPELL_OR_ABILITY)
-                .and_then(|value| value.entity())
-                .unwrap_or(context.source);
             outputs.push(rules::EffectOutput::Event(rules::AnyEvent::ExileFromTop(
                 events::ExileFromTop {
                     player: context.controller,
@@ -89,13 +86,23 @@ pub fn perform_game_effects<E: Event>(
                 },
             )));
         }
-        terms::EffectKind::Ripple(amount) => {
-            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Ripple(
-                events::Ripple {
+        terms::EffectKind::RevealTop {
+            count,
+            zone,
+            filter,
+            then,
+        } => {
+            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::RevealTop(
+                events::RevealTop {
                     player: context.controller,
                     cause,
                     source: context.source,
-                    amount: *amount,
+                    spell,
+                    count: *count,
+                    zone: *zone,
+                    filter: filter.clone(),
+                    then: then.clone(),
+                    revealed: Vec::new(),
                 },
             )));
         }

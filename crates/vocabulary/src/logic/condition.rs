@@ -118,6 +118,9 @@ pub enum Condition {
     /// (702.106a–d: “Creatures you control with the chosen name”; the referencing ability is
     /// linked to the hidden agenda ability that chose the name, 607.2d).
     ChosenNameOf(terms::ArgRef),
+    /// The subject's printed name is the same name as the referenced object's printed name
+    /// (702.60a: “with the same name as this spell”).
+    SameNameAs(terms::ArgRef),
     /// 607.2b: the event moved an object that this ability's own pair exiled: the object's
     /// `ExileLink` names this source and the checked ability's pair (`EventWithSource`). The word
     /// “this way” of a linked ability.

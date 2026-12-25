@@ -158,12 +158,22 @@ pub enum EffectKind {
     },
     /// Cast the named card without paying its mana cost (702.88a).
     CastWithoutPaying,
+    /// Cast every object the reference names without paying its mana cost (702.60a: “you may
+    /// cast any of those cards … without paying their mana costs”).
+    CastObjects(terms::ArgRef),
     /// 608.2g: cast the named card during resolution by paying this alternative cost
     /// rather than its mana cost (118.9).
     CastForAlternativeCost(terms::AlternativeCost),
-    /// Ripple N: reveal the top N cards, cast any with the same name as this spell
-    /// without paying their mana costs (118.9), and put the rest on the bottom in any order.
-    Ripple(u32),
+    /// 701.20a: reveal the top `count` cards of `zone` (“reveal the top N cards of your
+    /// library”, 702.60a). `filter` names the revealed cards the follow-up may pick from
+    /// (702.60a: “with the same name as this spell”). The follow-up is applied once the pick
+    /// is made, with `logic::Revealed` naming the picked cards and the ones not cast.
+    RevealTop {
+        count: u32,
+        zone: terms::OwnedZoneName,
+        filter: Option<logic::Filter>,
+        then: Option<Box<logic::Effect>>,
+    },
     /// 701.20e: look at the top `count` cards of `zone` (“look at the top N cards of your
     /// library”). The follow-up is applied once, after the player picks one of them, with
     /// `logic::Looked` naming that card and the rest.

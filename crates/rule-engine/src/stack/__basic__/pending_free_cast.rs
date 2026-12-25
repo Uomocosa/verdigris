@@ -1,10 +1,8 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Commands, Entity, MessageWriter};
 
-use crate::Attempt;
 use crate::actions;
 use crate::datalog;
-use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -16,7 +14,6 @@ pub struct PendingFreeCast {
     pub source: Entity,
     pub cards: Vec<Entity>,
     pub found: Option<Entity>,
-    pub ripple: bool,
     pub amount: u32,
     pub cost: Option<vocabulary::terms::AlternativeCost>,
 }
@@ -44,27 +41,6 @@ impl PendingFreeCast {
 }
 
 impl PendingFreeCast {
-    pub fn put_on_bottom_of_library(
-        &self,
-        moves: &mut MessageWriter<Attempt<events::MoveToZone>>,
-        cards_in_order: &[(Entity, Entity)],
-        library: Entity,
-        cause: rules::EventId,
-    ) {
-        for &(card, from) in cards_in_order {
-            moves.write(Attempt(events::MoveToZone {
-                exiled_by: None,
-                object: card,
-                to: library,
-                from: Some(from),
-                cause,
-                counters: Vec::new(),
-                is_entering_tapped: false,
-                enters_face: None,
-                then: None,
-            }));
-        }
-    }
     pub(crate) fn insert_unpaid_cost(
         commands: &mut Commands,
         moved: Entity,

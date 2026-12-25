@@ -109,6 +109,11 @@ pub fn chosen_name_of(reference: impl Into<terms::ArgRef>) -> logic::Condition {
 }
 
 #[must_use]
+pub fn same_name_as(reference: impl Into<terms::ArgRef>) -> logic::Condition {
+    logic::Condition::SameNameAs(reference.into())
+}
+
+#[must_use]
 pub const fn mana_value() -> terms::Characteristic {
     terms::Characteristic::ManaValue
 }

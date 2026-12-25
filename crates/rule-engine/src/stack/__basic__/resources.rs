@@ -13,3 +13,6 @@ pub struct PendingFreeCasts(pub Vec<stack::PendingFreeCast>);
 
 #[derive(Resource, Debug, Clone, Default, Deref, DerefMut)]
 pub struct PendingExilesFromTop(pub Vec<stack::PendingExileFromTop>);
+
+#[derive(Resource, Debug, Clone, Default, Deref, DerefMut)]
+pub struct PendingRevealsFromTop(pub Vec<stack::PendingRevealTop>);

@@ -164,7 +164,6 @@ mod tests {
                         source: card,
                         cards: Vec::new(),
                         found: None,
-                        ripple: false,
                         amount: 0,
                         cost: Some(alternative.clone()),
                     };
@@ -243,7 +242,6 @@ mod tests {
                         source: card,
                         cards: Vec::new(),
                         found: None,
-                        ripple: false,
                         amount: 0,
                         cost: None,
                     };

@@ -42,6 +42,13 @@ pub enum ArgRef {
     /// this way that weren't cast”, 702.85a). Resolves to every object the follow-up that puts
     /// them on the bottom is applied with.
     ExiledNotCast,
+    /// 701.20a: the revealed cards the player picked to cast (“you may cast any of those
+    /// cards”, 702.60a). Resolves to every object the follow-up that casts them is applied with.
+    RevealedChosen,
+    /// 701.20a: the revealed cards that were not cast (“all revealed cards not cast this way”,
+    /// 702.60a). Resolves to every object the follow-up that puts them on the bottom is
+    /// applied with.
+    RevealedNotCast,
     /// Each opponent of the ability's controller other than the defending player (702.116a:
     /// “for each opponent other than defending player”). A set of players, not one: only an
     /// effect that applies per opponent (702.116a's tapped-and-attacking token copies) reads
@@ -204,6 +211,8 @@ impl ArgRef {
             | Self::LookedRest
             | Self::ExiledLast
             | Self::ExiledNotCast
+            | Self::RevealedChosen
+            | Self::RevealedNotCast
             | Self::GiftRecipient
             | Self::ExiledByPair
             | Self::ChosenTargetPlayer(_)

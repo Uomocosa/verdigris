@@ -212,6 +212,18 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn spell_of<E: Event>(&self, context: &rules::EffectContext<'_, E>) -> Entity {}
+
+    #[must_use]
+    pub(crate) fn cast_objects<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        reference: &terms::ArgRef,
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn exile_objects<E: Event>(
         &self,
         context: &rules::EffectContext<'_, E>,

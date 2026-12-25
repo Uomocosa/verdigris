@@ -50,6 +50,8 @@ pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
         | terms::ArgRef::LookedRest
         | terms::ArgRef::ExiledLast
         | terms::ArgRef::ExiledNotCast
+        | terms::ArgRef::RevealedChosen
+        | terms::ArgRef::RevealedNotCast
         | terms::ArgRef::GiftRecipient
         | terms::ArgRef::ExiledByPair
         | terms::ArgRef::ChosenTargetPlayer(_)

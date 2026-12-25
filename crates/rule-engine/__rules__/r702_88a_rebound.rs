@@ -105,7 +105,6 @@ fn ask_about_the_card(
             source: cast.source,
             cards: vec![cast.card],
             found: Some(cast.card),
-            ripple: false,
             amount: 0,
             cost: cast.cost,
         });
@@ -142,9 +141,7 @@ fn take_the_cast_answer(
             continue;
         }
         let Some(position) = pending_casts.iter().position(|pending| {
-            !pending.ripple
-                && pending.player == choice.player
-                && pending.found == choice.source
+            (pending.player, pending.found) == (choice.player, choice.source)
                 && pending.found.is_some_and(|found| {
                     choice.fixed().is_some_and(|candidates| candidates.contains(&found))
                 })

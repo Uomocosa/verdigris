@@ -816,8 +816,55 @@ pub const fn cast_for(alternative: terms::AlternativeCost) -> logic::Effect {
 }
 
 #[must_use]
-pub const fn ripple(amount: u32) -> logic::Effect {
-    logic::Effect::from_kind(terms::EffectKind::Ripple(amount))
+pub fn cast_without_paying_objects(reference: impl Into<terms::ArgRef>) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::CastObjects(reference.into()))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
+pub struct RevealTopEffect(logic::Effect);
+
+impl RevealTopEffect {
+    #[must_use]
+    pub fn matching(self, filter: impl Into<logic::Filter>) -> Self {
+        let Self(mut effect) = self;
+        if let terms::EffectKind::RevealTop { filter: held, .. } = &mut effect.kind {
+            *held = Some(filter.into());
+        }
+        Self(effect)
+    }
+
+    #[must_use]
+    pub fn then(self, follow_up: impl FnOnce(logic::Revealed) -> logic::Effect) -> logic::Effect {
+        let Self(mut effect) = self;
+        if let terms::EffectKind::RevealTop { then, .. } = &mut effect.kind {
+            *then = Some(Box::new(follow_up(logic::Revealed)));
+        }
+        effect
+    }
+}
+
+#[rustfmt::skip]
+impl From<RevealTopEffect> for logic::Effect {
+    fn from(effect: RevealTopEffect) -> Self { (*effect).clone() }
+}
+
+#[must_use]
+pub const fn reveal_top(count: u32, zone: terms::OwnedZoneName) -> RevealTopEffect {
+    RevealTopEffect(logic::Effect {
+        kind: terms::EffectKind::RevealTop {
+            count,
+            zone,
+            filter: None,
+            then: None,
+        },
+        follow_ups: [None, None, None, None],
+        then: None,
+        duration: terms::Duration::Instant,
+        target: None,
+        affected: None,
+        may: None,
+        object: None,
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]

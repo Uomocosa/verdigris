@@ -41,6 +41,8 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
             | rules::ArgRef::LookedRest
             | rules::ArgRef::ExiledLast
             | rules::ArgRef::ExiledNotCast
+            | rules::ArgRef::RevealedChosen
+            | rules::ArgRef::RevealedNotCast
             | rules::ArgRef::OtherOpponents => return None,
         },
     };

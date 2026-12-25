@@ -32,6 +32,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::HasDesignation(d) => answers.eval_has_designation(*d, viewpoint),
         rules::Condition::NameIs(name) => answers.eval_name_is(name, viewpoint),
         rules::Condition::ChosenNameOf(reference) => answers.eval_chosen_name_of(*reference, event, viewpoint),
+        rules::Condition::SameNameAs(reference) => answers.eval_same_name_as(*reference, event, viewpoint),
         rules::Condition::PointsTo(component, reference) => answers.eval_points_to(component, *reference, event, viewpoint),
         rules::Condition::LinkedTo(d, r) => answers.eval_linked_to(*d, *r, event, viewpoint),
         rules::Condition::Is(reference) => match answers.resolve(*reference, event) {

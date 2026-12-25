@@ -26,6 +26,9 @@ pub fn perform_reference_effects<E: Event>(
         terms::EffectKind::ExileObjects(reference) => {
             outputs.extend(performer.exile_objects(context, reference, cause));
         }
+        terms::EffectKind::CastObjects(reference) => {
+            outputs.extend(performer.cast_objects(context, reference, cause));
+        }
         terms::EffectKind::PutObjects {
             objects,
             zone,

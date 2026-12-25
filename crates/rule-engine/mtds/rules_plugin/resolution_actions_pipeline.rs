@@ -48,8 +48,8 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             ),
         )
             .chain(),
-        Attempt::<events::Ripple>::resolved_by(
-            comprehensive_rules::r702_60a_ripple::r702_60a_ripple(),
+        Attempt::<events::RevealTop>::resolved_by(
+            comprehensive_rules::r701_20a_reveal_top::r701_20a_reveal_top(),
         ),
         Attempt::<events::CastDuringResolution>::resolved_by(
             (

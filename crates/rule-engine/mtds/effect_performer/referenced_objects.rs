@@ -17,7 +17,12 @@ pub fn referenced_objects<E: Event>(
         context.created.get(1..).map_or_else(Vec::new, <[Entity]>::to_vec)
     } else if *reference == terms::ArgRef::ExiledLast {
         context.created.last().map_or_else(Vec::new, |last| vec![*last])
-    } else if *reference == terms::ArgRef::ExiledNotCast {
+    } else if matches!(
+        *reference,
+        terms::ArgRef::ExiledNotCast
+            | terms::ArgRef::RevealedChosen
+            | terms::ArgRef::RevealedNotCast
+    ) {
         context.created.clone()
     } else {
         match context.answers.resolve(*reference, context.event) {

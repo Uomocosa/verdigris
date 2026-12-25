@@ -61,7 +61,7 @@ pub enum AnyEvent {
     OpenAttraction(events::OpenAttraction),
     ExileFromTop(events::ExileFromTop),
     CastDuringResolution(events::CastDuringResolution),
-    Ripple(events::Ripple),
+    RevealTop(events::RevealTop),
     LookAtTop(events::LookAtTop),
     PutOnBottom(events::PutOnBottom),
     IncreaseSpeed(events::IncreaseSpeed),
@@ -170,7 +170,7 @@ impl AnyEvent {
             Self::CastDuringResolution(happened) => {
                 Self::announce_event(commands, &happened, applied);
             }
-            Self::Ripple(happened) => Self::announce_event(commands, &happened, applied),
+            Self::RevealTop(happened) => Self::announce_attempt(commands, happened),
             Self::LookAtTop(happened) => Self::announce_attempt(commands, happened),
             Self::PutOnBottom(happened) => Self::announce_attempt(commands, happened),
             Self::IncreaseSpeed(happened) => Self::announce_attempt(commands, happened),
