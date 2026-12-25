@@ -12,6 +12,7 @@ pub fn split_at_choose(effect: &logic::Effect) -> Option<(logic::Effect, logic::
                 terms::EffectKind::Choose { .. }
                     | terms::EffectKind::Search { .. }
                     | terms::EffectKind::LookAtTop { .. }
+                    | terms::EffectKind::ExileFromTop { .. }
             )
         )
     })?;

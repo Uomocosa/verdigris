@@ -207,8 +207,8 @@ pub use move_to_zone::{MoveToZone, MoveToZoneRoles};
 mod merge;
 pub use merge::Merge;
 
-mod cascade;
-pub use cascade::Cascade;
+mod exile_from_top;
+pub use exile_from_top::ExileFromTop;
 
 mod cast_during_resolution;
 pub use cast_during_resolution::CastDuringResolution;

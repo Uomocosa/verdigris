@@ -56,12 +56,22 @@ pub fn perform_game_effects<E: Event>(
                 },
             )));
         }
-        terms::EffectKind::Cascade => {
-            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Cascade(
-                events::Cascade {
+        terms::EffectKind::ExileFromTop { zone, until, then } => {
+            let spell = context
+                .event
+                .arg(events::AbilityContext::SPELL_OR_ABILITY)
+                .and_then(|value| value.entity())
+                .unwrap_or(context.source);
+            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::ExileFromTop(
+                events::ExileFromTop {
                     player: context.controller,
                     cause,
                     source: context.source,
+                    spell,
+                    zone: *zone,
+                    until: until.clone(),
+                    then: then.clone(),
+                    exiled: Vec::new(),
                 },
             )));
         }

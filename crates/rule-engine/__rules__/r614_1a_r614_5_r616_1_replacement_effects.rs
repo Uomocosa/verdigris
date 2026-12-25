@@ -43,6 +43,8 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
         | rules::ArgRef::ExiledByPair
         | rules::ArgRef::LookedOne
         | rules::ArgRef::LookedRest
+        | rules::ArgRef::ExiledLast
+        | rules::ArgRef::ExiledNotCast
         | rules::ArgRef::ChosenTargetPlayer(_)
         | rules::ArgRef::OtherOpponents => return None,
     };

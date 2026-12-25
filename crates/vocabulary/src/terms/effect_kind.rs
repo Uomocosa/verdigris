@@ -146,10 +146,16 @@ pub enum EffectKind {
     /// (707.10). If the subject is no longer in a zone when the effect is applied, there is
     /// nothing to copy (608.2h) and no copy is created.
     CopyCard,
-    /// Cascade: exile from the top of the library until a nonland card with a
-    /// smaller mana value turns up, cast it without paying its mana cost (118.9), and put
-    /// the rest on the bottom in a random order.
-    Cascade,
+    /// 701.13a: exile cards from the top of `zone` until a card matching `until` turns up
+    /// (that card is exiled too and stops the exile; 702.85a “exile cards from the top of your
+    /// library until you exile a nonland card whose mana value is less than this spell's mana
+    /// value”). The follow-up is applied once the cards are in exile, with
+    /// `logic::ExiledFromTop` naming the last card exiled and the ones not cast.
+    ExileFromTop {
+        zone: terms::OwnedZoneName,
+        until: logic::Filter,
+        then: Option<Box<logic::Effect>>,
+    },
     /// Cast the named card without paying its mana cost (702.88a).
     CastWithoutPaying,
     /// 608.2g: cast the named card during resolution by paying this alternative cost

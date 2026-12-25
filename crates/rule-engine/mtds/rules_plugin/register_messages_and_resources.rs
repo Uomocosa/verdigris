@@ -39,7 +39,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::CopySpell::register(app);
     app.add_message::<events::OpponentCopyRequest>();
     events::Search::register(app);
-    events::Cascade::register(app);
+    events::ExileFromTop::register(app);
     events::OpenAttraction::register(app);
     events::RollToVisit::register(app);
     events::LookAtTop::register(app);

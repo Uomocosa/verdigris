@@ -35,6 +35,13 @@ pub enum ArgRef {
     /// 701.20e: the looked-at cards the player did not pick (“the rest”), in the order they were
     /// looked at. Resolves to every object the follow-up is applied with after the first.
     LookedRest,
+    /// 701.13a: the last card exiled from the top of a library (“that card”). Resolves to the
+    /// last of the objects the follow-up is applied with.
+    ExiledLast,
+    /// 701.13a: the cards exiled from the top of a library that were not cast (“all cards exiled
+    /// this way that weren't cast”, 702.85a). Resolves to every object the follow-up that puts
+    /// them on the bottom is applied with.
+    ExiledNotCast,
     /// Each opponent of the ability's controller other than the defending player (702.116a:
     /// “for each opponent other than defending player”). A set of players, not one: only an
     /// effect that applies per opponent (702.116a's tapped-and-attacking token copies) reads
@@ -195,6 +202,8 @@ impl ArgRef {
             | Self::Chosen
             | Self::LookedOne
             | Self::LookedRest
+            | Self::ExiledLast
+            | Self::ExiledNotCast
             | Self::GiftRecipient
             | Self::ExiledByPair
             | Self::ChosenTargetPlayer(_)

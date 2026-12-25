@@ -43,11 +43,11 @@ pub use conditions::{
 };
 pub use during_resolution::DURING_RESOLUTION;
 pub use effects::{
-    ChooseEffect, CreatesCopyEffect, CreatesEffect, LookAtTopEffect, RESULT_OBJECTS,
-    additional_phase, attach, attack_with, become_color, becomes,
-    begin_the_game_on_the_battlefield, cascade, cast_for, cast_without_paying, choose, convert,
-    copy, copy_card, copy_spell_for_chosen_opponent, counter, creates, creates_copy_of, delayed,
-    destroy, destroy_all, detach, devoured, discard, double_power, draw, exchange, exile,
+    ChooseEffect, CreatesCopyEffect, CreatesEffect, ExileFromTopEffect, ExileFromTopZone,
+    LookAtTopEffect, RESULT_OBJECTS, additional_phase, attach, attack_with, become_color, becomes,
+    begin_the_game_on_the_battlefield, cast_for, cast_without_paying, choose, convert, copy,
+    copy_card, copy_spell_for_chosen_opponent, counter, creates, creates_copy_of, delayed, destroy,
+    destroy_all, detach, devoured, discard, double_power, draw, exchange, exile, exile_from_top_of,
     exile_objects, face_down, gain, gain_control_of, gain_life, get, harness, increase_speed,
     linked, look_at_top, lose_life, lose_the_game, mill, monstrosity, open_attraction, pair, pay,
     phase_in, phase_in_all, phase_out, phase_out_all, put, put_counters, regenerate,

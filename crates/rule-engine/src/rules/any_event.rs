@@ -59,7 +59,7 @@ pub enum AnyEvent {
     CopySpell(events::CopySpell),
     OpponentCopyRequest(events::OpponentCopyRequest),
     OpenAttraction(events::OpenAttraction),
-    Cascade(events::Cascade),
+    ExileFromTop(events::ExileFromTop),
     CastDuringResolution(events::CastDuringResolution),
     Ripple(events::Ripple),
     LookAtTop(events::LookAtTop),
@@ -166,7 +166,7 @@ impl AnyEvent {
                 commands.write_message(request);
             }
             Self::OpenAttraction(happened) => Self::announce_attempt(commands, happened),
-            Self::Cascade(happened) => Self::announce_event(commands, &happened, applied),
+            Self::ExileFromTop(happened) => Self::announce_attempt(commands, happened),
             Self::CastDuringResolution(happened) => {
                 Self::announce_event(commands, &happened, applied);
             }

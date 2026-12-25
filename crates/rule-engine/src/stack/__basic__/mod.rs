@@ -8,6 +8,7 @@ pub mod messages;
 pub mod paid;
 pub mod paid_additional;
 pub mod paid_alternative;
+pub mod pending_exile_from_top;
 pub mod pending_free_cast;
 pub mod phyrexian_life_announced;
 pub mod phyrexian_life_paid;

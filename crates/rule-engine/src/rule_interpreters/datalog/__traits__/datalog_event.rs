@@ -237,7 +237,7 @@ impl DatalogEvent for events::RemoveCounters {
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::KIND));
 }
 
-impl DatalogEvent for events::Cascade {
+impl DatalogEvent for events::ExileFromTop {
     const X: datalog::Column = datalog::Column::player(rules::ArgRef::Arg(Self::PLAYER));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::SOURCE));
 }

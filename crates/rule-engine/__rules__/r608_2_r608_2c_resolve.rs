@@ -539,6 +539,7 @@ fn write_outputs<E: Event>(
             rules::EffectOutput::Event(
                 rules::AnyEvent::RequestChoose(_)
                     | rules::AnyEvent::Search(_)
+                    | rules::AnyEvent::ExileFromTop(_)
                     | rules::AnyEvent::LookAtTop(_)
             )
         ) {

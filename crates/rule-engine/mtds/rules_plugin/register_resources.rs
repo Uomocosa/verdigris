@@ -27,6 +27,7 @@ pub fn register_resources(app: &mut App) {
     app.init_resource::<effects::Timestamp>();
     app.init_resource::<stack::TriggerQueue>();
     app.init_resource::<stack::PendingFreeCasts>();
+    app.init_resource::<stack::PendingExilesFromTop>();
     app.init_resource::<stack::ResolutionMayState>();
     app.init_resource::<stack::ResolutionPayment>();
 }

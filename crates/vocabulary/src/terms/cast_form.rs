@@ -535,8 +535,8 @@ fn cleave_kind(kind: terms::EffectKind, paid: bool) -> terms::EffectKind {
             count: cleave_amount(count, paid),
             filter: cleave_filter(&filter, paid),
         },
-        terms::EffectKind::LookAtTop { count, zone, then } => {
-            terms::EffectKind::LookAtTop { count, zone, then }
+        kind @ (terms::EffectKind::LookAtTop { .. } | terms::EffectKind::ExileFromTop { .. }) => {
+            cleaved_zone_kind(kind, paid)
         }
         terms::EffectKind::Search {
             count,
@@ -592,6 +592,20 @@ fn cleave_kind(kind: terms::EffectKind, paid: bool) -> terms::EffectKind {
                 triggered.intervening_if.map(|when| cleave_condition(when, paid));
             terms::EffectKind::CreateDelayedTrigger(triggered)
         }
+        other => other,
+    }
+}
+
+fn cleaved_zone_kind(kind: terms::EffectKind, paid: bool) -> terms::EffectKind {
+    match kind {
+        terms::EffectKind::LookAtTop { count, zone, then } => {
+            terms::EffectKind::LookAtTop { count, zone, then }
+        }
+        terms::EffectKind::ExileFromTop { zone, until, then } => terms::EffectKind::ExileFromTop {
+            zone,
+            until: cleave_filter(&until, paid),
+            then,
+        },
         other => other,
     }
 }
