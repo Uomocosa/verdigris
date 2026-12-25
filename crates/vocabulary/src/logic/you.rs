@@ -49,6 +49,11 @@ impl You {
     pub fn is(self, designation: terms::Designation) -> logic::Condition {
         logic::Condition::HasDesignation(designation).of(self)
     }
+    /// 702.82a: “you may sacrifice any number of …” as the choice of an entering object.
+    #[must_use]
+    pub const fn may_sacrifice(self, cards: terms::AnyNumberOf) -> terms::EnteringChoice {
+        terms::EnteringChoice::Sacrifice(cards)
+    }
 }
 
 #[atomic_delegates]

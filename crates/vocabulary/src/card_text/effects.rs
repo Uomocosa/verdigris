@@ -172,6 +172,11 @@ pub const fn becomes(designation: terms::Designation) -> logic::Effect {
 }
 
 #[must_use]
+pub fn devoured(count: impl Into<terms::Amount>) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::Devour(count.into()))
+}
+
+#[must_use]
 pub fn linked(
     object: impl Into<terms::ArgRef>,
     to: impl Into<terms::ArgRef>,

@@ -35,6 +35,7 @@ pub fn perform_card_effects<E: Event>(
         terms::EffectKind::CastWithoutPaying
         | terms::EffectKind::CastForAlternativeCost(_)
         | terms::EffectKind::BecomeDesignation(_)
+        | terms::EffectKind::Devour(_)
         | terms::EffectKind::LinkObjects { .. }
         | terms::EffectKind::Pair { .. } => {
             outputs.extend(performer.perform_permanent_effects(
@@ -154,7 +155,7 @@ mod tests {
                         | terms::Amount::Counters { .. }
                         | terms::Amount::ColorsOfManaSpent
                         | terms::Amount::HappenedCount { .. }
-                        | terms::Amount::RevealedCount => 0,
+                        | terms::Amount::ChosenAsEntersCount => 0,
                     },
                     None,
                 );

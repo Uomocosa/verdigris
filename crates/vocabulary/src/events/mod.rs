@@ -41,7 +41,9 @@ mod becomes_night;
 pub use becomes_night::BecomesNight;
 
 mod become_designation;
+mod devour;
 pub use become_designation::BecomeDesignation;
+pub use devour::Devour;
 
 mod link_objects;
 pub use link_objects::LinkObjects;

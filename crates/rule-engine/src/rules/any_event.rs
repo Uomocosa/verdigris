@@ -37,6 +37,7 @@ pub enum AnyEvent {
     Transform(events::Transform),
     Convert(events::Convert),
     BecomeDesignation(events::BecomeDesignation),
+    Devour(events::Devour),
     LinkObjects(events::LinkObjects),
     Pair(events::Pair),
     BecomeColor(events::BecomeColor),
@@ -121,11 +122,10 @@ impl AnyEvent {
             Self::Transform(happened) => Self::announce_attempt(commands, happened),
             Self::Convert(happened) => Self::announce_attempt(commands, happened),
             Self::BecomeDesignation(happened) => Self::announce_attempt(commands, happened),
+            Self::Devour(happened) => Self::announce_attempt(commands, happened),
             Self::LinkObjects(happened) => Self::announce_attempt(commands, happened),
             Self::Pair(happened) => Self::announce_attempt(commands, happened),
-            Self::BecomeColor(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::BecomeColor(happened) => Self::announce_attempt(commands, happened),
             Self::SetLifeTotal(happened) => {
                 commands.write_message(Attempt(happened));
             }

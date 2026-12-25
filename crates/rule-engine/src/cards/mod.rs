@@ -10,6 +10,7 @@ pub use vocabulary::card_text::cards::{
 pub use vocabulary::logic::Band;
 pub use vocabulary::logic::Blocking;
 pub use vocabulary::logic::Designations;
+pub use vocabulary::logic::Devoured;
 pub use vocabulary::logic::EffectiveColors;
 pub use vocabulary::logic::EffectiveSubtypes;
 pub use vocabulary::logic::Subtypes;

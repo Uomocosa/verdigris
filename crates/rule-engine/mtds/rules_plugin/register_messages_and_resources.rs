@@ -54,6 +54,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::GainControl::register(app);
     events::BecomeColor::register(app);
     events::BecomeDesignation::register(app);
+    events::Devour::register(app);
     events::BecomesDay::register(app);
     events::BecomesNight::register(app);
     events::LinkObjects::register(app);

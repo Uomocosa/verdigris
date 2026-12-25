@@ -312,6 +312,10 @@ pub enum EffectKind {
     /// renowned. Once a permanent becomes renowned, it stays renowned until it leaves the
     /// battlefield. Renowned is neither an ability nor part of the permanent’s copiable values.
     BecomeDesignation(terms::Designation),
+    /// 702.82b: “It devoured” — the entering permanent records the number of creatures it
+    /// devoured (sacrificed as the choice of its devour ability, 702.82a). The amount is the
+    /// number chosen, resolved to `Fixed` by the 614 pipeline before the follow-up performs.
+    Devour(terms::Amount),
     /// 607.2a
     ///
     /// If an object has an activated or triggered ability printed on it that instructs a player to

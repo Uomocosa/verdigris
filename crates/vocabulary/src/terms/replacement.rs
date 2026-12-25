@@ -13,6 +13,20 @@ pub enum Replacement {
 }
 
 impl Replacement {
+    /// 614.12a: the entering modification also does `effect` on the new object (400.7j), after
+    /// the move; `devoured(..)` is the use.
+    #[must_use]
+    pub fn with_follow_up(self, effect: logic::Effect) -> Self {
+        let Self::Rule(mut change) = self;
+        if let terms::Change::Modify { modification, .. } = &mut change.change {
+            *modification = terms::EnteringModification::WithFollowUp {
+                modification: Box::new(modification.clone()),
+                effect: Box::new(effect),
+            };
+        }
+        Self::Rule(change)
+    }
+
     #[must_use]
     pub fn if_(self, condition: logic::Condition) -> Self {
         let Self::Rule(mut change) = self;

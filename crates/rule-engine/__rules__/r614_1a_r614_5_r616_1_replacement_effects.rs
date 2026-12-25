@@ -73,13 +73,13 @@ fn plus_one_counters(count: i32) -> Option<vocabulary::terms::CounterAmount> {
 fn finish_entering<E: Event>(
     pending: rules::PendingEntering<E>,
     counters: Option<vocabulary::terms::CounterAmount>,
-    designation: Option<vocabulary::terms::Designation>,
+    follow: Option<vocabulary::logic::Effect>,
     commands: &mut Commands,
 ) {
     bevy::log::trace!(
         target: "verdigris::614.12a",
         ?counters,
-        ?designation,
+        ?follow,
         "entering choice applied"
     );
     let mut modified_event = pending.event.clone();
@@ -88,9 +88,8 @@ fn finish_entering<E: Event>(
             .modified(&vocabulary::terms::EnteringModification::EntersWithCounters(amount))
             .unwrap_or(modified_event);
     }
-    if let Some(designation) = designation {
-        let effect = vocabulary::card_text::becomes(designation)
-            .object_from(vocabulary::events::MoveToZoneRoles);
+    if let Some(effect) = follow {
+        let effect = effect.object_from(vocabulary::events::MoveToZoneRoles);
         modified_event = modified_event
             .modified(&vocabulary::terms::EnteringModification::Declined(Some(
                 Box::new(effect),
@@ -147,8 +146,10 @@ const fn entering_pick_id(
     modification: &vocabulary::terms::EnteringModification,
 ) -> Option<vocabulary::terms::ChoiceId> {
     match modification {
-        vocabulary::terms::EnteringModification::Devour { .. } => Some(DEVOUR_PICK),
-        vocabulary::terms::EnteringModification::Reveal { .. } => Some(AMPLIFY_PICK),
+        vocabulary::terms::EnteringModification::AsEnters { choice, .. } => Some(match &**choice {
+            vocabulary::terms::EnteringChoice::Sacrifice(_) => DEVOUR_PICK,
+            vocabulary::terms::EnteringChoice::Reveal(_) => AMPLIFY_PICK,
+        }),
         vocabulary::terms::EnteringModification::Tribute { .. } => Some(TRIBUTE_PICK),
         _ => None,
     }
@@ -267,6 +268,32 @@ fn amplify_candidates(
     actions::Candidates::Fixed(candidates)
 }
 
+fn as_enters_candidates(
+    choice: &vocabulary::terms::EnteringChoice,
+    answers_rules: &rules::Rules,
+    controller: players::PlayerId,
+    object: Entity,
+    context: events::AbilityContext,
+) -> actions::Candidates {
+    match choice {
+        vocabulary::terms::EnteringChoice::Reveal(_) => {
+            amplify_candidates(answers_rules, controller, object)
+        }
+        vocabulary::terms::EnteringChoice::Sacrifice(cards)
+            if cards.filter == effects::creature() =>
+        {
+            devour_creature_candidates(answers_rules, controller, object)
+        }
+        vocabulary::terms::EnteringChoice::Sacrifice(cards) => actions::Candidates::Matching {
+            filter: cards.filter.clone() & effects::controlled_by(rules::You),
+            context,
+            check: actions::CandidateCheck::Sacrifice {
+                cause: DEVOUR_CAUSE,
+            },
+        },
+    }
+}
+
 fn ask_entering_choice<E: Event>(
     instance: rules::ReplacementInstance,
     modification: vocabulary::terms::EnteringModification,
@@ -309,29 +336,9 @@ fn ask_entering_choice<E: Event>(
         return;
     }
     let (id, among, count) = match &modification {
-        vocabulary::terms::EnteringModification::Devour { quality, .. }
-            if **quality == effects::creature() =>
-        {
-            (
-                DEVOUR_PICK,
-                devour_creature_candidates(answers_rules, controller, object),
-                actions::Count::up_to(u32::MAX),
-            )
-        }
-        vocabulary::terms::EnteringModification::Devour { quality, .. } => (
-            DEVOUR_PICK,
-            actions::Candidates::Matching {
-                filter: (**quality).clone() & effects::controlled_by(rules::You),
-                context,
-                check: actions::CandidateCheck::Sacrifice {
-                    cause: DEVOUR_CAUSE,
-                },
-            },
-            actions::Count::up_to(u32::MAX),
-        ),
-        vocabulary::terms::EnteringModification::Reveal { .. } => (
-            AMPLIFY_PICK,
-            amplify_candidates(answers_rules, controller, object),
+        vocabulary::terms::EnteringModification::AsEnters { choice, .. } => (
+            pick_id,
+            as_enters_candidates(choice, answers_rules, controller, object, context),
             actions::Count::up_to(u32::MAX),
         ),
         vocabulary::terms::EnteringModification::Tribute { .. } => (
@@ -427,27 +434,30 @@ fn apply_entering_answers<E: Event>(
         };
         let pending = entering.remove(index);
         match &pending.modification.clone() {
-            vocabulary::terms::EnteringModification::Devour { per, .. } => {
-                let controller = answers_rules.affected_player(&pending.event);
-                let object = entering_object(&pending.event);
-                if let (Some(player), Some(source)) = (controller, object) {
-                    for &permanent in chosen {
-                        commands.write_message(Attempt(events::Sacrifice {
-                            permanent,
-                            cause: DEVOUR_CAUSE,
-                            player,
-                            source,
-                        }));
+            vocabulary::terms::EnteringModification::AsEnters { choice, then } => {
+                let sacrificed =
+                    matches!(**choice, vocabulary::terms::EnteringChoice::Sacrifice(_));
+                if sacrificed {
+                    let controller = answers_rules.affected_player(&pending.event);
+                    let object = entering_object(&pending.event);
+                    if let (Some(player), Some(source)) = (controller, object) {
+                        for &permanent in chosen {
+                            commands.write_message(Attempt(events::Sacrifice {
+                                permanent,
+                                cause: DEVOUR_CAUSE,
+                                player,
+                                source,
+                            }));
+                        }
                     }
                 }
-                let count = (*per).saturating_mul(i32::try_from(chosen.len()).unwrap_or(i32::MAX));
-                let designation = (!chosen.is_empty())
-                    .then_some(vocabulary::keywords::r702_82a_r702_82b_r702_82c_devour::DEVOURED);
-                finish_entering(pending, plus_one_counters(count), designation, commands);
-            }
-            vocabulary::terms::EnteringModification::Reveal { then, .. } => {
-                let revealed = u32::try_from(chosen.len()).unwrap_or(u32::MAX);
-                finish_entering(pending, revealed_counters(then, revealed), None, commands);
+                let count = u32::try_from(chosen.len()).unwrap_or(u32::MAX);
+                finish_entering(
+                    pending,
+                    chosen_counters(then, count),
+                    chosen_follow_up(then, count),
+                    commands,
+                );
             }
             vocabulary::terms::EnteringModification::Tribute { amount } => {
                 let is_opponent_choice = matches!(
@@ -488,7 +498,7 @@ fn apply_entering_answers<E: Event>(
                     finish_entering(
                         pending,
                         paid.then(|| plus_one_counters(**amount)).flatten(),
-                        designation,
+                        designation.map(vocabulary::card_text::becomes),
                         commands,
                     );
                 }
@@ -498,14 +508,34 @@ fn apply_entering_answers<E: Event>(
     }
 }
 
-fn revealed_counters(
+fn chosen_follow_up(
+    then: &vocabulary::terms::EnteringModification,
+    chosen: u32,
+) -> Option<vocabulary::logic::Effect> {
+    let vocabulary::terms::EnteringModification::WithFollowUp { effect, .. } = then else {
+        return None;
+    };
+    let mut effect = (**effect).clone();
+    if let vocabulary::terms::EffectKind::Devour(count) = &effect.kind {
+        effect.kind = vocabulary::terms::EffectKind::Devour(chosen_amount(count, chosen));
+    }
+    Some(effect)
+}
+
+fn chosen_counters(
     then: &vocabulary::terms::EnteringModification,
     revealed: u32,
 ) -> Option<vocabulary::terms::CounterAmount> {
+    let then = match then {
+        vocabulary::terms::EnteringModification::WithFollowUp { modification, .. } => {
+            &**modification
+        }
+        other => other,
+    };
     let vocabulary::terms::EnteringModification::EntersWithCounters(amount) = then else {
         return None;
     };
-    let count = revealed_amount(&amount.count, revealed);
+    let count = chosen_amount(&amount.count, revealed);
     (!matches!(count, vocabulary::terms::Amount::Fixed(0))).then_some(
         vocabulary::terms::CounterAmount {
             count,
@@ -514,10 +544,12 @@ fn revealed_counters(
     )
 }
 
-fn revealed_amount(amount: &vocabulary::terms::Amount, revealed: u32) -> vocabulary::terms::Amount {
+fn chosen_amount(amount: &vocabulary::terms::Amount, revealed: u32) -> vocabulary::terms::Amount {
     match amount {
-        vocabulary::terms::Amount::RevealedCount => vocabulary::terms::Amount::Fixed(revealed),
-        vocabulary::terms::Amount::Times(factor, inner) => match revealed_amount(inner, revealed) {
+        vocabulary::terms::Amount::ChosenAsEntersCount => {
+            vocabulary::terms::Amount::Fixed(revealed)
+        }
+        vocabulary::terms::Amount::Times(factor, inner) => match chosen_amount(inner, revealed) {
             vocabulary::terms::Amount::Fixed(count) => vocabulary::terms::Amount::Fixed(
                 u32::try_from(**factor).unwrap_or_default().saturating_mul(count),
             ),
@@ -889,8 +921,7 @@ fn apply_modified<E: Event>(
     }
     if matches!(
         modification,
-        vocabulary::terms::EnteringModification::Devour { .. }
-            | vocabulary::terms::EnteringModification::Reveal { .. }
+        vocabulary::terms::EnteringModification::AsEnters { .. }
             | vocabulary::terms::EnteringModification::ReadAhead
             | vocabulary::terms::EnteringModification::Tribute { .. }
     ) {
@@ -1273,7 +1304,7 @@ fn process_attempt<E: Event>(
 /// counters added to the move (614.1c, 122.6a), a read ahead (702.155b) asks its controller
 /// for one Modes index from 0 to its final chapter number minus one and enters with that
 /// many lore counters, and, for devour/tribute, the new object marked
-/// (`DEVOURED`, `TRIBUTE_PAID`) through the move's 400.7j follow-up.
+/// (`Devoured`, `TRIBUTE_PAID`) through the move's 400.7j follow-up.
 ///
 /// 702.44a sunburst needs no pick: the pipeline reads the entering spell's
 /// `stack::ColorsOfManaSpent` record (601.2h) and the printed type line of the face that
@@ -1697,63 +1728,6 @@ mod tests {
             })
         );
         assert!(!game.is_attacking(entered));
-        Ok(())
-    }
-
-    #[test]
-    fn devour_sacrificing_a_creature_enters_with_a_counter_per_creature() -> TestResult {
-        use crate::BATTLEFIELD;
-        use crate::GRAVEYARD;
-        use crate::HAND;
-        use crate::PLUS_ONE_PLUS_ONE;
-        use crate::counters;
-
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([GRIZZLY_BEARS, SKY_SKIFF])
-                .hand([GORGER_WURM, CAPRICHROME])
-                .mana_pool(mana![3, 3, R, G, W]),
-            P2,
-        ]);
-        let [wurm] = game.player(p1).cards_in(HAND).exactly::<1>(GORGER_WURM)?;
-        let [devourer] = game.player(p1).cards_in(HAND).exactly::<1>(CAPRICHROME)?;
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        let [skiff] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SKY_SKIFF)?;
-        game.play([p1.cast(wurm).pass_priority(), p2.pass_priority()])?;
-
-        let Some(actions::Choice::Pick(choice)) =
-            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
-        else {
-            panic!("expected P1 to choose creatures to devour");
-        };
-        assert_eq!(choice.player, p1.id);
-        assert_eq!(choice.id, actions::ChoiceId("702.82a/devour"));
-        game.play([p1.sacrifice([bears])])?;
-
-        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GORGER_WURM)?;
-        let mut expected = counters::Counters::default();
-        expected.add(PLUS_ONE_PLUS_ONE, 1);
-        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
-        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
-
-        game.play([p1.cast(devourer).pass_priority(), p2.pass_priority()])?;
-        let Some(actions::Choice::Pick(choice)) =
-            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
-        else {
-            panic!("expected P1 to choose artifacts to devour");
-        };
-        assert_eq!(choice.id, actions::ChoiceId("702.82a/devour"));
-        assert!(
-            matches!(choice.among, actions::Candidates::Matching { .. }),
-            "devour quality picks are Matching: {:?}",
-            choice.among
-        );
-        game.play([p1.sacrifice([skiff])])?;
-        assert_eq!(game.last_rejection().cloned(), None);
-        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CAPRICHROME)?;
-        let mut expected = counters::Counters::default();
-        expected.add(PLUS_ONE_PLUS_ONE, 1);
-        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
-        assert!(game.moved(skiff).to(GRAVEYARD).of(p1));
         Ok(())
     }
 

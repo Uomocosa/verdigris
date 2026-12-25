@@ -36,6 +36,9 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::BecomeDesignation>::resolved_by(
                     comprehensive_rules::r702_112b_becomes_designation::r702_112b_becomes_designation(),
                 ),
+                Attempt::<events::Devour>::resolved_by(
+                    comprehensive_rules::r702_82b_devoured::r702_82b_devoured(),
+                ),
                 comprehensive_rules::r701_52a_roll_to_visit::r701_52a_roll_to_visit(),
             )
                 .chain(), (

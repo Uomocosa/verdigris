@@ -74,6 +74,17 @@ pub fn perform_permanent_effects<E: Event>(
                 )));
             }
         }
+        terms::EffectKind::Devour(count) => {
+            if let (Some(object), terms::Amount::Fixed(count)) = (permanent_target, count) {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Devour(
+                    events::Devour {
+                        object,
+                        count: *count,
+                        cause,
+                    },
+                )));
+            }
+        }
         terms::EffectKind::BecomeDesignation(designation) => {
             if let Some(object) = permanent_target {
                 outputs.push(rules::EffectOutput::Event(

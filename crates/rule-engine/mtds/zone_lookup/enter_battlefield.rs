@@ -79,7 +79,7 @@ pub fn enter_battlefield(
             | terms::Amount::Counters { .. }
             | terms::Amount::ColorsOfManaSpent
             | terms::Amount::HappenedCount { .. }
-            | terms::Amount::RevealedCount => 0,
+            | terms::Amount::ChosenAsEntersCount => 0,
         }
     };
     let mut held = counters::Counters::default();

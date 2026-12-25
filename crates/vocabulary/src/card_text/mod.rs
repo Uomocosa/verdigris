@@ -1,5 +1,6 @@
 pub mod abilities;
 pub mod arg_refs;
+pub mod as_enters;
 pub mod by_discard;
 pub mod cards;
 pub mod conditions;
@@ -19,7 +20,6 @@ pub mod remove;
 pub mod remove_counter;
 pub mod replacements;
 pub mod restrictions;
-pub mod reveal;
 pub mod rules;
 pub mod sharing_a;
 pub mod statics;
@@ -31,6 +31,7 @@ pub use abilities::{
     opening_hand_action, reveal_this, sacrifice_this, tap_add, tap_this, untap, when, whenever,
 };
 pub use arg_refs::{linked_objects, owner_of_linked, the_exiled_card, this_way, top_card_of};
+pub use as_enters::{any_number_of, as_enters, reveal};
 pub use by_discard::BY_DISCARD;
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
@@ -45,13 +46,13 @@ pub use effects::{
     ChooseEffect, CreatesCopyEffect, CreatesEffect, RESULT_OBJECTS, additional_phase, attach,
     attack_with, become_color, becomes, begin_the_game_on_the_battlefield, cascade, cast_for,
     cast_without_paying, choose, convert, copy, copy_card, copy_spell_for_chosen_opponent, counter,
-    creates, creates_copy_of, delayed, destroy, destroy_all, detach, discard, double_power, draw,
-    exchange, exile, exile_objects, face_down, gain, gain_control_of, gain_life, get, harness,
-    hideaway, increase_speed, linked, lose_life, lose_the_game, mill, monstrosity, open_attraction,
-    pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put, put_counters, regenerate,
-    regeneration_applied, remove_all_damage, remove_counters, ripple, sacrifice, search,
-    set_life_total, shuffle, spell_ability, take_an_extra_turn, target, target_up_to, transform,
-    turn_face_down, win_the_game,
+    creates, creates_copy_of, delayed, destroy, destroy_all, detach, devoured, discard,
+    double_power, draw, exchange, exile, exile_objects, face_down, gain, gain_control_of,
+    gain_life, get, harness, hideaway, increase_speed, linked, lose_life, lose_the_game, mill,
+    monstrosity, open_attraction, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put,
+    put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters, ripple,
+    sacrifice, search, set_life_total, shuffle, spell_ability, take_an_extra_turn, target,
+    target_up_to, transform, turn_face_down, win_the_game,
 };
 pub use filters::{
     another, another_creature, another_permanent, any_source, any_target, artifact, attacking,
@@ -83,12 +84,11 @@ pub use restrictions::{
     SpellsOrAbilities, activating, activating_player, attached, attack, block, blocked,
     cast_spells, converted, destroyed, spells_or_abilities, targeted, transformed,
 };
-pub use reveal::{any_number_of, as_enters, reveal};
 pub use rules::may;
 pub use sharing_a::{SharingA, sharing_a};
 pub use statics::{
-    all, as_turned_face_up, colors_of_mana_spent, compleated_entering, devouring, each_opponent,
-    enter_tapped, enters_with, enters_with_read_ahead, if_, if_a, if_a_player, if_an_opponent,
-    if_you, ravenous_entering, this, tributing, you,
+    all, as_turned_face_up, colors_of_mana_spent, compleated_entering, each_opponent, enter_tapped,
+    enters_with, enters_with_read_ahead, if_, if_a, if_a_player, if_an_opponent, if_you,
+    ravenous_entering, this, tributing, you,
 };
 pub use turns::{beginning_of, the_next};
