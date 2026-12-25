@@ -16,6 +16,10 @@ pub enum Modification {
     /// A keyword's spell ability (113.3a): an effect the spell carries as it resolves, after its
     /// own instructions. Read into the spell's characteristics, so a copy may leave it out.
     Spell(Box<logic::Effect>),
+    /// A keyword's spell ability that happens before the spell's own instructions (702.174j:
+    /// “the effect of a gift ability always happens before any other spell abilities of the
+    /// card”). Read into the spell's characteristics like `Spell`, before its own instructions.
+    SpellBefore(Box<logic::Effect>),
     /// A casting cost the ability grants (118.8, 118.9; 601.2b, 601.2f): the existing
     /// `AlternativeCost` / `AdditionalCost` data whole, read from the object's abilities as
     /// layered (613.1f), printed or granted. The enclosing keyword stamps its id and

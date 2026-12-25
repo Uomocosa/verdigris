@@ -53,15 +53,16 @@ use crate::testing;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AdditionalCost::choose_opponent`): one
-/// `CastCostPart::ChooseOpponent` part for an opponent, chosen at 601.2e and paid at 601.2h by
-/// recording the chosen player on the spell (`GiftPromisedTo`), so it cannot be responded to.
-/// Whether the gift was promised is read back from the spell's paid marker by
-/// `was_gift_promised` below (702.174k), and the chosen player is the `GIFT_RECIPIENT`
-/// reference the gift effects below act for. A gift-only part's targets are written
-/// `only_if(was_gift_promised())` on the card. The gift effect builders below are the first
-/// instruction of the spell's effect when written first, which is the order 702.174j asks for;
-/// a countered spell never resolves, so its gift effect never happens.
+/// The keyword carries both parts (`gift` below): the cost as an additional-cost ability
+/// (`terms::AdditionalCost::choose_opponent`, one `CastCostPart::ChooseOpponent` part for an
+/// opponent, chosen at 601.2e and paid at 601.2h by recording the chosen player on the spell
+/// (`GiftPromisedTo`), so it cannot be responded to) and the given effect, one of the
+/// `[something]` builders below (702.174d-i). The second ability (702.174b) is contributed as
+/// a spell ability before the card's own instructions (`Modification::SpellBefore`), which is
+/// the order 702.174j asks for, gated on `was_gift_promised` below (the paid marker read back
+/// at 702.174k); a countered spell never resolves, so its gift effect never happens. The
+/// chosen player is the `GIFT_RECIPIENT` reference the given effects act for. A gift-only
+/// part's targets are written `only_if(was_gift_promised())` on the card.
 ///
 /// Known bug: Into the Flood Maw's target is written with the wider gift filter (a nonland
 /// permanent an opponent controls), so without promising the gift a noncreature permanent
@@ -77,12 +78,24 @@ use crate::testing;
 /// sits on the spell entity, so a permanent's entering trigger cannot read it back through the
 /// zone change until the recipient joins the paid marker's look-back.
 #[must_use]
-pub fn gift() -> logic::Keyword {
+pub fn gift(effect: impl Into<logic::Effect>) -> logic::Keyword {
     logic::Keyword::from_params(
         ID,
-        terms::AdditionalCost::choose_opponent(ID, player() & controlled_by(OPPONENT)),
-        |_additional_cost| Vec::new(),
+        (
+            terms::AdditionalCost::choose_opponent(ID, player() & controlled_by(OPPONENT)),
+            effect.into(),
+        ),
+        abilities,
     )
+}
+
+fn abilities(params: &(terms::AdditionalCost, logic::Effect)) -> Vec<terms::Modification> {
+    vec![
+        terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
+            params.0.clone(),
+        )))),
+        spell_ability_before(params.1.clone().if_(was_gift_promised()).otherwise(nothing())),
+    ]
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.174a/gift");
@@ -93,40 +106,40 @@ pub fn was_gift_promised() -> logic::Condition {
     cost(ID).was_paid()
 }
 
-/// “Gift a card” (702.174e): the chosen player draws a card, if the gift was promised.
+/// “Gift a card” (702.174e): the effect is “The chosen player draws a card.”
 #[must_use]
-pub fn gift_a_card() -> logic::Effect {
-    draw(1).affected_by(GIFT_RECIPIENT).if_(was_gift_promised()).otherwise(nothing())
+pub fn a_card() -> logic::Effect {
+    draw(1).affected_by(GIFT_RECIPIENT)
 }
 
-/// “Gift a Food” (702.174d): the chosen player creates a Food token, if the gift was promised.
+/// “Gift a Food” (702.174d): the effect is “The chosen player creates a Food token.”
 #[must_use]
-pub fn gift_a_food() -> logic::Effect {
+pub fn a_food() -> logic::Effect {
     let created: logic::Effect = creates(1, testing::tokens::FOOD_TOKEN.definition).into();
-    created.affected_by(GIFT_RECIPIENT).if_(was_gift_promised()).otherwise(nothing())
+    created.affected_by(GIFT_RECIPIENT)
 }
 
-/// “Gift a tapped Fish” (702.174f): the chosen player creates a tapped 1/1 blue Fish creature
-/// token, if the gift was promised.
+/// “Gift a tapped Fish” (702.174f): the effect is “The chosen player creates a tapped 1/1 blue
+/// Fish creature token.”
 #[must_use]
-pub fn gift_a_tapped_fish() -> logic::Effect {
+pub fn a_tapped_fish() -> logic::Effect {
     let created: logic::Effect = creates(1, testing::tokens::FISH_TOKEN.definition).tapped().into();
-    created.affected_by(GIFT_RECIPIENT).if_(was_gift_promised()).otherwise(nothing())
+    created.affected_by(GIFT_RECIPIENT)
 }
 
-/// “Gift an extra turn” (702.174g): the chosen player takes an extra turn after this one, if
-/// the gift was promised.
+/// “Gift an extra turn” (702.174g): the effect is “The chosen player takes an extra turn after
+/// this one.”
 #[must_use]
-pub fn gift_an_extra_turn() -> logic::Effect {
-    take_an_extra_turn().affected_by(GIFT_RECIPIENT).if_(was_gift_promised()).otherwise(nothing())
+pub fn an_extra_turn() -> logic::Effect {
+    take_an_extra_turn().affected_by(GIFT_RECIPIENT)
 }
 
-/// “Gift an Octopus” (702.174i): the chosen player creates an 8/8 blue Octopus creature token,
-/// if the gift was promised.
+/// “Gift an Octopus” (702.174i): the effect is “The chosen player creates an 8/8 blue Octopus
+/// creature token.”
 #[must_use]
-pub fn gift_an_octopus() -> logic::Effect {
+pub fn an_octopus() -> logic::Effect {
     let created: logic::Effect = creates(1, testing::tokens::OCTOPUS_TOKEN.definition).into();
-    created.affected_by(GIFT_RECIPIENT).if_(was_gift_promised()).otherwise(nothing())
+    created.affected_by(GIFT_RECIPIENT)
 }
 
 const fn nothing() -> logic::Effect {
@@ -139,10 +152,9 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let keyword = gift();
+        let keyword = gift(a_card());
         assert_eq!(keyword.id, terms::KeywordId("702.174a/gift"));
-        assert_eq!(keyword.abilities(), Vec::<terms::Modification>::new());
-        let card = cards::instant("Into the Flood Maw", cost![U]).keyword(keyword);
+        let card = cards::instant("Into the Flood Maw", cost![U]).keyword(keyword.clone());
         assert_eq!(
             card.additional_cast_costs(),
             vec![terms::AdditionalCost::choose_opponent(
@@ -151,25 +163,31 @@ mod tests {
             )]
         );
         assert_eq!(was_gift_promised(), cost(ID).was_paid());
-        let drawn = gift_a_card();
+        let drawn = a_card();
         assert_eq!(drawn.affected, Some(terms::Subject::One(GIFT_RECIPIENT)));
+        assert_eq!(drawn.kind, terms::EffectKind::Draw(terms::Amount::Fixed(1)));
+        let spell = keyword
+            .abilities()
+            .into_iter()
+            .find_map(|modification| match modification {
+                terms::Modification::SpellBefore(effect) => Some(*effect),
+                _ => None,
+            })
+            .expect("gift contributes its spell ability");
         let terms::EffectKind::Conditional {
             when,
             then,
             otherwise,
-        } = &drawn.kind
+        } = &spell.kind
         else {
-            panic!("gift_a_card builds a conditional effect");
+            panic!("gift builds a conditional spell ability");
         };
         assert_eq!(*when, was_gift_promised());
         assert_eq!(**then, terms::EffectKind::Draw(terms::Amount::Fixed(1)));
         assert_eq!(**otherwise, terms::EffectKind::Nothing);
-        for effect in [gift_a_food(), gift_a_tapped_fish(), gift_an_octopus()] {
+        assert_eq!(spell.affected, Some(terms::Subject::One(GIFT_RECIPIENT)));
+        for effect in [a_food(), a_tapped_fish(), an_octopus(), an_extra_turn()] {
             assert_eq!(effect.affected, Some(terms::Subject::One(GIFT_RECIPIENT)));
-            assert!(matches!(effect.kind, terms::EffectKind::Conditional { .. }));
         }
-        let extra = gift_an_extra_turn();
-        assert_eq!(extra.affected, Some(terms::Subject::One(GIFT_RECIPIENT)));
-        assert!(matches!(extra.kind, terms::EffectKind::Conditional { .. }));
     }
 }

@@ -697,6 +697,11 @@ pub fn spell_ability(effect: impl Into<logic::Effect>) -> terms::Modification {
 }
 
 #[must_use]
+pub fn spell_ability_before(effect: impl Into<logic::Effect>) -> terms::Modification {
+    terms::Modification::SpellBefore(Box::new(effect.into()))
+}
+
+#[must_use]
 pub fn copy(object: impl Into<terms::ArgRef>) -> CopyOf {
     CopyOf {
         object: object.into(),

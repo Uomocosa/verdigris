@@ -5,13 +5,9 @@ pub const INTO_THE_FLOOD_MAW: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::instant("Into the Flood Maw", cost![U]);
-            gift(),
-            gift_a_tapped_fish()
-                .to(target(1, permanent() & !land() & controlled_by(OPPONENT)))
-                .then(|_| {
-                    put(target(1, permanent() & !land() & controlled_by(OPPONENT)))
-                        .into(HAND.of(OWNER))
-                }),
+            gift(a_tapped_fish()),
+            put(target(1, permanent() & !land() & controlled_by(OPPONENT)))
+                .into(HAND.of(OWNER)),
         }
     },
 };

@@ -14,6 +14,8 @@ pub fn with_keyword_abilities(
         *instance = current.saturating_add(1);
         granted.extend(keyword.abilities_with_instance(current));
     }
+    let mut before_own: Vec<vocabulary::logic::Effect> = Vec::new();
+    let mut after_own: Vec<vocabulary::logic::Effect> = Vec::new();
     for modification in granted {
         match modification {
             effects::Modification::Triggered(ability) => {
@@ -25,18 +27,22 @@ pub fn with_keyword_abilities(
             effects::Modification::Continuous(continuous) => {
                 characteristics.continuous_abilities.push(*continuous);
             }
-            effects::Modification::Spell(effect) => {
-                let spell = *effect;
-                characteristics.spell_ability = Some(match characteristics.spell_ability.take() {
-                    Some(own) => own.append_last(spell),
-                    None => spell,
-                });
-            }
+            effects::Modification::SpellBefore(effect) => before_own.push(*effect),
+            effects::Modification::Spell(effect) => after_own.push(*effect),
             effects::Modification::Characteristic(_)
             | effects::Modification::Rule(_)
             | effects::Modification::CastingCost(_) => {}
         }
     }
+    let own = characteristics.spell_ability.take();
+    let mut spell_ability: Option<vocabulary::logic::Effect> = None;
+    for effect in before_own.into_iter().chain(own).chain(after_own) {
+        spell_ability = Some(match spell_ability {
+            Some(combined) => combined.append_last(effect),
+            None => effect,
+        });
+    }
+    characteristics.spell_ability = spell_ability;
     let mut pairs = abilities::PairNumbering::default();
     pairs.number_replacement_pairs(&mut characteristics.continuous_abilities);
     let mut opened_pairs: Vec<vocabulary::terms::LinkPair> = Vec::new();
