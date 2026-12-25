@@ -24,6 +24,8 @@ pub fn r701_26a_tap(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::mana;
     use crate::testing::*;
     use crate::turns;
 
@@ -44,6 +46,22 @@ mod tests {
         assert!(game.is_attacking(bears_1));
         assert!(game.is_tapped(bears_1));
         assert!(!game.is_tapped(bears_2));
+        Ok(())
+    }
+
+    #[test]
+    fn pressure_point_taps_the_target_creature_and_draws() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([PRESSURE_POINT]).mana_pool(mana![1, W]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [pressure_point] = game.player(p1).cards_in(HAND).exactly::<1>(PRESSURE_POINT)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(pressure_point).targeting(bears)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        assert!(game.is_tapped(bears));
+        game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         Ok(())
     }
 }

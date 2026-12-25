@@ -65,6 +65,8 @@ impl Target {
     pub fn gain(self, kw: logic::Keyword) -> logic::Lasting { logic::Lasting::from(self.do_(logic::Effect::from_kind(terms::EffectKind::GainKeyword(kw)))) }
     #[must_use]
     pub fn untap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Untap)) }
+    #[must_use]
+    pub fn tap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Tap)) }
     pub fn become_color(self, color: terms::Color) -> logic::Lasting { card_text::become_color(color).to(self) }
 }
 

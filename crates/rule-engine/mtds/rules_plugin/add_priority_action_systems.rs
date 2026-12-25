@@ -26,9 +26,6 @@ pub fn add_priority_action_systems(app: &mut App) {
             comprehensive_rules::r506_5_r508_1m_r508_2a_r508_3a_attack_triggers::r506_5_r508_1m_r508_2a_r508_3a_attack_triggers,
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects,
             comprehensive_rules::r508_1f_tap_attackers::r508_1f_tap_attackers,
-            Attempt::<events::Tap>::resolved_by(
-                comprehensive_rules::r701_26a_tap::r701_26a_tap,
-            ),
             (
                 comprehensive_rules::r509_1a_declare_blockers::r509_1a_declare_blockers,
                 Attempt::<events::DeclareBlocker>::resolved_by(
@@ -89,8 +86,8 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(68),
-            "44 + take_the_chosen_delve_cards (702.66a) in the 601.2h chain; +2 assist take in the 601.2h chain (702.132a); take_the_additional_cost_answer announcing additional costs (601.2b) in the 601.2c chain; r601_2e_legality checks and asks for cast-cost cards (601.2e); take_the_chosen_cost_cards moves from the 601.2c chain into the 601.2h chain; +2 enlist ask/pay in the r508_1a chain (508.1g); + announce_bands in the r508_1a chain (508.1e); + take_the_chosen_tap_others (602.2) in the r602_2 chain; + take_the_chosen_return_to_hand (702.49a) in the r602_2 chain; + take_the_chosen_materials (702.167a) in the r602_2 chain; + r116_2b_turn_face_up (116.2b); + take_the_mode_answer (700.2a) in the 601.2c chain; + r116_2k_plot_special_action (116.2k); + r116_2h_foretell_special_action (116.2h); + r116_2f_suspend_special_action (116.2f); + propagate/announce band blocks in the r702_22h_r702_22i_banding chain after the 509.1g/1h chain (702.22h); + take_the_variable_answer (601.2b) in the 601.2c chain; + take_the_splice_answer (702.47a) in the 601.2c chain; +2 phyrexian announcement/pay split in the r119 chain (601.2b/702.150a); + r116_2g_companion_special_action (116.2g); + r116_2j_turn_conspiracy_face_up (116.2j); + r903_8_commander_tax (903.8); + r611_3a_static_effects before r601_2f_total_cost (611.3a: a grant to a spell on the stack exists before the total is locked)"
+            Some(64),
+            "701.26a tap resolver moved to the resolution actions set; 44 + take_the_chosen_delve_cards (702.66a) in the 601.2h chain; +2 assist take in the 601.2h chain (702.132a); take_the_additional_cost_answer announcing additional costs (601.2b) in the 601.2c chain; r601_2e_legality checks and asks for cast-cost cards (601.2e); take_the_chosen_cost_cards moves from the 601.2c chain into the 601.2h chain; +2 enlist ask/pay in the r508_1a chain (508.1g); + announce_bands in the r508_1a chain (508.1e); + take_the_chosen_tap_others (602.2) in the r602_2 chain; + take_the_chosen_return_to_hand (702.49a) in the r602_2 chain; + take_the_chosen_materials (702.167a) in the r602_2 chain; + r116_2b_turn_face_up (116.2b); + take_the_mode_answer (700.2a) in the 601.2c chain; + r116_2k_plot_special_action (116.2k); + r116_2h_foretell_special_action (116.2h); + r116_2f_suspend_special_action (116.2f); + propagate/announce band blocks in the r702_22h_r702_22i_banding chain after the 509.1g/1h chain (702.22h); + take_the_variable_answer (601.2b) in the 601.2c chain; + take_the_splice_answer (702.47a) in the 601.2c chain; +2 phyrexian announcement/pay split in the r119 chain (601.2b/702.150a); + r116_2g_companion_special_action (116.2g); + r116_2j_turn_conspiracy_face_up (116.2j); + r903_8_commander_tax (903.8); + r611_3a_static_effects before r601_2f_total_cost (611.3a: a grant to a spell on the stack exists before the total is locked)"
         );
     }
 }

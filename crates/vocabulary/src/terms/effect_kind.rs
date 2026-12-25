@@ -288,6 +288,9 @@ pub enum EffectKind {
     /// The new controller is resolved when the effect is created (608.2h), not when the layer
     /// applies it.
     GainControl,
+    /// 701.26a To tap a permanent, turn it sideways from an upright position. Only untapped
+    /// permanents can be tapped.
+    Tap,
     /// 701.26b To untap a permanent, rotate it back to the upright position from a sideways
     /// position. Only tapped permanents can be untapped.
     Untap,

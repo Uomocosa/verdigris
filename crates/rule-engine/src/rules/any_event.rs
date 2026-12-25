@@ -30,6 +30,7 @@ pub enum AnyEvent {
     ApplyModification(events::ApplyModification),
     GainControl(events::GainControl),
     Untap(events::Untap),
+    Tap(events::Tap),
     PhaseOut(events::PhaseOut),
     PhaseIn(events::PhaseIn),
     TurnFaceDown(events::TurnFaceDown),
@@ -111,10 +112,9 @@ impl AnyEvent {
             Self::ApplyModification(happened) => {
                 commands.write_message(Attempt(happened));
             }
-            Self::GainControl(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::GainControl(happened) => Self::announce_attempt(commands, happened),
             Self::Untap(happened) => Self::announce_attempt(commands, happened),
+            Self::Tap(happened) => Self::announce_attempt(commands, happened),
             Self::PhaseOut(happened) => Self::announce_attempt(commands, happened),
             Self::PhaseIn(happened) => Self::announce_attempt(commands, happened),
             Self::TurnFaceDown(happened) => Self::announce_attempt(commands, happened),

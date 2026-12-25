@@ -206,6 +206,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::PATRON_OF_THE_MOON,
     testing::PATH_OF_PERIL,
     testing::PERILOUS_MYR,
+    testing::PRESSURE_POINT,
     testing::PHYREXIAN_GERM_TOKEN,
     testing::PLAGUE_STINGER,
     testing::PLATINUM_ANGEL,

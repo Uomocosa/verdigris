@@ -30,6 +30,13 @@ pub fn perform_status_effects<E: Event>(
             .collect::<Vec<Entity>>()
     };
     match kind {
+        terms::EffectKind::Tap => {
+            if let Some(permanent) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Tap(
+                    events::Tap { permanent, cause },
+                )));
+            }
+        }
         terms::EffectKind::PhaseOut => {
             if let Some(permanent) = permanent_target {
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PhaseOut(

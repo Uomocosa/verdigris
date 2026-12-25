@@ -55,7 +55,10 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
         Attempt::<events::Regenerate>::resolved_by(
             comprehensive_rules::r701_19a_regenerate::r701_19a_regenerate,
         ),
-        comprehensive_rules::r701_6a_counter::r701_6a_counter,
+        (
+            comprehensive_rules::r701_6a_counter::r701_6a_counter,
+            Attempt::<events::Tap>::resolved_by(comprehensive_rules::r701_26a_tap::r701_26a_tap),
+        ),
         Attempt::<events::CopySpell>::resolved_by(
             comprehensive_rules::r707_10_copy_spell::r707_10_copy_spell(),
         ),
