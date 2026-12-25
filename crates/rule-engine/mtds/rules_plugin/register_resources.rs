@@ -27,7 +27,6 @@ pub fn register_resources(app: &mut App) {
     app.init_resource::<effects::Timestamp>();
     app.init_resource::<stack::TriggerQueue>();
     app.init_resource::<stack::PendingFreeCasts>();
-    app.init_resource::<stack::PendingHideaways>();
     app.init_resource::<stack::ResolutionMayState>();
     app.init_resource::<stack::ResolutionPayment>();
 }
@@ -46,7 +45,6 @@ mod tests {
         let mut app = App::new();
         register_resources(&mut app);
         assert!(app.world().get_resource::<actions::PendingChoice>().is_some());
-        assert!(app.world().get_resource::<stack::PendingHideaways>().is_some());
         assert!(app.world().get_resource::<stack::PendingFreeCasts>().is_some());
     }
 }

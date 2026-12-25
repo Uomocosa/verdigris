@@ -11,6 +11,10 @@ pub fn referenced_objects<E: Event>(
 ) -> Vec<Entity> {
     if *reference == terms::ArgRef::Created {
         context.created.clone()
+    } else if *reference == terms::ArgRef::LookedOne {
+        context.created.first().map_or_else(Vec::new, |picked| vec![*picked])
+    } else if *reference == terms::ArgRef::LookedRest {
+        context.created.get(1..).map_or_else(Vec::new, <[Entity]>::to_vec)
     } else {
         match context.answers.resolve(*reference, context.event) {
             Some(rules::ArgValue::Entities(found)) => found,

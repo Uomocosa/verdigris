@@ -1,5 +1,6 @@
 mod affected_by;
 mod face_down;
+mod in_random_order;
 mod linked_to;
 mod object_from;
 mod split_at_choose;
@@ -8,6 +9,7 @@ mod then;
 mod to;
 pub use affected_by::affected_by;
 pub use face_down::face_down;
+pub use in_random_order::in_random_order;
 pub use linked_to::linked_to;
 pub use object_from::object_from;
 pub use split_at_choose::split_at_choose;

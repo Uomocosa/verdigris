@@ -247,7 +247,12 @@ impl DatalogEvent for events::CastDuringResolution {
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CARD));
 }
 
-impl DatalogEvent for events::Hideaway {
+impl DatalogEvent for events::LookAtTop {
+    const X: datalog::Column = datalog::Column::player(rules::ArgRef::Arg(Self::PLAYER));
+    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::SOURCE));
+}
+
+impl DatalogEvent for events::PutOnBottom {
     const X: datalog::Column = datalog::Column::player(rules::ArgRef::Arg(Self::PLAYER));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::SOURCE));
 }

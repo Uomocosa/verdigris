@@ -18,6 +18,12 @@ pub fn named_subject<E: Event>(
         terms::ArgRef::Created | terms::ArgRef::Chosen => {
             (!context.created.is_empty()).then(|| ArgValue::Entities(context.created.clone()))
         }
+        terms::ArgRef::LookedOne => {
+            context.created.first().map(|picked| ArgValue::Entities(vec![*picked]))
+        }
+        terms::ArgRef::LookedRest => {
+            context.created.get(1..).map(|rest| ArgValue::Entities(rest.to_vec()))
+        }
         terms::ArgRef::SourceOf(id) if id == events::AbilityContext::SPELL_OR_ABILITY => {
             Some(ArgValue::Entity(context.source))
         }

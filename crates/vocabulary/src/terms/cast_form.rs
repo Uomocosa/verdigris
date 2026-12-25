@@ -535,6 +535,9 @@ fn cleave_kind(kind: terms::EffectKind, paid: bool) -> terms::EffectKind {
             count: cleave_amount(count, paid),
             filter: cleave_filter(&filter, paid),
         },
+        terms::EffectKind::LookAtTop { count, zone, then } => {
+            terms::EffectKind::LookAtTop { count, zone, then }
+        }
         terms::EffectKind::Search {
             count,
             zone,

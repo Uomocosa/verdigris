@@ -29,6 +29,12 @@ pub enum ArgRef {
     Created,
     /// The objects a player chose while the effect resolved (608.2d).
     Chosen,
+    /// 701.20e: the one looked-at card the player picked (“one of them”). Resolves to the first
+    /// of the objects the look's follow-up is applied with.
+    LookedOne,
+    /// 701.20e: the looked-at cards the player did not pick (“the rest”), in the order they were
+    /// looked at. Resolves to every object the follow-up is applied with after the first.
+    LookedRest,
     /// Each opponent of the ability's controller other than the defending player (702.116a:
     /// “for each opponent other than defending player”). A set of players, not one: only an
     /// effect that applies per opponent (702.116a's tapped-and-attacking token copies) reads
@@ -187,6 +193,8 @@ impl ArgRef {
             | Self::Entity(_)
             | Self::Created
             | Self::Chosen
+            | Self::LookedOne
+            | Self::LookedRest
             | Self::GiftRecipient
             | Self::ExiledByPair
             | Self::ChosenTargetPlayer(_)

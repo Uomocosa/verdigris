@@ -213,8 +213,11 @@ pub use cascade::Cascade;
 mod cast_during_resolution;
 pub use cast_during_resolution::CastDuringResolution;
 
-mod hideaway;
-pub use hideaway::{HIDEAWAY_CHOOSE, Hideaway};
+mod look_at_top;
+pub use look_at_top::{LOOK, LookAtTop};
+
+mod put_on_bottom;
+pub use put_on_bottom::PutOnBottom;
 
 mod open_attraction;
 pub use open_attraction::OpenAttraction;

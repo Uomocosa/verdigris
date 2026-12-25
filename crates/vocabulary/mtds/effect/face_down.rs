@@ -9,11 +9,12 @@ pub fn face_down(effect: logic::Effect) -> logic::Effect {
         object: events::MoveToZone::OBJECT,
         zone: events::MoveToZone::TO,
     });
+    let mark = match effect.then {
+        Some(follow_up) => mark & *follow_up,
+        None => mark,
+    };
     logic::Effect {
-        then: Some(Box::new(logic::Effect {
-            then: effect.then,
-            ..mark
-        })),
+        then: Some(Box::new(mark)),
         ..effect
     }
 }

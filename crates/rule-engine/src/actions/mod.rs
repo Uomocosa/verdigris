@@ -10,6 +10,7 @@ mod pick_choice;
 pub use action::Action;
 pub use ask_queue::AskQueue;
 pub use basic::enums::{CandidateCheck, Candidates, ChoiceWhy};
+pub use basic::look_check::LookCheck;
 pub use basic::messages::{Answered, Ask, DiscardRequest, PlayerAction, Rejected};
 pub use basic::resources::{AcceptedMays, LegalActions, PendingMayAsks};
 pub use basic::search_check::SearchCheck;

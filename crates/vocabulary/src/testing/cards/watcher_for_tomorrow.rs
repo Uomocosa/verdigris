@@ -6,7 +6,7 @@ pub const WATCHER_FOR_TOMORROW: testing::ReferenceCard = testing::ReferenceCard 
             cards::creature("Watcher for Tomorrow", cost![1, U], pt!(2, 1))
                 .subtype(HUMAN)
                 .subtype(WIZARD);
-            hideaway(4),
+            keywords::hideaway(4),
             statics::enter_tapped(),
             whenever(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
                 put(linked_objects(EXILED))

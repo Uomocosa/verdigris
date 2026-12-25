@@ -43,10 +43,7 @@ pub fn r701_24a_r701_24b_r701_24e_r701_24g_shuffle(
         if let Some(zone) = lookup.find(zones::ZoneName::from(shuffle.zone), Some(shuffle.player))
             && let Ok(mut cards) = contents.get_mut(zone)
         {
-            for i in (1..cards.len()).rev() {
-                let j = rng.next_below(i.saturating_add(1));
-                cards.swap(i, j);
-            }
+            rng.shuffle(&mut cards);
         }
         did_shuffle.write(Did((**shuffle).clone()));
     }

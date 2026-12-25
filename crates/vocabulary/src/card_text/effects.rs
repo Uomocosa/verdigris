@@ -776,9 +776,41 @@ pub const fn ripple(amount: u32) -> logic::Effect {
     logic::Effect::from_kind(terms::EffectKind::Ripple(amount))
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
+pub struct LookAtTopEffect(logic::Effect);
+
+impl LookAtTopEffect {
+    #[must_use]
+    pub fn then(self, follow_up: impl FnOnce(logic::Looked) -> logic::Effect) -> logic::Effect {
+        let Self(mut effect) = self;
+        if let terms::EffectKind::LookAtTop { then, .. } = &mut effect.kind {
+            *then = Some(Box::new(follow_up(logic::Looked)));
+        }
+        effect
+    }
+}
+
+#[rustfmt::skip]
+impl From<LookAtTopEffect> for logic::Effect {
+    fn from(effect: LookAtTopEffect) -> Self { (*effect).clone() }
+}
+
 #[must_use]
-pub const fn hideaway(amount: u32) -> logic::Effect {
-    logic::Effect::from_kind(terms::EffectKind::Hideaway(amount))
+pub const fn look_at_top(count: u32, zone: terms::OwnedZoneName) -> LookAtTopEffect {
+    LookAtTopEffect(logic::Effect {
+        kind: terms::EffectKind::LookAtTop {
+            count,
+            zone,
+            then: None,
+        },
+        follow_ups: [None, None, None, None],
+        then: None,
+        duration: terms::Duration::Instant,
+        target: None,
+        affected: None,
+        may: None,
+        object: None,
+    })
 }
 
 #[must_use]

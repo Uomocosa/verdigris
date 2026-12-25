@@ -158,12 +158,23 @@ pub enum EffectKind {
     /// Ripple N: reveal the top N cards, cast any with the same name as this spell
     /// without paying their mana costs (118.9), and put the rest on the bottom in any order.
     Ripple(u32),
-    /// 702.75a Hideaway is a triggered ability. “Hideaway N” means “When this permanent
-    /// enters, look at the top N cards of your library. Exile one of them face down and put
-    /// the rest on the bottom of your library in a random order. The exiled card gains
-    /// ‘The player who controls the permanent that exiled this card may look at this card
-    /// in the exile zone.’”
-    Hideaway(u32),
+    /// 701.20e: look at the top `count` cards of `zone` (“look at the top N cards of your
+    /// library”). The follow-up is applied once, after the player picks one of them, with
+    /// `logic::Looked` naming that card and the rest.
+    LookAtTop {
+        count: u32,
+        zone: terms::OwnedZoneName,
+        then: Option<Box<logic::Effect>>,
+    },
+    /// Put each object the reference names into `zone`, one move per object, in the order given
+    /// (702.75a “put the rest on the bottom of your library”). The objects live in the kind, so
+    /// the put keeps them when it follows another effect with `&`. With `random_order` the put
+    /// shuffles the objects first (702.75a “… in a random order”, through `GameRng`, 701.24a).
+    PutObjects {
+        objects: terms::ArgRef,
+        zone: terms::Zone,
+        random_order: bool,
+    },
     Draw(terms::Amount),
     Mill(terms::Amount),
     LoseLife(terms::Amount),

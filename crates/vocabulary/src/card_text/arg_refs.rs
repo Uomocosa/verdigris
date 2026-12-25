@@ -46,6 +46,8 @@ pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
         | terms::ArgRef::Entity(_)
         | terms::ArgRef::Created
         | terms::ArgRef::Chosen
+        | terms::ArgRef::LookedOne
+        | terms::ArgRef::LookedRest
         | terms::ArgRef::GiftRecipient
         | terms::ArgRef::ExiledByPair
         | terms::ArgRef::ChosenTargetPlayer(_)

@@ -16,6 +16,8 @@ impl GameRng {
     pub fn next_u64(&mut self) -> u64 {}
 
     pub fn next_below(&mut self, n: usize) -> usize {}
+
+    pub fn shuffle(&mut self, cards: &mut [bevy::prelude::Entity]) {}
 }
 
 #[cfg(test)]

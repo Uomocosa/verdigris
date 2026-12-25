@@ -537,7 +537,9 @@ fn write_outputs<E: Event>(
         if matches!(
             output,
             rules::EffectOutput::Event(
-                rules::AnyEvent::RequestChoose(_) | rules::AnyEvent::Search(_)
+                rules::AnyEvent::RequestChoose(_)
+                    | rules::AnyEvent::Search(_)
+                    | rules::AnyEvent::LookAtTop(_)
             )
         ) {
             choose_requests = choose_requests.saturating_add(1);

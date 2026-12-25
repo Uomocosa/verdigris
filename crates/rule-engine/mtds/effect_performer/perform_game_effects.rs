@@ -65,13 +65,17 @@ pub fn perform_game_effects<E: Event>(
                 },
             )));
         }
-        terms::EffectKind::Hideaway(amount) => {
-            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Hideaway(
-                events::Hideaway {
+        terms::EffectKind::LookAtTop { count, zone, then } => {
+            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::LookAtTop(
+                events::LookAtTop {
                     player: context.controller,
                     cause,
                     source: context.source,
-                    amount: *amount,
+                    spell: context.source,
+                    count: *count,
+                    zone: *zone,
+                    then: then.clone(),
+                    looked: Vec::new(),
                 },
             )));
         }

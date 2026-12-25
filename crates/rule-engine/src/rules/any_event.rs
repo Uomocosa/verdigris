@@ -62,7 +62,8 @@ pub enum AnyEvent {
     Cascade(events::Cascade),
     CastDuringResolution(events::CastDuringResolution),
     Ripple(events::Ripple),
-    Hideaway(events::Hideaway),
+    LookAtTop(events::LookAtTop),
+    PutOnBottom(events::PutOnBottom),
     IncreaseSpeed(events::IncreaseSpeed),
 }
 
@@ -98,12 +99,8 @@ impl AnyEvent {
             }
             Self::GainLife(happened) => Self::announce_event(commands, &happened, applied),
             Self::MoveToZone(happened) => Self::announce_event(commands, &happened, applied),
-            Self::PutCounters(happened) => {
-                commands.write_message(Attempt(happened));
-            }
-            Self::RemoveCounters(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::PutCounters(happened) => Self::announce_attempt(commands, happened),
+            Self::RemoveCounters(happened) => Self::announce_attempt(commands, happened),
             Self::ModifyPowerToughness(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -174,7 +171,8 @@ impl AnyEvent {
                 Self::announce_event(commands, &happened, applied);
             }
             Self::Ripple(happened) => Self::announce_event(commands, &happened, applied),
-            Self::Hideaway(happened) => Self::announce_event(commands, &happened, applied),
+            Self::LookAtTop(happened) => Self::announce_attempt(commands, happened),
+            Self::PutOnBottom(happened) => Self::announce_attempt(commands, happened),
             Self::IncreaseSpeed(happened) => Self::announce_attempt(commands, happened),
         }
     }

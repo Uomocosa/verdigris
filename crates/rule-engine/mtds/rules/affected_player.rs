@@ -37,6 +37,8 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
             | rules::ArgRef::GiftRecipient
             | rules::ArgRef::ExiledByPair
             | rules::ArgRef::ChosenTargetPlayer(_)
+            | rules::ArgRef::LookedOne
+            | rules::ArgRef::LookedRest
             | rules::ArgRef::OtherOpponents => return None,
         },
     };

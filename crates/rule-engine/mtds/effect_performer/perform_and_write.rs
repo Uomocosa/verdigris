@@ -24,6 +24,12 @@ pub fn perform_and_write<E: Event>(
             }
         }
         let Some(next) = then else {
+            bevy::log::trace!(
+                target: "verdigris::perform_and_write",
+                has_then = effect.then.is_some(),
+                kind = ?effect.kind,
+                "no follow-up output: a pending then is dropped"
+            );
             break;
         };
         effect = next;

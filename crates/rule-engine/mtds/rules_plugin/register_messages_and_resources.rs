@@ -42,7 +42,8 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::Cascade::register(app);
     events::OpenAttraction::register(app);
     events::RollToVisit::register(app);
-    events::Hideaway::register(app);
+    events::LookAtTop::register(app);
+    events::PutOnBottom::register(app);
     events::CastDuringResolution::register(app);
     events::Ripple::register(app);
     events::Shuffle::register(app);

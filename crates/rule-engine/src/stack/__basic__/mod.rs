@@ -9,7 +9,6 @@ pub mod paid;
 pub mod paid_additional;
 pub mod paid_alternative;
 pub mod pending_free_cast;
-pub mod pending_hideaway;
 pub mod phyrexian_life_announced;
 pub mod phyrexian_life_paid;
 pub mod resources;

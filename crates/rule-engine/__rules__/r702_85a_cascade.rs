@@ -86,13 +86,6 @@ fn current(left_zone: &Query<&zones::LeftZone>, mut card: Entity) -> Entity {
     card
 }
 
-fn shuffled(cards: &mut [Entity], rng: &mut rules::GameRng) {
-    for i in (1..cards.len()).rev() {
-        let j = rng.next_below(i.saturating_add(1));
-        cards.swap(i, j);
-    }
-}
-
 fn bottom_the_rest(
     moves: &mut MessageWriter<Attempt<events::MoveToZone>>,
     in_zones: &Query<&zones::InZone>,
@@ -108,7 +101,7 @@ fn bottom_the_rest(
         .map(|card| current(left_zone, *card))
         .filter(|card| Some(*card) != except)
         .collect();
-    shuffled(&mut rest, rng);
+    rng.shuffle(&mut rest);
     let rest: Vec<(Entity, Entity)> = rest
         .into_iter()
         .filter_map(|card| in_zones.get(card).ok().map(|from| (card, **from)))

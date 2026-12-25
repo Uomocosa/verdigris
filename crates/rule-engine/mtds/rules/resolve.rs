@@ -47,7 +47,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::Entity(_)
         | rules::ArgRef::Created | rules::ArgRef::Chosen | rules::ArgRef::ExiledByPair
-        | rules::ArgRef::GiftRecipient | rules::ArgRef::ChosenTargetPlayer(_)
+        | rules::ArgRef::GiftRecipient | rules::ArgRef::LookedOne | rules::ArgRef::LookedRest | rules::ArgRef::ChosenTargetPlayer(_)
         | rules::ArgRef::OtherOpponents => return None,
     };
     let fallback = (reference == rules::YOU).then_some(E::WOULD_BE_CONTROLLER).flatten();
@@ -106,7 +106,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::ControllerOfTriggerArg(_)
         | rules::ArgRef::Entity(_)
         | rules::ArgRef::Created | rules::ArgRef::Chosen | rules::ArgRef::ExiledByPair
-        | rules::ArgRef::GiftRecipient | rules::ArgRef::ChosenTargetPlayer(_)
+        | rules::ArgRef::GiftRecipient | rules::ArgRef::LookedOne | rules::ArgRef::LookedRest | rules::ArgRef::ChosenTargetPlayer(_)
         | rules::ArgRef::OtherOpponents => None,
     }
 }

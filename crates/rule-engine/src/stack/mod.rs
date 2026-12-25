@@ -18,10 +18,9 @@ pub use basic::paid::Paid;
 pub use basic::paid_additional::PaidAdditional;
 pub use basic::paid_alternative::PaidAlternative;
 pub use basic::pending_free_cast::PendingFreeCast;
-pub use basic::pending_hideaway::PendingHideaway;
 pub use basic::phyrexian_life_announced::PhyrexianLifeAnnounced;
 pub use basic::phyrexian_life_paid::PhyrexianLifePaid;
-pub use basic::resources::{PendingFreeCasts, PendingHideaways, ResolutionPayment};
+pub use basic::resources::{PendingFreeCasts, ResolutionPayment};
 pub use basic::structs::{
     CastLookup, ChosenMode, ContinuingCast, CostAnnouncer, FirstTargetAsk, ResolutionLookups,
     UnpaidCastCostPart,

@@ -8,7 +8,11 @@ pub fn split_at_choose(effect: &logic::Effect) -> Option<(logic::Effect, logic::
     let choose = chain.iter().position(|kind| {
         matches!(
             kind,
-            Some(terms::EffectKind::Choose { .. } | terms::EffectKind::Search { .. })
+            Some(
+                terms::EffectKind::Choose { .. }
+                    | terms::EffectKind::Search { .. }
+                    | terms::EffectKind::LookAtTop { .. }
+            )
         )
     })?;
     let following: Vec<terms::EffectKind> =

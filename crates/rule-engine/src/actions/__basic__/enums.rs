@@ -55,6 +55,7 @@ pub enum CandidateCheck {
         pair: Option<vocabulary::terms::LinkPair>,
     },
     Search(Box<actions::SearchCheck>),
+    Look(Box<actions::LookCheck>),
     TotalPower {
         at_least: u32,
     },

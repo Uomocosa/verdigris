@@ -33,6 +33,23 @@ impl PutEffect {
         self
     }
 
+    /// Hideaway’s rest goes “on the bottom of your library in a random order” (702.75a): the
+    /// library of the ability's controller. A library takes new cards at its bottom (401.4);
+    /// `.in_random_order()` on the result asks the put to shuffle them first (701.24a).
+    #[must_use]
+    pub fn on_bottom_of(self, library: terms::OwnedZoneName) -> logic::Effect {
+        match self.object {
+            logic::PutObject::Arg(objects) => {
+                logic::Effect::from_kind(terms::EffectKind::PutObjects {
+                    objects,
+                    zone: library.of(terms::arg_ref::YOU),
+                    random_order: false,
+                })
+            }
+            logic::PutObject::Target(_) => self.into(library.of(terms::arg_ref::YOU)),
+        }
+    }
+
     /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
     /// it goes to its owner’s corresponding zone.
     ///

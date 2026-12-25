@@ -149,6 +149,10 @@ impl Effect {
     #[must_use]
     pub fn face_down(self) -> Self {}
 
+    /// 702.75a: the put goes in a random order (701.24a, through the seeded `GameRng`).
+    #[must_use]
+    pub const fn in_random_order(self) -> Self {}
+
     #[must_use]
     pub fn then(self, follow_up: impl FnOnce(logic::Created) -> Self) -> Self {}
 

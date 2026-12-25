@@ -50,6 +50,7 @@ pub mod land_type;
 pub mod lands_played_this_turn;
 pub mod lasting;
 pub mod limit;
+pub mod looked;
 pub mod mana_type;
 pub mod may_cast_from;
 pub mod permission;
@@ -125,6 +126,7 @@ pub use land_type::LandType;
 pub use lands_played_this_turn::LandsPlayedThisTurn;
 pub use lasting::Lasting;
 pub use limit::Limit;
+pub use looked::Looked;
 pub use mana_type::ManaType;
 pub use may_cast_from::MayCastFrom;
 pub use permission::{
