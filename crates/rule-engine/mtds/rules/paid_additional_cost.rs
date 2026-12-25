@@ -8,6 +8,7 @@ use crate::zones;
 pub fn paid_additional_cost(
     answers: &rules::Rules,
     id: terms::KeywordId,
+    instance: u32,
     viewpoint: Option<Entity>,
 ) -> bool {
     let paid = |entity: Entity| {
@@ -16,7 +17,7 @@ pub fn paid_additional_cost(
             .get(entity)
             .ok()
             .and_then(|e| e.get::<stack::CastWithAdditionalCosts>())
-            .is_some_and(|m| m.times_paid(id) > 0)
+            .is_some_and(|m| m.times_paid(id, instance) > 0)
     };
     viewpoint.is_some_and(|subject| {
         paid(subject)
@@ -47,8 +48,8 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(!paid_additional_cost(&answers, id, None));
-                assert!(!paid_additional_cost(&answers, id, Some(*bears)));
+                assert!(!paid_additional_cost(&answers, id, 0, None));
+                assert!(!paid_additional_cost(&answers, id, 0, Some(*bears)));
             })
             .unwrap();
         Ok(())

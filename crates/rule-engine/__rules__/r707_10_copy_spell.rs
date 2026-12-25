@@ -717,9 +717,8 @@ mod tests {
         assert_eq!(copies.len(), 2, "707.10: two copies for two payments");
         for copy in copies {
             assert_eq!(
-                game.get::<stack::CastWithAdditionalCosts>(copy)
-                    .map(|marker| marker
-                        .times_paid(vocabulary::terms::KeywordId("702.56a/replicate"))),
+                game.get::<stack::CastWithAdditionalCosts>(copy).map(|marker| marker
+                    .times_paid(vocabulary::terms::KeywordId("702.56a/replicate"), 0)),
                 Some(2),
                 "707.10: the copy carries the additional costs paid for the original"
             );

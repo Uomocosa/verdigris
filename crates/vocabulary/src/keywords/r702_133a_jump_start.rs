@@ -44,6 +44,7 @@ pub fn jump_start(mana: logic::Cost) -> logic::Keyword {
         ID,
         terms::AlternativeCost {
             id: ID,
+            instance: 0,
             mana,
             parts: vec![terms::CastCostPart::discard_from_hand(1)],
             condition: None,

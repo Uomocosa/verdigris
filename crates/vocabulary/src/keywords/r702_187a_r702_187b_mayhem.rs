@@ -38,6 +38,7 @@ pub fn mayhem(mana: logic::Cost) -> logic::Keyword {
         ID,
         terms::AlternativeCost {
             id: ID,
+            instance: 0,
             mana,
             parts: Vec::new(),
             condition: Some(discarded_this_turn()),

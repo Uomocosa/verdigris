@@ -4,7 +4,10 @@ use crate::terms;
 pub fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
     (keyword.abilities)(keyword.params.as_ref())
         .into_iter()
-        .map(|modification| modification.stamp_cost_id(keyword.id))
+        .map(|mut modification| {
+            modification.stamp_instance(keyword.id, 0);
+            modification
+        })
         .collect()
 }
 
@@ -29,6 +32,7 @@ mod tests {
             terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
                 terms::AlternativeCost {
                     id: terms::KeywordId("702.76a/prowl"),
+                    instance: 0,
                     mana: cost![2, U],
                     parts: Vec::new(),
                     condition: prowl.alternative_cost().unwrap().condition,

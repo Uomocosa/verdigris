@@ -24,8 +24,13 @@ pub fn continuous_abilities(answers: &rules::Rules, entity: Entity) -> Vec<abili
     }
     let mut result: Vec<abilities::Continuous> =
         definition.continuous_abilities().cloned().collect();
+    let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =
+        std::collections::HashMap::new();
     for keyword in definition.keywords() {
-        for modification in keyword.abilities() {
+        let instance = instances.entry(keyword.id).or_insert(0);
+        let current = *instance;
+        *instance = current.saturating_add(1);
+        for modification in keyword.abilities_with_instance(current) {
             match modification {
                 effects::Modification::Continuous(continuous) => result.push(*continuous),
                 effects::Modification::Characteristic(_) => {

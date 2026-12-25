@@ -655,8 +655,8 @@ mod tests {
             rules::Condition::EventIs(events::Attack::ID, rules::ArgRef::Arg(events::Attack::ATTACKER)),
             rules::Condition::Defines(vocabulary::ATTACK.named().unwrap()),
             rules::Condition::EachAssigned(Box::new(vocabulary::logic::Filter::permanent()), vocabulary::LETHAL_DAMAGE.named().unwrap()),
-            rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback")),
-            rules::Condition::PaidAdditionalCost(vocabulary::terms::KeywordId("702.33a/kicker")),
+            rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback"), 0),
+            rules::Condition::PaidAdditionalCost(vocabulary::terms::KeywordId("702.33a/kicker"), 0),
         ];
         let sampled: Vec<Sample> = templates.iter().map(sample).collect();
         assert_eq!(sampled.len(), 15, "known_gaps: one template per gap variant");

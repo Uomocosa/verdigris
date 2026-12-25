@@ -67,6 +67,7 @@ pub fn suspend(n: i32, cost: logic::Cost) -> logic::Keyword {
             suspend_cost: cost,
             cast: terms::AlternativeCost {
                 id: ID,
+                instance: 0,
                 mana: logic::Cost::default(),
                 parts: Vec::new(),
                 condition: None,

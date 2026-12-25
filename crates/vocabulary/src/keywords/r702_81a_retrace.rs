@@ -41,6 +41,7 @@ pub fn retrace(mana: logic::Cost) -> logic::Keyword {
         ID,
         terms::AlternativeCost {
             id: ID,
+            instance: 0,
             mana,
             parts: vec![terms::CastCostPart::discard_land_from_hand(1)],
             condition: None,

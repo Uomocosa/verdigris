@@ -1,5 +1,6 @@
 use crate::logic;
 use crate::terms;
+use atomic_delegate_macros::atomic_delegates;
 use derive_more::From;
 
 /// A quantity an effect applies now (608.2h).
@@ -42,6 +43,8 @@ pub enum Amount {
     /// “create a token … for each time its squad cost was paid”).
     PaidAdditionalCost {
         id: terms::KeywordId,
+        /// The keyword instance whose payments are counted (702.157b).
+        instance: u32,
         of: terms::ArgRef,
     },
     /// "how many" past events matched (608.2h), counted when the effect is applied; with `before`,
@@ -79,6 +82,11 @@ pub enum Amount {
     /// `ColorsOfManaSpent`, and leaves it unresolved when an entering amount of
     /// that kind is not yet `Fixed`.
     EnteringCounters(terms::CounterId),
+}
+
+#[atomic_delegates]
+impl Amount {
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
 }
 
 impl From<terms::KeywordAmount> for Amount {

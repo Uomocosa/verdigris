@@ -61,6 +61,7 @@ mod tests {
             keyword.alternative_cost(),
             Some(terms::AlternativeCost {
                 id: ID,
+                instance: 0,
                 mana: cost![5, U],
                 parts: vec![terms::CastCostPart::Sacrifice {
                     count: 1,
@@ -76,6 +77,7 @@ mod tests {
             card.alternative_cast_cost_from(terms::ZoneName::Hand),
             Some(terms::AlternativeCost {
                 id: ID,
+                instance: 0,
                 mana: cost![5, U],
                 parts: vec![terms::CastCostPart::Sacrifice {
                     count: 1,

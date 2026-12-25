@@ -86,8 +86,8 @@ pub fn resolve_amount<E: Event>(
                 window,
                 before,
             } => rules::EffectPerformer.happened_count_amount(context, pattern, *window, *before),
-            terms::Amount::PaidAdditionalCost { id, of } => {
-                rules::EffectPerformer.paid_additional_count(context, *id, *of)
+            terms::Amount::PaidAdditionalCost { id, instance, of } => {
+                rules::EffectPerformer.paid_additional_count(context, *id, *instance, *of)
             }
             terms::Amount::ColorsOfManaSpent
             | terms::Amount::ChosenAsEntersCount

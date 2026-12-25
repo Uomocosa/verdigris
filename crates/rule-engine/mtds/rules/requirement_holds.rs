@@ -24,18 +24,18 @@ pub fn requirement_holds(
             !answers.requirement_holds(condition, spell, caster, paid_alternative, paid_additional)
         }
         _ => match stack::Paid::of(condition) {
-            Some(stack::Paid::Alternative(id)) => match paid_alternative {
-                stack::PaidAlternative::Settled(paid) => paid == Some(id),
+            Some(stack::Paid::Alternative(id, instance)) => match paid_alternative {
+                stack::PaidAlternative::Settled(paid) => paid == Some((id, instance)),
                 stack::PaidAlternative::InWorld => answers.eval(
-                    &rules::Condition::PaidAlternativeCost(id),
+                    &rules::Condition::PaidAlternativeCost(id, instance),
                     &events::Cast { spell, caster },
                     Some(spell),
                 ),
             },
-            Some(stack::Paid::Additional(id)) => match paid_additional {
-                stack::PaidAdditional::Settled(paid) => paid.contains(&id),
+            Some(stack::Paid::Additional(id, instance)) => match paid_additional {
+                stack::PaidAdditional::Settled(paid) => paid.contains(&(id, instance)),
                 stack::PaidAdditional::InWorld => answers.eval(
-                    &rules::Condition::PaidAdditionalCost(id),
+                    &rules::Condition::PaidAdditionalCost(id, instance),
                     &events::Cast { spell, caster },
                     Some(spell),
                 ),
@@ -71,7 +71,7 @@ mod tests {
                     &paid,
                     *bears,
                     p1.id,
-                    PaidAlternative::Settled(Some(awake)),
+                    PaidAlternative::Settled(Some((awake, 0))),
                     PaidAdditional::InWorld,
                 ));
                 assert!(!requirement_holds(
@@ -87,17 +87,17 @@ mod tests {
                     &(!paid.clone()),
                     *bears,
                     p1.id,
-                    PaidAlternative::Settled(Some(awake)),
+                    PaidAlternative::Settled(Some((awake, 0))),
                     PaidAdditional::InWorld,
                 ));
                 assert!(
                     requirement_holds(
                         &answers,
-                        &rules::Condition::PaidAlternativeCost(awake)
+                        &rules::Condition::PaidAlternativeCost(awake, 0)
                             .of(terms::ArgRef::Arg(terms::ArgId("someone_else"))),
                         *bears,
                         p1.id,
-                        PaidAlternative::Settled(Some(awake)),
+                        PaidAlternative::Settled(Some((awake, 0))),
                         PaidAdditional::InWorld,
                     ),
                     "the Of subject is assumed to be the spell itself: a paid condition on another subject is read as the spell's payment"

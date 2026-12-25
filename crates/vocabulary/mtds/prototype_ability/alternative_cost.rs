@@ -3,6 +3,7 @@ use crate::terms;
 pub const fn alternative_cost(ability: &terms::PrototypeAbility) -> terms::AlternativeCost {
     terms::AlternativeCost {
         id: ability.id,
+        instance: 0,
         mana: ability.cost,
         parts: Vec::new(),
         condition: None,

@@ -22,9 +22,10 @@ use crate::prelude::*;
 /// The cost is an ability of the spell (`Modification::CastingCost`, `repeatable` like
 /// multikicker, 702.33c). The linked triggered ability is an intervening-if (603.4) on the
 /// paid marker, and its token count is the paid count (`Amount::PaidAdditionalCost`).
-/// Deviation: multiple instances of squad share this one keyword id, so each instance's
-/// trigger reads the total payments for squad (702.157b, under `# Restates` above) instead of only
-/// its own payments.
+/// Each instance is paid and read separately (702.157b, under `# Restates` above): the
+/// instance is stamped onto the cost and onto this ability's paid reads when the object's
+/// keyword list is expanded (`Keyword::abilities_with_instance`), and the paid marker
+/// records (keyword id, instance), one entry per payment.
 #[keyword("702.157a/squad")]
 pub fn squad(mana: logic::Cost) -> logic::Keyword {
     additional_cost(ID).may(pay(mana)).any_number_of_times();
@@ -46,6 +47,7 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.157a/squad"));
         let additional = keyword.additional_cost().unwrap();
         assert_eq!(additional.id, terms::KeywordId("702.157a/squad"));
+        assert_eq!(additional.instance, 0);
         assert_eq!(additional.mana, cost![2, W]);
         assert!(additional.repeatable);
         assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);

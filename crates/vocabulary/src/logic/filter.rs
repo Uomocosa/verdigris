@@ -193,6 +193,8 @@ impl Filter {
         definition: logic::Definition<E>,
     ) -> card_text::abilities::typed_trigger::TypedTrigger<E> {
     }
+
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
 }
 
 #[rustfmt::skip]

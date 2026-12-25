@@ -20,6 +20,11 @@ pub struct Effect {
     pub object: Option<terms::ArgRef>,
 }
 
+#[atomic_delegates]
+impl Effect {
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
+}
+
 /// “You may pay [cost] rather than pay this spell’s mana cost” (118.9).
 ///
 /// An alternative casting cost, written as an ability of the spell (702.76a prowl). Built by

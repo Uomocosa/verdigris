@@ -4,8 +4,8 @@ use crate::rules;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Paid {
-    Alternative(terms::KeywordId),
-    Additional(terms::KeywordId),
+    Alternative(terms::KeywordId, u32),
+    Additional(terms::KeywordId, u32),
 }
 
 impl Paid {
@@ -13,8 +13,12 @@ impl Paid {
     pub fn of(condition: &rules::Condition) -> Option<Self> {
         match condition {
             rules::Condition::Of(_, inner) => Self::of(inner),
-            rules::Condition::PaidAlternativeCost(id) => Some(Self::Alternative(*id)),
-            rules::Condition::PaidAdditionalCost(id) => Some(Self::Additional(*id)),
+            rules::Condition::PaidAlternativeCost(id, instance) => {
+                Some(Self::Alternative(*id, *instance))
+            }
+            rules::Condition::PaidAdditionalCost(id, instance) => {
+                Some(Self::Additional(*id, *instance))
+            }
             _ => None,
         }
     }

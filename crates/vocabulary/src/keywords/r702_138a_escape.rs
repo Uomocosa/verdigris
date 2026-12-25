@@ -30,6 +30,7 @@ pub fn escape(mana: logic::Cost, parts: Vec<terms::CastCostPart>) -> logic::Keyw
         ID,
         terms::AlternativeCost {
             id: ID,
+            instance: 0,
             mana,
             parts,
             condition: None,

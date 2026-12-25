@@ -11,6 +11,7 @@ pub fn paid_additional_count<E: Event>(
     _performer: &rules::EffectPerformer,
     context: &rules::EffectContext<'_, E>,
     id: terms::KeywordId,
+    instance: u32,
     of: terms::ArgRef,
 ) -> u32 {
     let entity = context
@@ -36,7 +37,7 @@ pub fn paid_additional_count<E: Event>(
             .get(entity)
             .ok()
             .and_then(|found| found.get::<stack::CastWithAdditionalCosts>())
-            .map_or(0, |marker| marker.times_paid(id))
+            .map_or(0, |marker| marker.times_paid(id, instance))
     };
     entity.map_or(0, |found| {
         let direct = count(found);
@@ -85,6 +86,7 @@ mod tests {
                         &rules::EffectPerformer,
                         &context,
                         terms::KeywordId("702.157a/squad"),
+                        0,
                         THIS.into(),
                     ),
                     0

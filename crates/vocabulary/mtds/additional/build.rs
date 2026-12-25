@@ -5,6 +5,7 @@ pub fn build(cost: logic::Additional) -> terms::Modification {
     terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
         terms::AdditionalCost {
             id: cost.id,
+            instance: 0,
             mana: cost.mana,
             parts: cost.parts,
             when: terms::AdditionalCostWhen::Announced,

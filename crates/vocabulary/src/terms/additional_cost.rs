@@ -32,6 +32,11 @@ pub struct AdditionalCost {
     /// The keyword that grants this cost (702.33a kicker, 702.27a buyback), read back by
     /// `Condition::PaidAdditionalCost`.
     pub id: terms::KeywordId,
+    /// Which instance of that keyword on the object grants this cost (702.157b: each squad
+    /// instance is paid separately). Numbered per keyword id on the object when the keyword's
+    /// abilities are stamped (`Keyword::abilities_with_instance`); a repeatable cost is one
+    /// instance paid any number of times.
+    pub instance: u32,
     pub mana: logic::Cost,
     pub parts: Vec<terms::CastCostPart>,
     /// When the cost is announced as the spell is cast (601.2b, 702.42a, 702.120a).
@@ -48,6 +53,7 @@ impl AdditionalCost {
     pub const fn optional(id: terms::KeywordId, mana: logic::Cost) -> Self {
         Self {
             id,
+            instance: 0,
             mana,
             parts: Vec::new(),
             when: terms::AdditionalCostWhen::Announced,
@@ -73,6 +79,7 @@ impl AdditionalCost {
     ) -> Self {
         Self {
             id,
+            instance: 0,
             mana,
             parts,
             when: terms::AdditionalCostWhen::ToChooseAllModes,
@@ -90,6 +97,7 @@ impl AdditionalCost {
     ) -> Self {
         Self {
             id,
+            instance: 0,
             mana,
             parts,
             when: terms::AdditionalCostWhen::ForEachModeBeyondFirst,
@@ -107,6 +115,7 @@ impl AdditionalCost {
     ) -> Self {
         Self {
             id,
+            instance: 0,
             mana,
             parts,
             when: terms::AdditionalCostWhen::ForChosenMode,
@@ -125,6 +134,7 @@ impl AdditionalCost {
     pub fn choose_opponent(id: terms::KeywordId, filter: logic::Filter) -> Self {
         Self {
             id,
+            instance: 0,
             mana: logic::Cost::default(),
             parts: vec![terms::CastCostPart::ChooseOpponent { filter }],
             when: terms::AdditionalCostWhen::Announced,
@@ -136,6 +146,7 @@ impl AdditionalCost {
     pub fn sacrifice(id: terms::KeywordId, filter: logic::Filter) -> Self {
         Self {
             id,
+            instance: 0,
             mana: logic::Cost::default(),
             parts: vec![terms::CastCostPart::Sacrifice { count: 1, filter }],
             when: terms::AdditionalCostWhen::Announced,

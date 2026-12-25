@@ -684,7 +684,9 @@ fn alternative_and_target(
         chosen_modes,
         spell,
         controller,
-        stack::PaidAlternative::Settled(alternative.as_ref().map(|alternative| alternative.id)),
+        stack::PaidAlternative::Settled(
+            alternative.as_ref().map(|alternative| (alternative.id, alternative.instance)),
+        ),
         stack::PaidAdditional::InWorld,
     );
     let mana = with_announced_x(
@@ -698,7 +700,9 @@ fn alternative_and_target(
         target,
         spell,
         controller,
-        stack::PaidAlternative::Settled(alternative.as_ref().map(|alternative| alternative.id)),
+        stack::PaidAlternative::Settled(
+            alternative.as_ref().map(|alternative| (alternative.id, alternative.instance)),
+        ),
         stack::PaidAdditional::InWorld,
     );
     if let Some(alternative) = &alternative {
@@ -835,7 +839,7 @@ fn take_the_alternative_cost_answer(
                 target: &target,
                 form,
                 paid_alternative: stack::PaidAlternative::Settled(
-                    alternative.as_ref().map(|alternative| alternative.id),
+                    alternative.as_ref().map(|alternative| (alternative.id, alternative.instance)),
                 ),
                 paid_additional: stack::PaidAdditional::InWorld,
             },
@@ -1218,7 +1222,7 @@ fn append_spliced_cards(
                 cost = ?ability.cost,
                 "702.47a: revealed from hand and spliced onto the spell; it stays in hand"
             );
-            marker.paid.push(ability.id);
+            marker.paid.push((ability.id, 0));
             marker.mana = marker.mana.increased_by(ability.cost);
         }
         for text_ability in &mut spliced_definition.text {
@@ -1376,7 +1380,7 @@ fn charged_mode_costs(
             "702.42a/702.120a: the chosen modes charge this additional cost as part of casting"
         );
         for _ in 0..times {
-            marker.paid.push(cost.id);
+            marker.paid.push((cost.id, cost.instance));
             marker.parts.extend(cost.parts.iter().cloned());
         }
         marker.mana = marker.mana.increased_by(cost.mana.times(times));
@@ -1396,7 +1400,7 @@ fn charged_mode_costs(
             parts = cost.parts.len(),
             "700.2h: the chosen mode's own cost is charged as part of casting"
         );
-        marker.paid.push(cost.id);
+        marker.paid.push((cost.id, cost.instance));
         marker.parts.extend(cost.parts.iter().cloned());
         marker.mana = marker.mana.increased_by(cost.mana);
     }
@@ -1596,7 +1600,7 @@ fn take_the_additional_cost_answer(
             continue;
         }
         if !picked.is_empty() {
-            additional.paid.push(current.id);
+            additional.paid.push((current.id, current.instance));
             additional.mana = additional.mana.increased_by(current.mana);
             additional.parts.extend(current.parts.iter().cloned());
             if current.repeatable {
@@ -1608,9 +1612,10 @@ fn take_the_additional_cost_answer(
         {
             continue;
         }
-        let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
+        let paid_alternative = alternative.as_ref().map(|a| (a.id, a.instance));
         let paid_additional = additional.paid.clone();
-        let form = form_for_cast(&answers, spell, definition, paid_alternative);
+        let form_id = paid_alternative.map(|(id, _)| id);
+        let form = form_for_cast(&answers, spell, definition, form_id);
         let considered = form.considered_definition(definition);
         let (mana, parts) = cast_costs(&considered, alternative, Some(&additional), chosen_x);
         commands.entity(spell).insert(additional);
@@ -2170,8 +2175,9 @@ fn continue_casting(
         return;
     }
     let alternative = announced_alternative.or_else(|| alternatives.into_iter().next());
-    let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
-    let form = form_for_cast(answers, spell, definition, paid_alternative);
+    let paid_alternative = alternative.as_ref().map(|a| (a.id, a.instance));
+    let form_id = paid_alternative.map(|(id, _)| id);
+    let form = form_for_cast(answers, spell, definition, form_id);
     let considered = form.considered_definition(definition);
     let mana = with_announced_x(
         alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana),
@@ -2743,7 +2749,10 @@ mod tests {
         let additional = game
             .get::<stack::CastWithAdditionalCosts>(on_stack)
             .expect("702.42a: choosing all modes records the entwine cost as paid");
-        assert_eq!(additional.paid, vec![terms::KeywordId("702.42a/entwine")]);
+        assert_eq!(
+            additional.paid,
+            vec![(terms::KeywordId("702.42a/entwine"), 0)]
+        );
         assert_eq!(additional.mana, cost![2]);
         game.play([
             TestPlayerActions::of(p1).targeting(bears).targeting(p2).pass_priority(),
@@ -2874,7 +2883,10 @@ mod tests {
         let additional = game
             .get::<stack::CastWithAdditionalCosts>(on_stack)
             .expect("702.120a: choosing a second mode records the escalate cost as paid");
-        assert_eq!(additional.paid, vec![terms::KeywordId("702.120a/escalate")]);
+        assert_eq!(
+            additional.paid,
+            vec![(terms::KeywordId("702.120a/escalate"), 0)]
+        );
         assert_eq!(additional.mana, cost![3]);
         game.play([
             TestPlayerActions::of(p1).targeting(attacker).targeting(attacker).pass_priority(),
@@ -2956,8 +2968,8 @@ mod tests {
         assert_eq!(
             additional.paid,
             vec![
-                terms::KeywordId("702.120a/escalate"),
-                terms::KeywordId("702.120a/escalate"),
+                (terms::KeywordId("702.120a/escalate"), 0),
+                (terms::KeywordId("702.120a/escalate"), 0),
             ]
         );
         assert_eq!(additional.mana, cost![G, G]);
@@ -3004,7 +3016,10 @@ mod tests {
         let additional = game
             .get::<stack::CastWithAdditionalCosts>(on_stack)
             .expect("702.172a: choosing the first mode records its spree cost as paid");
-        assert_eq!(additional.paid, vec![terms::KeywordId("702.172a/spree")]);
+        assert_eq!(
+            additional.paid,
+            vec![(terms::KeywordId("702.172a/spree"), 0)]
+        );
         assert_eq!(additional.mana, cost![2]);
         game.play([
             TestPlayerActions::of(p1).targeting(bears).pass_priority(),
@@ -3035,8 +3050,8 @@ mod tests {
         assert_eq!(
             additional.paid,
             vec![
-                terms::KeywordId("702.172a/spree"),
-                terms::KeywordId("702.172a/spree")
+                (terms::KeywordId("702.172a/spree"), 0),
+                (terms::KeywordId("702.172a/spree"), 0),
             ]
         );
         assert_eq!(additional.mana, cost![4]);
@@ -3125,7 +3140,10 @@ mod tests {
         let additional = game
             .get::<stack::CastWithAdditionalCosts>(on_stack)
             .expect("702.183a: choosing the first mode records its tiered cost as paid");
-        assert_eq!(additional.paid, vec![terms::KeywordId("702.183a/tiered")]);
+        assert_eq!(
+            additional.paid,
+            vec![(terms::KeywordId("702.183a/tiered"), 0)]
+        );
         assert_eq!(additional.mana, cost![]);
         game.play([
             TestPlayerActions::of(p1).targeting(bears).pass_priority(),
@@ -3152,7 +3170,10 @@ mod tests {
         let additional = game
             .get::<stack::CastWithAdditionalCosts>(on_stack)
             .expect("702.183a: choosing the third mode records its tiered cost as paid");
-        assert_eq!(additional.paid, vec![terms::KeywordId("702.183a/tiered")]);
+        assert_eq!(
+            additional.paid,
+            vec![(terms::KeywordId("702.183a/tiered"), 0)]
+        );
         assert_eq!(additional.mana, cost![5, R]);
         game.play([
             TestPlayerActions::of(p1).targeting(bears).pass_priority(),

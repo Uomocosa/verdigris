@@ -1,8 +1,10 @@
 mod from;
 mod only_as_a_sorcery;
 mod only_if;
+mod stamp_paid_instance;
 mod with_limit;
 pub use from::from;
 pub use only_as_a_sorcery::only_as_a_sorcery;
 pub use only_if::only_if;
+pub use stamp_paid_instance::stamp_paid_instance;
 pub use with_limit::with_limit;

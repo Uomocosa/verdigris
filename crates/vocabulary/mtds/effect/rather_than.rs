@@ -33,6 +33,7 @@ mod tests {
             terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
                 terms::AlternativeCost {
                     id: terms::KeywordId(""),
+                    instance: 0,
                     mana: cost![2, U],
                     parts: Vec::new(),
                     condition: None,

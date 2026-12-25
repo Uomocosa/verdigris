@@ -21,6 +21,20 @@ pub struct TriggeredAbility {
     pub pair: Option<terms::LinkPair>,
 }
 
+impl TriggeredAbility {
+    /// Stamps the instance of keyword `id` onto this ability's intervening-if and effect
+    /// (702.157b), so its `cost(ID)` reads only that instance's payments.
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {
+        if let Some(condition) = &mut self.intervening_if {
+            condition.stamp_paid_instance(id, instance);
+        }
+        if let terms::TriggerEvent::Provided { subject, .. } = &mut self.event {
+            subject.stamp_paid_instance(id, instance);
+        }
+        self.effect.stamp_paid_instance(id, instance);
+    }
+}
+
 #[rustfmt::skip]
 impl TriggeredAbility {
     /// 603.7: a delayed triggered ability for the rest of the game (702.50a); a `BeginningOfStep`

@@ -18,6 +18,10 @@ use crate::terms;
 pub struct PaidCost {
     /// The additional cost's id (`terms::AdditionalCost::id`).
     pub id: terms::KeywordId,
+    /// Which instance of that keyword's cost is read (702.157b). `0` until the enclosing
+    /// keyword's abilities are stamped with the instance
+    /// (`Keyword::abilities_with_instance`), as its casting cost is.
+    pub instance: u32,
     /// The object whose paid marker is read.
     pub object: terms::ArgRef,
 }
@@ -33,8 +37,8 @@ impl PaidCost {
     /// “for each time [cost] was paid” (702.157a, 702.33d).
     #[must_use]
     pub const fn times_paid(&self) -> terms::Amount {
-        let (id, of) = (self.id, self.object);
-        terms::Amount::PaidAdditionalCost { id, of }
+        let (id, instance, of) = (self.id, self.instance, self.object);
+        terms::Amount::PaidAdditionalCost { id, instance, of }
     }
 }
 
@@ -43,9 +47,9 @@ impl PaidCost {
     /// this id (flashback, 702.34a).
     #[must_use]
     pub fn was_paid(&self) -> logic::Condition {
-        let (id, of) = (self.id, self.object);
-        logic::Condition::PaidAdditionalCost(id).of(of)
-            | logic::Condition::PaidAlternativeCost(id).of(of)
+        let (id, instance, of) = (self.id, self.instance, self.object);
+        logic::Condition::PaidAdditionalCost(id, instance).of(of)
+            | logic::Condition::PaidAlternativeCost(id, instance).of(of)
     }
 }
 
@@ -62,17 +66,19 @@ mod tests {
         let id = terms::KeywordId("702.33a/kicker");
         let paid = PaidCost {
             id,
+            instance: 0,
             object: THIS.into(),
         };
         assert_eq!(
             paid.was_paid(),
-            logic::Condition::PaidAdditionalCost(id).of(THIS)
-                | logic::Condition::PaidAlternativeCost(id).of(THIS)
+            logic::Condition::PaidAdditionalCost(id, 0).of(THIS)
+                | logic::Condition::PaidAlternativeCost(id, 0).of(THIS)
         );
         assert_eq!(
             paid.of(THIS).times_paid(),
             terms::Amount::PaidAdditionalCost {
                 id,
+                instance: 0,
                 of: THIS.into(),
             }
         );

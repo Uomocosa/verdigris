@@ -30,6 +30,17 @@ impl Continuous {
     }
 }
 
+impl Continuous {
+    /// Stamps the instance of keyword `id` onto this continuous ability's condition and
+    /// modification (702.157b).
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {
+        if let Some(condition) = &mut self.as_long_as {
+            condition.stamp_paid_instance(id, instance);
+        }
+        self.modification.stamp_instance(id, instance);
+    }
+}
+
 #[atomic_delegates]
 impl Continuous {
     #[must_use]

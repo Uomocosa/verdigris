@@ -5,13 +5,16 @@ use vocabulary::terms;
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct CastWithAdditionalCosts {
-    pub paid: Vec<terms::KeywordId>,
+    pub paid: Vec<(terms::KeywordId, u32)>,
     pub mana: cards::Cost,
     pub parts: Vec<terms::CastCostPart>,
     pub pending: Vec<terms::AdditionalCost>,
 }
 
-#[rustfmt::skip]
 impl CastWithAdditionalCosts {
-    #[must_use] pub fn times_paid(&self, id: terms::KeywordId) -> u32 { u32::try_from(self.paid.iter().filter(|paid| **paid == id).count()).unwrap_or_default() }
+    #[must_use]
+    pub fn times_paid(&self, id: terms::KeywordId, instance: u32) -> u32 {
+        let count = self.paid.iter().filter(|paid| **paid == (id, instance)).count();
+        u32::try_from(count).unwrap_or_default()
+    }
 }

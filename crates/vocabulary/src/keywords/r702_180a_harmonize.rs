@@ -36,6 +36,7 @@ pub fn harmonize(mana: logic::Cost) -> logic::Keyword {
         ID,
         terms::AlternativeCost {
             id: ID,
+            instance: 0,
             mana,
             parts: vec![terms::CastCostPart::tap_up_to(1, creature())],
             condition: None,

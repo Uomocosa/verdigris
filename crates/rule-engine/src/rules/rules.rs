@@ -409,6 +409,7 @@ impl Rules<'_, '_> {
     pub(crate) fn paid_additional_cost(
         &self,
         id: terms::KeywordId,
+        instance: u32,
         viewpoint: Option<Entity>,
     ) -> bool {
     }
@@ -420,6 +421,7 @@ impl Rules<'_, '_> {
     pub(crate) fn paid_alternative_cost(
         &self,
         id: terms::KeywordId,
+        instance: u32,
         viewpoint: Option<Entity>,
     ) -> bool {
     }

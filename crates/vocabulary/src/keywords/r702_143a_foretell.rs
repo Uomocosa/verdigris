@@ -76,6 +76,7 @@ pub fn foretell(foretell_cost: logic::Cost) -> logic::Keyword {
             foretell_cost,
             cast: terms::AlternativeCost {
                 id: ID,
+                instance: 0,
                 mana: foretell_cost,
                 parts: Vec::new(),
                 condition: Some(foretold_castable()),

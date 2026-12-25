@@ -57,6 +57,7 @@ pub fn plot(plot_cost: logic::Cost) -> logic::Keyword {
             plot_cost,
             cast: terms::AlternativeCost {
                 id: ID,
+                instance: 0,
                 mana: logic::Cost::default(),
                 parts: Vec::new(),
                 condition: Some(plotted_castable()),

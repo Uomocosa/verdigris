@@ -1,6 +1,5 @@
 use bevy::prelude::Entity;
 
-use crate::cards;
 use crate::rules;
 
 pub fn additional_cast_costs(
@@ -10,15 +9,34 @@ pub fn additional_cast_costs(
     let Ok(definition) = answers.definitions.get(spell) else {
         return Vec::new();
     };
-    let mut costs = definition.additional_cast_costs();
     let has_effect = answers.effects.iter().any(|effect| effect.affected == spell);
-    let characteristics = if has_effect {
-        answers.characteristics(spell, false)
+    let mut keywords: Vec<vocabulary::logic::Keyword> = if has_effect {
+        answers.characteristics(spell, false).keywords
     } else {
-        cards::Characteristics::from_printed(definition, true)
+        definition.keywords().collect()
     };
-    for keyword in characteristics.keywords.iter().chain(answers.granted_keywords(spell).iter()) {
-        if let Some(additional) = keyword.additional_cost()
+    let granted = answers.granted_keywords(spell);
+    if has_effect {
+        let mut present = keywords.clone();
+        for keyword in granted {
+            match present.iter().position(|candidate| candidate == &keyword) {
+                Some(position) => {
+                    present.remove(position);
+                }
+                None => keywords.push(keyword),
+            }
+        }
+    } else {
+        keywords.extend(granted);
+    }
+    let mut costs: Vec<vocabulary::terms::AdditionalCost> = Vec::new();
+    let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =
+        std::collections::HashMap::new();
+    for keyword in &keywords {
+        let instance = instances.entry(keyword.id).or_insert(0);
+        let current = *instance;
+        *instance = current.saturating_add(1);
+        if let Some(additional) = keyword.additional_cost_with_instance(current)
             && !costs.contains(&additional)
         {
             bevy::log::trace!(

@@ -45,8 +45,8 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         }
         logic::Condition::ActivationLimitIs(_, _) => error("Condition::ActivationLimitIs"),
         logic::Condition::ActivationWasUsed(_, _) => error("Condition::ActivationWasUsed"),
-        logic::Condition::PaidAlternativeCost(_) => error("Condition::PaidAlternativeCost"),
-        logic::Condition::PaidAdditionalCost(_) => error("Condition::PaidAdditionalCost"),
+        logic::Condition::PaidAlternativeCost(..) => error("Condition::PaidAlternativeCost"),
+        logic::Condition::PaidAdditionalCost(..) => error("Condition::PaidAdditionalCost"),
         logic::Condition::CastFromZone(_) => error("Condition::CastFromZone"),
         logic::Condition::ChosenVariable(_, _) => error("Condition::ChosenVariable"),
         logic::Condition::Bracketed(_) => error("Condition::Bracketed"),

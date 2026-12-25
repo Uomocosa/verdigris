@@ -3,8 +3,13 @@ use crate::terms;
 
 pub fn additional_cast_costs(definition: &logic::CardDefinition) -> Vec<terms::AdditionalCost> {
     let mut costs: Vec<terms::AdditionalCost> = Vec::new();
+    let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
+        std::collections::HashMap::new();
     for keyword in definition.keywords() {
-        if let Some(additional) = keyword.additional_cost()
+        let instance = instances.entry(keyword.id).or_insert(0);
+        let current = *instance;
+        *instance = current.saturating_add(1);
+        if let Some(additional) = keyword.additional_cost_with_instance(current)
             && !costs.contains(&additional)
         {
             costs.push(additional);

@@ -29,6 +29,7 @@ pub fn web_slinging(mana: logic::Cost) -> logic::Keyword {
         ID,
         terms::AlternativeCost {
             id: ID,
+            instance: 0,
             mana,
             parts: vec![terms::CastCostPart::return_to_hand(1, creature())],
             condition: Some(a_tapped_creature_you_control()),

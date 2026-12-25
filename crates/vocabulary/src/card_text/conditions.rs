@@ -258,6 +258,7 @@ pub const fn tapped_creature_power() -> terms::Amount {
 pub fn cost(id: terms::KeywordId) -> terms::PaidCost {
     terms::PaidCost {
         id,
+        instance: 0,
         object: THIS.into(),
     }
 }

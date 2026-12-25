@@ -1,3 +1,5 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::logic;
 use crate::terms;
 
@@ -37,6 +39,11 @@ pub enum EnteringModification {
     },
     /// The declined branch, expanded by the pipeline; `otherwise` follows the move (400.7j).
     Declined(Option<Box<logic::Effect>>),
+}
+
+#[atomic_delegates]
+impl EnteringModification {
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
 }
 
 // no test_usage necessary

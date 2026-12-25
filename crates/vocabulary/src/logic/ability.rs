@@ -50,6 +50,26 @@ impl From<terms::Replacement> for Ability {
     }
 }
 
+impl Ability {
+    /// Stamps the instance of keyword `id` onto this ability's paid-cost reads (702.157b). A
+    /// bare keyword ability carries no reads of its own; its abilities are stamped when they
+    /// are expanded (`Keyword::abilities_with_instance`).
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {
+        match self {
+            Self::Spell(effect) => effect.stamp_paid_instance(id, instance),
+            Self::Triggered(ability) => ability.stamp_paid_instance(id, instance),
+            Self::Activated(ability) => ability.stamp_paid_instance(id, instance),
+            Self::Static(terms::StaticAbility::Continuous(continuous)) => {
+                continuous.stamp_paid_instance(id, instance);
+            }
+            Self::Static(terms::StaticAbility::Replacement(terms::Replacement::Rule(change))) => {
+                change.stamp_paid_instance(id, instance);
+            }
+            Self::Static(_) => {}
+        }
+    }
+}
+
 #[atomic_delegates]
 impl Ability {
     #[must_use]

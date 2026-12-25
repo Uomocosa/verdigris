@@ -1,3 +1,5 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::logic;
 use crate::logic::{Keyword, TokenDefinition};
 use crate::terms;
@@ -416,4 +418,9 @@ pub enum EffectKind {
     Modes(terms::Modes),
     /// The empty branch of a conditional effect: resolving it performs nothing.
     Nothing,
+}
+
+#[atomic_delegates]
+impl EffectKind {
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
 }

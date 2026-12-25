@@ -5,8 +5,15 @@ use crate::effects;
 pub fn with_keyword_abilities(
     mut characteristics: cards::Characteristics,
 ) -> cards::Characteristics {
-    let granted: Vec<effects::Modification> =
-        characteristics.keywords.iter().flat_map(vocabulary::logic::Keyword::abilities).collect();
+    let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =
+        std::collections::HashMap::new();
+    let mut granted: Vec<effects::Modification> = Vec::new();
+    for keyword in &characteristics.keywords {
+        let instance = instances.entry(keyword.id).or_insert(0);
+        let current = *instance;
+        *instance = current.saturating_add(1);
+        granted.extend(keyword.abilities_with_instance(current));
+    }
     for modification in granted {
         match modification {
             effects::Modification::Triggered(ability) => {

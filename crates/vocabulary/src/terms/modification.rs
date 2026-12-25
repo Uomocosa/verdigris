@@ -1,3 +1,5 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::logic;
 use crate::terms;
 
@@ -16,9 +18,15 @@ pub enum Modification {
     Spell(Box<logic::Effect>),
     /// A casting cost the ability grants (118.8, 118.9; 601.2b, 601.2f): the existing
     /// `AlternativeCost` / `AdditionalCost` data whole, read from the object's abilities as
-    /// layered (613.1f), printed or granted. The enclosing keyword stamps its id onto the
-    /// cost (`Keyword::abilities`), since the builder that writes the cost does not name it.
+    /// layered (613.1f), printed or granted. The enclosing keyword stamps its id and
+    /// instance onto the cost (`Keyword::abilities_with_instance`), since the builder that
+    /// writes the cost does not name it.
     CastingCost(Box<terms::CastingCost>),
+}
+
+#[atomic_delegates]
+impl Modification {
+    pub(crate) fn stamp_instance(&mut self, id: terms::KeywordId, instance: u32) {}
 }
 
 #[rustfmt::skip]
@@ -27,19 +35,6 @@ impl From<logic::Effect> for Modification {
 }
 
 impl Modification {
-    /// The enclosing keyword owns a casting cost's id: stamp it onto the cost data, whose
-    /// builder (`YOU.may(pay(..)).rather_than(MANA_COST)`) does not name the keyword.
-    #[must_use]
-    pub(crate) fn stamp_cost_id(mut self, id: terms::KeywordId) -> Self {
-        if let Self::CastingCost(cost) = &mut self {
-            match &mut **cost {
-                terms::CastingCost::Alternative(alternative) => alternative.id = id,
-                terms::CastingCost::Additional(additional) => additional.id = id,
-            }
-        }
-        self
-    }
-
     /// 607.2b: a replacement whose change exiles (`Instead` with an exile effect) opens a pair.
     #[must_use]
     pub fn exiles_as_replacement(&self) -> bool {

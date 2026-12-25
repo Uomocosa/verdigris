@@ -298,6 +298,7 @@ fn announced_alternative_cost(
                 definition.face_down_ability(keyword).map(|ability| {
                     vocabulary::terms::AlternativeCost {
                         id: keyword,
+                        instance: 0,
                         mana: ability.cast_cost,
                         parts: Vec::new(),
                         condition: None,

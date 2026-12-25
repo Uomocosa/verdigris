@@ -6,13 +6,21 @@ pub fn ordered_activated_abilities(
 ) -> Vec<terms::ActivatedAbility> {
     let mut abilities: Vec<terms::ActivatedAbility> =
         definition.activated_abilities().cloned().collect();
+    let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
+        std::collections::HashMap::new();
     abilities.extend(
-        definition.keywords().flat_map(|keyword| keyword.abilities()).filter_map(|modification| {
-            match modification {
+        definition
+            .keywords()
+            .flat_map(|keyword| {
+                let instance = instances.entry(keyword.id).or_insert(0);
+                let current = *instance;
+                *instance = current.saturating_add(1);
+                keyword.abilities_with_instance(current)
+            })
+            .filter_map(|modification| match modification {
                 terms::Modification::Activated(ability) => Some(*ability),
                 _ => None,
-            }
-        }),
+            }),
     );
     abilities
 }

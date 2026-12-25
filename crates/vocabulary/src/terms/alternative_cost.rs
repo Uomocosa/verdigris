@@ -21,6 +21,9 @@ pub struct AlternativeCost {
     /// The keyword that grants this cost (702.34a flashback, 702.138a escape), read back by
     /// `Condition::PaidAlternativeCost` (702.138b: a spell "escaped" if it was cast with escape).
     pub id: terms::KeywordId,
+    /// Which instance of that keyword on the object grants this cost (702.152b: each blitz
+    /// instance refers only to its own payments). Numbered like `AdditionalCost::instance`.
+    pub instance: u32,
     pub mana: logic::Cost,
     pub parts: Vec<terms::CastCostPart>,
     pub condition: Option<logic::Condition>,
@@ -36,6 +39,7 @@ impl AlternativeCost {
     pub const fn mana_only(id: terms::KeywordId, mana: logic::Cost, from: terms::ZoneName) -> Self {
         Self {
             id,
+            instance: 0,
             mana,
             parts: Vec::new(),
             condition: None,

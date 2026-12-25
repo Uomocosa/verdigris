@@ -105,10 +105,12 @@ pub enum Condition {
     ActivationLimitIs(terms::ArgId, terms::ActivationLimit),
     /// The activated ability was already activated in this window (602.5b).
     ActivationWasUsed(terms::ArgId, terms::Window),
-    /// The subject was cast with the named alternative cost (CR 118.9, 702.34a).
-    PaidAlternativeCost(terms::KeywordId),
-    /// The subject was cast paying the named additional cost at least once (CR 702.33d).
-    PaidAdditionalCost(terms::KeywordId),
+    /// The subject was cast with the named alternative cost (CR 118.9, 702.34a), paid for the
+    /// named instance of that keyword on it (702.152b).
+    PaidAlternativeCost(terms::KeywordId, u32),
+    /// The subject was cast paying the named additional cost at least once (CR 702.33d), for
+    /// the named instance of that keyword on it (702.157b: each squad instance separately).
+    PaidAdditionalCost(terms::KeywordId, u32),
     /// The subject was cast from the named zone (601.2a: a spell is cast from where the
     /// card is; 702.127a: “cast from a graveyard”).
     CastFromZone(terms::ZoneName),
@@ -273,6 +275,8 @@ impl Condition {
     /// Replace `THIS` (the ability's source) with the event's own role.
     #[must_use]
     pub(crate) fn substitute_this(&self, subject: terms::ArgId) -> Self {}
+
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
 
     /// Push `Of(role, ..)` through `All`, `Any` and `Not`, so negation can reach each atom.
     #[must_use]

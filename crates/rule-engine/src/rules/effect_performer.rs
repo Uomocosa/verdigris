@@ -375,6 +375,7 @@ impl EffectPerformer {
         &self,
         context: &rules::EffectContext<'_, E>,
         id: terms::KeywordId,
+        instance: u32,
         of: terms::ArgRef,
     ) -> u32 {
     }

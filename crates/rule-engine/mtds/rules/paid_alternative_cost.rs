@@ -8,6 +8,7 @@ use crate::zones;
 pub fn paid_alternative_cost(
     answers: &rules::Rules,
     id: terms::KeywordId,
+    instance: u32,
     viewpoint: Option<Entity>,
 ) -> bool {
     let paid = |entity: Entity| {
@@ -16,7 +17,7 @@ pub fn paid_alternative_cost(
             .get(entity)
             .ok()
             .and_then(|e| e.get::<stack::CastWithAlternativeCost>())
-            .is_some_and(|m| m.id == id)
+            .is_some_and(|m| m.id == id && m.instance == instance)
     };
     viewpoint.is_some_and(|subject| {
         paid(subject)
@@ -47,8 +48,8 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(!paid_alternative_cost(&answers, id, None));
-                assert!(!paid_alternative_cost(&answers, id, Some(*bears)));
+                assert!(!paid_alternative_cost(&answers, id, 0, None));
+                assert!(!paid_alternative_cost(&answers, id, 0, Some(*bears)));
             })
             .unwrap();
         Ok(())

@@ -14,8 +14,15 @@ pub fn mods(answers: &rules::Rules, entity: Entity) -> Vec<effects::Modification
             effects::Modification::Rule(change.as_ref().clone())
         })
         .collect();
-    let mut modifications: Vec<effects::Modification> =
-        characteristics.keywords.into_iter().flat_map(|keyword| keyword.abilities()).collect();
+    let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =
+        std::collections::HashMap::new();
+    let mut modifications: Vec<effects::Modification> = Vec::new();
+    for keyword in characteristics.keywords {
+        let instance = instances.entry(keyword.id).or_insert(0);
+        let current = *instance;
+        *instance = current.saturating_add(1);
+        modifications.extend(keyword.abilities_with_instance(current));
+    }
     modifications.extend(replacements);
     modifications
         .extend(answers.static_changes(entity).into_iter().map(effects::Modification::Rule));

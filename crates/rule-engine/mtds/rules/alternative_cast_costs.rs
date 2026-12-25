@@ -1,6 +1,5 @@
 use bevy::prelude::Entity;
 
-use crate::cards;
 use crate::rules;
 
 pub fn alternative_cast_costs(
@@ -11,23 +10,41 @@ pub fn alternative_cast_costs(
     let Ok(definition) = answers.definitions.get(spell) else {
         return Vec::new();
     };
-    let mut costs = definition.alternative_cast_costs_from(zone);
     let has_effect = answers.effects.iter().any(|effect| effect.affected == spell);
-    let characteristics = if has_effect {
-        answers.characteristics(spell, false)
+    let mut keywords: Vec<vocabulary::logic::Keyword> = if has_effect {
+        answers.characteristics(spell, false).keywords
     } else {
-        cards::Characteristics::from_printed(definition, true)
+        definition.keywords().collect()
     };
+    let granted = answers.granted_keywords(spell);
+    if has_effect {
+        let mut present = keywords.clone();
+        for keyword in granted {
+            match present.iter().position(|candidate| candidate == &keyword) {
+                Some(position) => {
+                    present.remove(position);
+                }
+                None => keywords.push(keyword),
+            }
+        }
+    } else {
+        keywords.extend(granted);
+    }
     bevy::log::trace!(
         target: "verdigris::118.9",
         ?spell,
         ?zone,
-        keyword_ids = ?characteristics.keywords.iter().map(|keyword| keyword.id).collect::<Vec<_>>(),
-        printed_costs = ?costs.iter().map(|cost| cost.id).collect::<Vec<_>>(),
+        keyword_ids = ?keywords.iter().map(|keyword| keyword.id).collect::<Vec<_>>(),
         "alternative costs as layered"
     );
-    for keyword in characteristics.keywords.iter().chain(answers.granted_keywords(spell).iter()) {
-        if let Some(alternative) = keyword.alternative_cost()
+    let mut costs: Vec<vocabulary::terms::AlternativeCost> = Vec::new();
+    let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =
+        std::collections::HashMap::new();
+    for keyword in &keywords {
+        let instance = instances.entry(keyword.id).or_insert(0);
+        let current = *instance;
+        *instance = current.saturating_add(1);
+        if let Some(alternative) = keyword.alternative_cost_with_instance(current)
             && alternative.from == zone
             && !costs.contains(&alternative)
         {

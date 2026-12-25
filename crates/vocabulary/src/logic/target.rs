@@ -17,6 +17,16 @@ pub struct Target {
     pub when: Option<logic::Condition>,
 }
 
+impl Target {
+    /// Stamps a paid-cost instance onto this target's filter and its `when` condition.
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {
+        self.filter.stamp_paid_instance(id, instance);
+        if let Some(when) = &mut self.when {
+            when.stamp_paid_instance(id, instance);
+        }
+    }
+}
+
 impl From<terms::This> for Target {
     fn from(_: terms::This) -> Self {
         Self {

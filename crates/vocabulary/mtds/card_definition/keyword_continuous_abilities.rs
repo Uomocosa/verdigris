@@ -2,9 +2,16 @@ use crate::logic;
 use crate::terms;
 
 pub fn keyword_continuous_abilities(definition: &logic::CardDefinition) -> Vec<terms::Continuous> {
+    let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
+        std::collections::HashMap::new();
     definition
         .keywords()
-        .flat_map(|keyword| keyword.abilities())
+        .flat_map(|keyword| {
+            let instance = instances.entry(keyword.id).or_insert(0);
+            let current = *instance;
+            *instance = current.saturating_add(1);
+            keyword.abilities_with_instance(current)
+        })
         .filter_map(|modification| match modification {
             terms::Modification::Continuous(continuous) => Some(*continuous),
             _ => None,

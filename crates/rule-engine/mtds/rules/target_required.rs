@@ -64,7 +64,7 @@ mod tests {
                     &on_awaken,
                     *bears,
                     p1.id,
-                    PaidAlternative::Settled(Some(awake)),
+                    PaidAlternative::Settled(Some((awake, 0))),
                     PaidAdditional::Settled(&[]),
                 ));
             })

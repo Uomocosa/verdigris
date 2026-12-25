@@ -18,6 +18,7 @@ pub fn cast_during_resolution(
     answers: &datalog::Answers,
     cast: &stack::FreeCast,
 ) -> bool {
+    let paid_alternative = (cast.alternative.id, cast.alternative.instance);
     let target = cast
         .definition
         .spell_ability()
@@ -28,7 +29,7 @@ pub fn cast_during_resolution(
                 target,
                 cast.card,
                 pending.player,
-                stack::PaidAlternative::Settled(Some(cast.alternative.id)),
+                stack::PaidAlternative::Settled(Some(paid_alternative)),
                 stack::PaidAdditional::Settled(&[]),
             )
         });
@@ -255,6 +256,7 @@ mod tests {
                         from: terms::ZoneName::Hand,
                         alternative: terms::AlternativeCost {
                             id: terms::KeywordId("702.35a/madness"),
+                            instance: 0,
                             mana: cost![R],
                             parts: vec![terms::CastCostPart::exile_from_graveyard(1)],
                             condition: None,

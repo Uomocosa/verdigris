@@ -5,6 +5,7 @@ pub fn build(cost: logic::RatherThan, condition: Option<logic::Condition>) -> te
     terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
         terms::AlternativeCost {
             id: terms::KeywordId(""),
+            instance: 0,
             mana: cost.mana,
             parts: cost.parts,
             condition: condition.or(cost.condition),
@@ -36,6 +37,7 @@ mod tests {
             terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
                 terms::AlternativeCost {
                     id: terms::KeywordId(""),
+                    instance: 0,
                     mana: cost![2, U],
                     parts: Vec::new(),
                     condition: Some(logic::Condition::True),
@@ -54,6 +56,7 @@ mod tests {
             terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
                 terms::AlternativeCost {
                     id: terms::KeywordId(""),
+                    instance: 0,
                     mana: cost![2, U],
                     parts: Vec::new(),
                     condition: Some(logic::Condition::True),

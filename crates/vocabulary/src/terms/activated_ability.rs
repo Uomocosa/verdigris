@@ -44,6 +44,8 @@ impl ActivatedAbility {
     #[must_use]
     pub fn from(self, zone: impl Into<terms::ZoneName>) -> Self {}
 
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
+
     #[must_use]
     pub const fn only_as_a_sorcery(self) -> Self {}
 
