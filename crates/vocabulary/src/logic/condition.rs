@@ -185,6 +185,7 @@ impl Condition {
             Self::ThisWay => true,
             Self::All(list) | Self::Any(list) => list.iter().any(Self::has_this_way),
             Self::Not(inner) | Self::Bracketed(inner) | Self::Of(_, inner) => inner.has_this_way(),
+            Self::Defines(named) => (*(named.default)()).has_this_way(),
             _ => false,
         }
     }

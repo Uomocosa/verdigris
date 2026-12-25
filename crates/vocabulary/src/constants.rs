@@ -6,6 +6,7 @@ use crate::BECOME_TARGET;
 use crate::BLOCK;
 use crate::BLOCK_A_CREATURE;
 use crate::CAST;
+use crate::CHAMPIONED;
 use crate::COME_UNDER_CONTROL;
 use crate::DEAL_COMBAT_DAMAGE;
 use crate::DEAL_DAMAGE;
@@ -419,6 +420,7 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             BLOCK.into(),
             BLOCK_A_CREATURE.into(),
             CAST.into(),
+            CHAMPIONED.into(),
             COME_UNDER_CONTROL,
             DEAL_COMBAT_DAMAGE.into(),
             DEAL_DAMAGE.into(),

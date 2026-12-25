@@ -23,8 +23,8 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// 702.72c: “championed” is not modelled. No card in the pool asks for it, so no state is kept
-/// that nothing reads; add it when a card (Mistbind Clique) needs it.
+/// 702.72c: “championed” is modelled as `CHAMPIONED` (`definitions/championed.rs`), pair-scoped
+/// for “championed with this creature”; the general case is in that file’s `# Notes`.
 ///
 /// 607.3. If, within a pair of linked abilities, one ability refers to a single object as “the
 /// exiled card,” “a card exiled with [this object],” or a similar phrase, and the other ability

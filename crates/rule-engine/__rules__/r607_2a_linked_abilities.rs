@@ -48,8 +48,10 @@ use crate::events;
 /// object and the pair that exiled the card (`ExileLink`); the second ability reads the cards
 /// recorded for its own source and pair. Known gaps:
 /// - 607.2a “... the second ability refers only to ...” holds only when the referring ability is
-///   printed after the exiling one. A referring ability printed first is in no pair
-///   (`with_keyword_abilities`), so it finds nothing.
+///   printed after the exiling one, or is numbered before it (keyword abilities are appended after
+///   printed ones, so a printed watcher of a keyword's exile is numbered first): such a referrer
+///   joins the first pair opened on the object (`with_keyword_abilities`), which is wrong when the
+///   object opens several pairs.
 /// - Two pairs on one object: each keyword instance and printed pair takes the next number of that
 ///   object's list (`with_keyword_abilities`), so the pairs cannot share one. No card in the pool
 ///   has two exile/return pairs on one object, and no action gives an object a second champion
@@ -124,6 +126,10 @@ mod tests {
     use crate::mana;
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use vocabulary::card;
+    use vocabulary::cost;
+    use vocabulary::prelude::{FAERIE, champion, creature, pt, subtype, whenever};
+    use vocabulary::{CHAMPIONED, YOU};
 
     #[test]
     fn champion_exiles_another_creature_you_control_and_returns_it_when_it_leaves() -> TestResult {
@@ -527,6 +533,75 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert!(game.moved(bears).to(BATTLEFIELD).of(p2));
         assert!(game.card(real_journey).is_in(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    const TEST_CHAMPIONED_FAERIE_WATCHER: Card = Card {
+        name: TestCardName("Test Championed Faerie Watcher"),
+        definition: || {
+            card! {
+                cards::creature("Test Championed Faerie Watcher", cost![1, U], pt!(2, 2));
+                champion(creature() & subtype(FAERIE)),
+                whenever((creature() & subtype(FAERIE)).provided(CHAMPIONED), |_| {
+                    YOU.gain_life(1)
+                }),
+            }
+        },
+    };
+
+    #[test]
+    fn a_faerie_championed_with_this_creature_triggers_it_but_a_journey_exile_does_not()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([TEST_CHAMPIONED_FAERIE_WATCHER, JOURNEY_TO_NOWHERE])
+                .mana_pool(mana![1, U, 1, W])
+                .battlefield([LATCHKEY_FAERIE]),
+            P2.battlefield([LATCHKEY_FAERIE]),
+        ]);
+        let [watcher_card] =
+            game.player(p1).cards_in(HAND).exactly::<1>(TEST_CHAMPIONED_FAERIE_WATCHER)?;
+        let [journey_card] = game.player(p1).cards_in(HAND).exactly::<1>(JOURNEY_TO_NOWHERE)?;
+        let [own_faerie] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LATCHKEY_FAERIE)?;
+        let [other_faerie] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(LATCHKEY_FAERIE)?;
+        game.play([p1.cast(watcher_card).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..30 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.pass_priority_all()?;
+            game.tick();
+        }
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        assert!(game.moved(own_faerie).to(EXILE).of(p1));
+        for _ in 0..30 {
+            if game.stack().count() == 0 && game.pending_choice().is_none() {
+                break;
+            }
+            game.pass_priority_all()?;
+            game.tick();
+        }
+        assert_eq!(
+            game.life(p1),
+            21,
+            "702.72c: its own champion exile triggers it"
+        );
+        game.play([p1.cast(journey_card).pass_priority(), p2.pass_priority()])?;
+        let [journey] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(JOURNEY_TO_NOWHERE)?;
+        let _ = journey;
+        game.play([
+            TestPlayerActions::of(p1).targeting(other_faerie).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(other_faerie).to(EXILE).of(p2));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.life(p1),
+            21,
+            "702.72c: a Faerie exiled by Journey to Nowhere is not championed with it"
+        );
         Ok(())
     }
 }

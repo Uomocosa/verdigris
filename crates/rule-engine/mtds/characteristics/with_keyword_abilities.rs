@@ -30,6 +30,8 @@ pub fn with_keyword_abilities(
     }
     let mut pairs = abilities::PairNumbering::default();
     pairs.number_replacement_pairs(&mut characteristics.continuous_abilities);
+    let mut opened_pairs: Vec<vocabulary::terms::LinkPair> = Vec::new();
+    let mut referring: Vec<bool> = Vec::new();
     for ability in &mut characteristics.triggered_abilities {
         let effects: Vec<&vocabulary::logic::Effect> =
             std::iter::successors(Some(&ability.effect), |node| node.then.as_deref()).collect();
@@ -48,10 +50,20 @@ pub fn with_keyword_abilities(
                     | vocabulary::terms::EffectKind::ExileObjects(_)
             )
         });
+        referring.push(refers);
         if refers && let Some(pair) = pairs.open {
             ability.pair = Some(pair);
         } else if exiles {
-            ability.pair = Some(pairs.open_pair());
+            let pair = pairs.open_pair();
+            opened_pairs.push(pair);
+            ability.pair = Some(pair);
+        }
+    }
+    if let Some(first) = opened_pairs.first().copied() {
+        for (ability, refers) in characteristics.triggered_abilities.iter_mut().zip(&referring) {
+            if *refers && ability.pair.is_none() {
+                ability.pair = Some(first);
+            }
         }
     }
     characteristics
