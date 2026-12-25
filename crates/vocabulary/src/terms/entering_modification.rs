@@ -12,18 +12,13 @@ pub enum EnteringModification {
     /// 614.1c/122.6 “enters with N counters”.
     EntersWithCounters(terms::CounterAmount),
     /// 614.12a: as the permanent enters, its controller makes `choice` (702.38a reveal, 702.82a/c
-    /// sacrifice, 702.155b choose a number); `then` is the follow-up that reads the number chosen
-    /// (`Amount::ChosenAsEntersCount`) once it is answered. The chosen permanents leave as part
-    /// of a sacrifice choice.
+    /// sacrifice, 702.104a choose an opponent, 702.155b choose a number); `then` is the follow-up
+    /// that reads the number chosen (`Amount::ChosenAsEntersCount`) once it is answered. The
+    /// chosen permanents leave as part of a sacrifice choice.
     AsEnters {
         choice: Box<terms::EnteringChoice>,
         then: Box<Self>,
     },
-    /// “As this creature enters, choose an opponent. That player may put an additional
-    /// N +1/+1 counters on it as it enters.”
-    ///
-    /// Both choices are made before it enters (614.12a).
-    Tribute { amount: terms::KeywordAmount },
     /// Ravenous (702.156a): the count is the value of X announced as the spell was cast
     /// (601.2b, 107.3m), read when the move is replaced (614.1c), so `modified` leaves the
     /// move unchanged and the 614 pipeline resolves this variant first, like devour.

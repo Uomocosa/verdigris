@@ -1,7 +1,10 @@
 use crate::terms;
 
-/// What a player chooses as the permanent enters (614.12a): the choice is made before it enters
-/// and the number chosen is what the follow-up reads (`Amount::ChosenAsEntersCount`).
+/// What a player chooses as the permanent enters (614.12a): the choice is made before it
+/// enters and the number chosen is what the follow-up reads (`Amount::ChosenAsEntersCount`).
+///
+/// A choose-an-opponent choice is two choices before it enters: the opponent, then that
+/// player may put the follow-up's counters on it (the count is then 1, or 0 if they decline).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EnteringChoice {
     /// 702.38a: reveal any number of cards matching the filter (amplify).
@@ -13,6 +16,11 @@ pub enum EnteringChoice {
     /// that final chapter number, read from the entering object's characteristics when
     /// the choice is asked (614.12a).
     ChooseNumber,
+    /// 702.104a: “choose an opponent. That player may put an additional N +1/+1 counters
+    /// on it as it enters” (tribute). The controller chooses one opponent; that player
+    /// then decides with the shared `MAY` pick whether the counters go on it, so the
+    /// number the follow-up reads is 1 if they put them on it and 0 if they decline.
+    ChooseOpponent,
 }
 
 #[cfg(test)]
@@ -35,6 +43,11 @@ mod tests {
             EnteringChoice::Reveal(any.clone()),
             EnteringChoice::Sacrifice(any.clone())
         );
-        assert_ne!(EnteringChoice::ChooseNumber, EnteringChoice::Reveal(any));
+        assert_ne!(
+            EnteringChoice::ChooseNumber,
+            EnteringChoice::Reveal(any.clone())
+        );
+        assert_ne!(EnteringChoice::ChooseOpponent, EnteringChoice::ChooseNumber);
+        assert_ne!(EnteringChoice::ChooseOpponent, EnteringChoice::Reveal(any));
     }
 }

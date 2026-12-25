@@ -22,7 +22,8 @@ use vocabulary::logic::event::Event;
 
 const DEVOUR_PICK: vocabulary::terms::ChoiceId = vocabulary::terms::ChoiceId("702.82a/devour");
 const AMPLIFY_PICK: vocabulary::terms::ChoiceId = vocabulary::terms::ChoiceId("702.38a/reveal");
-const TRIBUTE_PICK: vocabulary::terms::ChoiceId = vocabulary::terms::ChoiceId("702.104a/tribute");
+const CHOOSE_OPPONENT_PICK: vocabulary::terms::ChoiceId =
+    vocabulary::terms::ChoiceId("614.12a/choose-opponent");
 const DEVOUR_CAUSE: rules::EventId = rules::EventId("702.82a/devour");
 
 fn entering_object<E: Event>(event: &E) -> Option<Entity> {
@@ -47,16 +48,6 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
         Some(vocabulary::logic::ArgValue::Entity(entity)) => Some(entity),
         _ => None,
     }
-}
-
-fn plus_one_counters(count: i32) -> Option<vocabulary::terms::CounterAmount> {
-    if count <= 0 {
-        return None;
-    }
-    Some(vocabulary::terms::CounterAmount {
-        count: vocabulary::terms::Amount::Fixed(u32::try_from(count).ok()?),
-        kind: PLUS_ONE_PLUS_ONE,
-    })
 }
 
 fn finish_entering<E: Event>(
@@ -139,8 +130,8 @@ const fn entering_pick_id(
             vocabulary::terms::EnteringChoice::Sacrifice(_) => Some(DEVOUR_PICK),
             vocabulary::terms::EnteringChoice::Reveal(_) => Some(AMPLIFY_PICK),
             vocabulary::terms::EnteringChoice::ChooseNumber => None,
+            vocabulary::terms::EnteringChoice::ChooseOpponent => Some(CHOOSE_OPPONENT_PICK),
         },
-        vocabulary::terms::EnteringModification::Tribute { .. } => Some(TRIBUTE_PICK),
         _ => None,
     }
 }
@@ -288,6 +279,12 @@ fn as_enters_candidates(
             })
         }
         vocabulary::terms::EnteringChoice::ChooseNumber => None,
+        vocabulary::terms::EnteringChoice::ChooseOpponent => Some(actions::Candidates::Matching {
+            filter: effects::Filter::player()
+                & effects::controlled_by(vocabulary::logic::Players::Opponents),
+            context,
+            check: actions::CandidateCheck::None,
+        }),
     }
 }
 
@@ -342,18 +339,13 @@ fn ask_entering_choice<E: Event>(
             else {
                 return;
             };
-            (pick_id, among, actions::Count::up_to(u32::MAX))
+            let count = if matches!(&**choice, vocabulary::terms::EnteringChoice::ChooseOpponent) {
+                actions::Count::exactly(1)
+            } else {
+                actions::Count::up_to(u32::MAX)
+            };
+            (pick_id, among, count)
         }
-        vocabulary::terms::EnteringModification::Tribute { .. } => (
-            TRIBUTE_PICK,
-            actions::Candidates::Matching {
-                filter: effects::Filter::player()
-                    & effects::controlled_by(vocabulary::logic::Players::Opponents),
-                context,
-                check: actions::CandidateCheck::None,
-            },
-            actions::Count::exactly(1),
-        ),
         _ => return,
     };
     let choice = actions::Choice::Pick(actions::PickChoice {
@@ -443,8 +435,41 @@ fn apply_entering_answers<E: Event>(
             continue;
         };
         let pending = entering.remove(index);
-        match &pending.modification.clone() {
-            vocabulary::terms::EnteringModification::AsEnters { choice, then } => {
+        if let vocabulary::terms::EnteringModification::AsEnters { choice, then } =
+            &pending.modification.clone()
+        {
+            let is_opponent_choice = matches!(
+                &pending.choice,
+                actions::Choice::Pick(pick) if pick.id == CHOOSE_OPPONENT_PICK
+            );
+            if matches!(**choice, vocabulary::terms::EnteringChoice::ChooseOpponent)
+                && is_opponent_choice
+            {
+                let Some(&opponent) = chosen.first() else {
+                    continue;
+                };
+                let Some(object) = entering_object(&pending.event) else {
+                    continue;
+                };
+                let may = actions::Choice::Pick(actions::PickChoice {
+                    id: MAY,
+                    player: players::PlayerId(opponent),
+                    source: Some(object),
+                    among: actions::Candidates::Fixed(std::collections::BTreeSet::from([object])),
+                    count: actions::Count::up_to(1),
+                    ordered: false,
+                });
+                bevy::log::trace!(
+                    target: "verdigris::614.12a",
+                    opponent = ?opponent,
+                    "ask chosen opponent counters"
+                );
+                commands.write_message(actions::Ask(may.clone()));
+                entering.push(rules::PendingEntering {
+                    choice: may,
+                    ..pending
+                });
+            } else {
                 let sacrificed =
                     matches!(**choice, vocabulary::terms::EnteringChoice::Sacrifice(_));
                 if sacrificed {
@@ -469,51 +494,6 @@ fn apply_entering_answers<E: Event>(
                     commands,
                 );
             }
-            vocabulary::terms::EnteringModification::Tribute { amount } => {
-                let is_opponent_choice = matches!(
-                    &pending.choice,
-                    actions::Choice::Pick(choice) if choice.id == TRIBUTE_PICK
-                );
-                if is_opponent_choice {
-                    let Some(&opponent) = chosen.first() else {
-                        continue;
-                    };
-                    let Some(object) = entering_object(&pending.event) else {
-                        continue;
-                    };
-                    let may = actions::Choice::Pick(actions::PickChoice {
-                        id: MAY,
-                        player: players::PlayerId(opponent),
-                        source: Some(object),
-                        among: actions::Candidates::Fixed(std::collections::BTreeSet::from([
-                            object,
-                        ])),
-                        count: actions::Count::up_to(1),
-                        ordered: false,
-                    });
-                    bevy::log::trace!(
-                        target: "verdigris::614.12a",
-                        opponent = ?opponent,
-                        "ask tribute counters"
-                    );
-                    commands.write_message(actions::Ask(may.clone()));
-                    entering.push(rules::PendingEntering {
-                        choice: may,
-                        ..pending
-                    });
-                } else {
-                    let paid = !chosen.is_empty();
-                    let designation = paid
-                        .then_some(vocabulary::keywords::r702_104a_r702_104b_tribute::TRIBUTE_PAID);
-                    finish_entering(
-                        pending,
-                        paid.then(|| plus_one_counters(**amount)).flatten(),
-                        designation.map(vocabulary::card_text::becomes),
-                        commands,
-                    );
-                }
-            }
-            _ => {}
         }
     }
 }
@@ -528,6 +508,13 @@ fn chosen_follow_up(
     let mut effect = (**effect).clone();
     if let vocabulary::terms::EffectKind::Devour(count) = &effect.kind {
         effect.kind = vocabulary::terms::EffectKind::Devour(chosen_amount(count, chosen));
+    }
+    if matches!(
+        effect.kind,
+        vocabulary::terms::EffectKind::BecomeDesignation(_)
+    ) && chosen == 0
+    {
+        return None;
     }
     Some(effect)
 }
@@ -932,7 +919,6 @@ fn apply_modified<E: Event>(
     if matches!(
         modification,
         vocabulary::terms::EnteringModification::AsEnters { .. }
-            | vocabulary::terms::EnteringModification::Tribute { .. }
     ) {
         ask_entering_choice(
             instance,
@@ -1305,16 +1291,18 @@ fn process_attempt<E: Event>(
 /// ordinary replacement choice; the pipeline materializes its two branches so `ChooseReplacement`
 /// answers it, and 616.1e/616.1f order the rest.
 ///
-/// 614.12a: a devour (702.82a/c), amplify (702.38a) or tribute (702.104a) modification asks its
-/// own pick before the permanent enters - any number of permanents to sacrifice (701.21a, cause
-/// 702.82a), any number of hand cards sharing a creature type with the entering object, or an
-/// opponent who then decides with the shared `MAY` pick (702.104a). The move is paused in
-/// `PendingEntering` until the pick is answered; only then are the sacrifices announced, the
-/// counters added to the move (614.1c, 122.6a), a choose-a-number as-enters choice (read
-/// ahead, 702.155b) asks its controller for one Modes index from 0 to its final chapter
-/// number minus one (read from its characteristics) and enters with that chosen number of
-/// the follow-up's counters, and, for devour/tribute, the new object marked
-/// (`Devoured`, `TRIBUTE_PAID`) through the move's 400.7j follow-up.
+/// 614.12a: a devour (702.82a/c), amplify (702.38a) or choose-an-opponent (702.104a)
+/// as-enters choice asks its own pick before the permanent enters - any number of
+/// permanents to sacrifice (701.21a, cause 702.82a), any number of hand cards sharing a
+/// creature type with the entering object, or one opponent who then decides with the
+/// shared `MAY` pick whether the follow-up's counters go on it (702.104a). The move is
+/// paused in `PendingEntering` until the pick is answered; only then are the sacrifices
+/// announced, the counters added to the move (614.1c, 122.6a), a choose-a-number
+/// as-enters choice (read ahead, 702.155b) asks its controller for one Modes index from
+/// 0 to its final chapter number minus one (read from its characteristics) and enters
+/// with that chosen number of the follow-up's counters, and the new object is marked
+/// through the move's 400.7j follow-up (`Devoured` records its count even at zero;
+/// tribute's `TRIBUTE_PAID` is written by its keyword only when the counters went on).
 ///
 /// 702.44a sunburst needs no pick: the pipeline reads the entering spell's
 /// `stack::ColorsOfManaSpent` record (601.2h) and the printed type line of the face that
