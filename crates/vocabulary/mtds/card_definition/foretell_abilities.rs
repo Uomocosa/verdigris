@@ -4,7 +4,16 @@ use crate::terms;
 pub fn foretell_abilities(definition: &logic::CardDefinition) -> Vec<terms::ForetellAbility> {
     definition
         .keywords()
-        .filter_map(|keyword| keyword.params::<terms::ForetellAbility>().cloned())
+        .filter(|keyword| keyword.id == terms::KeywordId("702.143a/foretell"))
+        .filter_map(|keyword| {
+            let (foretell_cost,) = *keyword.params::<(logic::Cost,)>()?;
+            let cast = keyword.alternative_cost()?;
+            Some(terms::ForetellAbility {
+                id: keyword.id,
+                foretell_cost,
+                cast,
+            })
+        })
         .collect()
 }
 
@@ -36,5 +45,7 @@ mod tests {
         assert_eq!(abilities[0].foretell_cost, cost![1, U]);
         assert_eq!(abilities[0].cast.from, terms::ZoneName::Exile);
         assert_eq!(abilities[0].cast.mana, cost![1, U]);
+        assert_eq!(abilities[0].cast.id, terms::KeywordId("702.143a/foretell"));
+        assert!(abilities[0].cast.condition.is_some());
     }
 }

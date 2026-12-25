@@ -39,14 +39,15 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The foretell cost and the later cast are carried together as keyword data
-/// (`terms::ForetellAbility`, read back by `CardDefinition::foretell_abilities`): the special
-/// action (`r116_2h_foretell_special_action`) pays {2} and exiles the card face down, marking
-/// the new object [`FORETOLD`]; the cast from exile is the alternative cost in `cast` (the
-/// foretell cost, from exile, 702.143a's “after the current turn has ended” as its condition),
-/// taken through the ordinary announced-alternative-cost path (601.2b, 601.2f–h), with a waiver
-/// on `events::cast::NOT_IN_HAND` while the card is foretold in the caster's exile (the escape
-/// shape, 702.138a). The cast has no main-phase or empty-stack condition of its own: a foretold
+/// The special action (`r116_2h_foretell_special_action`) pays {2} and exiles the card face
+/// down, marking the new object [`FORETOLD`]; the cast from exile is the graveyard-shape
+/// permission (`THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile)).if_(..)`,
+/// the escape shape, 702.138a) plus the alternative cost as an ability of the spell
+/// (`YOU.may(pay(..)).rather_than(MANA_COST)` from exile, the foretell cost, 702.143a's “after the
+/// current turn has ended” as its condition), taken through the ordinary announced-alternative-cost
+/// path (601.2b, 601.2f–h). `CardDefinition::foretell_abilities` reads the cost back from the
+/// keyword's parameter and this ability, so the special-action legality keeps the shape it had. The
+/// cast has no main-phase or empty-stack condition of its own: a foretold
 /// spell is cast under its own timing rules, so an instant may be cast on the next player's
 /// turn and a sorcery waits for its controller's main phase (702.143a; Scryfall ruling
 /// 2021-02-05 on foretell timing).
@@ -67,42 +68,19 @@ use crate::prelude::*;
 /// model (each foretold card stays a separate object with its own designation). No printed
 /// foretell cost has {X} (Scryfall search for foretell cards, checked for this job), so the
 /// cast never needs a variable payment.
-#[must_use]
+#[keyword("702.143a/foretell")]
 pub fn foretell(foretell_cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::ForetellAbility {
-            id: ID,
-            foretell_cost,
-            cast: terms::AlternativeCost {
-                id: ID,
-                instance: 0,
-                mana: foretell_cost,
-                parts: Vec::new(),
-                condition: Some(foretold_castable()),
-                from: terms::ZoneName::Exile,
-                to_graveyard_if_not_cast: false,
-            },
-        },
-        |_ability| abilities(),
-    )
+    THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile))
+        .if_(foretold_castable());
+    YOU.may(pay(foretell_cost))
+        .rather_than(MANA_COST)
+        .from(terms::ZoneName::Exile)
+        .if_(foretold_castable())
 }
-
-const ID: terms::KeywordId = terms::KeywordId("702.143a/foretell");
 
 /// 702.143a/143c: a foretold card is one exiled by the foretell special action (or made
 /// foretold by an effect, 702.143d), marked on the new object the exile move creates.
 pub const FORETOLD: terms::Designation = terms::Designation("702.143c/foretold");
-
-fn abilities() -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::Restriction(events::cast::NOT_IN_HAND),
-        change: terms::Change::Allow {
-            holder: events::Cast::SPELL.into(),
-            when: foretold_castable(),
-        },
-    })]
-}
 
 /// 702.143a: “cast that card after the current turn has ended”, resolved against the cast; the
 /// card must be in the caster’s exile (406.3b: only its owner may look at it there).
@@ -118,4 +96,24 @@ fn foretold_this_turn() -> logic::Condition {
         .at(events::MoveToZone::OBJECT)
         .this_turn()
         .of(events::Cast::SPELL)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::terms;
+
+    use super::foretell;
+
+    #[test]
+    fn test_usage() {
+        let keyword = foretell(cost![1, U]);
+        assert_eq!(keyword.id, terms::KeywordId("702.143a/foretell"));
+        let cast = keyword.alternative_cost().unwrap();
+        assert_eq!(cast.id, terms::KeywordId("702.143a/foretell"));
+        assert_eq!(cast.mana, cost![1, U]);
+        assert_eq!(cast.from, terms::ZoneName::Exile);
+        assert!(cast.condition.is_some());
+        assert_eq!(keyword.abilities().len(), 2);
+    }
 }

@@ -4,7 +4,16 @@ use crate::terms;
 pub fn plot_abilities(definition: &logic::CardDefinition) -> Vec<terms::PlotAbility> {
     definition
         .keywords()
-        .filter_map(|keyword| keyword.params::<terms::PlotAbility>().cloned())
+        .filter(|keyword| keyword.id == terms::KeywordId("702.170a/plot"))
+        .filter_map(|keyword| {
+            let (plot_cost,) = *keyword.params::<(logic::Cost,)>()?;
+            let cast = keyword.alternative_cost()?;
+            Some(terms::PlotAbility {
+                id: keyword.id,
+                plot_cost,
+                cast,
+            })
+        })
         .collect()
 }
 
@@ -36,5 +45,7 @@ mod tests {
         assert_eq!(abilities[0].plot_cost, cost![3, U]);
         assert_eq!(abilities[0].cast.from, terms::ZoneName::Exile);
         assert_eq!(abilities[0].cast.mana, logic::Cost::default());
+        assert_eq!(abilities[0].cast.id, terms::KeywordId("702.170a/plot"));
+        assert!(abilities[0].cast.condition.is_some());
     }
 }

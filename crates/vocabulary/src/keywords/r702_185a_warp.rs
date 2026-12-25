@@ -21,13 +21,15 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AlternativeCost`, from the caster's hand): its
-/// mana part locks in at 601.2f like any mana cost, and “You may cast” is the caster's yes/no pick
-/// while casting, asked by `r601_2c_targets`. The delayed exile is the dash shape (702.109a): an
-/// intervening-if (603.4) triggered ability on entering, read back from `CastWithAlternativeCost`
-/// via `PaidAlternativeCost`, creates `delayed(at(the_next(END_STEP), ..))` exiling this
-/// permanent. Casting it again from exile is a waiver on `events::cast::NOT_IN_HAND` while the
-/// spell is in exile (the escape shape, 702.138a), at its mana cost.
+/// The cost is an ability of the spell (`Modification::CastingCost`, from the caster's hand):
+/// its mana part locks in at 601.2f like any mana cost, and “You may cast” is the caster's
+/// yes/no pick while casting, asked by `r601_2c_targets`. The delayed exile is the dash shape
+/// (702.109a): an intervening-if (603.4) triggered ability on entering, read back from
+/// `CastWithAlternativeCost` via `PaidAlternativeCost`, creates
+/// `delayed(at(the_next(END_STEP), ..))` exiling this permanent. Casting it again from exile
+/// is the graveyard-shape permission
+/// (`THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile)).if_(..)`, the escape
+/// shape, 702.138a), at its mana cost.
 ///
 /// The delayed exile marks the new object it becomes in exile as [`WARPED`] (702.185b), set by
 /// the move's follow-up on the new entity (400.7j), and the cast-from-exile waiver requires that
@@ -45,43 +47,25 @@ use crate::prelude::*;
 /// form (601.3e). A `CastForm::Normal` cast from hand is still put the “you may pay”
 /// question in `r601_2c` as before, which differs from 601.2b’s announcement as the
 /// cast begins.
-#[must_use]
+#[keyword("702.185a/warp")]
 pub fn warp(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AlternativeCost::mana_only(ID, mana, terms::ZoneName::Hand),
-        |_alternative_cost| abilities(),
-    )
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.185a/warp");
-
-fn abilities() -> Vec<terms::Modification> {
-    let mut modifications = cast_from_exile();
-    modifications.extend(modifications![when(
-        THIS.provided(ENTER).if_(cost(ID).was_paid()),
-        |_| delayed(at(the_next(END_STEP), |_| {
+    THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile)).if_(warped_castable());
+    YOU.may(pay(mana)).rather_than(MANA_COST);
+    when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
+        delayed(at(the_next(END_STEP), |_| {
             exile(THIS).then(|created| becomes(WARPED).object_from(created))
         }))
-    )]);
-    modifications
+    })
 }
 
 /// 702.185b: a warped card in exile is one that was exiled by the delayed triggered ability
 /// created by a warp ability.
 pub const WARPED: terms::Designation = terms::Designation("702.185b/warped");
 
-fn cast_from_exile() -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::Restriction(events::cast::NOT_IN_HAND),
-        change: terms::Change::Allow {
-            holder: events::Cast::SPELL.into(),
-            when: events::Cast::SPELL
-                .is_in(terms::OwnedZoneName::new(terms::ZoneName::Exile).of(events::Cast::CASTER))
-                & logic::Condition::HasDesignation(WARPED).of(events::Cast::SPELL)
-                & !exiled_this_turn(),
-        },
-    })]
+/// 702.185a: “may cast this card after the current turn has ended for as long as it remains
+/// exiled”, resolved against the cast.
+fn warped_castable() -> logic::Condition {
+    logic::Condition::HasDesignation(WARPED).of(events::Cast::SPELL) & !exiled_this_turn()
 }
 
 fn exiled_this_turn() -> logic::Condition {
@@ -89,4 +73,27 @@ fn exiled_this_turn() -> logic::Condition {
         .at(events::MoveToZone::OBJECT)
         .this_turn()
         .of(events::Cast::SPELL)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::terms;
+
+    use super::warp;
+
+    #[test]
+    fn test_usage() {
+        let keyword = warp(cost![3]);
+        assert_eq!(keyword.id, terms::KeywordId("702.185a/warp"));
+        assert_eq!(
+            keyword.alternative_cost(),
+            Some(terms::AlternativeCost::mana_only(
+                terms::KeywordId("702.185a/warp"),
+                cost![3],
+                terms::ZoneName::Hand,
+            ))
+        );
+        assert_eq!(keyword.abilities().len(), 3);
+    }
 }

@@ -32,36 +32,43 @@ use crate::prelude::*;
 /// that card. See rule 400.7k.” Only the trigger’s own moved object finds the card while it
 /// resolves; an effect referencing the discarded card after the trigger has resolved cannot
 /// find it.
-#[must_use]
-pub fn madness(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |cost| abilities(*cost))
+#[keyword("702.35a/madness")]
+pub fn madness(mana: logic::Cost) -> logic::Keyword {
+    if_(THIS)
+        .would(PUT_INTO_GRAVEYARD)
+        .when(
+            zone_is(HAND).of(events::MoveToZone::FROM)
+                & logic::Condition::CausedBy(events::Discard::ID),
+        )
+        .instead(exile(THIS))
+        .functions_in(HAND);
+    when(
+        THIS.provided(MOVE_TO_ZONE & zone_is(EXILE).of(events::MoveToZone::TO) & this_way()),
+        move |moved| {
+            YOU.may(
+                cast_for(
+                    terms::AlternativeCost::mana_only(ID, mana, terms::ZoneName::Exile)
+                        .to_graveyard_if_not_cast(),
+                )
+                .object_from(moved),
+            )
+            .otherwise(put(moved).into(GRAVEYARD.of(OWNER)))
+        },
+    )
+    .functions_in(EXILE)
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.35a/madness");
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::terms;
 
-fn abilities(cost: logic::Cost) -> Vec<terms::Modification> {
-    modifications![
-        if_(THIS)
-            .would(PUT_INTO_GRAVEYARD)
-            .when(
-                zone_is(HAND).of(events::MoveToZone::FROM)
-                    & logic::Condition::CausedBy(events::Discard::ID)
-            )
-            .instead(exile(THIS))
-            .functions_in(HAND),
-        when(
-            THIS.provided(MOVE_TO_ZONE & zone_is(EXILE).of(events::MoveToZone::TO) & this_way()),
-            move |moved| {
-                YOU.may(
-                    cast_for(
-                        terms::AlternativeCost::mana_only(ID, cost, terms::ZoneName::Exile)
-                            .to_graveyard_if_not_cast(),
-                    )
-                    .object_from(moved),
-                )
-                .otherwise(put(moved).into(GRAVEYARD.of(OWNER)))
-            }
-        )
-        .functions_in(EXILE),
-    ]
+    use super::madness;
+
+    #[test]
+    fn test_usage() {
+        let keyword = madness(cost![R]);
+        assert_eq!(keyword.id, terms::KeywordId("702.35a/madness"));
+        assert_eq!(keyword.abilities().len(), 2);
+    }
 }

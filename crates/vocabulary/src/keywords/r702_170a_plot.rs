@@ -30,13 +30,14 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The plot cost and the free cast are carried together as keyword data
-/// (`terms::PlotAbility`, read back by `CardDefinition::plot_abilities`): the special action
-/// (`r116_2k_plot_special_action`) pays `plot_cost` and exiles the card, marking the new object
-/// [`PLOTTED`]; the cast from exile is the alternative cost in `cast` (mana {0}, from exile,
-/// 702.170d's timing as its condition), taken through the ordinary announced-alternative-cost
-/// path (601.2b, 601.2f–h), with a waiver on `events::cast::NOT_IN_HAND` while the card is
-/// plotted in the caster's exile (the escape shape, 702.138a).
+/// The special action (`r116_2k_plot_special_action`) pays `plot_cost` and exiles the card,
+/// marking the new object [`PLOTTED`]; the cast from exile is the graveyard-shape permission
+/// (`THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile)).if_(..)`, the escape
+/// shape, 702.138a) plus the alternative cost as an ability of the spell
+/// (`YOU.may(pay(..)).rather_than(MANA_COST)` from exile, mana {0}, 702.170d's timing as its
+/// condition), taken through the ordinary announced-alternative-cost path (601.2b, 601.2f–h).
+/// `CardDefinition::plot_abilities` reads the plot cost back from the keyword's parameter and the
+/// cast from this ability, so the special-action legality keeps the shape it had.
 ///
 /// Rule 116.2k states the special-action timing without “main phase” (“any time they have
 /// priority during their own turn while the stack is empty”); 702.170a's keyword text adds
@@ -48,42 +49,19 @@ use crate::prelude::*;
 /// needs no extra code for a plotted card: the alternative cost is read from the printed card,
 /// which keeps its plot keyword in exile. An effect that removed the keyword in exile would
 /// also remove the cost here — no such card is modelled.
-#[must_use]
+#[keyword("702.170a/plot")]
 pub fn plot(plot_cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::PlotAbility {
-            id: ID,
-            plot_cost,
-            cast: terms::AlternativeCost {
-                id: ID,
-                instance: 0,
-                mana: logic::Cost::default(),
-                parts: Vec::new(),
-                condition: Some(plotted_castable()),
-                from: terms::ZoneName::Exile,
-                to_graveyard_if_not_cast: false,
-            },
-        },
-        |_ability| abilities(),
-    )
+    THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile))
+        .if_(plotted_castable());
+    YOU.may(pay(logic::Cost::default()))
+        .rather_than(MANA_COST)
+        .from(terms::ZoneName::Exile)
+        .if_(plotted_castable())
 }
-
-const ID: terms::KeywordId = terms::KeywordId("702.170a/plot");
 
 /// 702.170a/170d: a plotted card is one exiled by the plot special action (or made plotted by
 /// an effect, 702.170c), marked on the new object the exile move creates.
 pub const PLOTTED: terms::Designation = terms::Designation("702.170d/plotted");
-
-fn abilities() -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::Restriction(events::cast::NOT_IN_HAND),
-        change: terms::Change::Allow {
-            holder: events::Cast::SPELL.into(),
-            when: plotted_castable(),
-        },
-    })]
-}
 
 /// 702.170d: “cast it from exile … during their main phase while the stack is empty during any
 /// turn after the turn in which it became plotted”, resolved against the cast.
@@ -102,4 +80,24 @@ fn plotted_this_turn() -> logic::Condition {
         .at(events::MoveToZone::OBJECT)
         .this_turn()
         .of(events::Cast::SPELL)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::terms;
+
+    use super::plot;
+
+    #[test]
+    fn test_usage() {
+        let keyword = plot(cost![3, U]);
+        assert_eq!(keyword.id, terms::KeywordId("702.170a/plot"));
+        let cast = keyword.alternative_cost().unwrap();
+        assert_eq!(cast.id, terms::KeywordId("702.170a/plot"));
+        assert_eq!(cast.mana, crate::logic::Cost::default());
+        assert_eq!(cast.from, terms::ZoneName::Exile);
+        assert!(cast.condition.is_some());
+        assert_eq!(keyword.abilities().len(), 2);
+    }
 }
