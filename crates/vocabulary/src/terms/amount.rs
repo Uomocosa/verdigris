@@ -34,8 +34,8 @@ pub enum Amount {
     },
     /// The number of objects matching the filter, counted when the effect resolves.
     Count(Box<logic::Filter>),
-    /// The quantity minus a fixed number, never below zero.
-    Minus(Box<Self>, u32),
+    /// The quantity minus another quantity, never below zero (107.1b).
+    Minus(Box<Self>, Box<Self>),
     /// A keyword amount multiplied by another quantity.
     Times(terms::KeywordAmount, Box<Self>),
     /// How many times the named additional cost was paid for this object (702.157a squad:
@@ -66,6 +66,19 @@ pub enum Amount {
     /// is replaced (614.1c), like `ColorsOfManaSpent`; only X is recorded on the spell
     /// today, so Y and Z resolve to 0, as `Condition::ChosenVariable` answers them.
     ChosenVariable(terms::VariableName),
+    /// For each Phyrexian mana symbol in the entering spell's cost paid with life
+    /// (601.2b, 107.4f: “either with one mana of its color or by paying 2 life”).
+    /// The count is the entering object's `PhyrexianLifePaid` record, read when the
+    /// move is replaced (614.1c); zero when the object was not cast. The 614 pipeline
+    /// turns it into `Fixed` before the move performs, like `ColorsOfManaSpent`.
+    PhyrexianLifePaid,
+    /// “That many” counters of one kind the permanent would enter with (702.150a:
+    /// “with one or more loyalty counters on it”). The count is the sum of the
+    /// entering counters of that kind already on the move when this replacement is
+    /// taken (614.12); the 614 pipeline turns it into `Fixed` then, like
+    /// `ColorsOfManaSpent`, and leaves it unresolved when an entering amount of
+    /// that kind is not yet `Fixed`.
+    EnteringCounters(terms::CounterId),
 }
 
 impl From<terms::KeywordAmount> for Amount {
@@ -94,7 +107,15 @@ impl From<terms::Count> for Amount {
 impl std::ops::Sub<u32> for Amount {
     type Output = Self;
 
-    fn sub(self, rhs: u32) -> Self::Output { Self::Minus(Box::new(self), rhs) }
+    fn sub(self, rhs: u32) -> Self::Output { Self::Minus(Box::new(self), Box::new(Self::Fixed(rhs))) }
+}
+
+/// The quantity minus another quantity, never below zero (107.1b).
+#[rustfmt::skip]
+impl std::ops::Sub<Self> for Amount {
+    type Output = Self;
+
+    fn sub(self, rhs: Self) -> Self::Output { Self::Minus(Box::new(self), Box::new(rhs)) }
 }
 
 #[rustfmt::skip]

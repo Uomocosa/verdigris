@@ -120,7 +120,9 @@ mod tests {
             | terms::Amount::ColorsOfManaSpent
             | terms::Amount::HappenedCount { .. }
             | terms::Amount::ChosenAsEntersCount
-            | terms::Amount::ChosenVariable(_) => 0,
+            | terms::Amount::ChosenVariable(_)
+            | terms::Amount::PhyrexianLifePaid
+            | terms::Amount::EnteringCounters(_) => 0,
         };
         game.app
             .world_mut()

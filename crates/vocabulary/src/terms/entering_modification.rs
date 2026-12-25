@@ -11,6 +11,11 @@ pub enum EnteringModification {
     EntersFace(terms::Face),
     /// 614.1c/122.6 “enters with N counters”.
     EntersWithCounters(terms::CounterAmount),
+    /// 614.1c/122.6 instead-enters-with-counters: the entering counters of the
+    /// amount's kind are replaced by the amount (zero removes them), not added
+    /// to. The 614 pipeline resolves the amount to `Fixed` when the move is
+    /// replaced; an unresolved amount leaves the move unchanged.
+    InsteadEntersWithCounters(Box<terms::CounterAmount>),
     /// 614.12a: as the permanent enters, its controller makes `choice` (702.38a reveal, 702.82a/c
     /// sacrifice, 702.104a choose an opponent, 702.155b choose a number); `then` is the follow-up
     /// that reads the number chosen (`Amount::ChosenAsEntersCount`) once it is answered. The
@@ -19,11 +24,6 @@ pub enum EnteringModification {
         choice: Box<terms::EnteringChoice>,
         then: Box<Self>,
     },
-    /// Compleated (702.150a): the count to take off is two for each Phyrexian mana symbol
-    /// the caster chose to pay with life (601.2b, 107.4f), recorded on the spell when its
-    /// cost was paid and read back when the move is replaced (614.1c), so `modified`
-    /// leaves the move unchanged and the 614 pipeline resolves this variant itself.
-    Compleated,
     /// 614.12a: a modification the entering permanent's controller may choose before it enters.
     Optional {
         modification: Box<Self>,

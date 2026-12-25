@@ -101,12 +101,14 @@ impl Event for MoveToZone {
                 counters: self.counters.iter().chain([amount]).cloned().collect(),
                 ..self.clone()
             }),
+            terms::EnteringModification::InsteadEntersWithCounters(amount) => {
+                self.instead_enters_with_counters(amount)
+            }
             terms::EnteringModification::Optional { modification, .. } => {
                 self.modified(modification)
             }
             terms::EnteringModification::AsEnters { .. }
-            | terms::EnteringModification::WithFollowUp { .. }
-            | terms::EnteringModification::Compleated => None,
+            | terms::EnteringModification::WithFollowUp { .. } => None,
             terms::EnteringModification::Declined(otherwise) => {
                 Some(self.with_follow_up_after_move(otherwise.clone()))
             }
@@ -128,6 +130,12 @@ impl MoveToZone {
     pub(crate) fn with_follow_up_after_move(&self, next: Option<Box<logic::Effect>>) -> Self {}
 
     pub(crate) fn with_counters_replaced(&self, counters: Vec<terms::CounterAmount>) -> Self {}
+
+    pub(crate) fn instead_enters_with_counters(
+        &self,
+        amount: &terms::CounterAmount,
+    ) -> Option<Self> {
+    }
 }
 
 #[rustfmt::skip]

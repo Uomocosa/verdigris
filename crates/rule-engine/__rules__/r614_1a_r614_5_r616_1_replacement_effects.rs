@@ -626,7 +626,7 @@ enum ReplacementStep {
     Copy,
     BackFaceUp,
     Any,
-    Compleated,
+    InsteadEntersWithCounters,
 }
 
 impl ReplacementStep {
@@ -636,7 +636,7 @@ impl ReplacementStep {
         Self::Copy,
         Self::BackFaceUp,
         Self::Any,
-        Self::Compleated,
+        Self::InsteadEntersWithCounters,
     ];
 
     const fn of(outcome: &rules::ReplacementOutcome) -> Self {
@@ -645,8 +645,8 @@ impl ReplacementStep {
                 vocabulary::terms::EnteringModification::EntersFace(vocabulary::terms::Face::Back),
             ) => Self::BackFaceUp,
             rules::ReplacementOutcome::Modified(
-                vocabulary::terms::EnteringModification::Compleated,
-            ) => Self::Compleated,
+                vocabulary::terms::EnteringModification::InsteadEntersWithCounters(_),
+            ) => Self::InsteadEntersWithCounters,
             rules::ReplacementOutcome::Replaced(_)
             | rules::ReplacementOutcome::Modified(_)
             | rules::ReplacementOutcome::Prevented(_)
@@ -759,17 +759,26 @@ fn resolve_entering_amount<E: Event>(
     event: &E,
     answers_rules: &rules::Rules,
 ) -> vocabulary::terms::EnteringModification {
-    let vocabulary::terms::EnteringModification::EntersWithCounters(amount) = &modification else {
-        return modification;
+    let (amount, instead) = match &modification {
+        vocabulary::terms::EnteringModification::EntersWithCounters(amount) => (amount, false),
+        vocabulary::terms::EnteringModification::InsteadEntersWithCounters(amount) => {
+            (&**amount, true)
+        }
+        _ => return modification,
     };
     let count = resolve_entering_count(&amount.count, event, answers_rules);
     if count == amount.count {
         return modification;
     }
-    vocabulary::terms::EnteringModification::EntersWithCounters(vocabulary::terms::CounterAmount {
+    let resolved = vocabulary::terms::CounterAmount {
         count,
         kind: amount.kind,
-    })
+    };
+    if instead {
+        vocabulary::terms::EnteringModification::InsteadEntersWithCounters(Box::new(resolved))
+    } else {
+        vocabulary::terms::EnteringModification::EntersWithCounters(resolved)
+    }
 }
 
 fn resolve_entering_count<E: Event>(
@@ -803,6 +812,58 @@ fn resolve_entering_count<E: Event>(
             vocabulary::terms::Amount::Fixed(count)
         }
         vocabulary::terms::Amount::ChosenVariable(_) => vocabulary::terms::Amount::Fixed(0),
+        vocabulary::terms::Amount::PhyrexianLifePaid => {
+            let count = entering_object(event)
+                .and_then(|found| answers_rules.entities.get(found).ok())
+                .and_then(|entity| entity.get::<stack::PhyrexianLifePaid>().copied())
+                .map_or(0, |recorded| *recorded);
+            bevy::log::trace!(
+                target: "verdigris::107.4f",
+                count,
+                "Phyrexian mana symbols paid with life for the spell that became it"
+            );
+            vocabulary::terms::Amount::Fixed(count)
+        }
+        vocabulary::terms::Amount::EnteringCounters(kind) => {
+            let mut count = 0u32;
+            let mut all_fixed = true;
+            for held in event.entering_counters() {
+                if held.kind != *kind {
+                    continue;
+                }
+                match held.count {
+                    vocabulary::terms::Amount::Fixed(found) => {
+                        count = count.saturating_add(found);
+                    }
+                    _ => all_fixed = false,
+                }
+            }
+            bevy::log::trace!(
+                target: "verdigris::614.1c",
+                ?kind,
+                count,
+                all_fixed,
+                "counters the permanent would enter with"
+            );
+            if all_fixed {
+                vocabulary::terms::Amount::Fixed(count)
+            } else {
+                amount.clone()
+            }
+        }
+        vocabulary::terms::Amount::Minus(inner, subtract) => {
+            let inner = resolve_entering_count(inner, event, answers_rules);
+            let subtract = resolve_entering_count(subtract, event, answers_rules);
+            match (inner, subtract) {
+                (
+                    vocabulary::terms::Amount::Fixed(found),
+                    vocabulary::terms::Amount::Fixed(less),
+                ) => vocabulary::terms::Amount::Fixed(found.saturating_sub(less)),
+                (inner, subtract) => {
+                    vocabulary::terms::Amount::Minus(Box::new(inner), Box::new(subtract))
+                }
+            }
+        }
         vocabulary::terms::Amount::Times(factor, inner) => {
             match resolve_entering_count(inner, event, answers_rules) {
                 vocabulary::terms::Amount::Fixed(count) => vocabulary::terms::Amount::Fixed(
@@ -815,59 +876,6 @@ fn resolve_entering_count<E: Event>(
     }
 }
 
-fn apply_compleated<E: Event>(
-    instance: rules::ReplacementInstance,
-    event: &E,
-    mut applied: Vec<rules::ReplacementInstance>,
-    answers_rules: &rules::Rules,
-    commands: &mut Commands,
-) {
-    let object = entering_object(event);
-    let paid = object
-        .and_then(|found| answers_rules.entities.get(found).ok())
-        .and_then(|entity| entity.get::<stack::PhyrexianLifePaid>().copied())
-        .map_or(0, |recorded| *recorded);
-    let counters = event.entering_counters();
-    let mut loyalty = 0u32;
-    let mut all_fixed = true;
-    for amount in &counters {
-        if amount.kind == vocabulary::LOYALTY {
-            match amount.count {
-                vocabulary::terms::Amount::Fixed(count) => {
-                    loyalty = loyalty.saturating_add(count);
-                }
-                _ => all_fixed = false,
-            }
-        }
-    }
-    bevy::log::trace!(
-        target: "verdigris::702.150a",
-        ?object,
-        paid,
-        loyalty,
-        "compleated: two loyalty counters come off for each Phyrexian mana symbol paid with life"
-    );
-    applied.push(instance);
-    let modified_event = if paid == 0 || loyalty == 0 || !all_fixed {
-        event.clone()
-    } else {
-        let adjusted = loyalty.saturating_sub(paid.saturating_mul(2));
-        let mut kept: Vec<vocabulary::terms::CounterAmount> =
-            counters.iter().filter(|amount| amount.kind != vocabulary::LOYALTY).cloned().collect();
-        if adjusted > 0 {
-            kept.push(vocabulary::terms::CounterAmount {
-                count: vocabulary::terms::Amount::Fixed(adjusted),
-                kind: vocabulary::LOYALTY,
-            });
-        }
-        event.with_entering_counters(kept).unwrap_or_else(|| event.clone())
-    };
-    commands.write_message(rules::ReplacedAttempt {
-        event: modified_event,
-        applied,
-    });
-}
-
 fn apply_modified<E: Event>(
     modification: vocabulary::terms::EnteringModification,
     instance: rules::ReplacementInstance,
@@ -877,13 +885,6 @@ fn apply_modified<E: Event>(
     commands: &mut Commands,
     entering: &mut Vec<rules::PendingEntering<E>>,
 ) {
-    if matches!(
-        modification,
-        vocabulary::terms::EnteringModification::Compleated
-    ) {
-        apply_compleated(instance, event, applied, answers_rules, commands);
-        return;
-    }
     if matches!(
         modification,
         vocabulary::terms::EnteringModification::AsEnters { .. }
@@ -1308,10 +1309,12 @@ fn process_attempt<E: Event>(
 /// too; the holder is the damage recipient, the affected object of 616.1.
 ///
 /// 616.1's steps: only 616.1e is modelled, so any applicable effect may be chosen, except
-/// compleated (702.150a), which is taken after every other entering replacement: it takes two
-/// loyalty counters off the amount the permanent would enter with, so it reads that amount
-/// once 306.5b and any other enters-with replacement have set it; the 616.1 choice of order
-/// against those is not asked. 616.1a "If any
+/// an “instead enters with counters” replacement (`InsteadEntersWithCounters`,
+/// compleated 702.150a), which is taken after every other entering replacement: it
+/// reads the amount the permanent would enter with (for compleated, the loyalty
+/// counters once 306.5b and any other enters-with replacement have set them) and
+/// replaces it; the 616.1 choice of order against those is not asked (see the
+/// compleated keyword's `# Notes`). 616.1a "If any
 /// of the replacement and/or prevention effects are self-replacement effects (see rule 614.15),
 /// one of them must be chosen" is not modelled: `Then` carries no self-replacement marker. 616.1b
 /// "If any ... would modify under whose control an object would enter the battlefield, one of

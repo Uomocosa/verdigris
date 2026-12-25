@@ -77,7 +77,7 @@ pub fn resolve_amount<E: Event>(
                 .try_into()
                 .unwrap_or_default(),
             terms::Amount::Minus(inner, subtract) => {
-                recursion(inner, context).saturating_sub(*subtract)
+                recursion(inner, context).saturating_sub(recursion(subtract, context))
             }
             terms::Amount::Times(factor, inner) => recursion(inner, context)
                 .saturating_mul(u32::try_from(**factor).unwrap_or_default()),
@@ -91,6 +91,8 @@ pub fn resolve_amount<E: Event>(
             }
             terms::Amount::ColorsOfManaSpent
             | terms::Amount::ChosenAsEntersCount
+            | terms::Amount::PhyrexianLifePaid
+            | terms::Amount::EnteringCounters(_)
             | terms::Amount::ChosenVariable(_) => 0,
         }
     }
@@ -161,7 +163,10 @@ mod tests {
                 assert_eq!(
                     resolve_amount(
                         &performer,
-                        &terms::Amount::Minus(Box::new(terms::Amount::Fixed(1)), 3),
+                        &terms::Amount::Minus(
+                            Box::new(terms::Amount::Fixed(1)),
+                            Box::new(terms::Amount::Fixed(3)),
+                        ),
                         &context
                     ),
                     0

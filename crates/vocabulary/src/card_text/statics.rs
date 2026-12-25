@@ -96,13 +96,23 @@ pub const fn chosen_variable(variable: terms::VariableName) -> terms::Amount {
 }
 
 #[must_use]
-pub fn compleated_entering() -> terms::Replacement {
+pub const fn phyrexian_life_paid() -> terms::Amount {
+    terms::Amount::PhyrexianLifePaid
+}
+
+#[must_use]
+pub const fn entering_counters(kind: terms::CounterId) -> terms::Amount {
+    terms::Amount::EnteringCounters(kind)
+}
+
+#[must_use]
+pub fn instead_enters_with(amount: terms::CounterAmount) -> terms::Replacement {
     terms::Replacement::Rule(Box::new(terms::RuleChange {
         target: terms::Target::event::<events::MoveToZone>(),
         change: terms::Change::Modify {
             holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
             when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
-            modification: terms::EnteringModification::Compleated,
+            modification: terms::EnteringModification::InsteadEntersWithCounters(Box::new(amount)),
         },
     }))
 }

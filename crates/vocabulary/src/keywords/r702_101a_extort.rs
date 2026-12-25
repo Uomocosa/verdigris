@@ -32,11 +32,8 @@ pub fn extort() -> logic::Keyword {
 
 fn paid(cost: logic::Cost) -> logic::Effect {
     YOU.pay(cost).then(|_| {
-        each(OPPONENT).lose_life(1).then(|_| {
-            gain_life(terms::Amount::Minus(
-                Box::new(terms::Amount::Count(Box::new(player()))),
-                1,
-            ))
-        })
+        each(OPPONENT)
+            .lose_life(1)
+            .then(|_| gain_life(terms::Amount::Count(Box::new(player())) - 1))
     })
 }

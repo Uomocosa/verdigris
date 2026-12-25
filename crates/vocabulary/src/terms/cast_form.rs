@@ -598,9 +598,10 @@ fn cleave_amount(amount: terms::Amount, paid: bool) -> terms::Amount {
         terms::Amount::Count(filter) => {
             terms::Amount::Count(Box::new(cleave_filter(&filter, paid)))
         }
-        terms::Amount::Minus(inner, less) => {
-            terms::Amount::Minus(Box::new(cleave_amount(*inner, paid)), less)
-        }
+        terms::Amount::Minus(inner, less) => terms::Amount::Minus(
+            Box::new(cleave_amount(*inner, paid)),
+            Box::new(cleave_amount(*less, paid)),
+        ),
         terms::Amount::Times(times, inner) => {
             terms::Amount::Times(times, Box::new(cleave_amount(*inner, paid)))
         }

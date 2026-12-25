@@ -1,4 +1,6 @@
+mod instead_enters_with_counters;
 mod with_counters_replaced;
 mod with_follow_up_after_move;
+pub use instead_enters_with_counters::instead_enters_with_counters;
 pub use with_counters_replaced::with_counters_replaced;
 pub use with_follow_up_after_move::with_follow_up_after_move;
