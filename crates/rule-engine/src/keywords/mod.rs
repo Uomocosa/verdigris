@@ -5,9 +5,9 @@ pub use vocabulary::keywords::{
     flying, forecast, friends_forever, haste, hexproof, hexproof_from, hidden_agenda, horsemanship,
     improvise, indestructible, infect, ingest, intimidate, lifelink, max_speed, menace, mobilize,
     myriad, nightbound, partner, partner_with, persist, phasing, protection, provoke, reach,
-    rebound, rebound_delayed, reconfigure, riot, shadow, shroud, skulk, soulshift, space_sculptor,
-    split_second, start_your_engines, training, trample, umbra_armor, undying, unleash, vigilance,
-    visit, ward, wither,
+    rebound, reconfigure, riot, shadow, shroud, skulk, soulshift, space_sculptor, split_second,
+    start_your_engines, training, trample, umbra_armor, undying, unleash, vigilance, visit, ward,
+    wither,
 };
 pub use vocabulary::terms::{ALL, EnchantFilter, KeywordId};
 

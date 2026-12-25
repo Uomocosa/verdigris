@@ -1,3 +1,4 @@
+use crate::events;
 use crate::prelude::*;
 
 /// 702.88a
@@ -17,31 +18,52 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The exile instead of the graveyard is performed by `r608_2n_graveyard`, the rule that puts a
-/// resolving instant or sorcery into its owner's graveyard: when the spell has rebound and was
-/// cast from its owner's hand, it exiles the spell instead, with [`rebound_delayed`] as the
-/// move's follow-up effect. The follow-up creates the delayed triggered ability on the new
-/// object the card became in exile (400.7j); when it fires at the controller's next upkeep
-/// (603.7), its object is that exiled card, so `cast_without_paying` names it by
-/// `ArgRef::Created` (the delayed trigger's remembered object).
-///
-/// 702.88a makes rebound a static ability that functions on the stack, not a spell ability, so
-/// it stays a keyword with no spell ability; its exile is the 608.2n replacement above.
-#[must_use]
+/// 614.1a: “Effects that use the word “instead” are replacement effects.” The exile replaces
+/// the put into the graveyard during resolution (608.2n), gated on the spell having been cast
+/// from its controller's hand (601.2a). It is a plain rule change (`.modification`, the
+/// buyback shape), not a continuous ability, so it is read from the spell on the stack. The
+/// delayed triggered ability is a follow-up of the exile move itself, so it is created on the
+/// new object the card became in exile (400.7j, 603.7a): the follow-up names that exiled card,
+/// and casting it at the next upkeep is the cast-during-resolution offer (608.2d, 608.2g) whose
+/// yes/no is that offer. If the card is no longer in exile when the delayed triggered ability
+/// resolves, it is not cast (603.7c).
+#[keyword("702.88a/rebound", redundant)]
 pub fn rebound() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, Vec::new).redundant()
+    // 702.88a: "If this spell was cast from your hand, instead of putting it into your
+    // graveyard as it resolves, exile it and, at the beginning of your next upkeep, you may
+    // cast this card from exile without paying its mana cost."
+    if_(THIS)
+        .would(PUT_INTO_GRAVEYARD_DURING_RESOLUTION)
+        .when(was_cast_from(HAND).of(events::MoveToZone::OBJECT))
+        .instead(exile(THIS).then(|exiled| {
+            delayed(at(the_next(UPKEEP).of(YOU), move |_| {
+                cast_without_paying(exiled)
+            }))
+        }))
+        .modification
 }
 
-const ID: terms::KeywordId = terms::KeywordId("702.88a/rebound");
+#[cfg(test)]
+mod tests {
+    use crate::terms;
 
-/// The delayed triggered ability rebound creates (702.88a).
-///
-/// Created when the resolving spell is exiled instead of put into its owner's graveyard: at
-/// the beginning of your next upkeep, you may cast this card from exile without paying its
-/// mana cost.
-#[must_use]
-pub fn rebound_delayed() -> logic::Effect {
-    delayed(at(the_next(UPKEEP).of(YOU), |_| {
-        cast_without_paying(terms::ArgRef::Created)
-    }))
+    use super::rebound;
+
+    #[test]
+    fn test_usage() {
+        let keyword = rebound();
+        assert_eq!(keyword.id, terms::KeywordId("702.88a/rebound"));
+        assert_eq!(keyword.abilities().len(), 1, "702.88a: the exile instead");
+        assert!(
+            matches!(
+                &keyword.abilities()[0],
+                terms::Modification::Rule(terms::RuleChange {
+                    target: terms::Target::Event(_),
+                    ..
+                })
+            ),
+            "702.88a: a plain rule change, read from the spell on the stack: {:?}",
+            keyword.abilities()
+        );
+    }
 }

@@ -378,7 +378,6 @@ pub use r702_87a_level_up as level_up;
 pub use r702_87a_level_up::level_up;
 pub use r702_88a_rebound as rebound;
 pub use r702_88a_rebound::rebound;
-pub use r702_88a_rebound::rebound_delayed;
 pub use r702_89a_umbra_armor as umbra_armor;
 pub use r702_89a_umbra_armor::umbra_armor;
 pub use r702_90b_infect as infect;

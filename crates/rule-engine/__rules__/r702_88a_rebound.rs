@@ -48,7 +48,7 @@ use vocabulary::terms;
 /// (732.1) all report `cast: false`; only a completed cast (601.2i) reports `cast: true`.
 /// On a no, and when the card is no longer in exile at resolution (603.7c), nothing happens
 /// and the card stays where it is. The delayed triggered ability itself is created by the
-/// exile move’s follow-up effect in `r608_2n_graveyard` (603.7a, 400.7j).
+/// rebound keyword's replacement: the exile move's follow-up effect (603.7a, 400.7j).
 ///
 /// The zone the card must still be in is the alternative cost’s stated zone (`from`):
 /// rebound and madness cast from exile, miracle (702.94a) from hand. `603.7c`’s words

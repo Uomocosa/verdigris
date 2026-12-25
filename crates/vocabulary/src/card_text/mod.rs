@@ -39,7 +39,7 @@ pub use conditions::{
     forbid, greater_than, happened, has, has_keyword, has_priority, haunted_by, in_zone, is,
     land_play_available, less_than, life, linked_to, main_phase, mana_value, never, points_to,
     power, represented_by_card, same_name_as, speed, stack_empty, step_is, tapped_creature_power,
-    toughness, zone_is,
+    toughness, was_cast_from, zone_is,
 };
 pub use during_resolution::DURING_RESOLUTION;
 pub use effects::{

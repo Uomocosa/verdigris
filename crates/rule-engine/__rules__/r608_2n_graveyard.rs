@@ -1,11 +1,9 @@
 use bevy::prelude::{Commands, MessageReader, ParamSet, Query, Res, With};
 
 use crate::GameMut;
-use crate::HAND;
 use crate::RESOLUTION_CAUSE;
 use crate::STACK;
 use crate::cards;
-use crate::keywords;
 use crate::rules;
 use crate::stack;
 use crate::zones;
@@ -16,13 +14,10 @@ use crate::zones;
 ///
 /// # Notes
 ///
-/// 702.88a rebound (“If this spell was cast from your hand, instead of putting it into your
-/// graveyard as it resolves, exile it and, at the beginning of your next upkeep, you may cast
-/// this card from exile without paying its mana cost”) modifies this last step for a rebound
-/// spell cast from its owner's hand: the spell is exiled instead, with the rebound delayed
-/// triggered ability as the move's follow-up effect, created on the new object in exile
-/// (400.7j, 603.7a; see the rebound keyword file). That is read here, in the rule that performs
-/// the move, from `keywords::rebound()` and `stack::CastFromZone`.
+/// The put into the graveyard is announced as a move, so a replacement effect can replace it
+/// (614.1a): rebound (702.88a, “instead of putting it into your graveyard as it resolves, exile
+/// it”; see the rebound keyword file), buyback (702.27a) and Leyline of the Void are written
+/// on their cards, not read here.
 pub fn r608_2n_graveyard(
     mut resolutions: MessageReader<stack::Resolution>,
     mut graveyards: zones::MoveAnnouncer,
@@ -30,12 +25,7 @@ pub fn r608_2n_graveyard(
     abilities: Query<&zones::InZone, With<stack::AbilityOnStack>>,
     copies: Query<(), With<stack::SpellCopy>>,
     card_copies: Query<&cards::CardDefinition, With<stack::CardCopy>>,
-    spells: Query<(
-        &cards::CardDefinition,
-        &zones::InZone,
-        &cards::Owner,
-        Option<&stack::CastFromZone>,
-    )>,
+    spells: Query<(&cards::CardDefinition, &zones::InZone)>,
     zones: zones::ZoneLookup,
     may: Res<stack::ResolutionMayState>,
     mut game_and_answers: ParamSet<(GameMut, rules::Rules)>,
@@ -77,7 +67,7 @@ pub fn r608_2n_graveyard(
             game_and_answers.p0().resume_priority();
             continue;
         }
-        let Ok((definition, in_zone, owner, cast_from)) = spells.get(spell) else {
+        let Ok((definition, in_zone)) = spells.get(spell) else {
             continue;
         };
         if !zones.contains(STACK, **in_zone) {
@@ -92,21 +82,7 @@ pub fn r608_2n_graveyard(
         if !is_instant_or_sorcery {
             continue;
         }
-        let cast_from_hand =
-            cast_from.is_some_and(|from| zones.find(HAND, Some(**owner)) == Some(**from));
-        let has_rebound = {
-            let answers = game_and_answers.p1();
-            answers.characteristics(spell, false).keywords.contains(&keywords::rebound())
-        };
-        if has_rebound && cast_from_hand {
-            graveyards.to_exile(
-                spell,
-                RESOLUTION_CAUSE,
-                Some(Box::new(keywords::rebound_delayed())),
-            );
-        } else {
-            graveyards.to_graveyard(spell, RESOLUTION_CAUSE);
-        }
+        graveyards.to_graveyard(spell, RESOLUTION_CAUSE);
         game_and_answers.p0().resume_priority();
     }
 }

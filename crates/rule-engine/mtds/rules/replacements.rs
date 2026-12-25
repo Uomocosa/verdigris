@@ -48,7 +48,17 @@ pub fn replacements<E: Event>(
             })?;
             let source = answers.replacement_source(&used_instances, &change, target, affected)?;
             let viewed = EventWithSource { event: event.clone(), source, pair: None };
-            if !answers.eval(&when.bind(&viewed), &viewed, None) {
+            let holds = answers.eval(&when.bind(&viewed), &viewed, None);
+            bevy::log::trace!(
+                target: "verdigris::614",
+                ?holder,
+                ?affected,
+                source = ?source,
+                holds,
+                when = ?when,
+                "614: replacement considered"
+            );
+            if !holds {
                 return None;
             }
             used_instances.push((source, change.clone()));
