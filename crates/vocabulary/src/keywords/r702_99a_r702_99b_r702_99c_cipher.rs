@@ -40,7 +40,7 @@ use crate::prelude::*;
 /// No red test is possible; expected: the encode offer is made after the spell’s instructions in
 /// the order written (608.2c).
 ///
-/// The second ability of 702.99a is the static ability in `abilities` below: while this card
+/// The second ability of 702.99a is the static ability below it: while this card
 /// is in exile it gives the creature it is encoded on the granted triggered ability, read from
 /// the `ENCODED` link at every moment (611.3a), so it ends when either object changes zones
 /// (702.99c) with no clean-up rule. The granted ability copies the encoded card that gave it
@@ -59,20 +59,14 @@ pub const ENCODED: terms::Designation = terms::Designation("702.99/encoded");
 /// placeholder when characteristics are read from continuous effects (608.2h).
 pub const ENCODED_CARD: terms::ArgRef = terms::ArgRef::Entity(bevy::prelude::Entity::PLACEHOLDER);
 
-#[must_use]
+#[keyword(ID)]
 pub fn cipher() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-fn abilities() -> Vec<terms::Modification> {
     let granted = whenever(
         THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
         |_| YOU.may(copy_card(ENCODED_CARD)).then(|created| cast_without_paying(created).into()),
     );
-    modifications![
-        spell_ability(encoded_on()),
-        all(permanent() & linked_to(ENCODED, THIS)).gain(granted).functions_in(EXILE)
-    ]
+    spell_ability(encoded_on());
+    all(permanent() & linked_to(ENCODED, THIS)).gain(granted).functions_in(EXILE)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.99/cipher");

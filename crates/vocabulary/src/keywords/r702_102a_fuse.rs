@@ -46,10 +46,8 @@ use crate::prelude::*;
 ///   unlocked designations and no unlock special action (709.5c–e). No Room card is in the pool
 ///   today. 709.3c (copies of split cards) is carried on spell copies (the split cast marker) but a
 ///   copy of a split permanent is not.
-#[must_use]
-pub fn fuse() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, Vec::new)
-}
+#[keyword(ID)]
+pub fn fuse() -> logic::Keyword {}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.102a/fuse");
 

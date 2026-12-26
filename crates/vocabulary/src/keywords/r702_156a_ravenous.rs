@@ -19,20 +19,13 @@ use crate::prelude::*;
 /// 0.” The triggered ability reads the same value back through the look-back to the spell
 /// that became this permanent (`chosen_variable_is(..).of(THIS)`). A permanent put onto the
 /// battlefield without being cast has no announced value, so X is 0: no counters and no draw.
-#[must_use]
+#[keyword(ID)]
 pub fn ravenous() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    enters_with(X * PLUS_ONE_PLUS_ONE);
+    when(
+        THIS.provided(ENTER).if_(chosen_variable_is(terms::VariableName::X, at_least(5)).of(THIS)),
+        |_| draw(1),
+    )
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.156/ravenous");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![
-        enters_with(X * PLUS_ONE_PLUS_ONE),
-        when(
-            THIS.provided(ENTER)
-                .if_(chosen_variable_is(terms::VariableName::X, at_least(5)).of(THIS)),
-            |_| draw(1)
-        )
-    ]
-}

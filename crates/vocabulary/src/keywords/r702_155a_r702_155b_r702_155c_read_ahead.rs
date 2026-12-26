@@ -23,16 +23,12 @@ use crate::prelude::*;
 /// same `as_enters` choice as devour and amplify; the Saga enters with that many lore
 /// counters (`chosen.count()`, "what was chosen as this entered"). The final chapter number
 /// is read from the entering Saga's characteristics when the choice is asked.
-#[must_use]
+#[keyword(ID, redundant)]
 pub fn read_ahead() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
+    as_enters(YOU.choose_number()).then(|chosen| enters_with(chosen.count() * LORE))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.155/read-ahead");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![as_enters(YOU.choose_number()).then(|chosen| enters_with(chosen.count() * LORE)),]
-}
 
 #[cfg(test)]
 mod tests {

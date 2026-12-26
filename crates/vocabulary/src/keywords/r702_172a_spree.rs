@@ -28,10 +28,8 @@ use crate::prelude::*;
 /// for the keyword, checked 2026-12-22), while `AdditionalCost` already carries the non-mana
 /// `parts` half a future non-mana mode cost would use. Tiered (702.183a) is the same per-mode
 /// cost with `ModeCount::one` instead of one or more, under its own marker keyword.
-#[must_use]
-pub fn spree() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, Vec::new)
-}
+#[keyword(ID)]
+pub fn spree() -> logic::Keyword {}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.172a/spree");
 

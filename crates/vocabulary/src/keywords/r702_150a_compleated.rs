@@ -33,15 +33,9 @@ use crate::prelude::*;
 /// order keeps its full amount, where rule 616.1 would let the affected player
 /// choose the order. Loyalty abilities (306.5d/606) are not modelled yet, so
 /// fixtures with this keyword write no loyalty abilities.
-#[must_use]
+#[keyword(ID)]
 pub fn compleated() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
+    instead_enters_with((entering_counters(LOYALTY) - 2 * phyrexian_life_paid()) * LOYALTY)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.150/compleated");
-
-fn abilities() -> Vec<terms::Modification> {
-    modifications![instead_enters_with(
-        (entering_counters(LOYALTY) - terms::KeywordAmount(2) * phyrexian_life_paid()) * LOYALTY
-    )]
-}

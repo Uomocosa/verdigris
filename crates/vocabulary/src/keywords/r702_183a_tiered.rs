@@ -23,10 +23,8 @@ use crate::prelude::*;
 /// 2026-12-22), while `AdditionalCost` already carries the non-mana `parts` half a future
 /// non-mana mode cost would use. Tiered is spree (702.172a) with `ModeCount::one` instead of one
 /// or more, so the charging arm for a chosen mode's own cost is the same one spree uses.
-#[must_use]
-pub fn tiered() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, Vec::new)
-}
+#[keyword(ID)]
+pub fn tiered() -> logic::Keyword {}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.183a/tiered");
 
