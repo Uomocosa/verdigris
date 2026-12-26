@@ -11,7 +11,6 @@ use crate::players;
 use crate::rules;
 use crate::stack;
 use vocabulary::logic;
-use vocabulary::terms;
 
 /// 701.23a To search for a card in a zone, look at all cards in that zone (even if it’s a hidden
 /// zone) and find a card that matches the given description.
@@ -28,10 +27,10 @@ use vocabulary::terms;
 /// Typecycling (702.29e) says “reveal it”, but the found card is not revealed yet: no revealed
 /// marker exists for a card moving to a hidden zone.
 ///
-/// A search zone written `LIBRARY.of(YOU)` names the ability's controller, but the searching
-/// player is the one who searches (701.23a): a target player searching (702.124i, “search their
-/// library”) searches their own library, so a zone owned by `YOU` is rebuilt for the searching
-/// player before candidates are built from it.
+/// Candidates are built in the context of the resolving spell or ability (`search.spell`), so a
+/// zone written for the searching player as that ability's target player (`LIBRARY.of(player)`,
+/// 702.124i, “search their library”) resolves to that player's library, and `YOU` to the
+/// controller who is searching for themselves.
 ///
 /// The instructions after a search settle after the answer, as the untargeted `Choose` does
 /// (608.2c, "follows its instructions in the order written"): the rest waits in the same hold
@@ -41,8 +40,8 @@ use vocabulary::terms;
 ///
 /// The found cards are handed to the search's `then` once, all together, as `Created` (a `put`
 /// of them moves them); nothing found applies nothing. The 701.20a reveal is not modelled yet.
-/// The follow-up reads `YOU` as the searching player, whose hand and library are “their” in
-/// 702.124i (the target player searches); the search's controller is not the searching player then.
+/// The follow-up runs with the searching player as its controller, and a zone it names for that
+/// player (702.124i's `HAND.of(player)`) resolves from the ability that searched.
 pub fn r701_23a_r701_23b_r701_23e_search() -> ScheduleConfigs<ScheduleSystem> {
     (ask_which_cards, find_chosen_cards).chain()
 }
@@ -64,7 +63,7 @@ fn ask_which_cards(
             }
             continue;
         };
-        let zone = zone_of_searching_player(search.zone, affected.id);
+        let zone = search.zone;
         asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
             id: events::search::SEARCH,
             player: affected.id,
@@ -72,7 +71,7 @@ fn ask_which_cards(
             among: actions::Candidates::Matching {
                 filter: effects::Filter::from_in_zone(zone) & search.filter.clone(),
                 context: events::AbilityContext {
-                    spell_or_ability: search.source,
+                    spell_or_ability: search.spell,
                 },
                 check: actions::CandidateCheck::Search(Box::new(actions::SearchCheck {
                     cause: search.cause,
@@ -86,18 +85,6 @@ fn ask_which_cards(
             count: actions::Count::up_to(search.count),
             ordered: false,
         })));
-    }
-}
-
-fn zone_of_searching_player(zone: terms::Zone, player: players::PlayerId) -> terms::Zone {
-    match zone {
-        terms::Zone::Owned { name, of } if of == terms::Subject::One(terms::arg_ref::YOU) => {
-            terms::Zone::Owned {
-                name,
-                of: terms::Subject::One(terms::ArgRef::Entity(*player)),
-            }
-        }
-        other => other,
     }
 }
 

@@ -13,18 +13,19 @@ use crate::prelude::*;
 /// target player may put Lore Weaver into their hand from their library, then shuffle.)” — the same
 /// search, put into hand and shuffle, without “reveal it”.
 ///
-/// The search asks with `Count::up_to(1)`, so the target player may decline by finding no card. The
-/// searching player is the target player: `r701_23a` rebuilds a zone written `LIBRARY.of(YOU)` for
-/// the searching player before building candidates, so the offered candidates, the hand the found
-/// card is put into and the library that is shuffled are the target player's, whoever it is.
+/// The target player may decline (`Target::may`, 608.2d): declining means no search and no
+/// shuffle. The searching player is the target player: the zones are the target player's
+/// (`LIBRARY.of(player)`, `HAND.of(player)`), whoever it is, never the controller's.
 #[keyword("702.124/partner-with")]
 pub fn partner_with(name: &'static str) -> logic::Keyword {
     let named = card_text::conditions::name_is(name);
     when(THIS.provided(ENTER), |_| {
-        let player = target(1, player());
-        player.clone().do_(
-            search(LIBRARY.of(YOU)).for_(one(named)).then(|found| put(found).into(HAND.of(YOU))),
-        ) & player.do_(shuffle(LIBRARY.of(YOU)))
+        target(1, player()).may(|player| {
+            search(LIBRARY.of(player))
+                .for_(one(named))
+                .then(|found| put(found).into(HAND.of(player)))
+                & shuffle(LIBRARY.of(player))
+        })
     })
 }
 

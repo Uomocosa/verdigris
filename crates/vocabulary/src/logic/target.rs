@@ -149,6 +149,18 @@ impl Target {
             }
         }
     }
+
+    /// 608.2d: “target player may [effect]” — the chosen target player decides, and the
+    /// closure writes the effect with that player as a reference (`LIBRARY.of(player)`), so
+    /// the search, its hand and its shuffle are theirs. The reference names this target
+    /// among the resolving ability's chosen targets; like `YOU.may`, declining produces
+    /// nothing and the surrounding instructions go on.
+    #[must_use]
+    pub fn may<F: FnOnce(terms::ArgRef) -> logic::Effect>(self, effect: F) -> logic::Effect {
+        let mut effect = self.do_(effect(terms::ArgRef::ChosenTargetPlayer(0)));
+        effect.may = Some(terms::Subject::One(terms::ArgRef::ChosenTargetPlayer(0)));
+        effect
+    }
 }
 
 #[cfg(test)]
@@ -159,6 +171,7 @@ mod tests {
 
     use crate::card_text;
 
+    use crate::LIBRARY;
     use crate::POISON;
     use crate::creature;
 
@@ -257,6 +270,21 @@ mod tests {
         let up_to = card_text::target_up_to(2, creature());
         assert_eq!(up_to.min, 0);
         assert_eq!(up_to.count, 2);
+    }
+
+    #[test]
+    fn may_names_the_chosen_target_player() {
+        let player = terms::ArgRef::ChosenTargetPlayer(0);
+        let optional =
+            card_text::target(1, PLAYER).may(|player| card_text::shuffle(LIBRARY.of(player)));
+        assert_eq!(optional.may, Some(terms::Subject::One(player)));
+        assert_eq!(optional.target, Some(card_text::target(1, PLAYER)));
+        assert_eq!(
+            optional.kind,
+            terms::EffectKind::Shuffle {
+                zone: LIBRARY.of(player)
+            }
+        );
     }
 
     #[test]
