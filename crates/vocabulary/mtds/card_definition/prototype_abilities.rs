@@ -4,7 +4,16 @@ use crate::terms;
 pub fn prototype_abilities(definition: &logic::CardDefinition) -> Vec<terms::PrototypeAbility> {
     definition
         .keywords()
-        .filter_map(|keyword| keyword.params::<terms::PrototypeAbility>().cloned())
+        .filter(|keyword| keyword.id == terms::KeywordId("702.160a/prototype"))
+        .filter_map(|keyword| {
+            let (cost, power_toughness) =
+                *keyword.params::<(logic::Cost, terms::PowerToughness)>()?;
+            Some(terms::PrototypeAbility::new(
+                keyword.id,
+                cost,
+                power_toughness,
+            ))
+        })
         .collect()
 }
 

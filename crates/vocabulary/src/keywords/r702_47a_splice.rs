@@ -30,8 +30,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The splice is carried as keyword data (`terms::SpliceAbility`): the quality of spell it
-/// may be spliced onto and its splice cost (702.47a). At 601.2b the caster is offered the
+/// The splice is carried as this keyword's parameters (the quality and the cost), which
+/// `CardDefinition::splice_abilities` reads back as a `terms::SpliceAbility` (702.47a).
+/// At 601.2b the caster is offered the
 /// cards in their hand with splice onto that spell (`r601_2c`); choosing one reveals it
 /// (it stays in hand), pays its cost as an additional cost (601.2f–h), and appends its
 /// spell effect after the main spell’s own effect, in the chosen order when several are
@@ -41,14 +42,8 @@ use crate::prelude::*;
 /// the spell that refers to a card by name refers to the spell on the stack (702.47c):
 /// the appended effect is read as the spell’s own, so a self-reference in it resolves to
 /// the spell, not to the card in hand.
-#[must_use]
-pub fn splice_onto(quality: logic::Filter, cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::SpliceAbility::new(ID, quality, cost),
-        |_splice| Vec::new(),
-    )
-}
+#[keyword(ID)]
+pub fn splice_onto(quality: logic::Filter, cost: logic::Cost) -> logic::Keyword {}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.47a/splice");
 

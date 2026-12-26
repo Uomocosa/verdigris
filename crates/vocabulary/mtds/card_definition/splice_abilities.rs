@@ -4,7 +4,11 @@ use crate::terms;
 pub fn splice_abilities(definition: &logic::CardDefinition) -> Vec<terms::SpliceAbility> {
     definition
         .keywords()
-        .filter_map(|keyword| keyword.params::<terms::SpliceAbility>().cloned())
+        .filter(|keyword| keyword.id == terms::KeywordId("702.47a/splice"))
+        .filter_map(|keyword| {
+            let (quality, cost) = keyword.params::<(logic::Filter, logic::Cost)>()?.clone();
+            Some(terms::SpliceAbility::new(keyword.id, quality, cost))
+        })
         .collect()
 }
 

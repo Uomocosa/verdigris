@@ -15,8 +15,8 @@ mod tests {
         let enchanted = keywords::enchant(creature());
         assert_eq!(enchanted.id, terms::KeywordId("702.5/enchant"));
         assert_eq!(
-            enchanted.params::<terms::EnchantFilter>(),
-            Some(&terms::EnchantFilter(creature()))
+            enchanted.params::<(vocabulary::logic::Filter,)>(),
+            Some(&(creature(),))
         );
         assert_eq!(enchanted, keywords::enchant(creature()));
         assert_ne!(enchanted, keyword);

@@ -9,8 +9,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The alternative characteristics are keyword data (`terms::PrototypeAbility`: the inset mana
-/// cost and power/toughness); casting prototyped is `CastForm::Prototype`, whose considered
+/// The alternative characteristics are the keyword's parameters (the inset mana cost and
+/// power/toughness), which `CardDefinition::prototype_abilities` reads back as a
+/// `terms::PrototypeAbility`; casting prototyped is `CastForm::Prototype`, whose considered
 /// definition is the printed card with only that alternative set (718.3a–b), paid as an
 /// alternative cost from hand (118.9). Prototyped is a state on the spell
 /// (`terms::Prototyped`) carried to the permanent it becomes, and removed on every other move,
@@ -48,14 +49,8 @@ use crate::prelude::*;
 /// no effect lets a player cast a prototype card from a non-hand zone or without paying its
 /// mana cost, other than cascade's library cast, which no fixture combines with a prototype
 /// card), so neither has a `MockGame` test.
-#[must_use]
-pub fn prototype(cost: logic::Cost, power_toughness: terms::PowerToughness) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::PrototypeAbility::new(ID, cost, power_toughness),
-        |_ability| Vec::new(),
-    )
-}
+#[keyword(ID)]
+pub fn prototype(cost: logic::Cost, power_toughness: terms::PowerToughness) -> logic::Keyword {}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.160a/prototype");
 
@@ -73,15 +68,23 @@ mod tests {
         let keyword = prototype(cost![3, G, G], pt!(3, 5));
         assert_eq!(keyword.id, terms::KeywordId("702.160a/prototype"));
         assert_eq!(
-            keyword.params::<terms::PrototypeAbility>(),
-            Some(&terms::PrototypeAbility {
-                id: terms::KeywordId("702.160a/prototype"),
-                cost: cost![3, G, G],
-                power_toughness: pt!(3, 5),
-            }),
+            keyword.params::<(logic::Cost, terms::PowerToughness)>(),
+            Some(&(cost![3, G, G], pt!(3, 5))),
             "702.160a: the inset mana cost and power/toughness are the alternative characteristics"
         );
         assert_eq!(keyword.abilities(), Vec::new());
+        assert_eq!(
+            keyword.alternative_cost(),
+            Some(
+                terms::PrototypeAbility::new(
+                    terms::KeywordId("702.160a/prototype"),
+                    cost![3, G, G],
+                    pt!(3, 5)
+                )
+                .alternative_cost()
+            ),
+            "702.160a: casting prototyped pays the inset mana cost"
+        );
         let _ = logic::Cost::default();
     }
 }

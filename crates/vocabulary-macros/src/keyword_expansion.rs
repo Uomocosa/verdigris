@@ -27,7 +27,7 @@ impl KeywordExpansion {
         item: syn::ItemFn,
     ) -> syn::Result<Self> {
         let params = Self::signature(&item)?;
-        let abilities = Self::abilities_from(&item.block.stmts, params.is_empty())?;
+        let abilities = Self::abilities_from(&item.block.stmts, true)?;
         Ok(Self {
             id,
             redundant,
@@ -419,20 +419,29 @@ mod tests {
     }
 
     #[test]
-    fn test_usage_rejects_wrong_return_and_empty_body() {
+    fn test_usage_empty_body_with_params_is_data_only() {
+        let expanded = KeywordExpansion::expanded(
+            quote!("702.5/enchant"),
+            quote! {
+                pub fn enchant(filter: logic::Filter) -> logic::Keyword {}
+            },
+        )
+        .unwrap()
+        .to_string();
+        assert!(expanded.contains("from_params (ID , (filter ,)"));
+        assert!(
+            expanded.contains("vec ! []"),
+            "expected an empty vec, got: {expanded}"
+        );
+    }
+
+    #[test]
+    fn test_usage_rejects_wrong_return() {
         let wrong_return = quote! {
             pub fn fortify(cost: logic::Cost) -> Keyword {
                 activated(cost, attach(THIS).to(target(1, land())))
             }
         };
         assert!(KeywordExpansion::expanded(quote!("702.67/fortify"), wrong_return).is_err());
-        let empty = quote! {
-            pub fn data_only(cost: logic::Cost) -> logic::Keyword {
-            }
-        };
-        let error = KeywordExpansion::expanded(quote!("702.67/fortify"), empty)
-            .err()
-            .map_or_else(String::new, |error| error.to_string());
-        assert!(error.contains("from_data"));
     }
 }

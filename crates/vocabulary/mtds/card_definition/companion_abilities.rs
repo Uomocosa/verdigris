@@ -1,9 +1,13 @@
 use crate::logic;
+use crate::terms;
 
 pub fn companion_abilities(definition: &logic::CardDefinition) -> Vec<logic::Condition> {
     definition
         .keywords()
-        .filter_map(|keyword| keyword.params::<logic::Condition>().cloned())
+        .filter(|keyword| keyword.id == terms::KeywordId("702.139/companion"))
+        .filter_map(|keyword| {
+            keyword.params::<(logic::Condition,)>().map(|(condition,)| condition.clone())
+        })
         .collect()
 }
 

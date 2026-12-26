@@ -35,7 +35,9 @@ use crate::prelude::*;
 /// its mana cost, Scryfall ruling on Ainok Survivalist, 2015-02-25) puts no counter. The
 /// keyword carries no normal `abilities()`: a face-up card has no megamorph ability in play;
 /// the face-down form is reached only through the announced
-/// `CastForm::FaceDown(702.37b/megamorph)` (601.2b), whose {3} cast cost is an alternative
+/// `CastForm::FaceDown(702.37b/megamorph)` (601.2b). The megamorph cost is this keyword's
+/// parameter, read back by `CardDefinition::face_down_abilities` as the `FaceDownAbility`
+/// carrying the counter above. Its {3} cast cost is an alternative
 /// cost (702.37c, carried by the shared morph text).
 ///
 /// 702.37f If a permanent’s morph cost includes X, other abilities of that permanent may also
@@ -44,11 +46,7 @@ use crate::prelude::*;
 ///
 /// An X in the megamorph cost is not modelled yet (J08.9): the turn-up legality refuses a
 /// variable turn-up cost until the X choice exists, as for morph and disguise.
-#[must_use]
-pub fn megamorph(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::FaceDownAbility::megamorph(ID, cost), |_| {
-        Vec::new()
-    })
-}
+#[keyword(ID)]
+pub fn megamorph(cost: logic::Cost) -> logic::Keyword {}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.37b/megamorph");

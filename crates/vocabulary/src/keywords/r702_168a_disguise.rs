@@ -27,8 +27,9 @@ use crate::prelude::*;
 ///
 /// Morph and disguise are two keywords with one mechanism (702.37a, 702.168a): casting face
 /// down (601.2a, 708.4), entering face down and turning face up (702.168d, a special action
-/// under 116.2b, performed by `r708_8_turn_face_up`) are the shared `FaceDownAbility`
-/// parameters here — only the listed characteristics and the turn-up cost differ. Ward {2} is
+/// under 116.2b, performed by `r708_8_turn_face_up`) are the shared `FaceDownAbility` that
+/// `CardDefinition::face_down_abilities` reads back from this keyword's disguise-cost
+/// parameter — only the listed characteristics and the turn-up cost differ. Ward {2} is
 /// one of the listed characteristics (708.2: “no characteristics other than those listed by
 /// the ability or rules that allowed the spell or permanent to be face down”), so it is a
 /// copiable value of the face-down spell and permanent and is gone when the permanent is
@@ -47,20 +48,7 @@ use crate::prelude::*;
 ///
 /// An X in the disguise cost is not modelled yet (J08.9, as 702.37f for morph): the turn-up
 /// legality refuses a variable turn-up cost until the X choice exists.
-#[must_use]
-pub fn disguise(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::FaceDownAbility {
-            id: ID,
-            cast_cost: cost![3],
-            turn_up_cost: cost,
-            turn_up_cause: terms::EventId("702.168d/turn-face-up"),
-            listed: terms::FaceDownCharacteristics::default().keyword(ward(cost![2])),
-            turned_up: Vec::new(),
-        },
-        |_| Vec::new(),
-    )
-}
+#[keyword(ID)]
+pub fn disguise(cost: logic::Cost) -> logic::Keyword {}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.168a/disguise");

@@ -30,7 +30,6 @@ where
 
 #[cfg(test)]
 mod tests {
-    use crate::terms;
     use std::collections::hash_map::DefaultHasher;
     use std::hash::Hash;
     use std::hash::Hasher;
@@ -42,8 +41,8 @@ mod tests {
     fn test_usage() {
         let plain: &dyn KeywordParams = &();
         assert!(plain.dyn_eq(&()));
-        let filtered: &dyn KeywordParams = &terms::EnchantFilter(creature());
-        assert!(filtered.dyn_eq(&terms::EnchantFilter(creature())));
+        let filtered: &dyn KeywordParams = &(creature(),);
+        assert!(filtered.dyn_eq(&(creature(),)));
         assert!(!plain.dyn_eq(filtered));
         let mut dynamic = DefaultHasher::new();
         plain.dyn_hash(&mut dynamic);
@@ -51,7 +50,7 @@ mod tests {
         let mut dynamic = DefaultHasher::new();
         filtered.dyn_hash(&mut dynamic);
         let mut direct = DefaultHasher::new();
-        terms::EnchantFilter(creature()).hash(&mut direct);
+        (creature(),).hash(&mut direct);
         assert_eq!(dynamic.finish(), direct.finish());
     }
 }

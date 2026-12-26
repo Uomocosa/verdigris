@@ -9,7 +9,7 @@ pub use vocabulary::keywords::{
     start_your_engines, training, trample, umbra_armor, undying, unleash, vigilance, visit, ward,
     wither,
 };
-pub use vocabulary::terms::{ALL, EnchantFilter, KeywordId};
+pub use vocabulary::terms::{ALL, KeywordId};
 
 mod keyword;
 pub use keyword::Keyword;

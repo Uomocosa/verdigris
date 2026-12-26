@@ -1,5 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 
+use crate::cost;
+use crate::keywords;
 use crate::logic;
 use crate::terms;
 
@@ -67,6 +69,18 @@ impl FaceDownAbility {
         }
     }
 
+    /// Disguise (702.168a): cast face down for {3} as a 2/2 face-down creature with ward {2}
+    /// (702.168a: “cast this card as a 2/2 face-down creature with ward {2}”); `turn_up_cost`
+    /// is the printed disguise cost, paid under 702.168d.
+    #[must_use]
+    pub fn disguise(id: terms::KeywordId, turn_up_cost: logic::Cost) -> Self {
+        Self {
+            turn_up_cause: terms::EventId("702.168d/turn-face-up"),
+            listed: terms::FaceDownCharacteristics::default().keyword(keywords::ward(cost![2])),
+            ..Self::morph(id, turn_up_cost)
+        }
+    }
+
     /// Megamorph (702.37b): morph, plus one +1/+1 counter when its megamorph cost is paid to
     /// turn it face up. A megamorph cost is a morph cost, so the turn-up is 702.37e's special
     /// action; the counter's cause is this ability's own, so “its megamorph cost was paid”
@@ -95,6 +109,7 @@ impl FaceDownAbility {
 #[cfg(test)]
 mod tests {
     use crate::cost;
+    use crate::keywords;
     use crate::logic;
     use crate::terms;
 
@@ -133,6 +148,29 @@ mod tests {
             megamorph.cast_cost,
             cost![3],
             "702.37b: cast face down for {{3}}"
+        );
+        let disguise =
+            FaceDownAbility::disguise(terms::KeywordId("702.168a/disguise"), cost![1, G]);
+        assert_eq!(disguise.id, terms::KeywordId("702.168a/disguise"));
+        assert_eq!(
+            disguise.cast_cost,
+            cost![3],
+            "702.168a: cast face down for {{3}}"
+        );
+        assert_eq!(disguise.turn_up_cost, cost![1, G]);
+        assert_eq!(
+            disguise.turn_up_cause,
+            terms::EventId("702.168d/turn-face-up")
+        );
+        assert_eq!(
+            disguise.listed.keywords,
+            vec![keywords::ward(cost![2])],
+            "702.168a: a 2/2 face-down creature with ward {{2}}"
+        );
+        assert_eq!(
+            disguise.turned_up,
+            Vec::new(),
+            "702.168a: disguise puts no counter"
         );
         let face_down = ability.face_down_definition();
         assert!(face_down.name.is_empty(), "702.37a: no name");

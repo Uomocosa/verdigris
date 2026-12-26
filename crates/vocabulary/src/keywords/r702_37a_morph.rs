@@ -28,13 +28,12 @@ use crate::prelude::*;
 /// under 116.2b) is `r116_2b_turn_face_up` (pay) and `r708_8_turn_face_up` (perform, then check
 /// turned-face-up triggers on the face-up permanent). The keyword carries no normal
 /// `abilities()`: a face-up card has no morph ability in play; the face-down form is reached only
-/// through the announced `CastForm::FaceDown(702.37a/morph)` (601.2b), whose cost and listed
-/// characteristics are the `terms::FaceDownAbility` parameters here. The {3} cast cost is an
-/// alternative cost (702.37c: “This follows the rules for paying alternative costs”), so no other
-/// alternative cost can be paid with it (118.9a).
-#[must_use]
-pub fn morph(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_data(ID, terms::FaceDownAbility::morph(ID, cost))
-}
+/// through the announced `CastForm::FaceDown(702.37a/morph)` (601.2b). The morph cost is
+/// this keyword's parameter, which `CardDefinition::face_down_abilities` reads back as the
+/// `terms::FaceDownAbility` whose listed characteristics the face-down form carries. The {3} cast
+/// cost is an alternative cost (702.37c: “This follows the rules for paying alternative costs”), so
+/// no other alternative cost can be paid with it (118.9a).
+#[keyword(ID)]
+pub fn morph(cost: logic::Cost) -> logic::Keyword {}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.37a/morph");

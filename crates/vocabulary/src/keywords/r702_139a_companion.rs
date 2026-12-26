@@ -23,16 +23,10 @@ use crate::prelude::*;
 /// 103.2b reveal), so the condition is not evaluated against a deck here; fixtures state the
 /// printed condition over the library (see `Kaheera`’s fixture for the approximation and its
 /// gap). The in-game part — the 116.2g special action — is `r116_2g_companion_special_action`.
-#[must_use]
-pub fn companion(condition: logic::Condition) -> logic::Keyword {
-    logic::Keyword::from_params(ID, condition, abilities)
-}
+#[keyword(ID)]
+pub fn companion(condition: logic::Condition) -> logic::Keyword {}
 
 const ID: terms::KeywordId = terms::KeywordId("702.139/companion");
-
-const fn abilities(_condition: &logic::Condition) -> Vec<terms::Modification> {
-    Vec::new()
-}
 
 #[cfg(test)]
 mod tests {
@@ -46,8 +40,8 @@ mod tests {
         let keyword = companion(logic::Condition::True);
         assert_eq!(keyword.id, terms::KeywordId("702.139/companion"));
         assert_eq!(
-            keyword.params::<logic::Condition>(),
-            Some(&logic::Condition::True)
+            keyword.params::<(logic::Condition,)>(),
+            Some(&(logic::Condition::True,))
         );
         assert_eq!(keyword.abilities(), Vec::<terms::Modification>::new());
     }
