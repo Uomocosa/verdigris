@@ -11,6 +11,68 @@ pub fn bind_then_source(
     source: Entity,
     chosen: Option<Entity>,
 ) -> logic::Effect {
+    enum Target<'a> {
+        Kind(&'a terms::EffectKind),
+        Condition(&'a logic::Condition),
+    }
+
+    enum Bound {
+        Kind(terms::EffectKind),
+        Condition(logic::Condition),
+    }
+
+    fn recursion(target: &Target, bind: &dyn Fn(terms::ArgRef) -> terms::ArgRef) -> Bound {
+        let bound_kind = |kind: &terms::EffectKind| match recursion(&Target::Kind(kind), bind) {
+            Bound::Kind(bound) => bound,
+            Bound::Condition(_) => terms::EffectKind::Nothing,
+        };
+        let bound_condition =
+            |condition: &logic::Condition| match recursion(&Target::Condition(condition), bind) {
+                Bound::Condition(bound) => bound,
+                Bound::Kind(_) => logic::Condition::True,
+            };
+        match target {
+            Target::Kind(kind) => match kind {
+                terms::EffectKind::LinkObjects { to, designation } => {
+                    Bound::Kind(terms::EffectKind::LinkObjects {
+                        to: bind(*to),
+                        designation: *designation,
+                    })
+                }
+                terms::EffectKind::Pair { partner } => Bound::Kind(terms::EffectKind::Pair {
+                    partner: bind(*partner),
+                }),
+                terms::EffectKind::Conditional {
+                    when,
+                    then,
+                    otherwise,
+                } => Bound::Kind(terms::EffectKind::Conditional {
+                    when: bound_condition(when),
+                    then: Box::new(bound_kind(then)),
+                    otherwise: Box::new(bound_kind(otherwise)),
+                }),
+                kind => Bound::Kind((*kind).clone()),
+            },
+            Target::Condition(condition) => match condition {
+                logic::Condition::Of(role, inner) => Bound::Condition(logic::Condition::Of(
+                    bind(*role),
+                    Box::new(bound_condition(inner)),
+                )),
+                logic::Condition::Is(role) => Bound::Condition(logic::Condition::Is(bind(*role))),
+                logic::Condition::All(conditions) => Bound::Condition(logic::Condition::All(
+                    conditions.iter().map(&bound_condition).collect(),
+                )),
+                logic::Condition::Any(conditions) => Bound::Condition(logic::Condition::Any(
+                    conditions.iter().map(&bound_condition).collect(),
+                )),
+                logic::Condition::Not(inner) => {
+                    Bound::Condition(logic::Condition::Not(Box::new(bound_condition(inner))))
+                }
+                other => Bound::Condition((*other).clone()),
+            },
+        }
+    }
+
     let this = terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY);
     let bind = |reference: terms::ArgRef| {
         if reference == this {
@@ -21,24 +83,18 @@ pub fn bind_then_source(
             reference
         }
     };
-    let bind_kind = |kind: &terms::EffectKind| match kind {
-        terms::EffectKind::LinkObjects { to, designation } => terms::EffectKind::LinkObjects {
-            to: bind(*to),
-            designation: *designation,
-        },
-        terms::EffectKind::Pair { partner } => terms::EffectKind::Pair {
-            partner: bind(*partner),
-        },
-        kind => kind.clone(),
+    let bound_kind = |kind: &terms::EffectKind| match recursion(&Target::Kind(kind), &bind) {
+        Bound::Kind(bound) => bound,
+        Bound::Condition(_) => terms::EffectKind::Nothing,
     };
     let [first, second, third, fourth] = &then.follow_ups;
     logic::Effect {
-        kind: bind_kind(&then.kind),
+        kind: bound_kind(&then.kind),
         follow_ups: [
-            first.as_ref().map(&bind_kind),
-            second.as_ref().map(&bind_kind),
-            third.as_ref().map(&bind_kind),
-            fourth.as_ref().map(&bind_kind),
+            first.as_ref().map(&bound_kind),
+            second.as_ref().map(&bound_kind),
+            third.as_ref().map(&bound_kind),
+            fourth.as_ref().map(bound_kind),
         ],
         then: then
             .then
@@ -94,6 +150,20 @@ mod tests {
             terms::EffectKind::LinkObjects {
                 to: terms::ArgRef::Entity(other),
                 designation: EXILED,
+            }
+        );
+        let effect = linked(terms::ArgRef::Created, terms::ArgRef::Chosen, EXILED)
+            .if_(vocabulary::logic::Condition::True);
+        let bound = bind_then_source(&performer, &effect, source, Some(other));
+        assert_eq!(
+            bound.kind,
+            terms::EffectKind::Conditional {
+                when: vocabulary::logic::Condition::True,
+                then: Box::new(terms::EffectKind::LinkObjects {
+                    to: terms::ArgRef::Entity(other),
+                    designation: EXILED,
+                }),
+                otherwise: Box::new(terms::EffectKind::Nothing),
             }
         );
     }

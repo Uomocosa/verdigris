@@ -517,6 +517,40 @@ mod tests {
     }
 
     #[test]
+    fn if_makes_every_joined_instruction_conditional() {
+        fn assert_conditional(kind: &terms::EffectKind, chosen: &terms::EffectKind) {
+            let terms::EffectKind::Conditional {
+                when: gate,
+                then: branch,
+                otherwise: other,
+            } = kind
+            else {
+                panic!("every instruction of an if_ effect is conditional");
+            };
+            assert_eq!(*gate, logic::Condition::True);
+            assert_eq!(&**branch, chosen);
+            assert_eq!(**other, terms::EffectKind::Nothing);
+        }
+        let joined = (card_text::draw(1) & card_text::lose_life(1)).if_(logic::Condition::True);
+        assert_conditional(
+            &joined.kind,
+            &terms::EffectKind::Draw(terms::Amount::Fixed(1)),
+        );
+        assert_conditional(
+            &joined.follow_ups[0].clone().expect("the joined follow-up survives"),
+            &terms::EffectKind::LoseLife(terms::Amount::Fixed(1)),
+        );
+        let chained = (card_text::draw(1) & card_text::lose_life(1))
+            .then(|_| card_text::gain_life(1))
+            .if_(logic::Condition::True);
+        let after = chained.then.as_deref().expect("the chained effect survives");
+        assert_conditional(
+            &after.kind,
+            &terms::EffectKind::GainLife(terms::Amount::Fixed(1)),
+        );
+    }
+
+    #[test]
     fn a_chained_may_belongs_to_the_chain() {
         let chained = card_text::draw(1) & YOU.may(card_text::gain_life(1));
         assert_eq!(chained.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
