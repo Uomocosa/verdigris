@@ -45,7 +45,7 @@ fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     let amount = u32::try_from(*n).unwrap_or(0);
     modifications![whenever(THIS.provided(ENTER), move |_| {
         look_at_top(amount, LIBRARY).then(|looked| {
-            exile(looked.one())
+            (exile(looked.one()) & put(looked.rest()).on_bottom_of(LIBRARY).in_random_order())
                 .then(|_| {
                     let exiled = terms::ArgRef::NewObjectIn {
                         object: events::MoveToZone::OBJECT,
@@ -54,7 +54,6 @@ fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
                     linked(exiled, THIS, EXILED)
                 })
                 .face_down()
-                & put(looked.rest()).on_bottom_of(LIBRARY).in_random_order()
         })
     })]
 }

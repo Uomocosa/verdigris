@@ -5,10 +5,11 @@ use atomic_delegate_macros::atomic_delegates;
 /// One effect of an ability, with its target, subject and duration. `may` names who decides, as
 /// the effect is applied, whether it happens (603.5, 608.2d). `object` is the "that object" slot.
 ///
-/// `&` joins a later effect into this one's follow-ups only while it shares this effect's
-/// target, affected player, object and duration (or leaves a slot unstated); otherwise the
-/// later effect is chained whole after every instruction already here, so nothing of it is
-/// dropped. When the follow-ups are full the later effect is chained whole too.
+/// `&` joins a later effect into this one's follow-ups only while this effect has no `then`
+/// yet and it shares this effect's target, affected player, object and duration (or leaves a
+/// slot unstated); otherwise the later effect is chained whole after every instruction
+/// already here, so nothing of it is dropped and it runs in the order written (608.2c).
+/// When the follow-ups are full the later effect is chained whole too.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Effect {
     pub kind: terms::EffectKind,
@@ -133,7 +134,7 @@ impl std::ops::BitAnd for Effect {
     type Output = Self;
 
     fn bitand(self, next: Self) -> Self {
-        if next.shares_slots_with(&self) {
+        if self.then.is_none() && next.shares_slots_with(&self) {
             self.join_follow_up(next)
         } else {
             self.append_last(next)
@@ -482,6 +483,36 @@ mod tests {
         assert_eq!(
             follow_up.then.as_deref().map(|effect| &effect.kind),
             Some(&terms::EffectKind::LoseLife(terms::Amount::Fixed(1)))
+        );
+    }
+
+    #[test]
+    fn a_bare_effect_after_a_targeted_one_runs_after_it() {
+        let first = card_text::target(1, card_text::any_target());
+        let second = card_text::target(2, card_text::any_target());
+        let sequence = card_text::destroy(first) & card_text::exile(second) & card_text::draw(1);
+        assert_eq!(
+            sequence.follow_ups,
+            [None, None, None, None],
+            "the draw must not jump into the first effect's follow-ups, ahead of the exile"
+        );
+        let exile = sequence.then.as_deref().expect("the exile is chained second");
+        assert_eq!(exile.kind, terms::EffectKind::Exile);
+        assert_eq!(
+            exile.then.as_deref().map(|effect| &effect.kind),
+            Some(&terms::EffectKind::Draw(terms::Amount::Fixed(1))),
+            "the draw runs after the exile, in the order written"
+        );
+        let chained =
+            card_text::draw(1).then(|_| card_text::lose_life(1)) & card_text::gain_life(1);
+        assert_eq!(chained.follow_ups, [None, None, None, None]);
+        assert_eq!(
+            chained
+                .then
+                .as_deref()
+                .and_then(|effect| effect.then.as_deref())
+                .map(|effect| &effect.kind),
+            Some(&terms::EffectKind::GainLife(terms::Amount::Fixed(1)))
         );
     }
 
