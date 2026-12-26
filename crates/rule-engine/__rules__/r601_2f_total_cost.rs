@@ -91,8 +91,9 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// asked. The answers are taken and paid at 601.2h, and multiple instances of a keyword ask
 /// once (702.51d, 702.66c, 702.126c). Colorless mana gets no pick: "The colorless mana symbol
 /// {C} is used to represent one colorless mana" (107.4c) and is neither colored nor generic.
-/// A hybrid symbol has one slot per pair of colors in `HYBRID_PAIRS` (107.4e: "A hybrid symbol
-/// such as {W/U} can be paid with either white or blue mana"), so each unit may pay either half.
+/// A hybrid symbol has one slot per pair of colors (`logic::hybrid_pair`, 107.4e: "A hybrid
+/// symbol such as {W/U} can be paid with either white or blue mana"), so each unit may pay
+/// either half.
 /// A Phyrexian symbol is counted in its color field so convoke may pay it with a tap (107.4f:
 /// "Phyrexian mana symbols are colored mana symbols"), but a Phyrexian symbol paid by convoke
 /// could still be charged as life:
@@ -308,19 +309,6 @@ fn ask_for_an_assisting_player(
     commands.entity(spell).insert(stack::CastingStage::AwaitingAssistChoice);
 }
 
-const HYBRID_PAIRS: [(terms::Color, terms::Color); 10] = [
-    (terms::Color::White, terms::Color::Blue),
-    (terms::Color::White, terms::Color::Black),
-    (terms::Color::White, terms::Color::Red),
-    (terms::Color::White, terms::Color::Green),
-    (terms::Color::Blue, terms::Color::Black),
-    (terms::Color::Blue, terms::Color::Red),
-    (terms::Color::Blue, terms::Color::Green),
-    (terms::Color::Black, terms::Color::Red),
-    (terms::Color::Black, terms::Color::Green),
-    (terms::Color::Red, terms::Color::Green),
-];
-
 fn payment_queue(
     answers: &datalog::Answers,
     spell: Entity,
@@ -358,10 +346,13 @@ fn payment_queue(
             mana_units.push(vec![color]);
         }
     }
-    for (slot, (first, second)) in HYBRID_PAIRS.iter().enumerate() {
+    for slot in 0..total.hybrid.len() {
+        let Some((first, second)) = vocabulary::logic::hybrid_pair(slot) else {
+            continue;
+        };
         let count = total.hybrid.get(slot).copied().unwrap_or(0);
         for _ in 0..count {
-            mana_units.push(vec![*first, *second]);
+            mana_units.push(vec![first, second]);
         }
     }
     let mut remaining: Vec<stack::PaymentChoice> = Vec::new();

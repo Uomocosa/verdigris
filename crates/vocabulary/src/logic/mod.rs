@@ -123,7 +123,7 @@ pub use found::Found;
 pub use gets::Gets;
 pub use hook_event::HookEvent;
 pub use hooked::Hooked;
-pub use hybrid_index::hybrid_index;
+pub use hybrid_index::{hybrid_index, hybrid_pair};
 pub use keyword::Keyword;
 pub use keyword_params::KeywordParams;
 pub use keyword_rule_change::KeywordRuleChange;
