@@ -35,6 +35,7 @@ pub fn with_layered(
         }
         effects::Layered::GainControl(player) => characteristics.controller = Some(*player),
         effects::Layered::BecomeTypes {
+            supertypes,
             types,
             subtypes,
             retention,
@@ -45,6 +46,11 @@ pub fn with_layered(
                     .listed
                     .retain(|subtype| !vocabulary::CREATURE_TYPES.contains(subtype));
                 characteristics.subtypes.is_every_creature_type = false;
+            }
+            for supertype in supertypes {
+                if !characteristics.supertypes.contains(supertype) {
+                    characteristics.supertypes.push(*supertype);
+                }
             }
             for card_type in types {
                 if !characteristics.types.contains(card_type) {
@@ -110,6 +116,7 @@ mod tests {
         let retained = with_layered(
             characteristics.clone(),
             &effects::Layered::BecomeTypes {
+                supertypes: vec![cards::Supertype::Legendary],
                 types: vec![cards::CardType::Artifact, cards::CardType::Creature],
                 subtypes: Vec::new(),
                 retention: vocabulary::terms::BecomeTypesRetention::RetainAll,
@@ -120,9 +127,14 @@ mod tests {
             vec![cards::CardType::Creature, cards::CardType::Artifact]
         );
         assert!(retained.subtypes.contains(vocabulary::BEAR));
+        assert!(
+            retained.supertypes.contains(&cards::Supertype::Legendary),
+            "205.1: a becomes effect can grant a supertype"
+        );
         let replaced = with_layered(
             characteristics.clone(),
             &effects::Layered::BecomeTypes {
+                supertypes: Vec::new(),
                 types: vec![cards::CardType::Creature],
                 subtypes: vec![vocabulary::prelude::ELEMENTAL],
                 retention: vocabulary::terms::BecomeTypesRetention::ReplaceCreatureSubtypes,

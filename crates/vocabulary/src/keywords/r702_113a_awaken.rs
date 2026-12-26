@@ -73,25 +73,10 @@ fn awakened_land(counters: u32) -> logic::Effect {
     .if_(awakened.clone());
     let becomes = awakened_land
         .clone()
-        .apply(terms::Modification::Characteristic(
-            terms::Layered::BecomeTypes {
-                types: vec![CREATURE],
-                subtypes: vec![ELEMENTAL],
-                retention: terms::BecomeTypesRetention::ReplaceCreatureSubtypes,
-            },
-        ))
+        .becomes(ELEMENTAL & CREATURE)
         .until_end_of_game()
         .if_(awakened.clone());
-    let base = awakened_land
-        .clone()
-        .apply(terms::Modification::Characteristic(
-            terms::Layered::SetPowerToughness {
-                power: 0,
-                toughness: 0,
-            },
-        ))
-        .until_end_of_game()
-        .if_(awakened.clone());
+    let base = awakened_land.clone().base_pt(pt!(0, 0)).until_end_of_game().if_(awakened.clone());
     let haste = awakened_land.gain(haste()).until_end_of_game().if_(awakened);
     counters & becomes & base & haste
 }

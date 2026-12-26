@@ -29,17 +29,14 @@ impl All {
     /// an object’s card type, subtype, and/or supertype.
     ///
     /// "... becomes ..." / "in addition to its other types": the objects gain the given
-    /// types and subtypes. `retention` is 205.1b's case for prior types and subtypes:
-    /// `RetainAll` ("in addition to its other types", "becomes an artifact creature") or
-    /// `ReplaceCreatureSubtypes` ("becomes a [creature type] artifact creature").
+    /// type line. What is retained of their prior types is 205.1b's case, read off the line:
+    /// a creature type named replaces existing creature types, none named keeps them all.
     #[must_use]
-    pub fn becomes_types(
-        &self,
-        types: impl IntoIterator<Item = terms::CardType>,
-        subtypes: impl IntoIterator<Item = terms::SubtypeId>,
-        retention: terms::BecomeTypesRetention,
-    ) -> terms::Continuous {
-    }
+    pub fn becomes(&self, line: impl Into<logic::TypeLine>) -> terms::Continuous {}
+
+    /// 702.176a: "it's not a creature": the objects lose the creature type (613.1d).
+    #[must_use]
+    pub fn is_not_a_creature(&self) -> terms::Continuous {}
 
     /// 613.4b Layer 7b: Effects that set power and/or toughness to a specific number or
     /// value are applied. Effects that refer to the base power and/or toughness of a
@@ -47,7 +44,7 @@ impl All {
     ///
     /// "... becomes a 0/0 ...": set base power and toughness.
     #[must_use]
-    pub fn set_power_toughness(&self, power: i32, toughness: i32) -> terms::Continuous {}
+    pub fn base_pt(&self, pt: terms::PowerToughness) -> terms::Continuous {}
 
     #[must_use]
     pub fn lose(&self, keyword: logic::Keyword) -> terms::Continuous {}

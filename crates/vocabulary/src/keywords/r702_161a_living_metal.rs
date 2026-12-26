@@ -32,7 +32,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The static ability is `all(source).becomes_types(..).as_long_as(controller is the
+/// The static ability is `all(source).becomes(..).as_long_as(controller is the
 /// active player)`: `this()` in `card_text::statics` is `creature() & source`, which a
 /// Vehicle that is not yet a creature would fail, so the filter is the bare source.
 /// “During your turn” is the controller of the source being the active player
@@ -46,11 +46,5 @@ use crate::prelude::*;
 /// `EffectivePT` marker, not in `Characteristics::power_toughness`.
 #[keyword("702.161a/living-metal")]
 pub fn living_metal() -> logic::Keyword {
-    all(THIS)
-        .becomes_types(
-            [ARTIFACT, CREATURE],
-            [],
-            terms::BecomeTypesRetention::RetainAll,
-        )
-        .as_long_as(active_player(YOU))
+    all(THIS).becomes(ARTIFACT & CREATURE).as_long_as(active_player(YOU))
 }

@@ -7,25 +7,11 @@ pub const BRAVE_THE_WILDS: testing::ReferenceCard = testing::ReferenceCard {
         let bargained = keywords::was_bargained();
         let becomes = target_land
             .clone()
-            .apply(terms::Modification::Characteristic(
-                terms::Layered::BecomeTypes {
-                    types: vec![terms::CardType::Creature],
-                    subtypes: vec![ELEMENTAL],
-                    retention: terms::BecomeTypesRetention::ReplaceCreatureSubtypes,
-                },
-            ))
+            .becomes(ELEMENTAL & CREATURE)
             .until_end_of_game()
             .if_(bargained.clone());
-        let base = target_land
-            .clone()
-            .apply(terms::Modification::Characteristic(
-                terms::Layered::SetPowerToughness {
-                    power: 3,
-                    toughness: 3,
-                },
-            ))
-            .until_end_of_game()
-            .if_(bargained.clone());
+        let base =
+            target_land.clone().base_pt(pt!(3, 3)).until_end_of_game().if_(bargained.clone());
         let haste = target_land.gain(haste()).until_end_of_game().if_(bargained);
         let search = YOU
             .search(LIBRARY.of(YOU))

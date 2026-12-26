@@ -48,13 +48,6 @@ pub fn crew(amount: i32) -> logic::Keyword {
     let total = terms::TotalPower(u32::try_from(amount).unwrap_or(0));
     activated(
         logic::Cost::default() & terms::TapOthers::TotalPower(total),
-        THIS.apply(terms::Modification::Characteristic(
-            terms::Layered::BecomeTypes {
-                types: vec![ARTIFACT, CREATURE],
-                subtypes: vec![],
-                retention: terms::BecomeTypesRetention::RetainAll,
-            },
-        ))
-        .until_end_of_turn(),
+        THIS.becomes(ARTIFACT & CREATURE).until_end_of_turn(),
     )
 }

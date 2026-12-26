@@ -78,6 +78,10 @@ impl Target {
     #[must_use]
     pub fn tap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Tap)) }
     pub fn become_color(self, color: terms::Color) -> logic::Lasting { card_text::become_color(color).to(self) }
+    /// "That permanent becomes ...": a type line changes the target's types until a
+    /// duration is stated (205.1b).
+    #[must_use]
+    pub fn becomes<B: logic::Becomes<Self>>(self, what: B) -> B::Output { what.becomes(self) }
 }
 
 impl Target {
@@ -116,6 +120,15 @@ impl Target {
     pub fn only_if(mut self, condition: logic::Condition) -> Self {
         self.when = Some(condition);
         self
+    }
+
+    /// "... becomes a 0/0 ...": set the target's base power and toughness (613.4b).
+    pub fn base_pt(self, pt: terms::PowerToughness) -> logic::Lasting {
+        let modification = terms::Modification::Characteristic(terms::Layered::SetPowerToughness {
+            power: pt.power,
+            toughness: pt.toughness,
+        });
+        self.apply(modification)
     }
 
     /// 611.2a: apply the stated modification to the target for the effect's duration

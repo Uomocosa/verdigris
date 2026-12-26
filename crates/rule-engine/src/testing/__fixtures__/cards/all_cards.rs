@@ -16,6 +16,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::ARCANUM_WINGS,
     testing::ARROGANT_WURM,
     testing::AVIARY_MECHANIC,
+    testing::AWAKENING_OF_VITU_GHAZI,
     testing::AZUSA_LOST_BUT_SEEKING,
     testing::BATTLEGROWTH,
     testing::BEDHEAD_BEASTIE,

@@ -10,6 +10,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::APPLIED_BIOMANCY,
     testing::ARCBOUND_WORKER,
     testing::ARROGANT_WURM,
+    testing::AWAKENING_OF_VITU_GHAZI,
     testing::AZUSA_LOST_BUT_SEEKING,
     testing::BARBED_LIGHTNING,
     testing::BASILICA_SCREECHER,

@@ -942,6 +942,43 @@ mod tests {
     }
 
     #[test]
+    fn awakening_of_vitu_ghazi_makes_the_land_a_legendary_elemental_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([FOREST]).hand([AWAKENING_OF_VITU_GHAZI]).mana_pool(mana![3, G, G]),
+            P2,
+        ]);
+        let [awakening] = game.player(p1).cards_in(HAND).exactly::<1>(AWAKENING_OF_VITU_GHAZI)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([
+            p1.cast(awakening).targeting(forest).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.pass_priority()?;
+        assert_eq!(
+            game.pt(forest),
+            Some(crate::pt!(9, 9)),
+            "205.1b: a legendary 0/0 Elemental creature with nine +1/+1 counters is 9/9"
+        );
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let characteristics = answers.characteristics(*forest, false);
+                assert!(
+                    characteristics.supertypes.contains(&cards::Supertype::Legendary),
+                    "205.1: the land gains the Legendary supertype"
+                );
+                assert!(characteristics.types.contains(&cards::CardType::Land));
+                assert!(characteristics.types.contains(&cards::CardType::Creature));
+                assert!(
+                    characteristics.subtypes.contains(vocabulary::prelude::ELEMENTAL),
+                    "205.1b: the Elemental creature type replaces any existing creature types"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
     fn set_power_toughness_applies_before_modifies_whatever_the_timestamps() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([DRYAD_ARBOR])

@@ -53,11 +53,7 @@ fn abilities(ability: &terms::ImpendingAbility) -> Vec<terms::Modification> {
     let paid = || cost(ID).was_paid();
     modifications![
         enters_with(ability.amount * TIME).if_(cost(ID).was_paid()),
-        terms::Continuous::new(
-            &all(THIS),
-            terms::Modification::Characteristic(terms::Layered::LoseTypes(vec![CREATURE,])),
-        )
-        .as_long_as(paid() & counters(TIME).of(THIS).is(at_least(1))),
+        all(THIS).is_not_a_creature().as_long_as(paid() & counters(TIME).of(THIS).is(at_least(1))),
         at(
             beginning_of(END_STEP).of(YOU).if_(paid() & counters(TIME).of(THIS).is(at_least(1))),
             |_| remove(1 * TIME).from(THIS),

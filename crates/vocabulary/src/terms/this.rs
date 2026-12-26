@@ -63,9 +63,11 @@ impl This {
     pub fn is(self, what: impl IsOfThis) -> logic::Condition {
         what.of_this(self)
     }
+    /// "This permanent becomes ...": a designation marks it (`becomes(SOLVED)`), a type
+    /// line changes its types until a duration is stated (205.1b).
     #[must_use]
-    pub fn becomes(self, designation: terms::Designation) -> logic::Effect {
-        card_text::becomes(designation).object_from(self)
+    pub fn becomes<B: logic::Becomes<Self>>(self, what: B) -> B::Output {
+        what.becomes(self)
     }
     #[must_use]
     pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(logic::Effect::from_kind(got.kind()).to(self)) }
@@ -105,6 +107,8 @@ impl This {
 
 #[atomic_delegates]
 impl This {
+    /// "... becomes a 0/0 ...": set this permanent's base power and toughness (613.4b).
+    pub fn base_pt(self, pt: terms::PowerToughness) -> logic::Lasting {}
     /// "You may cast this card from [zone]" (601.3, 702.34a): a waiver on `NOT_IN_HAND` while the
     /// spell is in its caster's `zone`. Ends in `.if_(...)` for a condition, `.with(..)` to also
     /// grant an additional cost tied to the zone (702.81a), or is used as is.

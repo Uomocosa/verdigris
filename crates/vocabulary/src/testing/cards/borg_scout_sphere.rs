@@ -13,11 +13,7 @@ pub const BORG_SCOUT_SPHERE: testing::ReferenceCard = testing::ReferenceCard {
                 .gain(flying())
                 .as_long_as(counters(CHARGE).of(THIS).is(at_least(6))),
             all(THIS)
-                .becomes_types(
-                    [CREATURE],
-                    [],
-                    terms::BecomeTypesRetention::RetainAll,
-                )
+                .becomes(CREATURE)
                 .as_long_as(counters(CHARGE).of(THIS).is(at_least(6))),
         }
     },

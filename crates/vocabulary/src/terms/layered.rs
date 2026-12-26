@@ -36,9 +36,10 @@ pub enum Layered {
     /// 613.1d Layer 4: Type-changing effects are applied. These include effects that change
     /// an object’s card type, subtype, and/or supertype.
     ///
-    /// The object gains the given card types and subtypes. How prior types and subtypes
-    /// are treated is the `retention` (205.1b).
+    /// The object gains the given supertypes, card types and subtypes. How prior types and
+    /// subtypes are treated is the `retention` (205.1b); prior supertypes are retained.
     BecomeTypes {
+        supertypes: Vec<terms::Supertype>,
         types: Vec<terms::CardType>,
         subtypes: Vec<terms::SubtypeId>,
         retention: terms::BecomeTypesRetention,
@@ -83,6 +84,7 @@ mod tests {
         );
         assert_eq!(
             Layered::BecomeTypes {
+                supertypes: Vec::new(),
                 types: Vec::new(),
                 subtypes: Vec::new(),
                 retention: terms::BecomeTypesRetention::RetainAll,
