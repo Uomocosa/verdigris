@@ -83,6 +83,7 @@ pub fn settle_pipeline(app: &mut App) {
             )
                 .chain(),
             ApplyDeferred,
+            comprehensive_rules::r400_7a_continuous_effects_continue_on_permanent::r400_7a_continuous_effects_continue_on_permanent,
             zones::bevy_systems::freeze_last_known_after_state_based_actions::freeze_last_known_after_state_based_actions,
             comprehensive_rules::r702_151b_reconfigure_stops_being_a_creature::r702_151b_reconfigure_stops_being_a_creature(),
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects,
@@ -97,7 +98,7 @@ pub fn settle_pipeline(app: &mut App) {
                 comprehensive_rules::r119_9_life_gain_triggers::r119_9_life_gain_triggers,
                 comprehensive_rules::r121_1_draw_triggers::r121_1_draw_triggers,
                 comprehensive_rules::r702_94a_miracle::r702_94a_miracle(),
-                comprehensive_rules::r702_62a_suspend::r702_62a_suspend,
+                comprehensive_rules::r702_62a_suspend::r702_62a_suspend(),
                 comprehensive_rules::r701_51a_r701_51b_r701_51c_open_attraction::r701_51a_r701_51b_r701_51c_open_attraction(),
             )
                 .chain(),

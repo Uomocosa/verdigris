@@ -24,8 +24,9 @@ use crate::terms;
 /// (`cast_for`, the madness shape, 702.35a) rather than as a player-announced cast form, so
 /// it is not listed by `alternative_cast_costs_from`: 702.62a’s cast happens only as the
 /// last-counter trigger resolves, and 702.62d sends it through 601.2b and 601.2f–h like any
-/// alternative cost. The haste is a static ability that applies as long as the paid marker
-/// reads back true (`this().gain(haste()).as_long_as(..)`, the dash shape, 702.109a).
+/// alternative cost. The haste is granted when a creature spell is cast this way
+/// (`it.gain(haste()).until_you_lose_control()`), not a static ability like dash's
+/// (702.109a).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SuspendAbility {
     /// The keyword granting this suspend ability (702.62a).

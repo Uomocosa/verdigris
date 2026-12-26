@@ -34,11 +34,20 @@ use crate::prelude::*;
 /// (`cast_for`, the madness shape, 702.35a: the cast-during-resolution handler asks the
 /// owner’s may, 608.2g, and a declined or impossible cast leaves the card exiled, 702.62a
 /// “If you don’t, it remains exiled”), rather than as a player-announced cast form, so it
-/// is not listed by `alternative_cast_costs_from`. Haste is a static ability that applies
-/// as long as the paid marker reads back true (`this().gain(haste()).as_long_as(..)`, the
-/// dash shape, 702.109a), which is 702.62a’s “it gains haste until you lose control of the
-/// spell or the permanent it becomes” (Scryfall ruling 2024-02-02: until another player
-/// gains control of it).
+/// is not listed by `alternative_cast_costs_from`. Haste is granted on the casting effect
+/// itself, as its follow-up, for a creature spell only
+/// (`THIS.cast_for(..).then(|_| it.gain(haste()).until_you_lose_control().if_(creature))`):
+/// 702.62a is not a triggered or static ability, so nothing can be countered and no paid
+/// marker is read back. It lasts as the stated duration reads: the ending rule
+/// (`r702_62a_suspend`) despawns it the first moment the spell or the permanent it
+/// becomes is controlled by anyone other than the player who cast it this way (the
+/// duration’s payload), so regaining control does not bring it back (Scryfall ruling
+/// 2024-02-02: until another player gains control of it). This is not the dash shape
+/// (702.109a): dash’s haste is a static ability that applies as long as its paid marker
+/// reads back true. The follow-up names the exiled card (`THIS` is the casting ability’s
+/// source); the grant follows the spell to the battlefield because `r400_7a` retargets
+/// continuous effects at the stack-to-battlefield move (400.7a), chasing the object’s
+/// `LeftZone` chain back through the cast.
 ///
 /// “If this card is suspended” (702.62a) is the upkeep trigger’s intervening if (603.4):
 /// in exile (the ability functions only there) with a time counter on it (702.62b); the
@@ -59,14 +68,16 @@ use crate::prelude::*;
 /// card-level “can’t cast” restriction that is not timing is not separately judged there.
 #[keyword("702.62a/suspend")]
 pub fn suspend(n: i32, suspend_cost: logic::Cost) -> logic::Keyword {
-    this().gain(haste()).as_long_as(cost(ID).was_paid());
     at(
         beginning_of(UPKEEP).of(YOU).if_(THIS.is(suspended())),
         |_| remove(1 * TIME).from(THIS),
     )
     .functions_in(EXILE);
     when(THIS.provided(last_counter_removed(TIME)), move |_| {
-        YOU.may(THIS.cast_for(logic::Cost::default()))
+        YOU.may(THIS.cast_for(logic::Cost::default()).then(|_| {
+            let it = terms::ArgRef::from(THIS);
+            it.gain(haste()).until_you_lose_control().if_(card_type(CREATURE).of(THIS))
+        }))
     })
     .functions_in(EXILE)
 }

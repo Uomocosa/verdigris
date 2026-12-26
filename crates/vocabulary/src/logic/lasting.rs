@@ -55,6 +55,15 @@ impl Lasting {
 }
 
 impl Lasting {
+    /// 702.62a: “it gains haste until you lose control of the spell or the permanent it
+    /// becomes”. The payload is a placeholder for “you”; the performer stamps the
+    /// casting effect’s controller there.
+    #[must_use]
+    pub fn until_you_lose_control(self) -> logic::Effect {
+        let you = terms::PlayerId(bevy::prelude::Entity::PLACEHOLDER);
+        self.until(terms::Duration::UntilYouLoseControl(you))
+    }
+
     pub(crate) fn until(self, duration: terms::Duration) -> logic::Effect {
         let Self(effect) = self;
         logic::Effect { duration, ..effect }
@@ -85,6 +94,13 @@ mod tests {
         let turn = THIS.get(pt!(+1, +1)).until_end_of_turn();
         assert_eq!(turn.duration, terms::Duration::UntilEndOfTurn);
         let combat = THIS.get(pt!(+2, +0)).until_end_of_combat();
+        let lose_control = THIS.get(pt!(+1, +0)).until_you_lose_control();
+        assert_eq!(
+            lose_control.duration,
+            terms::Duration::UntilYouLoseControl(terms::PlayerId(
+                bevy::prelude::Entity::PLACEHOLDER
+            ))
+        );
         assert_eq!(combat.duration, terms::Duration::UntilEndOfCombat);
         let game = THIS.get(pt!(+1, +0)).until_end_of_game();
         assert_eq!(game.duration, terms::Duration::UntilEndOfGame);

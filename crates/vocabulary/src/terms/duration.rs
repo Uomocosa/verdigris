@@ -1,5 +1,7 @@
 use bevy::prelude::Entity;
 
+use crate::terms;
+
 /// How long an effect lasts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Duration {
@@ -13,6 +15,13 @@ pub enum Duration {
     UntilEndOfGame,
     UntilEndOfTurn,
     UntilEndOfCombat,
+    /// “it gains haste until you lose control of the spell or the permanent it becomes”
+    /// (702.62a). The payload is “you”: the player who cast the spell this way, stamped
+    /// by the performer when the effect is performed (a card definition cannot name
+    /// them). The ending rule despawns the effect the first moment the affected spell
+    /// or permanent's controller is no longer that player; regaining control does not
+    /// restart it.
+    UntilYouLoseControl(terms::PlayerId),
     WhileSourceOnBattlefield,
     /// 702.151b Attaching an Equipment with reconfigure to another creature causes the
     /// Equipment to stop being a creature until it becomes unattached from that creature.
@@ -20,4 +29,16 @@ pub enum Duration {
     /// The payload is that creature: the effect ends when the Equipment is no longer attached
     /// to it (701.3d: “becoming unattached” also includes either object leaving its zone).
     UntilUnattached(Entity),
+}
+
+impl Duration {
+    /// Stamp the “you” payload of `UntilYouLoseControl` with the player performing the
+    /// effect; every other duration is unchanged.
+    #[must_use]
+    pub const fn with_caster(self, caster: terms::PlayerId) -> Self {
+        match self {
+            Self::UntilYouLoseControl(_) => Self::UntilYouLoseControl(caster),
+            other => other,
+        }
+    }
 }

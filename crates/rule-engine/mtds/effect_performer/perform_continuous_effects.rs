@@ -16,6 +16,7 @@ pub fn perform_continuous_effects(
     source: Entity,
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
+    let duration = effect.duration.with_caster(controller);
     match kind {
         terms::EffectKind::ModifyPowerToughness { power, toughness } => {
             if let Some(target) = permanent_target {
@@ -24,7 +25,7 @@ pub fn perform_continuous_effects(
                         target,
                         power: *power,
                         toughness: *toughness,
-                        duration: effect.duration,
+                        duration,
                         cause,
                     }),
                 ));
@@ -39,7 +40,7 @@ pub fn perform_continuous_effects(
                         target,
                         power,
                         toughness,
-                        duration: effect.duration,
+                        duration,
                         cause,
                     }),
                 ));
@@ -51,7 +52,7 @@ pub fn perform_continuous_effects(
                     events::GainKeyword {
                         target,
                         keyword: keyword.clone(),
-                        duration: effect.duration,
+                        duration,
                         cause,
                     },
                 )));
@@ -73,7 +74,7 @@ pub fn perform_continuous_effects(
                     rules::AnyEvent::ApplyModification(events::ApplyModification {
                         target: terms::ObjectOrPlayer::Object(target),
                         modification,
-                        duration: effect.duration,
+                        duration,
                         cause,
                     }),
                 ));
@@ -96,7 +97,7 @@ pub fn perform_continuous_effects(
                     events::GainControl {
                         object: target,
                         player: controller,
-                        duration: effect.duration,
+                        duration,
                     },
                 )));
             }
