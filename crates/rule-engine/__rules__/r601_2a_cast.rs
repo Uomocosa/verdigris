@@ -89,6 +89,18 @@ use crate::zones;
 /// `split_half_usable`, which evaluates only the chosen half (709.3a): the half’s
 /// graveyard waiver admits it from a graveyard, and its “can’t be cast from any zone
 /// other than a graveyard” restriction forbids it elsewhere (101.2).
+///
+/// Known bug, by reading: a split card ignores every “can’t be cast” restriction held by
+/// the spell, also one held by another card. The legality paths skip a `Cast` restriction
+/// whenever the spell's definition `is_split` (`mtds/rules/holder_changes.rs`,
+/// `mtds/solver/holder_changes.rs`, `mtds/solver/compile_card_restrictions.rs`), although
+/// 601.3 applies: “A player can begin to cast a spell only if a rule or effect allows that
+/// player to cast it and no rule or effect prohibits that player from casting it”, and
+/// 601.2e: “The game checks to see if the proposed spell can legally be cast.” Skipping the
+/// unchosen half's own restriction is 709.3a; skipping another card's is not. No card in
+/// the pool holds such a restriction on a split spell, so no `MockGame` test reaches it;
+/// recorded here, not chased (rule 12). Proposal: skip only restrictions from the card's
+/// own keywords, still applying restrictions held by other objects.
 pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,

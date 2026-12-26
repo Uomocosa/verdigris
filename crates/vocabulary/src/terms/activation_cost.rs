@@ -63,8 +63,11 @@ impl From<terms::SelfCost> for ActivationCost {
 /// that taps one other creature is station's `OneOther` (702.184a); a part with
 /// no activation shape (a sacrifice, a discard, the unpayable sentinel) becomes
 /// a total-power bound no tap can reach — an unpayable cost (118.3), never a
-/// free one. `tap_others` is the `tap(..)` reading a total-power bound left on
-/// the action: its own tap part is that reading, not a separate action.
+/// free one. When anything is unpayable, only that mark is returned: `tap_others`
+/// reads the first `TapOthers`, so a payable tap part joined with an unpayable
+/// part would otherwise read as the payable part alone. `tap_others` is the
+/// `tap(..)` reading a total-power bound left on the action: its own tap part is
+/// that reading, not a separate action.
 fn cost_actions(
     cost: &logic::CostExpr,
     tap_others: Option<terms::TapOthers>,
@@ -92,13 +95,13 @@ fn cost_actions(
             _ => unpayable = true,
         }
     }
+    if unpayable {
+        return vec![terms::CostAction::TapOthers(terms::TapOthers::TotalPower(
+            terms::TotalPower(u32::MAX),
+        ))];
+    }
     if let Some(tap_others) = tap_others {
         actions.push(terms::CostAction::TapOthers(tap_others));
-    }
-    if unpayable {
-        actions.push(terms::CostAction::TapOthers(terms::TapOthers::TotalPower(
-            terms::TotalPower(u32::MAX),
-        )));
     }
     if actions.is_empty() {
         actions.push(terms::CostAction::Pay(logic::Cost::default()));

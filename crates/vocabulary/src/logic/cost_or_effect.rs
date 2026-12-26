@@ -231,10 +231,11 @@ mod tests {
             Some(terms::TapOthers::TotalPower(terms::TotalPower(1)))
         );
         let sacrificed: terms::ActivationCost = sacrifice(one(creature())).into();
-        assert_eq!(
-            sacrificed.tap_others(),
-            Some(terms::TapOthers::TotalPower(terms::TotalPower(u32::MAX)))
-        );
+        let unpayable = Some(terms::TapOthers::TotalPower(terms::TotalPower(u32::MAX)));
+        assert_eq!(sacrificed.tap_others(), unpayable);
+        let one_other: terms::ActivationCost =
+            (tap(one(another_creature())) & sacrifice(one(creature()))).into();
+        assert_eq!(one_other.tap_others(), unpayable);
         let lone_tap: terms::ActivationCost = terms::TapOthers::OneOther.into();
         assert_eq!(lone_tap.tap_others(), Some(terms::TapOthers::OneOther));
         let lone_self: terms::ActivationCost = sacrifice_this().into();

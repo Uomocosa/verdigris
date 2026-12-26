@@ -22,39 +22,44 @@ pub fn continuous_abilities(answers: &rules::Rules, entity: Entity) -> Vec<abili
     if face_down || changed_by_an_effect {
         return answers.characteristics(entity, false).continuous_abilities;
     }
-    let form = answers
-        .entities
-        .get(entity)
-        .ok()
-        .and_then(|found| found.get::<cards::Prototyped>())
-        .copied()
-        .map(|prototyped| vocabulary::terms::CastForm::Prototype(*prototyped))
-        .or_else(|| {
-            answers
-                .entities
-                .get(entity)
-                .ok()
-                .and_then(|found| found.get::<cards::Bestowed>())
-                .copied()
-                .map(|bestowed| vocabulary::terms::CastForm::Bestowed(*bestowed))
-        })
-        .or_else(|| {
-            answers
-                .entities
-                .get(entity)
-                .ok()
-                .and_then(|found| found.get::<cards::SplitCast>())
-                .copied()
-                .map(|split| *split)
-        })
-        .unwrap_or_else(|| {
-            if answers.is_on_stack(entity) {
-                answers.announced_form(entity)
-            } else {
-                vocabulary::terms::CastForm::Normal
-            }
-        });
-    let considered = form.considered_definition(definition);
+    let printed: &vocabulary::logic::CardDefinition = definition;
+    let considered = if printed.is_split() {
+        let form = answers
+            .entities
+            .get(entity)
+            .ok()
+            .and_then(|found| found.get::<cards::Prototyped>())
+            .copied()
+            .map(|prototyped| vocabulary::terms::CastForm::Prototype(*prototyped))
+            .or_else(|| {
+                answers
+                    .entities
+                    .get(entity)
+                    .ok()
+                    .and_then(|found| found.get::<cards::Bestowed>())
+                    .copied()
+                    .map(|bestowed| vocabulary::terms::CastForm::Bestowed(*bestowed))
+            })
+            .or_else(|| {
+                answers
+                    .entities
+                    .get(entity)
+                    .ok()
+                    .and_then(|found| found.get::<cards::SplitCast>())
+                    .copied()
+                    .map(|split| *split)
+            })
+            .unwrap_or_else(|| {
+                if answers.is_on_stack(entity) {
+                    answers.announced_form(entity)
+                } else {
+                    vocabulary::terms::CastForm::Normal
+                }
+            });
+        form.considered_definition(printed)
+    } else {
+        std::borrow::Cow::Borrowed(printed)
+    };
     let mut result: Vec<abilities::Continuous> =
         considered.continuous_abilities().cloned().collect();
     let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =

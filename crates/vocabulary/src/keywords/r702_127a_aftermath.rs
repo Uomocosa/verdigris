@@ -33,6 +33,19 @@ use crate::prelude::*;
 /// other cards (`grep` for `NOT_IN_HAND` waivers in `crates/vocabulary/src/testing/`
 /// finds none), so no `MockGame` test reaches it; recorded here, not chased (rule 12).
 ///
+/// Known bug, by reading (extends the other-effect case above from the graveyard to every
+/// zone): the gate (`split_half_usable`) reads only the chosen half's own keywords, so a
+/// permission held by another object — a waiver on `NOT_IN_HAND` from another card — admits
+/// neither half from a non-hand zone, although 601.3 allows the cast: “A player can begin to
+/// cast a spell only if a rule or effect allows that player to cast it and no rule or effect
+/// prohibits that player from casting it.” 709.3a (“Only the chosen half is evaluated to see
+/// if it can be cast”) governs the half's own text, not another card's permission; and
+/// `form_facts` still asks the whole-card `normal_zone_permission`, so the solver and the
+/// gate can disagree. No card in the pool grants casting a split card from another zone, so
+/// no `MockGame` test reaches it; recorded here, not chased (rule 12). Proposal: in
+/// `split_half_usable`, also read another object's `NOT_IN_HAND` waiver (as
+/// `normal_zone_permission` does), still subject to this half's “can’t” above.
+///
 /// A copy of an aftermath spell (707.10, 709.3c) was not cast from a graveyard, so
 /// `CastFromZone` is false for it and it is not exiled instead; no card in the pool
 /// copies a spell with aftermath (`grep` for copy-a-spell cards finds none naming a
