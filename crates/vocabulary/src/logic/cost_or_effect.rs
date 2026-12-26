@@ -24,12 +24,17 @@ pub struct CostOrEffect {
     #[deref]
     pub(crate) effect: logic::Effect,
     pub(crate) cost: logic::CostExpr,
+    pub(crate) tap_others: Option<terms::TapOthers>,
 }
 
 impl CostOrEffect {
     #[must_use]
     pub(crate) const fn new(effect: logic::Effect, cost: logic::CostExpr) -> Self {
-        Self { effect, cost }
+        Self {
+            effect,
+            cost,
+            tap_others: None,
+        }
     }
 
     #[must_use]
@@ -37,6 +42,7 @@ impl CostOrEffect {
         Self {
             effect,
             cost: logic::CostExpr::unpayable(),
+            tap_others: None,
         }
     }
 }
@@ -109,6 +115,8 @@ impl CostOrEffect {
     #[must_use]
     pub fn linked_to(self, target: impl Into<logic::Target>, designation: terms::Designation) -> logic::Effect { self.effect.linked_to(target, designation) }
     #[must_use]
+    pub fn if_(self, when: impl Into<logic::Condition>) -> logic::Effect { self.effect.if_(when) }
+    #[must_use]
     pub fn face_down(self) -> logic::Effect { self.effect.face_down() }
     #[must_use]
     pub fn to_graveyard_if_not_cast(self) -> logic::Effect { self.effect.to_graveyard_if_not_cast() }
@@ -125,7 +133,11 @@ impl logic::May for CostOrEffect {
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text::{creature, discard, draw, one, pay, sacrifice, tap};
+    use crate::THIS;
+    use crate::card_text::{
+        another_creature, any_number_of, at_least, cast_without_paying, creature, discard, draw,
+        one, pay, sacrifice, sacrifice_this, tap,
+    };
     use crate::cost;
     use crate::logic;
     use crate::terms;
@@ -188,5 +200,34 @@ mod tests {
                     if cost.mana == cost![5, U] && cost.parts.len() == 1)
         ));
         let _ = CostOrEffect::effect_only(draw(1));
+        let crew: terms::ActivationCost =
+            tap(any_number_of(another_creature()).with_total_power(at_least(3))).into();
+        assert_eq!(
+            crew.tap_others(),
+            Some(terms::TapOthers::TotalPower(terms::TotalPower(3)))
+        );
+        assert_eq!(crew.mana(), logic::Cost::default());
+        let station: terms::ActivationCost = tap(one(another_creature())).into();
+        assert_eq!(station.tap_others(), Some(terms::TapOthers::OneOther));
+        let joined_activation: terms::ActivationCost = (pay(cost![2])
+            & tap(any_number_of(another_creature()).with_total_power(at_least(1))))
+        .into();
+        assert_eq!(joined_activation.mana(), cost![2]);
+        assert_eq!(
+            joined_activation.tap_others(),
+            Some(terms::TapOthers::TotalPower(terms::TotalPower(1)))
+        );
+        let sacrificed: terms::ActivationCost = sacrifice(one(creature())).into();
+        assert_eq!(
+            sacrificed.tap_others(),
+            Some(terms::TapOthers::TotalPower(terms::TotalPower(u32::MAX)))
+        );
+        let lone_tap: terms::ActivationCost = terms::TapOthers::OneOther.into();
+        assert_eq!(lone_tap.tap_others(), Some(terms::TapOthers::OneOther));
+        let lone_self: terms::ActivationCost = sacrifice_this().into();
+        assert_eq!(lone_self.self_cost(), Some(terms::SelfCost::Sacrifice));
+        let free: logic::CostExpr = cast_without_paying(THIS).into();
+        assert_eq!(free.mana, logic::Cost::default());
+        assert_eq!(free.parts, Vec::<terms::CastCostPart>::new());
     }
 }

@@ -41,7 +41,7 @@ use crate::prelude::*;
 #[keyword("702.184/station")]
 pub fn station() -> logic::Keyword {
     activated(
-        logic::Cost::default() & terms::TapOthers::OneOther,
+        tap(one(another_creature())),
         put_counters(tapped_creature_power() * CHARGE).on(THIS),
     )
     .only_as_a_sorcery()

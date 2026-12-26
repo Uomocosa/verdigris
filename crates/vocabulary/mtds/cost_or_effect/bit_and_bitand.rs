@@ -4,9 +4,19 @@ pub fn bit_and_bitand(
     left: logic::CostOrEffect,
     right: logic::CostOrEffect,
 ) -> logic::CostOrEffect {
+    let conflict = matches!((left.tap_others, right.tap_others), (Some(a), Some(b)) if a != b);
     logic::CostOrEffect {
         effect: left.effect & right.effect,
-        cost: left.cost & right.cost,
+        cost: if conflict {
+            logic::CostExpr::unpayable()
+        } else {
+            left.cost & right.cost
+        },
+        tap_others: if conflict {
+            None
+        } else {
+            left.tap_others.or(right.tap_others)
+        },
     }
 }
 

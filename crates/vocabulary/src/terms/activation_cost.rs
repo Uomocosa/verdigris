@@ -1,5 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 
+use crate::card_text;
 use crate::logic;
 use crate::terms;
 
@@ -27,6 +28,93 @@ impl From<logic::Cost> for ActivationCost {
     fn from(mana: logic::Cost) -> Self {
         Self {
             actions: vec![terms::CostAction::Pay(mana)],
+        }
+    }
+}
+
+impl From<terms::CostAction> for ActivationCost {
+    fn from(action: terms::CostAction) -> Self {
+        Self {
+            actions: vec![action],
+        }
+    }
+}
+
+impl From<terms::TapOthers> for ActivationCost {
+    fn from(tap_others: terms::TapOthers) -> Self {
+        Self::from(terms::CostAction::from(tap_others))
+    }
+}
+
+impl From<terms::PermanentActivation> for ActivationCost {
+    fn from(permanent: terms::PermanentActivation) -> Self {
+        Self::from(terms::CostAction::from(permanent))
+    }
+}
+
+impl From<terms::SelfCost> for ActivationCost {
+    fn from(self_cost: terms::SelfCost) -> Self {
+        Self::from(terms::CostAction::from(self_cost))
+    }
+}
+
+/// The actions of a cost written with the card's verbs (`pay(..)`, `tap(..)`, …),
+/// for `activated(..)`. The mana part is a `Pay` unless it is empty; a tap part
+/// that taps one other creature is station's `OneOther` (702.184a); a part with
+/// no activation shape (a sacrifice, a discard, the unpayable sentinel) becomes
+/// a total-power bound no tap can reach — an unpayable cost (118.3), never a
+/// free one. `tap_others` is the `tap(..)` reading a total-power bound left on
+/// the action: its own tap part is that reading, not a separate action.
+fn cost_actions(
+    cost: &logic::CostExpr,
+    tap_others: Option<terms::TapOthers>,
+) -> Vec<terms::CostAction> {
+    let mut actions = Vec::new();
+    if cost.mana != logic::Cost::default() {
+        actions.push(terms::CostAction::Pay(cost.mana));
+    }
+    let mut unpayable = false;
+    for part in &cost.parts {
+        match part {
+            terms::CastCostPart::Tap {
+                count: 1,
+                minimum: 1,
+                filter,
+            } if tap_others.is_none() && *filter == card_text::another_creature() => {
+                if !actions.iter().any(|action| matches!(action, terms::CostAction::TapOthers(_))) {
+                    actions.push(terms::CostAction::TapOthers(terms::TapOthers::OneOther));
+                }
+            }
+            terms::CastCostPart::Tap { .. } if tap_others.is_some() => {}
+            _ => unpayable = true,
+        }
+    }
+    if let Some(tap_others) = tap_others {
+        actions.push(terms::CostAction::TapOthers(tap_others));
+    }
+    if unpayable {
+        actions.push(terms::CostAction::TapOthers(terms::TapOthers::TotalPower(
+            terms::TotalPower(u32::MAX),
+        )));
+    }
+    if actions.is_empty() {
+        actions.push(terms::CostAction::Pay(logic::Cost::default()));
+    }
+    actions
+}
+
+impl From<logic::CostExpr> for ActivationCost {
+    fn from(cost: logic::CostExpr) -> Self {
+        Self {
+            actions: cost_actions(&cost, None),
+        }
+    }
+}
+
+impl From<logic::CostOrEffect> for ActivationCost {
+    fn from(action: logic::CostOrEffect) -> Self {
+        Self {
+            actions: cost_actions(&action.cost, action.tap_others),
         }
     }
 }

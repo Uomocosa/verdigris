@@ -45,9 +45,8 @@ use crate::prelude::*;
 /// set it would read.
 #[keyword("702.122/crew")]
 pub fn crew(amount: i32) -> logic::Keyword {
-    let total = terms::TotalPower(u32::try_from(amount).unwrap_or(0));
     activated(
-        logic::Cost::default() & terms::TapOthers::TotalPower(total),
+        tap(any_number_of(another_creature()).with_total_power(at_least(amount))),
         THIS.becomes(ARTIFACT & CREATURE).until_end_of_turn(),
     )
 }

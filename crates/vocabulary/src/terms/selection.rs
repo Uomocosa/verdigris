@@ -5,9 +5,13 @@ use crate::terms;
 /// A number of objects chosen from those matching a filter.
 pub struct Selection {
     pub count: terms::Amount,
-    /// The fewest objects that must be chosen: `count` when fixed, 0 for “up to”.
+    /// The fewest objects that must be chosen: `count` when fixed, 0 for “up to”
+    /// (and for “any number”, whose count is the chooser's, not a fixed amount).
     pub minimum: u32,
     pub filter: logic::Filter,
+    /// “with total power N or greater” (702.122a crew, 702.171a saddle): the chosen
+    /// objects' total power must reach N. `None` for an ordinary chosen number.
+    pub total_power: Option<terms::TotalPower>,
 }
 
 impl Selection {
@@ -44,6 +48,7 @@ impl std::ops::Mul<logic::Filter> for terms::KeywordAmount {
             count,
             minimum,
             filter,
+            total_power: None,
         }
     }
 }
@@ -63,6 +68,7 @@ impl std::ops::Mul<logic::Filter> for i32 {
             count,
             minimum,
             filter,
+            total_power: None,
         }
     }
 }
@@ -79,6 +85,7 @@ impl std::ops::Mul<logic::Filter> for terms::Amount {
             count: self,
             minimum,
             filter,
+            total_power: None,
         }
     }
 }

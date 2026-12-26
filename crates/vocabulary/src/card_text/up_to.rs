@@ -7,5 +7,6 @@ pub fn up_to(count: u32, filter: impl Into<logic::Filter>) -> terms::Selection {
         count: terms::Amount::Fixed(count),
         minimum: 0,
         filter: filter.into(),
+        total_power: None,
     }
 }

@@ -67,7 +67,7 @@ pub fn cipher() -> logic::Keyword {
 fn abilities() -> Vec<terms::Modification> {
     let granted = whenever(
         THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
-        |_| YOU.may(copy_card(ENCODED_CARD)).then(cast_without_paying),
+        |_| YOU.may(copy_card(ENCODED_CARD)).then(|created| cast_without_paying(created).into()),
     );
     modifications![
         spell_ability(encoded_on()),
