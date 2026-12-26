@@ -91,6 +91,7 @@ mod tests {
     use crate::HAND;
     use crate::PLUS_ONE_PLUS_ONE;
     use crate::actions;
+    use crate::cards;
     use crate::counters;
     use crate::mana;
     use crate::pt;
@@ -236,16 +237,26 @@ mod tests {
     #[test]
     fn extort_paid_with_white_gains_only_the_life_actually_lost() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([BASILICA_SCREECHER]).hand([GRIZZLY_BEARS]).mana_pool(mana![1, G, W]),
+            P1.battlefield([BASILICA_SCREECHER, TUNDRA])
+                .hand([GRIZZLY_BEARS])
+                .mana_pool(mana![1, G]),
             P2.battlefield([TEST_CANT_LOSE_LIFE]),
         ]);
         let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [tundra] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TUNDRA)?;
         game.play([p1.cast(bears), p1.pass_priority(), p2.pass_priority()])?;
         assert!(
             game.pending_choice().is_some(),
             "702.101a: you may pay the hybrid is asked as the extort trigger resolves"
         );
         game.play([p1.accept()])?;
+        game.play([
+            p1.activate_ability(tundra.mana_ability(cards::ManaType::from(cards::Color::White)))
+        ])?;
+        assert!(
+            game.is_tapped(tundra),
+            "605.3a: the held resolution payment lets the payer tap a land for the white mana"
+        );
         game.tick();
         game.tick();
         game.tick();

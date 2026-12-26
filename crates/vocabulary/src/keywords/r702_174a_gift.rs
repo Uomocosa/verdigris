@@ -93,7 +93,7 @@ fn abilities(params: &(terms::AdditionalCost, logic::Effect)) -> Vec<terms::Modi
         terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
             params.0.clone(),
         )))),
-        spell_ability_before(params.1.clone().if_(was_gift_promised()).otherwise(nothing())),
+        spell_ability_before(params.1.clone().if_(was_gift_promised())),
     ]
 }
 
@@ -141,10 +141,6 @@ pub fn an_octopus() -> logic::Effect {
     created.affected_by(GIFT_RECIPIENT)
 }
 
-const fn nothing() -> logic::Effect {
-    logic::Effect::from_kind(terms::EffectKind::Nothing)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -173,17 +169,11 @@ mod tests {
                 _ => None,
             })
             .expect("gift contributes its spell ability");
-        let terms::EffectKind::Conditional {
-            when,
-            then,
-            otherwise,
-        } = &spell.kind
-        else {
+        let terms::EffectKind::Conditional { when, then, .. } = &spell.kind else {
             panic!("gift builds a conditional spell ability");
         };
         assert_eq!(*when, was_gift_promised());
         assert_eq!(**then, terms::EffectKind::Draw(terms::Amount::Fixed(1)));
-        assert_eq!(**otherwise, terms::EffectKind::Nothing);
         assert_eq!(spell.affected, Some(terms::Subject::One(GIFT_RECIPIENT)));
         for effect in [a_food(), a_tapped_fish(), an_octopus(), an_extra_turn()] {
             assert_eq!(effect.affected, Some(terms::Subject::One(GIFT_RECIPIENT)));

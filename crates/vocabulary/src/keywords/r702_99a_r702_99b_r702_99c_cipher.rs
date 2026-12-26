@@ -100,10 +100,5 @@ const ID: terms::KeywordId = terms::KeywordId("702.99/cipher");
 pub fn encoded_on() -> logic::Effect {
     let encode = choose(1, creature() & controlled_by(YOU))
         .then(|chosen| exile(THIS).then(|created| linked(created, chosen.object(), ENCODED)));
-    YOU.may(
-        encode
-            .if_(represented_by_card().of(THIS))
-            .otherwise(logic::Effect::from_kind(terms::EffectKind::Nothing)),
-    )
-    .otherwise(logic::Effect::from_kind(terms::EffectKind::Nothing))
+    YOU.may(encode.if_(represented_by_card().of(THIS)))
 }

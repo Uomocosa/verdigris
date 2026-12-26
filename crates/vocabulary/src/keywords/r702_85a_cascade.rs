@@ -51,19 +51,14 @@ use crate::prelude::*;
 /// rule first.
 #[keyword("702.85/cascade")]
 pub fn cascade() -> logic::Keyword {
-    let nothing = logic::Effect::from_kind(terms::EffectKind::Nothing);
     whenever(THIS.provided(CAST), move |_| {
         exile_from_top_of(LIBRARY)
             .until(!card_type(LAND) & mana_value().is(less_than(mana_value().of(THIS))))
             .then(|exiled| {
-                YOU.may(
-                    cast_without_paying(exiled.last())
-                        .if_(
-                            !logic::Condition::CardType(LAND)
-                                & mana_value().is(less_than(mana_value().of(THIS))),
-                        )
-                        .otherwise(nothing.clone()),
-                ) & put(exiled.not_cast()).on_bottom_of(LIBRARY).in_random_order()
+                YOU.may(cast_without_paying(exiled.last()).if_(
+                    !logic::Condition::CardType(LAND)
+                        & mana_value().is(less_than(mana_value().of(THIS))),
+                )) & put(exiled.not_cast()).on_bottom_of(LIBRARY).in_random_order()
             })
     })
 }

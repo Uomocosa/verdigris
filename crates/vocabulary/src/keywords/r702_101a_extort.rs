@@ -18,10 +18,8 @@ use crate::prelude::*;
 
 #[keyword("702.101/extort")]
 pub fn extort() -> logic::Keyword {
-    let nothing = logic::Effect::from_kind(terms::EffectKind::Nothing);
-    let paid_with_black = paid(cost![B]).otherwise(nothing);
     whenever(YOU.cast(spell()), |_| {
-        YOU.may(paid(cost![W])).otherwise(YOU.may(paid_with_black))
+        YOU.may(paid(cost![W])).otherwise(YOU.may(paid(cost![B])))
     })
 }
 

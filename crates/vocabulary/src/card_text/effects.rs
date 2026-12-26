@@ -938,31 +938,17 @@ pub const fn copy_spell_for_chosen_opponent() -> logic::Effect {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Conditional {
-    when: logic::Condition,
-    then: logic::Effect,
-}
-
 impl logic::Effect {
     #[must_use]
-    pub const fn if_(self, when: logic::Condition) -> Conditional {
-        Conditional { when, then: self }
-    }
-}
-
-impl Conditional {
-    #[must_use]
-    pub fn otherwise(self, otherwise: impl Into<logic::Effect>) -> logic::Effect {
-        let Self { when, then } = self;
-        let otherwise = otherwise.into();
-        logic::Effect {
+    pub fn if_(self, when: logic::Condition) -> Self {
+        let Self { kind, .. } = &self;
+        Self {
             kind: terms::EffectKind::Conditional {
                 when,
-                then: Box::new(then.kind.clone()),
-                otherwise: Box::new(otherwise.kind),
+                then: Box::new(kind.clone()),
+                otherwise: Box::new(terms::EffectKind::Nothing),
             },
-            ..then
+            ..self
         }
     }
 }
@@ -970,32 +956,23 @@ impl Conditional {
 #[must_use]
 pub fn harness(object: impl Into<terms::ArgRef>) -> logic::Effect {
     let arg: terms::ArgRef = object.into();
-    logic::Effect::from_kind(terms::EffectKind::Conditional {
-        when: !logic::Condition::HasDesignation(HARNESSED).of(arg),
-        then: Box::new(terms::EffectKind::BecomeDesignation(HARNESSED)),
-        otherwise: Box::new(terms::EffectKind::Nothing),
-    })
-    .object_from(arg)
+    logic::Effect::from_kind(terms::EffectKind::BecomeDesignation(HARNESSED))
+        .object_from(arg)
+        .if_(!logic::Condition::HasDesignation(HARNESSED).of(arg))
 }
 
 #[must_use]
 pub fn monstrosity(n: i32) -> logic::Effect {
     let is_monstrous = THIS.is(MONSTROUS);
-    let counters = logic::Effect::from_kind(terms::EffectKind::Conditional {
-        when: !is_monstrous.clone(),
-        then: Box::new(logic::Gets::kind(
-            terms::KeywordAmount(n) * PLUS_ONE_PLUS_ONE,
-        )),
-        otherwise: Box::new(terms::EffectKind::Nothing),
-    })
-    .object_from(THIS);
+    let counters = logic::Effect::from_kind(logic::Gets::kind(
+        terms::KeywordAmount(n) * PLUS_ONE_PLUS_ONE,
+    ))
+    .object_from(THIS)
+    .if_(!is_monstrous.clone());
     counters
-        & logic::Effect::from_kind(terms::EffectKind::Conditional {
-            when: !is_monstrous,
-            then: Box::new(terms::EffectKind::BecomeDesignation(MONSTROUS)),
-            otherwise: Box::new(terms::EffectKind::Nothing),
-        })
-        .object_from(THIS)
+        & logic::Effect::from_kind(terms::EffectKind::BecomeDesignation(MONSTROUS))
+            .object_from(THIS)
+            .if_(!is_monstrous)
 }
 
 #[must_use]

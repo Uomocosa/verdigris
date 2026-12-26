@@ -10,6 +10,5 @@ use crate::prelude::*;
 pub fn demonstrate() -> logic::Keyword {
     whenever(THIS.provided(CAST), |_| {
         YOU.may(copy(THIS) & copy_spell_for_chosen_opponent())
-            .otherwise(logic::Effect::from_kind(terms::EffectKind::Nothing))
     })
 }

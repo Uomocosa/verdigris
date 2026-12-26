@@ -63,6 +63,9 @@ use vocabulary::terms;
 /// 118.12a: "that player pays" names the `may` chooser, not the spell's controller, as the payer.
 /// A may-or-else with no instruction before it is asked in the same frame it is reached: there is
 /// no earlier instruction to resolve first, and the may-or-else is held for a possible pay cost.
+/// A bare may (no otherwise branch) is held the same way when it is reached as a later
+/// instruction or as the no branch of an outer may-or-else, and a bare may that pays splits
+/// in `split_at_may` so its payment is held too (118.12).
 ///
 /// 608.2c/608.2n: `wait_for_payment` runs before `resolve_effects` in this chain. A successful
 /// payment writes the object's `Resolution` in `wait_for_payment`; reading it in the same frame
@@ -105,10 +108,6 @@ use vocabulary::terms;
 /// `broken_bond_destroying_its_own_target_offers_its_later_may`. Fix: check targets only when
 /// resolution starts.
 ///
-/// Known bug: a `YOU.may(..)` whose choice has one legal option is performed without asking the
-/// player. 608.2d: “the player announces these while applying the effect”, and the Oracle word
-/// “may” lets the player decline. Test: `broken_bond_declined_may_keeps_the_land_in_hand`. Fix: ask
-/// the may before its one-option choice, as with several options.
 /// Known bug: the fallback in `write_outputs` runs an effect's `then` also when the performer
 /// produced no output at all, e.g. a choose with too few legal objects or a failed move.
 /// 400.7j says “If an effect causes an object to move to a public zone, other parts of that
@@ -762,11 +761,23 @@ fn instruction_effect(
         None => (effect, false),
     };
     let effect = apply_decision(may, effect, decision)?;
-    let (effect, holds_may) = if !holds_may
-        && effect.may.is_some()
-        && matches!(effect.kind, terms::EffectKind::MayOrElse { .. })
-    {
-        may.pending_effect = Some(effect.clone());
+    let (effect, holds_may) = if !holds_may && effect.may.is_some() && decision != Some(true) {
+        may.pending_effect = Some(
+            if matches!(effect.kind, terms::EffectKind::MayOrElse { .. }) {
+                effect.clone()
+            } else {
+                effect.clone().otherwise(logic::Effect {
+                    kind: terms::EffectKind::Nothing,
+                    follow_ups: [None, None, None, None],
+                    then: None,
+                    target: None,
+                    affected: None,
+                    duration: terms::Duration::Instant,
+                    may: None,
+                    object: None,
+                })
+            },
+        );
         may.pending = Some(spell);
         let mut nothing = effect;
         nothing.kind = terms::EffectKind::Nothing;
@@ -1553,6 +1564,7 @@ mod tests {
             p1.cast(bond).targeting(myr).pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.play([p1.accept()])?;
         game.tick();
         game.tick();
         game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DARKSTEEL_MYR)?;
@@ -1562,7 +1574,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a may with one legal choice is performed without asking the player; expected: 608.2d \"the player announces these while applying the effect\" and the Oracle \"You may\" (declining keeps the land in hand); fix: ask the may before its one-option choice, as with several options"]
     fn broken_bond_declined_may_keeps_the_land_in_hand() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([BROKEN_BOND, FOREST]).battlefield([DARKSTEEL_MYR]).mana_pool(mana![1, G]),

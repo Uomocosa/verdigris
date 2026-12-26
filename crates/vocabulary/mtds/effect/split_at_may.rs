@@ -2,13 +2,17 @@ use crate::logic;
 use crate::terms;
 
 pub fn split_at_may(effect: &logic::Effect) -> Option<(logic::Effect, logic::Effect)> {
-    if effect.then.is_some()
-        && !matches!(
-            &effect.kind,
-            terms::EffectKind::MayOrElse { then, .. } if matches!(then.kind, terms::EffectKind::Pay(_))
-        )
-    {
+    let nothing = || logic::Effect::from_kind(terms::EffectKind::Nothing);
+    let may_or_else_pay = matches!(
+        &effect.kind,
+        terms::EffectKind::MayOrElse { then, .. } if matches!(then.kind, terms::EffectKind::Pay(_))
+    );
+    let bare_pay = effect.may.is_some() && matches!(effect.kind, terms::EffectKind::Pay(_));
+    if effect.then.is_some() && !may_or_else_pay && !bare_pay {
         return None;
+    }
+    if bare_pay {
+        return Some((nothing(), effect.clone().otherwise(nothing())));
     }
     if matches!(effect.kind, terms::EffectKind::MayOrElse { .. })
         && effect.follow_ups.iter().all(Option::is_none)
@@ -18,10 +22,10 @@ pub fn split_at_may(effect: &logic::Effect) -> Option<(logic::Effect, logic::Eff
             effect.clone(),
         ));
     }
-    let index = effect
-        .follow_ups
-        .iter()
-        .rposition(|follow_up| matches!(follow_up, Some(terms::EffectKind::MayOrElse { .. })))?;
+    let index = effect.follow_ups.iter().rposition(|follow_up| {
+        matches!(follow_up, Some(kind) if matches!(kind, terms::EffectKind::MayOrElse { .. })
+            || (effect.may.is_some() && matches!(kind, terms::EffectKind::Pay(_))))
+    })?;
     if effect.follow_ups.iter().skip(index.saturating_add(1)).any(Option::is_some) {
         return None;
     }
@@ -32,6 +36,11 @@ pub fn split_at_may(effect: &logic::Effect) -> Option<(logic::Effect, logic::Eff
     }
     let mut may = logic::Effect::from_kind(kind);
     may.may = effect.may;
+    let may = if matches!(may.kind, terms::EffectKind::MayOrElse { .. }) {
+        may
+    } else {
+        may.otherwise(nothing())
+    };
     Some((before, may))
 }
 
@@ -78,5 +87,24 @@ mod tests {
             split_at_may(&choosing).is_none(),
             "a bare non-pay may-or-else with a `then` does not split"
         );
+        let bare_paying = YOU.may(card_text::pay(cost![1]).then(|_| card_text::lose_life(1)));
+        let (before, may) =
+            split_at_may(&bare_paying).expect("a bare may that pays splits like a may-or-else");
+        assert!(matches!(before.kind, terms::EffectKind::Nothing));
+        let terms::EffectKind::MayOrElse { then, otherwise } = &may.kind else {
+            panic!("a bare may that pays is held as a may-or-else");
+        };
+        assert!(matches!(then.kind, terms::EffectKind::Pay(_)));
+        assert!(matches!(otherwise.kind, terms::EffectKind::Nothing));
+        assert_eq!(may.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        assert!(
+            split_at_may(&YOU.may(card_text::draw(1))).is_none(),
+            "a bare may that does not pay is asked without a split"
+        );
+        let trailing_pay = card_text::draw(1) & YOU.may(card_text::pay(cost![1]));
+        let (before, may) =
+            split_at_may(&trailing_pay).expect("a trailing bare may that pays splits");
+        assert!(matches!(before.kind, terms::EffectKind::Draw(_)));
+        assert!(matches!(may.kind, terms::EffectKind::MayOrElse { .. }));
     }
 }

@@ -2,7 +2,6 @@ use crate::prelude::*;
 pub const INDOCTRINATION_ATTENDANT: testing::ReferenceCard = testing::ReferenceCard {
     name: "Indoctrination Attendant",
     definition: || {
-        let nothing = logic::Effect::from_kind(terms::EffectKind::Nothing);
         card! {
             cards::creature("Indoctrination Attendant", cost![3, W], pt!(3, 4))
                 .subtype(PHYREXIAN)
@@ -14,7 +13,6 @@ pub const INDOCTRINATION_ATTENDANT: testing::ReferenceCard = testing::ReferenceC
                         .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)))
                         & create(1, testing::tokens::MITE_TOKEN.definition).into(),
                 )
-                .otherwise(nothing)
             }),
         }
     },

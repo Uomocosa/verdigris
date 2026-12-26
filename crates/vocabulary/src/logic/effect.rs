@@ -185,8 +185,20 @@ impl Effect {
     /// instruction as an effect of its own carrying the chain's `may` subject. `None` when the
     /// chain has no trailing may-or-else, or has a `then` that would run after it (a bare
     /// may-or-else whose yes branch pays is the exception: it splits so the payment can be held).
+    /// A bare may that pays (118.12) splits the same way, held as a may-or-else whose no branch
+    /// does nothing.
     #[must_use]
     pub fn split_at_may(&self) -> Option<(Self, Self)> {}
+
+    /// The branch after this effect. After a `may` it is the "If you don't, ..." half
+    /// (603.5, 608.2d): the yes branch is this effect as written, the result keeps `may`, so
+    /// the engine still asks, then takes one branch from the answer. After an `if_` it is the
+    /// conditional's other branch, taken while the effect is applied. The may form must
+    /// follow a `may`: with no `may` no choice is asked and the performer never unwraps it
+    /// (it logs and does nothing). The yes branch's own follow-ups stay in the branch; the
+    /// may-or-else itself carries none, so `split_at_may` can hold it.
+    #[must_use]
+    pub fn otherwise(self, otherwise: impl Into<Self>) -> Self {}
 
     /// 608.2c: the instructions before an untargeted choice resolve first, then the choice is
     /// announced while applying the effect (608.2d); the instructions after it wait for the
@@ -203,31 +215,6 @@ impl Effect {
         match &self.kind {
             terms::EffectKind::Modes(modes) => Some(modes),
             _ => None,
-        }
-    }
-
-    /// 603.5, 608.2d: the "If you don't, ..." half of a "you may ...". The yes branch is this
-    /// effect as written; the no branch is `otherwise`. The result keeps `may`, so the engine
-    /// still asks, then takes one branch from the answer.
-    ///
-    /// # Notes
-    ///
-    /// It must follow a `may`: with no `may` no choice is asked and the performer never
-    /// unwraps it (it logs and does nothing). The yes branch's own follow-ups stay in the
-    /// branch; the may-or-else itself carries none, so `split_at_may` can hold it.
-    #[must_use]
-    pub fn otherwise(self, otherwise: impl Into<Self>) -> Self {
-        let then = Self {
-            may: None,
-            ..self.clone()
-        };
-        Self {
-            kind: terms::EffectKind::MayOrElse {
-                then: Box::new(then),
-                otherwise: Box::new(otherwise.into()),
-            },
-            follow_ups: [None, None, None, None],
-            ..self
         }
     }
 

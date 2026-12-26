@@ -57,7 +57,7 @@ pub fn bracketed(filter: impl Into<logic::Filter>) -> logic::Filter {
 /// cleave cost was not paid.
 #[must_use]
 pub fn bracketed_instruction(effect: logic::Effect) -> logic::Effect {
-    effect.if_(!was_cleaved()).otherwise(logic::Effect::from_kind(terms::EffectKind::Nothing))
+    effect.if_(!was_cleaved())
 }
 
 const fn abilities() -> Vec<terms::Modification> {
@@ -90,13 +90,10 @@ mod tests {
             )))
         );
         let instruction = bracketed_instruction(draw(1));
-        assert_eq!(
-            instruction.kind,
-            terms::EffectKind::Conditional {
-                when: !was_cleaved(),
-                then: Box::new(terms::EffectKind::Draw(terms::Amount::Fixed(1))),
-                otherwise: Box::new(terms::EffectKind::Nothing),
-            }
-        );
+        let terms::EffectKind::Conditional { when, then, .. } = &instruction.kind else {
+            panic!("a bracketed instruction is conditional");
+        };
+        assert_eq!(*when, !was_cleaved());
+        assert_eq!(**then, terms::EffectKind::Draw(terms::Amount::Fixed(1)));
     }
 }

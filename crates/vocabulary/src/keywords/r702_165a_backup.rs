@@ -80,13 +80,11 @@ fn trigger(
     let granted: Vec<logic::Ability> =
         printed_below.into_iter().filter(|ability| !is_backup(ability)).collect();
     let chosen = target(1, creature());
-    let nothing = logic::Effect::from_kind(terms::EffectKind::Nothing);
     let grant = logic::Effect::from_kind(terms::EffectKind::ApplyModification(
         terms::Modification::Characteristic(terms::Layered::GainAbilities(granted)),
     ))
     .to(chosen.clone())
-    .if_(logic::Condition::CardType(CREATURE) & !is(THIS))
-    .otherwise(nothing);
+    .if_(logic::Condition::CardType(CREATURE) & !is(THIS));
     let mut counters = put_counters(amount * PLUS_ONE_PLUS_ONE).to(chosen);
     counters.duration = terms::Duration::UntilEndOfTurn;
     when(THIS.provided(ENTER), move |_| counters & grant)

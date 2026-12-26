@@ -62,7 +62,6 @@ pub fn was_awakened() -> logic::Condition {
 #[must_use]
 fn awakened_land(counters: u32) -> logic::Effect {
     let awakened_land = target(1, land() & controlled_by(YOU)).only_if(was_awakened());
-    let nothing = logic::Effect::from_kind(terms::EffectKind::Nothing);
     let awakened = was_awakened();
     let counters = logic::Lasting::from(
         card_text::put_counters(
@@ -71,8 +70,7 @@ fn awakened_land(counters: u32) -> logic::Effect {
         .to(awakened_land.clone()),
     )
     .until_end_of_game()
-    .if_(awakened.clone())
-    .otherwise(nothing.clone());
+    .if_(awakened.clone());
     let becomes = awakened_land
         .clone()
         .apply(terms::Modification::Characteristic(
@@ -83,8 +81,7 @@ fn awakened_land(counters: u32) -> logic::Effect {
             },
         ))
         .until_end_of_game()
-        .if_(awakened.clone())
-        .otherwise(nothing.clone());
+        .if_(awakened.clone());
     let base = awakened_land
         .clone()
         .apply(terms::Modification::Characteristic(
@@ -94,9 +91,8 @@ fn awakened_land(counters: u32) -> logic::Effect {
             },
         ))
         .until_end_of_game()
-        .if_(awakened.clone())
-        .otherwise(nothing.clone());
-    let haste = awakened_land.gain(haste()).until_end_of_game().if_(awakened).otherwise(nothing);
+        .if_(awakened.clone());
+    let haste = awakened_land.gain(haste()).until_end_of_game().if_(awakened);
     counters & becomes & base & haste
 }
 
