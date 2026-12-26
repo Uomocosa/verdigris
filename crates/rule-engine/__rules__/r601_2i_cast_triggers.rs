@@ -22,6 +22,7 @@ type FullyPaidSpells<'w, 's> = Query<
         Without<stack::SpellCopy>,
         Without<stack::UnpaidCastCostParts>,
         Without<stack::CastingStage>,
+        Without<stack::AbilityOnStack>,
     ),
 >;
 
@@ -37,7 +38,10 @@ type FullyPaidSpells<'w, 's> = Query<
 /// new-target stage is not a cast (707.10: “a copy of a spell isn’t cast”). A spell still
 /// carrying `UnpaidCastCostParts` has not completed 601.2a–h however often its
 /// `CastingStage` comes and goes while a part is chosen, so those removals are not becoming
-/// cast; only the removal after the parts are paid is. A spell that carries a `CastingStage`
+/// cast; only the removal after the parts are paid is. An object carrying
+/// `AbilityOnStack` is an ability, not a card on the stack, so the removal of its
+/// `CastingStage` after a cost choice (for example crewing's tap-others choice) is not
+/// becoming cast. A spell that carries a `CastingStage`
 /// when this system runs has not completed 601.2a–h either, so it is skipped too. Several
 /// removals of one spell read in one run (the X choice and the payment, for example) are one
 /// cast: each finished spell is handled once, in the order it was read.
@@ -499,7 +503,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: an activation with a tap-others choice (crewing) counts as a cast spell, so Rule of Law refuses the next spell and storm (702.40a) copies for the crew; expected: 601.2i (the spell becomes cast, only a spell does) and 602.2 (an activation is not a cast); fix: Without<stack::AbilityOnStack> in FullyPaidSpells, r601_2i_cast_triggers.rs:16"]
     fn rule_of_law_allows_a_spell_after_crewing() -> TestResult {
         use crate::BATTLEFIELD;
         let (mut game, [p1, p2]) = MockGame::new([
