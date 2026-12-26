@@ -27,6 +27,12 @@ pub const fn moved_from() -> terms::ArgId {
     events::MoveToZone::FROM
 }
 
+/// The zone a move moves the object to (400.6).
+#[must_use]
+pub const fn moved_to() -> terms::ArgId {
+    events::MoveToZone::TO
+}
+
 const ID: terms::DefinitionId = terms::DefinitionId("400.6/move-to-zone");
 
 const fn default() -> logic::Definition {

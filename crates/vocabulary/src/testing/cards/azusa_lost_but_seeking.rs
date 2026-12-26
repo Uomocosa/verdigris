@@ -4,7 +4,7 @@ pub const AZUSA_LOST_BUT_SEEKING: testing::ReferenceCard = testing::ReferenceCar
     definition: || {
         card! {
             cards::creature("Azusa, Lost but Seeking", cost![2, G], pt!(1, 2))
-                .supertype(terms::Supertype::Legendary)
+                .supertype(LEGENDARY)
                 .subtype(HUMAN)
                 .subtype(MONK);
             you().play_additional_lands(2),

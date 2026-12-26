@@ -13,7 +13,6 @@ use crate::prelude::*;
 /// 107.4e: “Each one represents a cost that can be paid in one of two ways” — when both
 /// colours are in the pool the payer cannot yet choose which one pays {W/B};
 /// `assign_hybrid` takes the first colour that works.
-
 #[keyword("702.101/extort")]
 pub fn extort() -> logic::Keyword {
     whenever(YOU.cast(spell()), |_| {

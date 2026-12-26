@@ -221,6 +221,9 @@ pub const CONSPIRACY: terms::CardType = terms::CardType::Conspiracy;
 pub const SORCERY: terms::CardType = terms::CardType::Sorcery;
 pub const KINDRED: terms::CardType = terms::CardType::Kindred;
 
+/// 205.4a: a legendary supertype.
+pub const LEGENDARY: terms::Supertype = terms::Supertype::Legendary;
+
 pub const ALLY: terms::SubtypeId = terms::SubtypeId("205.3m/ally");
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
 pub const ARTIFICER: terms::SubtypeId = terms::SubtypeId("205.3m/artificer");

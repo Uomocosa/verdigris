@@ -12,6 +12,12 @@ pub const fn drawn() -> terms::ArgId {
     events::Draw::DRAWN
 }
 
+/// The player drawing a card (121.1).
+#[must_use]
+pub const fn drawer() -> terms::ArgId {
+    events::Draw::PLAYER
+}
+
 const ID: terms::DefinitionId = terms::DefinitionId("121.1/draw");
 
 const fn default() -> logic::Definition {

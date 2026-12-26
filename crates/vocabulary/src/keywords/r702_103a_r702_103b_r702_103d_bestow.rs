@@ -66,7 +66,7 @@ use crate::prelude::*;
 pub fn bestow(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(
         ID,
-        terms::AlternativeCost::mana_only(ID, mana, terms::ZoneName::Hand),
+        terms::AlternativeCost::mana_only(ID, mana, HAND),
         |_alternative_cost| Vec::new(),
     )
 }

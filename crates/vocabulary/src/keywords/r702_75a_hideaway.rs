@@ -48,8 +48,8 @@ fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
             (exile(looked.one()) & put(looked.rest()).on_bottom_of(LIBRARY).in_random_order())
                 .then(|_| {
                     let exiled = terms::ArgRef::NewObjectIn {
-                        object: events::MoveToZone::OBJECT,
-                        zone: events::MoveToZone::TO,
+                        object: moved_object(),
+                        zone: moved_to(),
                     };
                     linked(exiled, THIS, EXILED)
                 })

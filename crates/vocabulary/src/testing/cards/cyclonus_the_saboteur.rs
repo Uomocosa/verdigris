@@ -8,7 +8,7 @@ pub const CYCLONUS_THE_SABOTEUR: testing::ReferenceCard = testing::ReferenceCard
             logic::DoubleFacedKind::Nonmodal,
             card! {
                 cards::artifact_creature("Cyclonus, the Saboteur", cost![2, U, B], pt!(2, 5))
-                    .supertype(terms::Supertype::Legendary)
+                    .supertype(LEGENDARY)
                     .subtype(ROBOT);
                 more_than_meets_the_eye(cost![5, U, B]),
                 flying(),
@@ -18,7 +18,7 @@ pub const CYCLONUS_THE_SABOTEUR: testing::ReferenceCard = testing::ReferenceCard
                     "Cyclonus, Cybertronian Fighter",
                     cost![]
                 )
-                .supertype(terms::Supertype::Legendary)
+                .supertype(LEGENDARY)
                 .subtype(VEHICLE)
                 .power_toughness(pt!(5, 5));
                 keywords::living_metal(),

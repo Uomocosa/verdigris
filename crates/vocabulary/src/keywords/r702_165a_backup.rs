@@ -78,26 +78,20 @@ fn trigger(
     printed_below: Vec<logic::Ability>,
 ) -> terms::TriggeredAbility {
     let chosen = target(1, creature());
-    let grant = printed_below.into_iter().filter(|ability| !is_backup(ability)).fold(
-        None::<logic::Effect>,
+    let mut counters = put_counters(amount * PLUS_ONE_PLUS_ONE).to(chosen.clone());
+    counters.duration = terms::Duration::UntilEndOfTurn;
+    let granted = printed_below.into_iter().filter(|ability| !is_backup(ability)).fold(
+        counters,
         |granted, ability| {
-            let gain = chosen
-                .clone()
-                .gain(ability)
-                .until_end_of_turn()
-                .if_(logic::Condition::CardType(CREATURE) & !is(THIS));
-            Some(match granted {
-                Some(granted) => granted & gain,
-                None => gain,
-            })
+            granted
+                & chosen
+                    .clone()
+                    .gain(ability)
+                    .until_end_of_turn()
+                    .if_((*card_type(CREATURE)).clone() & !is(THIS))
         },
     );
-    let mut counters = put_counters(amount * PLUS_ONE_PLUS_ONE).to(chosen);
-    counters.duration = terms::Duration::UntilEndOfTurn;
-    when(THIS.provided(ENTER), move |_| match grant {
-        Some(grant) => counters & grant,
-        None => counters,
-    })
+    when(THIS.provided(ENTER), move |_| granted)
 }
 
 #[cfg(test)]

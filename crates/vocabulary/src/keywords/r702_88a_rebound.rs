@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.88a
@@ -34,7 +33,7 @@ pub fn rebound() -> logic::Keyword {
     // cast this card from exile without paying its mana cost."
     if_(THIS)
         .would(PUT_INTO_GRAVEYARD_DURING_RESOLUTION)
-        .when(was_cast_from(HAND).of(events::MoveToZone::OBJECT))
+        .when(was_cast_from(HAND).of(THIS))
         .instead(exile(THIS).then(|exiled| {
             delayed(at(the_next(UPKEEP).of(YOU), move |_| {
                 cast_without_paying(exiled)

@@ -6,7 +6,7 @@ pub const TEVAL_ARBITER_OF_VIRTUE: testing::ReferenceCard = testing::ReferenceCa
     definition: || {
         card! {
             cards::creature("Teval, Arbiter of Virtue", cost![2, B, G, U], pt!(6, 6))
-                .supertype(terms::Supertype::Legendary)
+                .supertype(LEGENDARY)
                 .subtype(SPIRIT)
                 .subtype(terms::SubtypeId("205.3m/dragon"));
             keywords::flying(),

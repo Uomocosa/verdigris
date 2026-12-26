@@ -5,7 +5,7 @@ pub const THE_MIND_STONE: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             logic::CardDefinition::from_artifact("The Mind Stone", cost![1, W])
-                .supertype(terms::Supertype::Legendary)
+                .supertype(LEGENDARY)
                 .subtype(INFINITY);
             indestructible(),
             tap_add(logic::ManaType::from(terms::Color::White)),

@@ -27,7 +27,7 @@ use crate::prelude::*;
 pub fn more_than_meets_the_eye(cost: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(
         ID,
-        terms::AlternativeCost::mana_only(ID, cost, terms::ZoneName::Hand),
+        terms::AlternativeCost::mana_only(ID, cost, HAND),
         |_alternative_cost| abilities(),
     )
 }

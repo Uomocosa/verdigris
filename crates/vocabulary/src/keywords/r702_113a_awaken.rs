@@ -40,7 +40,7 @@ pub fn awaken(counters: u32, mana: logic::Cost) -> logic::Keyword {
         ID,
         (
             terms::KeywordAmount(i32::try_from(counters).unwrap_or(i32::MAX)),
-            terms::AlternativeCost::mana_only(ID, mana, terms::ZoneName::Hand),
+            terms::AlternativeCost::mana_only(ID, mana, HAND),
         ),
         abilities,
     )

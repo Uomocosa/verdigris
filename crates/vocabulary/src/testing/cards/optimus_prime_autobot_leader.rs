@@ -4,7 +4,7 @@ pub const OPTIMUS_PRIME_AUTOBOT_LEADER: testing::ReferenceCard = testing::Refere
     name: "Optimus Prime, Autobot Leader",
     definition: || {
         logic::CardDefinition::from_artifact("Optimus Prime, Autobot Leader", cost![])
-            .supertype(terms::Supertype::Legendary)
+            .supertype(LEGENDARY)
             .subtype(VEHICLE)
             .power_toughness(pt!(6, 8))
             .keyword(keywords::living_metal())

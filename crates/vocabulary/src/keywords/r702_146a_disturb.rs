@@ -10,7 +10,7 @@ use crate::prelude::*;
 ///
 /// The graveyard-cast permission is `THIS.may_be_cast_from(GRAVEYARD)` when the spell is in
 /// its caster's graveyard; the cost is an ability of the spell (`YOU.may(pay(cost))
-/// .rather_than(MANA_COST).from(terms::ZoneName::Graveyard)`) and read at cast time. Casting
+/// .rather_than(MANA_COST).from(GRAVEYARD)`) and read at cast time. Casting
 /// with it is
 /// `CastForm::BackFace`: the considered definition is the card turned back face up
 /// (712.8c, “the resulting spell will have its back face up and have only the characteristics
@@ -31,7 +31,7 @@ use crate::prelude::*;
 #[keyword(ID)]
 pub fn disturb(cost: logic::Cost) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD);
-    YOU.may(pay(cost)).rather_than(MANA_COST).from(terms::ZoneName::Graveyard)
+    YOU.may(pay(cost)).rather_than(MANA_COST).from(GRAVEYARD)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.146a/disturb");

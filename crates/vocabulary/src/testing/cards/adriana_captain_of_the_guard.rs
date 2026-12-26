@@ -4,7 +4,7 @@ pub const ADRIANA_CAPTAIN_OF_THE_GUARD: testing::ReferenceCard = testing::Refere
     definition: || {
         card! {
             cards::creature("Adriana, Captain of the Guard", cost![3, R, W], pt!(4, 4))
-                .supertype(terms::Supertype::Legendary)
+                .supertype(LEGENDARY)
                 .subtype(HUMAN)
                 .subtype(KNIGHT);
             keywords::melee(),

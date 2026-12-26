@@ -12,6 +12,15 @@ use crate::terms;
 ///
 /// The type line is printed directly below the illustration. It contains the card’s card type(s).
 /// It also contains the card’s subtype(s) and supertype(s), if applicable.
+///
+/// # Notes
+///
+/// `becomes(ISLAND)` on a land keeps its old land types: `becomes_retention` below keeps
+/// every prior subtype when the new line names no creature type, where 205.1a ("the new
+/// subtype(s) replaces any existing subtypes from the appropriate set") and 305.7 ("the
+/// land no longer has its old land type") would replace the old land types. No card in
+/// the pool sets a land's subtype to a basic land type this way (grep for
+/// `becomes(.*(ISLAND|FOREST|MOUNTAIN|SWAMP|PLAINS))` in `testing/` and `keywords/`).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TypeLine {
     pub supertypes: Vec<terms::Supertype>,

@@ -14,7 +14,7 @@ pub const NISSA_ASCENDED_ANIMIST: testing::ReferenceCard = testing::ReferenceCar
             .with_phyrexian(terms::Color::Green),
             7,
         )
-        .supertype(terms::Supertype::Legendary)
+        .supertype(LEGENDARY)
         .subtype(NISSA)
         .keyword(compleated())
     },

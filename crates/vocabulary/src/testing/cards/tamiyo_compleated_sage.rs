@@ -14,7 +14,7 @@ pub const TAMIYO_COMPLEATED_SAGE: testing::ReferenceCard = testing::ReferenceCar
             .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue),
             5,
         )
-        .supertype(terms::Supertype::Legendary)
+        .supertype(LEGENDARY)
         .subtype(TAMYIO)
         .keyword(compleated())
     },

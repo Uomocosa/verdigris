@@ -33,7 +33,7 @@ pub fn web_slinging(mana: logic::Cost) -> logic::Keyword {
             mana,
             parts: vec![terms::CastCostPart::return_to_hand(1, creature())],
             condition: Some(a_tapped_creature_you_control()),
-            from: terms::ZoneName::Hand,
+            from: HAND.into(),
             to_graveyard_if_not_cast: false,
         },
         |_alternative_cost| Vec::new(),

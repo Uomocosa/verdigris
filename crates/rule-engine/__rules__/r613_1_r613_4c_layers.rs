@@ -169,6 +169,16 @@ type LayerCard<'w, 's> = Query<
 /// if a permanent (not until-end-of-turn) control effect survives the phase-out, this pass
 /// writes the thief back at phase-in and `r613_1b` would announce that restoration as a gain
 /// of control — the words it misses are the 702.26d quote above.
+///
+/// Awakening of Vitu-Ghazi: the printed text also says the awakened land is “named
+/// Awakening of Vitu-Ghazi”. That name change is not modelled (there are no
+/// name-changing effects, and this pass derives the name from the printed card), so
+/// two awakened lands that began with different names do not yet share a name for the
+/// legend rule: 704.5j “If two or more legendary permanents with the same name are
+/// controlled by the same player, that player chooses one of them, and the rest are put
+/// into their owners’ graveyards. This is called the “legend rule.”” The ignored test
+/// `two_awakened_lands_share_the_name_and_the_legend_rule_applies` below is the real
+/// scenario (a Forest and a Mountain, both awakened).
 pub fn r613_1_r613_4c_layers(
     mut commands: Commands,
     cards: LayerCard<'_, '_>,
@@ -975,6 +985,33 @@ mod tests {
                 );
             })
             .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "needs name-changing effects: the card's \"named Awakening of Vitu-Ghazi\" is not modelled, so two differently named awakened lands never share a name and the legend rule (704.5j) never asks"]
+    fn two_awakened_lands_share_the_name_and_the_legend_rule_applies() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([FOREST, MOUNTAIN])
+                .hand([AWAKENING_OF_VITU_GHAZI, AWAKENING_OF_VITU_GHAZI])
+                .mana_pool(mana![6, G, G, G, G]),
+            P2,
+        ]);
+        let [awakening_1, awakening_2] =
+            game.player(p1).cards_in(HAND).exactly::<2>(AWAKENING_OF_VITU_GHAZI)?;
+        let [forest_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [mountain] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MOUNTAIN)?;
+        game.play([
+            p1.cast(awakening_1).targeting(forest_1).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([
+            p1.cast(awakening_2).targeting(mountain).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([p1.keep_legendary(forest_1)])?;
+        assert!(game.card(forest_1).is_in(BATTLEFIELD).of(p1));
+        assert!(game.moved(mountain).to(GRAVEYARD).of(p1));
         Ok(())
     }
 

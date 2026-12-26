@@ -15,7 +15,7 @@ use crate::prelude::*;
 pub fn dredge(n: i32) -> logic::Keyword {
     if_you()
         .would(DRAW)
-        .when(cards_in_library().of(events::Draw::PLAYER).is(at_least(n)))
+        .when(cards_in_library().of(drawer()).is(at_least(n)))
         .instead(YOU.may(mill(n) & put(THIS).from(GRAVEYARD).into(HAND.of(YOU))))
         .functions_in(GRAVEYARD)
 }

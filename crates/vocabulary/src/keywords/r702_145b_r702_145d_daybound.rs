@@ -35,9 +35,8 @@ pub fn daybound() -> logic::Keyword {
     terms::Modification::Rule(terms::RuleChange {
         target: terms::Target::event::<events::MoveToZone>(),
         change: terms::Change::Modify {
-            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
-            when: zone_is(BATTLEFIELD).of(events::MoveToZone::TO)
-                & day_night_is(terms::DayNight::Night),
+            holder: terms::ArgRef::Arg(moved_object()),
+            when: zone_is(BATTLEFIELD).of(moved_to()) & day_night_is(terms::DayNight::Night),
             modification: terms::EnteringModification::EntersFace(terms::Face::Back),
         },
     });

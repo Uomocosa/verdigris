@@ -5,7 +5,7 @@ pub const SPIDER_MAN_WEB_SLINGER: testing::ReferenceCard = testing::ReferenceCar
     definition: || {
         card! {
             cards::creature("Spider-Man, Web-Slinger", cost![2, W], pt!(3, 3))
-                .supertype(terms::Supertype::Legendary)
+                .supertype(LEGENDARY)
                 .subtype(HUMAN)
                 .subtype(HERO);
             keywords::web_slinging(cost![W]),

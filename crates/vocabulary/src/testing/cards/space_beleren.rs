@@ -5,7 +5,7 @@ pub const SPACE_BELEREN: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::planeswalker("Space Beleren", cost![2, W, U], 3)
-                .supertype(terms::Supertype::Legendary)
+                .supertype(LEGENDARY)
                 .subtype(JACE);
             space_sculptor(),
         }

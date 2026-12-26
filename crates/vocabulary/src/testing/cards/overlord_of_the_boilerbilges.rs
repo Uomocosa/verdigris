@@ -5,7 +5,7 @@ pub const OVERLORD_OF_THE_BOILERBILGES: testing::ReferenceCard = testing::Refere
     definition: || {
         card! {
             logic::CardDefinition::from_enchantment("Overlord of the Boilerbilges", cost![4, R, R])
-                .supertype(terms::Supertype::Legendary)
+                .supertype(LEGENDARY)
                 .creature(pt!(5, 5))
                 .subtype(AVATAR)
                 .subtype(HORROR);

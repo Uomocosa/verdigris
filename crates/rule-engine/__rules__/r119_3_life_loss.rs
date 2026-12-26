@@ -43,6 +43,12 @@ use crate::rules;
 /// life loss. The follow-up is applied in the actions pipeline, after the resolving
 /// object has left the stack, so its gain is announced a frame after the losses; the
 /// same lag as the other held follow-ups (701.13a, 701.20a).
+///
+/// A follow-up chained after “gain the life lost” is skipped when nobody loses life:
+/// `perform_life_changes` writes `Did<LoseLife>` only for a loss above 0, so
+/// `apply_followed_losses` never sees a loss to carry its follow-up on. Gaining 0 life
+/// would not be an event anyway (119.9 above), so this only bites a later chained
+/// instruction that was meant to run regardless of the loss.
 pub fn r119_3_life_loss() -> ScheduleConfigs<ScheduleSystem> {
     (perform_life_changes, apply_followed_losses).chain()
 }

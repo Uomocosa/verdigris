@@ -56,8 +56,7 @@ pub fn cascade() -> logic::Keyword {
             .until(!card_type(LAND) & mana_value().is(less_than(mana_value().of(THIS))))
             .then(|exiled| {
                 YOU.may(cast_without_paying(exiled.last()).if_(
-                    !logic::Condition::CardType(LAND)
-                        & mana_value().is(less_than(mana_value().of(THIS))),
+                    !(*card_type(LAND)).clone() & mana_value().is(less_than(mana_value().of(THIS))),
                 )) & put(exiled.not_cast()).on_bottom_of(LIBRARY).in_random_order()
             })
     })
