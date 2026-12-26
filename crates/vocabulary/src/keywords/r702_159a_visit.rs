@@ -18,26 +18,11 @@ use crate::prelude::*;
 ///
 /// The lit-up numbers are printed per Attraction printing (717.1: “multiple Attraction cards
 /// with the same English name may have different numbers lit up”), so the card passes its own
-/// printing's numbers: `visit([2, 6], draw(1))` is Information Booth 218a. “Claim the prize”
+/// printing's numbers: `visit(vec![2, 6], draw(1))` is Information Booth 218a. “Claim the prize”
 /// (702.159b) is part of the visit ability's own effect text on the card, not a second
 /// ability here; no fixture claims a prize yet.
-#[must_use]
-pub fn visit<const N: usize>(
-    lit_numbers: [u32; N],
-    effect: impl Into<logic::Effect>,
-) -> logic::Keyword {
-    let effect = effect.into();
-    logic::Keyword::from_params(ID, (lit_numbers, effect), |(lit_numbers, effect)| {
-        abilities(*lit_numbers, effect.clone())
-    })
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.159/visit");
-
-fn abilities<const N: usize>(
-    lit_numbers: [u32; N],
-    effect: logic::Effect,
-) -> Vec<terms::Modification> {
+#[keyword("702.159/visit")]
+pub fn visit(lit_numbers: Vec<u32>, effect: logic::Effect) -> logic::Keyword {
     let result_is =
         |number: &u32| result().is_amount(exactly(i32::try_from(*number).unwrap_or(i32::MAX)));
     let lit_up = lit_numbers.first().map_or_else(never, |first| {
@@ -45,7 +30,7 @@ fn abilities<const N: usize>(
             lit_up | result_is(number)
         })
     });
-    modifications![whenever(THIS.provided(VISIT).if_(lit_up), |_| effect)]
+    whenever(THIS.provided(VISIT).if_(lit_up), |_| effect)
 }
 
 #[cfg(test)]
@@ -59,7 +44,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let keyword = visit([2, 6], draw(1));
+        let keyword = visit(vec![2, 6], draw(1));
         assert_eq!(keyword.id, terms::KeywordId("702.159/visit"));
         let abilities = keyword.abilities();
         assert_eq!(abilities.len(), 1);

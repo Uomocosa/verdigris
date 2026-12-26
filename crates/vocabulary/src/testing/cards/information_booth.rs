@@ -5,7 +5,7 @@ pub const INFORMATION_BOOTH: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             logic::CardDefinition::from_artifact("Information Booth", cost![]).subtype(ATTRACTION);
-            visit([2, 6], draw(1)),
+            visit(vec![2, 6], draw(1)),
         }
     },
 };

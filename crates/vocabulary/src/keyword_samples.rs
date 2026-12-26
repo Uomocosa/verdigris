@@ -135,7 +135,7 @@ macro_rules! for_each_keyword_sample {
             double_strike => $crate::keywords::double_strike(),
             bloodthirst => $crate::keywords::bloodthirst(1),
             forecast => $crate::keywords::forecast(
-                $crate::cost![W],
+                $crate::cost![W] & $crate::card_text::reveal_this(),
                 $crate::card_text::target(1, $crate::card_text::creature())
                     .get($crate::pt!(+1, +1))
                     .until_end_of_turn()
@@ -214,7 +214,7 @@ macro_rules! for_each_keyword_sample {
                 $crate::keywords::flying(),
             )),
             space_sculptor => $crate::keywords::space_sculptor(),
-            visit => $crate::keywords::visit([2, 6], $crate::card_text::draw(1)),
+            visit => $crate::keywords::visit(vec![2, 6], $crate::card_text::draw(1)),
             solved => $crate::keywords::solved($crate::logic::Ability::from(
             $crate::keywords::flying(),
             )),

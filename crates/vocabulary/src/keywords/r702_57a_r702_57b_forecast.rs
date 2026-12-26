@@ -17,24 +17,10 @@ use crate::prelude::*;
 /// "The card's owner" is `THIS.owner()`, the owner of the spell or ability this text belongs to.
 /// Activation instructions are evaluated against that context, which has no `MoveToZone::OBJECT`
 /// argument for bare `OWNER`.
-#[must_use]
-pub fn forecast(
-    cost: impl Into<terms::ActivationCost>,
-    effect: impl Into<logic::Effect>,
-) -> logic::Keyword {
-    let (cost, effect) = (cost.into(), effect.into());
-    logic::Keyword::from_params(ID, (cost, effect), |(cost, effect)| {
-        abilities(cost.clone(), effect.clone())
-    })
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.57/forecast");
-
-fn abilities(cost: terms::ActivationCost, effect: logic::Effect) -> Vec<terms::Modification> {
-    modifications![
-        activated(cost, effect)
-            .from(HAND)
-            .only_if(step_is(UPKEEP) & active_player(THIS.owner()))
-            .only_once_each_turn()
-    ]
+#[keyword("702.57/forecast")]
+pub fn forecast(cost: terms::ActivationCost, effect: logic::Effect) -> logic::Keyword {
+    activated(cost, effect)
+        .from(HAND)
+        .only_if(step_is(UPKEEP) & active_player(THIS.owner()))
+        .only_once_each_turn()
 }
