@@ -181,6 +181,14 @@ impl ToDatalog for Condition {
     fn to_datalog(&self, scope: &mut Scope) -> Result<Self::Output, EngineError> {}
 }
 
+#[rustfmt::skip]
+impl Condition {
+    /// 612: “change its text” (702.96a, 702.148a) while this condition holds, as a
+    /// text-changing ability of the spell.
+    #[must_use]
+    pub fn change_text(self, change: terms::TextChangeKind) -> terms::Modification { terms::Modification::TextChange(Box::new(terms::TextChange { when: self, change })) }
+}
+
 #[atomic_delegates]
 impl Condition {
     #[must_use]

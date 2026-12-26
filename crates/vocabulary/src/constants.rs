@@ -72,6 +72,15 @@ pub const CLEANUP: logic::Step = logic::Step::Cleanup;
 /// The source of “it” in printed text such as “it gets +2/+0”: the ability's own source.
 pub const THIS: terms::This = terms::This;
 
+/// The word ‘target’ (702.96a), in `replace_all(TARGET).with(EACH)`.
+pub const TARGET: terms::TargetWord = terms::TargetWord;
+
+/// The word ‘each’ (702.96a), in `replace_all(TARGET).with(EACH)`.
+pub const EACH: terms::EachWord = terms::EachWord;
+
+/// Text found within square brackets (702.148a), in `remove_all(IN_SQUARE_BRACKETS)`.
+pub const IN_SQUARE_BRACKETS: terms::InSquareBrackets = terms::InSquareBrackets;
+
 /// 205.3m: the subtype category creatures and kindreds share ("every creature type", 702.73a).
 pub const CREATURE_TYPE: terms::CreatureType = terms::CreatureType;
 

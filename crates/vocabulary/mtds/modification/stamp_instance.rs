@@ -24,6 +24,7 @@ pub fn stamp_instance(modification: &mut terms::Modification, id: terms::Keyword
                 ability.stamp_paid_instance(id, instance);
             }
         }
+        terms::Modification::TextChange(change) => change.stamp_paid_instance(id, instance),
         terms::Modification::Characteristic(_) => {}
     }
 }

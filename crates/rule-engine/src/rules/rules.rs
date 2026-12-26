@@ -418,6 +418,9 @@ impl Rules<'_, '_> {
     pub(crate) fn is_on_stack(&self, entity: Entity) -> bool {}
 
     #[must_use]
+    pub(crate) fn bracketed_text_removed(&self, source: Entity) -> bool {}
+
+    #[must_use]
     pub(crate) fn paid_alternative_cost(
         &self,
         id: terms::KeywordId,

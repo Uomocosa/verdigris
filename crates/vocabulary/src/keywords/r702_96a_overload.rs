@@ -21,7 +21,8 @@ use crate::prelude::*;
 ///
 /// The cost is carried as keyword data (`terms::AlternativeCost`, from the caster's hand): its
 /// mana part locks in at 601.2f like any mana cost. The second static ability is the
-/// text-changing effect (702.96c, rule 612): while the spell is on the stack cast for its overload
+/// text-changing effect below (`if_(cost(ID).was_paid()).change_text(..)`, 702.96c, rule 612):
+/// while the spell is on the stack cast for its overload
 /// cost, its considered definition (`terms::CastForm::considered_definition`, 601.3e) has every
 /// “target” in its spell ability rewritten to “each” (`EffectKind::Each` over the target's
 /// filter), so the spell requires no targets (702.96b) and its resolution applies the instruction
@@ -50,8 +51,8 @@ pub fn was_overloaded() -> logic::Condition {
     cost(ID).was_paid()
 }
 
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
+fn abilities() -> Vec<terms::Modification> {
+    vec![if_(cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH))]
 }
 
 #[cfg(test)]
@@ -62,7 +63,14 @@ mod tests {
     fn test_usage() {
         let keyword = overload(cost![6, U]);
         assert_eq!(keyword.id, ID);
-        assert_eq!(keyword.abilities(), Vec::<terms::Modification>::new());
+        assert_eq!(
+            keyword.abilities(),
+            vec![if_(cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH))]
+        );
+        assert_eq!(
+            if_(cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH)),
+            cost(ID).was_paid().change_text(TextChangeKind::ReplaceAllTargetWithEach)
+        );
         let card = cards::instant("Cyclonic Rift", cost![1, U]).keyword(keyword);
         assert_eq!(
             card.alternative_cast_cost_from(terms::ZoneName::Hand),

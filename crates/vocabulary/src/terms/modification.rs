@@ -26,6 +26,10 @@ pub enum Modification {
     /// instance onto the cost (`Keyword::abilities_with_instance`), since the builder that
     /// writes the cost does not name it.
     CastingCost(Box<terms::CastingCost>),
+    /// 612: a text-changing effect on a spell (702.96a overload, 702.148a cleave),
+    /// held only while its cost was paid. Read by
+    /// `terms::CastForm::considered_definition` (601.3e), never by keyword id.
+    TextChange(Box<terms::TextChange>),
 }
 
 /// What a line of a `#[keyword(..)]` body gives.

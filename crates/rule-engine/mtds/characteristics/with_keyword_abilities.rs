@@ -31,6 +31,7 @@ pub fn with_keyword_abilities(
             effects::Modification::Spell(effect) => after_own.push(*effect),
             effects::Modification::Characteristic(_)
             | effects::Modification::Rule(_)
+            | effects::Modification::TextChange(_)
             | effects::Modification::CastingCost(_) => {}
         }
     }

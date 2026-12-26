@@ -19,7 +19,9 @@ use crate::prelude::*;
 /// mana part locks in at 601.2f like any mana cost. Text in square brackets is data of its own
 /// kind: a bracketed quality in a filter is `condition::Bracketed` (`bracketed` below) and a
 /// bracketed instruction is a conditional kind gated on `!was_cleaved()` (`bracketed_instruction`
-/// below). While the spell is on the stack, its considered definition
+/// below). The second static ability is the text-changing effect below
+/// (`if_(cost(ID).was_paid()).change_text(..)`, 702.148b, rule 612). While the spell is on the
+/// stack, its considered definition
 /// (`terms::CastForm::considered_definition`, 601.3e) carries the changed text: cast for its
 /// cleave cost the bracketed parts are removed, cast any other way they are kept with the bracket
 /// marker stripped. The printed definition is never changed.
@@ -60,8 +62,8 @@ pub fn bracketed_instruction(effect: logic::Effect) -> logic::Effect {
     effect.if_(!was_cleaved())
 }
 
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
+fn abilities() -> Vec<terms::Modification> {
+    vec![if_(cost(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS))]
 }
 
 #[cfg(test)]
@@ -72,7 +74,14 @@ mod tests {
     fn test_usage() {
         let keyword = cleave(cost![5, W]);
         assert_eq!(keyword.id, ID);
-        assert_eq!(keyword.abilities(), Vec::<terms::Modification>::new());
+        assert_eq!(
+            keyword.abilities(),
+            vec![if_(cost(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS))]
+        );
+        assert_eq!(
+            if_(cost(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS)),
+            cost(ID).was_paid().change_text(TextChangeKind::RemoveAllInSquareBrackets)
+        );
         let card = cards::instant("Fierce Retribution", cost![1, W]).keyword(keyword);
         assert_eq!(
             card.alternative_cast_cost_from(terms::ZoneName::Hand),

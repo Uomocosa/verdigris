@@ -97,11 +97,12 @@ impl CastForm {
     /// creature and no power/toughness (702.103b, 208.3); `Prototype` gives the printed card
     /// with only its alternative set (718.3a: “use only its alternative power, toughness, and
     /// mana cost when evaluating those characteristics to see if it can be cast”).
-    /// `Alternative(702.96a/overload)` and `Alternative(702.148a/cleave)` give the printed
-    /// card with its text changed (702.96a “replacing all instances of the word ‘target’ with
-    /// the word ‘each’”, 702.148a “removing all text found within square brackets”): the
-    /// spell on the stack has the changed text, the printed card does not. A cleave card cast
-    /// any other way keeps its bracketed text, with the bracket marker stripped. A later
+    /// A card whose text-changing ability (`terms::TextChange`, 612) names this form's
+    /// alternative cost gives the printed card with its text changed (702.96a “replacing all
+    /// instances of the word ‘target’ with the word ‘each’”, 702.148a “removing all text found
+    /// within square brackets”): the spell on the stack has the changed text, the printed card
+    /// does not. A cleave card cast any other way keeps its bracketed text, with the bracket
+    /// marker stripped. A later
     /// form (a back face, 712.11c; a split half, 709.3a) will give its own definition here,
     /// and legality, listing and the cast all read it through this one seam.
     #[must_use]
@@ -113,18 +114,7 @@ impl CastForm {
             Self::Normal | Self::Alternative(..) if printed.is_split() => {
                 Cow::Owned(combined_definition(printed))
             }
-            Self::Alternative(id, _) if *id == keywords::overload::ID => {
-                Cow::Owned(overload_definition(printed))
-            }
-            Self::Alternative(id, _) if *id == keywords::cleave::ID => {
-                Cow::Owned(cleave_definition(printed, true))
-            }
-            Self::Normal | Self::Alternative(..)
-                if printed.keywords().any(|keyword| keyword.id == keywords::cleave::ID) =>
-            {
-                Cow::Owned(cleave_definition(printed, false))
-            }
-            Self::Normal | Self::Alternative(..) => Cow::Borrowed(printed),
+            Self::Normal | Self::Alternative(..) => self.changed_text_definition(printed),
             Self::SplitHalf(face) => Cow::Owned(split_half_definition(printed, *face)),
             Self::Fused => Cow::Owned(combined_definition(printed)),
             Self::BackFace(_) => Cow::Owned(back_face_definition(printed)),
@@ -140,6 +130,35 @@ impl CastForm {
                     Cow::Owned(ability.face_down_definition())
                 })
             }
+        }
+    }
+
+    /// The printed card with every text change this form applies (612): a change whose
+    /// paid cost this form names, and every bracket-removing change (paid or not, so a
+    /// cleave card cast any other way keeps its bracketed text with the marker stripped).
+    fn changed_text_definition<'definition>(
+        &self,
+        printed: &'definition logic::CardDefinition,
+    ) -> Cow<'definition, logic::CardDefinition> {
+        let changes: Vec<(terms::TextChange, bool)> = printed
+            .text_changes()
+            .into_iter()
+            .map(|change| {
+                let paid = text_change_paid(&change, self);
+                (change, paid)
+            })
+            .filter(|(change, paid)| {
+                *paid || change.change == terms::TextChangeKind::RemoveAllInSquareBrackets
+            })
+            .collect();
+        if changes.is_empty() {
+            Cow::Borrowed(printed)
+        } else {
+            let mut rewritten = printed.clone();
+            for (change, paid) in &changes {
+                apply_text_change(&mut rewritten, change, *paid);
+            }
+            Cow::Owned(rewritten)
         }
     }
 
@@ -369,23 +388,40 @@ fn chain_after(mut head: logic::Effect, tail: logic::Effect) -> logic::Effect {
     head
 }
 
-/// 702.96a: the printed card with its spell abilities' text changed for an overload cast:
-/// every “target” becomes “each” over the same filter, so the spell requires no targets
-/// (702.96b) and its instructions apply to each object the filter names when it resolves.
-fn overload_definition(printed: &logic::CardDefinition) -> logic::CardDefinition {
-    let mut changed = printed.clone();
-    rewrite_spell_abilities(&mut changed, overload_effect);
-    changed
+/// Whether `change`'s paid cost (702.96a, 702.148a) is the alternative cost this form
+/// announces: its condition names a keyword instance, and only `Alternative` for that
+/// instance pays it. A change naming no paid cost always applies.
+fn text_change_paid(change: &terms::TextChange, form: &CastForm) -> bool {
+    match (change.paid_cost(), form) {
+        (Some((id, instance)), CastForm::Alternative(form_id, form_instance)) => {
+            *form_id == id && (*form_instance == instance || instance == terms::ANY_INSTANCE)
+        }
+        (Some(_), _) => false,
+        (None, _) => true,
+    }
 }
 
-/// 702.148a: the printed card with its square brackets resolved for a spell on the stack:
-/// cast for its cleave cost (`paid`) the bracketed text is removed, cast any other way it is
-/// kept with the bracket marker stripped. A Scryfall ruling (2021-11-19) states the cleave
-/// spell “doesn't have any of the text in square brackets while it's on the stack”.
-fn cleave_definition(printed: &logic::CardDefinition, paid: bool) -> logic::CardDefinition {
-    let mut changed = printed.clone();
-    rewrite_spell_abilities(&mut changed, |effect| cleave_effect(effect, paid));
-    changed
+/// 702.96a: every “target” becomes “each” over the same filter, so the spell requires no
+/// targets (702.96b) and its instructions apply to each object the filter names when it
+/// resolves. 702.148a: with its square brackets resolved for a spell on the stack — cast
+/// for its cleave cost (`paid`) the bracketed text is removed, cast any other way it is kept
+/// with the bracket marker stripped. A Scryfall ruling (2021-11-19) states the cleave spell
+/// “doesn't have any of the text in square brackets while it's on the stack”.
+fn apply_text_change(
+    definition: &mut logic::CardDefinition,
+    change: &terms::TextChange,
+    paid: bool,
+) {
+    match change.change {
+        terms::TextChangeKind::ReplaceAllTargetWithEach => {
+            rewrite_spell_abilities(definition, overload_effect);
+        }
+        terms::TextChangeKind::RemoveAllInSquareBrackets => {
+            rewrite_spell_abilities(definition, |effect| {
+                cleave_effect(effect, paid, &change.when)
+            });
+        }
+    }
 }
 
 fn rewrite_spell_abilities(
@@ -470,7 +506,7 @@ fn overload_kind(kind: terms::EffectKind) -> terms::EffectKind {
     }
 }
 
-fn cleave_effect(effect: logic::Effect, paid: bool) -> logic::Effect {
+fn cleave_effect(effect: logic::Effect, paid: bool, was_paid: &logic::Condition) -> logic::Effect {
     let logic::Effect {
         kind,
         follow_ups,
@@ -487,9 +523,9 @@ fn cleave_effect(effect: logic::Effect, paid: bool) -> logic::Effect {
         ..target
     });
     logic::Effect {
-        kind: cleave_kind(kind, paid),
-        follow_ups: follow_ups.map(|kind| kind.map(|kind| cleave_kind(kind, paid))),
-        then: then.map(|then| Box::new(cleave_effect(*then, paid))),
+        kind: cleave_kind(kind, paid, was_paid),
+        follow_ups: follow_ups.map(|kind| kind.map(|kind| cleave_kind(kind, paid, was_paid))),
+        then: then.map(|then| Box::new(cleave_effect(*then, paid, was_paid))),
         target,
         affected,
         duration,
@@ -498,31 +534,42 @@ fn cleave_effect(effect: logic::Effect, paid: bool) -> logic::Effect {
     }
 }
 
-fn cleave_kind(kind: terms::EffectKind, paid: bool) -> terms::EffectKind {
+fn cleave_conditional(
+    when: logic::Condition,
+    then: Box<terms::EffectKind>,
+    otherwise: Box<terms::EffectKind>,
+    paid: bool,
+    was_paid: &logic::Condition,
+) -> terms::EffectKind {
+    if when == !was_paid.clone() {
+        if paid {
+            cleave_kind(*otherwise, paid, was_paid)
+        } else {
+            cleave_kind(*then, paid, was_paid)
+        }
+    } else {
+        terms::EffectKind::Conditional {
+            when: cleave_condition(when, paid),
+            then: Box::new(cleave_kind(*then, paid, was_paid)),
+            otherwise: Box::new(cleave_kind(*otherwise, paid, was_paid)),
+        }
+    }
+}
+
+fn cleave_kind(
+    kind: terms::EffectKind,
+    paid: bool,
+    was_paid: &logic::Condition,
+) -> terms::EffectKind {
     match kind {
         terms::EffectKind::Conditional {
             when,
             then,
             otherwise,
-        } if when == !keywords::cleave::was_cleaved() => {
-            if paid {
-                cleave_kind(*otherwise, paid)
-            } else {
-                cleave_kind(*then, paid)
-            }
-        }
-        terms::EffectKind::Conditional {
-            when,
-            then,
-            otherwise,
-        } => terms::EffectKind::Conditional {
-            when: cleave_condition(when, paid),
-            then: Box::new(cleave_kind(*then, paid)),
-            otherwise: Box::new(cleave_kind(*otherwise, paid)),
-        },
+        } => cleave_conditional(when, then, otherwise, paid, was_paid),
         terms::EffectKind::Each(filter, inner) => terms::EffectKind::Each(
             cleave_filter(&filter, paid),
-            Box::new(cleave_kind(*inner, paid)),
+            Box::new(cleave_kind(*inner, paid, was_paid)),
         ),
         terms::EffectKind::DestroyAll(filter) => {
             terms::EffectKind::DestroyAll(cleave_filter(&filter, paid))
@@ -584,15 +631,16 @@ fn cleave_kind(kind: terms::EffectKind, paid: bool) -> terms::EffectKind {
             amount: cleave_amount(amount, paid),
         },
         terms::EffectKind::MayOrElse { then, otherwise } => terms::EffectKind::MayOrElse {
-            then: Box::new(cleave_effect(*then, paid)),
-            otherwise: Box::new(cleave_effect(*otherwise, paid)),
+            then: Box::new(cleave_effect(*then, paid, was_paid)),
+            otherwise: Box::new(cleave_effect(*otherwise, paid, was_paid)),
         },
         terms::EffectKind::Modes(mut modes) => {
-            modes.modes = modes.modes.into_iter().map(|mode| cleave_effect(mode, paid)).collect();
+            modes.modes =
+                modes.modes.into_iter().map(|mode| cleave_effect(mode, paid, was_paid)).collect();
             terms::EffectKind::Modes(modes)
         }
         terms::EffectKind::CreateDelayedTrigger(mut triggered) => {
-            triggered.effect = cleave_effect(triggered.effect, paid);
+            triggered.effect = cleave_effect(triggered.effect, paid, was_paid);
             triggered.intervening_if =
                 triggered.intervening_if.map(|when| cleave_condition(when, paid));
             terms::EffectKind::CreateDelayedTrigger(triggered)

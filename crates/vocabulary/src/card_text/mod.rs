@@ -17,7 +17,9 @@ pub mod one;
 pub mod permissions;
 pub mod put_into;
 pub mod remove;
+pub mod remove_all;
 pub mod remove_counter;
+pub mod replace_all;
 pub mod replacements;
 pub mod restrictions;
 pub mod rules;
@@ -78,7 +80,9 @@ pub use one::one;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use put_into::put_into;
 pub use remove::remove;
+pub use remove_all::remove_all;
 pub use remove_counter::remove_counter;
+pub use replace_all::replace_all;
 pub use replacements::{
     TAP, all_damage, damage_amount, deals_damage, exile_instead_of_putting_it_anywhere_else,
     its_controller, prevent, recipient, spell_or_ability,

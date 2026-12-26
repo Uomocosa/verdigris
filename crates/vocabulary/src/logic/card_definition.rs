@@ -175,6 +175,11 @@ impl CardDefinition {
 
     pub fn keywords(&self) -> impl Iterator<Item = logic::Keyword> + '_ {}
 
+    /// Every text-changing ability printed on this card (overload, cleave), in printed
+    /// order, each stamped with its keyword instance.
+    #[must_use]
+    pub fn text_changes(&self) -> Vec<terms::TextChange> {}
+
     /// 702.37a: every face-down ability printed on this card (morph today), in printed order.
     #[must_use]
     pub fn face_down_abilities(&self) -> Vec<terms::FaceDownAbility> {}

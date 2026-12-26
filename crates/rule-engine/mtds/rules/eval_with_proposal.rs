@@ -101,10 +101,9 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::PaidAdditionalCost(id, instance) => answers.paid_additional_cost(*id, *instance, viewpoint),
         rules::Condition::ChosenVariable(variable, comparison) => answers.chosen_variable(*variable, comparison, viewpoint),
         rules::Condition::Bracketed(inner) => {
-            let cleaved = entity(&rules::ArgRef::from(vocabulary::THIS)).is_some_and(|source| {
-                answers.paid_alternative_cost(vocabulary::keywords::cleave::ID, 0, Some(source))
-            });
-            !cleaved && eval(inner)
+            let removed = entity(&rules::ArgRef::from(vocabulary::THIS))
+                .is_some_and(|source| answers.bracketed_text_removed(source));
+            !removed && eval(inner)
         }
         #[rustfmt::skip]
         c @ (rules::Condition::ActivationIsManaAbility(_)
