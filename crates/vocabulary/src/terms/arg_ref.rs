@@ -34,6 +34,7 @@ pub enum ArgRef {
     LookedOne,
     /// 701.20e: the looked-at cards the player did not pick (“the rest”), in the order they were
     /// looked at. Resolves to every object the follow-up is applied with after the first.
+    /// Chained after a move that has its own `then`, “the rest” resolves to nothing.
     LookedRest,
     /// 701.13a: the last card exiled from the top of a library (“that card”). Resolves to the
     /// last of the objects the follow-up is applied with.

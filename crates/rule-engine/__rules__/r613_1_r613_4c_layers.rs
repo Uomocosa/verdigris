@@ -170,8 +170,8 @@ type LayerCard<'w, 's> = Query<
 /// writes the thief back at phase-in and `r613_1b` would announce that restoration as a gain
 /// of control — the words it misses are the 702.26d quote above.
 ///
-/// Awakening of Vitu-Ghazi: the printed text also says the awakened land is “named
-/// Awakening of Vitu-Ghazi”. That name change is not modelled (there are no
+/// Awakening of Vitu-Ghazi: the printed text also says the awakened land is a creature
+/// “with haste named Vitu-Ghazi”. That name change is not modelled (there are no
 /// name-changing effects, and this pass derives the name from the printed card), so
 /// two awakened lands that began with different names do not yet share a name for the
 /// legend rule: 704.5j “If two or more legendary permanents with the same name are
@@ -989,7 +989,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs name-changing effects: the card's \"named Awakening of Vitu-Ghazi\" is not modelled, so two differently named awakened lands never share a name and the legend rule (704.5j) never asks"]
+    #[ignore = "needs name-changing effects: the card's \"with haste named Vitu-Ghazi\" is not modelled, so two differently named awakened lands never share a name and the legend rule (704.5j) never asks"]
     fn two_awakened_lands_share_the_name_and_the_legend_rule_applies() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([FOREST, MOUNTAIN])

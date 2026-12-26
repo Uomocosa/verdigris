@@ -114,6 +114,7 @@ mod tests {
 
     use crate::EXILED;
     use crate::THIS;
+    use crate::events;
     use crate::rules;
     use vocabulary::card_text::linked;
     use vocabulary::terms;
@@ -165,6 +166,25 @@ mod tests {
                 }),
                 otherwise: Box::new(terms::EffectKind::Nothing),
             }
+        );
+        let this = terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY);
+        let counted = vocabulary::logic::Condition::CountOf(
+            Box::new(vocabulary::logic::Condition::Is(this)),
+            vocabulary::logic::Comparison::Exactly(1),
+        );
+        let effect = linked(terms::ArgRef::Created, THIS, EXILED).if_(counted.clone());
+        let bound = bind_then_source(&performer, &effect, source, None);
+        assert_eq!(
+            bound.kind,
+            terms::EffectKind::Conditional {
+                when: counted,
+                then: Box::new(terms::EffectKind::LinkObjects {
+                    to: terms::ArgRef::Entity(source),
+                    designation: EXILED,
+                }),
+                otherwise: Box::new(terms::EffectKind::Nothing),
+            },
+            "only Of, Is, All, Any and Not conditions are bound; a THIS inside a count stays unbound"
         );
     }
 }

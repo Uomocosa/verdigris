@@ -545,10 +545,18 @@ mod tests {
             &joined.follow_ups[0].clone().expect("the joined follow-up survives"),
             &terms::EffectKind::LoseLife(terms::Amount::Fixed(1)),
         );
+        assert!(
+            joined.then.is_none(),
+            "a joined follow-up is checked in the same pass as the first instruction"
+        );
         let chained = (card_text::draw(1) & card_text::lose_life(1))
             .then(|_| card_text::gain_life(1))
             .if_(logic::Condition::True);
         let after = chained.then.as_deref().expect("the chained effect survives");
+        assert!(
+            chained.then.is_some(),
+            "a chained then is wrapped too, but checked again later, after the earlier instructions happened (no card reaches a case where that differs)"
+        );
         assert_conditional(
             &after.kind,
             &terms::EffectKind::GainLife(terms::Amount::Fixed(1)),
