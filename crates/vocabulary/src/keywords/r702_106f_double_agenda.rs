@@ -9,6 +9,10 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
+/// No rule file reads this mark yet: the two chosen names are recorded by the
+/// `MockGame` setup that puts the conspiracy into the command zone, and
+/// `r116_2j_turn_conspiracy_face_up` turns it face up.
+///
 /// The variant in full: put into the command zone face down with two secretly chosen names,
 /// recorded together on the card (`HiddenAgendaNames`); a linked ability referring to “the
 /// chosen names” matches either name. The one printed double agenda card, Summoner’s Bond
@@ -16,16 +20,8 @@ use crate::prelude::*;
 /// creature card with the other chosen name”), also needs the other-name search, which no
 /// chosen-name condition can state yet; the two-name storage and matching are covered by the
 /// 116.2j tests.
-#[must_use]
-pub fn double_agenda() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.106/double-agenda");
-
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
-}
+#[keyword("702.106/double-agenda")]
+pub fn double_agenda() -> logic::Keyword {}
 
 #[cfg(test)]
 mod tests {

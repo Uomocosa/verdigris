@@ -11,16 +11,8 @@ use crate::prelude::*;
 /// by the declare-blockers and combat-damage rules. “Bands with other” (702.22b) and its damage
 /// exceptions (702.22j/k second clause) are not covered — see the rule file's `# Notes`. No
 /// test card needs them: grep for `bands with other` in `src/testing/cards/` finds none.
-#[must_use]
-pub fn banding() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities).redundant()
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.22/banding");
-
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
-}
+#[keyword("702.22/banding", redundant)]
+pub fn banding() -> logic::Keyword {}
 
 #[cfg(test)]
 mod tests {

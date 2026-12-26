@@ -12,8 +12,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Assist is not a cost reduction: it is a payment option for generic mana only, read by the
-/// engine from this keyword's presence on the spell once 601.2f has locked the total in, like
+/// Assist is not a cost reduction: it is a payment option for generic mana only, read by
+/// `rule-engine/__rules__/r601_2h_pay.rs` from this keyword's presence on the spell once
+/// 601.2f has locked the total in, like
 /// delve (702.66a). The engine asks the amount the chosen player will pay when that player is
 /// asked, before the caster pays the rest; the chosen player may still activate mana abilities
 /// (605.3a, as extended by 702.132a's chance) before answering; 605.3a's Datalog activation
@@ -25,16 +26,8 @@ use crate::prelude::*;
 /// `keyword:assist game:paper -is:funny`, 16 cards, checked 2026-12-22). The caster activating a
 /// mana ability before choosing an assisting player pays at once under 601.2g, so the order of the
 /// two chances (702.132a: the chosen player's first) is not modelled in that case.
-#[must_use]
-pub fn assist() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.132a/assist");
-
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
-}
+#[keyword("702.132a/assist")]
+pub fn assist() -> logic::Keyword {}
 
 #[cfg(test)]
 mod tests {

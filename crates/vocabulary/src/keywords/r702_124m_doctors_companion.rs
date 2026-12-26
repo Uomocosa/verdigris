@@ -10,17 +10,10 @@ use crate::prelude::*;
 ///
 /// Deck construction only: this engine has no deck-construction phase — a `MockGame` setup placing
 /// two cards in the command zone (`commanders`) is the designation, and each card’s partner ability
-/// gates which pairs are legal there. The keyword carries no in-game ability.
-#[must_use]
-pub fn doctors_companion() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.124/doctors-companion");
-
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
-}
+/// gates which pairs are legal there. No rule file reads this mark yet; the keyword
+/// carries no in-game ability.
+#[keyword("702.124/doctors-companion")]
+pub fn doctors_companion() -> logic::Keyword {}
 
 #[cfg(test)]
 mod tests {

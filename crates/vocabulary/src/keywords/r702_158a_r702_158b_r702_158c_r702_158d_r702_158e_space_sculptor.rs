@@ -38,12 +38,8 @@ use crate::prelude::*;
 /// blocked this turn only by creatures in the same sector” needs a same-sector blocking
 /// restriction no condition atom can say today (702.158e). The −1 and −5 (702.158d, “choose a
 /// sector”) wait for those.
-#[must_use]
-pub fn space_sculptor() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.158/space-sculptor");
+#[keyword("702.158/space-sculptor")]
+pub fn space_sculptor() -> logic::Keyword {}
 
 /// 702.158b
 ///
@@ -59,10 +55,6 @@ pub const BETA_SECTOR: terms::Designation = terms::Designation("702.158b/beta-se
 
 /// Gamma sector (702.158b).
 pub const GAMMA_SECTOR: terms::Designation = terms::Designation("702.158b/gamma-sector");
-
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
-}
 
 #[cfg(test)]
 mod tests {

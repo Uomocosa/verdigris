@@ -11,6 +11,10 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
+/// No rule file reads this mark yet: the chosen name is recorded by the `MockGame`
+/// setup that puts the conspiracy into the command zone (see below), and
+/// `r116_2j_turn_conspiracy_face_up` turns it face up.
+///
 /// 702.106e: “If a player leaves the game, all face-down conspiracy cards controlled by that player
 /// must be revealed to all players. At the end of each game, all face-down conspiracy cards must be
 /// revealed to all players.” Neither sentence is implemented: no rule reveals face-down
@@ -23,16 +27,8 @@ use crate::prelude::*;
 /// secrecy is a physical-game property with no headless counterpart. The linked second ability
 /// (“the chosen name”, 702.106d) reads that record through the `chosen_name_of` condition.
 /// Turning the card face up is the 116.2j special action.
-#[must_use]
-pub fn hidden_agenda() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.106/hidden-agenda");
-
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
-}
+#[keyword("702.106/hidden-agenda")]
+pub fn hidden_agenda() -> logic::Keyword {}
 
 #[cfg(test)]
 mod tests {

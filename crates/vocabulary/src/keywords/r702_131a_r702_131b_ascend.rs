@@ -27,16 +27,8 @@ use crate::prelude::*;
 /// holds it in their `Designations` for the rest of the game. 702.131d holds because
 /// continuous effects are recomputed from current state every pass, so a blessing granted
 /// this pass is seen by the next static-effects pass before triggers are checked.
-#[must_use]
-pub fn ascend() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.131/ascend");
-
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
-}
+#[keyword("702.131/ascend")]
+pub fn ascend() -> logic::Keyword {}
 
 #[cfg(test)]
 mod tests {

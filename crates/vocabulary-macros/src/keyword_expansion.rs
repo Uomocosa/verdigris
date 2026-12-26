@@ -27,7 +27,7 @@ impl KeywordExpansion {
         item: syn::ItemFn,
     ) -> syn::Result<Self> {
         let params = Self::signature(&item)?;
-        let abilities = Self::abilities_from(&item.block.stmts)?;
+        let abilities = Self::abilities_from(&item.block.stmts, params.is_empty())?;
         Ok(Self {
             id,
             redundant,
@@ -125,10 +125,13 @@ impl KeywordExpansion {
         mapped.collect()
     }
 
-    pub(crate) fn abilities_from(stmts: &[syn::Stmt]) -> syn::Result<Vec<Ability>> {
+    pub(crate) fn abilities_from(
+        stmts: &[syn::Stmt],
+        allow_empty: bool,
+    ) -> syn::Result<Vec<Ability>> {
         Self::reject_lets(stmts)?;
         let abilities = Self::collect_abilities(stmts)?;
-        Self::non_empty(abilities)
+        Self::non_empty(abilities, allow_empty)
     }
 
     pub(crate) fn reject_lets(stmts: &[syn::Stmt]) -> syn::Result<()> {
@@ -234,8 +237,11 @@ impl KeywordExpansion {
         split.filter(|word| !word.is_empty()).map(str::to_owned).collect()
     }
 
-    pub(crate) fn non_empty(abilities: Vec<Ability>) -> syn::Result<Vec<Ability>> {
-        if abilities.is_empty() {
+    pub(crate) fn non_empty(
+        abilities: Vec<Ability>,
+        allow_empty: bool,
+    ) -> syn::Result<Vec<Ability>> {
+        if abilities.is_empty() && !allow_empty {
             Err(Self::error(
                 "a #[keyword] fn needs at least one ability; a keyword with data only uses `logic::Keyword::from_data`",
             ))
@@ -375,6 +381,23 @@ mod tests {
         assert_eq!(expanded.matches("let twice").count(), 1);
         assert!(expanded.contains("let _ = & cost"));
         assert!(expanded.contains("let _ = & n"));
+    }
+
+    #[test]
+    fn test_usage_empty_body_for_a_mark() {
+        let expanded = KeywordExpansion::expanded(
+            quote!("702.106/hidden-agenda"),
+            quote! {
+                pub fn hidden_agenda() -> logic::Keyword {}
+            },
+        )
+        .unwrap()
+        .to_string();
+        assert!(
+            expanded.contains("vec ! []"),
+            "expected an empty vec, got: {expanded}"
+        );
+        assert!(expanded.contains("KeywordId (\"702.106/hidden-agenda\")"));
     }
 
     #[test]

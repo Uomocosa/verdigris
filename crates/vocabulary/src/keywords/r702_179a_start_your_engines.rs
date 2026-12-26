@@ -31,16 +31,8 @@ use crate::prelude::*;
 /// ability of 702.179d is `r702_179d_speed_increases`, once each turn. Speed is
 /// held on the player entity (`terms::Speed`); no speed reads as 0 (702.179f)
 /// through the `speed()` quantity.
-#[must_use]
-pub fn start_your_engines() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.179/start-your-engines");
-
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
-}
+#[keyword("702.179/start-your-engines")]
+pub fn start_your_engines() -> logic::Keyword {}
 
 #[cfg(test)]
 mod tests {

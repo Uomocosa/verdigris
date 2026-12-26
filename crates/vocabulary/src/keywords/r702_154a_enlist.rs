@@ -32,13 +32,5 @@ use crate::prelude::*;
 /// Each enlist attacker’s candidate set is read at declaration time. 702.154d: each instance of
 /// enlist on one creature asks on its own; the asks are not joined into one question unless they
 /// offer nothing in common (see `r508_1a_declare_attackers`).
-#[must_use]
-pub fn enlist() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.154/enlist");
-
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
-}
+#[keyword("702.154/enlist")]
+pub fn enlist() -> logic::Keyword {}
