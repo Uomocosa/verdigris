@@ -7,7 +7,7 @@ pub const MERROW_SKYSWIMMER: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             cards::creature(
                 "Merrow Skyswimmer",
-                cost![3].with_hybrid(terms::Color::White, terms::Color::Blue).with_hybrid(terms::Color::White, terms::Color::Blue),
+                cost![3, W/U, W/U],
                 pt!(2, 2),
             )
             .subtype(terms::SubtypeId("205.3m/merfolk"))

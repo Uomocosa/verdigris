@@ -266,7 +266,7 @@ in one line, where you add it. The `&` case below is the most common instance.
 // Bad: a new variant for something count + comparison already say
 terms::Amount::BlockersBeyondFirst
 // Good: reuse (rampage)
-terms::Amount::Minus(Box::new(count(creature_blocking(THIS)).into()), 1)
+count(creature_blocking(THIS)) - 1
 ```
 
 **A compound trigger hand-written instead of `&`, or `&` that changes the CR timing.**

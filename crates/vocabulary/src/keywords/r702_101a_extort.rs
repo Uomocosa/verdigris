@@ -10,19 +10,14 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// {W/B} is paid by a resolution choice, not by a hybrid `Cost` (`logic::Cost::plus` rejects
-/// `ManaSymbol::Hybrid`): the trigger first offers to pay one white mana and, on a no, one
-/// black mana. Either colour pays the hybrid (107.4e: “A hybrid symbol such as {W/U} can be
-/// paid with either white or blue mana”), but with both colours available the choice is asked
-/// in two steps where the CR asks one “you may pay {W/B}”.
+/// 107.4e: “Each one represents a cost that can be paid in one of two ways” — when both
+/// colours are in the pool the payer cannot yet choose which one pays {W/B};
+/// `assign_hybrid` takes the first colour that works.
 
 #[keyword("702.101/extort")]
 pub fn extort() -> logic::Keyword {
     whenever(YOU.cast(spell()), |_| {
-        YOU.may(paid(cost![W])).otherwise(YOU.may(paid(cost![B])))
+        YOU.may(pay(cost![W / B]))
+            .then(|_| each(OPPONENT).lose_life(1).then(|lost| YOU.gain_life(lost.total())))
     })
-}
-
-fn paid(cost: logic::Cost) -> logic::Effect {
-    YOU.pay(cost).then(|_| each(OPPONENT).lose_life(1).then(|lost| YOU.gain_life(lost.total())))
 }

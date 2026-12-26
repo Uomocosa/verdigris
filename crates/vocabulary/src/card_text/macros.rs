@@ -31,6 +31,27 @@ macro_rules! cost {
     () => {
         $crate::logic::Cost::default()
     };
+    (@color W) => {
+        $crate::terms::Color::White
+    };
+    (@color U) => {
+        $crate::terms::Color::Blue
+    };
+    (@color B) => {
+        $crate::terms::Color::Black
+    };
+    (@color R) => {
+        $crate::terms::Color::Red
+    };
+    (@color G) => {
+        $crate::terms::Color::Green
+    };
+    (@pip $cost:expr, $first:tt / $second:tt) => {
+        ($cost).with_hybrid(
+            $crate::cost!(@color $first),
+            $crate::cost!(@color $second),
+        )
+    };
     (@pip $cost:expr, W) => {
         $crate::logic::Cost { white: ($cost).white.saturating_add(1), ..$cost }
     };
@@ -55,9 +76,26 @@ macro_rules! cost {
     (@pip $cost:expr, $amount:literal) => {
         $crate::logic::Cost { generic: ($cost).generic.saturating_add($amount), ..$cost }
     };
-    ($($symbol:tt),* $(,)?) => {{
+    (@muncher $cost:tt) => {
+        $cost
+    };
+    (@muncher $cost:tt $first:tt / $second:tt, $($rest:tt)*) => {{
+        let $cost = $crate::cost!(@pip $cost, $first / $second);
+        $crate::cost!(@muncher $cost $($rest)*)
+    }};
+    (@muncher $cost:tt $first:tt / $second:tt) => {
+        $crate::cost!(@pip $cost, $first / $second)
+    };
+    (@muncher $cost:tt $symbol:tt, $($rest:tt)*) => {{
+        let $cost = $crate::cost!(@pip $cost, $symbol);
+        $crate::cost!(@muncher $cost $($rest)*)
+    }};
+    (@muncher $cost:tt $symbol:tt) => {
+        $crate::cost!(@pip $cost, $symbol)
+    };
+    ($($input:tt)*) => {{
         let mut cost = $crate::logic::Cost::default();
-        $(cost = $crate::cost!(@pip cost, $symbol);)*
+        cost = $crate::cost!(@muncher cost $($input)*);
         cost
     }};
 }

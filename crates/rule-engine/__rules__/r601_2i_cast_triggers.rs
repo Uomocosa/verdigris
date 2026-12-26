@@ -303,6 +303,33 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "known bug: the payer can't choose the hybrid color; expected: 107.4e; fix: ask when both colors are available"]
+    fn extort_paid_with_black_leaves_white_in_the_pool() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BASILICA_SCREECHER]).hand([GRIZZLY_BEARS]).mana_pool(mana![1, G, W, B]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(bears), p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.life(p1),
+            21,
+            "702.101a: you gain life equal to the total life lost"
+        );
+        assert_eq!(game.life(p2), 19, "702.101a: each opponent loses 1 life");
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![W],
+            "107.4e: {{W/B}} paid with black, so the white mana remains"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn extort_gain_is_doubled_by_rhox_faithmender() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([BASILICA_SCREECHER, RHOX_FAITHMENDER])
