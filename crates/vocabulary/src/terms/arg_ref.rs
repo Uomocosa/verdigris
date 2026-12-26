@@ -154,6 +154,12 @@ impl ArgRef {
     /// Apply the modification to this object for a stated duration (611.2a).
     pub fn apply(self, modification: terms::Modification) -> logic::Lasting {}
 
+    /// 608.2g/118.9: cast this card during resolution paying `cost` rather than its mana
+    /// cost. The enclosing keyword stamps its id and the zone the ability functions in,
+    /// so neither is named here.
+    #[must_use]
+    pub fn cast_for(self, cost: logic::Cost) -> logic::Effect {}
+
     /// This object attacks this turn if able (508.1d).
     pub fn must_attack(self) -> logic::Lasting {}
 }

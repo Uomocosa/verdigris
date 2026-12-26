@@ -4,18 +4,24 @@ pub fn functions_in(
     ability: terms::TriggeredAbility,
     zone: impl Into<terms::ZoneName>,
 ) -> terms::TriggeredAbility {
-    terms::TriggeredAbility {
-        functions_in: Some(zone.into()),
+    let zone = zone.into();
+    let mut ability = terms::TriggeredAbility {
+        functions_in: Some(zone),
         ..ability
-    }
+    };
+    ability.effect.fill_cast_zone(zone);
+    ability
 }
 
 #[cfg(test)]
 mod tests {
     use crate::ENTER;
+    use crate::EXILE;
     use crate::HAND;
+    use crate::THIS;
     use crate::YOU;
     use crate::another_creature;
+    use crate::cost;
     use crate::terms;
 
     use super::functions_in;
@@ -34,5 +40,21 @@ mod tests {
         );
         assert_eq!(ability.functions_in, Some(terms::ZoneName::Hand));
         assert_eq!(ability.effect, YOU.gain_life(1));
+
+        let cast = functions_in(
+            terms::TriggeredAbility {
+                pair: None,
+                event: another_creature().provided(ENTER).into(),
+                intervening_if: None,
+                effect: YOU.may(THIS.cast_for(cost![R])),
+                functions_in: None,
+            },
+            EXILE,
+        );
+        assert!(cast.effect.may.is_some());
+        let terms::EffectKind::CastForAlternativeCost(alternative) = &cast.effect.kind else {
+            panic!("the effect is the cast");
+        };
+        assert_eq!(alternative.from, terms::ZoneName::Exile);
     }
 }

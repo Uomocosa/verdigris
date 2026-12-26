@@ -423,4 +423,5 @@ pub enum EffectKind {
 #[atomic_delegates]
 impl EffectKind {
     pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
+    pub(crate) fn fill_cast_zone(&mut self, zone: terms::ZoneName) {}
 }

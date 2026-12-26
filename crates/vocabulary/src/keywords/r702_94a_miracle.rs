@@ -30,7 +30,7 @@ pub fn miracle(cost: logic::Cost) -> logic::Keyword {
                 & THIS.is(FIRST_CARD_DRAWN_THIS_TURN)
                 & THIS.is(MIRACLE_REVEALED),
         ),
-        |_| cast_for(terms::AlternativeCost::mana_only(ID, cost, HAND)).object_from(THIS),
+        |_| YOU.may(THIS.cast_for(cost)),
     )
     .functions_in(HAND)
 }

@@ -43,11 +43,8 @@ pub fn madness(mana: logic::Cost) -> logic::Keyword {
         .instead(exile(THIS))
         .functions_in(HAND);
     when(THIS.provided(put_into(EXILE) & this_way()), move |moved| {
-        YOU.may(
-            cast_for(terms::AlternativeCost::mana_only(ID, mana, EXILE).to_graveyard_if_not_cast())
-                .object_from(moved),
-        )
-        .otherwise(put(moved).into(GRAVEYARD.of(OWNER)))
+        YOU.may(terms::ArgRef::from(moved).cast_for(mana).to_graveyard_if_not_cast())
+            .otherwise(put(moved).into(GRAVEYARD.of(OWNER)))
     })
     .functions_in(EXILE)
 }

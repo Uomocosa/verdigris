@@ -61,6 +61,7 @@ pub fn stamp_paid_instance(kind: &mut terms::EffectKind, id: terms::KeywordId, i
             }
         }
         terms::EffectKind::CastForAlternativeCost(cost) => {
+            if cost.id == terms::KeywordId("") { cost.id = id; }
             if cost.id == id { cost.instance = instance; }
         }
         terms::EffectKind::ApplyModification(modification) => modification.stamp_instance(id, instance),

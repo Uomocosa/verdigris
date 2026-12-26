@@ -157,6 +157,14 @@ impl Effect {
     #[must_use]
     pub fn object_from(self, object: impl Into<terms::ArgRef>) -> Self {}
 
+    /// 702.35a: “If that player doesn’t [cast it], they put this card into their
+    /// graveyard” — on a cast-for-cost effect, the card goes to its owner's graveyard
+    /// when the cast does not happen.
+    #[must_use]
+    pub fn to_graveyard_if_not_cast(self) -> Self {}
+
+    pub(crate) fn fill_cast_zone(&mut self, zone: terms::ZoneName) {}
+
     /// The effect's object is the target, and the object it moves is linked to that target
     /// under the designation (the 702.55a “exile it haunting target creature” shape).
     #[must_use]

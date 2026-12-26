@@ -94,6 +94,15 @@ impl This {
     }
 }
 
+#[rustfmt::skip]
+impl This {
+    /// 608.2g/118.9: cast this card during resolution paying `cost` rather than its mana
+    /// cost. The enclosing keyword stamps its id and the zone the ability functions in,
+    /// so neither is named here.
+    #[must_use]
+    pub fn cast_for(self, cost: logic::Cost) -> logic::Effect { terms::ArgRef::from(self).cast_for(cost) }
+}
+
 #[atomic_delegates]
 impl This {
     /// "You may cast this card from [zone]" (601.3, 702.34a): a waiver on `NOT_IN_HAND` while the
