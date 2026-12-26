@@ -51,7 +51,7 @@ use crate::prelude::*;
 /// rule first.
 #[keyword("702.85/cascade")]
 pub fn cascade() -> logic::Keyword {
-    whenever(THIS.provided(CAST), move |_| {
+    when(THIS.provided(CAST), |_| {
         exile_from_top_of(LIBRARY)
             .until(!card_type(LAND) & mana_value().is(less_than(mana_value().of(THIS))))
             .then(|exiled| {

@@ -16,22 +16,17 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The restriction is the keyword's two `cant` modifications above, each `as_long_as` a spell
-/// with this keyword is on the stack: no other spell may be cast (`cast_spells()`), and no
+/// The restriction is the keyword's two `cant` modifications above, each functioning only
+/// in the stack zone (113.6b: the spell with split second is on the stack): no other spell
+/// may be cast (`cast_spells()`), and no
 /// non-mana ability may be activated (`activating_player()`). The legality verdicts read them
 /// at casting (601.2a, `r601_2a_cast`) and activating (602.2, `r602_2_activate_ability`); those
 /// systems do not check split second themselves. Mana abilities (605.3a) stay allowed, and
 /// triggered abilities are untouched.
 #[keyword(ID, redundant)]
 pub fn split_second() -> logic::Keyword {
-    all(PLAYER)
-        .cant::<events::Cast>(cast_spells())
-        .as_long_as(in_zone(STACK).of(THIS))
-        .functions_in(STACK);
-    all(PLAYER)
-        .cant::<events::Activate>(activating_player())
-        .as_long_as(in_zone(STACK).of(THIS))
-        .functions_in(STACK)
+    all(PLAYER).cant::<events::Cast>(cast_spells()).functions_in(STACK);
+    all(PLAYER).cant::<events::Activate>(activating_player()).functions_in(STACK)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.61/split-second");

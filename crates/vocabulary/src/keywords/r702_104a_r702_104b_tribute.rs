@@ -31,7 +31,7 @@ pub fn tribute(n: i32) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.104/tribute");
 
 fn abilities(amount: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![as_enters(YOU.choose_opponent()).then(move |chosen| {
+    modifications![as_enters(YOU.choose_opponent()).then(|chosen| {
         enters_with(amount * chosen.count() * PLUS_ONE_PLUS_ONE)
             .with_follow_up(THIS.becomes(TRIBUTE_PAID))
     })]

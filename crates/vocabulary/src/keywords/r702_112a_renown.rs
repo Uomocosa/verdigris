@@ -15,8 +15,8 @@ use crate::prelude::*;
 /// will have no effect. (See rule 603.4)
 #[keyword("702.112/renown")]
 pub fn renown(n: i32) -> logic::Keyword {
-    whenever(
+    when(
         THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())).if_(!THIS.is(RENOWNED)),
-        move |_| put_counters(n * PLUS_ONE_PLUS_ONE).on(THIS) & THIS.becomes(RENOWNED),
+        |_| put_counters(n * PLUS_ONE_PLUS_ONE).on(THIS) & THIS.becomes(RENOWNED),
     )
 }

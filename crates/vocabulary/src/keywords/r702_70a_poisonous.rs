@@ -18,6 +18,6 @@ use crate::prelude::*;
 pub fn poisonous(n: i32) -> logic::Keyword {
     whenever(
         THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
-        move |dealt| put_counters(n * POISON).on(dealt.recipient()),
+        |dealt| put_counters(n * POISON).on(dealt.recipient()),
     )
 }

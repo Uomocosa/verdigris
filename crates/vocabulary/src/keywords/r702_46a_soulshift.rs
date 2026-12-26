@@ -21,7 +21,7 @@ use crate::prelude::*;
 /// right for a card in a graveyard.
 #[keyword("702.46/soulshift")]
 pub fn soulshift(n: i32) -> logic::Keyword {
-    when(THIS.provided(DIE), move |_| {
+    when(THIS.provided(DIE), |_| {
         let spirit = target(
             1,
             subtype(SPIRIT) & in_zone(GRAVEYARD.of(YOU)) & mana_value().is(Value(n).or_less()),

@@ -32,14 +32,7 @@ use crate::prelude::*;
 /// then has nothing to do for it: its back face has no daybound).
 #[keyword("702.145/daybound")]
 pub fn daybound() -> logic::Keyword {
-    terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::event::<events::MoveToZone>(),
-        change: terms::Change::Modify {
-            holder: terms::ArgRef::Arg(moved_object()),
-            when: zone_is(BATTLEFIELD).of(moved_to()) & day_night_is(terms::DayNight::Night),
-            modification: terms::EnteringModification::EntersFace(terms::Face::Back),
-        },
-    });
+    enters_with_face(terms::Face::Back).if_(day_night_is(terms::DayNight::Night));
     THIS.cant_be(transformed())
         .unless(&logic::Condition::CausedBy(DAYBOUND_CAUSE))
         .per(CANT_TRANSFORM);

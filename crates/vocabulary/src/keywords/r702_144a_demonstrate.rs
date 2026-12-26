@@ -8,7 +8,7 @@ use crate::prelude::*;
 /// copy.”
 #[keyword("702.144a/demonstrate")]
 pub fn demonstrate() -> logic::Keyword {
-    whenever(THIS.provided(CAST), |_| {
+    when(THIS.provided(CAST), |_| {
         YOU.may(copy(THIS) & choose(1, an(OPPONENT)).then(|chosen| chosen.object().copy(THIS)))
     })
 }

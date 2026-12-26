@@ -28,7 +28,7 @@ pub fn myriad() -> logic::Keyword {
         YOU.may(
             create_copy_of(count(OPPONENT) - 1, THIS).tapped().then(|created| {
                 attack_with(created.tokens(), OTHER_OPPONENTS)
-                    & delayed(at(the_next(END_OF_COMBAT), move |_| {
+                    & delayed(at(the_next(END_OF_COMBAT), |_| {
                         exile_objects(created.tokens())
                     }))
             }),

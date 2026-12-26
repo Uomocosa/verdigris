@@ -37,7 +37,7 @@ pub fn encore(cost: logic::Cost) -> logic::Keyword {
         create_copy_of(count(OPPONENT), THIS).then(|created| {
             created.gain(haste()).until_end_of_game()
                 & created.tokens().must_attack().until_end_of_turn()
-                & delayed(at(the_next(END_STEP), move |_| sacrifice(created.tokens())))
+                & delayed(at(the_next(END_STEP), |_| sacrifice(created.tokens())))
         }),
     )
     .from(GRAVEYARD)

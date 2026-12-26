@@ -24,11 +24,11 @@ use crate::prelude::*;
 /// Choosing a planeswalker or battle is not modelled either.
 #[keyword("702.181/mobilize")]
 pub fn mobilize(n: i32) -> logic::Keyword {
-    whenever(THIS.provided(ATTACK), move |attack| {
+    whenever(THIS.provided(ATTACK), |attack| {
         let defender = attack.player();
-        create(n, warrior_token).tapped().then(move |created| {
+        create(n, warrior_token).tapped().then(|created| {
             attack_with(created.tokens(), defender)
-                & delayed(at(the_next(END_STEP), move |_| sacrifice(created.tokens())))
+                & delayed(at(the_next(END_STEP), |_| sacrifice(created.tokens())))
         })
     })
 }

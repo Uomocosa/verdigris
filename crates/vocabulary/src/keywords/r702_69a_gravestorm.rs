@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// 702.69b If a spell has multiple instances of gravestorm, each triggers separately.
 #[keyword("702.69a/gravestorm")]
 pub fn gravestorm() -> logic::Keyword {
-    whenever(THIS.provided(CAST), |_| {
+    when(THIS.provided(CAST), |_| {
         copy(THIS) * happened(permanent().died()).count().this_turn()
     })
 }

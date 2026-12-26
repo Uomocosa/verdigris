@@ -11,18 +11,19 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Only the keyword-grant form is modelled (`max_speed(flying())`): the granted
-/// keyword applies as long as the controller's speed is 4, through the `speed()`
-/// quantity (no speed reads as 0, 702.179f). A max speed ability granting an
-/// activated or triggered ability, and 702.178b's zone rule for such abilities,
-/// wait for a card that needs them.
+/// The granted ability may be any ability (702.178a: “this object has ‘[Ability].’”):
+/// it applies as long as the controller's speed is 4, through the `speed()`
+/// quantity (no speed reads as 0, 702.179f). 702.178b's zone rule for a granted
+/// ability that states its zones waits for a card that needs it: the gain here
+/// names no zone.
 #[keyword("702.178/max-speed")]
-pub fn max_speed(keyword: logic::Keyword) -> logic::Keyword {
-    this().gain(keyword).as_long_as(speed().of(YOU).is(exactly(4)))
+pub fn max_speed(ability: logic::Ability) -> logic::Keyword {
+    this().gain(ability).as_long_as(speed().of(YOU).is(exactly(4)))
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
     use crate::terms;
 
     use crate::keywords::flying;
@@ -31,7 +32,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let max_speed_flying = max_speed(flying());
+        let max_speed_flying = max_speed(logic::Ability::from(flying()));
         assert_eq!(max_speed_flying.id, terms::KeywordId("702.178/max-speed"));
         assert_eq!(max_speed_flying.abilities().len(), 1);
     }

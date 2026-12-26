@@ -28,7 +28,7 @@ use crate::prelude::*;
 /// pool card reaches it (the only creature with recover, Garza's Assassin, can't be written yet).
 #[keyword("702.59a/recover")]
 pub fn recover(cost: logic::Cost) -> logic::Keyword {
-    when((creature() & owned_by(YOU)).provided(DIE), move |_| {
+    when((creature() & owned_by(YOU)).provided(DIE), |_| {
         YOU.may(pay(cost).object_from(THIS) & put(THIS).from(GRAVEYARD).into(HAND.of(YOU)))
             .otherwise(exile(THIS))
     })

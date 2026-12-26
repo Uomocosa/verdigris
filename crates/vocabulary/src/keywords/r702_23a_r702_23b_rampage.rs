@@ -16,7 +16,7 @@ use crate::prelude::*;
 /// 702.23c If a creature has multiple instances of rampage, each triggers separately.
 #[keyword("702.23/rampage")]
 pub fn rampage(n: i32) -> logic::Keyword {
-    whenever(THIS.provided(BECOME_BLOCKED), move |_| {
+    whenever(THIS.provided(BECOME_BLOCKED), |_| {
         THIS.get(n * (count(creature_blocking(THIS)) - 1) * pt!(+1, +1)).until_end_of_turn()
     })
 }

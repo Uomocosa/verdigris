@@ -199,7 +199,9 @@ macro_rules! for_each_keyword_sample {
             undaunted => $crate::keywords::undaunted(),
             ascend => $crate::keywords::ascend(),
             assist => $crate::keywords::assist(),
-            max_speed => $crate::keywords::max_speed($crate::keywords::flying()),
+            max_speed => $crate::keywords::max_speed($crate::logic::Ability::from(
+                $crate::keywords::flying(),
+            )),
             start_your_engines => $crate::keywords::start_your_engines(),
             soulbond => $crate::keywords::soulbond(),
             daybound => $crate::keywords::daybound(),

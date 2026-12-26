@@ -20,7 +20,7 @@ use crate::prelude::*;
 /// create Servo tokens."
 #[keyword("702.123/fabricate")]
 pub fn fabricate(n: i32) -> logic::Keyword {
-    when(THIS.provided(ENTER), move |_| {
+    when(THIS.provided(ENTER), |_| {
         YOU.may(put_counters(n * PLUS_ONE_PLUS_ONE).on(THIS)).otherwise(create(n, servo_token))
     })
 }

@@ -42,7 +42,7 @@ pub fn madness(mana: logic::Cost) -> logic::Keyword {
         .when(zone_is(HAND).of(moved_from()) & BY_DISCARD)
         .instead(exile(THIS))
         .functions_in(HAND);
-    when(THIS.provided(put_into(EXILE) & this_way()), move |moved| {
+    when(THIS.provided(put_into(EXILE) & this_way()), |moved| {
         YOU.may(terms::ArgRef::from(moved).cast_for(mana).to_graveyard_if_not_cast())
             .otherwise(put(moved).into(GRAVEYARD.of(OWNER)))
     })

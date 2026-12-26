@@ -23,7 +23,7 @@ pub fn unearth(cost: logic::Cost) -> logic::Keyword {
             let it = returned;
             it.gain(haste()).until_end_of_game()
                 & it.gain(exile_instead()).until_end_of_game()
-                & delayed(at(the_next(END_STEP), move |_| exile(it)))
+                & delayed(at(the_next(END_STEP), |_| exile(it)))
         }),
     )
     .from(GRAVEYARD)

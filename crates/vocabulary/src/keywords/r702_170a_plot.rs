@@ -33,7 +33,7 @@ use crate::prelude::*;
 /// marking the new object [`PLOTTED`]; the cast from exile is the graveyard-shape permission
 /// (`THIS.may_be_cast_from(EXILE).if_(..)`, the escape
 /// shape, 702.138a) plus the alternative cost as an ability of the spell
-/// (`YOU.may(pay(..)).rather_than(MANA_COST)` from exile, mana {0}, 702.170d's timing as its
+/// (cast without paying its mana cost, 702.170d, from exile, mana {0}, 702.170d's timing as its
 /// condition), taken through the ordinary announced-alternative-cost path (601.2b, 601.2f–h).
 /// `CardDefinition::plot_abilities` reads the plot cost back from the keyword's parameter and the
 /// cast from this ability, so the special-action legality keeps the shape it had.
@@ -51,7 +51,7 @@ use crate::prelude::*;
 #[keyword("702.170a/plot")]
 pub fn plot(plot_cost: logic::Cost) -> logic::Keyword {
     THIS.may_be_cast_from(EXILE).if_(plotted_castable());
-    YOU.may(pay(logic::Cost::default())).rather_than(MANA_COST).from(EXILE).if_(plotted_castable())
+    YOU.may(cast_without_paying(THIS)).rather_than(MANA_COST).from(EXILE).if_(plotted_castable())
 }
 
 /// 702.170a/170d: a plotted card is one exiled by the plot special action (or made plotted by

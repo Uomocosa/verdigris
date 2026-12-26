@@ -45,7 +45,7 @@ fn abilities<const N: usize>(
             lit_up | result_is(number)
         })
     });
-    modifications![whenever(THIS.provided(VISIT).if_(lit_up), move |_| effect)]
+    modifications![whenever(THIS.provided(VISIT).if_(lit_up), |_| effect)]
 }
 
 #[cfg(test)]

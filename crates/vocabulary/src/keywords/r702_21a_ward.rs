@@ -13,7 +13,7 @@ use crate::prelude::*;
 pub fn ward(cost: logic::Cost) -> logic::Keyword {
     whenever(
         THIS.provided(BECOME_TARGET & spell_or_ability().controlled_by(OPPONENT)),
-        move |targeted| {
+        |targeted| {
             let that_player = targeted.spell_or_ability().controller();
             counter(targeted.spell_or_ability()).unless(that_player.pay(cost))
         },

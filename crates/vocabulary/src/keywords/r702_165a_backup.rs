@@ -89,7 +89,7 @@ fn trigger(
                     .if_(card_type(CREATURE) & !is(THIS))
         },
     );
-    when(THIS.provided(ENTER), move |_| granted)
+    when(THIS.provided(ENTER), |_| granted)
 }
 
 #[cfg(test)]

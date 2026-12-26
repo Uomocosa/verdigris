@@ -8,7 +8,7 @@ use crate::prelude::*;
 /// 702.45b If a creature has multiple instances of bushido, each triggers separately.
 #[keyword("702.45/bushido")]
 pub fn bushido(n: i32) -> logic::Keyword {
-    whenever(THIS.provided(BLOCK | BECOME_BLOCKED), move |_| {
+    whenever(THIS.provided(BLOCK | BECOME_BLOCKED), |_| {
         THIS.get(pt!(+n, +n)).until_end_of_turn()
     })
 }

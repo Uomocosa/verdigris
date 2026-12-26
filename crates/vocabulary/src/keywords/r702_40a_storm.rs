@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// 702.40b If a spell has multiple instances of storm, each triggers separately.
 #[keyword("702.40a/storm")]
 pub fn storm() -> logic::Keyword {
-    whenever(THIS.provided(CAST), |_| {
+    when(THIS.provided(CAST), |_| {
         copy(THIS) * happened(cast_by(PLAYER)).count().before(THIS).this_turn()
     })
 }

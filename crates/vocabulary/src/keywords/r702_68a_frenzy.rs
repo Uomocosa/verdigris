@@ -8,7 +8,7 @@ use crate::prelude::*;
 /// 702.68b If a creature has multiple instances of frenzy, each triggers separately.
 #[keyword("702.68/frenzy")]
 pub fn frenzy(n: i32) -> logic::Keyword {
-    whenever(THIS.provided(ATTACKING & ISNT_BLOCKED), move |_| {
+    whenever(THIS.provided(ATTACKING & ISNT_BLOCKED), |_| {
         THIS.get(pt!(+n, +0)).until_end_of_turn()
     })
 }

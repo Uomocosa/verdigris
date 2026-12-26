@@ -43,7 +43,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.75a/hideaway");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     let amount = u32::try_from(*n).unwrap_or(0);
-    modifications![whenever(THIS.provided(ENTER), move |_| {
+    modifications![when(THIS.provided(ENTER), |_| {
         look_at_top(amount, LIBRARY).then(|looked| {
             (exile(looked.one()) & put(looked.rest()).on_bottom_of(LIBRARY).in_random_order())
                 .then(|_| {

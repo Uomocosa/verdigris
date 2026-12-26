@@ -8,7 +8,7 @@ use crate::prelude::*;
 /// 702.86b If a creature has multiple instances of annihilator, each triggers separately.
 #[keyword("702.86/annihilator")]
 pub fn annihilator(n: i32) -> logic::Keyword {
-    whenever(THIS.provided(ATTACK), move |_| {
+    whenever(THIS.provided(ATTACK), |_| {
         DEFENDING_PLAYER.sacrifice(terms::Amount::from(n) * permanent())
     })
 }
