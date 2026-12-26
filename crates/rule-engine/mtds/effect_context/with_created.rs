@@ -20,6 +20,7 @@ pub fn with_created<'a, E: Event>(
         answers: context.answers,
         applied: context.applied,
         cause: context.cause,
+        life_lost_by_previous_effect: context.life_lost_by_previous_effect,
     }
 }
 

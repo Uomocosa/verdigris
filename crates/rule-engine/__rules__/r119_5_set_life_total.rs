@@ -33,10 +33,7 @@ pub fn r119_5_set_life_total(
         } else if difference < 0
             && let Ok(amount) = u32::try_from(difference.unsigned_abs())
         {
-            losses.write(Attempt(events::LoseLife {
-                player: setting.player,
-                amount,
-            }));
+            losses.write(Attempt(events::LoseLife::by(setting.player, amount)));
             did_settings.write(Did(**setting));
         }
     }

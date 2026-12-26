@@ -230,6 +230,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::RAVENS_CRIME,
     testing::REALITY_RIPPLE,
     testing::RIGHTEOUS_CAUSE,
+    testing::RHOX_FAITHMENDER,
     testing::GIRDER_GOONS,
     testing::ROGUE_TOKEN,
     testing::ROGUE_KAVU,

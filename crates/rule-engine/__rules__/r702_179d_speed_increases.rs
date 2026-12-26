@@ -84,7 +84,7 @@ fn announce_speed_increases(
             && !triggering.iter().any(|(player, ..)| *player == active)
             && let Some(speed) = held_speed
         {
-            triggering.push((active, speed.value, **loss));
+            triggering.push((active, speed.value, (**loss).clone()));
         }
     }
     for (player, value, loss) in triggering {

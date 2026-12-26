@@ -43,6 +43,56 @@ impl EffectPerformer {
             _ => !self.perform(effect, context).is_empty(),
         }
     }
+
+    #[must_use]
+    pub(crate) fn amount_reads_total(amount: &terms::Amount) -> bool {
+        match amount {
+            terms::Amount::LifeLostByPreviousEffect => true,
+            terms::Amount::Minus(first, second) => {
+                Self::amount_reads_total(first) || Self::amount_reads_total(second)
+            }
+            terms::Amount::Times(_, scaled) => Self::amount_reads_total(scaled),
+            _ => false,
+        }
+    }
+
+    #[must_use]
+    pub(crate) fn kind_reads_total(&self, kind: &terms::EffectKind) -> bool {
+        match kind {
+            terms::EffectKind::Damage(amount)
+            | terms::EffectKind::Draw(amount)
+            | terms::EffectKind::Mill(amount)
+            | terms::EffectKind::LoseLife(amount)
+            | terms::EffectKind::GainLife(amount)
+            | terms::EffectKind::IncreaseSpeed(amount)
+            | terms::EffectKind::Discard(amount)
+            | terms::EffectKind::Devour(amount)
+            | terms::EffectKind::PutCounters { amount, .. }
+            | terms::EffectKind::RemoveCounters { amount, .. }
+            | terms::EffectKind::MoveCounters { amount, .. } => Self::amount_reads_total(amount),
+            terms::EffectKind::CreateTokens { count, .. }
+            | terms::EffectKind::CreateCopyTokens { count, .. }
+            | terms::EffectKind::CopySpell { count, .. }
+            | terms::EffectKind::Sacrifice { count, .. }
+            | terms::EffectKind::Choose { count, .. } => Self::amount_reads_total(count),
+            terms::EffectKind::ModifyVariablePowerToughness { power, toughness } => {
+                Self::amount_reads_total(power) || Self::amount_reads_total(toughness)
+            }
+            terms::EffectKind::Pay(scaled) => Self::amount_reads_total(&scaled.times),
+            terms::EffectKind::Search { count, then, .. } => {
+                Self::amount_reads_total(count)
+                    || then.as_deref().is_some_and(|effect| self.reads_total_lost(effect))
+            }
+            terms::EffectKind::Each(_, inner) => self.kind_reads_total(inner),
+            terms::EffectKind::Conditional {
+                then, otherwise, ..
+            } => self.kind_reads_total(then) || self.kind_reads_total(otherwise),
+            terms::EffectKind::MayOrElse { then, otherwise } => {
+                self.reads_total_lost(then) || self.reads_total_lost(otherwise)
+            }
+            _ => false,
+        }
+    }
 }
 
 #[atomic_delegates]
@@ -109,6 +159,9 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn reads_total_lost(&self, effect: &logic::Effect) -> bool {}
+
+    #[must_use]
     pub(crate) fn perform_life_effects<E: Event>(
         &self,
         kind: &terms::EffectKind,
@@ -116,6 +169,7 @@ impl EffectPerformer {
         affected: &[players::PlayerId],
         cause: rules::EventId,
         amount: impl Fn(terms::Amount) -> u32,
+        then: Option<&logic::Effect>,
     ) -> Vec<rules::EffectOutput> {
     }
 
@@ -457,6 +511,20 @@ mod tests {
                     &effects::draw(1).affected_by(HOOKED_PLAYER),
                     p1.id,
                     &context
+                ));
+                assert!(EffectPerformer::amount_reads_total(
+                    &vocabulary::terms::Amount::LifeLostByPreviousEffect
+                ));
+                assert!(!EffectPerformer::amount_reads_total(
+                    &vocabulary::terms::Amount::Fixed(2)
+                ));
+                assert!(EffectPerformer.kind_reads_total(
+                    &vocabulary::terms::EffectKind::GainLife(
+                        vocabulary::terms::Amount::LifeLostByPreviousEffect,
+                    )
+                ));
+                assert!(!EffectPerformer.kind_reads_total(
+                    &vocabulary::terms::EffectKind::GainLife(vocabulary::terms::Amount::Fixed(2),)
                 ));
             })
             .unwrap();

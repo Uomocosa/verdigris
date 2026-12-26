@@ -234,10 +234,10 @@ mod tests {
     }
 
     #[test]
-    fn extort_paid_with_white_makes_each_opponent_lose_and_you_gain() -> TestResult {
+    fn extort_paid_with_white_gains_only_the_life_actually_lost() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([BASILICA_SCREECHER]).hand([GRIZZLY_BEARS]).mana_pool(mana![1, G, W]),
-            P2,
+            P2.battlefield([TEST_CANT_LOSE_LIFE]),
         ]);
         let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.cast(bears), p1.pass_priority(), p2.pass_priority()])?;
@@ -249,8 +249,12 @@ mod tests {
         game.tick();
         game.tick();
         game.tick();
-        assert_eq!(game.life(p1), 21, "702.101a: you gain the life lost");
-        assert_eq!(game.life(p2), 19, "702.101a: each opponent loses 1 life");
+        assert_eq!(
+            game.life(p1),
+            20,
+            "702.101a: you gain life equal to the total life lost this way; P2 lost none"
+        );
+        assert_eq!(game.life(p2), 20, "119.8: P2 can't lose life");
         assert_eq!(
             game.mana_pool(p1),
             mana![],
@@ -284,6 +288,29 @@ mod tests {
             mana![],
             "107.4e: the the hybrid was paid with black"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn extort_gain_is_doubled_by_rhox_faithmender() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BASILICA_SCREECHER, RHOX_FAITHMENDER])
+                .hand([GRIZZLY_BEARS])
+                .mana_pool(mana![1, G, W]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(bears), p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.life(p1),
+            22,
+            "614.1a: Rhox Faithmender doubles the extort gain of the 1 life lost"
+        );
+        assert_eq!(game.life(p2), 19, "702.101a: each opponent loses 1 life");
         Ok(())
     }
 

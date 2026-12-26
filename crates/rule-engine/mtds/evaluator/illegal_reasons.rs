@@ -430,10 +430,7 @@ mod tests {
                 assert_eq!(
                     illegal_reasons::<events::LoseLife>(
                         &answers,
-                        &events::LoseLife {
-                            player: p1.id,
-                            amount: 3
-                        },
+                        &events::LoseLife::by(p1.id, 3),
                         None,
                     ),
                     Vec::new()

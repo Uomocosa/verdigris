@@ -18,7 +18,7 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             comprehensive_rules::r701_12d_exchange::r701_12d_exchange(),
             comprehensive_rules::r121_1_r121_2_draw::r121_1_r121_2_draw,
             comprehensive_rules::r701_17a_mill::r701_17a_mill,
-            comprehensive_rules::r119_3_life_loss::r119_3_life_loss,
+            comprehensive_rules::r119_3_life_loss::r119_3_life_loss(),
         )
             .chain(),
         (

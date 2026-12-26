@@ -65,8 +65,9 @@ pub fn perform<E: Event>(
             outputs.extend(performer.perform_attach_effect(&kind, context, object, cause));
             outputs.extend(performer.perform_detach_effect(&kind, context, object, cause));
             outputs.extend(performer.perform_exchange_effect(&kind, context, object, cause));
-            outputs
-                .extend(performer.perform_life_effects(&kind, context, &affected, cause, amount));
+            outputs.extend(
+                performer.perform_life_effects(&kind, context, &affected, cause, amount, then),
+            );
             outputs.extend(performer.perform_card_effects(
                 &kind, context, &affected, target, effect.may, cause, amount, then,
             ));

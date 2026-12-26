@@ -1,16 +1,18 @@
 use crate::events;
 use crate::players;
 use crate::rules;
+use vocabulary::logic;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn perform_life_effects<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
     affected: &[players::PlayerId],
     cause: rules::EventId,
     amount: impl Fn(terms::Amount) -> u32,
+    then: Option<&logic::Effect>,
 ) -> Vec<rules::EffectOutput> {
     let with_fallback = |affected: &[players::PlayerId]| -> Vec<players::PlayerId> {
         if affected.is_empty() {
@@ -45,11 +47,22 @@ pub fn perform_life_effects<E: Event>(
             }
         }
         terms::EffectKind::LoseLife(to_lose) => {
+            let held_then = match then {
+                Some(follow_up) if performer.reads_total_lost(follow_up) => Some(Box::new(
+                    performer.bind_then_source(follow_up, context.source, context.chosen_target),
+                )),
+                _ => None,
+            };
             for player in affected {
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::LoseLife(
                     events::LoseLife {
                         player: *player,
                         amount: amount(to_lose.clone()),
+                        spell: performer.spell_of(context),
+                        source: context.source,
+                        controller: context.controller,
+                        cause,
+                        then: held_then.clone(),
                     },
                 )));
             }
@@ -137,8 +150,10 @@ mod tests {
                         | terms::Amount::ChosenAsEntersCount
                         | terms::Amount::ChosenVariable(_)
                         | terms::Amount::PhyrexianLifePaid
+                        | terms::Amount::LifeLostByPreviousEffect
                         | terms::Amount::EnteringCounters(_) => 0,
                     },
+                    None,
                 );
                 assert_eq!(outputs.len(), 1);
             })

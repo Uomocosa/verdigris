@@ -42,10 +42,7 @@ pub fn r120_3a_damage_to_a_player(
             ),
             None => {
                 for player in affected_players {
-                    life_lost.write(Attempt(events::LoseLife {
-                        player: player.id,
-                        amount: event.amount,
-                    }));
+                    life_lost.write(Attempt(events::LoseLife::by(player.id, event.amount)));
                 }
             }
         }

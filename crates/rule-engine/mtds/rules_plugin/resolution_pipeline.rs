@@ -27,7 +27,7 @@ mod tests {
         resolution_pipeline(&mut app);
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(139),
+            Some(140),
             "400.6 and 122.6 perform in the settle chain; the 701.26a tap resolver (4 systems) is in the resolution actions set; the 701.3d detach system, the 701.12d exchange systems, the 701.21a sacrifice-trigger detector, the 608.2d untargeted-choice systems, the GainControl and ApplyModification replacement systems, the two 611.2a systems, the 701.23 search systems, the 701.24 shuffle systems, the 701.20a reveal-top systems (ripple's reveal), the 701.20e look-at-top (hideaway's look), the 401.4 put-on-bottom system and the 701.13a exile-from-top systems (cascade's exiling), the 702.88 rebound systems, the 707.10 copy-spell systems and the 729.2 merge systems are added systems"
         );
     }

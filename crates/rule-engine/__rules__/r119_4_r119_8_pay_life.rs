@@ -164,10 +164,7 @@ fn pay_the_announced_life(
                     .remove::<stack::PhyrexianLifeAnnounced>();
                 continue;
             }
-            let payment = events::LoseLife {
-                player: **controller,
-                amount: count.saturating_mul(2),
-            };
+            let payment = events::LoseLife::by(**controller, count.saturating_mul(2));
             if **life < i32::try_from(payment.amount).unwrap_or(i32::MAX)
                 || !rust::Evaluator::legal(&answers, &payment)
             {
@@ -285,10 +282,7 @@ fn ask_or_pay_for_phyrexian_symbols(
         let chosen: Vec<vocabulary::terms::ManaSymbol> =
             subset.iter().copied().filter_map(|index| symbols.get(index).copied()).collect();
         let count = u32::try_from(chosen.len()).unwrap_or(u32::MAX);
-        let payment = events::LoseLife {
-            player: **controller,
-            amount: count.saturating_mul(2),
-        };
+        let payment = events::LoseLife::by(**controller, count.saturating_mul(2));
         if **life < i32::try_from(payment.amount).unwrap_or(i32::MAX)
             || !rust::Evaluator::legal(&answers, &payment)
         {
@@ -321,10 +315,10 @@ fn pay_symbols_with_life(
     player: players::PlayerId,
     count: u32,
 ) {
-    life_lost.write(Attempt(events::LoseLife {
+    life_lost.write(Attempt(events::LoseLife::by(
         player,
-        amount: count.saturating_mul(2),
-    }));
+        count.saturating_mul(2),
+    )));
     commands
         .entity(spell)
         .insert((

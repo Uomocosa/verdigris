@@ -58,6 +58,7 @@ pub fn for_event<'a, E: Event>(
         answers,
         applied,
         cause: E::ID,
+        life_lost_by_previous_effect: 0,
     }
 }
 

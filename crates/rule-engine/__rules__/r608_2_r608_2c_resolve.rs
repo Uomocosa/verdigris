@@ -528,6 +528,7 @@ const fn carries_then(output: &rules::EffectOutput) -> bool {
         rules::EffectOutput::Event(rules::AnyEvent::RequestChoose(request)) => {
             request.then.is_some()
         }
+        rules::EffectOutput::Event(rules::AnyEvent::LoseLife(loss)) => loss.then.is_some(),
         _ => false,
     }
 }
@@ -1144,6 +1145,7 @@ fn effect_context<'a, E: Event>(
         answers,
         applied: &[],
         cause: RESOLUTION_CAUSE,
+        life_lost_by_previous_effect: 0,
     }
 }
 

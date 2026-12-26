@@ -76,6 +76,12 @@ pub enum Amount {
     /// move is replaced (614.1c); zero when the object was not cast. The 614 pipeline
     /// turns it into `Fixed` before the move performs, like `ColorsOfManaSpent`.
     PhyrexianLifePaid,
+    /// The total life lost by the effect before this one (702.101a extort: “you gain life
+    /// equal to the total life lost this way”): the 119.3 performer applies the follow-up
+    /// after the losses it followed are lost and puts their total on the follow-up's
+    /// context, so a player a card kept from losing life (119.8) contributes nothing.
+    /// Read through `logic::Created::total` in a `then` follow-up.
+    LifeLostByPreviousEffect,
     /// “That many” counters of one kind the permanent would enter with (702.150a:
     /// “with one or more loyalty counters on it”). The count is the sum of the
     /// entering counters of that kind already on the move when this replacement is

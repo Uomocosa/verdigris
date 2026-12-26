@@ -15,12 +15,7 @@ use crate::prelude::*;
 /// black mana. Either colour pays the hybrid (107.4e: “A hybrid symbol such as {W/U} can be
 /// paid with either white or blue mana”), but with both colours available the choice is asked
 /// in two steps where the CR asks one “you may pay {W/B}”.
-///
-/// The gain is the number of opponents, not the life actually lost: “you gain life equal to
-/// the total life lost this way” is approximated by counting the other players. A card that
-/// stops an opponent's life changing (Platinum Emperion; Scryfall ruling 2024-01-12 on Basilica
-/// Screecher: “you won't gain any life”) would still be gained from here. No test card in the
-/// pool stops life changing, so this rarer case has no test.
+
 #[keyword("702.101/extort")]
 pub fn extort() -> logic::Keyword {
     let nothing = logic::Effect::from_kind(terms::EffectKind::Nothing);
@@ -31,9 +26,5 @@ pub fn extort() -> logic::Keyword {
 }
 
 fn paid(cost: logic::Cost) -> logic::Effect {
-    YOU.pay(cost).then(|_| {
-        each(OPPONENT)
-            .lose_life(1)
-            .then(|_| gain_life(terms::Amount::Count(Box::new(player())) - 1))
-    })
+    YOU.pay(cost).then(|_| each(OPPONENT).lose_life(1).then(|lost| YOU.gain_life(lost.total())))
 }
