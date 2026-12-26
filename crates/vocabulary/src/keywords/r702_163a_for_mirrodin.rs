@@ -8,8 +8,3 @@ pub fn for_mirrodin() -> logic::Keyword {
         creates(1, rebel_token).then(|created| attach(THIS).to(created.tokens()))
     })
 }
-
-#[must_use]
-pub(crate) fn rebel_token() -> logic::CardDefinition {
-    cards::token([RED]).creature(pt!(2, 2)).subtype(REBEL)
-}

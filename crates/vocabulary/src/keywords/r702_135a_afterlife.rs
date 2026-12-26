@@ -13,11 +13,3 @@ use crate::prelude::*;
 pub fn afterlife(n: i32) -> logic::Keyword {
     when(THIS.provided(DIE), move |_| creates(n, spirit_token))
 }
-
-#[must_use]
-pub(crate) fn spirit_token() -> logic::CardDefinition {
-    card! {
-        cards::token([WHITE, BLACK]).creature(pt!(1, 1)).subtype(SPIRIT);
-        flying(),
-    }
-}

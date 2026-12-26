@@ -1,10 +1,8 @@
-use crate::prelude;
 use crate::testing;
+use crate::tokens;
 
 pub const FISH_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
     name: "Fish Token",
-    definition: || {
-        prelude::cards::token([prelude::BLUE]).creature(prelude::pt!(1, 1)).subtype(prelude::FISH)
-    },
+    definition: tokens::fish_token,
 };
 // no test_usage necessary

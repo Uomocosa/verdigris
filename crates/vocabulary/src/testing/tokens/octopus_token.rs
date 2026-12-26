@@ -1,12 +1,8 @@
-use crate::prelude;
 use crate::testing;
+use crate::tokens;
 
 pub const OCTOPUS_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
     name: "Octopus Token",
-    definition: || {
-        prelude::cards::token([prelude::BLUE])
-            .creature(prelude::pt!(8, 8))
-            .subtype(prelude::OCTOPUS)
-    },
+    definition: tokens::octopus_token,
 };
 // no test_usage necessary

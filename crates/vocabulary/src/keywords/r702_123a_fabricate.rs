@@ -24,9 +24,3 @@ pub fn fabricate(n: i32) -> logic::Keyword {
         YOU.may(put_counters(n * PLUS_ONE_PLUS_ONE).on(THIS)).otherwise(creates(n, servo_token))
     })
 }
-
-/// 702.123a: "1/1 colorless Servo artifact creature".
-#[must_use]
-pub(crate) fn servo_token() -> logic::CardDefinition {
-    cards::token([]).artifact().creature(pt!(1, 1)).subtype(SERVO)
-}

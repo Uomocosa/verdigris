@@ -1,8 +1,8 @@
-use crate::keywords;
-use crate::prelude::*;
+use crate::testing;
+use crate::tokens;
 
 pub const PHYREXIAN_GERM_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
     name: "Phyrexian Germ Token",
-    definition: keywords::r702_92a_living_weapon::germ_token,
+    definition: tokens::germ_token,
 };
 // no test_usage necessary

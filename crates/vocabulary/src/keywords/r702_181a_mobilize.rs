@@ -32,8 +32,3 @@ pub fn mobilize(n: i32) -> logic::Keyword {
         })
     })
 }
-
-#[must_use]
-pub(crate) fn warrior_token() -> logic::CardDefinition {
-    cards::token([RED]).creature(pt!(1, 1)).subtype(WARRIOR)
-}

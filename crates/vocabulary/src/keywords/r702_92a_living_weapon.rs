@@ -8,8 +8,3 @@ pub fn living_weapon() -> logic::Keyword {
         creates(1, germ_token).then(|created| attach(THIS).to(created.tokens()))
     })
 }
-
-#[must_use]
-pub(crate) fn germ_token() -> logic::CardDefinition {
-    cards::token([BLACK]).creature(pt!(0, 0)).subtype(PHYREXIAN).subtype(GERM)
-}

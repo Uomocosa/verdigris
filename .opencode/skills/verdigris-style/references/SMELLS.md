@@ -319,11 +319,13 @@ exile(target(1, creature()))
 ```
 
 **A token defined again in another test card.**
-A token that cards create (Soldier, Knight, Zombie, ...) lives once in
-`crates/vocabulary/src/testing/tokens/`, one file per token, and test cards reuse it. A token whose
-characteristics a CR rule states (702.92a Germ, 702.135a Spirit, 702.181a Warrior) lives in that
-keyword's file. The parser still builds each token from the card's own text: a printed card states
-every characteristic of its token.
+A token that a keyword creates (Germ, Rebel, Hero, Servo, Spirit, Warrior, Fish, Food,
+Octopus, ...) lives once in `crates/vocabulary/src/tokens/`, one `fn` per file named as the
+card says, re-exported by the prelude, so no production code imports `crate::testing`. A token
+that only test cards create lives in `crates/vocabulary/src/testing/tokens/` instead; its
+`ReferenceCard` points at the `tokens/` fn when the token came from a keyword. The parser
+still builds each token from the card's own text: a printed card states every characteristic
+of its token.
 
 **A move that leaves out the zone the Oracle names.**
 "Return this card from your graveyard to the battlefield" names the source zone; write it. The move
