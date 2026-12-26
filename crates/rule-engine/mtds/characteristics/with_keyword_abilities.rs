@@ -24,6 +24,9 @@ pub fn with_keyword_abilities(
             effects::Modification::Activated(ability) => {
                 characteristics.activated_abilities.push(*ability);
             }
+            effects::Modification::AnyTime(any_time) => {
+                characteristics.any_time_abilities.push(*any_time);
+            }
             effects::Modification::Continuous(continuous) => {
                 characteristics.continuous_abilities.push(*continuous);
             }

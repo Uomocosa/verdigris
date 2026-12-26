@@ -19,6 +19,9 @@ pub fn stamp_instance(modification: &mut terms::Modification, id: terms::Keyword
         terms::Modification::Triggered(ability) => ability.stamp_paid_instance(id, instance),
         terms::Modification::Activated(ability) => ability.stamp_paid_instance(id, instance),
         terms::Modification::Continuous(continuous) => continuous.stamp_paid_instance(id, instance),
+        terms::Modification::AnyTime(any_time) => {
+            any_time.stamp_paid_instance(id, instance);
+        }
         terms::Modification::Spell(effect) | terms::Modification::SpellBefore(effect) => {
             effect.stamp_paid_instance(id, instance);
         }

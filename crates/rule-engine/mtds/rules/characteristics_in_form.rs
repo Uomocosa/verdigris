@@ -63,6 +63,7 @@ pub fn characteristics_in_form(
                 triggered_abilities: Vec::new(),
                 activated_abilities: Vec::new(),
                 continuous_abilities: Vec::new(),
+                any_time_abilities: Vec::new(),
                 replacement_abilities: Vec::new(),
                 spell_ability: None,
                 controller: None,

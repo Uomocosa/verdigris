@@ -128,7 +128,6 @@ pub mod r701_8a_destroy;
 pub mod r701_9a_discard;
 pub mod r701_9b_choose_discards;
 pub mod r702_112b_becomes_designation;
-pub mod r702_131a_ascend;
 pub mod r702_131b_ascend;
 pub mod r702_140d_mutate_triggers;
 pub mod r702_145c_daybound;

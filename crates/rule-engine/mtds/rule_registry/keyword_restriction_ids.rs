@@ -19,6 +19,7 @@ pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
             | effects::Modification::Activated(_)
             | effects::Modification::Spell(_)
             | effects::Modification::SpellBefore(_)
+            | effects::Modification::AnyTime(_)
             | effects::Modification::TextChange(_)
             | effects::Modification::CastingCost(_) => None,
         })

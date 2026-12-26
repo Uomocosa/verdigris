@@ -141,6 +141,7 @@ mod tests {
 
     use crate::card_text;
 
+    use crate::CITYS_BLESSING;
     use crate::CREATURE;
     use crate::POISON;
     use crate::YOU;
@@ -194,6 +195,14 @@ mod tests {
             You.win_the_game(),
             card_text::win_the_game().affected_by(terms::arg_ref::YOU)
         );
+        let blessing = YOU.get(CITYS_BLESSING).for_the_rest_of_the_game();
+        assert_eq!(
+            blessing.kind,
+            terms::EffectKind::BecomeDesignation(CITYS_BLESSING)
+        );
+        assert_eq!(blessing.object, Some(terms::arg_ref::YOU));
+        assert_eq!(blessing.affected, None);
+        assert_eq!(blessing.duration, terms::Duration::UntilEndOfGame);
         assert_eq!(
             card_text::put_counters(3 * POISON).on(terms::arg_ref::YOU).kind,
             terms::EffectKind::PutCounters {

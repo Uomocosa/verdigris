@@ -23,6 +23,7 @@ pub struct Characteristics {
     pub triggered_abilities: Vec<abilities::TriggeredAbility>,
     pub activated_abilities: Vec<abilities::ActivatedAbility>,
     pub continuous_abilities: Vec<abilities::Continuous>,
+    pub any_time_abilities: Vec<effects::AnyTime>,
     pub replacement_abilities: Vec<abilities::Replacement>,
     pub spell_ability: Option<logic::Effect>,
     pub controller: Option<players::PlayerId>,

@@ -1,5 +1,6 @@
 mod additional_cost;
 mod additional_phase;
+mod any_time;
 mod attach;
 mod attack_with;
 mod become_color;
@@ -75,6 +76,7 @@ mod win_the_game;
 
 pub use additional_cost::additional_cost;
 pub use additional_phase::additional_phase;
+pub use any_time::any_time;
 pub use attach::attach;
 pub use attack_with::attack_with;
 pub use become_color::become_color;

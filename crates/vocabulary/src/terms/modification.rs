@@ -20,6 +20,12 @@ pub enum Modification {
     /// “the effect of a gift ability always happens before any other spell abilities of the
     /// card”). Read into the spell's characteristics like `Spell`, before its own instructions.
     SpellBefore(Box<logic::Effect>),
+    /// A keyword's static ability of a permanent performed any time its condition holds
+    /// (702.131b: “Any time you control ten or more permanents and you don’t have the city’s
+    /// blessing, you get the city’s blessing for the rest of the game”). Read into the
+    /// permanent's characteristics; the engine rule in the settle slot that owns it checks
+    /// the condition and performs the effect.
+    AnyTime(Box<terms::AnyTime>),
     /// A casting cost the ability grants (118.8, 118.9; 601.2b, 601.2f): the existing
     /// `AlternativeCost` / `AdditionalCost` data whole, read from the object's abilities as
     /// layered (613.1f), printed or granted. The enclosing keyword stamps its id and
