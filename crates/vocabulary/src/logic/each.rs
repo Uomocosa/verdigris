@@ -31,7 +31,7 @@ impl Each {
     #[must_use]
     pub fn draw(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::draw(count)) }
     #[must_use]
-    pub fn discard(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::discard(count)) }
+    pub fn discard(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::discard(terms::Discarded::Count(count.into())).into()) }
     #[must_use]
     pub fn gain_life(self, life: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::gain_life(life)) }
     #[must_use]
@@ -39,7 +39,7 @@ impl Each {
     #[must_use]
     pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
-    pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect { self.do_(card_text::sacrifice(what)) }
+    pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect { self.do_(card_text::sacrifice(what).into()) }
     #[must_use]
     pub fn tap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Tap)) }
     #[must_use]

@@ -20,8 +20,8 @@ use crate::prelude::*;
 ///
 /// The graveyard permission is `THIS.may_be_cast_from(GRAVEYARD)` while the spell is in its
 /// caster's graveyard (the escape shape, 702.138a). The cost is an ability of the spell
-/// (`YOU.may(pay(mana)).rather_than(MANA_COST).from(GRAVEYARD)`) with one
-/// `CastCostPart::Tap` part added by `.with(..)`: the creature is chosen and tapped at 601.2e,
+/// (`YOU.may(pay(mana) & tap(up_to(1, creature()))).rather_than(MANA_COST).from(GRAVEYARD)`):
+/// the creature is chosen and tapped at 601.2e,
 /// before the 601.2g mana window, and taking the chosen creature lowers the spell's generic mana
 /// by its current power when the cost is taken at 601.2h. The third static ability is the shared
 /// stack replacement (`exile_instead_of_putting_it_anywhere_else`, the flashback shape,
@@ -35,10 +35,7 @@ use crate::prelude::*;
 #[keyword("702.180a/harmonize")]
 pub fn harmonize(mana: logic::Cost) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD);
-    YOU.may(pay(mana))
-        .rather_than(MANA_COST)
-        .from(GRAVEYARD)
-        .with(terms::CastCostPart::tap_up_to(1, creature()));
+    YOU.may(pay(mana) & tap(up_to(1, creature()))).rather_than(MANA_COST).from(GRAVEYARD);
     // 702.180a: "If the harmonize cost was paid, exile this card instead of putting it anywhere
     // else any time it would leave the stack."
     exile_instead_of_putting_it_anywhere_else(cost(ID).was_paid())
@@ -62,7 +59,11 @@ mod tests {
                 id: terms::KeywordId("702.180a/harmonize"),
                 instance: 0,
                 mana: cost![5, R, R],
-                parts: vec![terms::CastCostPart::tap_up_to(1, creature())],
+                parts: vec![terms::CastCostPart::Tap {
+                    count: 1,
+                    minimum: 0,
+                    filter: creature(),
+                }],
                 condition: None,
                 from: terms::ZoneName::Graveyard,
                 to_graveyard_if_not_cast: false,

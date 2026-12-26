@@ -36,8 +36,8 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`additional_cost(ID).may(pay(mana))`): its mana part is
-/// added to the total cost locked in at 601.2f, and whether it was paid is read back from the
+/// The cost is an ability of the spell (`additional_cost(ID).may(pay(mana))`): its mana part
+/// is added to the total cost locked in at 601.2f, and whether it was paid is read back from the
 /// spell's paid marker through `cost(ID)` (702.33d) — see `was_kicked` below, the builder a card's
 /// own “if this spell was kicked” ability uses. It reads every kicker instance (702.33d: “any of
 /// that spell’s kicker costs”), so a spell kicked with only its second kicker cost still

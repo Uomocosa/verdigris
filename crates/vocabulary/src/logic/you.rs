@@ -11,10 +11,19 @@ pub struct You;
 
 #[rustfmt::skip]
 impl You {
+    /// 603.5. Some triggered abilities’ effects are optional (they contain “may,” as in “At the
+    /// beginning of your upkeep, you may draw a card”). These abilities go on the stack when they
+    /// trigger, regardless of whether their controller intends to exercise the ability’s option or
+    /// not. The choice is made when the ability resolves. Likewise, triggered abilities that have
+    /// an effect “unless” something is true or a player chooses to do something will go on the
+    /// stack normally; the “unless” part of the ability is dealt with when the ability
+    /// resolves.
+    #[must_use]
+    pub fn may<M: May>(self, effect: M) -> M::Output { effect.may_by(self) }
     #[must_use]
     pub fn draw(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::draw(count)) }
     #[must_use]
-    pub fn discard(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::discard(count)) }
+    pub fn discard(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::discard(terms::Discarded::Count(count.into())).into()) }
     #[must_use]
     pub fn gain_life(self, life: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::gain_life(life)) }
     #[must_use]
@@ -24,9 +33,9 @@ impl You {
     #[must_use]
     pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
-    pub fn pay(self, cost: impl Into<terms::ScaledCost>) -> logic::Effect { self.do_(card_text::pay(cost)) }
+    pub fn pay(self, cost: impl Into<terms::ScaledCost>) -> logic::Effect { self.do_(card_text::pay(cost).into()) }
     #[must_use]
-    pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect { self.do_(card_text::sacrifice(what)) }
+    pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect { self.do_(card_text::sacrifice(what).into()) }
     #[must_use]
     pub fn search(self, zone: terms::Zone) -> card_text::effects::SearchZone { card_text::search(zone).by(self) }
     #[must_use]
@@ -68,17 +77,19 @@ impl You {
     }
 }
 
+/// What `YOU.may(..)` accepts.
+///
+/// A plain effect stays an effect, and an action that is also a cost
+/// (`pay(..)`, `sacrifice(..)`, a joined cost) stays one, so
+/// `(pay(..) & sacrifice(..)).rather_than(..)` keeps its cost side.
+pub trait May {
+    type Output;
+
+    fn may_by(self, who: You) -> Self::Output;
+}
+
 #[atomic_delegates]
 impl You {
-    /// 603.5. Some triggered abilities’ effects are optional (they contain “may,” as in “At the
-    /// beginning of your upkeep, you may draw a card”). These abilities go on the stack when they
-    /// trigger, regardless of whether their controller intends to exercise the ability’s option or
-    /// not. The choice is made when the ability resolves. Likewise, triggered abilities that have
-    /// an effect “unless” something is true or a player chooses to do something will go on the
-    /// stack normally; the “unless” part of the ability is dealt with when the ability
-    /// resolves.
-    #[must_use]
-    pub fn may(self, effect: logic::Effect) -> logic::Effect {}
     /// 614.12a If a replacement effect that modifies how a permanent enters the battlefield
     /// requires a choice, that choice is made before the permanent enters the battlefield.
     #[must_use]

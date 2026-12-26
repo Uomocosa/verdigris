@@ -24,6 +24,7 @@ pub mod rules;
 pub mod sharing_a;
 pub mod statics;
 pub mod turns;
+pub mod up_to;
 
 pub use abilities::at as at_each;
 pub use abilities::{
@@ -53,7 +54,7 @@ pub use effects::{
     monstrosity, open_attraction, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put,
     put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters, reveal_top,
     sacrifice, search, set_life_total, shuffle, spell_ability, spell_ability_before,
-    take_an_extra_turn, target, target_up_to, transform, turn_face_down, win_the_game,
+    take_an_extra_turn, tap, target, target_up_to, transform, turn_face_down, win_the_game,
 };
 pub use filters::{
     another, another_creature, another_permanent, any_source, any_target, artifact, attacking,
@@ -93,3 +94,4 @@ pub use statics::{
     if_a_player, if_an_opponent, if_you, instead_enters_with, phyrexian_life_paid, this, you,
 };
 pub use turns::{beginning_of, the_next};
+pub use up_to::up_to;

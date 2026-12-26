@@ -11,7 +11,7 @@ use crate::prelude::*;
 ///
 /// Like flashback (702.34a), the permission is `THIS.may_be_cast_from(GRAVEYARD)` while the
 /// spell is in its caster's graveyard, with no instant-or-sorcery limit: escape appears on
-/// permanents too. The cost is an ability of the spell (`YOU.may(pay(mana))
+/// permanents too. The cost is an ability of the spell (`pay(mana))
 /// .rather_than(MANA_COST).from(GRAVEYARD)`, with the card's `parts` added by
 /// `.with(..)`): its mana part locks in at 601.2f and its non-mana parts (702.138a "Exile eight
 /// other cards from your graveyard") are chosen and paid at 601.2h. Casting with escape follows

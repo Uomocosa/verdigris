@@ -5,15 +5,44 @@ use crate::terms;
 /// A number of objects chosen from those matching a filter.
 pub struct Selection {
     pub count: terms::Amount,
+    /// The fewest objects that must be chosen: `count` when fixed, 0 for “up to”.
+    pub minimum: u32,
     pub filter: logic::Filter,
+}
+
+impl Selection {
+    /// The count when it is fixed (`one(..)`, `n * filter`); `None` when it is read at
+    /// resolution, so it cannot be a casting-cost part (whose count is a `u32`).
+    #[must_use]
+    pub const fn fixed_count(&self) -> Option<u32> {
+        match self.count {
+            terms::Amount::Fixed(count) => Some(count),
+            _ => None,
+        }
+    }
+
+    /// The minimum when the count is fixed; `None` with it.
+    #[must_use]
+    pub const fn fixed_minimum(&self) -> Option<u32> {
+        match self.count {
+            terms::Amount::Fixed(_) => Some(self.minimum),
+            _ => None,
+        }
+    }
 }
 
 impl std::ops::Mul<logic::Filter> for terms::KeywordAmount {
     type Output = Selection;
 
     fn mul(self, filter: logic::Filter) -> Selection {
+        let count: terms::Amount = self.into();
+        let minimum = match count {
+            terms::Amount::Fixed(fixed) => fixed,
+            _ => 0,
+        };
         Selection {
-            count: self.into(),
+            count,
+            minimum,
             filter,
         }
     }
@@ -25,8 +54,14 @@ impl std::ops::Mul<logic::Filter> for i32 {
     type Output = Selection;
 
     fn mul(self, filter: logic::Filter) -> Selection {
+        let count: terms::Amount = self.into();
+        let minimum = match count {
+            terms::Amount::Fixed(fixed) => fixed,
+            _ => 0,
+        };
         Selection {
-            count: self.into(),
+            count,
+            minimum,
             filter,
         }
     }
@@ -36,8 +71,13 @@ impl std::ops::Mul<logic::Filter> for terms::Amount {
     type Output = Selection;
 
     fn mul(self, filter: logic::Filter) -> Selection {
+        let minimum = match self {
+            Self::Fixed(fixed) => fixed,
+            _ => 0,
+        };
         Selection {
             count: self,
+            minimum,
             filter,
         }
     }

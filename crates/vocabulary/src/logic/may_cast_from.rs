@@ -1,3 +1,5 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::events;
 use crate::logic;
 use crate::terms;
@@ -7,7 +9,7 @@ use crate::terms;
 /// “You may cast this card from your graveyard” is a waiver on `events::cast::NOT_IN_HAND` while
 /// the spell is in its caster's `zone`. Built by `THIS.may_be_cast_from(zone)`; `.if_(condition)`
 /// adds the condition the spell must also meet (flashback: an instant or sorcery spell).
-/// `.with(additional_cost(..))` also grants that additional cost, tied to the zone: casting
+/// `.with(cost)` also grants that additional cost, tied to the zone: casting
 /// from the zone pays it as an additional cost (702.81a retrace, 702.133a jump-start), and a
 /// cast from any other zone is not offered it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -23,16 +25,20 @@ impl MayCastFrom {
         self.when = Some(condition);
         self
     }
+}
 
+#[atomic_delegates]
+impl MayCastFrom {
     /// “… by discarding a land card as an additional cost to cast it” (702.81a): the
-    /// permission to cast from the zone, and the additional cost tied to that zone.
+    /// permission to cast from the zone, and the additional cost tied to that zone. The
+    /// cost's id is empty here; the enclosing keyword stamps its own onto it
+    /// (`Keyword::abilities`), as it does a `RatherThan` cost.
     #[must_use]
-    pub fn with(self, mut cost: logic::Additional) -> Vec<terms::Modification> {
-        let zone = terms::ZoneName::from(self.zone);
-        cost.from = Some(zone);
-        vec![self.build(), terms::Modification::from(cost)]
-    }
-    fn build(self) -> terms::Modification {
+    pub fn with(self, paid: impl Into<logic::CostExpr>) -> Vec<terms::Modification> {}
+}
+
+impl MayCastFrom {
+    pub(crate) fn build(self) -> terms::Modification {
         let from_zone = events::Cast::SPELL.is_in(self.zone.of(events::Cast::CASTER));
         let when = match self.when {
             Some(when) => from_zone & when,
@@ -57,8 +63,9 @@ impl From<MayCastFrom> for terms::Modification {
 #[cfg(test)]
 mod tests {
     use crate::GRAVEYARD;
+    use crate::LAND;
     use crate::THIS;
-    use crate::card_text::additional_cost;
+    use crate::card_text::{card_type, discard, one};
     use crate::events;
     use crate::logic;
     use crate::terms;
@@ -89,16 +96,13 @@ mod tests {
                 },
             })
         );
-        let with_cost = THIS.may_be_cast_from(GRAVEYARD).with(
-            additional_cost(terms::KeywordId("702.81a/retrace"))
-                .may(terms::CastCostPart::discard_land_from_hand(1)),
-        );
+        let with_cost = THIS.may_be_cast_from(GRAVEYARD).with(discard(one(card_type(LAND))));
         assert_eq!(with_cost[0], plain);
         assert_eq!(
             with_cost[1],
             terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
                 terms::AdditionalCost {
-                    id: terms::KeywordId("702.81a/retrace"),
+                    id: terms::KeywordId(""),
                     instance: 0,
                     mana: logic::Cost::default(),
                     parts: vec![terms::CastCostPart::discard_land_from_hand(1)],

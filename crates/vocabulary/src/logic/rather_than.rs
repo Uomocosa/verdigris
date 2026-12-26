@@ -1,0 +1,53 @@
+use atomic_delegate_macros::atomic_delegates;
+
+use crate::logic;
+use crate::terms;
+
+/// “You may pay [cost] rather than pay this spell’s mana cost” (118.9).
+///
+/// An alternative casting cost, written as an ability of the spell (702.76a prowl). Built by
+/// `pay(mana).rather_than(MANA_COST)`; `.if_(condition)` adds the condition that
+/// must hold for the cost to be offered (601.2b, 601.2f), and `.from(zone)` the zone the
+/// spell is cast from for this cost (the caster’s hand unless stated). The enclosing
+/// keyword stamps its id onto the cost (`Keyword::abilities`); the builder does not name it.
+/// `.with(part)` adds to the cost (702.119a: “paying [cost] and sacrificing a
+/// creature”), as `MayPay::with` does for a mana-symbol cost.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct RatherThan {
+    pub(crate) mana: logic::Cost,
+    pub(crate) parts: Vec<terms::CastCostPart>,
+    pub(crate) condition: Option<logic::Condition>,
+    pub(crate) from: terms::ZoneName,
+}
+
+#[atomic_delegates]
+impl RatherThan {
+    pub(crate) fn build(self, condition: Option<logic::Condition>) -> terms::Modification {}
+
+    /// More of this cost, paid with it (702.119a: sacrificing a creature). A
+    /// `terms::CastCostPart` still converts, for parts that arrive as data (702.138a).
+    #[must_use]
+    pub fn with(self, part: impl Into<logic::CostExpr>) -> Self {}
+}
+
+#[rustfmt::skip]
+impl RatherThan {
+    /// “if [condition]” (702.76a): the cost is offered only while the condition holds.
+    #[must_use]
+    pub fn if_(self, condition: logic::Condition) -> terms::Modification { self.build(Some(condition)) }
+}
+
+impl RatherThan {
+    /// The zone this cost casts the spell from (702.34a flashback: the graveyard).
+    #[must_use]
+    pub fn from(mut self, zone: impl Into<terms::ZoneName>) -> Self {
+        self.from = zone.into();
+        self
+    }
+}
+
+impl From<RatherThan> for terms::Modification {
+    fn from(cost: RatherThan) -> Self {
+        cost.build(None)
+    }
+}

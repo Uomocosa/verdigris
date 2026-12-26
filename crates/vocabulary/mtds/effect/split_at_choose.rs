@@ -115,6 +115,7 @@ mod tests {
     use crate::LIBRARY;
     use crate::YOU;
     use crate::card_text;
+    use crate::logic;
     use crate::terms;
     use crate::terms::arg_ref::OWNER;
 
@@ -133,8 +134,8 @@ mod tests {
         assert!(matches!(rest.kind, terms::EffectKind::Draw(_)));
         assert_eq!(rest.follow_ups, [None, None, None, None]);
         assert!(rest.then.is_none());
-        let chained = card_text::gain_life(1)
-            & card_text::choose(1, card_text::permanent()).into()
+        let chained: logic::Effect = card_text::gain_life(1)
+            & logic::Effect::from(card_text::choose(1, card_text::permanent()))
             & card_text::draw(1)
             & card_text::lose_life(2);
         let (before, rest) = split_at_choose(&chained).expect("a chained choose splits");

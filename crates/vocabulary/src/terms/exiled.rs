@@ -26,8 +26,11 @@ impl From<Exiled> for logic::Effect {
     fn from(exiled: Exiled) -> Self {
         match exiled {
             Exiled::These(subject) => Self::for_subject(terms::EffectKind::Exile, subject),
-            Exiled::Chosen(terms::Selection { count, filter }) => card_text::choose(count, filter)
-                .then(|chosen| Self::for_subject(terms::EffectKind::Exile, chosen.object().into())),
+            Exiled::Chosen(terms::Selection { count, filter, .. }) => {
+                card_text::choose(count, filter).then(|chosen| {
+                    Self::for_subject(terms::EffectKind::Exile, chosen.object().into())
+                })
+            }
         }
     }
 }

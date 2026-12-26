@@ -35,7 +35,7 @@ impl From<Sacrificed> for logic::Effect {
             Sacrificed::These(subject) => {
                 Self::for_subject(terms::EffectKind::SacrificeObject, subject)
             }
-            Sacrificed::Chosen(terms::Selection { count, filter }) => {
+            Sacrificed::Chosen(terms::Selection { count, filter, .. }) => {
                 Self::from_kind(terms::EffectKind::Sacrifice { count, filter })
             }
         }

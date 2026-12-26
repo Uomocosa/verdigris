@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The graveyard-cast permission is `THIS.may_be_cast_from(GRAVEYARD)` when the spell is in
-/// its caster's graveyard; the cost is an ability of the spell (`YOU.may(pay(cost))
+/// its caster's graveyard; the cost is an ability of the spell (`pay(cost))
 /// .rather_than(MANA_COST).from(GRAVEYARD)`) and read at cast time. Casting
 /// with it is
 /// `CastForm::BackFace`: the considered definition is the card turned back face up

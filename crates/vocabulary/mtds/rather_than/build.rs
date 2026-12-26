@@ -17,8 +17,7 @@ pub fn build(cost: logic::RatherThan, condition: Option<logic::Condition>) -> te
 
 #[cfg(test)]
 mod tests {
-    use crate::YOU;
-    use crate::card_text::{creature, pay};
+    use crate::card_text::{creature, one, pay, sacrifice};
     use crate::cost;
     use crate::logic;
     use crate::terms;
@@ -29,7 +28,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let conditional = build(
-            YOU.may(pay(cost![2, U])).rather_than(MANA_COST),
+            pay(cost![2, U]).rather_than(MANA_COST),
             Some(logic::Condition::True),
         );
         assert_eq!(
@@ -46,8 +45,7 @@ mod tests {
                 }
             ))))
         );
-        let from_graveyard = YOU
-            .may(pay(cost![2, U]))
+        let from_graveyard = pay(cost![2, U])
             .rather_than(MANA_COST)
             .from(terms::ZoneName::Graveyard)
             .if_(logic::Condition::True);
@@ -65,7 +63,7 @@ mod tests {
                 }
             ))))
         );
-        let plain: terms::Modification = YOU.may(pay(cost![2, U])).rather_than(MANA_COST).into();
+        let plain: terms::Modification = pay(cost![2, U]).rather_than(MANA_COST).into();
         assert!(matches!(
             plain,
             terms::Modification::CastingCost(ref cost)
@@ -73,14 +71,8 @@ mod tests {
                     if alternative.condition.is_none()
                         && alternative.from == terms::ZoneName::Hand)
         ));
-        let with_part: terms::Modification = YOU
-            .may(pay(cost![5, U]))
-            .rather_than(MANA_COST)
-            .with(terms::CastCostPart::Sacrifice {
-                count: 1,
-                filter: creature(),
-            })
-            .into();
+        let with_part: terms::Modification =
+            pay(cost![5, U]).rather_than(MANA_COST).with(sacrifice(one(creature()))).into();
         assert!(matches!(
             with_part,
             terms::Modification::CastingCost(ref cost)

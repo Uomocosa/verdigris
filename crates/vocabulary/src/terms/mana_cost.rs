@@ -1,5 +1,5 @@
 /// The mana cost of the spell being cast, named in “rather than pay [this object’s] mana
-/// cost” (118.9). Built by `MANA_COST`, the argument of `Effect::rather_than`.
+/// cost” (118.9). Built by `MANA_COST`, the argument of `CostExpr::rather_than`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ManaCost;
 

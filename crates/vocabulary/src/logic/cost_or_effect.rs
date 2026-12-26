@@ -1,0 +1,192 @@
+use atomic_delegate_macros::atomic_delegates;
+use derive_more::Deref;
+
+use crate::logic;
+use crate::terms;
+
+/// An action that is both an effect and a casting cost.
+///
+/// Written with a card's own verb (`pay(..)`, `sacrifice(..)`, `discard(..)`,
+/// `tap(..)`): it becomes an effect where an effect is wanted and a
+/// `CostExpr` where a cost is wanted. An effect that cannot be a cost
+/// (`draw(..)`) is a plain `Effect`, so it does not convert into a cost at
+/// all. Joined with `&`, two of these are a cost; joined with a plain effect
+/// the result is an effect.
+///
+/// ```compile_fail
+/// use vocabulary::card_text::{additional_cost, draw};
+/// use vocabulary::terms;
+///
+/// let _ = additional_cost(terms::KeywordId("test/draw")).may(draw(1));
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
+pub struct CostOrEffect {
+    #[deref]
+    pub(crate) effect: logic::Effect,
+    pub(crate) cost: logic::CostExpr,
+}
+
+impl CostOrEffect {
+    #[must_use]
+    pub(crate) const fn new(effect: logic::Effect, cost: logic::CostExpr) -> Self {
+        Self { effect, cost }
+    }
+
+    #[must_use]
+    pub(crate) fn effect_only(effect: logic::Effect) -> Self {
+        Self {
+            effect,
+            cost: logic::CostExpr::unpayable(),
+        }
+    }
+}
+
+#[rustfmt::skip]
+impl From<CostOrEffect> for logic::Effect {
+    fn from(action: CostOrEffect) -> Self { action.effect }
+}
+
+#[rustfmt::skip]
+impl From<CostOrEffect> for logic::CostExpr {
+    fn from(action: CostOrEffect) -> Self { action.cost }
+}
+
+#[rustfmt::skip]
+impl From<CostOrEffect> for terms::Then {
+    fn from(action: CostOrEffect) -> Self { Self::from(action.effect) }
+}
+
+#[rustfmt::skip]
+impl From<CostOrEffect> for terms::Modification {
+    fn from(action: CostOrEffect) -> Self { Self::from(action.effect) }
+}
+
+#[atomic_delegates]
+impl std::ops::BitAnd for CostOrEffect {
+    type Output = Self;
+
+    fn bitand(self, next: Self) -> Self {}
+}
+
+#[rustfmt::skip]
+impl std::ops::BitAnd<logic::Effect> for CostOrEffect {
+    type Output = logic::Effect;
+
+    fn bitand(self, next: logic::Effect) -> Self::Output { self.effect & next }
+}
+
+#[rustfmt::skip]
+impl std::ops::BitAnd<CostOrEffect> for logic::Effect {
+    type Output = Self;
+
+    fn bitand(self, next: CostOrEffect) -> Self { self & next.effect }
+}
+
+/// Written bare after “instead” (`Would::instead`), as an `Effect` is.
+#[rustfmt::skip]
+impl<H> FnOnce<(H,)> for CostOrEffect {
+    type Output = logic::Effect;
+
+    extern "rust-call" fn call_once(self, _roles: (H,)) -> logic::Effect { self.effect }
+}
+
+#[rustfmt::skip]
+impl CostOrEffect {
+    #[must_use]
+    pub fn rather_than(self, instead_of: terms::ManaCost) -> logic::RatherThan { self.cost.rather_than(instead_of) }
+    #[must_use]
+    pub fn then(self, follow_up: impl FnOnce(logic::Created) -> logic::Effect) -> logic::Effect { self.effect.then(follow_up) }
+    #[must_use]
+    pub fn otherwise(self, otherwise: impl Into<logic::Effect>) -> logic::Effect { self.effect.otherwise(otherwise) }
+    #[must_use]
+    pub fn unless(self, instead: impl Into<logic::Effect>) -> logic::Effect { self.effect.unless(instead) }
+    #[must_use]
+    pub fn object_from(self, object: impl Into<terms::ArgRef>) -> logic::Effect { self.effect.object_from(object) }
+    #[must_use]
+    pub fn affected_by(self, affected: impl Into<terms::Subject>) -> logic::Effect { self.effect.affected_by(affected) }
+    #[must_use]
+    pub fn to(self, target: impl Into<logic::Target>) -> logic::Effect { self.effect.to(target) }
+    #[must_use]
+    pub fn linked_to(self, target: impl Into<logic::Target>, designation: terms::Designation) -> logic::Effect { self.effect.linked_to(target, designation) }
+    #[must_use]
+    pub fn face_down(self) -> logic::Effect { self.effect.face_down() }
+    #[must_use]
+    pub fn to_graveyard_if_not_cast(self) -> logic::Effect { self.effect.to_graveyard_if_not_cast() }
+}
+
+impl logic::May for CostOrEffect {
+    type Output = Self;
+
+    fn may_by(mut self, who: logic::You) -> Self {
+        self.effect.may = Some(who.into());
+        self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::card_text::{creature, discard, draw, one, pay, sacrifice, tap};
+    use crate::cost;
+    use crate::logic;
+    use crate::terms;
+    use crate::terms::MANA_COST;
+
+    use super::CostOrEffect;
+
+    #[test]
+    fn test_usage() {
+        let action = pay(cost![2, U]);
+        assert_eq!(
+            action.kind,
+            terms::EffectKind::Pay(cost![2, U].scaled_by(terms::Amount::Fixed(1)))
+        );
+        let effect: logic::Effect = action.clone().into();
+        assert_eq!(effect.kind, action.kind);
+        let payment: logic::CostExpr = action.into();
+        assert_eq!(payment.mana, cost![2, U]);
+        assert_eq!(payment.parts, Vec::<terms::CastCostPart>::new());
+        let joined = pay(cost![5, U]) & sacrifice(one(creature()));
+        let payment: logic::CostExpr = joined.clone().into();
+        assert_eq!(payment.mana, cost![5, U]);
+        assert_eq!(
+            payment.parts,
+            vec![terms::CastCostPart::Sacrifice {
+                count: 1,
+                filter: creature(),
+            }]
+        );
+        let as_effect: logic::Effect = joined.into();
+        assert_eq!(
+            as_effect.follow_ups[0],
+            Some(terms::EffectKind::Sacrifice {
+                count: terms::Amount::Fixed(1),
+                filter: creature(),
+            })
+        );
+        let mixed = sacrifice(one(creature())) & draw(1);
+        let as_effect: logic::Effect = mixed;
+        assert_eq!(
+            as_effect.follow_ups[0],
+            Some(terms::EffectKind::Draw(terms::Amount::Fixed(1)))
+        );
+        let tapped: logic::CostExpr = tap(one(creature())).into();
+        assert_eq!(
+            tapped.parts,
+            vec![terms::CastCostPart::tap_exactly(1, creature())]
+        );
+        let discarded: logic::CostExpr = discard(1).into();
+        assert_eq!(
+            discarded.parts,
+            vec![terms::CastCostPart::discard_from_hand(1)]
+        );
+        let alternative: terms::Modification =
+            (pay(cost![5, U]) & sacrifice(one(creature()))).rather_than(MANA_COST).into();
+        assert!(matches!(
+            alternative,
+            terms::Modification::CastingCost(ref casting)
+                if matches!(&**casting, terms::CastingCost::Alternative(cost)
+                    if cost.mana == cost![5, U] && cost.parts.len() == 1)
+        ));
+        let _ = CostOrEffect::effect_only(draw(1));
+    }
+}

@@ -32,21 +32,16 @@ use crate::prelude::*;
 /// nothing. No card here reads “was cast with emerge” back, so no such builder is offered yet.
 #[keyword("702.119a/emerge")]
 pub fn emerge(mana: logic::Cost) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST).with(terms::CastCostPart::Sacrifice {
-        count: 1,
-        filter: creature(),
-    })
+    YOU.may(pay(mana) & sacrifice(one(creature()))).rather_than(MANA_COST)
 }
 
-/// 702.119b: “[Quality] offering”'s emerge variant ("Emerge from an artifact [cost]") sacrifices
-/// a permanent matching `filter` rather than a creature.
+/// 702.119b: “Emerge from [quality]” is a variant of emerge: it sacrifices a permanent
+/// matching `filter` rather than a creature.
 const EMERGE_FROM_ID: terms::KeywordId = terms::KeywordId("702.119b/emerge-from");
 
 #[keyword(EMERGE_FROM_ID)]
 pub fn emerge_from(filter: logic::Filter, mana: logic::Cost) -> logic::Keyword {
-    YOU.may(pay(mana))
-        .rather_than(MANA_COST)
-        .with(terms::CastCostPart::Sacrifice { count: 1, filter })
+    YOU.may(pay(mana) & sacrifice(one(filter))).rather_than(MANA_COST)
 }
 
 #[cfg(test)]

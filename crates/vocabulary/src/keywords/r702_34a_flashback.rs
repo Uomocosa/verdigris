@@ -14,7 +14,7 @@ use crate::prelude::*;
 ///
 /// The first static ability is the graveyard-cast permission (`THIS.may_be_cast_from(GRAVEYARD)`
 /// with the instant-or-sorcery condition), and the alternative cost is an ability of the spell
-/// (`YOU.may(pay(mana)).rather_than(MANA_COST).from(GRAVEYARD)`, from the
+/// (`pay(mana).rather_than(MANA_COST).from(GRAVEYARD)`, from the
 /// graveyard), read at cost lock-in when the spell is cast from its `from` zone. The second
 /// static ability is the shared stack replacement (`exile_instead_of_putting_it_anywhere_else`):
 /// if the flashback cost was paid, the spell is exiled instead of being put anywhere else when

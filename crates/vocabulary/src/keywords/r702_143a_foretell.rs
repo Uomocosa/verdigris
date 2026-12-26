@@ -42,7 +42,7 @@ use crate::prelude::*;
 /// down, marking the new object [`FORETOLD`]; the cast from exile is the graveyard-shape
 /// permission (`THIS.may_be_cast_from(EXILE).if_(..)`,
 /// the escape shape, 702.138a) plus the alternative cost as an ability of the spell
-/// (`YOU.may(pay(..)).rather_than(MANA_COST)` from exile, the foretell cost, 702.143a's “after the
+/// (`pay(..).rather_than(MANA_COST)` from exile, the foretell cost, 702.143a's “after the
 /// current turn has ended” as its condition), taken through the ordinary announced-alternative-cost
 /// path (601.2b, 601.2f–h). `CardDefinition::foretell_abilities` reads the cost back from the
 /// keyword's parameter and this ability, so the special-action legality keeps the shape it had. The

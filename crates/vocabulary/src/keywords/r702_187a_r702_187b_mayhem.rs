@@ -16,7 +16,7 @@ use crate::prelude::*;
 ///
 /// The graveyard permission is `THIS.may_be_cast_from(GRAVEYARD)` while the spell is in its
 /// caster's graveyard and this card was discarded this turn (the escape shape, 702.138a). The
-/// cost is an ability of the spell (`YOU.may(pay(mana)).rather_than(MANA_COST)
+/// cost is an ability of the spell (`pay(mana).rather_than(MANA_COST)
 /// .from(GRAVEYARD)`, from the graveyard); its `.if_(discarded_this_turn())`
 /// condition must hold for the cost to be offered at all, and says this card was discarded this
 /// turn: a `Discard` event in this turn's history (`happened(DISCARD).at(CARDS).this_turn()`)

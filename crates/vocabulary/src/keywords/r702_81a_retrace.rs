@@ -28,8 +28,7 @@ pub fn retrace() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.81a/retrace");
 
 fn abilities() -> Vec<terms::Modification> {
-    THIS.may_be_cast_from(GRAVEYARD)
-        .with(additional_cost(ID).may(terms::CastCostPart::discard_land_from_hand(1)))
+    THIS.may_be_cast_from(GRAVEYARD).with(discard(one(card_type(LAND))))
 }
 
 #[cfg(test)]

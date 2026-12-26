@@ -2,11 +2,11 @@ use crate::logic;
 
 pub fn may(
     mut additional: logic::Additional,
-    paid: impl logic::PaidAsAdditionalCost,
+    paid: impl Into<logic::CostExpr>,
 ) -> logic::Additional {
-    let (mana, parts) = paid.paid_as_additional_cost();
-    additional.mana = mana;
-    additional.parts = parts;
+    let paid = paid.into();
+    additional.mana = paid.mana;
+    additional.parts = paid.parts;
     additional
 }
 

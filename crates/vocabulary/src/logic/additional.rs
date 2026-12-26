@@ -2,42 +2,11 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
-/// What a player may pay as an additional casting cost (118.8).
-///
-/// A `pay` or `sacrifice` effect, or a cast-cost part with no effect shape of its own
-/// (702.78a conspire's tap). An effect of any other kind pays nothing, as `RatherThan`
-/// reads a non-`Pay` effect.
-pub trait PaidAsAdditionalCost {
-    fn paid_as_additional_cost(self) -> (logic::Cost, Vec<terms::CastCostPart>);
-}
-
-impl PaidAsAdditionalCost for logic::Effect {
-    fn paid_as_additional_cost(self) -> (logic::Cost, Vec<terms::CastCostPart>) {
-        match self.kind {
-            terms::EffectKind::Pay(scaled) => (scaled.cost, Vec::new()),
-            terms::EffectKind::Sacrifice {
-                count: terms::Amount::Fixed(count),
-                filter,
-            } => (
-                logic::Cost::default(),
-                vec![terms::CastCostPart::Sacrifice { count, filter }],
-            ),
-            _ => (logic::Cost::default(), Vec::new()),
-        }
-    }
-}
-
-impl PaidAsAdditionalCost for terms::CastCostPart {
-    fn paid_as_additional_cost(self) -> (logic::Cost, Vec<terms::CastCostPart>) {
-        (logic::Cost::default(), vec![self])
-    }
-}
-
 /// “As an additional cost to cast this spell, you may [cost]” (118.8, 702.78a).
 ///
 /// An additional casting cost, written as an ability of the spell. Built by
 /// `additional_cost(ID).may(pay(mana))`, `.may(sacrifice(one(..)))` or
-/// `.may(CastCostPart::tap_exactly(..))`; the cost is announced as the spell is cast
+/// `.may(tap(..))`; the cost is announced as the spell is cast
 /// (601.2b, `AdditionalCostWhen::Announced`). `.any_number_of_times()` marks it
 /// repeatable (702.157a squad). The id is the keyword's own, named by the builder.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -57,7 +26,7 @@ impl Additional {
 
     /// “you may [cost]”: the mana and non-mana parts of the cost (118.8).
     #[must_use]
-    pub fn may(self, paid: impl PaidAsAdditionalCost) -> Self {}
+    pub fn may(self, paid: impl Into<logic::CostExpr>) -> Self {}
 }
 
 impl Additional {
