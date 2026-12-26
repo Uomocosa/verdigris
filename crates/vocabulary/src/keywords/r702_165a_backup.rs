@@ -43,10 +43,8 @@ use crate::prelude::*;
 /// A granted triggered ability that reads the triggering event's amount (Conclave
 /// Sledge-Captain's "put that many +1/+1 counters on it") reads it from the stored
 /// triggering event at resolution, as every other `TriggerArg` role does.
-#[must_use]
-pub fn backup(n: i32) -> logic::Keyword {
-    logic::Keyword::from_data(ID, terms::KeywordAmount(n))
-}
+#[keyword(ID)]
+pub fn backup(n: i32) -> logic::Keyword {}
 
 const ID: terms::KeywordId = terms::KeywordId("702.165/backup");
 
@@ -69,14 +67,11 @@ pub(crate) fn trigger_of(
     if keyword.id != ID {
         return None;
     }
-    let amount = keyword.params::<terms::KeywordAmount>()?;
-    Some(trigger(*amount, printed_below))
+    let (amount,) = *keyword.params::<(i32,)>()?;
+    Some(trigger(amount, printed_below))
 }
 
-fn trigger(
-    amount: terms::KeywordAmount,
-    printed_below: Vec<logic::Ability>,
-) -> terms::TriggeredAbility {
+fn trigger(amount: i32, printed_below: Vec<logic::Ability>) -> terms::TriggeredAbility {
     let chosen = target(1, creature());
     let granted = printed_below.into_iter().filter(|ability| !is_backup(ability)).fold(
         put_counters(amount * PLUS_ONE_PLUS_ONE).to(chosen.clone()),
@@ -102,6 +97,7 @@ mod tests {
     fn test_usage() {
         let keyword = backup(1);
         assert_eq!(keyword.id, terms::KeywordId("702.165/backup"));
+        assert_eq!(keyword.params::<(i32,)>(), Some(&(1,)));
         assert_eq!(keyword.abilities(), Vec::<terms::Modification>::new());
         let below = vec![
             logic::Ability::from(vigilance()),

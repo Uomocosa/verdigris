@@ -31,12 +31,12 @@ use crate::prelude::*;
 /// action (`r116_2f_suspend_special_action`) pays the suspend cost and exiles the card with
 /// N time counters on it. The cast when the last counter is removed is the alternative
 /// cost carried here (mana {0}, from exile), announced by the trigger as an effect
-/// (`cast_for`, the madness shape, 702.35a: the cast-during-resolution handler asks the
+/// (`cast_without_paying`, 702.35a's handler shape: the cast-during-resolution handler asks the
 /// owner’s may, 608.2g, and a declined or impossible cast leaves the card exiled, 702.62a
 /// “If you don’t, it remains exiled”), rather than as a player-announced cast form, so it
 /// is not listed by `alternative_cast_costs_from`. Haste is granted on the casting effect
 /// itself, as its follow-up, for a creature spell only
-/// (`THIS.cast_for(..).then(|_| it.gain(haste()).until_you_lose_control().if_(creature))`):
+/// (`cast_without_paying(THIS).then(|_| it.gain(haste()).until_you_lose_control().if_(creature))`):
 /// 702.62a is not a triggered or static ability, so nothing can be countered and no paid
 /// marker is read back. It lasts as the stated duration reads: the ending rule
 /// (`r702_62a_suspend`) despawns it the first moment the spell or the permanent it
@@ -73,8 +73,8 @@ pub fn suspend(n: i32, suspend_cost: logic::Cost) -> logic::Keyword {
         |_| remove(1 * TIME).from(THIS),
     )
     .functions_in(EXILE);
-    when(THIS.provided(last_counter_removed(TIME)), move |_| {
-        YOU.may(THIS.cast_for(logic::Cost::default()).then(|_| {
+    when(THIS.provided(last_counter_removed(TIME)), |_| {
+        YOU.may(cast_without_paying(THIS).then(|_| {
             let it = terms::ArgRef::from(THIS);
             it.gain(haste()).until_you_lose_control().if_(card_type(CREATURE).of(THIS))
         }))
