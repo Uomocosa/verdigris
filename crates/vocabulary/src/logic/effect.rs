@@ -118,6 +118,17 @@ impl Effect {
     }
 }
 
+/// An effect may also be written bare after “instead” (`Would::instead`): it ignores the
+/// replaced event’s roles and is itself. The closure form reads the same roles instead.
+#[rustfmt::skip]
+impl<H> FnOnce<(H,)> for Effect {
+    type Output = Self;
+
+    extern "rust-call" fn call_once(self, _roles: (H,)) -> Self {
+        self
+    }
+}
+
 impl std::ops::BitAnd for Effect {
     type Output = Self;
 

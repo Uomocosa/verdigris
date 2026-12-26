@@ -16,19 +16,44 @@ pub fn perform_and_write<E: Event>(
     loop {
         let mut then = None;
         let mut created = Vec::new();
+        let mut embedded_in_event = false;
         for output in performer.perform(&effect, &context) {
+            embedded_in_event |= match &output {
+                rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(event)) => {
+                    event.then.is_some()
+                }
+                rules::EffectOutput::Event(rules::AnyEvent::LoseLife(event)) => {
+                    event.then.is_some()
+                }
+                rules::EffectOutput::Event(rules::AnyEvent::Search(event)) => event.then.is_some(),
+                rules::EffectOutput::Event(rules::AnyEvent::LookAtTop(event)) => {
+                    event.then.is_some()
+                }
+                rules::EffectOutput::Event(rules::AnyEvent::ExileFromTop(event)) => {
+                    event.then.is_some()
+                }
+                rules::EffectOutput::Event(rules::AnyEvent::RevealTop(event)) => {
+                    event.then.is_some()
+                }
+                rules::EffectOutput::Event(rules::AnyEvent::RequestChoose(event)) => {
+                    event.then.is_some()
+                }
+                _ => false,
+            };
             let (objects, follow_up) = output.write(commands, applied);
             if follow_up.is_some() {
                 then = follow_up;
                 created = objects;
+            } else if !objects.is_empty() {
+                created = objects;
             }
         }
-        let Some(next) = then else {
+        let pending = (!embedded_in_event).then(|| effect.then.clone()).flatten();
+        let Some(next) = then.or_else(|| pending.map(|next| *next)) else {
             bevy::log::trace!(
                 target: "verdigris::perform_and_write",
-                has_then = effect.then.is_some(),
                 kind = ?effect.kind,
-                "no follow-up output: a pending then is dropped"
+                "no follow-up output and no pending then: the chain is finished"
             );
             break;
         };

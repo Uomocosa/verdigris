@@ -1800,7 +1800,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: only the first follow-up of an entering move is performed, so devouring one creature loses riot's haste; expected: 702.136a \"it gains haste\"; fix: perform the remaining then in 400.7j (r400_7j_perform_follow_up_on_moved_object.rs, perform_and_write drops the chain after a follow-up whose event carries no then)"]
     fn riot_wurm_devouring_a_creature_and_declining_riot_can_attack() -> TestResult {
         use crate::{GRAVEYARD, PLUS_ONE_PLUS_ONE, counters};
 

@@ -8,6 +8,17 @@ pub enum Then {
     Effects(Vec<logic::Effect>),
 }
 
+/// A `Then` may also be written bare after “instead” (`Would::instead`, as `may(..)`
+/// builds): it ignores the replaced event’s roles and is itself.
+#[rustfmt::skip]
+impl<H> FnOnce<(H,)> for Then {
+    type Output = Self;
+
+    extern "rust-call" fn call_once(self, _roles: (H,)) -> Self {
+        self
+    }
+}
+
 impl From<Vec<logic::Effect>> for Then {
     fn from(effects: Vec<logic::Effect>) -> Self {
         Self::Effects(effects)

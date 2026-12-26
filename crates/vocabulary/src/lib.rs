@@ -1,3 +1,5 @@
+#![feature(fn_traits, unboxed_closures)]
+
 pub mod card_text;
 pub mod datalog;
 pub mod definitions;

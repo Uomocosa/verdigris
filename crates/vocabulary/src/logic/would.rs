@@ -42,13 +42,37 @@ impl<E: logic::event::Event + logic::RoleSet> Would<E> {
         self.holder = holder.into();
         self
     }
+
+    /// “If … would …, … instead”: a bare effect, a `Then`, or a closure over the replaced
+    /// event’s roles (`|destroyed| ..`). Not an atomic shell: the delegate macro cannot
+    /// carry the impl’s `E` together with the method’s `F, R`.
+    #[must_use]
+    pub fn instead<F, R>(self, then: F) -> terms::Continuous
+    where
+        F: FnOnce(E::Handle) -> R,
+        E::Handle: Default,
+        R: Into<terms::Then>,
+    {
+        let modification = terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<E>(),
+            change: terms::Change::Instead {
+                holder: self.holder,
+                when: self.when,
+                then: then(E::Handle::default()).into(),
+            },
+        });
+        terms::Continuous {
+            filter: self.filter,
+            as_long_as: None,
+            functions_in: None,
+            pair: None,
+            modification,
+        }
+    }
 }
 
 #[atomic_delegates]
 impl<E: logic::event::Event + logic::RoleSet> Would<E> {
-    #[must_use]
-    pub fn instead(self, then: impl Into<terms::Then>) -> terms::Continuous {}
-
     /// Prevention effects “act like ‘shields’ around whatever they’re affecting”: the change is
     /// held by the object or player the damage would be dealt to (616.1's affected object), not
     /// by the event's default holder. (CR 615.1)
@@ -72,6 +96,7 @@ mod tests {
     use crate::terms;
 
     use crate::DEAL_DAMAGE;
+    use crate::DRAW_FROM_EMPTY_LIBRARY;
     use crate::OPPONENT;
     use crate::creature;
     use crate::events;
@@ -109,9 +134,7 @@ mod tests {
         let ability = card_text::if_a(creature())
             .would(DEAL_DAMAGE)
             .by(events::DealDamage::RECIPIENT)
-            .instead(vec![
-                card_text::gain_life(1).affected_by(events::DealDamage::RECIPIENT),
-            ]);
+            .instead(|dealt| card_text::gain_life(1).affected_by(dealt.recipient()));
         assert!(matches!(
             ability.modification,
             terms::Modification::Rule(terms::RuleChange {
@@ -119,6 +142,47 @@ mod tests {
                 ..
             }) if holder == events::DealDamage::RECIPIENT.into()
         ));
+    }
+
+    #[test]
+    fn instead_closure_reads_the_replaced_events_roles() {
+        let ability = logic::Would::of(creature(), DRAW_FROM_EMPTY_LIBRARY)
+            .instead(|drawn| card_text::win_the_game().affected_by(drawn.player()));
+        assert_eq!(ability.filter, creature());
+        assert_eq!(
+            ability.modification,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::DrawFromEmptyLibrary>(),
+                change: terms::Change::Instead {
+                    holder: events::DrawFromEmptyLibrary::PLAYER.into(),
+                    when: logic::Condition::from(DRAW_FROM_EMPTY_LIBRARY)
+                        .of(events::DrawFromEmptyLibrary::HOLDER),
+                    then: terms::Then::Effects(vec![card_text::win_the_game().affected_by(
+                        terms::ArgRef::TriggerArg(events::DrawFromEmptyLibrary::PLAYER)
+                    )]),
+                },
+            })
+        );
+    }
+
+    #[test]
+    fn instead_bare_effect_is_not_optional() {
+        let ability = logic::Would::of(creature(), DRAW_FROM_EMPTY_LIBRARY)
+            .instead(card_text::win_the_game().affected_by(events::DrawFromEmptyLibrary::PLAYER));
+        assert_eq!(
+            ability.modification,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::DrawFromEmptyLibrary>(),
+                change: terms::Change::Instead {
+                    holder: events::DrawFromEmptyLibrary::PLAYER.into(),
+                    when: logic::Condition::from(DRAW_FROM_EMPTY_LIBRARY)
+                        .of(events::DrawFromEmptyLibrary::HOLDER),
+                    then: terms::Then::Effects(vec![
+                        card_text::win_the_game().affected_by(events::DrawFromEmptyLibrary::PLAYER)
+                    ]),
+                },
+            })
+        );
     }
 
     #[test]
