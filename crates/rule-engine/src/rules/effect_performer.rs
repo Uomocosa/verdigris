@@ -380,7 +380,7 @@ impl EffectPerformer {
     pub(crate) fn copy_spell_outputs<E: Event>(
         &self,
         count: &terms::Amount,
-        for_player: terms::SpellCopyPlayer,
+        player: players::PlayerId,
         except: Option<terms::KeywordId>,
         context: &rules::EffectContext<'_, E>,
         cause: rules::EventId,

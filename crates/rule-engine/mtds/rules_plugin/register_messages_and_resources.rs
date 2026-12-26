@@ -37,7 +37,6 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.add_message::<events::sacrifice::SacrificeRequest>();
     app.add_message::<events::ChooseRequest>();
     events::CopySpell::register(app);
-    app.add_message::<events::OpponentCopyRequest>();
     events::Search::register(app);
     events::ExileFromTop::register(app);
     events::OpenAttraction::register(app);

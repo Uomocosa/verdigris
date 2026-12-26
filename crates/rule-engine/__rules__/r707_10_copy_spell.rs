@@ -2,10 +2,8 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, Res, ResMut, With};
 
-use crate::Attempt;
 use crate::Did;
 use crate::MAY;
-use crate::RESOLUTION_CAUSE;
 use crate::Resolve;
 use crate::STACK;
 use crate::TARGET;
@@ -74,14 +72,7 @@ use vocabulary::terms;
 /// ability” — the objects used to pay a cost are not carried (the chosen objects are
 /// removed with `UnpaidCastCostParts` at payment).
 pub fn r707_10_copy_spell() -> ScheduleConfigs<ScheduleSystem> {
-    (
-        ask_which_opponent,
-        opponent_chosen,
-        perform_copies,
-        take_new_targets,
-        ask_for_new_targets,
-    )
-        .chain()
+    (perform_copies, take_new_targets, ask_for_new_targets).chain()
 }
 
 type CopiedSpell<'w, 's> = Query<
@@ -114,91 +105,6 @@ type CopiesOnStack<'w, 's> = Query<
     ),
     With<stack::SpellCopy>,
 >;
-
-fn ask_which_opponent(
-    mut requests: MessageReader<events::OpponentCopyRequest>,
-    mut asks: MessageWriter<actions::Ask>,
-    mut copies: MessageWriter<Attempt<events::CopySpell>>,
-    mut failures: ResMut<datalog::TranslationFailures>,
-    answers: datalog::Answers,
-) {
-    for request in requests.read() {
-        let choice = actions::PickChoice {
-            id: events::CHOOSE_OPPONENT,
-            player: request.chooser,
-            source: Some(request.spell),
-            among: actions::Candidates::Matching {
-                filter: effects::Filter::player()
-                    & effects::Filter::controlled_by(rules::Players::Opponents),
-                context: events::AbilityContext {
-                    spell_or_ability: *request.chooser,
-                },
-                check: actions::CandidateCheck::None,
-            },
-            count: actions::Count::exactly(1),
-            ordered: false,
-        };
-        let opponents: Vec<Entity> =
-            match datalog::Solver::pick_candidates(&answers, &choice, choice.player) {
-                Ok(listed) => listed
-                    .into_iter()
-                    .filter(|(_, legality)| *legality == rules::Legality::Legal)
-                    .map(|(entity, _)| entity)
-                    .collect(),
-                Err(error) => {
-                    failures.push(error);
-                    Vec::new()
-                }
-            };
-        bevy::log::debug!(
-            target: "verdigris::702.144a",
-            spell = ?request.spell,
-            chooser = ?request.chooser,
-            opponents = ?opponents,
-            "demonstrate: opponents who may copy"
-        );
-        if let [opponent] = opponents.as_slice() {
-            copies.write(Attempt(events::CopySpell {
-                spell: request.spell,
-                player: players::PlayerId(*opponent),
-                amount: 1,
-                cause: request.cause,
-                except: None,
-            }));
-            continue;
-        }
-        if !opponents.is_empty() {
-            asks.write(actions::Ask(actions::Choice::Pick(choice)));
-        }
-    }
-}
-
-fn opponent_chosen(
-    mut answered: MessageReader<actions::Answered>,
-    mut copies: MessageWriter<Attempt<events::CopySpell>>,
-) {
-    for answer in answered.read() {
-        let actions::Choice::Pick(choice) = &answer.choice else {
-            continue;
-        };
-        if choice.id != events::CHOOSE_OPPONENT {
-            continue;
-        }
-        let actions::Action::Choose(chosen) = &answer.answer else {
-            continue;
-        };
-        let (Some(&opponent), Some(spell)) = (chosen.first(), choice.source) else {
-            continue;
-        };
-        copies.write(Attempt(events::CopySpell {
-            spell,
-            player: players::PlayerId(opponent),
-            amount: 1,
-            cause: RESOLUTION_CAUSE,
-            except: None,
-        }));
-    }
-}
 
 fn perform_copies(
     mut copies: MessageReader<Resolve<events::CopySpell>>,

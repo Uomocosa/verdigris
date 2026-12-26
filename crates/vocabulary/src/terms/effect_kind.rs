@@ -129,14 +129,14 @@ pub enum EffectKind {
     /// isn’t activated.
     ///
     /// `count` says how many copies (“copy it for each …”, 702.40a/702.69a; once,
-    /// 702.144a). `for_player` says whose control the copies are put under (707.10): the
-    /// resolving spell’s controller, or an opponent chosen while the effect resolves
-    /// (702.144a “choose an opponent”).
+    /// 702.144a). The copies are put under the effect’s affected player (707.10), or
+    /// the resolving spell’s controller when the effect names none; 702.144a names the
+    /// opponent chosen while the effect resolves (“choose an opponent. That player
+    /// copies the spell”).
     /// `except` names a keyword whose spell ability the copies leave out (707.10, 702.50a “copy
     /// this spell except for its epic ability”).
     CopySpell {
         count: terms::Amount,
-        for_player: terms::SpellCopyPlayer,
         except: Option<terms::KeywordId>,
     },
     /// 707.12. An effect that instructs a player to cast a copy of an object (and not just copy a

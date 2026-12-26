@@ -194,6 +194,13 @@ impl ArgRef {
     pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect {
         card_text::sacrifice(what).affected_by(self)
     }
+
+    /// This player copies the named spell (707.10; 702.144a: “That player copies the
+    /// spell”).
+    #[must_use]
+    pub fn copy(self, object: impl Into<Self>) -> logic::Effect {
+        logic::Effect::from(card_text::copy(object)).affected_by(self)
+    }
 }
 
 impl ArgRef {

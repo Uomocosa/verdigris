@@ -57,7 +57,6 @@ pub enum AnyEvent {
     DealDamage(events::DealDamage),
     BeginTheGameOnTheBattlefield(events::BeginTheGameOnTheBattlefield),
     CopySpell(events::CopySpell),
-    OpponentCopyRequest(events::OpponentCopyRequest),
     OpenAttraction(events::OpenAttraction),
     ExileFromTop(events::ExileFromTop),
     CastDuringResolution(events::CastDuringResolution),
@@ -162,9 +161,6 @@ impl AnyEvent {
                 commands.write_message(Attempt(happened));
             }
             Self::CopySpell(happened) => Self::announce_event(commands, &happened, applied),
-            Self::OpponentCopyRequest(request) => {
-                commands.write_message(request);
-            }
             Self::OpenAttraction(happened) => Self::announce_attempt(commands, happened),
             Self::ExileFromTop(happened) => Self::announce_attempt(commands, happened),
             Self::CastDuringResolution(happened) => {

@@ -22,6 +22,11 @@ impl From<logic::Players> for Filter {
 }
 
 #[rustfmt::skip]
+impl From<terms::An> for Filter {
+    fn from(an: terms::An) -> Self { Self::from(*an) }
+}
+
+#[rustfmt::skip]
 impl From<logic::You> for Filter {
     fn from(you: logic::You) -> Self { Self::from(logic::Players::from(you)) }
 }

@@ -1,4 +1,5 @@
 use crate::events;
+use crate::players;
 use crate::rules;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
@@ -6,44 +7,31 @@ use vocabulary::terms;
 pub fn copy_spell_outputs<E: Event>(
     performer: &rules::EffectPerformer,
     count: &terms::Amount,
-    for_player: terms::SpellCopyPlayer,
+    player: players::PlayerId,
     except: Option<terms::KeywordId>,
     context: &rules::EffectContext<'_, E>,
     cause: rules::EventId,
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
-    match for_player {
-        terms::SpellCopyPlayer::Controller => {
-            let amount = performer.resolve_amount(count, context);
-            bevy::log::debug!(
-                target: "verdigris::707.10",
-                spell = ?context.source,
-                player = ?context.controller,
+    let amount = performer.resolve_amount(count, context);
+    bevy::log::debug!(
+        target: "verdigris::707.10",
+        spell = ?context.source,
+        player = ?player,
+        amount,
+        count = ?count,
+        "copying a spell"
+    );
+    if amount > 0 {
+        outputs.push(rules::EffectOutput::Event(rules::AnyEvent::CopySpell(
+            events::CopySpell {
+                spell: context.source,
+                player,
                 amount,
-                count = ?count,
-                "copying a spell"
-            );
-            if amount > 0 {
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::CopySpell(
-                    events::CopySpell {
-                        spell: context.source,
-                        player: context.controller,
-                        amount,
-                        cause,
-                        except,
-                    },
-                )));
-            }
-        }
-        terms::SpellCopyPlayer::ChosenOpponent => {
-            outputs.push(rules::EffectOutput::Event(
-                rules::AnyEvent::OpponentCopyRequest(events::OpponentCopyRequest {
-                    spell: context.source,
-                    chooser: context.controller,
-                    cause,
-                }),
-            ));
-        }
+                cause,
+                except,
+            },
+        )));
     }
     outputs
 }
@@ -83,7 +71,7 @@ mod tests {
                 let outputs = copy_spell_outputs(
                     &rules::EffectPerformer,
                     &terms::Amount::Fixed(1),
-                    terms::SpellCopyPlayer::Controller,
+                    context.controller,
                     None,
                     &context,
                     rules::EventId("608.2/resolve"),
@@ -96,7 +84,7 @@ mod tests {
                 let stormed = copy_spell_outputs(
                     &rules::EffectPerformer,
                     &storm,
-                    terms::SpellCopyPlayer::Controller,
+                    context.controller,
                     None,
                     &context,
                     rules::EventId("608.2/resolve"),

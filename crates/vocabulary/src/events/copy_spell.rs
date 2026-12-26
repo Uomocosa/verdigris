@@ -4,9 +4,6 @@ use crate::terms;
 use bevy::prelude::Entity;
 use vocabulary_macros::EventArgs;
 
-/// Choice id for choosing which opponent copies the spell (CR 702.144a).
-pub const CHOOSE_OPPONENT: terms::ChoiceId = terms::ChoiceId("702.144a/choose-opponent");
-
 /// 707.10
 ///
 /// To copy a spell, activated ability, or triggered ability means to put a copy of

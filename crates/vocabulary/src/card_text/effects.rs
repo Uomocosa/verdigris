@@ -724,7 +724,6 @@ impl CopyOf {
         logic::Effect {
             kind: terms::EffectKind::CopySpell {
                 count,
-                for_player: terms::SpellCopyPlayer::Controller,
                 except: self.except,
             },
             follow_ups: [None, None, None, None],
@@ -916,24 +915,6 @@ pub const fn look_at_top(count: u32, zone: terms::OwnedZoneName) -> LookAtTopEff
         may: None,
         object: None,
     })
-}
-
-#[must_use]
-pub const fn copy_spell_for_chosen_opponent() -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::CopySpell {
-            count: terms::Amount::Fixed(1),
-            for_player: terms::SpellCopyPlayer::ChosenOpponent,
-            except: None,
-        },
-        follow_ups: [None, None, None, None],
-        then: None,
-        duration: terms::Duration::Instant,
-        target: None,
-        affected: None,
-        may: None,
-        object: None,
-    }
 }
 
 impl logic::Effect {

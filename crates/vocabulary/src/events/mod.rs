@@ -8,9 +8,7 @@ pub mod cast;
 pub use cast::Cast;
 
 mod copy_spell;
-mod opponent_copy_request;
-pub use copy_spell::{CHOOSE_OPPONENT, CopySpell};
-pub use opponent_copy_request::OpponentCopyRequest;
+pub use copy_spell::CopySpell;
 
 mod ability_context;
 pub use ability_context::AbilityContext;
