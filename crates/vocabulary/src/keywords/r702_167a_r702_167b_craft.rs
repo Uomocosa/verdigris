@@ -33,7 +33,7 @@ use crate::prelude::*;
 /// card with craft and is then crafted would stay in exile (712.14a, above; 2023-11-10 ruling);
 /// today the return `put` enters it front-face-up instead, because `enter_battlefield` does not
 /// check for a double-faced card — no fixture copies a permanent today
-/// (`grep creates_copy_of crates/vocabulary/src/testing/cards/` finds only spells), so no
+/// (`grep create_copy_of crates/vocabulary/src/testing/cards/` finds only spells), so no
 /// test reaches it. Fix: in `enter_battlefield`, when `enters_face` is set and the definition
 /// is not double-faced, skip the move. Materials described with the word “card” (for example “a
 /// creature card”) are read the same way as type-only descriptions today: the printed pool uses

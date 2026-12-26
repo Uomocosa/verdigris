@@ -5,6 +5,6 @@ use crate::prelude::*;
 #[keyword("702.182/job-select")]
 pub fn job_select() -> logic::Keyword {
     when(THIS.provided(ENTER), |_| {
-        creates(1, hero_token).then(|created| attach(THIS).to(created.tokens()))
+        create(1, hero_token).then(|created| attach(THIS).to(created.tokens()))
     })
 }

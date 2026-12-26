@@ -30,7 +30,7 @@ use crate::prelude::*;
 pub fn squad(mana: logic::Cost) -> logic::Keyword {
     additional_cost(ID).may(pay(mana)).any_number_of_times();
     when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
-        creates_copy_of(cost(ID).times_paid(), THIS)
+        create_copy_of(cost(ID).times_paid(), THIS)
     })
 }
 

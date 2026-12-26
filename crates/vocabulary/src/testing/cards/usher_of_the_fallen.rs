@@ -10,7 +10,7 @@ pub const USHER_OF_THE_FALLEN: testing::ReferenceCard = testing::ReferenceCard {
                 .subtype(WARRIOR);
             boast(
                 cost![1, W],
-                creates(1, testing::tokens::HUMAN_WARRIOR_TOKEN.definition).into(),
+                create(1, testing::tokens::HUMAN_WARRIOR_TOKEN.definition).into(),
             ),
         }
     },

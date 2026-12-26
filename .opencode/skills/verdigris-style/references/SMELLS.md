@@ -297,10 +297,10 @@ Card text reads like the printed card; conversions are the builder's job. A buil
 ```rust
 // Bad
 let phyrexian_germ_token: fn() -> logic::CardDefinition = germ_token;
-creates(1, phyrexian_germ_token.into())
+create(1, phyrexian_germ_token.into())
 put(terms::ArgRef::from(THIS))
-// Good: creates(count, impl Into<logic::TokenDefinition>), put(impl Into<logic::PutObject>)
-creates(1, germ_token)
+// Good: create(count, impl Into<logic::TokenDefinition>), put(impl Into<logic::PutObject>)
+create(1, germ_token)
 put(THIS)
 ```
 

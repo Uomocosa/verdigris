@@ -6,7 +6,7 @@ pub use crate::cards;
 pub use crate::counters::POISON;
 pub use crate::effects::{
     Filter, Modification, additional_phase, another_creature, any_target, artifact, attacking,
-    black, blocking_or_blocked_by, card, controlled_by, counter, creates, creature, creature_spell,
+    black, blocking_or_blocked_by, card, controlled_by, counter, create, creature, creature_spell,
     destroy, destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, gain,
     gain_control_of, gain_life, get, instant_spell, land, lose_life, nonblack_creature,
     noncreature_spell, owned_by, permanent, phase_in, phase_in_all, phase_out, phase_out_all,

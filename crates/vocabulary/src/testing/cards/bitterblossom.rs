@@ -10,7 +10,7 @@ pub const BITTERBLOSSOM: testing::ReferenceCard = testing::ReferenceCard {
                 .subtype(FAERIE);
             at(beginning_of(UPKEEP).of(YOU), |_| {
                 YOU.lose_life(1)
-                    .then(|_| creates(1, testing::tokens::FAERIE_ROGUE_TOKEN.definition).into())
+                    .then(|_| create(1, testing::tokens::FAERIE_ROGUE_TOKEN.definition).into())
             }),
         }
     },

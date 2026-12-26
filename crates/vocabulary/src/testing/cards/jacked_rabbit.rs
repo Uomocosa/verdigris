@@ -7,7 +7,7 @@ pub const JACKED_RABBIT: testing::ReferenceCard = testing::ReferenceCard {
                 .subtype(RABBIT)
                 .subtype(WARRIOR);
             ravenous(),
-            when(THIS.provided(ATTACK), |_| creates(
+            when(THIS.provided(ATTACK), |_| create(
                 power().of(THIS),
                 testing::tokens::RABBIT_TOKEN.definition
             )),

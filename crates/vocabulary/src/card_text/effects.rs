@@ -530,9 +530,9 @@ pub fn detach(object: impl Into<terms::ArgRef>) -> logic::Effect {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
-pub struct CreatesEffect(logic::Effect);
+pub struct CreateEffect(logic::Effect);
 
-impl CreatesEffect {
+impl CreateEffect {
     #[must_use]
     pub const fn of(count: terms::Amount, definition: logic::TokenDefinition) -> Self {
         Self(logic::Effect {
@@ -571,22 +571,22 @@ impl CreatesEffect {
 }
 
 #[rustfmt::skip]
-impl From<CreatesEffect> for logic::Effect {
-    fn from(effect: CreatesEffect) -> Self { (*effect).clone() }
+impl From<CreateEffect> for logic::Effect {
+    fn from(effect: CreateEffect) -> Self { (*effect).clone() }
 }
 
 #[must_use]
-pub fn creates(
+pub fn create(
     count: impl Into<terms::Amount>,
     token: fn() -> logic::CardDefinition,
-) -> CreatesEffect {
-    CreatesEffect::of(count.into(), logic::TokenDefinition::from(token))
+) -> CreateEffect {
+    CreateEffect::of(count.into(), logic::TokenDefinition::from(token))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
-pub struct CreatesCopyEffect(logic::Effect);
+pub struct CreateCopyEffect(logic::Effect);
 
-impl CreatesCopyEffect {
+impl CreateCopyEffect {
     #[must_use]
     pub const fn of(count: terms::Amount, source: terms::ArgRef) -> Self {
         Self(logic::Effect {
@@ -620,7 +620,7 @@ impl CreatesCopyEffect {
     }
 
     #[must_use]
-    pub const fn enters_tapped(mut self) -> Self {
+    pub const fn tapped(mut self) -> Self {
         let Self(effect) = &mut self;
         if let terms::EffectKind::CreateCopyTokens { enters_tapped, .. } = &mut effect.kind {
             *enters_tapped = true;
@@ -674,8 +674,8 @@ impl CreatesCopyEffect {
 }
 
 #[rustfmt::skip]
-impl From<CreatesCopyEffect> for logic::Effect {
-    fn from(effect: CreatesCopyEffect) -> Self { (*effect).clone() }
+impl From<CreateCopyEffect> for logic::Effect {
+    fn from(effect: CreateCopyEffect) -> Self { (*effect).clone() }
 }
 
 #[must_use]
@@ -684,11 +684,11 @@ pub fn exile_objects(reference: impl Into<terms::ArgRef>) -> logic::Effect {
 }
 
 #[must_use]
-pub fn creates_copy_of(
+pub fn create_copy_of(
     count: impl Into<terms::Amount>,
     source: impl Into<terms::ArgRef>,
-) -> CreatesCopyEffect {
-    CreatesCopyEffect::of(count.into(), source.into())
+) -> CreateCopyEffect {
+    CreateCopyEffect::of(count.into(), source.into())
 }
 
 #[must_use]

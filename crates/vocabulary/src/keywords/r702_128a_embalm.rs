@@ -17,7 +17,7 @@ use crate::prelude::*;
 pub fn embalm(cost: logic::Cost) -> logic::Keyword {
     activated(
         cost & exile_this(),
-        creates_copy_of(1, THIS)
+        create_copy_of(1, THIS)
             .except_color(WHITE)
             .no_mana_cost()
             .in_addition_to_types(ZOMBIE)

@@ -1876,7 +1876,7 @@ mod tests {
         name: TestCardName("Two Devour Wurms"),
         definition: || {
             use vocabulary::prelude::*;
-            cards::sorcery("Two Devour Wurms", cost![R]).spell(creates(2, || {
+            cards::sorcery("Two Devour Wurms", cost![R]).spell(create(2, || {
                 use crate::pt;
                 vocabulary::card_text::cards::token([RED])
                     .creature(pt!(5, 5))

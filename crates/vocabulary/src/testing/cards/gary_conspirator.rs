@@ -7,7 +7,7 @@ pub const GARY_CONSPIRATOR: testing::ReferenceCard = testing::ReferenceCard {
         cards::sorcery("Gary Conspirator", cost![1, G])
             .keyword(keywords::conspire())
             .keyword(keywords::conspire())
-            .spell(creates(1, testing::tokens::OGRE_WARRIOR_TOKEN.definition))
+            .spell(create(1, testing::tokens::OGRE_WARRIOR_TOKEN.definition))
     },
 };
 // no test_usage necessary

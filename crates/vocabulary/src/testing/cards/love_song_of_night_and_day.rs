@@ -12,7 +12,7 @@ pub const LOVE_SONG_OF_NIGHT_AND_DAY: testing::ReferenceCard = testing::Referenc
                 let opponent = target(1, player() & controlled_by(OPPONENT));
                 YOU.draw(2) & opponent.draw(2)
             }),
-            chapter(2, |_| creates(1, testing::tokens::BIRD_TOKEN.definition)),
+            chapter(2, |_| create(1, testing::tokens::BIRD_TOKEN.definition)),
             chapter(3, |_| put_counters(1 * PLUS_ONE_PLUS_ONE).to(target_up_to(2, creature()))),
         }
     },

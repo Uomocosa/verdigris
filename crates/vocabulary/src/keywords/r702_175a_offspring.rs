@@ -24,7 +24,7 @@ use crate::prelude::*;
 pub fn offspring(mana: logic::Cost) -> logic::Keyword {
     additional_cost(ID).may(pay(mana));
     when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
-        creates_copy_of(1, THIS).except_power_toughness(pt!(1, 1))
+        create_copy_of(1, THIS).except_power_toughness(pt!(1, 1))
     })
 }
 

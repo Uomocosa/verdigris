@@ -24,7 +24,7 @@ use crate::prelude::*;
 pub fn eternalize(cost: logic::Cost) -> logic::Keyword {
     activated(
         cost & exile_this(),
-        creates_copy_of(1, THIS)
+        create_copy_of(1, THIS)
             .except_color(BLACK)
             .except_power_toughness(pt!(4, 4))
             .no_mana_cost()

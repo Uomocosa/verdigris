@@ -26,7 +26,7 @@ use crate::prelude::*;
 pub fn mobilize(n: i32) -> logic::Keyword {
     whenever(THIS.provided(ATTACK), move |attack| {
         let defender = attack.player();
-        creates(n, warrior_token).tapped().then(move |created| {
+        create(n, warrior_token).tapped().then(move |created| {
             attack_with(created.tokens(), defender)
                 & delayed(at(the_next(END_STEP), move |_| sacrifice(created.tokens())))
         })

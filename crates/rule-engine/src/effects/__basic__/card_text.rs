@@ -2,7 +2,7 @@ use crate::effects;
 use vocabulary::terms;
 
 #[must_use]
-pub const fn creates(count: u32, definition: effects::TokenDefinition) -> effects::Effect {
+pub const fn create(count: u32, definition: effects::TokenDefinition) -> effects::Effect {
     effects::Effect {
         kind: effects::EffectKind::CreateTokens {
             count: terms::Amount::Fixed(count),

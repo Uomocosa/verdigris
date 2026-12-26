@@ -84,10 +84,10 @@ use vocabulary::terms;
 /// nothing rest's object has itself left the stack because the answered choice exiled it,
 /// the hold is dropped instead of run, or priority would never resume.
 ///
-/// `settle_rest` drops a follow-up: a `creates(..).then(..)` follow-up written before a held
+/// `settle_rest` drops a follow-up: a `create(..).then(..)` follow-up written before a held
 /// `Choose` in the same effect is discarded (`(None, true)` with the follow-up), and a held rest
 /// with no request and a follow-up returns the follow-up without the rest. That differs from
-/// 608.2c's "follows its instructions in the order written". No pool card writes a creates-then
+/// 608.2c's "follows its instructions in the order written". No pool card writes a create-then
 /// follow-up before a `Choose`; recorded, not fixed.
 ///
 /// The re-queue of a held may (`resolve_effects`) runs only for a may that a later instruction

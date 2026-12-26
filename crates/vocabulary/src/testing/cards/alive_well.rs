@@ -6,7 +6,7 @@ pub const ALIVE_WELL: testing::ReferenceCard = testing::ReferenceCard {
         cards::split(
             card! {
                 cards::sorcery("Alive", cost![3, G])
-                    .spell(creates(1, testing::tokens::CENTAUR_TOKEN.definition));
+                    .spell(create(1, testing::tokens::CENTAUR_TOKEN.definition));
                 fuse(),
             },
             card! {

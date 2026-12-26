@@ -7,7 +7,7 @@ pub const ENDLESS_SWARM: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::sorcery("Endless Swarm", cost![5, G, G, G])
-                .spell(creates(
+                .spell(create(
                     terms::Amount::Count(Box::new(card() & in_zone(HAND.of(YOU)))),
                     testing::tokens::SNAKE_TOKEN.definition
                 ));

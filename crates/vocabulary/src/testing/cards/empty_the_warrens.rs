@@ -7,7 +7,7 @@ pub const EMPTY_THE_WARRENS: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         cards::sorcery("Empty the Warrens", cost![3, R])
             .keyword(keywords::storm())
-            .spell(creates(2, testing::tokens::GOBLIN_TOKEN.definition))
+            .spell(create(2, testing::tokens::GOBLIN_TOKEN.definition))
     },
 };
 // no test_usage necessary

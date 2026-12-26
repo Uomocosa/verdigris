@@ -11,5 +11,5 @@ use crate::prelude::*;
 /// 702.135b If a permanent has multiple instances of afterlife, each triggers separately.
 #[keyword("702.135/afterlife")]
 pub fn afterlife(n: i32) -> logic::Keyword {
-    when(THIS.provided(DIE), move |_| creates(n, spirit_token))
+    when(THIS.provided(DIE), move |_| create(n, spirit_token))
 }

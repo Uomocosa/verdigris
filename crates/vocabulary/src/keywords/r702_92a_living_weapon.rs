@@ -5,6 +5,6 @@ use crate::prelude::*;
 #[keyword("702.92/living-weapon")]
 pub fn living_weapon() -> logic::Keyword {
     when(THIS.provided(ENTER), |_| {
-        creates(1, germ_token).then(|created| attach(THIS).to(created.tokens()))
+        create(1, germ_token).then(|created| attach(THIS).to(created.tokens()))
     })
 }

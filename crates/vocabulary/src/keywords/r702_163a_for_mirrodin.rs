@@ -5,6 +5,6 @@ use crate::prelude::*;
 #[keyword("702.163/for-mirrodin")]
 pub fn for_mirrodin() -> logic::Keyword {
     when(THIS.provided(ENTER), |_| {
-        creates(1, rebel_token).then(|created| attach(THIS).to(created.tokens()))
+        create(1, rebel_token).then(|created| attach(THIS).to(created.tokens()))
     })
 }

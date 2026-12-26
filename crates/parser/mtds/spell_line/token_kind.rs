@@ -33,8 +33,8 @@ mod tests {
                 .subtype(vocabulary::SOLDIER)
         };
         assert_eq!(
-            card_text::CreatesEffect::of(2u32.into(), parsed),
-            card_text::CreatesEffect::of(2u32.into(), logic::TokenDefinition::from(soldier))
+            card_text::CreateEffect::of(2u32.into(), parsed),
+            card_text::CreateEffect::of(2u32.into(), logic::TokenDefinition::from(soldier))
         );
     }
 

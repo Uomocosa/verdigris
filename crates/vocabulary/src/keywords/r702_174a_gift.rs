@@ -114,7 +114,7 @@ pub fn a_card() -> logic::Effect {
 /// “Gift a Food” (702.174d): the effect is “The chosen player creates a Food token.”
 #[must_use]
 pub fn a_food() -> logic::Effect {
-    let created: logic::Effect = creates(1, food_token).into();
+    let created: logic::Effect = create(1, food_token).into();
     created.affected_by(GIFT_RECIPIENT)
 }
 
@@ -122,7 +122,7 @@ pub fn a_food() -> logic::Effect {
 /// Fish creature token.”
 #[must_use]
 pub fn a_tapped_fish() -> logic::Effect {
-    let created: logic::Effect = creates(1, fish_token).tapped().into();
+    let created: logic::Effect = create(1, fish_token).tapped().into();
     created.affected_by(GIFT_RECIPIENT)
 }
 
@@ -137,7 +137,7 @@ pub fn an_extra_turn() -> logic::Effect {
 /// creature token.”
 #[must_use]
 pub fn an_octopus() -> logic::Effect {
-    let created: logic::Effect = creates(1, octopus_token).into();
+    let created: logic::Effect = create(1, octopus_token).into();
     created.affected_by(GIFT_RECIPIENT)
 }
 

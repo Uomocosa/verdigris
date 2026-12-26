@@ -1,7 +1,7 @@
 #[path = "__basic__/mod.rs"]
 mod basic;
 
-pub use basic::card_text::creates;
+pub use basic::card_text::create;
 pub use basic::components::{ContinuousEffect, RegenerationShield, SourceTimestamp};
 pub use vocabulary::card_text::{
     additional_phase, another_creature, any_target, artifact, attacking, become_color, black,

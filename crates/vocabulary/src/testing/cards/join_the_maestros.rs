@@ -7,7 +7,7 @@ pub const JOIN_THE_MAESTROS: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         cards::sorcery("Join the Maestros", cost![4, B])
             .keyword(keywords::casualty(2))
-            .spell(creates(1, testing::tokens::OGRE_WARRIOR_TOKEN.definition))
+            .spell(create(1, testing::tokens::OGRE_WARRIOR_TOKEN.definition))
     },
 };
 // no test_usage necessary

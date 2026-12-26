@@ -21,6 +21,6 @@ use crate::prelude::*;
 #[keyword("702.123/fabricate")]
 pub fn fabricate(n: i32) -> logic::Keyword {
     when(THIS.provided(ENTER), move |_| {
-        YOU.may(put_counters(n * PLUS_ONE_PLUS_ONE).on(THIS)).otherwise(creates(n, servo_token))
+        YOU.may(put_counters(n * PLUS_ONE_PLUS_ONE).on(THIS)).otherwise(create(n, servo_token))
     })
 }

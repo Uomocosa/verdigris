@@ -26,7 +26,7 @@ use crate::prelude::*;
 pub fn myriad() -> logic::Keyword {
     whenever(THIS.provided(ATTACK), |_| {
         YOU.may(
-            creates_copy_of(count(OPPONENT) - 1, THIS).enters_tapped().then(|created| {
+            create_copy_of(count(OPPONENT) - 1, THIS).tapped().then(|created| {
                 attack_with(created.tokens(), OTHER_OPPONENTS)
                     & delayed(at(the_next(END_OF_COMBAT), move |_| {
                         exile_objects(created.tokens())

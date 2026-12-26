@@ -64,7 +64,7 @@ mod tests {
         let definition: fn() -> logic::CardDefinition =
             vocabulary::testing::SOLDIER_TOKEN.definition;
         let effect =
-            card_text::CreatesEffect::of(1u32.into(), logic::TokenDefinition::from(definition))
+            card_text::CreateEffect::of(1u32.into(), logic::TokenDefinition::from(definition))
                 .then(|_| effects::draw(3).affected_by(events::Draw::PLAYER));
         game.app
             .world_mut()
