@@ -36,10 +36,6 @@ pub fn split_second() -> logic::Keyword {
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.61/split-second");
 
-/// The 702.61a restriction: no other spell may be cast, and no non-mana ability may be
-/// activated, while a spell with split second is on the stack.
-pub const SPLIT_SECOND: logic::RestrictionId = logic::RestrictionId::rule("702.61a/split-second");
-
 #[cfg(test)]
 mod tests {
     use crate::terms;
