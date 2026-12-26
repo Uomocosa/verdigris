@@ -30,7 +30,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let exiled = face_down(card_text::exile(THIS));
+        let exiled = face_down(card_text::exile(THIS).into());
         assert_eq!(exiled.kind, terms::EffectKind::Exile);
         let mark = exiled.then.expect("406.3: the face-down mark is the follow-up");
         assert_eq!(mark.kind, terms::EffectKind::BecomeDesignation(FACE_DOWN));

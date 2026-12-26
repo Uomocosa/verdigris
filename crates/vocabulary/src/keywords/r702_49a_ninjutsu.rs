@@ -40,7 +40,7 @@ pub fn ninjutsu(cost: logic::Cost) -> logic::Keyword {
         (
             cost,
             reveal_this(),
-            terms::CostAction::ReturnToHand(unblocked_attacker()),
+            terms::CostAction::ReturnToHand(unblocked()),
         ),
         put(THIS)
             .from(HAND)
@@ -52,9 +52,9 @@ pub fn ninjutsu(cost: logic::Cost) -> logic::Keyword {
     .only_if(unblocked_attacker_this_combat())
 }
 
-/// The return part of the 702.49a cost: an attacking creature (509.1h) with no
-/// creature declared as a blocker for it, so no `Blocked` marker.
-fn unblocked_attacker() -> logic::Filter {
+/// The return part of the 702.49a cost: an unblocked attacking creature you control —
+/// attacking (509.1h) with no creature declared as a blocker for it, so no `Blocked` marker.
+fn unblocked() -> logic::Filter {
     creature() & controlled_by(YOU) & attacking() & !logic::Filter::from_condition(has::<Blocked>())
 }
 

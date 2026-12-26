@@ -115,8 +115,11 @@ macro_rules! for_each_keyword_sample {
             surge => $crate::keywords::surge($crate::cost![1, R]),
             web_slinging => $crate::keywords::web_slinging($crate::cost![W]),
             escape => $crate::keywords::escape(
-                $crate::cost![R, R],
-                vec![$crate::terms::CastCostPart::exile_from_graveyard(8)]
+                $crate::card_text::pay($crate::cost![R, R])
+                    & $crate::card_text::exile(
+                        $crate::terms::Amount::Fixed(8)
+                            * $crate::logic::Filter::from_in_zone($crate::GRAVEYARD.of($crate::YOU))
+                    )
             ),
             fear => $crate::keywords::fear(),
             storm => $crate::keywords::storm(),

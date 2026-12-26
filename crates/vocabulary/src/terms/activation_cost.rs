@@ -86,6 +86,9 @@ fn cost_actions(
                 }
             }
             terms::CastCostPart::Tap { .. } if tap_others.is_some() => {}
+            terms::CastCostPart::ReturnToHand { count: 1, filter } => {
+                actions.push(terms::CostAction::ReturnToHand(filter.clone()));
+            }
             _ => unpayable = true,
         }
     }

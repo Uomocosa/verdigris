@@ -8,6 +8,6 @@ use crate::prelude::*;
 pub fn ingest() -> logic::Keyword {
     whenever(
         THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
-        |dealt| dealt.recipient().do_(exile(top_card_of(LIBRARY.of(dealt.recipient())))),
+        |dealt| dealt.recipient().do_(exile(top_card_of(LIBRARY.of(dealt.recipient()))).into()),
     )
 }

@@ -11,11 +11,11 @@ use crate::prelude::*;
 ///
 /// Like flashback (702.34a), the permission is `THIS.may_be_cast_from(GRAVEYARD)` while the
 /// spell is in its caster's graveyard, with no instant-or-sorcery limit: escape appears on
-/// permanents too. The cost is an ability of the spell (`pay(mana))
-/// .rather_than(MANA_COST).from(GRAVEYARD)`, with the card's `parts` added by
-/// `.with(..)`): its mana part locks in at 601.2f and its non-mana parts (702.138a "Exile eight
-/// other cards from your graveyard") are chosen and paid at 601.2h. Casting with escape follows
-/// the rules for paying alternative costs in rules 601.2b and 601.2f–h.
+/// permanents too. The cost is an ability of the spell (`YOU.may(pay(mana) & exile(..))
+/// .rather_than(MANA_COST).from(GRAVEYARD)`): its mana part locks in at 601.2f and its
+/// non-mana parts (702.138a "Exile eight other cards from your graveyard") are chosen and paid
+/// at 601.2h. Casting with escape follows the rules for paying alternative costs in rules
+/// 601.2b and 601.2f–h.
 ///
 /// Unlike flashback there is no second stack ability: nothing replaces the spell leaving the
 /// stack, it stays on the stack (702.138d) and enters as a new object (400.7a).
@@ -25,16 +25,9 @@ use crate::prelude::*;
 /// there), while an announced `CastForm::Alternative(702.138a/escape, 0)` is recorded on the spell
 /// and taken exactly in `r601_2c`, never re-asked (601.2b).
 #[keyword("702.138a/escape")]
-pub fn escape(mana: logic::Cost, parts: Vec<terms::CastCostPart>) -> logic::Keyword {
+pub fn escape(cost: logic::CostOrEffect) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD);
-    let alternative = {
-        let mut alternative = YOU.may(pay(mana)).rather_than(MANA_COST).from(GRAVEYARD);
-        for part in parts {
-            alternative = alternative.with(part);
-        }
-        alternative
-    };
-    alternative
+    YOU.may(cost).rather_than(MANA_COST).from(GRAVEYARD)
 }
 
 /// 702.138c
@@ -57,7 +50,11 @@ pub fn escapes_with(amount: terms::CounterAmount) -> terms::Replacement {
 
 #[cfg(test)]
 mod tests {
+    use crate::GRAVEYARD;
+    use crate::YOU;
+    use crate::card_text::{exile, pay};
     use crate::cost;
+    use crate::logic;
     use crate::terms;
 
     use super::escape;
@@ -65,8 +62,8 @@ mod tests {
     #[test]
     fn test_usage() {
         let keyword = escape(
-            cost![R, R],
-            vec![terms::CastCostPart::exile_from_graveyard(8)],
+            pay(cost![R, R])
+                & exile(terms::Amount::Fixed(8) * logic::Filter::from_in_zone(GRAVEYARD.of(YOU))),
         );
         assert_eq!(keyword.id, terms::KeywordId("702.138a/escape"));
         assert_eq!(

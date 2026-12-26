@@ -1550,6 +1550,41 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "known bug: sacrificing a token that copies a card reduces the emerge cost by nothing, because the token's CardDefinition cost is read as {0}; expected: 707.2 (a copy acquires the copied mana cost) with 202.3 (mana value is the total mana in its mana cost), so the reduction is the copied card's mana value; fix: give a copy token the copied definition's cost, or read the copied mana value in sacrificed_cost_of"]
+    fn casting_wretched_gryff_with_emerge_sacrificing_a_token_copy_reduces_by_the_copied_mana_value()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FLOWERFOOT_SWORDMASTER, WRETCHED_GRYFF]).mana_pool(mana![7, U]),
+            P2,
+        ]);
+        let [swordmaster] = game.player(p1).cards_in(HAND).exactly::<1>(FLOWERFOOT_SWORDMASTER)?;
+        let [gryff] = game.player(p1).cards_in(HAND).exactly::<1>(WRETCHED_GRYFF)?;
+        game.play([p1.cast(swordmaster).accept()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let copies = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(FLOWERFOOT_SWORDMASTER)?;
+        let token_copy = copies
+            .iter()
+            .copied()
+            .find(|copy| game.pt(*copy) != game.pt(swordmaster))
+            .expect("the offspring copy is a new permanent");
+        game.play([p1.cast_in_form(
+            gryff,
+            terms::CastForm::Alternative(terms::KeywordId("702.119a/emerge"), 0),
+        )])?;
+        game.play([p1.sacrifice([token_copy])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.119a+707.2: a token copying a card has the copied mana cost, so its mana value (202.3) is 1"
+        );
+        assert_eq!(game.mana_pool(p1), mana![], "{{5}}{{U}} reduced by {{1}}");
+        assert!(game.moved(token_copy).to(GRAVEYARD).of(p1));
+        assert!(game.stack().has(WRETCHED_GRYFF));
+        Ok(())
+    }
+
+    #[test]
     fn casting_patron_of_the_moon_with_offering_during_combat_sacrificing_a_moonfolk_reduces_its_cost()
     -> TestResult {
         let (mut game, [p1, _p2]) =

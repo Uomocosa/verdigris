@@ -43,7 +43,8 @@ pub enum CostAction {
 
 /// The card words that become one cost action convert with `From`: the mana cost itself
 /// (`cost`), `reveal_this()`, `tap_this()`, `exile_this()`, `sacrifice_this()`, `tap_others`.
-/// `ReturnToHand` and `ExileMaterials` have no card word yet and are written as variants.
+/// `return_to_hand(..)` converts to `ReturnToHand` (702.188a, 702.49a); `ExileMaterials`
+/// has no card word yet and is written as a variant.
 impl From<logic::Cost> for CostAction {
     fn from(cost: logic::Cost) -> Self {
         Self::Pay(cost)

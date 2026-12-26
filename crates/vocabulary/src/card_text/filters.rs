@@ -228,6 +228,12 @@ pub fn token() -> logic::Filter {
     logic::Filter::token()
 }
 
+/// 701.26a: a tapped permanent.
+#[must_use]
+pub fn tapped() -> logic::Filter {
+    logic::Filter::from_condition(card_text::has::<terms::Tapped>())
+}
+
 /// 903.3: a commander, a card that its owner designated as a commander.
 #[must_use]
 pub fn commander() -> logic::Filter {

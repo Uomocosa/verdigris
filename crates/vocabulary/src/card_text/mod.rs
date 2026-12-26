@@ -52,9 +52,10 @@ pub use effects::{
     draw, exchange, exile, exile_from_top_of, exile_objects, face_down, gain, gain_control_of,
     gain_life, get, harness, increase_speed, linked, look_at_top, lose_life, lose_the_game, mill,
     monstrosity, open_attraction, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put,
-    put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters, reveal_top,
-    sacrifice, search, set_life_total, shuffle, spell_ability, spell_ability_before,
-    take_an_extra_turn, tap, target, target_up_to, transform, turn_face_down, win_the_game,
+    put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters,
+    return_to_hand, reveal_top, sacrifice, search, set_life_total, shuffle, spell_ability,
+    spell_ability_before, take_an_extra_turn, tap, target, target_up_to, transform, turn_face_down,
+    win_the_game,
 };
 pub use filters::{
     another, another_creature, another_permanent, any_source, any_target, artifact, attacking,
@@ -62,8 +63,8 @@ pub use filters::{
     creature, creature_blocking, creature_spell, enchanted_permanent, enchantment,
     enchantment_spell, equipment, fortification, green, has_designation, instant, instant_spell,
     land, nonblack_creature, noncreature_spell, owned_by, paired, paired_with, permanent,
-    phased_out, planeswalker, player, red, sorcery, spell, subtype, supertype, token, unpaired,
-    white, with,
+    phased_out, planeswalker, player, red, sorcery, spell, subtype, supertype, tapped, token,
+    unpaired, white, with,
 };
 pub use keywords::*;
 pub use last_counter_removed::last_counter_removed;

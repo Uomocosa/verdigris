@@ -133,15 +133,15 @@ impl logic::May for CostOrEffect {
 
 #[cfg(test)]
 mod tests {
-    use crate::THIS;
     use crate::card_text::{
         another_creature, any_number_of, at_least, cast_without_paying, creature, discard, draw,
-        one, pay, sacrifice, sacrifice_this, tap,
+        exile, one, pay, return_to_hand, sacrifice, sacrifice_this, tap,
     };
     use crate::cost;
     use crate::logic;
     use crate::terms;
     use crate::terms::MANA_COST;
+    use crate::{GRAVEYARD, THIS, YOU};
 
     use super::CostOrEffect;
 
@@ -190,6 +190,19 @@ mod tests {
         assert_eq!(
             discarded.parts,
             vec![terms::CastCostPart::discard_from_hand(1)]
+        );
+        let exiled: logic::CostExpr =
+            exile(one(logic::Filter::from_in_zone(GRAVEYARD.of(YOU)))).into();
+        assert_eq!(
+            exiled.parts,
+            vec![terms::CastCostPart::exile_from_graveyard(1)]
+        );
+        let zoneless: logic::CostExpr = exile(one(creature())).into();
+        assert_eq!(zoneless, logic::CostExpr::unpayable());
+        let returned: logic::CostExpr = return_to_hand(one(creature())).into();
+        assert_eq!(
+            returned.parts,
+            vec![terms::CastCostPart::return_to_hand(1, creature())]
         );
         let alternative: terms::Modification =
             (pay(cost![5, U]) & sacrifice(one(creature()))).rather_than(MANA_COST).into();

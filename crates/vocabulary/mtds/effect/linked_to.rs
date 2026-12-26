@@ -23,7 +23,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let target = card_text::target(1, creature());
-        let effect = linked_to(card_text::exile(THIS), target.clone(), HAUNTING);
+        let effect = linked_to(card_text::exile(THIS).into(), target.clone(), HAUNTING);
         assert_eq!(effect.target, Some(target));
         assert_eq!(effect.kind, terms::EffectKind::Exile);
         assert!(effect.then.is_some());

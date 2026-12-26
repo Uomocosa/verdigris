@@ -24,7 +24,7 @@ pub fn alternative_cast_costs_from(
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text::cards;
+    use crate::card_text::{cards, pay};
     use crate::cost;
     use crate::keywords;
     use crate::logic;
@@ -36,7 +36,7 @@ mod tests {
     fn test_usage() {
         let definition = cards::instant("Think Twice", logic::Cost::default())
             .keyword(keywords::flashback(logic::Cost::default()))
-            .keyword(keywords::escape(logic::Cost::default(), Vec::new()));
+            .keyword(keywords::escape(pay(logic::Cost::default())));
         let from_graveyard = alternative_cast_costs_from(&definition, terms::ZoneName::Graveyard);
         assert_eq!(from_graveyard.len(), 2);
         assert_eq!(from_graveyard[0].id, terms::KeywordId("702.34a/flashback"));
