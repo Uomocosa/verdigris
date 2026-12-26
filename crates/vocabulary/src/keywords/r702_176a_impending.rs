@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.176a
@@ -42,7 +41,7 @@ pub fn impending(n: i32, mana: logic::Cost) -> logic::Keyword {
         terms::ImpendingAbility {
             id: ID,
             amount: terms::KeywordAmount(n),
-            cast: terms::AlternativeCost::mana_only(ID, mana, terms::ZoneName::Hand),
+            cast: terms::AlternativeCost::mana_only(ID, mana, HAND),
         },
         abilities,
     )
@@ -53,7 +52,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.176a/impending");
 fn abilities(ability: &terms::ImpendingAbility) -> Vec<terms::Modification> {
     let paid = || cost(ID).was_paid();
     modifications![
-        enters_with(ability.amount * TIME).if_(cost(ID).of(events::MoveToZone::OBJECT).was_paid()),
+        enters_with(ability.amount * TIME).if_(cost(ID).was_paid()),
         terms::Continuous::new(
             &all(THIS),
             terms::Modification::Characteristic(terms::Layered::LoseTypes(vec![CREATURE,])),

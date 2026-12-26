@@ -59,15 +59,7 @@ use crate::prelude::*;
 /// card-level “can’t cast” restriction that is not timing is not separately judged there.
 #[keyword("702.62a/suspend")]
 pub fn suspend(n: i32, suspend_cost: logic::Cost) -> logic::Keyword {
-    let cast = terms::AlternativeCost {
-        id: ID,
-        instance: 0,
-        mana: logic::Cost::default(),
-        parts: Vec::new(),
-        condition: None,
-        from: terms::ZoneName::Exile,
-        to_graveyard_if_not_cast: false,
-    };
+    let cast = terms::AlternativeCost::mana_only(ID, logic::Cost::default(), EXILE);
     this().gain(haste()).as_long_as(cost(ID).was_paid());
     at(
         beginning_of(UPKEEP).of(YOU).if_(THIS.is(suspended())),

@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.185a
@@ -28,7 +27,7 @@ use crate::prelude::*;
 /// `CastWithAlternativeCost` via `PaidAlternativeCost`, creates
 /// `delayed(at(the_next(END_STEP), ..))` exiling this permanent. Casting it again from exile
 /// is the graveyard-shape permission
-/// (`THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile)).if_(..)`, the escape
+/// (`THIS.may_be_cast_from(EXILE).if_(..)`, the escape
 /// shape, 702.138a), at its mana cost.
 ///
 /// The delayed exile marks the new object it becomes in exile as [`WARPED`] (702.185b), set by
@@ -49,7 +48,7 @@ use crate::prelude::*;
 /// cast begins.
 #[keyword("702.185a/warp")]
 pub fn warp(mana: logic::Cost) -> logic::Keyword {
-    THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile)).if_(warped_castable());
+    THIS.may_be_cast_from(EXILE).if_(warped_castable());
     YOU.may(pay(mana)).rather_than(MANA_COST);
     when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
         delayed(at(the_next(END_STEP), |_| {
@@ -65,14 +64,11 @@ pub const WARPED: terms::Designation = terms::Designation("702.185b/warped");
 /// 702.185a: “may cast this card after the current turn has ended for as long as it remains
 /// exiled”, resolved against the cast.
 fn warped_castable() -> logic::Condition {
-    logic::Condition::HasDesignation(WARPED).of(events::Cast::SPELL) & !exiled_this_turn()
+    has_designation(WARPED).of(spell_being_cast()) & !exiled_this_turn()
 }
 
 fn exiled_this_turn() -> logic::Condition {
-    happened(MOVE_TO_ZONE & zone_is(EXILE).of(events::MoveToZone::TO))
-        .at(events::MoveToZone::OBJECT)
-        .this_turn()
-        .of(events::Cast::SPELL)
+    happened(put_into(EXILE)).this_turn().of(spell_being_cast())
 }
 
 #[cfg(test)]

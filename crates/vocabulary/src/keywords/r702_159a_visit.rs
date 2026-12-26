@@ -38,15 +38,13 @@ fn abilities<const N: usize>(
     lit_numbers: [u32; N],
     effect: logic::Effect,
 ) -> Vec<terms::Modification> {
-    let lit_up = logic::Condition::Any(
-        lit_numbers
-            .iter()
-            .map(|number| {
-                events::RollToVisit::RESULT
-                    .is_amount(exactly(i32::try_from(*number).unwrap_or(i32::MAX)))
-            })
-            .collect(),
-    );
+    let result_is =
+        |number: &u32| result().is_amount(exactly(i32::try_from(*number).unwrap_or(i32::MAX)));
+    let lit_up = lit_numbers.first().map_or_else(never, |first| {
+        lit_numbers.iter().skip(1).fold(result_is(first), |lit_up, number| {
+            lit_up | result_is(number)
+        })
+    });
     modifications![whenever(THIS.provided(VISIT).if_(lit_up), move |_| effect)]
 }
 
@@ -54,7 +52,6 @@ fn abilities<const N: usize>(
 mod tests {
     use crate::VISIT;
     use crate::card_text::{draw, exactly};
-    use crate::events;
     use crate::logic;
     use crate::terms;
 
@@ -72,8 +69,8 @@ mod tests {
         assert_eq!(
             triggered.intervening_if,
             Some(logic::Condition::Any(vec![
-                events::RollToVisit::RESULT.is_amount(exactly(2)),
-                events::RollToVisit::RESULT.is_amount(exactly(6)),
+                crate::result().is_amount(exactly(2)),
+                crate::result().is_amount(exactly(6)),
             ]))
         );
         let terms::TriggerEvent::Provided { definition, .. } = &triggered.event else {

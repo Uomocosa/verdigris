@@ -26,18 +26,11 @@ use crate::prelude::*;
 pub fn miracle(cost: logic::Cost) -> logic::Keyword {
     when(
         player().provided(
-            DRAW & is(THIS).of(events::Draw::DRAWN)
+            DRAW & is(THIS).of(drawn())
                 & THIS.is(FIRST_CARD_DRAWN_THIS_TURN)
                 & THIS.is(MIRACLE_REVEALED),
         ),
-        |_| {
-            cast_for(terms::AlternativeCost::mana_only(
-                ID,
-                cost,
-                terms::ZoneName::Hand,
-            ))
-            .object_from(THIS)
-        },
+        |_| cast_for(terms::AlternativeCost::mana_only(ID, cost, HAND)).object_from(THIS),
     )
     .functions_in(HAND)
 }

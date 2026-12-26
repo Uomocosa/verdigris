@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.137a
@@ -34,5 +33,5 @@ pub fn spectacle(mana: logic::Cost) -> logic::Keyword {
 /// is asked of the casting event (`AnyPlayer`), and each candidate opponent must be the
 /// player of a `LoseLife` event in this turn's history (`.at(PLAYER)`).
 fn opponent_lost_life_this_turn() -> logic::Condition {
-    happened(LOSE_LIFE).at(events::LoseLife::PLAYER).this_turn().of(OPPONENT)
+    happened(player().provided(LOSE_LIFE)).this_turn().of(OPPONENT)
 }

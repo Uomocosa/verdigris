@@ -7,6 +7,11 @@ use crate::prelude::*;
 /// effect of a spell or ability.
 pub const DRAW: logic::Definition<events::Draw> = logic::Definition::new(ID, default);
 
+#[must_use]
+pub const fn drawn() -> terms::ArgId {
+    events::Draw::DRAWN
+}
+
 const ID: terms::DefinitionId = terms::DefinitionId("121.1/draw");
 
 const fn default() -> logic::Definition {

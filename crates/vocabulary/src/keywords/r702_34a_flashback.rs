@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.34a
@@ -15,7 +14,7 @@ use crate::prelude::*;
 ///
 /// The first static ability is the graveyard-cast permission (`THIS.may_be_cast_from(GRAVEYARD)`
 /// with the instant-or-sorcery condition), and the alternative cost is an ability of the spell
-/// (`YOU.may(pay(mana)).rather_than(MANA_COST).from(terms::ZoneName::Graveyard)`, from the
+/// (`YOU.may(pay(mana)).rather_than(MANA_COST).from(GRAVEYARD)`, from the
 /// graveyard), read at cost lock-in when the spell is cast from its `from` zone. The second
 /// static ability is the shared stack replacement (`exile_instead_of_putting_it_anywhere_else`):
 /// if the flashback cost was paid, the spell is exiled instead of being put anywhere else when
@@ -32,8 +31,8 @@ use crate::prelude::*;
 /// (flashback + escape, 702.138a).
 #[keyword("702.34a/flashback")]
 pub fn flashback(mana: logic::Cost) -> logic::Keyword {
-    THIS.may_be_cast_from(GRAVEYARD).if_(events::Cast::SPELL.is_a(instant() | sorcery()));
-    YOU.may(pay(mana)).rather_than(MANA_COST).from(terms::ZoneName::Graveyard);
+    THIS.may_be_cast_from(GRAVEYARD).if_(spell_being_cast().is_a(instant() | sorcery()));
+    YOU.may(pay(mana)).rather_than(MANA_COST).from(GRAVEYARD);
     // 702.34a: "If the flashback cost was paid, exile this card instead of putting it anywhere
     // else any time it would leave the stack."
     exile_instead_of_putting_it_anywhere_else(cost(ID).was_paid())

@@ -14,6 +14,13 @@ use crate::prelude::*;
 /// per printing (717.1), so `VISIT` alone does not say which numbers light this Attraction.
 pub const VISIT: logic::Definition<events::RollToVisit> = logic::Definition::new(ID, default);
 
+/// The result rolled to visit Attractions (701.52a): “if the result is equal to a number
+/// that is lit up” (702.159a).
+#[must_use]
+pub const fn result() -> terms::ArgId {
+    events::RollToVisit::RESULT
+}
+
 const ID: terms::DefinitionId = terms::DefinitionId("702.159a/visit");
 
 fn default() -> logic::Definition {

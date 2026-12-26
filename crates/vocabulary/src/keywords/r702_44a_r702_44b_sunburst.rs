@@ -34,9 +34,8 @@ use crate::prelude::*;
 pub fn sunburst() -> logic::Keyword {
     // 702.44a: “If this object is entering as a creature … it enters with a +1/+1 counter … for
     // each color … Otherwise, it enters with a charge counter … for each color.” The type is
-    // the entering object's (`MoveToZone::OBJECT`), read when the move is replaced.
-    let entering_as_creature = card_type(CREATURE).of(events::MoveToZone::OBJECT);
+    // the entering object's (this object), read when the move is replaced.
+    let entering_as_creature = card_type(CREATURE).of(THIS);
     enters_with(colors_of_mana_spent() * PLUS_ONE_PLUS_ONE).if_(entering_as_creature);
-    enters_with(colors_of_mana_spent() * CHARGE)
-        .if_(logic::Condition::Not(Box::new(entering_as_creature)))
+    enters_with(colors_of_mana_spent() * CHARGE).if_(!entering_as_creature)
 }

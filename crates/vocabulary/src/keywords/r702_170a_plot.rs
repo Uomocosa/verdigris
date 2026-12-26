@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.170a
@@ -32,7 +31,7 @@ use crate::prelude::*;
 ///
 /// The special action (`r116_2k_plot_special_action`) pays `plot_cost` and exiles the card,
 /// marking the new object [`PLOTTED`]; the cast from exile is the graveyard-shape permission
-/// (`THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile)).if_(..)`, the escape
+/// (`THIS.may_be_cast_from(EXILE).if_(..)`, the escape
 /// shape, 702.138a) plus the alternative cost as an ability of the spell
 /// (`YOU.may(pay(..)).rather_than(MANA_COST)` from exile, mana {0}, 702.170d's timing as its
 /// condition), taken through the ordinary announced-alternative-cost path (601.2b, 601.2f–h).
@@ -51,12 +50,8 @@ use crate::prelude::*;
 /// also remove the cost here — no such card is modelled.
 #[keyword("702.170a/plot")]
 pub fn plot(plot_cost: logic::Cost) -> logic::Keyword {
-    THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile))
-        .if_(plotted_castable());
-    YOU.may(pay(logic::Cost::default()))
-        .rather_than(MANA_COST)
-        .from(terms::ZoneName::Exile)
-        .if_(plotted_castable())
+    THIS.may_be_cast_from(EXILE).if_(plotted_castable());
+    YOU.may(pay(logic::Cost::default())).rather_than(MANA_COST).from(EXILE).if_(plotted_castable())
 }
 
 /// 702.170a/170d: a plotted card is one exiled by the plot special action (or made plotted by
@@ -66,20 +61,16 @@ pub const PLOTTED: terms::Designation = terms::Designation("702.170d/plotted");
 /// 702.170d: “cast it from exile … during their main phase while the stack is empty during any
 /// turn after the turn in which it became plotted”, resolved against the cast.
 fn plotted_castable() -> logic::Condition {
-    events::Cast::SPELL
-        .is_in(terms::OwnedZoneName::new(terms::ZoneName::Exile).of(events::Cast::CASTER))
-        & logic::Condition::HasDesignation(PLOTTED).of(events::Cast::SPELL)
+    spell_being_cast().is_in(EXILE.of(caster()))
+        & has_designation(PLOTTED).of(spell_being_cast())
         & !plotted_this_turn()
         & main_phase()
         & stack_empty()
-        & events::Cast::CASTER.is_active()
+        & caster().is_active()
 }
 
 fn plotted_this_turn() -> logic::Condition {
-    happened(MOVE_TO_ZONE & zone_is(EXILE).of(events::MoveToZone::TO))
-        .at(events::MoveToZone::OBJECT)
-        .this_turn()
-        .of(events::Cast::SPELL)
+    happened(put_into(EXILE)).this_turn().of(spell_being_cast())
 }
 
 #[cfg(test)]

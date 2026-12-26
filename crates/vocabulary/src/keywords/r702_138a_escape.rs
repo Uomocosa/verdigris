@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.138a
@@ -13,7 +12,7 @@ use crate::prelude::*;
 /// Like flashback (702.34a), the permission is `THIS.may_be_cast_from(GRAVEYARD)` while the
 /// spell is in its caster's graveyard, with no instant-or-sorcery limit: escape appears on
 /// permanents too. The cost is an ability of the spell (`YOU.may(pay(mana))
-/// .rather_than(MANA_COST).from(terms::ZoneName::Graveyard)`, with the card's `parts` added by
+/// .rather_than(MANA_COST).from(GRAVEYARD)`, with the card's `parts` added by
 /// `.with(..)`): its mana part locks in at 601.2f and its non-mana parts (702.138a "Exile eight
 /// other cards from your graveyard") are chosen and paid at 601.2h. Casting with escape follows
 /// the rules for paying alternative costs in rules 601.2b and 601.2f–h.
@@ -29,8 +28,7 @@ use crate::prelude::*;
 pub fn escape(mana: logic::Cost, parts: Vec<terms::CastCostPart>) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD);
     let alternative = {
-        let mut alternative =
-            YOU.may(pay(mana)).rather_than(MANA_COST).from(terms::ZoneName::Graveyard);
+        let mut alternative = YOU.may(pay(mana)).rather_than(MANA_COST).from(GRAVEYARD);
         for part in parts {
             alternative = alternative.with(part);
         }
@@ -54,7 +52,7 @@ pub fn escape(mana: logic::Cost, parts: Vec<terms::CastCostPart>) -> logic::Keyw
 /// `CastWithAlternativeCost` via `PaidAlternativeCost`.
 #[must_use]
 pub fn escapes_with(amount: terms::CounterAmount) -> terms::Replacement {
-    enters_with(amount).if_(cost(ID).of(events::MoveToZone::OBJECT).was_paid())
+    enters_with(amount).if_(cost(ID).was_paid())
 }
 
 #[cfg(test)]

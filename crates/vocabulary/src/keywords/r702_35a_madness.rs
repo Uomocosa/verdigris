@@ -25,7 +25,10 @@ use crate::prelude::*;
 /// the cast for the madness cost, declining puts the card into its owner's graveyard. The
 /// replacement opens a linked pair (607.2b) and the trigger joins it through `this_way()`, so
 /// only a card this replacement exiled triggers, not one another exile (for example Journey to
-/// Nowhere) put into exile.
+/// Nowhere) put into exile. The replacement's discard test is `BY_DISCARD` (701.9a: “To
+/// discard a card, move it from its owner’s hand to that player’s graveyard”): the same
+/// caused-by condition the exile trigger’s linked pair already required, kept with the
+/// from-hand conjunct, because the caused-by test alone does not anchor to the move.
 ///
 /// 702.35c is not implemented: “After resolving a madness triggered ability, if the exiled card
 /// wasn’t cast and was moved to a public zone, effects referencing the discarded card can find
@@ -36,25 +39,16 @@ use crate::prelude::*;
 pub fn madness(mana: logic::Cost) -> logic::Keyword {
     if_(THIS)
         .would(PUT_INTO_GRAVEYARD)
-        .when(
-            zone_is(HAND).of(events::MoveToZone::FROM)
-                & logic::Condition::CausedBy(events::Discard::ID),
-        )
+        .when(zone_is(HAND).of(moved_from()) & BY_DISCARD)
         .instead(exile(THIS))
         .functions_in(HAND);
-    when(
-        THIS.provided(MOVE_TO_ZONE & zone_is(EXILE).of(events::MoveToZone::TO) & this_way()),
-        move |moved| {
-            YOU.may(
-                cast_for(
-                    terms::AlternativeCost::mana_only(ID, mana, terms::ZoneName::Exile)
-                        .to_graveyard_if_not_cast(),
-                )
+    when(THIS.provided(put_into(EXILE) & this_way()), move |moved| {
+        YOU.may(
+            cast_for(terms::AlternativeCost::mana_only(ID, mana, EXILE).to_graveyard_if_not_cast())
                 .object_from(moved),
-            )
-            .otherwise(put(moved).into(GRAVEYARD.of(OWNER)))
-        },
-    )
+        )
+        .otherwise(put(moved).into(GRAVEYARD.of(OWNER)))
+    })
     .functions_in(EXILE)
 }
 

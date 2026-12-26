@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.133a
@@ -34,7 +33,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.133a/jump-start");
 fn abilities() -> Vec<terms::Modification> {
     let mut abilities = THIS
         .may_be_cast_from(GRAVEYARD)
-        .if_(events::Cast::SPELL.is_a(instant() | sorcery()))
+        .if_(spell_being_cast().is_a(instant() | sorcery()))
         .with(additional_cost(ID).may(terms::CastCostPart::discard_from_hand(1)));
     abilities.push(
         // 702.133a: "If this spell was cast using its jump-start ability, exile this card instead

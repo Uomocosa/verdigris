@@ -96,6 +96,14 @@ pub const fn chosen_variable(variable: terms::VariableName) -> terms::Amount {
 }
 
 #[must_use]
+pub const fn chosen_variable_is(
+    variable: terms::VariableName,
+    comparison: logic::Comparison,
+) -> logic::Condition {
+    logic::Condition::ChosenVariable(variable, comparison)
+}
+
+#[must_use]
 pub const fn phyrexian_life_paid() -> terms::Amount {
     terms::Amount::PhyrexianLifePaid
 }

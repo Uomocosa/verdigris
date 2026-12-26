@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.143a
@@ -41,7 +40,7 @@ use crate::prelude::*;
 ///
 /// The special action (`r116_2h_foretell_special_action`) pays {2} and exiles the card face
 /// down, marking the new object [`FORETOLD`]; the cast from exile is the graveyard-shape
-/// permission (`THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile)).if_(..)`,
+/// permission (`THIS.may_be_cast_from(EXILE).if_(..)`,
 /// the escape shape, 702.138a) plus the alternative cost as an ability of the spell
 /// (`YOU.may(pay(..)).rather_than(MANA_COST)` from exile, the foretell cost, 702.143a's “after the
 /// current turn has ended” as its condition), taken through the ordinary announced-alternative-cost
@@ -70,12 +69,8 @@ use crate::prelude::*;
 /// cast never needs a variable payment.
 #[keyword("702.143a/foretell")]
 pub fn foretell(foretell_cost: logic::Cost) -> logic::Keyword {
-    THIS.may_be_cast_from(terms::OwnedZoneName::new(terms::ZoneName::Exile))
-        .if_(foretold_castable());
-    YOU.may(pay(foretell_cost))
-        .rather_than(MANA_COST)
-        .from(terms::ZoneName::Exile)
-        .if_(foretold_castable())
+    THIS.may_be_cast_from(EXILE).if_(foretold_castable());
+    YOU.may(pay(foretell_cost)).rather_than(MANA_COST).from(EXILE).if_(foretold_castable())
 }
 
 /// 702.143a/143c: a foretold card is one exiled by the foretell special action (or made
@@ -85,17 +80,13 @@ pub const FORETOLD: terms::Designation = terms::Designation("702.143c/foretold")
 /// 702.143a: “cast that card after the current turn has ended”, resolved against the cast; the
 /// card must be in the caster’s exile (406.3b: only its owner may look at it there).
 fn foretold_castable() -> logic::Condition {
-    events::Cast::SPELL
-        .is_in(terms::OwnedZoneName::new(terms::ZoneName::Exile).of(events::Cast::CASTER))
-        & logic::Condition::HasDesignation(FORETOLD).of(events::Cast::SPELL)
+    spell_being_cast().is_in(EXILE.of(caster()))
+        & has_designation(FORETOLD).of(spell_being_cast())
         & !foretold_this_turn()
 }
 
 fn foretold_this_turn() -> logic::Condition {
-    happened(MOVE_TO_ZONE & zone_is(EXILE).of(events::MoveToZone::TO))
-        .at(events::MoveToZone::OBJECT)
-        .this_turn()
-        .of(events::Cast::SPELL)
+    happened(put_into(EXILE)).this_turn().of(spell_being_cast())
 }
 
 #[cfg(test)]

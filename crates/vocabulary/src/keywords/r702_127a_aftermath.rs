@@ -1,4 +1,3 @@
-use crate::events;
 use crate::prelude::*;
 
 /// 702.127a
@@ -14,7 +13,7 @@ use crate::prelude::*;
 /// The graveyard permission is a waiver on `events::cast::NOT_IN_HAND` while the spell is
 /// in its caster's graveyard (the disturb shape, 702.146a), and the exile is a stack
 /// replacement in the flashback shape (702.34a), gated on
-/// `Condition::CastFromZone(Graveyard)` rather than a paid alternative cost: aftermath
+/// `was_cast_from(GRAVEYARD)` rather than a paid alternative cost: aftermath
 /// is cast for the half's own mana cost (709.3a), not an alternative cost (118.9).
 /// “This half can’t be cast from any zone other than a graveyard” is the face-aware
 /// gate in `split_half_usable`: the aftermath half is usable only from its caster's
@@ -41,9 +40,7 @@ pub fn aftermath() -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD);
     // 702.127a: "If this spell was cast from a graveyard, exile it instead of putting
     // it anywhere else any time it would leave the stack."
-    exile_instead_of_putting_it_anywhere_else(
-        logic::Condition::CastFromZone(terms::ZoneName::Graveyard).of(events::MoveToZone::OBJECT),
-    )
+    exile_instead_of_putting_it_anywhere_else(was_cast_from(GRAVEYARD).of(THIS))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.127a/aftermath");

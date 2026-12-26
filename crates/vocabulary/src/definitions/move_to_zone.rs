@@ -14,6 +14,19 @@ use crate::prelude::*;
 /// simultaneous “destroy” effects.) Then the event moves the object.
 pub const MOVE_TO_ZONE: logic::Definition<events::MoveToZone> = logic::Definition::new(ID, default);
 
+/// The object a move changes the zone of (400.6: “If an object would move from one zone to
+/// another”).
+#[must_use]
+pub const fn moved_object() -> terms::ArgId {
+    events::MoveToZone::OBJECT
+}
+
+/// The zone a move moves the object from (400.6).
+#[must_use]
+pub const fn moved_from() -> terms::ArgId {
+    events::MoveToZone::FROM
+}
+
 const ID: terms::DefinitionId = terms::DefinitionId("400.6/move-to-zone");
 
 const fn default() -> logic::Definition {

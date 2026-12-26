@@ -84,11 +84,6 @@ impl This {
     pub const fn instead_of(self, result: terms::ResultId) -> logic::InsteadOf { logic::InsteadOf { result } }
     #[must_use]
     pub fn doesnt(self, verb: impl Into<logic::EventVerb>) -> logic::SkipEvent { logic::SkipEvent::of(verb.into()) }
-    /// "You may cast this card from [zone]" (601.3, 702.34a): a waiver on `NOT_IN_HAND` while the
-    /// spell is in its caster's `zone`. Ends in `.if_(...)` for a condition, `.with(..)` to also
-    /// grant an additional cost tied to the zone (702.81a), or is used as is.
-    #[must_use]
-    pub const fn may_be_cast_from(self, zone: terms::OwnedZoneName) -> logic::MayCastFrom { logic::MayCastFrom { zone, when: None } }
 }
 
 impl This {
@@ -101,6 +96,11 @@ impl This {
 
 #[atomic_delegates]
 impl This {
+    /// "You may cast this card from [zone]" (601.3, 702.34a): a waiver on `NOT_IN_HAND` while the
+    /// spell is in its caster's `zone`. Ends in `.if_(...)` for a condition, `.with(..)` to also
+    /// grant an additional cost tied to the zone (702.81a), or is used as is.
+    #[must_use]
+    pub fn may_be_cast_from(self, zone: impl Into<terms::ZoneName>) -> logic::MayCastFrom {}
     #[must_use]
     pub fn counts_as(self, definition: impl Into<logic::Definition>) -> logic::CountsAsDefinition {}
     /// "This spell costs {N} less to cast": a cost reduction on the cast of this object (601.2f).

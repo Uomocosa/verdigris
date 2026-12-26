@@ -17,7 +17,7 @@ use crate::prelude::*;
 /// had a value of X chosen for any of its costs, the value of X for that ability is the
 /// same as the value of X for that spell, although the value of X for that permanent is
 /// 0.” The triggered ability reads the same value back through the look-back to the spell
-/// that became this permanent (`Condition::ChosenVariable`). A permanent put onto the
+/// that became this permanent (`chosen_variable_is(..).of(THIS)`). A permanent put onto the
 /// battlefield without being cast has no announced value, so X is 0: no counters and no draw.
 #[must_use]
 pub fn ravenous() -> logic::Keyword {
@@ -30,9 +30,8 @@ fn abilities() -> Vec<terms::Modification> {
     modifications![
         enters_with(chosen_variable(terms::VariableName::X) * PLUS_ONE_PLUS_ONE),
         when(
-            THIS.provided(ENTER).if_(
-                logic::Condition::ChosenVariable(terms::VariableName::X, at_least(5)).of(THIS)
-            ),
+            THIS.provided(ENTER)
+                .if_(chosen_variable_is(terms::VariableName::X, at_least(5)).of(THIS)),
             |_| draw(1)
         )
     ]

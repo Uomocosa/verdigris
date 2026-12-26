@@ -36,14 +36,18 @@ pub struct AlternativeCost {
 impl AlternativeCost {
     /// A mana-only alternative cost: flashback's shape (702.34a), no parts, no condition.
     #[must_use]
-    pub const fn mana_only(id: terms::KeywordId, mana: logic::Cost, from: terms::ZoneName) -> Self {
+    pub fn mana_only(
+        id: terms::KeywordId,
+        mana: logic::Cost,
+        from: impl Into<terms::ZoneName>,
+    ) -> Self {
         Self {
             id,
             instance: 0,
             mana,
             parts: Vec::new(),
             condition: None,
-            from,
+            from: from.into(),
             to_graveyard_if_not_cast: false,
         }
     }

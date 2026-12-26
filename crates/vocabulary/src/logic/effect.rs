@@ -56,7 +56,7 @@ impl RatherThan {
 
     /// The zone this cost casts the spell from (702.34a flashback: the graveyard).
     #[must_use]
-    pub const fn from(mut self, zone: terms::ZoneName) -> Self { self.from = zone; self }
+    pub fn from(mut self, zone: impl Into<terms::ZoneName>) -> Self { self.from = zone.into(); self }
 
     /// A non-mana part of this cost, paid with it (702.119a: sacrificing a creature).
     #[must_use]
