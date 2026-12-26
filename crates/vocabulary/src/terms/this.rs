@@ -117,6 +117,13 @@ impl This {
     /// grant an additional cost tied to the zone (702.81a), or is used as is.
     #[must_use]
     pub fn may_be_cast_from(self, zone: impl Into<terms::ZoneName>) -> logic::MayCastFrom {}
+    /// "This can't be cast from [condition]" (702.127a: "This half of this split card
+    /// can't be cast from any zone other than a graveyard"): a `Restrict` on the cast
+    /// while the condition holds. The restriction id is empty here; the enclosing
+    /// keyword stamps its own onto it (`Modification::stamp_instance`), since the
+    /// builder that writes the restriction does not name it.
+    #[must_use]
+    pub fn cant_be_cast_from(self, condition: &logic::Condition) -> terms::Modification {}
     #[must_use]
     pub fn counts_as(self, definition: impl Into<logic::Definition>) -> logic::CountsAsDefinition {}
     /// "This spell costs {N} less to cast": a cost reduction on the cast of this object (601.2f).

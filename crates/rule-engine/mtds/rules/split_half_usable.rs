@@ -1,6 +1,8 @@
 use bevy::prelude::Entity;
 use vocabulary::terms;
 
+use crate::cards;
+use crate::events;
 use crate::players;
 use crate::rules;
 use crate::zones;
@@ -26,10 +28,60 @@ pub fn split_half_usable(
             },
         )
     };
-    if definition.aftermath_on(face) {
-        return in_zone_of_caster(zones::ZoneName::Graveyard);
+    let event = events::Cast { spell, caster };
+    let considered = terms::CastForm::SplitHalf(face).considered_definition(definition);
+    let mut waived = false;
+    let mut forbidden = false;
+    for keyword in considered.keywords() {
+        for modification in keyword.abilities() {
+            let terms::Modification::Rule(change) = modification else {
+                continue;
+            };
+            match (&change.target, &change.change) {
+                (rules::Target::Restriction(id), rules::Change::Allow { holder, when })
+                    if *id == events::cast::NOT_IN_HAND
+                        && *holder == events::Cast::SPELL.into() =>
+                {
+                    waived |=
+                        answers.eval_with_proposal(&when.bind(&event), &event, None, None, false);
+                }
+                (
+                    rules::Target::Event(_),
+                    rules::Change::Restrict {
+                        holder,
+                        restriction,
+                    },
+                ) if change.target == rules::Target::event::<events::Cast>()
+                    && *holder == events::Cast::SPELL.into() =>
+                {
+                    forbidden |= !answers.eval_with_proposal(
+                        &restriction.condition.bind(&event),
+                        &event,
+                        None,
+                        None,
+                        false,
+                    );
+                }
+                _ => {}
+            }
+        }
     }
-    answers.normal_zone_permission(spell, caster) && !in_zone_of_caster(zones::ZoneName::Graveyard)
+    let is_commander =
+        answers.entities.get(spell).is_ok_and(|found| found.get::<cards::Commander>().is_some());
+    let permission = in_zone_of_caster(zones::ZoneName::Hand)
+        || (is_commander && in_zone_of_caster(zones::ZoneName::Command))
+        || (waived && answers.usable_alternative_costs(spell, caster).is_empty());
+    bevy::log::trace!(
+        target: "verdigris::709.3a",
+        ?spell,
+        caster = ?caster,
+        ?face,
+        permission,
+        forbidden,
+        waived,
+        "split-half usable: only the chosen half's changes are evaluated, and can't beats can (101.2)"
+    );
+    permission && !forbidden
 }
 
 #[cfg(test)]
@@ -72,7 +124,7 @@ mod tests {
                 );
                 assert!(
                     !split_half_usable(&answers, *consign_in_hand, p1.id, terms::Face::Back),
-                    "702.127a: the aftermath half can’t be cast from any zone other than a graveyard"
+                    "702.127a: the aftermath half can't be cast from any zone other than a graveyard"
                 );
                 assert!(
                     split_half_usable(
@@ -90,7 +142,7 @@ mod tests {
                         p1.id,
                         terms::Face::Front
                     ),
-                    "702.127a: aftermath’s own waiver does not admit the other half"
+                    "702.127a: aftermath's own waiver does not admit the other half"
                 );
             })
             .unwrap();

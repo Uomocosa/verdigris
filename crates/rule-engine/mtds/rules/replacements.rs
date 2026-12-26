@@ -42,6 +42,17 @@ pub fn replacements<E: Event>(
                 }
                 _ => return None,
             };
+            if matches!(&outcome, rules::ReplacementOutcome::Replaced(rules::Then::Effects(effects)) if effects.iter().flat_map(|effect| std::iter::successors(Some(effect), |node| node.then.as_deref())).any(|node| matches!(node.kind, vocabulary::terms::EffectKind::Exile | vocabulary::terms::EffectKind::ExileObjects(_))))
+                && E::ID == vocabulary::events::MoveToZone::ID
+                && event
+                    .arg(vocabulary::events::MoveToZone::TO)
+                    .and_then(|value| value.entity())
+                    .is_some_and(|zone| {
+                        answers.zones.contains(vocabulary::terms::ZoneName::Exile, zone)
+                    })
+            {
+                return None;
+            }
             let affected = answers.resolve(holder, event).and_then(|value| match value {
                 rules::ArgValue::Player(player) => Some(*player),
                 found => found.entity(),
@@ -87,8 +98,10 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
+    use crate::EXILE;
     use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::STACK;
     use crate::events;
     use crate::mana;
     use crate::rules;
@@ -139,6 +152,50 @@ mod tests {
                     replacements(&answers, &events::DrawFromEmptyLibrary { player: owner })
                         .is_empty(),
                     "702.26b: a phased-out permanent's replacement effect does not apply"
+                );
+            })
+            .unwrap();
+        let (mut game, [p1, _]) =
+            MockGame::new([P1.graveyard([THINK_TWICE]).mana_pool(mana![2, U]), P2]);
+        let [twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        game.play([p1.cast_in_form(
+            twice,
+            vocabulary::terms::CastForm::Alternative(
+                vocabulary::terms::KeywordId("702.34a/flashback"),
+                0,
+            ),
+        )])?;
+        let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
+        let from = game.zone_entity(p1, STACK).unwrap();
+        let to_graveyard = game.zone_entity(p1, GRAVEYARD).unwrap();
+        let to_exile = game.zone_entity(p1, EXILE).unwrap();
+        let spell = *on_stack;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let leaving_to_graveyard = events::MoveToZone {
+                    exiled_by: None,
+                    object: spell,
+                    from: Some(from),
+                    to: to_graveyard,
+                    cause: rules::EventId("614.1a/replacement"),
+                    counters: Vec::new(),
+                    is_entering_tapped: false,
+                    enters_face: None,
+                    then: None,
+                };
+                assert_eq!(
+                    replacements(&answers, &leaving_to_graveyard).len(),
+                    1,
+                    "702.34a: flashback exiles the spell leaving the stack to the graveyard"
+                );
+                let leaving_to_exile = events::MoveToZone {
+                    to: to_exile,
+                    ..leaving_to_graveyard
+                };
+                assert!(
+                    replacements(&answers, &leaving_to_exile).is_empty(),
+                    "exiling a spell instead of exiling it is not a replacement"
                 );
             })
             .unwrap();

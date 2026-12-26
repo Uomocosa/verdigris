@@ -30,7 +30,7 @@ pub fn jump_start() -> logic::Keyword {
         .with(discard(1));
     // 702.133a: "If this spell was cast using its jump-start ability, exile this card instead
     // of putting it anywhere else any time it would leave the stack."
-    exile_instead_of_putting_it_anywhere_else(cost(ID).was_paid())
+    if_(THIS).would(leave(STACK)).when(cost(ID).was_paid()).instead(exile(THIS))
 }
 
 #[cfg(test)]

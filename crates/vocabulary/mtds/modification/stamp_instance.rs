@@ -18,7 +18,14 @@ pub fn stamp_instance(modification: &mut terms::Modification, id: terms::Keyword
         terms::Modification::Spell(effect) | terms::Modification::SpellBefore(effect) => {
             effect.stamp_paid_instance(id, instance);
         }
-        terms::Modification::Rule(change) => change.stamp_paid_instance(id, instance),
+        terms::Modification::Rule(change) => {
+            if let terms::Change::Restrict { restriction, .. } = &mut change.change
+                && restriction.id.card.is_empty()
+            {
+                restriction.id.card = *id;
+            }
+            change.stamp_paid_instance(id, instance);
+        }
         terms::Modification::Characteristic(terms::Layered::GainAbilities(abilities)) => {
             for ability in abilities {
                 ability.stamp_paid_instance(id, instance);
@@ -31,6 +38,9 @@ pub fn stamp_instance(modification: &mut terms::Modification, id: terms::Keyword
 
 #[cfg(test)]
 mod tests {
+    use crate::GRAVEYARD;
+    use crate::THIS;
+    use crate::card_text::any_zone_other_than;
     use crate::cost;
     use crate::logic;
     use crate::terms;
@@ -59,6 +69,19 @@ mod tests {
                     ..terms::AdditionalCost::optional(id, cost![2])
                 },
             ))))
+        );
+        let mut restriction: terms::Modification =
+            THIS.cant_be_cast_from(&any_zone_other_than(GRAVEYARD));
+        stamp_instance(&mut restriction, id, 0);
+        let terms::Modification::Rule(change) = &restriction else {
+            panic!("a cast restriction is a rule change");
+        };
+        let terms::Change::Restrict { restriction, .. } = &change.change else {
+            panic!("a cast restriction restricts the cast");
+        };
+        assert_eq!(
+            restriction.id.card, "702.157a/squad",
+            "an unstamped cast restriction takes the keyword's id"
         );
     }
 }

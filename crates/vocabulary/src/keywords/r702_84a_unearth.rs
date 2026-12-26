@@ -22,20 +22,11 @@ pub fn unearth(cost: logic::Cost) -> logic::Keyword {
         put(THIS).from(GRAVEYARD).into(BATTLEFIELD.under(OWNER)).then(|returned| {
             let it = returned;
             it.gain(haste()).until_end_of_game()
-                & it.gain(exile_instead()).until_end_of_game()
+                & it.gain(if_(THIS).would(LEAVE_THE_BATTLEFIELD).instead(exile(THIS)))
+                    .until_end_of_game()
                 & delayed(at(the_next(END_STEP), |_| exile(it)))
         }),
     )
     .from(GRAVEYARD)
     .only_as_a_sorcery()
-}
-
-const EXILE_INSTEAD_ID: terms::KeywordId = terms::KeywordId("702.84a/exile-instead");
-
-fn exile_instead_abilities() -> Vec<terms::Modification> {
-    modifications![if_(THIS).would(LEAVE_THE_BATTLEFIELD).instead(exile(THIS)).modification]
-}
-
-fn exile_instead() -> logic::Keyword {
-    logic::Keyword::from_plain(EXILE_INSTEAD_ID, exile_instead_abilities)
 }

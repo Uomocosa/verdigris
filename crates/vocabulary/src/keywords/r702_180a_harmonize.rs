@@ -23,10 +23,11 @@ use crate::prelude::*;
 /// (`YOU.may(pay(mana) & tap(up_to(1, creature()))).rather_than(MANA_COST).from(GRAVEYARD)`):
 /// the creature is chosen and tapped at 601.2e,
 /// before the 601.2g mana window, and taking the chosen creature lowers the spell's generic mana
-/// by its current power when the cost is taken at 601.2h. The third static ability is the shared
-/// stack replacement (`exile_instead_of_putting_it_anywhere_else`, the flashback shape,
-/// 702.34a): if the harmonize cost was paid, the spell is exiled instead of being put anywhere
-/// else when it would leave the stack.
+/// by its current power when the cost is taken at 601.2h. The third static ability is the
+/// stack replacement written out in the keyword body (the flashback shape, 702.34a): if the
+/// harmonize cost was paid, the spell is exiled instead of being put anywhere else when it
+/// would leave the stack. A spell already going to exile is not replaced: exiling it instead
+/// of exiling it is not a replacement, and the replacement enumeration in the engine skips it.
 ///
 /// Legality turns on the announced form (601.3e): a `CastForm::Normal` cast from the
 /// graveyard is refused in `r601_2a` (only the alternative cost allows casting from
@@ -38,7 +39,7 @@ pub fn harmonize(mana: logic::Cost) -> logic::Keyword {
     YOU.may(pay(mana) & tap(up_to(1, creature()))).rather_than(MANA_COST).from(GRAVEYARD);
     // 702.180a: "If the harmonize cost was paid, exile this card instead of putting it anywhere
     // else any time it would leave the stack."
-    exile_instead_of_putting_it_anywhere_else(cost(ID).was_paid())
+    if_(THIS).would(leave(STACK)).when(cost(ID).was_paid()).instead(exile(THIS))
 }
 
 #[cfg(test)]

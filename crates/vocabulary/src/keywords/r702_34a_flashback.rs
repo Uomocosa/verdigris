@@ -16,9 +16,10 @@ use crate::prelude::*;
 /// with the instant-or-sorcery condition), and the alternative cost is an ability of the spell
 /// (`pay(mana).rather_than(MANA_COST).from(GRAVEYARD)`, from the
 /// graveyard), read at cost lock-in when the spell is cast from its `from` zone. The second
-/// static ability is the shared stack replacement (`exile_instead_of_putting_it_anywhere_else`):
-/// if the flashback cost was paid, the spell is exiled instead of being put anywhere else when
-/// it would leave the stack.
+/// static ability is the stack replacement written out in the keyword body: if the flashback
+/// cost was paid, the spell is exiled instead of being put anywhere else when it would leave
+/// the stack. A spell already going to exile is not replaced: exiling it instead of exiling
+/// it is not a replacement, and the replacement enumeration in the engine skips it.
 ///
 /// An announced `CastForm::Alternative(702.34a/flashback, 0)` (601.2b “announces their
 /// intentions to pay ... alternative cost”) is recorded on the spell in `r601_2a` and
@@ -35,7 +36,7 @@ pub fn flashback(mana: logic::Cost) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST).from(GRAVEYARD);
     // 702.34a: "If the flashback cost was paid, exile this card instead of putting it anywhere
     // else any time it would leave the stack."
-    exile_instead_of_putting_it_anywhere_else(cost(ID).was_paid())
+    if_(THIS).would(leave(STACK)).when(cost(ID).was_paid()).instead(exile(THIS))
 }
 
 #[cfg(test)]

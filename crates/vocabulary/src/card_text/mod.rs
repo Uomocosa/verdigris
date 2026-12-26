@@ -77,15 +77,17 @@ pub use modes::{
 };
 pub use move_counter::move_counter;
 pub use one::one;
-pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
+pub use permissions::{
+    any_zone_other_than, assign_combat_damage, assigning_combat_damage, casting,
+};
 pub use put_into::put_into;
 pub use remove::remove;
 pub use remove_all::remove_all;
 pub use remove_counter::remove_counter;
 pub use replace_all::replace_all;
 pub use replacements::{
-    TAP, all_damage, damage_amount, deals_damage, exile_instead_of_putting_it_anywhere_else,
-    its_controller, prevent, recipient, spell_or_ability,
+    TAP, all_damage, damage_amount, deals_damage, its_controller, prevent, recipient,
+    spell_or_ability,
 };
 pub use restrictions::{
     SpellsOrAbilities, activating, activating_player, attached, attack, block, blocked,

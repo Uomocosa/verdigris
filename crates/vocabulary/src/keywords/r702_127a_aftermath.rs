@@ -14,22 +14,24 @@ use crate::prelude::*;
 /// in its caster's graveyard (the disturb shape, 702.146a), and the exile is a stack
 /// replacement in the flashback shape (702.34a), gated on
 /// `was_cast_from(GRAVEYARD)` rather than a paid alternative cost: aftermath
-/// is cast for the half's own mana cost (709.3a), not an alternative cost (118.9).
-/// “This half can’t be cast from any zone other than a graveyard” is the face-aware
-/// gate in `split_half_usable`: the aftermath half is usable only from its caster's
-/// graveyard, even if another effect would allow casting it from elsewhere (Scryfall
-/// ruling 2017-04-18: “If another effect allows you to cast a split card with aftermath
-/// from any zone other than a graveyard, you can’t cast the half with aftermath.”).
+/// is cast for the half's own mana cost (709.3a), not an alternative cost (118.9). A spell
+/// already going to exile is not replaced: exiling it instead of exiling it is not a
+/// replacement, and the replacement enumeration in the engine skips it.
+/// “This half can’t be cast from any zone other than a graveyard” is the
+/// `cant_be_cast_from(&any_zone_other_than(GRAVEYARD))` restriction below, applying while
+/// the spell is not in its caster's graveyard; Scryfall ruling 2017-04-18: “If another effect
+/// allows you to cast a split card with aftermath from any zone other than a graveyard, you can’t
+/// cast the half with aftermath.” “Can’t” beats “can” (101.2). The cast gate (`split_half_usable`)
+/// evaluates only the chosen half (709.3a: “Only the chosen half is evaluated to see if it can be
+/// cast”), so the permission and the restriction above are read from this half alone.
 ///
-/// Difference from the CR, recorded not chased (rule 12): that same ruling continues
-/// “If another effect allows you to cast a split card with aftermath from a graveyard,
-/// you may cast either half,” but here the half without aftermath is never usable from
-/// a graveyard, because its only graveyard waiver in the pool is aftermath's own and
-/// the gate cannot tell the two waivers apart. No card in the pool grants casting from
-/// a graveyard to other cards (`grep` for `NOT_IN_HAND` waivers in
-/// `crates/vocabulary/src/testing/` finds none), so no `MockGame` test reaches it.
-/// Fix: make the waiver (or the gate) name the aftermath half's form, so a second
-/// effect's waiver admits either half while aftermath's admits only its own.
+/// Bug 5, fixed by tying the permission to the aftermath half: the half without aftermath
+/// can now be admitted from a graveyard by a waiver that is not aftermath's own (the gate
+/// reads the chosen half's changes, not the whole card's). The same ruling's other case —
+/// another effect allowing either half from a graveyard — is still not covered for a waiver
+/// held by another object, because no card in the pool grants casting from a graveyard to
+/// other cards (`grep` for `NOT_IN_HAND` waivers in `crates/vocabulary/src/testing/`
+/// finds none), so no `MockGame` test reaches it; recorded here, not chased (rule 12).
 ///
 /// A copy of an aftermath spell (707.10, 709.3c) was not cast from a graveyard, so
 /// `CastFromZone` is false for it and it is not exiled instead; no card in the pool
@@ -38,9 +40,8 @@ use crate::prelude::*;
 #[keyword(ID)]
 pub fn aftermath() -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD);
-    // 702.127a: "If this spell was cast from a graveyard, exile it instead of putting
-    // it anywhere else any time it would leave the stack."
-    exile_instead_of_putting_it_anywhere_else(was_cast_from(GRAVEYARD).of(THIS))
+    THIS.cant_be_cast_from(&any_zone_other_than(GRAVEYARD));
+    if_(THIS).would(leave(STACK)).when(was_cast_from(GRAVEYARD).of(THIS)).instead(exile(THIS))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.127a/aftermath");
@@ -58,8 +59,8 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.127a/aftermath"));
         assert_eq!(
             keyword.abilities().len(),
-            2,
-            "702.127a: the graveyard permission and the exile instead; the zone restriction is the split-half gate"
+            3,
+            "702.127a: the graveyard permission, the can't-be-cast restriction and the exile instead"
         );
         let _ = logic::Cost::default();
     }

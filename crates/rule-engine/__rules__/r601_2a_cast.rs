@@ -85,9 +85,10 @@ use crate::zones;
 /// (`CastForm::SplitHalf`, 709.3a) or fused (`CastForm::Fused`, 702.102a) carries
 /// that form on the spell as `cards::SplitCast`; a split card announced with no
 /// half, or a half/fused form on a card that is not split, is refused here. A half
-/// with aftermath (702.127a) is announced the same way, but the zone gate is in
-/// `split_half_usable`: “This half of this split card can’t be cast from any zone
-/// other than a graveyard.”
+/// with aftermath (702.127a) is announced the same way; its zone rule is judged in
+/// `split_half_usable`, which evaluates only the chosen half (709.3a): the half’s
+/// graveyard waiver admits it from a graveyard, and its “can’t be cast from any zone
+/// other than a graveyard” restriction forbids it elsewhere (101.2).
 pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,

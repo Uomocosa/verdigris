@@ -32,6 +32,15 @@ pub fn compile_card_restrictions<E: Event>(
         else {
             continue;
         };
+        if *E::ID == *events::Cast::ID
+            && change_holder == events::Cast::SPELL.into()
+            && answers
+                .definitions
+                .get(source)
+                .is_ok_and(vocabulary::logic::CardDefinition::is_split)
+        {
+            continue;
+        }
         let Some(scope) = datalog::Solver::source_scope(card, holder, &change_holder) else {
             continue;
         };
