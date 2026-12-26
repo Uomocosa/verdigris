@@ -23,24 +23,14 @@ use crate::prelude::*;
 /// the permission to cast from there was this ability's (601.3). The second static ability is
 /// a stack replacement: if jump-start was paid, the spell is exiled instead of being put
 /// anywhere else when it would leave the stack (P6-4).
-#[must_use]
+#[keyword("702.133a/jump-start")]
 pub fn jump_start() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.133a/jump-start");
-
-fn abilities() -> Vec<terms::Modification> {
-    let mut abilities = THIS
-        .may_be_cast_from(GRAVEYARD)
+    THIS.may_be_cast_from(GRAVEYARD)
         .if_(spell_being_cast().is_a(instant() | sorcery()))
         .with(discard(1));
-    abilities.push(
-        // 702.133a: "If this spell was cast using its jump-start ability, exile this card instead
-        // of putting it anywhere else any time it would leave the stack."
-        exile_instead_of_putting_it_anywhere_else(cost(ID).was_paid()),
-    );
-    abilities
+    // 702.133a: "If this spell was cast using its jump-start ability, exile this card instead
+    // of putting it anywhere else any time it would leave the stack."
+    exile_instead_of_putting_it_anywhere_else(cost(ID).was_paid())
 }
 
 #[cfg(test)]

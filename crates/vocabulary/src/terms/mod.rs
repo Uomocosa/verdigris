@@ -302,7 +302,7 @@ pub use may_pay::MayPay;
 pub use merged_components::MergedComponents;
 pub use mode_count::{ModeCount, ModeMax};
 pub use modes::Modes;
-pub use modification::Modification;
+pub use modification::{IntoModifications, Modification};
 pub use next_beginning::NextBeginning;
 pub use not_mana_symbol::NotManaSymbol;
 pub use object_or_player::ObjectOrPlayer;

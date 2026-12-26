@@ -28,6 +28,99 @@ pub enum Modification {
     CastingCost(Box<terms::CastingCost>),
 }
 
+/// What a line of a `#[keyword(..)]` body gives.
+///
+/// One ability, or several at once (`MayCastFrom::with(..)` gives the permission and
+/// its additional cost, 702.81a, 702.133a). The macro splices each line's
+/// modifications into the keyword's abilities.
+pub trait IntoModifications {
+    fn into_modifications(self) -> Vec<Modification>;
+}
+
+#[rustfmt::skip]
+impl IntoModifications for Modification {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![self]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for Vec<Modification> {
+    fn into_modifications(self) -> Vec<Modification> {
+        self
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for logic::Effect {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for logic::CostOrEffect {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for logic::Additional {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for logic::RatherThan {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for logic::MayCastFrom {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for terms::TriggeredAbility {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for terms::ActivatedAbility {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for terms::Continuous {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for terms::Replacement {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for terms::OptionalEntering {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![Modification::from(self)]
+    }
+}
+
 #[atomic_delegates]
 impl Modification {
     pub(crate) fn stamp_instance(&mut self, id: terms::KeywordId, instance: u32) {}

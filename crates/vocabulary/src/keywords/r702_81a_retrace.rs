@@ -20,14 +20,8 @@ use crate::prelude::*;
 /// there was this ability's (601.3). Unlike jump-start and flashback there is no second stack
 /// ability: nothing replaces the spell leaving the stack, so it goes to its owner's graveyard
 /// as usual and can be retraced again.
-#[must_use]
+#[keyword("702.81a/retrace")]
 pub fn retrace() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, abilities)
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.81a/retrace");
-
-fn abilities() -> Vec<terms::Modification> {
     THIS.may_be_cast_from(GRAVEYARD).with(discard(one(card_type(LAND))))
 }
 

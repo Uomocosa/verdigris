@@ -256,7 +256,7 @@ impl KeywordExpansion {
         quote!({
             #prelude
             #(#lets)*
-            crate::terms::Modification::from(#expr)
+            crate::terms::IntoModifications::into_modifications(#expr)
         })
     }
 
@@ -306,7 +306,8 @@ impl KeywordExpansion {
         let mark = self.redundant.then(|| quote!(.redundant()));
         quote! {
             crate::logic::Keyword::from_params(#id_expr, (#(#params,)*), |__keyword_params| {
-                vec![#(#blocks),*]
+                let abilities: Vec<Vec<crate::terms::Modification>> = vec![#(#blocks),*];
+                abilities.concat()
             })
             #mark
         }
@@ -334,7 +335,7 @@ mod tests {
         assert!(expanded.contains("pub fn fortify"));
         assert!(expanded.contains("from_params (ID , (cost ,)"));
         assert!(expanded.contains("let (cost ,) = __keyword_params . clone ()"));
-        assert!(expanded.contains("Modification :: from"));
+        assert!(expanded.contains("IntoModifications :: into_modifications"));
         assert!(expanded.contains("only_as_a_sorcery"));
         assert!(!expanded.contains("redundant"));
     }
@@ -377,7 +378,10 @@ mod tests {
         let expanded = KeywordExpansion::expanded(quote!(ID), input).unwrap().to_string();
         assert!(!expanded.contains("const ID"));
         assert!(expanded.contains("from_params (ID , (cost , n ,)"));
-        assert_eq!(expanded.matches("Modification :: from").count(), 2);
+        assert_eq!(
+            expanded.matches("IntoModifications :: into_modifications").count(),
+            2
+        );
         assert_eq!(expanded.matches("let twice").count(), 1);
         assert!(expanded.contains("let _ = & cost"));
         assert!(expanded.contains("let _ = & n"));
