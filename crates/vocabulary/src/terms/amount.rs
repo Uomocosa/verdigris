@@ -146,3 +146,25 @@ impl std::ops::Mul<terms::Amount> for terms::KeywordAmount {
 
     fn mul(self, rhs: terms::Amount) -> Self::Output { Amount::Times(self, Box::new(rhs)) }
 }
+
+/// `N * amount` as written in a keyword (702.38a amplify: “enters with N +1/+1 counters …
+/// for each card revealed”): the keyword's N times another quantity. A negative N counts
+/// as zero when the amount resolves (107.1b), as with `Amount::from(i32)`.
+#[rustfmt::skip]
+impl std::ops::Mul<terms::Amount> for i32 {
+    type Output = Amount;
+
+    fn mul(self, rhs: terms::Amount) -> Self::Output {
+        Amount::Times(terms::KeywordAmount(self), Box::new(rhs))
+    }
+}
+
+/// `N * count(..)`: the keyword's N times a counted quantity (702.23a rampage).
+#[rustfmt::skip]
+impl std::ops::Mul<terms::Count> for i32 {
+    type Output = Amount;
+
+    fn mul(self, rhs: terms::Count) -> Self::Output {
+        Amount::Times(terms::KeywordAmount(self), Box::new(Amount::from(rhs)))
+    }
+}

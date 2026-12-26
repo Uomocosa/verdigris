@@ -40,7 +40,7 @@ pub use crate::terms::{
     Status, StatusItem, StillInTheGame, Subject, SubtypeId, SummoningSick, Supertype, Symbol,
     TapOthers, Tapped, Then, This, Timing, Token, TotalPower, Trigger, TriggerEvent,
     TriggeredAbility, TriggeredAtStep, Turn, TurnedUpModification, UnsupportedManaSymbol, Value,
-    VariableName, VariablePowerToughness, Why, Window, Won, WorldSince, Zone, ZoneContents,
+    VariableName, VariablePowerToughness, Why, Window, Won, WorldSince, X, Zone, ZoneContents,
     ZoneName,
 };
 pub use crate::terms::{activate, cast};

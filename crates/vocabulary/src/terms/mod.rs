@@ -369,7 +369,7 @@ pub use turn::Turn;
 pub use turned_up_modification::TurnedUpModification;
 pub use unsupported_mana_symbol::UnsupportedManaSymbol;
 pub use value::Value;
-pub use variable_name::VariableName;
+pub use variable_name::{VariableName, X};
 pub use variable_power_toughness::VariablePowerToughness;
 pub use why::Why;
 pub use window::Window;

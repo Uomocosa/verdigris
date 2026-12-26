@@ -8,7 +8,7 @@ pub const LIGHTKEEPER_OF_EMERIA: testing::ReferenceCard = testing::ReferenceCard
             .keyword(keywords::multikicker(cost![W]))
             .keyword(flying())
             .when(THIS.provided(ENTER), |_| {
-                gain_life(terms::KeywordAmount(2) * keywords::r702_33c_multikicker::times_kicked())
+                gain_life(2 * keywords::r702_33c_multikicker::times_kicked())
             })
     },
 };

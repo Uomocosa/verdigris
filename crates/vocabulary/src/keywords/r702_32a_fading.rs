@@ -17,7 +17,7 @@ use crate::prelude::*;
 /// effect, so it is checked only when the effect is applied.
 #[keyword("702.32/fading")]
 pub fn fading(n: i32) -> logic::Keyword {
-    enters_with(terms::KeywordAmount(n) * FADE);
+    enters_with(n * FADE);
     at(beginning_of(UPKEEP).of(YOU), |_| {
         remove(1 * FADE).from(THIS).if_you_cant(sacrifice(THIS))
     })

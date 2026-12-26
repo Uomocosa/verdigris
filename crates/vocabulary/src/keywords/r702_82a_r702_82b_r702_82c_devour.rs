@@ -24,7 +24,7 @@ use crate::prelude::*;
 #[keyword(ID)]
 pub fn devour(n: i32) -> logic::Keyword {
     as_enters(YOU.may_sacrifice(any_number_of(creature()))).then(move |sacrificed| {
-        enters_with(terms::KeywordAmount(n) * sacrificed.count() * PLUS_ONE_PLUS_ONE)
+        enters_with(n * sacrificed.count() * PLUS_ONE_PLUS_ONE)
             .with_follow_up(card_text::devoured(sacrificed.count()))
     })
 }
@@ -33,7 +33,7 @@ pub fn devour(n: i32) -> logic::Keyword {
 #[keyword(ID)]
 pub fn devour_quality(n: i32, quality: logic::Filter) -> logic::Keyword {
     as_enters(YOU.may_sacrifice(any_number_of(quality))).then(move |sacrificed| {
-        enters_with(terms::KeywordAmount(n) * sacrificed.count() * PLUS_ONE_PLUS_ONE)
+        enters_with(n * sacrificed.count() * PLUS_ONE_PLUS_ONE)
             .with_follow_up(card_text::devoured(sacrificed.count()))
     })
 }

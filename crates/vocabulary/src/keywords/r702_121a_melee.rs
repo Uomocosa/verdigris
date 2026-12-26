@@ -20,13 +20,16 @@ use crate::prelude::*;
 #[keyword("702.121/melee")]
 pub fn melee() -> logic::Keyword {
     whenever(THIS.provided(ATTACK), |_| {
-        let opponents_attacked = count(
-            player()
-                & controlled_by(OPPONENT)
-                & happened((creature() & controlled_by(YOU)).provided(ATTACK))
-                    .at(ATTACKED_PLAYER)
-                    .this_combat(),
-        );
-        THIS.get(pt!(+opponents_attacked.clone(), +opponents_attacked)).until_end_of_turn()
+        THIS.get(count(opponents_attacked()) * pt!(+1, +1)).until_end_of_turn()
     })
+}
+
+/// “Opponent you attacked with a creature this combat” (702.121a): the players who were
+/// the defending player of one of your creatures' attacks this combat (508.6).
+fn opponents_attacked() -> logic::Filter {
+    player()
+        & controlled_by(OPPONENT)
+        & happened((creature() & controlled_by(YOU)).provided(ATTACK))
+            .at(ATTACKED_PLAYER)
+            .this_combat()
 }

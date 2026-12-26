@@ -10,10 +10,8 @@ pub const ALIVE_WELL: testing::ReferenceCard = testing::ReferenceCard {
                 fuse(),
             },
             card! {
-                cards::sorcery("Well", cost![W]).spell(YOU.do_(gain_life(
-                    terms::KeywordAmount(2)
-                        * terms::Amount::Count(Box::new(creature() & controlled_by(YOU))),
-                )));
+                cards::sorcery("Well", cost![W])
+                    .spell(YOU.do_(gain_life(2 * count(creature() & controlled_by(YOU)))));
                 fuse(),
             },
         )

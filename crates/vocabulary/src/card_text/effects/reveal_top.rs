@@ -31,10 +31,10 @@ impl From<RevealTopEffect> for logic::Effect {
 }
 
 #[must_use]
-pub const fn reveal_top(count: u32, zone: terms::OwnedZoneName) -> RevealTopEffect {
+pub fn reveal_top(count: i32, zone: terms::OwnedZoneName) -> RevealTopEffect {
     RevealTopEffect(logic::Effect {
         kind: terms::EffectKind::RevealTop {
-            count,
+            count: u32::try_from(count).unwrap_or_default(),
             zone,
             filter: None,
             then: None,

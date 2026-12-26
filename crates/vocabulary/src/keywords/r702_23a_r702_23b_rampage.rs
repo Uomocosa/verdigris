@@ -17,7 +17,6 @@ use crate::prelude::*;
 #[keyword("702.23/rampage")]
 pub fn rampage(n: i32) -> logic::Keyword {
     whenever(THIS.provided(BECOME_BLOCKED), move |_| {
-        let beyond_first = terms::KeywordAmount(n) * (count(creature_blocking(THIS)) - 1);
-        THIS.get(pt!(+beyond_first.clone(), +beyond_first)).until_end_of_turn()
+        THIS.get(n * (count(creature_blocking(THIS)) - 1) * pt!(+1, +1)).until_end_of_turn()
     })
 }

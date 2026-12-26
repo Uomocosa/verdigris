@@ -8,7 +8,7 @@ pub const GARY_LIGHTKEEPER: testing::ReferenceCard = testing::ReferenceCard {
             .keyword(keywords::kicker(cost![1]))
             .keyword(keywords::kicker(cost![2]))
             .when(THIS.provided(ENTER), |_| {
-                gain_life(terms::KeywordAmount(2) * keywords::times_kicked())
+                gain_life(2 * keywords::times_kicked())
             })
     },
 };

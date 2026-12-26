@@ -28,7 +28,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.156/ravenous");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![
-        enters_with(chosen_variable(terms::VariableName::X) * PLUS_ONE_PLUS_ONE),
+        enters_with(X * PLUS_ONE_PLUS_ONE),
         when(
             THIS.provided(ENTER)
                 .if_(chosen_variable_is(terms::VariableName::X, at_least(5)).of(THIS)),

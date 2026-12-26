@@ -26,7 +26,6 @@ use crate::prelude::*;
 pub fn amplify(n: i32) -> logic::Keyword {
     let reveal_from_hand =
         any_number_of(card() & in_zone(HAND.of(YOU)) & sharing_a(CREATURE_TYPE).with(THIS));
-    as_enters(reveal(reveal_from_hand)).then(|revealed| {
-        enters_with(terms::KeywordAmount(n) * revealed.count() * PLUS_ONE_PLUS_ONE)
-    })
+    as_enters(reveal(reveal_from_hand))
+        .then(|revealed| enters_with(n * revealed.count() * PLUS_ONE_PLUS_ONE))
 }
