@@ -15,7 +15,8 @@ use crate::prelude::*;
 /// second static ability is a stack replacement in the flashback shape (702.34a): if the
 /// buyback cost was paid, the spell is put into its owner's hand instead of a graveyard as
 /// it resolves (`DURING_RESOLUTION`), read back from the spell's paid marker by
-/// `cost(ID).was_paid()`.
+/// `cost(ID).was_paid()`. With no zone stated the replacement functions from the battlefield
+/// and the stack (113.6), so it is read from the spell on the stack.
 #[keyword("702.27a/buyback")]
 pub fn buyback(mana: logic::Cost) -> logic::Keyword {
     additional_cost(ID).may(pay(mana));
@@ -25,5 +26,4 @@ pub fn buyback(mana: logic::Cost) -> logic::Keyword {
         .would(leave(STACK) & put_into(GRAVEYARD) & DURING_RESOLUTION)
         .when(cost(ID).was_paid())
         .instead(put(THIS).into(HAND.of(OWNER)))
-        .modification
 }

@@ -1,7 +1,10 @@
 use crate::logic;
 use crate::terms;
 
-pub const fn may(_: terms::This, verb: &logic::CantRestriction) -> logic::MayPermission {
+pub const fn may<E: logic::Event>(
+    _: terms::This,
+    verb: &logic::CantRestriction<E>,
+) -> logic::MayPermission {
     logic::MayPermission {
         holder: verb.subject,
         other: verb.other,

@@ -1,3 +1,5 @@
+use std::marker::PhantomData;
+
 use atomic_delegate_macros::atomic_delegates;
 
 use crate::card_text;
@@ -5,21 +7,23 @@ use crate::logic;
 use crate::terms;
 
 /// A restriction that forbids one role of an event, before a condition or id is chosen.
+///
+/// The event is a type parameter (held only as a phantom, the id above is its value) so a
+/// builder that needs the event type, `all(..).cant(..)`, can infer it from the restriction
+/// instead of naming it: `all(PLAYER).cant(cast_spells())`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct CantRestriction {
+pub struct CantRestriction<E: logic::Event> {
     pub(crate) event: terms::EventId,
     pub(crate) subject: terms::ArgId,
     pub(crate) other: terms::ArgId,
     pub(crate) condition: logic::Condition,
     pub(crate) citation: logic::RestrictionId,
+    pub(crate) event_type: PhantomData<fn() -> E>,
 }
 
-impl CantRestriction {
+impl<E: logic::Event> CantRestriction<E> {
     /// Start a restriction on the subject and other role of an event.
-    pub(crate) const fn from_roles<E: logic::Event>(
-        subject: terms::ArgId,
-        other: terms::ArgId,
-    ) -> Self {
+    pub(crate) const fn from_roles(subject: terms::ArgId, other: terms::ArgId) -> Self {
         Self {
             event: E::ID,
             subject,
@@ -30,6 +34,7 @@ impl CantRestriction {
                 kind: logic::RestrictionId::UNSET,
                 event: E::ID,
             },
+            event_type: PhantomData,
         }
     }
 
@@ -70,7 +75,7 @@ impl CantRestriction {
 }
 
 #[atomic_delegates]
-impl CantRestriction {
+impl<E: logic::Event> CantRestriction<E> {
     #[must_use]
     pub fn per(self, id: logic::RestrictionId) -> terms::Modification {}
 }
@@ -87,7 +92,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let id = logic::RestrictionId::rule("test/cant-restriction");
-        let built = CantRestriction::from_roles::<events::DeclareBlocker>(
+        let built = CantRestriction::<events::DeclareBlocker>::from_roles(
             events::DeclareBlocker::ATTACKER,
             events::DeclareBlocker::BLOCKER,
         )

@@ -75,7 +75,7 @@ impl This {
     #[must_use]
     pub const fn is_every(self, _: terms::CreatureType) -> terms::Modification { terms::Modification::Characteristic(terms::Layered::BecomeEveryCreatureType) }
     #[must_use]
-    pub const fn cant_be(self, restriction: logic::CantRestriction) -> logic::CantRestriction { self.cant(restriction) }
+    pub const fn cant_be<E: logic::Event>(self, restriction: logic::CantRestriction<E>) -> logic::CantRestriction<E> { self.cant(restriction) }
     #[must_use]
     pub const fn ignores(self, restriction: logic::RestrictionId) -> logic::IgnoresRestriction { logic::IgnoresRestriction { restriction } }
     #[must_use]
@@ -90,7 +90,10 @@ impl This {
 
 impl This {
     #[must_use]
-    pub const fn cant(self, restriction: logic::CantRestriction) -> logic::CantRestriction {
+    pub const fn cant<E: logic::Event>(
+        self,
+        restriction: logic::CantRestriction<E>,
+    ) -> logic::CantRestriction<E> {
         let _ = self;
         restriction
     }
@@ -123,5 +126,9 @@ impl This {
     pub fn has_colors(self, colors: impl IntoIterator<Item = terms::Color>) -> terms::Modification {
     }
     #[must_use]
-    pub const fn may(self, verb: &logic::CantRestriction) -> logic::MayPermission {}
+    pub const fn may<E: logic::Event>(
+        self,
+        verb: &logic::CantRestriction<E>,
+    ) -> logic::MayPermission {
+    }
 }

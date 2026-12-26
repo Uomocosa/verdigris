@@ -2,13 +2,13 @@ use crate::events;
 use crate::logic;
 
 #[must_use]
-pub const fn casting() -> logic::CantRestriction {
-    logic::CantRestriction::from_roles::<events::Cast>(events::Cast::SPELL, events::Cast::CASTER)
+pub const fn casting() -> logic::CantRestriction<events::Cast> {
+    logic::CantRestriction::<events::Cast>::from_roles(events::Cast::SPELL, events::Cast::CASTER)
 }
 
 #[must_use]
-pub const fn assign_combat_damage() -> logic::CantRestriction {
-    logic::CantRestriction::from_roles::<events::AssignCombatDamage>(
+pub const fn assign_combat_damage() -> logic::CantRestriction<events::AssignCombatDamage> {
+    logic::CantRestriction::<events::AssignCombatDamage>::from_roles(
         events::AssignCombatDamage::SOURCE,
         events::AssignCombatDamage::TARGET,
     )

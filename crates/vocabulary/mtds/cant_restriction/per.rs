@@ -1,7 +1,10 @@
 use crate::logic;
 use crate::terms;
 
-pub fn per(restriction: logic::CantRestriction, id: logic::RestrictionId) -> terms::Modification {
+pub fn per<E: logic::Event>(
+    restriction: logic::CantRestriction<E>,
+    id: logic::RestrictionId,
+) -> terms::Modification {
     logic::EventRule {
         event: restriction.event,
         holder: restriction.subject.into(),
@@ -21,7 +24,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let id = logic::RestrictionId::rule("test/cant-restriction-per");
-        let restriction = logic::CantRestriction::from_roles::<events::Destroy>(
+        let restriction = logic::CantRestriction::<events::Destroy>::from_roles(
             events::Destroy::PERMANENT,
             events::Destroy::CAUSE,
         );

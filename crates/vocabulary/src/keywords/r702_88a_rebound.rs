@@ -19,8 +19,9 @@ use crate::prelude::*;
 ///
 /// 614.1a: “Effects that use the word “instead” are replacement effects.” The exile replaces
 /// the put into the graveyard during resolution (608.2n), gated on the spell having been cast
-/// from its controller's hand (601.2a). It is a plain rule change (`.modification`, the
-/// buyback shape), not a continuous ability, so it is read from the spell on the stack. The
+/// from its controller's hand (601.2a). It is a continuous replacement (614.1a); with no zone
+/// stated it functions from the battlefield and the stack (113.6), so it is read from the spell
+/// on the stack. The
 /// delayed triggered ability is a follow-up of the exile move itself, so it is created on the
 /// new object the card became in exile (400.7j, 603.7a): the follow-up names that exiled card,
 /// and casting it at the next upkeep is the cast-during-resolution offer (608.2d, 608.2g) whose
@@ -39,7 +40,6 @@ pub fn rebound() -> logic::Keyword {
                 cast_without_paying(exiled)
             }))
         }))
-        .modification
 }
 
 #[cfg(test)]
@@ -56,12 +56,16 @@ mod tests {
         assert!(
             matches!(
                 &keyword.abilities()[0],
-                terms::Modification::Rule(terms::RuleChange {
-                    target: terms::Target::Event(_),
-                    ..
-                })
+                terms::Modification::Continuous(continuous)
+                    if matches!(
+                        &continuous.modification,
+                        terms::Modification::Rule(terms::RuleChange {
+                            target: terms::Target::Event(_),
+                            ..
+                        })
+                    )
             ),
-            "702.88a: a plain rule change, read from the spell on the stack: {:?}",
+            "702.88a: a continuous replacement, read from the spell on the stack: {:?}",
             keyword.abilities()
         );
     }

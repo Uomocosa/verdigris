@@ -38,7 +38,7 @@ pub struct AssignedDamageAmount;
 impl IgnoresRestriction {
     /// Ignore the restriction when the verb's subject takes the event.
     #[must_use]
-    pub fn when(self, verb: &logic::CantRestriction) -> terms::Modification {
+    pub fn when<E: logic::Event>(self, verb: &logic::CantRestriction<E>) -> terms::Modification {
         terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::Restriction(self.restriction),
             change: terms::Change::AsThough {

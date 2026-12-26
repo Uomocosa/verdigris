@@ -19,7 +19,7 @@ impl<E: logic::event::Event> CantSubject<E> for terms::ArgRef {
     }
 }
 
-impl<E: logic::event::Event> CantSubject<E> for logic::CantRestriction {
+impl<E: logic::event::Event> CantSubject<E> for logic::CantRestriction<E> {
     fn into_cant(self) -> (terms::ArgRef, logic::Condition) {
         (terms::ArgRef::Arg(self.subject), !self.condition)
     }
@@ -41,7 +41,7 @@ mod tests {
             CantSubject::<events::MoveToZone>::into_cant(events::MoveToZone::TO);
         assert_eq!(holder, terms::ArgRef::Arg(events::MoveToZone::TO));
         assert_eq!(requirement, !logic::Condition::True);
-        let restriction = logic::CantRestriction::from_roles::<events::MoveToZone>(
+        let restriction = logic::CantRestriction::<events::MoveToZone>::from_roles(
             events::MoveToZone::OBJECT,
             events::MoveToZone::TO,
         )

@@ -163,8 +163,8 @@ impl EventVerb {
 }
 
 #[rustfmt::skip]
-impl From<logic::CantRestriction> for EventVerb {
-    fn from(verb: logic::CantRestriction) -> Self { Self { event: verb.event } }
+impl<E: logic::Event> From<logic::CantRestriction<E>> for EventVerb {
+    fn from(verb: logic::CantRestriction<E>) -> Self { Self { event: verb.event } }
 }
 
 #[cfg(test)]

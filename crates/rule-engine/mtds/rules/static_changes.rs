@@ -18,7 +18,27 @@ pub fn static_changes(answers: &rules::Rules, entity: Entity) -> Vec<rules::Rule
             let effects::Modification::Rule(change) = &ability.modification else {
                 continue;
             };
-            if answers.functions_in_zone(&ability, **in_zone, &[terms::ZoneName::Battlefield])
+            let source_is_instant_or_sorcery_spell = answers.is_on_stack(source)
+                && answers.characteristics(source, false).types.iter().any(|card_type| {
+                    matches!(
+                        card_type,
+                        terms::CardType::Instant | terms::CardType::Sorcery
+                    )
+                });
+            let zones_this_change_functions_from: &[terms::ZoneName] =
+                if source_is_instant_or_sorcery_spell
+                    && matches!(
+                        &change.change,
+                        rules::Change::Instead { .. }
+                            | rules::Change::Modify { .. }
+                            | rules::Change::Prevent { .. }
+                    )
+                {
+                    &[terms::ZoneName::Battlefield, terms::ZoneName::Stack]
+                } else {
+                    &[terms::ZoneName::Battlefield]
+                };
+            if answers.functions_in_zone(&ability, **in_zone, zones_this_change_functions_from)
                 && ability.applies(answers, source, entity)
             {
                 bevy::log::trace!(

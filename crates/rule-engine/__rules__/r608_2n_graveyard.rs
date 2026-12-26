@@ -202,17 +202,34 @@ mod tests {
 
     #[test]
     fn leyline_of_the_void_exiles_a_resolved_instant_instead_of_burying_it() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
-            P2.battlefield([LEYLINE_OF_THE_VOID]),
-        ]);
-        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(1, turns::Step::PrecombatMain).players([
+                P1.hand([LIGHTNING_BOLT, LIGHTNING_BOLT]).mana_pool(mana![R, R]),
+                P2.active().hand([LEYLINE_OF_THE_VOID]).mana_pool(mana![2, B, B]),
+            ]);
+        let [bolt, bolt_after] = game.player(p1).cards_in(HAND).exactly::<2>(LIGHTNING_BOLT)?;
+        let [leyline] = game.player(p2).cards_in(HAND).exactly::<1>(LEYLINE_OF_THE_VOID)?;
+        game.play([p2.decline()])?;
         game.play([
+            p2.cast(leyline).pass_priority(),
             p1.cast(bolt).targeting(p2).pass_priority(),
             p2.pass_priority(),
         ])?;
-        assert!(game.moved(bolt).to(EXILE).of(p1));
-        assert!(!game.card(bolt).is_in(GRAVEYARD).of(p1));
+        assert!(game.stack().has(LEYLINE_OF_THE_VOID));
+        assert!(
+            game.moved(bolt).to(GRAVEYARD).of(p1),
+            "113.6: a permanent spell's replacement does not function on the stack"
+        );
+        assert!(!game.card(bolt).is_in(EXILE).of(p1));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        assert!(game.player(p2).cards_in(BATTLEFIELD).has(LEYLINE_OF_THE_VOID));
+        game.play([
+            p2.pass_priority(),
+            p1.cast(bolt_after).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bolt_after).to(EXILE).of(p1));
+        assert!(!game.card(bolt_after).is_in(GRAVEYARD).of(p1));
         Ok(())
     }
 

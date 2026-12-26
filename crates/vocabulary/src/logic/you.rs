@@ -113,7 +113,7 @@ impl You {
 impl You {
     /// 611.2a: a restriction on the player you control (`YOU.cant(cast_spells())`), applied to
     /// that player as a lasting effect.
-    pub fn cant(self, restriction: logic::CantRestriction) -> logic::Lasting {
+    pub fn cant<E: logic::Event>(self, restriction: logic::CantRestriction<E>) -> logic::Lasting {
         let modification = terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::Event(restriction.event),
             change: terms::Change::Restrict {
