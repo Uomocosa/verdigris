@@ -1,7 +1,5 @@
 # crates/parser
 
-Owned by branch `verdigris-parser` (see `docs/WORKFLOW.md`).
-
 - Turns Oracle text into `CardDefinition`s. The output must read like the printed card
   (AGENTS.md "Verdigris rules" 2): the parser produces the card-text syntax; it never
   rewrites it into engine terms.

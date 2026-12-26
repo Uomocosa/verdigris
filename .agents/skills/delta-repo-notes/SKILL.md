@@ -29,6 +29,8 @@ disable-model-invocation: true
   PUSH="/home/uomocosa/Syncthing/[R] Rust/verdigris-push"
   ```
 - Hooks in a new shared folder or push clone: `just setup`.
+- Every build prints `allow-unwrap-in-tests` manifest errors from the linter's test crates: harmless. The engine's package is
+  `verdigris-rule-engine` (`just tp verdigris-rule-engine <pattern>`). Copy this line into `worker-env.md`.
 - A filter that ends in "0 tests run" exits 0: treat it as a failure (wrong name, or a build of other code).
 - One job = one mechanism, one keyword or one fix.
 - Files a brief names to read in full (`delta-orchestrator` §5), by kind of job:
