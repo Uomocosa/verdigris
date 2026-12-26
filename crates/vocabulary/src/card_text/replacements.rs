@@ -41,10 +41,7 @@ pub const fn its_controller() -> terms::ArgRef {
     events::DealDamage::SOURCE.controller()
 }
 
-#[must_use]
-pub const fn tap() -> logic::EventVerb {
-    logic::EventVerb::of::<events::Tap>()
-}
+pub const TAP: logic::EventVerb = logic::EventVerb::of::<events::Tap>();
 
 #[must_use]
 pub fn exile_instead_of_putting_it_anywhere_else(when: logic::Condition) -> terms::Modification {

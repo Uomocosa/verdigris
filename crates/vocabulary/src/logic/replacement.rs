@@ -257,7 +257,7 @@ mod tests {
             })
         );
 
-        let built = THIS.doesnt(card_text::tap()).when_caused_by(card_text::attack());
+        let built = THIS.doesnt(card_text::TAP).when_caused_by(card_text::attack());
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
