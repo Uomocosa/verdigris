@@ -19,6 +19,12 @@ use crate::terms;
 ///
 /// The actions are listed in the order they are written (see `CostAction`). Read them with the
 /// accessors (`mana()`, `permanent()`, …), which return the first action of each kind.
+///
+/// Known bug: two joined tap costs collapse into one — `tap_others()` reads the first
+/// `TapOthers`, so `tap(one(another_creature())) & tap(one(another_creature()))` costs one
+/// tap instead of being unpayable (plan decision M1: an action that can't be a cost is never
+/// free). Joining two costs that both tap others should be unpayable; see the ignored test
+/// `test_two_joined_tap_costs_do_not_collapse_into_one` in `logic/cost_or_effect.rs`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ActivationCost {
     pub actions: Vec<terms::CostAction>,

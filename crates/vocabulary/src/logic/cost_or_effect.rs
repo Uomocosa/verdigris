@@ -244,4 +244,24 @@ mod tests {
         assert_eq!(free.mana, logic::Cost::default());
         assert_eq!(free.parts, Vec::<terms::CastCostPart>::new());
     }
+
+    #[test]
+    #[ignore = "known bug: two joined tap costs collapse into one in ActivationCost (tap_others() reads the first); expected: plan decision M1: an action that can't be a cost is never free; fix: joining two costs that both tap others is always unpayable (TotalPower(u32::MAX)) and a third part keeps it so (mtds/cost_or_effect/bit_and_bitand.rs, terms/activation_cost.rs cost_actions)"]
+    fn test_two_joined_tap_costs_do_not_collapse_into_one() {
+        let unpayable = Some(terms::TapOthers::TotalPower(terms::TotalPower(u32::MAX)));
+        let one_other: terms::ActivationCost =
+            (tap(one(another_creature())) & tap(one(another_creature()))).into();
+        assert_eq!(one_other.tap_others(), unpayable);
+        let same_power: terms::ActivationCost =
+            (tap(any_number_of(another_creature()).with_total_power(at_least(3)))
+                & tap(any_number_of(another_creature()).with_total_power(at_least(3))))
+            .into();
+        assert_eq!(same_power.tap_others(), unpayable);
+        let three_parts: terms::ActivationCost =
+            (tap(any_number_of(another_creature()).with_total_power(at_least(3)))
+                & tap(any_number_of(another_creature()).with_total_power(at_least(1)))
+                & tap(any_number_of(another_creature()).with_total_power(at_least(2))))
+            .into();
+        assert_eq!(three_parts.tap_others(), unpayable);
+    }
 }
