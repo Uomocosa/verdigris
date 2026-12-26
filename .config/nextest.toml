@@ -9,6 +9,6 @@ render = { max-threads = 2 }
 filter = "test(/_(png|scene|mp4)_preview(::|$)/)"
 test-group = "render"
 
-# Per-test timings/results of the last run (incl. hook runs): <target-dir>/nextest/default/junit.xml
+# Per-test timings/results of the last run (incl. hook runs): target/nextest/default/junit.xml in the checkout, also with CARGO_TARGET_DIR set
 [profile.default.junit]
 path = "junit.xml"

@@ -112,8 +112,20 @@ sync-methods:
 [group('gate')]
 [doc('Run the full workspace test suite (nextest).')]
 test:
+    #!/usr/bin/env bash
+    set -euo pipefail
     {{ _queue }} cargo nextest run --workspace --all-targets --all-features --no-run
+    # Green runs keep per-test times and the PC's load, to tell a busy PC from a slow test
+    load() {
+        echo "$1 $(date +%s) workers=$(find /sys/fs/cgroup/user.slice/user-$UID.slice/user@$UID.service/agents.slice -maxdepth 1 -name '*.service' 2>/dev/null | wc -l)"
+        grep -H some /proc/pressure/* 2>/dev/null || true
+    }
+    before=$(load before)
     TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass --no-fail-fast
+    out=$HOME/.cache/verdigris-suite/$(date +%Y%m%d-%H%M%S)-$$
+    mkdir -p "${out%/*}"
+    cp target/nextest/default/junit.xml "$out.xml"
+    { echo "$before"; load after; } >"$out.load"
 
 [group('gate')]
 [doc('Run slow-tagged tests (_slow).')]
