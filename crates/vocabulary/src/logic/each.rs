@@ -39,6 +39,8 @@ impl Each {
     #[must_use]
     pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
+    pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect { self.do_(card_text::sacrifice(what)) }
+    #[must_use]
     pub fn tap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Tap)) }
     #[must_use]
     pub fn win_the_game(self) -> logic::Effect { self.do_(card_text::win_the_game()) }

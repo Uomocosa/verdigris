@@ -306,6 +306,55 @@ mod tests {
     }
 
     #[test]
+    fn rot_tide_gargantua_exploits_a_token_but_its_forced_sacrifices_do_not_exploit() -> TestResult
+    {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ROT_TIDE_GARGANTUA, RAISE_THE_ALARM]).mana_pool(mana![3, B, B, 1, W]),
+            P2.battlefield([GRIZZLY_BEARS, WATCHWOLF]),
+        ]);
+        let [alarm] = game.player(p1).cards_in(HAND).exactly::<1>(RAISE_THE_ALARM)?;
+        let [gargantua_card] = game.player(p1).cards_in(HAND).exactly::<1>(ROT_TIDE_GARGANTUA)?;
+        let [p2_bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [wolf] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+
+        game.play([p1.cast(alarm).pass_priority(), p2.pass_priority()])?;
+        let [soldier_exploited, _soldier_kept] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(SOLDIER_TOKEN)?;
+        game.play([p1.cast(gargantua_card).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        game.play([p1.sacrifice([soldier_exploited])])?;
+        assert!(!game.card(soldier_exploited).is_in(BATTLEFIELD).of(p1));
+        for _ in 0..30 {
+            if matches!(game.pending_choice(), Some(actions::Choice::Pick(_))) {
+                break;
+            }
+            game.pass_priority_all()?;
+            game.tick();
+        }
+        game.play([p2.sacrifice([wolf])])?;
+        for _ in 0..30 {
+            if game.stack().count() == 0 && game.pending_choice().is_none() {
+                break;
+            }
+            if matches!(game.pending_choice(), Some(actions::Choice::Pick(_))) {
+                game.play([p2.sacrifice([p2_bears])])?;
+            } else {
+                game.pass_priority_all()?;
+                game.tick();
+            }
+        }
+        assert!(game.moved(wolf).to(GRAVEYARD).of(p2));
+        assert!(
+            game.card(p2_bears).is_in(BATTLEFIELD).of(p2),
+            "702.110b: the sacrifice the Gargantua forced is not an exploit"
+        );
+        let [gargantua] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ROT_TIDE_GARGANTUA)?;
+        assert!(game.card(gargantua).is_in(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    #[test]
     fn a_black_sources_ability_cannot_target_a_creature_with_protection_from_black() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([SILUMGAR_BUTCHER]).mana_pool(mana![4, B]).battlefield([GRIZZLY_BEARS]),

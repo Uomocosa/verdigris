@@ -233,6 +233,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::GIRDER_GOONS,
     testing::ROGUE_TOKEN,
     testing::ROGUE_KAVU,
+    testing::ROT_TIDE_GARGANTUA,
     testing::ROGRAKH_SON_OF_ROHGAHH,
     testing::SKY_SKIFF,
     testing::SKYREACH_MANTA,

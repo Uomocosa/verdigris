@@ -181,6 +181,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::RELIQUARY_TOWER,
     testing::RIGHTEOUS_CAUSE,
     testing::ROGUE_KAVU,
+    testing::ROT_TIDE_GARGANTUA,
     testing::RULE_OF_LAW,
     testing::RUST_GOLIATH,
     testing::SACRED_CAT,
