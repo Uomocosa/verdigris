@@ -311,7 +311,7 @@ pub use owned_zone_name::OwnedZoneName;
 pub use owner::Owner;
 pub use paid_cost::ANY_INSTANCE;
 pub use paid_cost::PaidCost;
-pub use paid_symbol::PaidSymbol;
+pub use paid_symbol::{COLORED, GENERIC, PaidSymbol};
 pub use paired_with::PairedWith;
 pub use permanent_activation::PermanentActivation;
 pub use phased_out::PhasedOut;

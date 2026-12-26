@@ -20,5 +20,5 @@ use crate::prelude::*;
 /// read while the total is paid, 601.2h); colored mana must still be paid with mana.
 #[keyword("702.66a/delve", redundant)]
 pub fn delve() -> logic::Keyword {
-    THIS.may_pay(terms::PaidSymbol::Generic).with(terms::CastCostPart::exile_from_graveyard(1))
+    THIS.may_pay(GENERIC).with(terms::CastCostPart::exile_from_graveyard(1))
 }
