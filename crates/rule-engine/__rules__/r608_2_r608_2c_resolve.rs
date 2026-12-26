@@ -339,7 +339,9 @@ fn resolve_effects(world: &mut World) {
                 }
                 break;
             };
-            created = objects;
+            if !objects.is_empty() {
+                created = objects;
+            }
             next = Some(follow_up);
             bevy::log::trace!(target: "verdigris::608.2c", ?spell, "settle between instructions");
             rules::bevy_systems::settle_events::settle_events(world);
@@ -455,7 +457,7 @@ fn settle_rest(
     if then.is_none() {
         return (Some(rest), false);
     }
-    (then, false)
+    (then.map(|then| chain_after(then, rest)), false)
 }
 
 fn trace_done<E: Event>(

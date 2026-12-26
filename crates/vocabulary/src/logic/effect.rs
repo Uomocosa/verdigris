@@ -5,9 +5,10 @@ use atomic_delegate_macros::atomic_delegates;
 /// One effect of an ability, with its target, subject and duration. `may` names who decides, as
 /// the effect is applied, whether it happens (603.5, 608.2d). `object` is the "that object" slot.
 ///
-/// `&` keeps the head effect's target, affected, duration, object and `then`; a later effect
-/// contributes only its kind (and its may), so effects differing in those slots must be listed
-/// as separate effects, not chained with `&`.
+/// `&` joins a later effect into this one's follow-ups only while it shares this effect's
+/// target, affected player, object and duration (or leaves a slot unstated); otherwise the
+/// later effect is chained whole after every instruction already here, so nothing of it is
+/// dropped. When the follow-ups are full the later effect is chained whole too.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Effect {
     pub kind: terms::EffectKind,
@@ -96,77 +97,35 @@ impl Effect {
             },
         }
     }
+
+    fn shares_slots_with(&self, head: &Self) -> bool {
+        let bare = self.then.is_none() && self.follow_ups.iter().all(Option::is_none);
+        bare && (self.target.is_none() || self.target == head.target)
+            && (self.affected.is_none() || self.affected == head.affected)
+            && (self.object.is_none() || self.object == head.object)
+            && (self.duration == terms::Duration::Instant || self.duration == head.duration)
+    }
+
+    fn join_follow_up(mut self, mut next: Self) -> Self {
+        self.may = next.may.take().or_else(|| self.may.take());
+        match self.follow_ups.iter_mut().find(|slot| slot.is_none()) {
+            Some(slot) => {
+                *slot = Some(next.kind);
+                self
+            }
+            None => self.append_last(next),
+        }
+    }
 }
 
 impl std::ops::BitAnd for Effect {
     type Output = Self;
 
     fn bitand(self, next: Self) -> Self {
-        let Self {
-            kind,
-            follow_ups,
-            target,
-            affected,
-            duration,
-            may,
-            object,
-            then,
-        } = self;
-        let may = next.may.or(may);
-        match follow_ups {
-            [None, second, third, fourth] => Self {
-                kind,
-                follow_ups: [Some(next.kind), second, third, fourth],
-                target,
-                affected,
-                duration,
-                may,
-                object,
-                then,
-            },
-            [first, None, third, fourth] => Self {
-                kind,
-                follow_ups: [first, Some(next.kind), third, fourth],
-                target,
-                affected,
-                duration,
-                may,
-                object,
-                then,
-            },
-            [first, second, None, fourth] => Self {
-                kind,
-                follow_ups: [first, second, Some(next.kind), fourth],
-                target,
-                affected,
-                duration,
-                may,
-                object,
-                then,
-            },
-            [first, second, third, None] => Self {
-                kind,
-                follow_ups: [first, second, third, Some(next.kind)],
-                target,
-                affected,
-                duration,
-                may,
-                object,
-                then,
-            },
-            _ => {
-                Self::assert_chain_has_room(&follow_ups);
-                Self {
-                    kind,
-                    follow_ups,
-                    then,
-                    target,
-                    affected,
-                    duration,
-                    may,
-                    object,
-                }
-            }
+        if next.shares_slots_with(&self) {
+            self.join_follow_up(next)
+        } else {
+            self.append_last(next)
         }
     }
 }
@@ -312,16 +271,6 @@ impl Effect {
     }
 }
 
-impl Effect {
-    pub(crate) fn assert_chain_has_room(follow_ups: &[Option<terms::EffectKind>; 4]) {
-        let is_full = matches!(follow_ups, [Some(_), Some(_), Some(_), Some(_)]);
-        assert!(
-            !is_full,
-            "an Effect chain holds at most 4 follow-up effects"
-        );
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use crate::card_text;
@@ -395,14 +344,21 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "an Effect chain holds at most 4 follow-up effects")]
-    fn a_fifth_follow_up_overflows_the_chain() {
-        let _ = card_text::draw(1)
+    fn a_fifth_follow_up_is_chained_after_the_chain() {
+        let full = card_text::draw(1)
             & card_text::lose_life(1)
             & card_text::gain_life(1)
             & card_text::mill(1)
             & card_text::discard(1)
             & card_text::get(1 * POISON);
+        assert_eq!(
+            full.then.as_deref().map(|effect| &effect.kind),
+            Some(&terms::EffectKind::PutCounters {
+                kind: POISON,
+                amount: terms::Amount::Fixed(1),
+            }),
+            "nothing is dropped when the four follow-ups are full"
+        );
     }
 
     #[test]
@@ -485,6 +441,41 @@ mod tests {
                 cost: cost![1],
                 times: terms::Amount::Fixed(3),
             })
+        );
+    }
+
+    #[test]
+    fn bitand_keeps_the_second_effects_own_slots() {
+        let creature = card_text::target(1, card_text::any_target());
+        let land = card_text::target(1, card_text::player());
+        let both = card_text::destroy(creature.clone()) & card_text::destroy(land.clone());
+        assert_eq!(both.target, Some(creature.clone()));
+        let shared = creature.clone().tap() & creature.clone().untap();
+        assert_eq!(shared.follow_ups[0], Some(terms::EffectKind::Untap));
+        assert!(
+            shared.then.is_none(),
+            "a shared target stays joined on purpose"
+        );
+        let then = both.then.as_deref().expect("the second target survives as a follow-up");
+        assert_eq!(then.target, Some(land));
+        let drawn = creature.clone().tap() & YOU.draw(1);
+        assert_eq!(drawn.target, Some(creature));
+        assert_eq!(
+            drawn.then.as_deref().map(|effect| effect.affected),
+            Some(Some(terms::Subject::One(terms::arg_ref::YOU))),
+            "the second effect's affected player survives"
+        );
+        let sequenced = card_text::draw(1).then(|_| card_text::lose_life(1));
+        let chained = card_text::gain_life(1) & sequenced;
+        let follow_up =
+            chained.then.as_deref().expect("a second effect with its own `then` is kept whole");
+        assert_eq!(
+            follow_up.kind,
+            terms::EffectKind::Draw(terms::Amount::Fixed(1))
+        );
+        assert_eq!(
+            follow_up.then.as_deref().map(|effect| &effect.kind),
+            Some(&terms::EffectKind::LoseLife(terms::Amount::Fixed(1)))
         );
     }
 
