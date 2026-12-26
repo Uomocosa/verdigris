@@ -65,6 +65,8 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
    - `Definition<E> & condition` keeps the event roles; `|` of different events erases them (`|_|` only);
    - event roles are NOT targets (hexproof, ward and 608.2b apply only to targets): keep them
      separate types.
+6. **Multiply instead of `for_each`** when a number scales with a count:
+   `THIS.costs_less(cost![1] * count(OPPONENT))` (undaunted).
 
 ## 1. The building blocks
 
