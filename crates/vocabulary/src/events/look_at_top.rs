@@ -27,6 +27,9 @@ pub struct LookAtTop {
     pub zone: terms::OwnedZoneName,
     /// What happens to the picked card and the rest, applied once after the pick.
     pub then: Option<Box<logic::Effect>>,
+    /// 607.1: the linked pair of the ability performing the look, carried to the follow-up
+    /// (the stack ability is gone by the time the pick is answered).
+    pub pair: Option<terms::LinkPair>,
     #[arg]
     pub looked: Vec<Entity>,
 }
@@ -58,6 +61,7 @@ mod tests {
             count: 4,
             zone: LIBRARY,
             then: None,
+            pair: None,
             looked: Vec::new(),
         };
         assert_eq!(

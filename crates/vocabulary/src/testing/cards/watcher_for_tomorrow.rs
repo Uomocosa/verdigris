@@ -9,9 +9,7 @@ pub const WATCHER_FOR_TOMORROW: testing::ReferenceCard = testing::ReferenceCard 
             keywords::hideaway(4),
             statics::enter_tapped(),
             whenever(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
-                put(linked_objects(EXILED))
-                    .from(EXILE)
-                    .into(HAND.of(owner_of_linked(EXILED)))
+                put(the_exiled_card()).from(EXILE).into(HAND.of(OWNER))
             }),
         }
     },

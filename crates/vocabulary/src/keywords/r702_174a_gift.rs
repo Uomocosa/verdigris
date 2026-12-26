@@ -53,9 +53,9 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The keyword carries both parts (`gift` below): the cost as an additional-cost ability
-/// (`terms::AdditionalCost::choose_opponent`, one `CastCostPart::ChooseOpponent` part for an
-/// opponent, chosen at 601.2e and paid at 601.2h by recording the chosen player on the spell
-/// (`GiftPromisedTo`), so it cannot be responded to) and the given effect, one of the
+/// (`additional_cost(ID).may(choose_an_opponent())`, one `CastCostPart::ChooseOpponent` part
+/// for an opponent, chosen at 601.2e and paid at 601.2h by recording the chosen player on the
+/// spell (`GiftPromisedTo`), so it cannot be responded to) and the given effect, one of the
 /// `[something]` builders below (702.174d-i). The second ability (702.174b) is contributed as
 /// a spell ability before the card's own instructions (`Modification::SpellBefore`), which is
 /// the order 702.174j asks for, gated on `was_gift_promised` below (the paid marker read back
@@ -76,28 +76,11 @@ use crate::prelude::*;
 /// of any color” effect for the Treasure token's ability (111.10a) yet. The recorded recipient
 /// sits on the spell entity, so a permanent's entering trigger cannot read it back through the
 /// zone change until the recipient joins the paid marker's look-back.
-#[must_use]
-pub fn gift(effect: impl Into<logic::Effect>) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        (
-            terms::AdditionalCost::choose_opponent(ID, player() & controlled_by(OPPONENT)),
-            effect.into(),
-        ),
-        abilities,
-    )
+#[keyword("702.174a/gift")]
+pub fn gift(effect: logic::Effect) -> logic::Keyword {
+    additional_cost(ID).may(choose_an_opponent());
+    spell_ability_before(effect.if_(was_gift_promised()))
 }
-
-fn abilities(params: &(terms::AdditionalCost, logic::Effect)) -> Vec<terms::Modification> {
-    vec![
-        terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
-            params.0.clone(),
-        )))),
-        spell_ability_before(params.1.clone().if_(was_gift_promised())),
-    ]
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.174a/gift");
 
 /// “If this spell's gift cost was paid” (702.174b), read off this spell's paid marker.
 #[must_use]
@@ -108,37 +91,34 @@ pub fn was_gift_promised() -> logic::Condition {
 /// “Gift a card” (702.174e): the effect is “The chosen player draws a card.”
 #[must_use]
 pub fn a_card() -> logic::Effect {
-    draw(1).affected_by(GIFT_RECIPIENT)
+    GIFT_RECIPIENT.draw(1)
 }
 
 /// “Gift a Food” (702.174d): the effect is “The chosen player creates a Food token.”
 #[must_use]
 pub fn a_food() -> logic::Effect {
-    let created: logic::Effect = create(1, food_token).into();
-    created.affected_by(GIFT_RECIPIENT)
+    GIFT_RECIPIENT.create(1, food_token).into()
 }
 
 /// “Gift a tapped Fish” (702.174f): the effect is “The chosen player creates a tapped 1/1 blue
 /// Fish creature token.”
 #[must_use]
 pub fn a_tapped_fish() -> logic::Effect {
-    let created: logic::Effect = create(1, fish_token).tapped().into();
-    created.affected_by(GIFT_RECIPIENT)
+    GIFT_RECIPIENT.create(1, fish_token).tapped().into()
 }
 
 /// “Gift an extra turn” (702.174g): the effect is “The chosen player takes an extra turn after
 /// this one.”
 #[must_use]
 pub fn an_extra_turn() -> logic::Effect {
-    take_an_extra_turn().affected_by(GIFT_RECIPIENT)
+    GIFT_RECIPIENT.take_an_extra_turn()
 }
 
 /// “Gift an Octopus” (702.174i): the effect is “The chosen player creates an 8/8 blue Octopus
 /// creature token.”
 #[must_use]
 pub fn an_octopus() -> logic::Effect {
-    let created: logic::Effect = create(1, octopus_token).into();
-    created.affected_by(GIFT_RECIPIENT)
+    GIFT_RECIPIENT.create(1, octopus_token).into()
 }
 
 #[cfg(test)]

@@ -23,6 +23,8 @@ impl PairNumbering {
 #[atomic_delegates]
 impl PairNumbering {
     pub fn number_replacement_pairs(&mut self, abilities: &mut [abilities::Continuous]) {}
+
+    pub fn number_trigger_pairs(&mut self, abilities: &mut [abilities::TriggeredAbility]) {}
 }
 
 #[cfg(test)]

@@ -15,6 +15,13 @@ pub fn exile_move<E: Event>(
     cause: rules::EventId,
     then: Option<&logic::Effect>,
 ) -> events::MoveToZone {
+    bevy::log::trace!(
+        target: "verdigris::607.1",
+        target = ?target,
+        source = ?context.source,
+        pair = ?context.pair,
+        "607.2a: exiling with the resolving ability's pair"
+    );
     events::MoveToZone {
         object: target,
         from: Some(from),

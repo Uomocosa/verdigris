@@ -34,6 +34,11 @@ impl CreateEffect {
     }
 
     #[must_use]
+    pub fn affected_by(self, affected: impl Into<terms::Subject>) -> Self {
+        Self((*self).clone().affected_by(affected))
+    }
+
+    #[must_use]
     pub fn then(self, follow_up: impl FnOnce(logic::Created) -> logic::Effect) -> logic::Effect {
         let effect = (*self).clone();
         logic::Effect {

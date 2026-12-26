@@ -202,6 +202,29 @@ impl ArgRef {
     pub fn copy(self, object: impl Into<Self>) -> logic::Effect {
         logic::Effect::from(card_text::copy(object)).affected_by(self)
     }
+
+    /// This player draws that many cards (702.174e: “The chosen player draws a card”).
+    #[must_use]
+    pub fn draw(self, count: impl Into<terms::Amount>) -> logic::Effect {
+        card_text::draw(count).affected_by(self)
+    }
+
+    /// This player creates that many tokens (702.174d: “The chosen player creates a Food
+    /// token”).
+    #[must_use]
+    pub fn create(
+        self,
+        count: impl Into<terms::Amount>,
+        token: fn() -> logic::CardDefinition,
+    ) -> card_text::effects::CreateEffect {
+        card_text::create(count, token).affected_by(self)
+    }
+
+    /// This player takes an extra turn (702.174g: “The chosen player takes an extra turn”).
+    #[must_use]
+    pub fn take_an_extra_turn(self) -> logic::Effect {
+        card_text::take_an_extra_turn().affected_by(self)
+    }
 }
 
 impl ArgRef {

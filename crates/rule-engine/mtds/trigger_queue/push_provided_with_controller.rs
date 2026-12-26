@@ -74,6 +74,12 @@ pub fn push_provided_with_controller<E: Event>(
                     "trigger check"
                 );
                 if matched_event && matched_subject {
+                    bevy::log::trace!(
+                        target: "verdigris::607.1",
+                        source = ?source,
+                        pair = ?ability.pair,
+                        "607.1: a matched trigger carries its ability's pair"
+                    );
                     queue.push_checked_with_event(
                         source, controller, ability, answers, event, looks_back,
                     );

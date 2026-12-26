@@ -21,6 +21,13 @@ pub fn exile_objects<E: Event>(
                 .ok()
                 .and_then(|entity| entity.get::<cards::Owner>())
                 .map(|owner| **owner)?;
+            bevy::log::trace!(
+                target: "verdigris::607.1",
+                object = ?object,
+                source = ?context.source,
+                pair = ?context.pair,
+                "607.2a: exiling with the resolving ability's pair"
+            );
             let from_entity = context.answers.in_zone.get(object).ok().map(|in_zone| **in_zone)?;
             let to_entity =
                 context.answers.zone_entity(terms::Zone::Exile, context.event, owner)?;

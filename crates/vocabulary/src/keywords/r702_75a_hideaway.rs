@@ -21,8 +21,9 @@ use crate::prelude::*;
 /// (`look_at_top`, 701.20e, performed by `r701_20e_look_at_top`): the player picks one of them,
 /// and the follow-up gets the picked card (`looked.one()`) and the rest (`looked.rest()`).
 /// The picked card is exiled face down (406.3, the [`FACE_DOWN`] designation, set as the exile's
-/// own follow-up) and linked to the permanent (`EXILED`, 607.2a), so a linked ability (“cards
-/// exiled with this object”, 406.6) finds it. The rest go to the bottom of the library in a random
+/// own follow-up); the exile records its own link to the permanent (607.2a, `ExileLink`), so a
+/// linked ability (“cards exiled with this object”, 406.6) finds it. The rest go to the bottom
+/// of the library in a random
 /// order: `put(..).on_bottom_of(LIBRARY).in_random_order()` shuffles them through the seeded
 /// `GameRng` when the put is performed (701.24a, 401.4), not when the look resolves.
 ///
@@ -34,26 +35,12 @@ use crate::prelude::*;
 /// visibility, and a face-down exiled card’s lack of characteristics (406.3a) and the pile-keeping
 /// of 406.4 are not modelled. 702.75b’s errata (“Hideaway 4”, “[This permanent] enters tapped”) is
 /// printed text on those cards, modelled on the card itself, not here.
-#[must_use]
+#[keyword("702.75a/hideaway")]
 pub fn hideaway(n: i32) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
-}
-
-const ID: terms::KeywordId = terms::KeywordId("702.75a/hideaway");
-
-fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    let amount = u32::try_from(*n).unwrap_or(0);
-    modifications![when(THIS.provided(ENTER), |_| {
-        look_at_top(amount, LIBRARY).then(|looked| {
+    when(THIS.provided(ENTER), |_| {
+        look_at_top(n, LIBRARY).then(|looked| {
             (exile(looked.one()) & put(looked.rest()).on_bottom_of(LIBRARY).in_random_order())
-                .then(|_| {
-                    let exiled = terms::ArgRef::NewObjectIn {
-                        object: moved_object(),
-                        zone: moved_to(),
-                    };
-                    linked(exiled, THIS, EXILED)
-                })
                 .face_down()
         })
-    })]
+    })
 }

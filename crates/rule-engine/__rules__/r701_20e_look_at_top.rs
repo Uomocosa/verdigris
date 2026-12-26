@@ -28,7 +28,9 @@ use crate::zones;
 /// hands the follow-up the picked card first and the others after it, in library order. The
 /// follow-up waits for the pick through the same
 /// hold as the untargeted choice (`ResolutionMayState::answer_choose`, 608.2c): nothing after the
-/// look resolves before the pick is answered.
+/// look resolves before the pick is answered. The resolving ability's linked pair (607.1) rides
+/// on the look event and its pick check (`LookAtTop::pair`, `LookCheck::pair`), so an exile in
+/// the follow-up records its own link (607.2a) even though the stack ability is gone by then.
 ///
 /// A look of an empty library applies nothing and releases the hold at once. The card is shown
 /// only to the player who looks (701.20e): the look grants no visibility of its own, and the
@@ -96,6 +98,7 @@ fn ask_which_card(
                     count: look.count,
                     zone: look.zone,
                     then: look.then,
+                    pair: look.pair,
                     looked,
                 })),
             },
@@ -148,12 +151,21 @@ fn find_picked_card(
         let mut found = vec![picked];
         found.extend(rest);
         if let Some(then) = look.then.as_deref() {
+            let pair = look.pair;
+            bevy::log::trace!(
+                target: "verdigris::607.1",
+                spell = ?look.spell,
+                source = ?source,
+                pair = ?pair,
+                "701.20e: applying the look follow-up with the resolving ability's pair"
+            );
             apply_then(
                 then,
                 found,
                 source,
                 choice.player,
                 look.cause,
+                pair,
                 &rules,
                 &mut commands,
             );
@@ -166,6 +178,7 @@ fn find_picked_card(
             count: look.count,
             zone: look.zone,
             then: look.then.clone(),
+            pair: look.pair,
             looked: look.looked.clone(),
         }));
         if may.answer_choose(look.spell) {
@@ -180,6 +193,7 @@ fn apply_then(
     source: Entity,
     player: terms::PlayerId,
     cause: rules::EventId,
+    pair: Option<terms::LinkPair>,
     answers: &rules::Rules,
     commands: &mut Commands,
 ) {
@@ -188,6 +202,7 @@ fn apply_then(
     };
     let mut context = rules::EffectContext::for_event(&event, answers, &[], &[]);
     context.source = source;
+    context.pair = pair;
     context.controller = player;
     context.cause = cause;
     let context = context.with_created(found);
@@ -200,7 +215,6 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::EXILE;
-    use crate::EXILED;
     use crate::HAND;
     use crate::LIBRARY;
     use crate::cards;
@@ -296,10 +310,13 @@ mod tests {
         let [watcher_now] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHER_FOR_TOMORROW)?;
         assert_eq!(
-            game.get::<cards::LinkedObjects>(*exiled)
-                .map_or_else(Vec::new, |linked| linked.linked(EXILED).to_vec()),
-            vec![Entity::from(watcher_now)],
-            "607.2a/702.75a: linked to the permanent that exiled it, whose controller may look"
+            game.get::<cards::ExileLink>(*exiled),
+            Some(cards::ExileLink {
+                source: *watcher_now,
+                pair: vocabulary::terms::LinkPair(0),
+            }),
+            "607.2a/702.75a: the exile recorded its link to the permanent that exiled it, \
+             whose controller may look"
         );
         assert!(
             game.is_tapped(watcher_now),

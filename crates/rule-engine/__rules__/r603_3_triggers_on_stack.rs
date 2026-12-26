@@ -146,7 +146,7 @@ fn put_on_stack(world: &mut World, instance: Entity) {
     let Some(trigger) = held.get::<stack::PendingTrigger>().cloned() else {
         return;
     };
-    bevy::log::trace!(target: "verdigris::603.3", instance = ?instance, source = ?trigger.source, event_args = ?trigger.event_args, "putting trigger on stack");
+    bevy::log::trace!(target: "verdigris::603.3", instance = ?instance, source = ?trigger.source, pair = ?trigger.ability.pair, event_args = ?trigger.event_args, "putting trigger on stack");
     held.remove::<stack::PendingTrigger>();
     held.insert((
         zones::InZone(stack),

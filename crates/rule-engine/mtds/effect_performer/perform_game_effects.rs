@@ -82,6 +82,7 @@ pub fn perform_game_effects<E: Event>(
                     count: *count,
                     zone: *zone,
                     then: then.clone(),
+                    pair: context.pair,
                     looked: Vec::new(),
                 },
             )));
