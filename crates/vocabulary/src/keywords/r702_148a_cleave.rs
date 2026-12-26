@@ -15,8 +15,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AlternativeCost`, from the caster's hand): its
-/// mana part locks in at 601.2f like any mana cost. Text in square brackets is data of its own
+/// The cost is an ability of the spell (`YOU.may(pay(mana)).rather_than(MANA_COST)`,
+/// from the caster's hand): its mana part locks in at 601.2f like any mana cost. Text in
+/// square brackets is data of its own
 /// kind: a bracketed quality in a filter is `condition::Bracketed` (`bracketed` below) and a
 /// bracketed instruction is a conditional kind gated on `!was_cleaved()` (`bracketed_instruction`
 /// below). The second static ability is the text-changing effect below
@@ -29,13 +30,10 @@ use crate::prelude::*;
 /// Scryfall ruling 2021-11-19 (Path of Peril, Fierce Retribution): “If you cast a spell for its
 /// cleave cost, that spell doesn't have any of the text in square brackets while it's on the
 /// stack.”
-#[must_use]
+#[keyword(ID)]
 pub fn cleave(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AlternativeCost::mana_only(ID, mana, HAND),
-        |_alternative_cost| abilities(),
-    )
+    YOU.may(pay(mana)).rather_than(MANA_COST);
+    if_(cost(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.148a/cleave");
@@ -62,10 +60,6 @@ pub fn bracketed_instruction(effect: logic::Effect) -> logic::Effect {
     effect.if_(!was_cleaved())
 }
 
-fn abilities() -> Vec<terms::Modification> {
-    vec![if_(cost(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS))]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,8 +69,25 @@ mod tests {
         let keyword = cleave(cost![5, W]);
         assert_eq!(keyword.id, ID);
         assert_eq!(
+            keyword.alternative_cost(),
+            Some(terms::AlternativeCost::mana_only(
+                ID,
+                cost![5, W],
+                terms::ZoneName::Hand
+            ))
+        );
+        assert_eq!(
             keyword.abilities(),
-            vec![if_(cost(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS))]
+            vec![
+                terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(
+                    Box::new(terms::AlternativeCost::mana_only(
+                        ID,
+                        cost![5, W],
+                        terms::ZoneName::Hand
+                    )),
+                ))),
+                if_(cost(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS)),
+            ]
         );
         assert_eq!(
             if_(cost(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS)),

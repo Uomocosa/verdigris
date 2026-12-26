@@ -19,8 +19,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AlternativeCost`, from the caster's hand): its
-/// mana part locks in at 601.2f like any mana cost. The second static ability is the
+/// The cost is an ability of the spell (`YOU.may(pay(mana)).rather_than(MANA_COST)`,
+/// from the caster's hand): its mana part locks in at 601.2f like any mana cost. The
+/// second static ability is the
 /// text-changing effect below (`if_(cost(ID).was_paid()).change_text(..)`, 702.96c, rule 612):
 /// while the spell is on the stack cast for its overload
 /// cost, its considered definition (`terms::CastForm::considered_definition`, 601.3e) has every
@@ -34,13 +35,10 @@ use crate::prelude::*;
 /// in an `Each` the follow-up kinds run once, not per affected object, so the follow-up would
 /// not apply to each object. No card in the pool overloads that way today (grep test cards for
 /// `overload`: only Cyclonic Rift, a single instruction).
-#[must_use]
+#[keyword(ID)]
 pub fn overload(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AlternativeCost::mana_only(ID, mana, terms::ZoneName::Hand),
-        |_alternative_cost| abilities(),
-    )
+    YOU.may(pay(mana)).rather_than(MANA_COST);
+    if_(cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.96a/overload");
@@ -49,10 +47,6 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.96a/overload");
 #[must_use]
 pub fn was_overloaded() -> logic::Condition {
     cost(ID).was_paid()
-}
-
-fn abilities() -> Vec<terms::Modification> {
-    vec![if_(cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH))]
 }
 
 #[cfg(test)]
@@ -64,8 +58,25 @@ mod tests {
         let keyword = overload(cost![6, U]);
         assert_eq!(keyword.id, ID);
         assert_eq!(
+            keyword.alternative_cost(),
+            Some(terms::AlternativeCost::mana_only(
+                ID,
+                cost![6, U],
+                terms::ZoneName::Hand
+            ))
+        );
+        assert_eq!(
             keyword.abilities(),
-            vec![if_(cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH))]
+            vec![
+                terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(
+                    Box::new(terms::AlternativeCost::mana_only(
+                        ID,
+                        cost![6, U],
+                        terms::ZoneName::Hand
+                    )),
+                ))),
+                if_(cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH)),
+            ]
         );
         assert_eq!(
             if_(cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH)),

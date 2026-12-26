@@ -10,8 +10,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AlternativeCost`, from the caster's hand, the
-/// zone a spell may ordinarily be cast from) and read at cast time. Casting with it is
+/// The cost is an ability of the spell (`YOU.may(pay(mana)).rather_than(MANA_COST)`,
+/// from the caster's hand, the zone a spell may ordinarily be cast from) and read at
+/// cast time. Casting with it is
 /// `CastForm::BackFace`: the considered definition is the card turned back face up (712.8c),
 /// the spell is put on the stack back face up (712.11a), and a resolving permanent spell
 /// enters with its back face up (712.13). 712.8c states: “if an effect allows a player to cast
@@ -23,20 +24,12 @@ use crate::prelude::*;
 /// cost there; no card in the pool needs it. The test card (Cyclonus) also omits its printed
 /// connive, convert and extra-beginning-phase abilities, which no existing block models; the
 /// keyword itself is complete for ordinary casting from hand.
-#[must_use]
-pub fn more_than_meets_the_eye(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AlternativeCost::mana_only(ID, cost, HAND),
-        |_alternative_cost| abilities(),
-    )
+#[keyword(ID)]
+pub fn more_than_meets_the_eye(mana: logic::Cost) -> logic::Keyword {
+    YOU.may(pay(mana)).rather_than(MANA_COST)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.162a/more-than-meets-the-eye");
-
-const fn abilities() -> Vec<terms::Modification> {
-    Vec::new()
-}
 
 #[cfg(test)]
 mod tests {
@@ -59,14 +52,14 @@ mod tests {
             terms::KeywordId("702.162a/more-than-meets-the-eye")
         );
         assert_eq!(
-            keyword.params::<terms::AlternativeCost>().map(|cost| cost.mana),
-            Some(cost),
-            "702.162a: the converted cost is paid rather than the mana cost"
+            keyword.alternative_cost(),
+            Some(terms::AlternativeCost::mana_only(
+                terms::KeywordId("702.162a/more-than-meets-the-eye"),
+                cost,
+                terms::ZoneName::Hand,
+            )),
+            "702.162a: the converted cost is paid rather than the mana cost, from hand"
         );
-        assert_eq!(
-            keyword.params::<terms::AlternativeCost>().map(|cost| cost.from),
-            Some(terms::ZoneName::Hand),
-            "702.162a: cast converted from hand, the ordinary casting zone"
-        );
+        assert_eq!(keyword.abilities().len(), 1);
     }
 }

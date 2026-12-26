@@ -9,7 +9,7 @@ pub fn build(cost: logic::Additional) -> terms::Modification {
             mana: cost.mana,
             parts: cost.parts,
             from: cost.from,
-            when: terms::AdditionalCostWhen::Announced,
+            when: cost.when,
             repeatable: cost.repeatable,
         },
     ))))

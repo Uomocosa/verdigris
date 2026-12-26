@@ -15,28 +15,25 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AdditionalCost::to_choose_all_modes`): choosing
-/// all modes is itself the announcement (601.2b), so no `MAY` is asked for it, and the cost
-/// joins the spell's total at 601.2f and its paid marker like any additional cost (118.8), read
-/// back by `was_entwined` below. The cost is a mana cost plus non-mana parts, as escape passes
-/// its parts (702.138a): an entwine cost that is a sacrifice is the `parts` half, paid at
-/// 601.2h like bargain's (702.166a). Whether all modes may be chosen is judged when the modes
+/// The cost is an ability of the spell
+/// (`additional_cost(ID).may(cost).to_choose_all_modes()`): choosing all modes is itself
+/// the announcement (601.2b), so no `MAY` is asked for it, and the cost joins the spell's
+/// total at 601.2f and its paid marker like any additional cost (118.8), read back by
+/// `was_entwined` below. The cost is written with the card's own verbs, as escape's is
+/// (702.138a): an entwine cost that is a sacrifice is paid at 601.2h like bargain's
+/// (702.166a). Whether all modes may be chosen is judged when the modes
 /// are asked, as for every modal spell: each mode must be legal (700.2a), with no affordability
 /// check of its own, as kicker has none. The announcement (601.2b) precedes the chance to
 /// activate mana abilities (601.2g), and a total that cannot be paid returns the whole cast at
 /// payment (601.2h, 732.1), mana and non-mana parts alike. If the printed mode count already allows
 /// every mode, choosing all modes is not “instead of just the number specified”, so no entwine
-/// cost is charged. Escalate (702.120a) is the same data with
+/// cost is charged. Escalate (702.120a) is the same ability with
 /// `AdditionalCostWhen::ForEachModeBeyondFirst`, charged once per mode beyond the first.
 /// Spree (702.172a) charges each mode's own cost instead, from `Modes::mode_costs` with
 /// `AdditionalCostWhen::ForChosenMode`.
-#[must_use]
-pub fn entwine(mana: logic::Cost, parts: Vec<terms::CastCostPart>) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AdditionalCost::to_choose_all_modes(ID, mana, parts),
-        |_additional_cost| Vec::new(),
-    )
+#[keyword(ID)]
+pub fn entwine(cost: logic::CostOrEffect) -> logic::Keyword {
+    additional_cost(ID).may(cost).to_choose_all_modes()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.42a/entwine");
@@ -53,9 +50,9 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let keyword = entwine(cost![2], Vec::new());
+        let keyword = entwine(pay(cost![2]));
         assert_eq!(keyword.id, terms::KeywordId("702.42a/entwine"));
-        assert_eq!(keyword.abilities(), Vec::<terms::Modification>::new());
+        assert_eq!(keyword.abilities().len(), 1);
         let card = cards::instant("Barbed Lightning", cost![2, R]).keyword(keyword);
         assert_eq!(
             card.additional_cast_costs(),

@@ -89,7 +89,6 @@ pub(crate) mod hasher_proxy;
 pub mod hidden_agenda_names;
 #[path = "if.rs"]
 pub mod if_;
-pub mod impending_ability;
 pub mod in_combat;
 pub mod in_square_brackets;
 pub mod in_zone;
@@ -284,7 +283,6 @@ pub use happened::Happened;
 pub use happened_count::HappenedCount;
 pub use hidden_agenda_names::HiddenAgendaNames;
 pub use if_::If;
-pub use impending_ability::ImpendingAbility;
 pub use in_combat::InCombat;
 pub use in_square_brackets::InSquareBrackets;
 pub use in_zone::InZone;

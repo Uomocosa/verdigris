@@ -8,6 +8,7 @@ pub fn additional_cost(id: terms::KeywordId) -> logic::Additional {
         mana: logic::Cost::default(),
         parts: Vec::new(),
         from: None,
+        when: terms::AdditionalCostWhen::Announced,
         repeatable: false,
     }
 }

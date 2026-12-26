@@ -17,9 +17,10 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The impending cost and the time-counter count are carried together as keyword data
-/// (`terms::ImpendingAbility`, read back by `alternative_cast_costs_from`): its mana part
-/// locks in at 601.2f like any mana cost. “You may pay” is the caster's yes/no pick while
+/// The impending cost is an ability of the spell
+/// (`YOU.may(pay(mana)).rather_than(MANA_COST)`, read back by
+/// `alternative_cast_costs_from`): its mana part locks in at 601.2f like any mana cost.
+/// “You may pay” is the caster's yes/no pick while
 /// casting, asked by `r601_2c_targets`. The enters-with replacement applies only when the
 /// cost was paid, read back from `CastWithAlternativeCost` via `PaidAlternativeCost` (the
 /// escape shape, 702.138a). “It’s not a creature” is a layer-4 type-changing static
@@ -34,29 +35,19 @@ use crate::prelude::*;
 /// that form (601.3e). A `CastForm::Normal` cast from hand is still put the “you may pay”
 /// question in `r601_2c` as before, which differs from 601.2b’s announcement as the cast
 /// begins.
-#[must_use]
+#[keyword(ID)]
 pub fn impending(n: i32, mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::ImpendingAbility {
-            id: ID,
-            amount: terms::KeywordAmount(n),
-            cast: terms::AlternativeCost::mana_only(ID, mana, HAND),
-        },
-        abilities,
+    YOU.may(pay(mana)).rather_than(MANA_COST);
+    enters_with(n * TIME).if_(cost(ID).was_paid());
+    all(THIS)
+        .is_not_a_creature()
+        .as_long_as(cost(ID).was_paid() & counters(TIME).of(THIS).is(at_least(1)));
+    at(
+        beginning_of(END_STEP)
+            .of(YOU)
+            .if_(cost(ID).was_paid() & counters(TIME).of(THIS).is(at_least(1))),
+        |_| remove(1 * TIME).from(THIS),
     )
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.176a/impending");
-
-fn abilities(ability: &terms::ImpendingAbility) -> Vec<terms::Modification> {
-    let paid = || cost(ID).was_paid();
-    modifications![
-        enters_with(ability.amount * TIME).if_(cost(ID).was_paid()),
-        all(THIS).is_not_a_creature().as_long_as(paid() & counters(TIME).of(THIS).is(at_least(1))),
-        at(
-            beginning_of(END_STEP).of(YOU).if_(paid() & counters(TIME).of(THIS).is(at_least(1))),
-            |_| remove(1 * TIME).from(THIS),
-        ),
-    ]
-}

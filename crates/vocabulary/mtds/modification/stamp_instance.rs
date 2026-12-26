@@ -4,11 +4,15 @@ pub fn stamp_instance(modification: &mut terms::Modification, id: terms::Keyword
     match modification {
         terms::Modification::CastingCost(cost) => match &mut **cost {
             terms::CastingCost::Alternative(alternative) => {
-                alternative.id = id;
+                if alternative.id == terms::KeywordId("") {
+                    alternative.id = id;
+                }
                 alternative.instance = instance;
             }
             terms::CastingCost::Additional(additional) => {
-                additional.id = id;
+                if additional.id == terms::KeywordId("") {
+                    additional.id = id;
+                }
                 additional.instance = instance;
             }
         },
@@ -61,6 +65,21 @@ mod tests {
             terms::CastingCost::Additional(Box::new(terms::AdditionalCost::optional(id, cost![2]))),
         ));
         stamp_instance(&mut cost_modification, id, 1);
+        let kicker_id = terms::KeywordId("702.33a/kicker");
+        let mut multikicker_cost =
+            terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
+                terms::AdditionalCost::optional(kicker_id, cost![2]),
+            ))));
+        stamp_instance(&mut multikicker_cost, id, 1);
+        assert_eq!(
+            multikicker_cost,
+            terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
+                terms::AdditionalCost {
+                    instance: 1,
+                    ..terms::AdditionalCost::optional(kicker_id, cost![2])
+                },
+            ))))
+        );
         assert_eq!(
             cost_modification,
             terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(

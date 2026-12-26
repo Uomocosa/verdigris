@@ -12,7 +12,6 @@ pub fn alternative_cost(keyword: &logic::Keyword) -> Option<terms::AlternativeCo
                 .params::<terms::PrototypeAbility>()
                 .map(terms::PrototypeAbility::alternative_cost)
         })
-        .or_else(|| keyword.params::<terms::ImpendingAbility>().map(|ability| ability.cast.clone()))
         .or_else(|| {
             keyword.abilities().into_iter().find_map(|modification| match modification {
                 terms::Modification::CastingCost(cost) => match *cost {

@@ -20,8 +20,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AlternativeCost`, from the caster's hand):
-/// its mana part locks in at 601.2f like any mana cost. The bestowed characteristics are
+/// The cost is an ability of the spell (`YOU.may(pay(mana)).rather_than(MANA_COST)`,
+/// from the caster's hand): its mana part locks in at 601.2f like any mana cost. The
+/// bestowed characteristics are
 /// the `CastForm::Bestowed` considered definition (702.103b/d), and bestowed is a state on
 /// the spell (`terms::Bestowed`) carried to the permanent it becomes.
 ///
@@ -62,13 +63,9 @@ use crate::prelude::*;
 /// library), but the alternative cost here is usable from the hand only, the only zone
 /// the cast-from-zone machinery can play a card from today. The words it misses are the
 /// “any zone from which you could play the card it’s on” above.
-#[must_use]
+#[keyword(ID)]
 pub fn bestow(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AlternativeCost::mana_only(ID, mana, HAND),
-        |_alternative_cost| Vec::new(),
-    )
+    YOU.may(pay(mana)).rather_than(MANA_COST)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.103a/bestow");
@@ -90,10 +87,18 @@ mod tests {
         let keyword = bestow(cost);
         assert_eq!(keyword.id, terms::KeywordId("702.103a/bestow"));
         assert_eq!(
-            keyword.params::<terms::AlternativeCost>().map(|cost| cost.mana),
+            keyword.alternative_cost().map(|cost| cost.mana),
             Some(cost),
             "702.103a: bestow [cost] is paid rather than the mana cost"
         );
-        assert_eq!(keyword.abilities(), Vec::new());
+        assert_eq!(keyword.abilities().len(), 1);
+        assert_eq!(
+            keyword.alternative_cost(),
+            Some(terms::AlternativeCost::mana_only(
+                terms::KeywordId("702.103a/bestow"),
+                cost,
+                terms::ZoneName::Hand,
+            ))
+        );
     }
 }

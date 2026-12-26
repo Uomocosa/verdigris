@@ -12,6 +12,7 @@ pub fn with(
         mana: paid.mana,
         parts: paid.parts,
         from: Some(zone),
+        when: terms::AdditionalCostWhen::Announced,
         repeatable: false,
     };
     vec![permission.build(), terms::Modification::from(cost)]

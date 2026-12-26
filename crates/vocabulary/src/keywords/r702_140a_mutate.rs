@@ -31,8 +31,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is carried as keyword data (`terms::AlternativeCost` from the hand): its mana part
-/// locks in at 601.2f like any mana cost. Casting for the mutate cost is
+/// The cost is an ability of the spell (`YOU.may(pay(mana)).rather_than(MANA_COST)`,
+/// from the hand): its mana part locks in at 601.2f like any mana cost. Casting for
+/// the mutate cost is
 /// `CastForm::Mutating` (702.140a), whose considered definition gains the mutate target; the
 /// merge itself is performed in `r729_2_merge` (729.2), and a mutating spell whose target is
 /// illegal ceases to be mutating and enters as a creature in `r608_3a_permanent_enters`
@@ -42,13 +43,9 @@ use crate::prelude::*;
 /// definition writes the owner as `owned_by(You)`, the spell's controller, who is the owner of a
 /// card cast from hand in ordinary play. A spell whose controller is not its owner (a copy, or a
 /// card cast by another player) would name the wrong owner; no pool card reaches that.
-#[must_use]
+#[keyword(ID)]
 pub fn mutate(mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        terms::AlternativeCost::mana_only(ID, mana, HAND),
-        |_alternative_cost| Vec::new(),
-    )
+    YOU.may(pay(mana)).rather_than(MANA_COST)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.140a/mutate");
@@ -70,10 +67,13 @@ mod tests {
         let keyword = mutate(cost);
         assert_eq!(keyword.id, terms::KeywordId("702.140a/mutate"));
         assert_eq!(
-            keyword.params::<terms::AlternativeCost>().map(|cost| cost.mana),
-            Some(cost),
-            "702.140a: mutate [cost] is paid rather than the mana cost"
+            keyword.alternative_cost(),
+            Some(terms::AlternativeCost::mana_only(
+                terms::KeywordId("702.140a/mutate"),
+                cost,
+                terms::ZoneName::Hand,
+            ))
         );
-        assert_eq!(keyword.abilities(), Vec::new());
+        assert_eq!(keyword.abilities().len(), 1);
     }
 }

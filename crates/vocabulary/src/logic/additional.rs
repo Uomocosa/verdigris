@@ -17,6 +17,7 @@ pub struct Additional {
     /// The zone the spell must be cast from for this cost to apply (`None`: any zone).
     /// Set by `THIS.may_be_cast_from(zone).with(..)` (702.81a, 702.133a).
     pub(crate) from: Option<terms::ZoneName>,
+    pub(crate) when: terms::AdditionalCostWhen,
     pub(crate) repeatable: bool,
 }
 
@@ -27,6 +28,17 @@ impl Additional {
     /// “you may [cost]”: the mana and non-mana parts of the cost (118.8).
     #[must_use]
     pub fn may(self, paid: impl Into<logic::CostExpr>) -> Self {}
+
+    /// “for each mode beyond the first” (702.120a): the cost is paid once per mode
+    /// chosen beyond the first, never put to the caster as a separate `MAY`.
+    #[must_use]
+    pub fn for_each_mode_beyond_first(self) -> Self {}
+
+    /// “you may choose all modes” (702.42a): the cost is paid when all modes are
+    /// chosen instead of just the number specified, never put to the caster as a
+    /// separate `MAY`.
+    #[must_use]
+    pub fn to_choose_all_modes(self) -> Self {}
 }
 
 impl Additional {
@@ -70,6 +82,7 @@ mod tests {
             mana: logic::Cost::default(),
             parts: Vec::new(),
             from: None,
+            when: terms::AdditionalCostWhen::Announced,
             repeatable: false,
         };
         assert!(builder.any_number_of_times().repeatable);

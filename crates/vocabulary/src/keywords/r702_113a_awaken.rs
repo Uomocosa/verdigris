@@ -18,8 +18,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The keyword carries both numbers: N as `terms::KeywordAmount`, the cost as an
-/// alternative-cost ability (`Modification::CastingCost`, from the caster's hand; its
+/// The keyword carries both numbers: N and the cost are its parameters, the cost
+/// written as an alternative-cost ability
+/// (`YOU.may(pay(mana)).rather_than(MANA_COST)`, from the caster's hand; its
 /// mana part locks in at 601.2f like any mana cost, and “You may pay” is the caster's
 /// yes/no pick while casting, asked by `r601_2c_targets`). Its second ability is the
 /// spell ability `awakened_land` below, contributed through `spell_ability` like
@@ -33,16 +34,10 @@ use crate::prelude::*;
 /// The land target is `only_if(was_awakened())` (702.113b, 601.2c): the 601.2b
 /// announcement is known when targets are chosen at 601.2c, and a spell cast without
 /// paying awaken is cast as though it did not require the land target.
-#[must_use]
+#[keyword(ID)]
 pub fn awaken(counters: i32, mana: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(
-        ID,
-        (
-            terms::KeywordAmount(counters),
-            terms::AlternativeCost::mana_only(ID, mana, HAND),
-        ),
-        abilities,
-    )
+    YOU.may(pay(mana)).rather_than(MANA_COST);
+    spell_ability(awakened_land(counters))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.113a/awaken");
@@ -67,14 +62,4 @@ fn awakened_land(n: i32) -> logic::Effect {
         & land().base_pt(pt!(0, 0)).until_end_of_game()
         & land().gain(haste()).until_end_of_game())
     .if_(was_awakened())
-}
-
-fn abilities(params: &(terms::KeywordAmount, terms::AlternativeCost)) -> Vec<terms::Modification> {
-    let (terms::KeywordAmount(amount), alternative) = params;
-    vec![
-        terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
-            alternative.clone(),
-        )))),
-        spell_ability(awakened_land(*amount)),
-    ]
 }

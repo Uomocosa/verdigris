@@ -49,21 +49,21 @@ pub enum CastForm {
     /// lists (708.4, 601.3e).
     FaceDown(terms::KeywordId),
     /// 702.103a: cast bestowed, named by the keyword that grants it (bestow, 702.103a). The
-    /// cost data stays in that keyword's parameters (`terms::AlternativeCost`); the spell
+    /// cost is that keyword's casting-cost ability; the spell
     /// becomes an Aura enchantment with enchant creature as it is put on the stack (702.103b),
     /// and only its characteristics as modified by bestow are evaluated to determine if it
     /// can be cast (702.103d, 601.3e).
     Bestowed(terms::KeywordId),
     /// 702.146a: cast transformed, named by the keyword that grants it (disturb,
-    /// 702.146a, or `more_than_meets_the_eye`, 702.162a). The cost data stays in that
-    /// keyword's parameters (`terms::AlternativeCost`); the spell is put on the stack
+    /// 702.146a, or `more_than_meets_the_eye`, 702.162a). The cost is an alternative-cost
+    /// ability of that keyword; the spell is put on the stack
     /// with its back face up (712.11a) and has only the characteristics of its back
     /// face (712.8c), and a resolving permanent spell enters with its back face up
     /// (702.146b, 712.13).
     BackFace(terms::KeywordId),
     /// 702.140a: cast for its mutate cost, named by the keyword that grants it (mutate,
-    /// 702.140a). The cost data stays in that keyword's parameters
-    /// (`terms::AlternativeCost`); the spell becomes a mutating creature spell and targets a
+    /// 702.140a). The cost is that keyword's casting-cost ability; the spell becomes a
+    /// mutating creature spell and targets a
     /// non-Human creature with the same owner as this spell, so its considered definition
     /// gains that target (702.140a, evaluated under 601.3e).
     Mutating(terms::KeywordId),
