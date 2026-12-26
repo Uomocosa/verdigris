@@ -9,12 +9,12 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The static ability is a continuous effect granting the printed ability
-/// (`Layered::GainAbilities`, layer 6) with `as_long_as` the source is harnessed
+/// (layer 6, written `all(THIS).gain(..)`) with `as_long_as` the source is harnessed
 /// (`THIS.is(HARNESSED)`, 701.64b's designation), so the granted ability exists only while the
 /// designation holds and ends when the permanent leaves the battlefield (zone changes drop
 /// `Designations`). The granted ability may be any category (702.186b's “[Ability]”): granted
 /// keywords, triggered abilities (The Mind Stone's end-step trigger) and activated abilities
-/// all enter through `GainAbilities`.
+/// all enter through `gain(..)`.
 /// The harness action itself is `harness(..)` in `card_text::effects` (701.64a); the
 /// `BecomeDesignation` performer (`r702_112b_becomes_designation`) inserts `HARNESSED`, skipping
 /// objects that have left the battlefield, which is 701.64b's “Only permanents can be or become
@@ -26,11 +26,7 @@ use crate::prelude::*;
 /// Stone's {5}{W}, {T} harness cost is the modelled one.
 #[keyword("702.186/infinity")]
 pub fn infinity(ability: logic::Ability) -> logic::Keyword {
-    terms::Continuous::new(
-        &all(THIS),
-        terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![ability])),
-    )
-    .as_long_as(THIS.is(HARNESSED))
+    all(THIS).gain(ability).as_long_as(THIS.is(HARNESSED))
 }
 
 #[cfg(test)]
@@ -54,8 +50,9 @@ mod tests {
         };
         assert_eq!(
             continuous.modification,
-            terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![granted]))
+            terms::Modification::Characteristic(terms::Layered::GainKeyword(flying()))
         );
+        assert_eq!(granted, logic::Ability::from(flying()));
         assert_eq!(
             continuous.as_long_as,
             Some(logic::Condition::HasDesignation(HARNESSED).of(crate::THIS))

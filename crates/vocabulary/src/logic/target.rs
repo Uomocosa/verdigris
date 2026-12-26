@@ -72,7 +72,7 @@ impl Target {
     pub fn take_an_extra_turn(self) -> logic::Effect { self.do_(card_text::take_an_extra_turn()) }
     #[must_use]
     pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
-    pub fn gain(self, kw: logic::Keyword) -> logic::Lasting { logic::Lasting::from(self.do_(logic::Effect::from_kind(terms::EffectKind::GainKeyword(kw)))) }
+    pub fn gain(self, ability: impl Into<logic::Ability>) -> logic::Lasting { logic::Lasting::from(self.do_(logic::Effect::from_kind(ability.into().gain_kind()))) }
     #[must_use]
     pub fn untap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Untap)) }
     #[must_use]
@@ -244,6 +244,24 @@ mod tests {
         let up_to = card_text::target_up_to(2, creature());
         assert_eq!(up_to.min, 0);
         assert_eq!(up_to.count, 2);
+    }
+
+    #[test]
+    fn gain_takes_any_ability() {
+        let gained_ability = card_text::target(1, creature())
+            .gain(logic::Ability::from(card_text::draw(1)))
+            .until_end_of_turn();
+        assert_eq!(
+            gained_ability.kind,
+            terms::EffectKind::ApplyModification(terms::Modification::Characteristic(
+                terms::Layered::GainAbilities(vec![logic::Ability::from(card_text::draw(1))])
+            )),
+            "613.1f: a target gains any ability, not only a keyword"
+        );
+        assert_eq!(
+            gained_ability.target,
+            Some(card_text::target(1, creature()))
+        );
     }
 
     #[test]

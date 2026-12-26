@@ -69,7 +69,7 @@ impl This {
     }
     #[must_use]
     pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(logic::Effect::from_kind(got.kind()).to(self)) }
-    pub fn gain(self, kw: logic::Keyword) -> logic::Lasting { logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::GainKeyword(kw)).to(self)) }
+    pub fn gain(self, ability: impl Into<logic::Ability>) -> logic::Lasting { logic::Lasting::from(logic::Effect::from_kind(ability.into().gain_kind()).to(self)) }
     #[must_use]
     pub const fn is_every(self, _: terms::CreatureType) -> terms::Modification { terms::Modification::Characteristic(terms::Layered::BecomeEveryCreatureType) }
     #[must_use]

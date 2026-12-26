@@ -71,13 +71,7 @@ fn abilities() -> Vec<terms::Modification> {
     );
     modifications![
         spell_ability(encoded_on()),
-        terms::Continuous::new(
-            &card_text::all(permanent() & linked_to(ENCODED, THIS)),
-            terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![
-                logic::Ability::from(granted),
-            ])),
-        )
-        .functions_in(EXILE)
+        all(permanent() & linked_to(ENCODED, THIS)).gain(granted).functions_in(EXILE)
     ]
 }
 

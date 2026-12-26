@@ -21,8 +21,8 @@ pub fn unearth(cost: logic::Cost) -> logic::Keyword {
         cost,
         put(THIS).from(GRAVEYARD).into(BATTLEFIELD.under(OWNER)).then(|returned| {
             let it = returned;
-            card_text::gain(haste()).object_from(it).until_end_of_game()
-                & card_text::gain(exile_instead()).object_from(it).until_end_of_game()
+            it.gain(haste()).until_end_of_game()
+                & it.gain(exile_instead()).until_end_of_game()
                 & delayed(at(the_next(END_STEP), move |_| exile(it)))
         }),
     )

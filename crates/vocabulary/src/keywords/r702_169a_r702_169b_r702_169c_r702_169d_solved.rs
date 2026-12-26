@@ -32,7 +32,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// “Solved” grants its ability only while the source holds the `SOLVED` designation
-/// (719.3b), the shape of 702.186b’s ∞: a continuous `Layered::GainAbilities` with
+/// (719.3b), the shape of 702.186b’s ∞: a continuous gain (`all(THIS).gain(..)`) with
 /// `as_long_as` `THIS.is(SOLVED)`, so the granted ability exists only while solved and ends
 /// when the permanent leaves the battlefield (zone changes drop `Designations`). The granted
 /// ability may be any category (702.169a) for the same reason. “To solve” is a triggered
@@ -42,11 +42,7 @@ use crate::prelude::*;
 /// meaning and are not modelled.
 #[keyword("702.169/solved")]
 pub fn solved(ability: logic::Ability) -> logic::Keyword {
-    terms::Continuous::new(
-        &all(THIS),
-        terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![ability])),
-    )
-    .as_long_as(THIS.is(SOLVED))
+    all(THIS).gain(ability).as_long_as(THIS.is(SOLVED))
 }
 
 /// 719.3a “To solve — [Condition]” means “At the beginning of your end step, if [condition] and
@@ -83,8 +79,9 @@ mod tests {
         };
         assert_eq!(
             continuous.modification,
-            terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![granted]))
+            terms::Modification::Characteristic(terms::Layered::GainKeyword(flying()))
         );
+        assert_eq!(granted, logic::Ability::from(flying()));
         assert_eq!(
             continuous.as_long_as,
             Some(logic::Condition::HasDesignation(SOLVED).of(crate::THIS))

@@ -139,6 +139,14 @@ impl MoveToZone {
 }
 
 #[rustfmt::skip]
+impl MoveToZoneRoles {
+    /// The object that moved gains the ability (611.2a).
+    pub fn gain(self, ability: impl Into<logic::Ability>) -> logic::Lasting {
+        terms::ArgRef::from(self).gain(ability)
+    }
+}
+
+#[rustfmt::skip]
 impl From<MoveToZoneRoles> for terms::ArgRef {
     fn from(_: MoveToZoneRoles) -> Self {
         Self::NewObjectIn {

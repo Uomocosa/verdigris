@@ -166,9 +166,9 @@ impl ArgRef {
 
 #[rustfmt::skip]
 impl ArgRef {
-    /// This object gains the keyword (611.2a).
-    pub fn gain(self, keyword: logic::Keyword) -> logic::Lasting {
-        card_text::gain(keyword).object_from(self)
+    /// This object gains the ability (611.2a).
+    pub fn gain(self, ability: impl Into<logic::Ability>) -> logic::Lasting {
+        card_text::gain(ability).object_from(self)
     }
 
     /// Gain the given amount of life.

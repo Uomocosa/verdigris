@@ -51,6 +51,28 @@ impl From<terms::Replacement> for Ability {
 }
 
 impl Ability {
+    /// The layered change gaining this ability (613.1f, layer 6). A keyword keeps the
+    /// `GainKeyword` shape its rules read; any other ability is gained as an ability.
+    pub(crate) fn gain_layered(self) -> terms::Layered {
+        match self {
+            Self::Static(terms::StaticAbility::Keyword(keyword)) => {
+                terms::Layered::GainKeyword(keyword)
+            }
+            ability => terms::Layered::GainAbilities(vec![ability]),
+        }
+    }
+
+    /// The lasting effect gaining this ability (611.2a): the same two shapes as
+    /// [`Ability::gain_layered`].
+    pub(crate) fn gain_kind(self) -> terms::EffectKind {
+        match self.gain_layered() {
+            terms::Layered::GainKeyword(keyword) => terms::EffectKind::GainKeyword(keyword),
+            layered => {
+                terms::EffectKind::ApplyModification(terms::Modification::Characteristic(layered))
+            }
+        }
+    }
+
     /// Stamps the instance of keyword `id` onto this ability's paid-cost reads (702.157b). A
     /// bare keyword ability carries no reads of its own; its abilities are stamped when they
     /// are expanded (`Keyword::abilities_with_instance`).

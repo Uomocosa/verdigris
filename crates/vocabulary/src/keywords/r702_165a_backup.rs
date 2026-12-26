@@ -77,17 +77,27 @@ fn trigger(
     amount: terms::KeywordAmount,
     printed_below: Vec<logic::Ability>,
 ) -> terms::TriggeredAbility {
-    let granted: Vec<logic::Ability> =
-        printed_below.into_iter().filter(|ability| !is_backup(ability)).collect();
     let chosen = target(1, creature());
-    let grant = logic::Effect::from_kind(terms::EffectKind::ApplyModification(
-        terms::Modification::Characteristic(terms::Layered::GainAbilities(granted)),
-    ))
-    .to(chosen.clone())
-    .if_(logic::Condition::CardType(CREATURE) & !is(THIS));
+    let grant = printed_below.into_iter().filter(|ability| !is_backup(ability)).fold(
+        None::<logic::Effect>,
+        |granted, ability| {
+            let gain = chosen
+                .clone()
+                .gain(ability)
+                .until_end_of_turn()
+                .if_(logic::Condition::CardType(CREATURE) & !is(THIS));
+            Some(match granted {
+                Some(granted) => granted & gain,
+                None => gain,
+            })
+        },
+    );
     let mut counters = put_counters(amount * PLUS_ONE_PLUS_ONE).to(chosen);
     counters.duration = terms::Duration::UntilEndOfTurn;
-    when(THIS.provided(ENTER), move |_| counters & grant)
+    when(THIS.provided(ENTER), move |_| match grant {
+        Some(grant) => counters & grant,
+        None => counters,
+    })
 }
 
 #[cfg(test)]

@@ -1,10 +1,10 @@
 use crate::logic;
 use crate::terms;
 
-pub fn gain(all: &terms::All, keyword: logic::Keyword) -> terms::Continuous {
+pub fn gain(all: &terms::All, ability: impl Into<logic::Ability>) -> terms::Continuous {
     terms::Continuous::new(
         all,
-        terms::Modification::Characteristic(terms::Layered::GainKeyword(keyword)),
+        terms::Modification::Characteristic(ability.into().gain_layered()),
     )
 }
 
@@ -26,7 +26,21 @@ mod tests {
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            terms::Modification::Characteristic(terms::Layered::GainKeyword(keyword))
+            terms::Modification::Characteristic(terms::Layered::GainKeyword(keyword.clone()))
+        );
+        let continuous = gain(
+            &card_text::all(creature()),
+            logic::Ability::from(card_text::all(creature()).gain(keyword)),
+        );
+        assert_eq!(
+            continuous.modification,
+            terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![
+                logic::Ability::from(card_text::all(creature()).gain(logic::Keyword::from_plain(
+                    terms::KeywordId("test/vigilance"),
+                    Vec::new,
+                )))
+            ])),
+            "613.1f: a static gains any ability, not only a keyword"
         );
     }
 }

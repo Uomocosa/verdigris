@@ -20,5 +20,5 @@ use crate::prelude::*;
 #[keyword("702.136/riot")]
 pub fn riot() -> logic::Keyword {
     YOU.may_have(enters_with(1 * PLUS_ONE_PLUS_ONE))
-        .otherwise(|entered| card_text::gain(haste()).object_from(entered).until_end_of_game())
+        .otherwise(|entered| entered.gain(haste()).until_end_of_game())
 }

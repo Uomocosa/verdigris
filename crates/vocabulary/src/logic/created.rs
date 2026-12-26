@@ -1,3 +1,4 @@
+use crate::logic;
 use crate::terms;
 
 /// The result of an effect that created objects: the objects it put onto the battlefield.
@@ -14,6 +15,11 @@ impl Created {
     /// that gains that much life itself.
     #[must_use]
     pub const fn total(&self) -> terms::Amount { terms::Amount::LifeLostByPreviousEffect }
+
+    /// The created objects gain the ability (611.2a).
+    pub fn gain(self, ability: impl Into<logic::Ability>) -> logic::Lasting {
+        self.tokens().gain(ability)
+    }
 }
 
 /// 400.7j: a following part of the effect finds the object the effect moved, so the created

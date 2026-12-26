@@ -212,10 +212,8 @@ pub fn pair(object: impl Into<terms::ArgRef>, partner: impl Into<terms::ArgRef>)
     )
 }
 
-pub fn gain(keyword: logic::Keyword) -> logic::Lasting {
-    logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::GainKeyword(
-        keyword,
-    )))
+pub fn gain(ability: impl Into<logic::Ability>) -> logic::Lasting {
+    logic::Lasting::from(logic::Effect::from_kind(ability.into().gain_kind()))
 }
 
 pub fn gain_control_of(target: impl Into<logic::Target>) -> logic::Lasting {

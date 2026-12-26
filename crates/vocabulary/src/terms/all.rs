@@ -20,7 +20,7 @@ pub struct CostChange {
 #[atomic_delegates]
 impl All {
     #[must_use]
-    pub fn gain(&self, keyword: logic::Keyword) -> terms::Continuous {}
+    pub fn gain(&self, ability: impl Into<logic::Ability>) -> terms::Continuous {}
 
     #[must_use]
     pub fn get_pt(&self, power: i32, toughness: i32) -> terms::Continuous {}
