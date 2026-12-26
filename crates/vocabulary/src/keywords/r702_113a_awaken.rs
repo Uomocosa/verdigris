@@ -24,22 +24,21 @@ use crate::prelude::*;
 /// yes/no pick while casting, asked by `r601_2c_targets`). Its second ability is the
 /// spell ability `awakened_land` below, contributed through `spell_ability` like
 /// cipher's (702.99a): it is appended after the card's own spell instructions, as
-/// printed, and gated instruction by instruction on `was_awakened()`, the paid marker
-/// read back from `CastWithAlternativeCost`. Each instruction is its own conditional
-/// kind because a conditional kind chooses its branch in the performer while its
-/// chain's follow-ups still apply. The type change is layer 4 (`613.1d`), the 0/0 is
-/// layer 7b (`613.4b`), haste is layer 6 and the counters land in layer 7c over the
-/// 0/0.
+/// printed, and gated as one chain on `was_awakened()`, the paid marker
+/// read back from `CastWithAlternativeCost` (`if_` makes every joined instruction a
+/// conditional kind, so each chooses its branch in the performer). The type change is layer 4
+/// (`613.1d`), the 0/0 is layer 7b (`613.4b`), haste is layer 6 and the counters land in layer 7c
+/// over the 0/0.
 ///
 /// The land target is `only_if(was_awakened())` (702.113b, 601.2c): the 601.2b
 /// announcement is known when targets are chosen at 601.2c, and a spell cast without
 /// paying awaken is cast as though it did not require the land target.
 #[must_use]
-pub fn awaken(counters: u32, mana: logic::Cost) -> logic::Keyword {
+pub fn awaken(counters: i32, mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(
         ID,
         (
-            terms::KeywordAmount(i32::try_from(counters).unwrap_or(i32::MAX)),
+            terms::KeywordAmount(counters),
             terms::AlternativeCost::mana_only(ID, mana, HAND),
         ),
         abilities,
@@ -56,38 +55,26 @@ pub fn was_awakened() -> logic::Condition {
 
 /// 702.113a's spell ability: "put N +1/+1 counters on target land you control."
 ///
-/// That land becomes a 0/0 Elemental creature with haste. It's still a land. Put first in the
-/// chain it carries the spell's one target and the until-end-of-game duration (611.2a:
-/// no duration is stated, so the type change lasts until the end of the game).
+/// That land becomes a 0/0 Elemental creature with haste. It's still a land. The four
+/// instructions share the spell's one target; the instant put-counters takes the
+/// until-end-of-game duration (611.2a: no duration is stated, so the type change lasts
+/// until the end of the game) from the becoming effect it joins.
 #[must_use]
-fn awakened_land(counters: u32) -> logic::Effect {
-    let awakened_land = target(1, land() & controlled_by(YOU)).only_if(was_awakened());
-    let awakened = was_awakened();
-    let counters = logic::Lasting::from(
-        card_text::put_counters(
-            terms::KeywordAmount(i32::try_from(counters).unwrap_or(i32::MAX)) * PLUS_ONE_PLUS_ONE,
-        )
-        .to(awakened_land.clone()),
-    )
-    .until_end_of_game()
-    .if_(awakened.clone());
-    let becomes = awakened_land
-        .clone()
-        .becomes(ELEMENTAL & CREATURE)
-        .until_end_of_game()
-        .if_(awakened.clone());
-    let base = awakened_land.clone().base_pt(pt!(0, 0)).until_end_of_game().if_(awakened.clone());
-    let haste = awakened_land.gain(haste()).until_end_of_game().if_(awakened);
-    counters & becomes & base & haste
+fn awakened_land(n: i32) -> logic::Effect {
+    let land = || target(1, land() & controlled_by(YOU)).only_if(was_awakened());
+    (put_counters(n * PLUS_ONE_PLUS_ONE).to(land())
+        & land().becomes(ELEMENTAL & CREATURE).until_end_of_game()
+        & land().base_pt(pt!(0, 0)).until_end_of_game()
+        & land().gain(haste()).until_end_of_game())
+    .if_(was_awakened())
 }
 
 fn abilities(params: &(terms::KeywordAmount, terms::AlternativeCost)) -> Vec<terms::Modification> {
     let (terms::KeywordAmount(amount), alternative) = params;
-    let counters = u32::try_from(*amount).unwrap_or(0);
     vec![
         terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
             alternative.clone(),
         )))),
-        spell_ability(awakened_land(counters)),
+        spell_ability(awakened_land(*amount)),
     ]
 }

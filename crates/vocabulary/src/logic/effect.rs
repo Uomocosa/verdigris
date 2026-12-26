@@ -104,11 +104,16 @@ impl Effect {
         bare && (self.target.is_none() || self.target == head.target)
             && (self.affected.is_none() || self.affected == head.affected)
             && (self.object.is_none() || self.object == head.object)
-            && (self.duration == terms::Duration::Instant || self.duration == head.duration)
+            && (self.duration == terms::Duration::Instant
+                || head.duration == terms::Duration::Instant
+                || self.duration == head.duration)
     }
 
     fn join_follow_up(mut self, mut next: Self) -> Self {
         self.may = next.may.take().or_else(|| self.may.take());
+        if self.duration == terms::Duration::Instant {
+            self.duration = next.duration;
+        }
         match self.follow_ups.iter_mut().find(|slot| slot.is_none()) {
             Some(slot) => {
                 *slot = Some(next.kind);
@@ -547,6 +552,46 @@ mod tests {
         assert_conditional(
             &after.kind,
             &terms::EffectKind::GainLife(terms::Amount::Fixed(1)),
+        );
+    }
+
+    #[test]
+    fn an_instant_first_effect_takes_the_next_effects_duration() {
+        let creature = card_text::target(1, card_text::any_target());
+        let lasts = logic::Lasting::from(creature.clone().tap()).until_end_of_turn();
+        let joined = card_text::put_counters(1 * POISON).to(creature.clone()) & lasts;
+        assert_eq!(
+            joined.kind,
+            terms::EffectKind::PutCounters {
+                kind: POISON,
+                amount: terms::Amount::Fixed(1),
+            }
+        );
+        assert_eq!(
+            joined.duration,
+            terms::Duration::UntilEndOfTurn,
+            "an instant head joined with a lasting follow-up takes its duration"
+        );
+        assert_eq!(
+            joined.follow_ups[0],
+            Some(terms::EffectKind::Tap),
+            "the lasting effect is the head's follow-up"
+        );
+        assert!(
+            joined.then.is_none(),
+            "a shared target stays joined on purpose"
+        );
+        let other = card_text::target(1, card_text::player());
+        let unjoined = card_text::put_counters(1 * POISON).to(other)
+            & logic::Lasting::from(creature.tap()).until_end_of_turn();
+        assert_eq!(
+            unjoined.duration,
+            terms::Duration::Instant,
+            "a head that does not share its slots keeps its own duration"
+        );
+        assert!(
+            unjoined.then.is_some(),
+            "a different target is chained whole, not joined"
         );
     }
 

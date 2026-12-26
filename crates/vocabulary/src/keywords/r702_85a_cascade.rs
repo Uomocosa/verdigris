@@ -55,9 +55,10 @@ pub fn cascade() -> logic::Keyword {
         exile_from_top_of(LIBRARY)
             .until(!card_type(LAND) & mana_value().is(less_than(mana_value().of(THIS))))
             .then(|exiled| {
-                YOU.may(cast_without_paying(exiled.last()).if_(
-                    !(*card_type(LAND)).clone() & mana_value().is(less_than(mana_value().of(THIS))),
-                )) & put(exiled.not_cast()).on_bottom_of(LIBRARY).in_random_order()
+                YOU.may(
+                    cast_without_paying(exiled.last())
+                        .if_(!card_type(LAND) & mana_value().is(less_than(mana_value().of(THIS)))),
+                ) & put(exiled.not_cast()).on_bottom_of(LIBRARY).in_random_order()
             })
     })
 }

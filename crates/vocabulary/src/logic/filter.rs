@@ -17,6 +17,11 @@ impl From<logic::Condition> for Filter {
 }
 
 #[rustfmt::skip]
+impl From<Filter> for logic::Condition {
+    fn from(filter: Filter) -> Self { (*filter).clone() }
+}
+
+#[rustfmt::skip]
 impl From<logic::Players> for Filter {
     fn from(players: logic::Players) -> Self { Self::player() & Self::controlled_by(players) }
 }

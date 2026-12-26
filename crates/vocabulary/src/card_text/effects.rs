@@ -919,7 +919,8 @@ pub const fn look_at_top(count: u32, zone: terms::OwnedZoneName) -> LookAtTopEff
 
 impl logic::Effect {
     #[must_use]
-    pub fn if_(self, when: logic::Condition) -> Self {
+    pub fn if_(self, when: impl Into<logic::Condition>) -> Self {
+        let when = when.into();
         let Self {
             kind,
             follow_ups,
