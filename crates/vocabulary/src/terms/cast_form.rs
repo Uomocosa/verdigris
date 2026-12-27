@@ -68,10 +68,11 @@ pub enum CastForm {
     /// gains that target (702.140a, evaluated under 601.3e).
     Mutating(terms::KeywordId),
     /// 702.160a: cast prototyped, named by the keyword that grants it (prototype,
-    /// 702.160a). The cost data stays in that keyword's parameters
-    /// (`terms::PrototypeAbility`, from hand); the considered definition uses only the
-    /// alternative mana cost, power and toughness (718.3a–b), and prototyped is a state
-    /// on the spell (`terms::Prototyped`) carried to the permanent it becomes (718.3b).
+    /// 702.160a). The cost says prototyped on itself; the alternative power and
+    /// toughness stay in that keyword's parameters (`terms::PrototypeAbility`); the
+    /// considered definition uses only the alternative mana cost, power and toughness
+    /// (718.3a–b), and prototyped is a state on the spell (`terms::Prototyped`)
+    /// carried to the permanent it becomes (718.3b).
     Prototype(terms::KeywordId),
     /// 709.3a: cast as one half of a split card, named by the half (`Face::Front`
     /// is the left half, `Face::Back` the right). Only the chosen half is evaluated
@@ -186,8 +187,8 @@ impl CastForm {
     /// This is the one decode from the one announced-form memory
     /// (`stack::CastWithAlternativeCost`). A cost that says transformed or converted
     /// on itself is the back-face form; a cost that still says `Alternative` falls
-    /// through to the bestow, mutate and prototype branches until their jobs move
-    /// them onto their own kinds.
+    /// through to the bestow and mutate branches until their jobs move them onto
+    /// their own kinds.
     #[must_use]
     pub fn for_alternative_cost(
         printed: &logic::CardDefinition,
@@ -213,8 +214,6 @@ impl CastForm {
             Self::Bestowed(id)
         } else if id == keywords::mutate::ID {
             Self::Mutating(id)
-        } else if id == keywords::prototype::ID {
-            Self::Prototype(id)
         } else {
             Self::Alternative(id, instance)
         }
@@ -1027,7 +1026,7 @@ mod tests {
         assert_eq!(
             CastForm::for_alternative_cost(&printed, terms::KeywordId("702.160a/prototype"), 0),
             prototype,
-            "702.160a: prototype's alternative cost is the prototyped form"
+            "702.160a: prototype says prototyped on its cost, so it is the prototyped form"
         );
         assert_eq!(
             prototype.keyword_id(),

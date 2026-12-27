@@ -9,14 +9,26 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The alternative characteristics are the keyword's parameters (the inset mana cost and
-/// power/toughness), which `CardDefinition::prototype_abilities` reads back as a
-/// `terms::PrototypeAbility`; casting prototyped is `CastForm::Prototype`, whose considered
-/// definition is the printed card with only that alternative set (718.3a–b), paid as an
-/// alternative cost from hand (118.9). Prototyped is a state on the spell
+/// The cast is written in the card's words: `YOU.may(cast_prototyped(THIS)`
+/// `.using(cost, power_toughness))` — 718.3: “the player chooses whether they cast
+/// the card normally or cast it as a prototyped spell using the prototype keyword
+/// ability”. It is not “rather than its mana cost”: no `rather_than(MANA_COST)`
+/// appears. The builder carries the inset mana cost on the existing
+/// alternative-cost carrier with `form: CastFormKind::Prototype`, which
+/// `CastForm::for_alternative_cost` reads, never from this keyword's id. The
+/// alternative power/toughness said by `.using(..)` are this keyword's parameters,
+/// which `CardDefinition::prototype_abilities` reads back as a
+/// `terms::PrototypeAbility` (checked against the parameters in the test below);
+/// casting prototyped is `CastForm::Prototype`, whose considered definition is the
+/// printed card with only that alternative set (718.3a–b), from hand. Prototyped is
+/// a state on the spell
 /// (`terms::Prototyped`) carried to the permanent it becomes, and removed on every other move,
 /// so outside the stack and battlefield the card has only its normal characteristics (718.4).
 /// Characteristics other than power, toughness, mana cost and colour are unchanged (718.5).
+///
+/// 718.3 As a player casts a prototype card, the player chooses whether they cast the card
+/// normally or cast it as a prototyped spell using the prototype keyword ability (see rule
+/// 702.160, “Prototype”).
 ///
 /// 718.2a The existence and values of these alternative characteristics are part of the
 /// object’s copiable values.
@@ -50,7 +62,9 @@ use crate::prelude::*;
 /// mana cost, other than cascade's library cast, which no fixture combines with a prototype
 /// card), so neither has a `MockGame` test.
 #[keyword(ID)]
-pub fn prototype(cost: logic::Cost, power_toughness: terms::PowerToughness) -> logic::Keyword {}
+pub fn prototype(cost: logic::Cost, power_toughness: terms::PowerToughness) -> logic::Keyword {
+    YOU.may(cast_prototyped(THIS).using(cost, power_toughness))
+}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.160a/prototype");
 
@@ -72,18 +86,19 @@ mod tests {
             Some(&(cost![3, G, G], pt!(3, 5))),
             "702.160a: the inset mana cost and power/toughness are the alternative characteristics"
         );
-        assert_eq!(keyword.abilities(), Vec::new());
+        assert_eq!(keyword.abilities().len(), 1);
         assert_eq!(
             keyword.alternative_cost(),
-            Some(
-                terms::PrototypeAbility::new(
+            Some(terms::AlternativeCost {
+                form: terms::CastFormKind::Prototype,
+                ..terms::AlternativeCost::mana_only(
                     terms::KeywordId("702.160a/prototype"),
                     cost![3, G, G],
-                    pt!(3, 5)
+                    terms::ZoneName::Hand
                 )
-                .alternative_cost()
-            ),
-            "702.160a: casting prototyped pays the inset mana cost"
+            }),
+            "702.160a: casting prototyped pays the inset mana cost, and says prototyped \
+             on the cost"
         );
         let _ = logic::Cost::default();
     }

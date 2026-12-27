@@ -28,9 +28,9 @@ pub struct AlternativeCost {
     pub parts: Vec<terms::CastCostPart>,
     pub condition: Option<logic::Condition>,
     pub from: terms::ZoneName,
-    /// How the granting ability says this spell is cast (transformed or converted):
-    /// read by `CastForm::for_alternative_cost`, never by comparing this cost's
-    /// keyword id.
+    /// How the granting ability says this spell is cast (transformed, converted or
+    /// prototyped): read by `CastForm::for_alternative_cost`, never by comparing
+    /// this cost's keyword id.
     pub form: terms::CastFormKind,
     /// 702.35a: when the cast does not happen (declined, or returned before it completes, 732.1),
     /// the card goes to its owner's graveyard instead of staying where it is.

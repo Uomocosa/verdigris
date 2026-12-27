@@ -103,7 +103,7 @@ impl Keyword {
 
     /// The alternative casting cost this keyword instance grants (118.9), from its ability
     /// (`Modification::CastingCost`) or, for a keyword not yet written as an ability, from
-    /// its data (`AlternativeCost`, or the cast carried by plot, foretell, prototype or
+    /// its data (`AlternativeCost`, or the cast carried by plot, foretell or
     /// impending). One place turns both sources into the same data.
     #[must_use]
     pub fn alternative_cost(&self) -> Option<terms::AlternativeCost> {}

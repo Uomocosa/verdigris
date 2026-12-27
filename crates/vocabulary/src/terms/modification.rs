@@ -90,6 +90,13 @@ impl IntoModifications for logic::RatherThan {
 }
 
 #[rustfmt::skip]
+impl IntoModifications for logic::CastPrototyped {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![self.into()]
+    }
+}
+
+#[rustfmt::skip]
 impl IntoModifications for logic::MayCastFrom {
     fn into_modifications(self) -> Vec<Modification> {
         self.build().into_iter().collect()

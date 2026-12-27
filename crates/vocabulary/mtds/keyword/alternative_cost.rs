@@ -8,17 +8,6 @@ pub fn alternative_cost(keyword: &logic::Keyword) -> Option<terms::AlternativeCo
         .or_else(|| keyword.params::<terms::PlotAbility>().map(|ability| ability.cast.clone()))
         .or_else(|| keyword.params::<terms::ForetellAbility>().map(|ability| ability.cast.clone()))
         .or_else(|| {
-            if keyword.id != terms::KeywordId("702.160a/prototype") {
-                return None;
-            }
-            keyword.params::<(logic::Cost, terms::PowerToughness)>().map(
-                |(cost, power_toughness)| {
-                    terms::PrototypeAbility::new(keyword.id, *cost, *power_toughness)
-                        .alternative_cost()
-                },
-            )
-        })
-        .or_else(|| {
             keyword.abilities().into_iter().find_map(|modification| match modification {
                 terms::Modification::CastingCost(cost) => match *cost {
                     terms::CastingCost::Alternative(alternative) => Some(*alternative),

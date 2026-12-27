@@ -2,9 +2,10 @@
 ///
 /// Carried on `terms::AlternativeCost::form` by the ability that grants the cost:
 /// the keyword says its own casting form (disturb: cast transformed; more than
-/// meets the eye: cast converted), and `CastForm::for_alternative_cost` reads it
-/// from there instead of comparing keyword ids. Later ways to cast (bestow,
-/// mutate, prototype, face down) say their form the same way, in this one carrier.
+/// meets the eye: cast converted; prototype: cast prototyped), and
+/// `CastForm::for_alternative_cost` reads it from there instead of comparing keyword
+/// ids. Later ways to cast (bestow, mutate, face down) say their form the same way,
+/// in this one carrier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum CastFormKind {
     /// 118.9: an alternative cost that casts the card as printed.
