@@ -21,6 +21,13 @@ macro_rules! keyword_translation_tests {
                     answers.rules.entities.iter().map(|entity| entity.id()).collect();
                 for source in sources {
                     let modifications = answers.rules.mods(source);
+                    for modification in &modifications {
+                        assert!(
+                            !modification.has_unpayable_cost(),
+                            "keyword sample {} carries a cost holding an unpayable part",
+                            stringify!($name)
+                        );
+                    }
                     crate::datalog::Solver::compile_card::<crate::events::Activate>(
                         &answers.rules,
                         source,

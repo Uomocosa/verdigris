@@ -20,6 +20,12 @@ impl From<logic::Effect> for Ability {
     }
 }
 
+impl From<logic::CostOrEffect> for Ability {
+    fn from(action: logic::CostOrEffect) -> Self {
+        Self::Spell(Box::new(action.effect))
+    }
+}
+
 impl From<terms::TriggeredAbility> for Ability {
     fn from(ability: terms::TriggeredAbility) -> Self {
         Self::Triggered(Box::new(ability))

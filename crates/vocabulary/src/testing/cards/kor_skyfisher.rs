@@ -9,7 +9,7 @@ pub const KOR_SKYFISHER: testing::ReferenceCard = testing::ReferenceCard {
             flying(),
             when(THIS.provided(ENTER), |_| {
                 choose(1, permanent() & controlled_by(YOU))
-                    .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)))
+                    .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)).into())
             }),
         }
     },

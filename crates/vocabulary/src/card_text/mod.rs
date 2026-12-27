@@ -55,10 +55,10 @@ pub use effects::{
     draw, exchange, exile, exile_from_top_of, exile_objects, face_down, gain, gain_control_of,
     gain_life, get, harness, increase_speed, linked, look_at_top, lose_life, lose_the_game, mill,
     monstrosity, open_attraction, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put,
-    put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters,
-    return_to_hand, reveal, reveal_top, sacrifice, search, set_life_total, shuffle, spell_ability,
-    spell_ability_before, state_based, take_an_extra_turn, tap, target, target_up_to, transform,
-    turn_face_down, win_the_game,
+    put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters, reveal,
+    reveal_top, sacrifice, search, set_life_total, shuffle, spell_ability, spell_ability_before,
+    state_based, take_an_extra_turn, tap, target, target_up_to, transform, turn_face_down,
+    win_the_game,
 };
 pub use filters::{
     another, another_creature, another_permanent, any_source, any_target, artifact, attacking,

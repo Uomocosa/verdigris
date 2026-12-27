@@ -6,7 +6,7 @@ pub const BROKEN_BOND: testing::ReferenceCard = testing::ReferenceCard {
             destroy(target(1, artifact() | enchantment())).then(|_| {
                 YOU.may(
                     choose(1, card_type(LAND) & in_zone(HAND.of(YOU)))
-                        .then(|chosen| put(chosen.object()).into(BATTLEFIELD.under(OWNER))),
+                        .then(|chosen| put(chosen.object()).into(BATTLEFIELD.under(OWNER)).into()),
                 )
             }),
         )

@@ -48,6 +48,15 @@ impl Cost {
             parts: vec![Self::unpayable_part()],
         }
     }
+
+    /// True when one part is [`Cost::unpayable_part`]: a verb form that cannot be a
+    /// cost was placed where a cost is wanted (118.3), so this cost can never be paid.
+    /// No keyword or card definition may carry one.
+    #[must_use]
+    pub fn has_unpayable_part(&self) -> bool {
+        let unpayable = Self::unpayable_part();
+        self.parts.contains(&unpayable)
+    }
 }
 
 #[rustfmt::skip]
@@ -240,5 +249,7 @@ mod tests {
                 if matches!(&**casting, cost if cost.rather_than.is_some() && (cost.pay.mana == cost![5, U] && cost.pay.parts.len() == 1))
         ));
         let _ = logic::Mana::default();
+        assert!(Cost::not_a_cost().has_unpayable_part());
+        assert!(!mana_only.has_unpayable_part());
     }
 }

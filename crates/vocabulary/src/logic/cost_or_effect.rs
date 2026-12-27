@@ -126,6 +126,8 @@ impl CostOrEffect {
     #[must_use]
     pub fn if_(self, when: impl Into<logic::Condition>) -> logic::Effect { self.effect.if_(when) }
     #[must_use]
+    pub fn with(self, amount: impl Into<terms::CounterAmount>) -> logic::Effect { self.effect.with(amount) }
+    #[must_use]
     pub fn face_down(self) -> logic::Effect { self.effect.face_down() }
     #[must_use]
     pub fn to_graveyard_if_not_cast(self) -> logic::Effect { self.effect.to_graveyard_if_not_cast() }
@@ -142,14 +144,16 @@ impl logic::May for CostOrEffect {
 
 #[cfg(test)]
 mod tests {
+    use crate::HAND;
     use crate::card_text::{
         another_creature, any_number_of, at_least, cast_without_paying, creature, discard, draw,
-        exile, one, pay, return_to_hand, sacrifice, tap,
+        exile, one, pay, put, sacrifice, tap,
     };
     use crate::cost;
     use crate::logic;
     use crate::terms;
     use crate::terms::MANA_COST;
+    use crate::terms::arg_ref::OWNER;
     use crate::{GRAVEYARD, THIS, YOU};
 
     use super::CostOrEffect;
@@ -201,7 +205,7 @@ mod tests {
         assert_eq!(exiled.parts, vec![terms::CostPart::exile_from_graveyard(1)]);
         let zoneless: logic::Cost = exile(one(creature())).into();
         assert_eq!(zoneless, logic::Cost::not_a_cost());
-        let returned: logic::Cost = return_to_hand(one(creature())).into();
+        let returned: logic::Cost = put(one(creature())).into(HAND.of(OWNER)).into();
         assert_eq!(
             returned.parts,
             vec![terms::CostPart::return_to_hand(1, creature())]
@@ -250,6 +254,33 @@ mod tests {
         let free: logic::Cost = cast_without_paying(THIS).into();
         assert_eq!(free.mana, logic::Mana::default());
         assert_eq!(free.parts, Vec::<terms::CostPart>::new());
+    }
+
+    #[test]
+    fn test_return_to_hand_and_created_objects() {
+        let returned_effect: logic::Effect = put(one(creature())).into(HAND.of(OWNER)).into();
+        assert!(matches!(
+            returned_effect.kind,
+            terms::EffectKind::Choose { .. }
+        ));
+        assert!(matches!(
+            returned_effect.then.as_deref().map(|then| &then.kind),
+            Some(terms::EffectKind::PutIntoZone { zone, .. }) if *zone == HAND.of(OWNER)
+        ));
+        let created_sacrifice: logic::Effect = sacrifice(logic::Created).into();
+        assert_eq!(
+            created_sacrifice.kind,
+            terms::EffectKind::SacrificeObjects(terms::ArgRef::Created)
+        );
+        let created_sacrifice_cost: logic::Cost = sacrifice(logic::Created).into();
+        assert_eq!(created_sacrifice_cost, logic::Cost::not_a_cost());
+        let created_exile: logic::Effect = exile(logic::Created).into();
+        assert_eq!(
+            created_exile.kind,
+            terms::EffectKind::ExileObjects(terms::ArgRef::Created)
+        );
+        let created_exile_cost: logic::Cost = exile(logic::Created).into();
+        assert_eq!(created_exile_cost, logic::Cost::not_a_cost());
     }
 
     #[test]

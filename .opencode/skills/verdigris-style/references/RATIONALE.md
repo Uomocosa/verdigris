@@ -201,3 +201,20 @@ happened(PLAYER.cast(spell())).within(THIS_TURN).count().is(at_least(2))
 OPPONENT.was_dealt_damage().this_turn()
 happened(cast_by(YOU).count().is(at_least(2))).this_turn()
 ```
+
+**18. An action's position says whether it is a cost or an effect; the words are the same.**
+One verb per action (`sacrifice(..)`, `exile(..)`, `put(..).into(HAND.of(OWNER))` for
+"return .. to its owner's hand") returns `logic::CostOrEffect`: where a cost is wanted it
+becomes the `logic::Cost`, where an effect is wanted the effect (118.1). A second verb for
+the cost position (`return_to_hand(..)`) is a second syntax for one meaning (§17). An
+action form with no cost form (`sacrifice(THIS)` of another object, a variable count)
+becomes `logic::Cost::not_a_cost()` typed as a cost; no keyword or card definition may
+carry one (the keyword translation test and the card-pool compile test assert it).
+
+```rust
+// Good: ninjutsu's cost (702.49a) and dash's delayed return (702.109a) are one verb
+pay(cost) & reveal(THIS) & put(one(unblocked())).into(HAND.of(OWNER))
+put(THIS).from(BATTLEFIELD).into(HAND.of(OWNER))
+// Bad: a second verb for the same action in the cost position
+pay(cost) & return_to_hand(one(unblocked()))
+```

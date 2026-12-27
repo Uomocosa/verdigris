@@ -185,6 +185,151 @@ impl Modification {
     }
 }
 
+impl Modification {
+    /// True when a cost inside this modification holds [`logic::Cost::unpayable_part`]:
+    /// an action with no cost form placed where a cost is wanted (118.3), so the cost
+    /// can never be paid. No keyword or card definition may carry one.
+    #[must_use]
+    pub fn has_unpayable_cost(&self) -> bool {
+        let modification = self;
+        modification_has_unpayable_cost(modification)
+    }
+}
+
+fn modification_has_unpayable_cost(modification: &Modification) -> bool {
+    match modification {
+        Modification::Characteristic(layered) => layered_has_unpayable_cost(layered),
+        Modification::Rule(rule) => change_has_unpayable_cost(&rule.change),
+        Modification::Continuous(continuous) => {
+            modification_has_unpayable_cost(&continuous.modification)
+        }
+        Modification::Triggered(triggered) => triggered_has_unpayable_cost(triggered),
+        Modification::Activated(activated) => activated_has_unpayable_cost(activated),
+        Modification::Spell(effect) | Modification::SpellBefore(effect) => {
+            effect_has_unpayable_cost(effect)
+        }
+        Modification::AnyTime(any_time) => effect_has_unpayable_cost(&any_time.then),
+        Modification::StateBased(state_based) => effect_has_unpayable_cost(&state_based.then),
+        Modification::Cost(cost) => cost.pay.has_unpayable_part(),
+        Modification::TextChange(_) | Modification::ModeCount(_) => false,
+    }
+}
+
+fn layered_has_unpayable_cost(layered: &terms::Layered) -> bool {
+    match layered {
+        terms::Layered::GainKeyword(keyword) | terms::Layered::LoseKeyword(keyword) => {
+            keyword.abilities().iter().any(modification_has_unpayable_cost)
+        }
+        terms::Layered::GainAbilities(abilities) => {
+            abilities.iter().any(ability_has_unpayable_cost)
+        }
+        _ => false,
+    }
+}
+
+fn ability_has_unpayable_cost(ability: &logic::Ability) -> bool {
+    match ability {
+        logic::Ability::Spell(effect) => effect_has_unpayable_cost(effect),
+        logic::Ability::Triggered(triggered) => triggered_has_unpayable_cost(triggered),
+        logic::Ability::Activated(activated) => activated_has_unpayable_cost(activated),
+        logic::Ability::Static(terms::StaticAbility::Continuous(continuous)) => {
+            modification_has_unpayable_cost(&continuous.modification)
+        }
+        logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) => {
+            keyword.abilities().iter().any(modification_has_unpayable_cost)
+        }
+        logic::Ability::Static(terms::StaticAbility::Replacement(replacement)) => {
+            let terms::Replacement::Rule(rule) = replacement;
+            change_has_unpayable_cost(&rule.change)
+        }
+    }
+}
+
+fn triggered_has_unpayable_cost(triggered: &terms::TriggeredAbility) -> bool {
+    effect_has_unpayable_cost(&triggered.effect)
+}
+
+fn activated_has_unpayable_cost(activated: &terms::ActivatedAbility) -> bool {
+    match activated {
+        terms::ActivatedAbility::Mana { cost, .. } => cost.has_unpayable_part(),
+        terms::ActivatedAbility::Effect { cost, effect, .. } => {
+            cost.has_unpayable_part() || effect_has_unpayable_cost(effect)
+        }
+    }
+}
+
+fn change_has_unpayable_cost(change: &terms::Change) -> bool {
+    match change {
+        terms::Change::Instead { then, .. } | terms::Change::Hook { then, .. } => {
+            let terms::Then::Effects(effects) = then;
+            effects.iter().any(effect_has_unpayable_cost)
+        }
+        terms::Change::Modify { modification, .. } => entering_has_unpayable_cost(modification),
+        terms::Change::MayPay { with, .. } => *with == logic::Cost::unpayable_part(),
+        _ => false,
+    }
+}
+
+fn entering_has_unpayable_cost(modification: &terms::EnteringModification) -> bool {
+    match modification {
+        terms::EnteringModification::AsEnters { then, .. } => entering_has_unpayable_cost(then),
+        terms::EnteringModification::Optional {
+            modification,
+            otherwise,
+            ..
+        } => {
+            entering_has_unpayable_cost(modification)
+                || otherwise.as_deref().is_some_and(effect_has_unpayable_cost)
+        }
+        _ => false,
+    }
+}
+
+fn effect_has_unpayable_cost(effect: &logic::Effect) -> bool {
+    kind_has_unpayable_cost(&effect.kind)
+        || effect.follow_ups.iter().flatten().any(kind_has_unpayable_cost)
+        || effect.then.as_deref().is_some_and(effect_has_unpayable_cost)
+}
+
+fn kind_has_unpayable_cost(kind: &terms::EffectKind) -> bool {
+    match kind {
+        terms::EffectKind::CastForAlternativeCost(cost) => cost.pay.has_unpayable_part(),
+        terms::EffectKind::Modes(modes) => {
+            modes.mode_costs.iter().any(|cost| cost.pay.has_unpayable_part())
+                || modes.modes.iter().any(effect_has_unpayable_cost)
+        }
+        terms::EffectKind::ApplyModification(modification) => {
+            modification_has_unpayable_cost(modification)
+        }
+        terms::EffectKind::CreateDelayedTrigger(triggered) => {
+            triggered_has_unpayable_cost(triggered)
+        }
+        terms::EffectKind::Each(_, kind) => kind_has_unpayable_cost(kind),
+        terms::EffectKind::Conditional {
+            then, otherwise, ..
+        } => kind_has_unpayable_cost(then) || kind_has_unpayable_cost(otherwise),
+        terms::EffectKind::MayOrElse { then, otherwise } => {
+            effect_has_unpayable_cost(then) || effect_has_unpayable_cost(otherwise)
+        }
+        terms::EffectKind::Search {
+            then: Some(effect), ..
+        }
+        | terms::EffectKind::ExileFromTop {
+            then: Some(effect), ..
+        }
+        | terms::EffectKind::RevealTop {
+            then: Some(effect), ..
+        }
+        | terms::EffectKind::LookAtTop {
+            then: Some(effect), ..
+        } => effect_has_unpayable_cost(effect),
+        terms::EffectKind::GainKeyword(keyword) => {
+            keyword.abilities().iter().any(modification_has_unpayable_cost)
+        }
+        _ => false,
+    }
+}
+
 #[rustfmt::skip]
 impl From<terms::TriggeredAbility> for Modification {
     fn from(ability: terms::TriggeredAbility) -> Self { Self::Triggered(Box::new(ability)) }
@@ -205,5 +350,22 @@ impl From<terms::Replacement> for Modification {
         match replacement {
             terms::Replacement::Rule(change) => Self::Rule(*change),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::terms;
+
+    use super::Modification;
+
+    #[test]
+    fn test_usage() {
+        let mut cost =
+            terms::ActionCost::optional(terms::KeywordId("test/cost"), logic::Mana::default());
+        assert!(!Modification::Cost(Box::new(cost.clone())).has_unpayable_cost());
+        cost.pay = logic::Cost::not_a_cost();
+        assert!(Modification::Cost(Box::new(cost)).has_unpayable_cost());
     }
 }

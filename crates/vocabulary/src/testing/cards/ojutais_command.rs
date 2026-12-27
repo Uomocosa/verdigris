@@ -11,7 +11,8 @@ pub const OJUTAIS_COMMAND: testing::ReferenceCard = testing::ReferenceCard {
                     & mana_value().is(Value(2).or_less()),
             ))
             .from(GRAVEYARD)
-            .into(BATTLEFIELD.under(OWNER)),
+            .into(BATTLEFIELD.under(OWNER))
+            .into(),
             YOU.gain_life(4),
             counter(target(1, creature_spell())),
             draw(1),

@@ -437,9 +437,9 @@ mod tests {
                 cards::creature("Test Two Chooses Then Draw", cost![2, W], pt!(2, 2));
                 when(THIS.provided(ENTER), |_| {
                     choose(1, another_permanent() & controlled_by(YOU))
-                        .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)))
+                        .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)).into())
                         & choose(1, another_permanent() & controlled_by(YOU))
-                            .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)))
+                            .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)).into())
                         & YOU.draw(1)
                 }),
             }

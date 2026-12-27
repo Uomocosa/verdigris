@@ -40,7 +40,9 @@ const ID: terms::KeywordId = terms::KeywordId("702.29/cycling");
 pub fn typecycling(filter: logic::Filter, cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & discard(THIS),
-        YOU.search(LIBRARY.of(YOU)).for_(one(filter)).then(|found| put(found).into(HAND.of(YOU)))
+        YOU.search(LIBRARY.of(YOU))
+            .for_(one(filter))
+            .then(|found| put(found).into(HAND.of(YOU)).into())
             & YOU.shuffle(),
     )
     .from(HAND)

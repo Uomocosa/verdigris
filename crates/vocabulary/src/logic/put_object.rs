@@ -10,6 +10,9 @@ pub enum PutObject {
     Target(logic::Target),
     /// `put(died)`
     Arg(terms::ArgRef),
+    /// `put(one(creature()))`: a number chosen from a filter as the effect resolves
+    /// (608.2d), or while a cost is paid. The choice is not a target (115.1d).
+    Selection(terms::Selection),
 }
 
 impl From<terms::This> for PutObject {

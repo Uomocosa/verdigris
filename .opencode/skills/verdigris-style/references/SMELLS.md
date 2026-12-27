@@ -352,6 +352,18 @@ put(THIS).into(BATTLEFIELD.under(OWNER))
 put(THIS).from(GRAVEYARD).into(BATTLEFIELD.under(OWNER))
 ```
 
+**A second verb for "several of them".**
+`exile(..)` / `sacrifice(..)` already take several objects (the tokens a `create(..)`
+returns, named by the bare value), so a plural twin verb records the same action in a
+second shape (RATIONALE §17).
+
+```rust
+// Bad
+create(1, token).then(|created| exile_objects(created.tokens()))
+// Good
+create(1, token).then(|created| exile(created))
+```
+
 **A fix from a guess, or logging thrown away.**
 A system reordered, a schedule moved or a condition changed "to see if it goes green", without a log that shows
 what the engine read and decided. Also: `dbg!`/`println!` added to debug, then deleted before the commit, so the

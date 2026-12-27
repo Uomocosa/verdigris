@@ -37,7 +37,7 @@ use crate::prelude::*;
 #[keyword("702.49/ninjutsu")]
 pub fn ninjutsu(cost: logic::Mana) -> logic::Keyword {
     activated(
-        pay(cost) & reveal(THIS) & return_to_hand(one(unblocked())),
+        pay(cost) & reveal(THIS) & put(one(unblocked())).into(HAND.of(OWNER)),
         put(THIS)
             .from(HAND)
             .tapped()

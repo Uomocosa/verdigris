@@ -124,7 +124,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let effect = card_text::choose(1, card_text::permanent())
-            .then(|chosen| card_text::put(chosen.object()).into(HAND.of(OWNER)))
+            .then(|chosen| card_text::put(chosen.object()).into(HAND.of(OWNER)).into())
             & card_text::draw(1);
         let (before, rest) =
             split_at_choose(&effect).expect("a choose with a following instruction splits");
@@ -156,7 +156,7 @@ mod tests {
             & YOU
                 .search(LIBRARY.of(YOU))
                 .for_(card_text::one(card_text::permanent()))
-                .then(|found| card_text::put(found.objects()).into(HAND.of(OWNER)))
+                .then(|found| card_text::put(found.objects()).into(HAND.of(OWNER)).into())
             & YOU.shuffle();
         let (before, rest) = split_at_choose(&searched).expect("a search in a `then` chain splits");
         assert!(matches!(before.kind, terms::EffectKind::GainLife(_)));
@@ -166,7 +166,7 @@ mod tests {
         ));
         assert!(matches!(rest.kind, terms::EffectKind::Shuffle { .. }));
         let chosen_then_put = card_text::choose(1, card_text::permanent())
-            .then(|chosen| card_text::put(chosen.object()).into(HAND.of(OWNER)))
+            .then(|chosen| card_text::put(chosen.object()).into(HAND.of(OWNER)).into())
             & YOU.draw(1);
         let (before, rest) =
             split_at_choose(&chosen_then_put).expect("the draw after the put splits");

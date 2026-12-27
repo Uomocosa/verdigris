@@ -110,6 +110,8 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "a player" | Filter (one of these players) | `PLAYER`: `target(1, PLAYER)`, `recipient().is_a(PLAYER)`, `PLAYER.provided(..)`, `PLAYER | planeswalker()` |
 | "something that happened this turn / this combat" | Condition (history) | `happened(who.provided(EVENT)).within(THIS_TURN)`, `.within(THIS_COMBAT)` (sugar: `.this_turn()`, `.this_combat()` — same data); `.count()` after it for "how many" (`happened(permanent().provided(DIE)).within(THIS_TURN).count()`, 700.4) |
 | "you may [effect]" (603.5, 608.2d) | optional effect | `YOU.may(effect)` — Goblin Arsonist: "you may have it deal 1 damage to any target" |
+| "return .. to its owner's hand" (400.6; "return" is not a CR term) | CostOrEffect (`put`) | `put(x).into(HAND.of(OWNER))` as an effect and as a cost — ninjutsu's cost (702.49a), dash's delayed trigger (702.109a); the position decides (RATIONALE §18) |
+| "exile / sacrifice [those objects]" (701.13a, 701.21a) | CostOrEffect of several objects | `create(..).then(\|tokens\| sacrifice(tokens))`, `exile(tokens)`: the bare created-objects value, one verb for one or several objects |
 
 Card text follows the **current Oracle text** only, not an older printing: Ajani's Pridemate's current
 text has no "may", so its ability is not written with `YOU.may(..)`. The optional effect's choice and

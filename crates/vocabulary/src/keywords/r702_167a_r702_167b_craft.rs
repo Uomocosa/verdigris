@@ -42,7 +42,7 @@ use crate::prelude::*;
 pub fn craft(materials: terms::ExileMaterials, cost: logic::Mana) -> logic::Keyword {
     activated(
         pay(cost) & exile(THIS) & exile(materials),
-        put(THIS).transformed().into(BATTLEFIELD.under(OWNER)),
+        put(THIS).transformed().into(BATTLEFIELD.under(OWNER)).into(),
     )
     .only_as_a_sorcery()
 }

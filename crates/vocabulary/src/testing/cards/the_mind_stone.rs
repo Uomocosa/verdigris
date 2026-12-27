@@ -19,6 +19,7 @@ pub const THE_MIND_STONE: testing::ReferenceCard = testing::ReferenceCard {
                     put(created)
                         .from(EXILE)
                         .into(BATTLEFIELD.under(OWNER))
+                        .into()
                 })
             }))),
         }

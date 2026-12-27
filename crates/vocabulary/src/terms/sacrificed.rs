@@ -20,6 +20,12 @@ impl From<terms::ArgRef> for Sacrificed {
     }
 }
 
+impl From<logic::Created> for Sacrificed {
+    fn from(created: logic::Created) -> Self {
+        Self::These(logic::EffectSubject::from(created))
+    }
+}
+
 impl From<terms::Selection> for Sacrificed {
     fn from(selection: terms::Selection) -> Self {
         Self::Chosen(selection)

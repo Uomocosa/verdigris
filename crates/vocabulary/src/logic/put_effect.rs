@@ -1,3 +1,5 @@
+use crate::HAND;
+use crate::card_text;
 use crate::logic;
 use crate::terms;
 
@@ -46,7 +48,10 @@ impl PutEffect {
                     random_order: false,
                 })
             }
-            logic::PutObject::Target(_) => self.into(library.of(terms::arg_ref::YOU)),
+            logic::PutObject::Target(_) => self.into_effect(library.of(terms::arg_ref::YOU)),
+            logic::PutObject::Selection(selection) => {
+                selection_on_bottom_of(selection, self.from, self.tapped, self.enters_face, library)
+            }
         }
     }
 
@@ -67,11 +72,46 @@ impl PutEffect {
     ///
     /// let _ = card_text::put(card_text::target(1, creature())).into(HAND);
     /// ```
+    /// “Return [object] to its owner’s hand” (702.49a, 702.109a, 702.188a) is this put
+    /// into the owner’s hand (400.6; “return” is not a CR term): as an effect it moves the
+    /// object, as a cost (118.1) it is a `ReturnToHand` part. The position decides, like
+    /// `exile(..)` and `sacrifice(..)`. A put into any other zone, or of a named object,
+    /// has no cost form: as a cost it is `Cost::not_a_cost()`.
     #[must_use]
-    pub fn into(self, zone: terms::Zone) -> logic::Effect {
+    pub fn into(self, zone: terms::Zone) -> logic::CostOrEffect {
+        let cost = return_to_hand_cost(&self.object, zone);
+        let effect = self.into_effect(zone);
+        match cost {
+            Some(cost) => logic::CostOrEffect::new(effect, cost),
+            None => logic::CostOrEffect::effect_only(effect),
+        }
+    }
+
+    fn into_effect(self, zone: terms::Zone) -> logic::Effect {
+        if let logic::PutObject::Selection(selection) = &self.object {
+            let from = self.from;
+            let tapped = self.tapped;
+            let enters_face = self.enters_face;
+            return card_text::choose(selection.count.clone(), selection.filter.clone()).then(
+                |chosen| {
+                    Self {
+                        object: logic::PutObject::Arg(chosen.object()),
+                        from,
+                        tapped,
+                        enters_face,
+                    }
+                    .into_effect_inner(zone)
+                },
+            );
+        }
+        self.into_effect_inner(zone)
+    }
+
+    fn into_effect_inner(self, zone: terms::Zone) -> logic::Effect {
         let (target, object) = match self.object {
             logic::PutObject::Target(found) => (Some(found), None),
             logic::PutObject::Arg(reference) => (None, Some(reference)),
+            logic::PutObject::Selection(_) => (None, None),
         };
         logic::Effect {
             kind: terms::EffectKind::PutIntoZone {
@@ -90,6 +130,50 @@ impl PutEffect {
             object,
         }
     }
+}
+
+fn selection_on_bottom_of(
+    selection: terms::Selection,
+    from: Option<terms::ZoneName>,
+    tapped: bool,
+    enters_face: Option<terms::Face>,
+    library: terms::OwnedZoneName,
+) -> logic::Effect {
+    card_text::choose(selection.count, selection.filter).then(|chosen| {
+        logic::PutEffect {
+            object: logic::PutObject::Arg(chosen.object()),
+            from,
+            tapped,
+            enters_face,
+        }
+        .on_bottom_of(library)
+    })
+}
+
+/// The `ReturnToHand` cost part of a put into the owner’s hand (702.49a): a fixed
+/// number chosen from a filter, or a fixed target. A named object (`put(THIS)`) or a
+/// put anywhere else cannot be that cost.
+fn return_to_hand_cost(object: &logic::PutObject, zone: terms::Zone) -> Option<logic::Cost> {
+    if zone != HAND.of(terms::arg_ref::OWNER) {
+        return None;
+    }
+    let (count, filter) = match object {
+        logic::PutObject::Selection(selection) => {
+            let count = selection.fixed_count()?;
+            if selection.fixed_minimum() != Some(count) {
+                return None;
+            }
+            (count, selection.filter.clone())
+        }
+        logic::PutObject::Target(target) if target.when.is_none() && target.min == target.count => {
+            (target.count, target.filter.clone())
+        }
+        logic::PutObject::Target(_) | logic::PutObject::Arg(_) => return None,
+    };
+    Some(logic::Cost {
+        mana: logic::Mana::default(),
+        parts: vec![terms::CostPart::ReturnToHand { count, filter }],
+    })
 }
 
 #[cfg(test)]

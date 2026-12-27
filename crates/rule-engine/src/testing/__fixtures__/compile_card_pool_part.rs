@@ -10,6 +10,12 @@ pub fn compile_card_pool_part(part: usize, parts: usize) -> Result<(), String> {
             let sources: Vec<_> = answers.rules.entities.iter().map(|entity| entity.id()).collect();
             for source in sources {
                 let modifications = answers.rules.mods(source);
+                if modifications.iter().any(vocabulary::terms::Modification::has_unpayable_cost) {
+                    return Err(format!(
+                        "card {} carries a cost holding an unpayable part",
+                        card.name
+                    ));
+                }
                 datalog::Solver::compile_card::<events::Play>(
                     &answers.rules,
                     source,
