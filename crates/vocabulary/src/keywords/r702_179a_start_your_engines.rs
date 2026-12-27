@@ -26,29 +26,40 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Start your engines! is a marker keyword here: `r704_5z_start_your_engines`
-/// announces `IncreaseSpeed` for a controller with no speed, and the inherent
-/// ability of 702.179d is `r702_179d_speed_increases`, once each turn. Speed is
-/// held on the player entity (`terms::Speed`); no speed reads as 0 (702.179f)
-/// through the `speed()` quantity.
+/// The state-based action is written here (`state_based(..)`, 702.179a): the one
+/// generic reader in the state-based pass (`r704_3_state_based_abilities`) performs
+/// it for the permanent's controller, once per player however many permanents with
+/// start your engines! that player controls. The inherent ability of 702.179d is
+/// `r702_179d_speed_increases`, once each turn. Speed is held on the player entity
+/// (`terms::Speed`): "has no speed" (`!YOU.has_speed()`, 702.179b) is the absence
+/// of that component, not speed 0, which no speed reads as only for an effect that
+/// refers to speed (702.179f) through the `speed()` quantity.
 #[keyword("702.179/start-your-engines")]
-pub fn start_your_engines() -> logic::Keyword {}
+pub fn start_your_engines() -> logic::Keyword {
+    state_based(!YOU.has_speed(), YOU.increase_speed(1))
+}
 
 #[cfg(test)]
 mod tests {
+    use crate::YOU;
     use crate::terms;
 
     use super::start_your_engines;
 
     #[test]
     fn test_usage() {
+        let keyword = start_your_engines();
+        assert_eq!(keyword.id, terms::KeywordId("702.179/start-your-engines"));
+        let abilities = keyword.abilities();
+        assert_eq!(abilities.len(), 1);
+        let terms::Modification::StateBased(state_based) = &abilities[0] else {
+            panic!("start your engines! is a state-based action (702.179a)");
+        };
+        assert_eq!(state_based.when, !YOU.has_speed());
         assert_eq!(
-            start_your_engines().id,
-            terms::KeywordId("702.179/start-your-engines")
-        );
-        assert_eq!(
-            start_your_engines().abilities(),
-            Vec::<terms::Modification>::new()
+            state_based.then.kind,
+            terms::EffectKind::IncreaseSpeed(terms::Amount::Fixed(1)),
+            "702.179c: a player with no speed instructed to increase their speed by 1 has speed 1"
         );
     }
 }

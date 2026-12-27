@@ -14,7 +14,9 @@ pub use vocabulary::card_text::{
 };
 pub use vocabulary::logic::{Effect, Filter, Target};
 pub use vocabulary::terms::effect_deals_damage::DealsDamage;
-pub use vocabulary::terms::{AnyTime, Duration, EffectKind, Layered, Modification, Zone};
+pub use vocabulary::terms::{
+    AnyTime, Duration, EffectKind, Layered, Modification, StateBased, Zone,
+};
 
 mod layer_changed;
 pub use layer_changed::LayerChanged;

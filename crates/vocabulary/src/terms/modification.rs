@@ -26,6 +26,11 @@ pub enum Modification {
     /// permanent's characteristics; the engine rule in the settle slot that owns it checks
     /// the condition and performs the effect.
     AnyTime(Box<terms::AnyTime>),
+    /// A keyword's static ability performed as a state-based action any time its
+    /// condition holds (702.179a: "This is a state-based action."). Read into the
+    /// permanent's characteristics; the one generic reader in the state-based pass
+    /// (704.3) checks the condition and performs the effect.
+    StateBased(Box<terms::StateBased>),
     /// A casting cost the ability grants (118.8, 118.9; 601.2b, 601.2f): the existing
     /// `AlternativeCost` / `AdditionalCost` data whole, read from the object's abilities as
     /// layered (613.1f), printed or granted. The enclosing keyword stamps its id and

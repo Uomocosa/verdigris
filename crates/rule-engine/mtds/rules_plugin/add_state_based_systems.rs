@@ -23,7 +23,7 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
             comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library,
             comprehensive_rules::r704_5c_poison::r704_5c_poison,
-            comprehensive_rules::r704_5z_start_your_engines::r704_5z_start_your_engines,
+            comprehensive_rules::r704_3_state_based_abilities::r704_3_state_based_abilities,
             comprehensive_rules::r714_4_sacrifice_saga::r714_4_sacrifice_saga,
             comprehensive_rules::r903_10a_commander_damage::r903_10a_commander_damage(),
             comprehensive_rules::r903_9a_commander_returns_to_command_zone::r903_9a_commander_returns_to_command_zone(),

@@ -242,6 +242,7 @@ mod tests {
             | effects::Modification::Spell(_)
             | effects::Modification::SpellBefore(_)
             | effects::Modification::AnyTime(_)
+            | effects::Modification::StateBased(_)
             | effects::Modification::TextChange(_)
             | effects::Modification::ModeCount(_)
             | effects::Modification::CastingCost(_) => None,

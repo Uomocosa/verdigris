@@ -22,6 +22,9 @@ pub fn stamp_instance(modification: &mut terms::Modification, id: terms::Keyword
         terms::Modification::AnyTime(any_time) => {
             any_time.stamp_paid_instance(id, instance);
         }
+        terms::Modification::StateBased(state_based) => {
+            state_based.stamp_paid_instance(id, instance);
+        }
         terms::Modification::Spell(effect) | terms::Modification::SpellBefore(effect) => {
             effect.stamp_paid_instance(id, instance);
         }

@@ -58,6 +58,13 @@ impl You {
     pub fn is(self, designation: terms::Designation) -> logic::Condition {
         logic::Condition::HasDesignation(designation).of(self)
     }
+    /// "you have speed" (702.179a): a rule or effect has set your speed (702.179b).
+    /// This is not "your speed is 0": having no speed reads as speed 0 only for an
+    /// effect that refers to speed (702.179f), so this asks for the speed itself.
+    #[must_use]
+    pub fn has_speed(self) -> logic::Condition {
+        card_text::has::<terms::Speed>().of(self)
+    }
     /// 702.82a: “you may sacrifice any number of …” as the choice of an entering object.
     #[must_use]
     pub const fn may_sacrifice(self, cards: terms::AnyNumberOf) -> terms::EnteringChoice {
@@ -179,6 +186,15 @@ mod tests {
         assert_eq!(
             You.increase_speed(1).kind,
             terms::EffectKind::IncreaseSpeed(terms::Amount::Fixed(1))
+        );
+        assert_eq!(
+            YOU.has_speed(),
+            card_text::has::<terms::Speed>().of(YOU),
+            "702.179a/b: having speed is a speed having been set, not speed 0 (702.179f)"
+        );
+        assert_ne!(
+            YOU.has_speed(),
+            card_text::speed().of(YOU).is(card_text::exactly(0))
         );
         assert_eq!(
             You.cast(card_text::spell() & !card_text::card_type(CREATURE)),
