@@ -356,43 +356,13 @@ fn ask_cost_choices(
     }
 }
 
-fn activation_parts_payable(cost: &abilities::Cost) -> bool {
-    let mut permanent: u32 = 0;
-    let mut self_cost: u32 = 0;
-    let mut tap_others: u32 = 0;
-    let mut return_to_hand: u32 = 0;
-    let mut materials: u32 = 0;
-    for part in &cost.parts {
-        match part {
-            vocabulary::terms::CostPart::Permanent(_) => permanent = permanent.saturating_add(1),
-            vocabulary::terms::CostPart::SelfCost(_) => self_cost = self_cost.saturating_add(1),
-            vocabulary::terms::CostPart::TapOthers(_) => tap_others = tap_others.saturating_add(1),
-            vocabulary::terms::CostPart::Tap {
-                count: 1,
-                minimum: 1,
-                filter,
-            } if *filter == vocabulary::card_text::another_creature() => {
-                tap_others = tap_others.saturating_add(1);
-            }
-            vocabulary::terms::CostPart::ReturnToHand { count: 1, .. } => {
-                return_to_hand = return_to_hand.saturating_add(1);
-            }
-            vocabulary::terms::CostPart::ExileMaterials(_) => {
-                materials = materials.saturating_add(1);
-            }
-            _ => return false,
-        }
-    }
-    permanent <= 1 && self_cost <= 1 && tap_others <= 1 && return_to_hand <= 1 && materials <= 1
-}
-
 fn activation_choices(
     answers: &datalog::Answers,
     permanent: Entity,
     player: players::PlayerId,
     cost: &abilities::Cost,
 ) -> Option<CostChoices> {
-    if !activation_parts_payable(cost) {
+    if !cost.activation_parts_payable() {
         bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?cost.parts, "activation cost has a part an activation cannot pay, or two of one kind");
         return None;
     }
@@ -478,6 +448,7 @@ mod tests {
     use vocabulary::ELF;
     use vocabulary::ZOMBIE;
     use vocabulary::card_text::activated;
+    use vocabulary::card_text::{another_creature, one, sacrifice};
     use vocabulary::keywords::unearth;
     use vocabulary::prelude::VEHICLE;
     use vocabulary::terms;
@@ -3074,6 +3045,51 @@ mod tests {
         assert!(game.stack().is_empty());
         assert!(game.card(idol).is_in(BATTLEFIELD).of(p1));
         assert!(game.pending_choice().is_none());
+        Ok(())
+    }
+
+    const TEST_SACRIFICE_TO_DRAW: Card = Card {
+        name: TestCardName("Test Sacrifice To Draw"),
+        definition: || {
+            card! {
+                cards::creature("Test Sacrifice To Draw", cost![1, G], pt!(2, 2));
+                activated(sacrifice(one(another_creature())), draw(1)),
+            }
+        },
+    };
+
+    #[test]
+    fn a_refused_activation_for_a_sacrifice_cost_is_listed_as_illegal() -> TestResult {
+        let (mut game, [p1, ..]) =
+            MockGame::new([P1.battlefield([TEST_SACRIFICE_TO_DRAW, GRIZZLY_BEARS]), P2]);
+        let [source] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_SACRIFICE_TO_DRAW)?;
+        let action = actions::Action::ActivateAbility {
+            source: source.into(),
+            ability: terms::AbilityIndex(0),
+        };
+
+        game.act(p1, action.clone())?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: source.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        let listed = game
+            .app
+            .world()
+            .resource::<actions::LegalActions>()
+            .actions
+            .iter()
+            .find(|(listed, _)| listed == &action)
+            .map(|(_, legality)| legality.clone());
+        assert!(
+            matches!(&listed, Some(rules::Legality::Illegal(_))),
+            "602.2: a refused activation is listed as illegal, got {listed:?}"
+        );
         Ok(())
     }
 }

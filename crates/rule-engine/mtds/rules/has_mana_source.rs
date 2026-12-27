@@ -20,8 +20,7 @@ pub fn has_mana_source(answers: &rules::Rules, player: players::PlayerId) -> boo
             || characteristics.activated_abilities.iter().any(|ability| {
                 matches!(
                     ability,
-                    abilities::ActivatedAbility::Mana { cost, .. }
-                        if cost.permanent() == Some(abilities::PermanentActivation::Tap)
+                    abilities::ActivatedAbility::Mana { cost, .. } if cost.tap_alone()
                 )
             });
         bevy::log::trace!(

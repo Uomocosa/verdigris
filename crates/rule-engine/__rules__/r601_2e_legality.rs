@@ -53,6 +53,10 @@ fn cost_part_choice(
         terms::CostPart::Tap { .. } => actions::Count::up_to(part.count()),
         _ => actions::Count::exactly(part.count()),
     };
+    let unpayable = vocabulary::logic::Cost::unpayable_part()
+        .filter()
+        .cloned()
+        .unwrap_or_else(effects::Filter::permanent);
     let filter = match part {
         terms::CostPart::Tap { filter, .. } => {
             filter.clone()
@@ -75,13 +79,9 @@ fn cost_part_choice(
         terms::CostPart::Permanent(_)
         | terms::CostPart::SelfCost(_)
         | terms::CostPart::TapOthers(_)
-        | terms::CostPart::ExileMaterials(_) => {
-            !(effects::Filter::permanent() & effects::Filter::permanent())
-        }
+        | terms::CostPart::ExileMaterials(_) => unpayable,
         _ => {
-            part.filter()
-                .cloned()
-                .unwrap_or_else(|| !(effects::Filter::permanent() & effects::Filter::permanent()))
+            part.filter().cloned().unwrap_or(unpayable)
                 & effects::Filter::from_in_zone(zone)
                 & !effects::Filter::source()
         }
@@ -179,6 +179,9 @@ fn next_unpaid_part(
 ) -> Option<(stack::UnpaidCastCostPart, usize)> {
     let mut remaining = chosen_len;
     for entry in parts {
+        if activation_part(&entry.part) {
+            return Some((entry.clone(), remaining));
+        }
         let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
         if remaining >= count {
             remaining = remaining.saturating_sub(count);
@@ -298,6 +301,77 @@ fn clear_cast_costs(commands: &mut Commands, spell: Entity) {
     )>();
 }
 
+fn refuse_cast(
+    commands: &mut Commands,
+    rejected: &mut MessageWriter<actions::Rejected>,
+    parts: &stack::UnpaidCastCostParts,
+    outcome: Option<&stack::CastDuringResolutionOutcome>,
+    cast_from: &Query<&stack::CastFromZone>,
+    zones: &zones::ZoneLookup,
+    cast: (Entity, &cards::CardDefinition, cards::Owner, bool),
+    rejection: fn(Entity) -> actions::Rejected,
+) {
+    let (spell, definition, owner, has_token) = cast;
+    clear_cast_costs(commands, spell);
+    untap_the_chosen_tap_cards(commands, parts);
+    return_to_before_the_cast(
+        commands, rejected, outcome, cast_from, zones, spell, definition, owner, has_token,
+        rejection,
+    );
+}
+
+fn target_still_to_ask(
+    rules: &rules::Rules,
+    target: Option<&effects::Target>,
+    spell: Entity,
+    controller: players::PlayerId,
+    considered: &cards::CardDefinition,
+    chosen_modes: Option<&stack::ChosenModes>,
+    chosen_target: Option<&stack::ChosenTarget>,
+    chosen_is_empty: bool,
+) -> Option<effects::Target> {
+    let required = target.filter(|target| {
+        rules.target_required(
+            target,
+            spell,
+            controller,
+            stack::PaidAlternative::InWorld,
+            stack::PaidAdditional::InWorld,
+        )
+    })?;
+    if (chosen_target.is_none()
+        || (considered.spell_ability().and_then(|effect| effect.modes()).is_some()
+            && chosen_modes
+                .is_some_and(|chosen| chosen.entries.iter().any(|entry| entry.target.is_none()))))
+        && chosen_is_empty
+    {
+        Some(required.clone())
+    } else {
+        None
+    }
+}
+
+fn adjusted_cost_choice(
+    part: &terms::CostPart,
+    choice: actions::PickChoice,
+    chosen: u32,
+    legal: Vec<Entity>,
+    chosen_is_empty: bool,
+) -> actions::PickChoice {
+    match part {
+        terms::CostPart::Tap { .. } => actions::PickChoice {
+            count: tap_answer_count(part, chosen, legal.len()),
+            among: actions::Candidates::Fixed(legal.into_iter().collect()),
+            ..choice
+        },
+        _ if chosen_is_empty => choice,
+        _ => actions::PickChoice {
+            among: actions::Candidates::Fixed(legal.into_iter().collect()),
+            ..choice
+        },
+    }
+}
+
 /// 601.2e The game checks to see if the proposed spell can legally be cast. If the proposed
 /// spell is illegal, the game returns to the moment before the casting of that spell was
 /// proposed (see rule 732, “Handling Illegal Actions”).
@@ -352,25 +426,34 @@ pub fn r601_2e_legality(
             continue;
         };
         let part = &entry.part;
+        let to_return = (spell, definition, *owner, has_token);
+        if activation_part(part) {
+            refuse_cast(
+                &mut commands,
+                &mut rejected,
+                unpaid_parts,
+                outcome,
+                &cast_from,
+                &zones,
+                to_return,
+                |spell| actions::Rejected::CannotPay { spell },
+            );
+            continue;
+        }
         let choice = cost_part_choice(spell, **controller, part);
         let chosen = u32::try_from(remaining).unwrap_or(u32::MAX);
         let needed = usize::try_from(part.min_count().saturating_sub(chosen)).unwrap_or(usize::MAX);
         let mut legal = legal_cost_cards(&answers, &mut failures, &choice);
-        legal
-            .retain(|candidate| !activation_part(part) && !unpaid_parts.chosen.contains(candidate));
-        if activation_part(part) || legal.len() < needed {
-            clear_cast_costs(&mut commands, spell);
-            untap_the_chosen_tap_cards(&mut commands, unpaid_parts);
-            return_to_before_the_cast(
+        legal.retain(|candidate| !unpaid_parts.chosen.contains(candidate));
+        if legal.len() < needed {
+            refuse_cast(
                 &mut commands,
                 &mut rejected,
+                unpaid_parts,
                 outcome,
                 &cast_from,
                 &zones,
-                spell,
-                definition,
-                *owner,
-                has_token,
+                to_return,
                 |spell| actions::Rejected::CannotPay { spell },
             );
             continue;
@@ -378,35 +461,26 @@ pub fn r601_2e_legality(
         let form = answers.rules.announced_form(spell);
         let considered = form.considered_definition(definition);
         let target = spell_or_mode_target(&considered, chosen_modes, form);
-        if let Some(target) = target.filter(|target| {
-            answers.rules.target_required(
-                target,
-                spell,
-                **controller,
-                stack::PaidAlternative::InWorld,
-                stack::PaidAdditional::InWorld,
-            )
-        }) && (chosen_target.is_none()
-            || (considered.spell_ability().and_then(|effect| effect.modes()).is_some()
-                && chosen_modes.is_some_and(|chosen| {
-                    chosen.entries.iter().any(|entry| entry.target.is_none())
-                })))
-            && unpaid_parts.chosen.is_empty()
-        {
+        if let Some(target) = target_still_to_ask(
+            &answers.rules,
+            target.as_ref(),
+            spell,
+            **controller,
+            &considered,
+            chosen_modes,
+            chosen_target,
+            unpaid_parts.chosen.is_empty(),
+        ) {
             let targets_to_ask = target_choice(spell, **controller, &target);
             if target.min > 0 && !has_a_legal_target(&answers, &mut failures, &targets_to_ask) {
-                clear_cast_costs(&mut commands, spell);
-                untap_the_chosen_tap_cards(&mut commands, unpaid_parts);
-                return_to_before_the_cast(
+                refuse_cast(
                     &mut commands,
                     &mut rejected,
+                    unpaid_parts,
                     outcome,
                     &cast_from,
                     &zones,
-                    spell,
-                    definition,
-                    *owner,
-                    has_token,
+                    to_return,
                     |spell| actions::Rejected::NoLegalTargets { spell },
                 );
                 continue;
@@ -415,18 +489,8 @@ pub fn r601_2e_legality(
             commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
             continue;
         }
-        let choice = match &part {
-            terms::CostPart::Tap { .. } => actions::PickChoice {
-                count: tap_answer_count(part, chosen, legal.len()),
-                among: actions::Candidates::Fixed(legal.into_iter().collect()),
-                ..choice
-            },
-            _ if unpaid_parts.chosen.is_empty() => choice,
-            _ => actions::PickChoice {
-                among: actions::Candidates::Fixed(legal.into_iter().collect()),
-                ..choice
-            },
-        };
+        let choice =
+            adjusted_cost_choice(part, choice, chosen, legal, unpaid_parts.chosen.is_empty());
         asks.write(actions::Ask(actions::Choice::Pick(choice)));
         commands.entity(spell).insert(stack::CastingStage::AwaitingCostChoice);
     }
@@ -437,8 +501,10 @@ mod tests {
     use crate::GRAVEYARD;
     use crate::HAND;
     use crate::actions;
+    use crate::cards;
     use crate::mana;
     use crate::testing::*;
+    use vocabulary::prelude::*;
     use vocabulary::terms;
 
     #[test]
@@ -520,6 +586,62 @@ mod tests {
         game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         game.player(p1).cards_in(GRAVEYARD).exactly::<0>(GRIZZLY_BEARS)?;
         assert!(game.pending_choice().is_none());
+        Ok(())
+    }
+
+    const TOTAL_POWER_ALTERNATIVE: Card = Card {
+        name: TestCardName("Test Total Power Alternative"),
+        definition: || {
+            card! {
+                cards::creature("Test Total Power Alternative", cost![1, G], pt!(2, 2));
+                logic::Keyword::from_plain(terms::KeywordId("test/total-power-alternative"), || vec![YOU.may(tap(any_number_of(another_creature()).with_total_power(at_least(3)))).rather_than(MANA_COST).into()]),
+            }
+        },
+    };
+    const TOTAL_POWER_ADDITIONAL: Card = Card {
+        name: TestCardName("Test Total Power Additional"),
+        definition: || {
+            card! {
+                cards::creature("Test Total Power Additional", cost![1, G], pt!(2, 2));
+                logic::Keyword::from_plain(terms::KeywordId("test/total-power-additional"), || vec![additional_cost(terms::KeywordId("test/total-power-additional")).may(tap(any_number_of(another_creature()).with_total_power(at_least(3)))).into()]),
+            }
+        },
+    };
+
+    #[test]
+    fn a_total_power_tap_casting_cost_without_creatures_cannot_be_paid() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([P1.hand([TOTAL_POWER_ALTERNATIVE]), P2]);
+        let [spell] = game.player(p1).cards_in(HAND).exactly::<1>(TOTAL_POWER_ALTERNATIVE)?;
+        let err = game
+            .play([p1.cast_in_form(
+                spell,
+                terms::CastForm::Alternative(terms::KeywordId("test/total-power-alternative"), 0),
+            )])
+            .unwrap_err();
+        let [spell_back] = game.player(p1).cards_in(HAND).exactly::<1>(TOTAL_POWER_ALTERNATIVE)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: spell_back.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+
+        let (mut game, [p1, ..]) =
+            MockGame::new([P1.hand([TOTAL_POWER_ADDITIONAL]).mana_pool(mana![1, G]), P2]);
+        let [spell] = game.player(p1).cards_in(HAND).exactly::<1>(TOTAL_POWER_ADDITIONAL)?;
+        let err = game.play([p1.cast(spell).accept()]).unwrap_err();
+        let [spell_back] = game.player(p1).cards_in(HAND).exactly::<1>(TOTAL_POWER_ADDITIONAL)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: spell_back.into()
+            }),
+            "601.2h: an additional total-power tap with no creatures to tap can’t be paid"
+        );
+        assert!(game.stack().is_empty());
+        assert_eq!(game.mana_pool(p1), mana![1, G]);
         Ok(())
     }
 }

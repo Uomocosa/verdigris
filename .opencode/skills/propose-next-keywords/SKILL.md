@@ -39,7 +39,7 @@ the regenerated `KEYWORDS.md`.
    that already has a file, and re-judge parked items against what exists now.
 5. Map the building blocks that exist today, each with a `file:line` you read: amounts
    (`terms/amount.rs`), comparisons (`card_text/conditions.rs`), restrictions (`cant_be`,
-   `except_by`, `by`, `unless`), activation costs (`terms::ActivationCost`), effects, events
+   `except_by`, `by`, `unless`), activation costs (`logic::Cost`), effects, events
    (`src/events/`), designations, choices.
 
 ## 1. Candidates

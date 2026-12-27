@@ -6,11 +6,7 @@ pub fn with(this: terms::MayPay, part: impl Into<logic::Cost>) -> terms::Modific
     let part = part.into();
     let part = match (part.mana, part.parts.as_slice()) {
         (mana, [only]) if mana == logic::Mana::default() => only.clone(),
-        _ => terms::CostPart::Tap {
-            count: u32::MAX,
-            minimum: u32::MAX,
-            filter: logic::Filter::from_condition(logic::Condition::True),
-        },
+        _ => logic::Cost::unpayable_part(),
     };
     terms::Modification::Rule(terms::RuleChange {
         target: terms::Target::event::<events::Cast>(),
@@ -30,6 +26,9 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        use crate::cost;
+        use crate::logic;
+
         let modification = THIS.may_pay(terms::PaidSymbol::Generic).with(tap(one(creature())));
         assert_eq!(
             modification,
@@ -40,6 +39,18 @@ mod tests {
                     with: terms::CostPart::tap_exactly(1, creature()),
                 },
             })
+        );
+        let unpayable = THIS.may_pay(terms::PaidSymbol::Generic).with(cost![1]);
+        assert_eq!(
+            unpayable,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::Cast>(),
+                change: terms::Change::MayPay {
+                    symbol: terms::PaidSymbol::Generic,
+                    with: logic::Cost::not_a_cost().parts[0].clone(),
+                },
+            }),
+            "118.3: something that can’t be a cost can’t be paid with"
         );
     }
 }

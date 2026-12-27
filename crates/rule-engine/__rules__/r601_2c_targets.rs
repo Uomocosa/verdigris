@@ -2233,8 +2233,7 @@ fn untapped_mana_sources(rules: &rules::Rules, controller: players::PlayerId) ->
             || characteristics.activated_abilities.iter().any(|ability| {
                 matches!(
                     ability,
-                    crate::abilities::ActivatedAbility::Mana { cost, .. }
-                        if cost.permanent() == Some(crate::abilities::PermanentActivation::Tap)
+                    crate::abilities::ActivatedAbility::Mana { cost, .. } if cost.tap_alone()
                 )
             });
         if has_mana_ability {

@@ -467,20 +467,20 @@ mod tests {
         },
     };
     const TEST_TWO_MANA_COST_ATTACKER: Card = Card {
-        name: TestCardName("Test Two Mana Mana Attacker"),
+        name: TestCardName("Test Two Mana Cost Attacker"),
         definition: || {
             card! {
-                cards::creature("Test Two Mana Mana Attacker", cost![2, R], pt!(2, 2));
+                cards::creature("Test Two Mana Cost Attacker", cost![2, R], pt!(2, 2));
                 as_(THIS.provided(ATTACK), YOU.may(pay(cost![1]))),
                 as_(THIS.provided(ATTACK), YOU.may(pay(cost![1]))),
             }
         },
     };
     const TEST_DISCARD_COST_ATTACKER: Card = Card {
-        name: TestCardName("Test Discard Mana Attacker"),
+        name: TestCardName("Test Discard Cost Attacker"),
         definition: || {
             card! {
-                cards::creature("Test Discard Mana Attacker", cost![2, R], pt!(2, 2));
+                cards::creature("Test Discard Cost Attacker", cost![2, R], pt!(2, 2));
                 as_(THIS.provided(ATTACK), YOU.may(discard(1))),
             }
         },

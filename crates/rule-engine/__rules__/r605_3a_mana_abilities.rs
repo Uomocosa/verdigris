@@ -33,6 +33,15 @@ type TappablePermanent<'w, 's> = Query<
 ///
 /// Assist adds one more chance inside a cast: the player chosen for assist may activate
 /// mana abilities while their payment is asked, without priority.
+///
+/// # Notes
+///
+/// This rule pays only `{T}` on the source: a mana ability whose cost carries any other
+/// part (or mana), such as a Treasure's `{T}`, Sacrifice this permanent, does nothing here
+/// and is not counted as a mana source by the readers that ask after one. Paying such a
+/// cost is 602.2 (to activate is to pay its costs) and 118.3 ("A player can’t pay a cost
+/// without having the necessary resources to pay it fully"); the difference is recorded
+/// as an ignored known-bug test below.
 pub fn r605_3a_mana_abilities(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -73,7 +82,7 @@ pub fn r605_3a_mana_abilities(
             else {
                 continue;
             };
-            if cost.permanent() != Some(abilities::PermanentActivation::Tap) {
+            if !cost.tap_alone() {
                 continue;
             }
             let permission = datalog::Solver::legality_or_illegal(
@@ -135,12 +144,16 @@ pub fn r605_3a_mana_abilities(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
     use crate::HAND;
     use crate::actions;
     use crate::cards;
     use crate::mana;
     use crate::testing::*;
     use crate::turns;
+    use vocabulary::card_text::{another_creature, one, sacrifice, tap};
+    use vocabulary::prelude::{THIS, card, cost, logic, pt};
+    use vocabulary::terms;
 
     #[test]
     fn reliquary_tower_taps_for_one_colorless_mana() -> TestResult {
@@ -341,6 +354,68 @@ mod tests {
         assert_eq!(game.rejection_count(), rejections);
         assert_eq!(game.mana_pool(p1), mana![G]);
         assert!(game.is_tapped(elf));
+        Ok(())
+    }
+
+    const TAP_AND_SACRIFICE_OTHER_MANA: Card = Card {
+        name: TestCardName("Test Tap And Sacrifice Other Mana"),
+        definition: || {
+            card! {
+                cards::creature("Test Tap And Sacrifice Other Mana", cost![1, G], pt!(2, 2));
+                terms::ActivatedAbility::Mana {
+                    cost: (tap(THIS) & sacrifice(one(another_creature()))).into(),
+                    produces: logic::ManaType::Colorless,
+                    zone: terms::ZoneName::Battlefield,
+                    timing: terms::Timing::Instant,
+                },
+            }
+        },
+    };
+    const TAP_AND_SACRIFICE_THIS_MANA: Card = Card {
+        name: TestCardName("Test Tap And Sacrifice This Mana"),
+        definition: || {
+            card! {
+                cards::creature("Test Tap And Sacrifice This Mana", cost![1, G], pt!(2, 2));
+                terms::ActivatedAbility::Mana {
+                    cost: (tap(THIS) & sacrifice(THIS)).into(),
+                    produces: logic::ManaType::Colorless,
+                    zone: terms::ZoneName::Battlefield,
+                    timing: terms::Timing::Instant,
+                },
+            }
+        },
+    };
+
+    #[test]
+    fn a_mana_ability_with_a_sacrifice_cost_other_than_tap_does_nothing() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([
+            P1.battlefield([TAP_AND_SACRIFICE_OTHER_MANA, GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [source] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAP_AND_SACRIFICE_OTHER_MANA)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(source.mana_ability(cards::ManaType::Colorless))])?;
+
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        assert!(!game.is_tapped(source));
+        assert!(game.card(bears).is_in(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a mana ability costing tap(THIS) & sacrifice(THIS) does nothing (605.3a pays only {T}); expected: the mana and this permanent sacrificed, as paying a cost (602.2, 118.3); fix: pay a SelfCost sacrifice in r605_3a and count it in tap_alone readers"]
+    fn a_mana_ability_that_taps_and_sacrifices_this_gains_mana_and_sacrifices_this() -> TestResult {
+        let (mut game, [p1, ..]) =
+            MockGame::new([P1.battlefield([TAP_AND_SACRIFICE_THIS_MANA]), P2]);
+        let [source] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAP_AND_SACRIFICE_THIS_MANA)?;
+
+        game.play([p1.activate_ability(source.mana_ability(cards::ManaType::Colorless))])?;
+
+        assert_eq!(game.mana_pool(p1), mana![C]);
+        assert!(game.moved(source).to(GRAVEYARD).of(p1));
         Ok(())
     }
 }

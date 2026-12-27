@@ -45,10 +45,7 @@ impl Cost {
     pub fn not_a_cost() -> Self {
         Self {
             mana: logic::Mana::default(),
-            parts: vec![terms::CostPart::Sacrifice {
-                count: 1,
-                filter: logic::Filter::from_condition(!logic::Condition::True),
-            }],
+            parts: vec![Self::unpayable_part()],
         }
     }
 }
@@ -123,9 +120,30 @@ impl Cost {
     #[must_use]
     pub fn rather_than(self, instead_of: terms::ManaCost) -> logic::RatherThan {}
 
+    /// The one part of [`Cost::not_a_cost`]: a sacrifice no permanent satisfies, so a
+    /// choice asking for it (118.3: “A player can’t pay a cost without having the
+    /// necessary resources to pay it fully”) finds no candidate. This is the one place
+    /// “matches nothing” is written; readers that need an unpayable part take it from
+    /// here instead of writing their own.
+    #[must_use]
+    pub fn unpayable_part() -> terms::CostPart {}
+
     /// `{T}` or `{Q}` on the source, when this cost carries one: the first `Permanent` part.
     #[must_use]
     pub fn permanent(&self) -> Option<terms::PermanentActivation> {}
+
+    /// This cost is `{T}` on the source and nothing else — the only cost a mana
+    /// ability activated by 605.3a pays.
+    #[must_use]
+    pub fn tap_alone(&self) -> bool {}
+
+    /// Every part is one an activation pays, at most one of each kind (602.2b:
+    /// “The remainder of the process for activating an ability is identical to
+    /// the process for casting a spell listed in rules 601.2b–i”): `{T}`/`{Q}`
+    /// on the source, this card, tap others, one return to hand and craft
+    /// materials, besides any mana.
+    #[must_use]
+    pub fn activation_parts_payable(&self) -> bool {}
 
     /// Discard, exile, reveal or sacrifice this object, when this cost carries one: the
     /// first `SelfCost` part.

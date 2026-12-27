@@ -35,7 +35,7 @@ use vocabulary::terms;
 /// permanent still shows its back face until the following settle — where 702.145e/f say
 /// it transforms as it becomes day / immediately. No player action sits between the
 /// announcement and that settle; only a state check right after the step starts can see
-/// the back face. Mana: at every settle this runs only while it is
+/// the back face. Cost: at every settle this runs only while it is
 /// day, and `characteristics` is recomputed only for a permanent whose up face prints
 /// nightbound or that a continuous effect or static ability somewhere grants nightbound (the
 /// same skip as `controls_a_permanent_with`, which 702.145d/g use while neither), so a game
