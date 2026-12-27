@@ -25,12 +25,15 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The triggered ability is synthesized from the printed text in
-/// `CardDefinition::triggered_abilities`: for a backup at text index `i`, the abilities at
-/// `i + 1..` (with backup keywords removed) are baked into the trigger's effect, so the granted
-/// list is fixed as the ability is put on the stack (702.165d). Reading the printed
-/// `CardDefinition`, never the object's current characteristics, is 702.165c. A copy clones the
-/// definition, so its printed order is maintained (702.165b).
+/// The triggered ability is written in [`with_printed_below`] below, in this file, with
+/// [`abilities_printed_below`] as the list the card fills in (as cipher's `ENCODED_CARD` is
+/// a placeholder the granting card fills in): `CardDefinition::triggered_abilities` gives
+/// it the printed text below the backup — the abilities at `i + 1..` for a backup at text
+/// index `i`, with backup keywords removed — so the granted list is fixed as the ability is
+/// put on the stack (702.165d). It is not in the keyword's own abilities: keyword expansion
+/// (`with_keyword_abilities`) would add it again beside the synthesized one. Reading the
+/// printed `CardDefinition`, never the object's current characteristics, is 702.165c. A
+/// copy clones the definition, so its printed order is maintained (702.165b).
 ///
 /// Not modelled: a copy effect that appends keyword grants to the copied text
 /// (`copied_definition.rs` in the rule engine extends `text` with `keyword_grants`) would make
@@ -48,6 +51,17 @@ pub fn backup(n: i32) -> logic::Keyword {}
 
 const ID: terms::KeywordId = terms::KeywordId("702.165/backup");
 
+/// The abilities printed below this backup (702.165a), as the one `GainAbilities` list the
+/// chosen creature gains, backup keywords removed ("the non-backup abilities … printed
+/// below this one"). The card fills it in: `CardDefinition::triggered_abilities` passes
+/// the printed text below the backup, where the granting card is known, as cipher's
+/// `ENCODED_CARD` is filled in where its granting card is known.
+fn abilities_printed_below(printed_below: Vec<logic::Ability>) -> terms::Modification {
+    terms::Modification::Characteristic(terms::Layered::GainAbilities(
+        printed_below.into_iter().filter(|ability| !is_backup(ability)).collect(),
+    ))
+}
+
 fn is_backup(ability: &logic::Ability) -> bool {
     matches!(
         ability,
@@ -55,9 +69,11 @@ fn is_backup(ability: &logic::Ability) -> bool {
     )
 }
 
-/// The triggered ability of a printed backup keyword, granting the non-backup abilities printed
-/// below it (702.165a).
-pub(crate) fn trigger_of(
+/// Backup's triggered ability (702.165a): "When this creature enters, put N +1/+1 counters
+/// on target creature. If that's another creature, it also gains the non-backup abilities
+/// of this creature printed below this one until end of turn." `target` is a creature, so
+/// no second creature-type condition is needed on the gain.
+pub(crate) fn with_printed_below(
     ability: &logic::Ability,
     printed_below: Vec<logic::Ability>,
 ) -> Option<terms::TriggeredAbility> {
@@ -67,31 +83,23 @@ pub(crate) fn trigger_of(
     if keyword.id != ID {
         return None;
     }
-    let (amount,) = *keyword.params::<(i32,)>()?;
-    Some(trigger(amount, printed_below))
-}
-
-fn trigger(amount: i32, printed_below: Vec<logic::Ability>) -> terms::TriggeredAbility {
+    let (n,) = *keyword.params::<(i32,)>()?;
     let chosen = target(1, creature());
-    let granted = printed_below.into_iter().filter(|ability| !is_backup(ability)).fold(
-        put_counters(amount * PLUS_ONE_PLUS_ONE).to(chosen.clone()),
-        |granted, ability| {
-            granted
-                & chosen
-                    .clone()
-                    .gain(ability)
-                    .until_end_of_turn()
-                    .if_(card_type(CREATURE) & !is(THIS))
-        },
-    );
-    when(THIS.provided(ENTER), |_| granted)
+    Some(when(THIS.provided(ENTER), |_| {
+        put_counters(n * PLUS_ONE_PLUS_ONE).to(chosen.clone())
+            & chosen
+                .clone()
+                .apply(abilities_printed_below(printed_below))
+                .until_end_of_turn()
+                .if_(!is(THIS))
+    }))
 }
 
 #[cfg(test)]
 mod tests {
     use crate::prelude::*;
 
-    use super::{backup, trigger_of};
+    use super::{backup, with_printed_below};
 
     #[test]
     fn test_usage() {
@@ -103,9 +111,13 @@ mod tests {
             logic::Ability::from(vigilance()),
             logic::Ability::from(backup(1)),
         ];
-        let trigger = trigger_of(&logic::Ability::from(keyword), below)
-            .expect("backup synthesizes its triggered ability");
+        let trigger = with_printed_below(&logic::Ability::from(keyword), below)
+            .expect("backup fills its triggered ability from the printed text below it");
         assert_eq!(trigger.event, THIS.provided(ENTER).into());
         assert!(trigger.intervening_if.is_none());
+        assert_ne!(
+            trigger.effect.follow_ups[0], None,
+            "702.165a: the printed-below abilities are filled in"
+        );
     }
 }

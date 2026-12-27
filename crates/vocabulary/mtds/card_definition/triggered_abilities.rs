@@ -7,7 +7,7 @@ pub fn triggered_abilities(
 ) -> impl Iterator<Item = terms::TriggeredAbility> + '_ {
     definition.text.iter().enumerate().flat_map(move |(index, ability)| match ability {
         logic::Ability::Triggered(triggered) => vec![triggered.as_ref().clone()],
-        _ => keywords::backup::trigger_of(
+        _ => keywords::backup::with_printed_below(
             ability,
             definition.text.iter().skip(index.saturating_add(1)).cloned().collect(),
         )
