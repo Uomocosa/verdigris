@@ -272,6 +272,18 @@ pub enum EffectKind {
     SacrificeObjects(terms::ArgRef),
     /// Exile every object a reference names, even several of them (701.13a, 603.7c: myriad's
     /// tokens leave at end of combat, 702.116a).
+    ///
+    /// # Notes
+    ///
+    /// A follow-up on several exiled objects runs once after the moves, not per
+    /// object, unless it is the pure 406.3 face-down mark, which travels on every
+    /// move. A mark joined with a follow-up of its own is not pure, so several
+    /// objects exiled face down with a follow-up still run it once, and the mark
+    /// reaches only the object that follow-up resolves to, if any: 406.3a says
+    /// “A card exiled face down has no characteristics”, and 406.3 says a card
+    /// “can’t be examined by any player except when instructions allow it”.
+    /// Fix: split the mark from its joined follow-up in `exile_objects`, put the
+    /// mark on every move and run the rest once.
     ExileObjects(terms::ArgRef),
     /// 608.2d If an effect of a spell or ability offers any choices other than choices already
     /// made as part of casting the spell, activating the ability, or otherwise putting the spell

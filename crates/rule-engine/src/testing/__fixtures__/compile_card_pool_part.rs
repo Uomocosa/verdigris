@@ -5,7 +5,15 @@ use crate::testing;
 pub fn compile_card_pool_part(part: usize, parts: usize) -> Result<(), String> {
     for card in testing::ALL_CARDS.iter().skip(part).step_by(parts) {
         let definition = (card.definition)();
-        if definition.text.iter().any(vocabulary::logic::Ability::has_unpayable_cost) {
+        let back_text: &[vocabulary::logic::Ability] =
+            definition.back().map_or(&[], |face| &face.text);
+        if definition
+            .front()
+            .text
+            .iter()
+            .chain(back_text)
+            .any(vocabulary::logic::Ability::has_unpayable_cost)
+        {
             return Err(format!(
                 "card {} carries a cost holding an unpayable part",
                 card.name
