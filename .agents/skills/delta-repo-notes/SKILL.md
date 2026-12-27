@@ -11,11 +11,9 @@ disable-model-invocation: true
 - Build dir per job: `CARGO_TARGET_DIR=~/.cache/cargo-target/verdigris-<epic>-<job>`, seeded from `verdigris-push`. Never let two
   copies share one: Cargo then takes the other copy's build for its own and the tests check the wrong code (2026-12-20). `Cargo.lock` is tracked: without it nothing builds (verdigris + leyline pin the yanked `serde =1.0.229`).
 - Pin released tags in the committed `Cargo.toml` (Delta skips the `lele-pins` filter).
-- Workers iterate as in AGENTS.md "How to iterate" (start, check only, conclude); a brief names the section and doesn't copy it. Test builds queue, one at a
-  time on the PC, so a quiet worker may be waiting for another one's build.
-- Checks before every hand-back (after solving conflicts: `delta-worker` "After a refresh"): `just fmt`, `just clippy`, `just lint`, `just test` (the last one
-  catches system counts, keyword_samples, CREATURE_TYPES). `just test` gets a time limit of one hour (3600): the queue
-  counts too, and two runs were killed just before their end (2026-12-22). Not repeated after the merge into the shared folder: the advisor runs the suite once per milestone.
+- Workers follow `delta-worker` "Compile, don't test"; a bug fix and the test job also AGENTS.md "How to iterate". Compile check of everything:
+  `cargo check --workspace --all-targets --all-features`. Test builds queue, one at a time on the PC; check, clippy and lint don't.
+- The test job gives `just test` a time limit of one hour (3600): the queue counts too, and two runs were killed just before their end (2026-12-22).
 - `merge.env` (`delta-orchestrator` §4):
   ```bash
   export PATH="/home/uomocosa/Syncthing/[R] Rust/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
@@ -32,7 +30,7 @@ disable-model-invocation: true
 - Every build prints `allow-unwrap-in-tests` manifest errors from the linter's test crates: harmless. The engine's package is
   `verdigris-rule-engine` (`just tp verdigris-rule-engine <pattern>`). Copy this line into `worker-env.md`.
 - A filter that ends in "0 tests run" exits 0: treat it as a failure (wrong name, or a build of other code).
-- One job = one mechanism, one keyword or one fix.
+- One task = one mechanism, one keyword or one fix. A job groups the tasks that touch the same files.
 - Files a brief names to read in full (`delta-orchestrator` §5), by kind of job:
   | Job | Read in full |
   |---|---|
@@ -58,6 +56,3 @@ disable-model-invocation: true
 - CR text: `grep` the rule number in `docs/MagicCompRules-20250919.txt`.
 - Keep structured `bevy::log` lines.
 - Evidence: `.local-run/orchestrator/2026-12-17-delta-stress/` (`delta-report.md`, `run-k1-k3.md`).
-- Before hand-back the worker runs `just test` once (full fast suite), except after a refresh with only list conflicts
-  (`delta-worker` "After a refresh"): post-merge reds so far were
-  repo-wide tests (system counts, non-exhaustive `match`, `use` blocks) that filtered runs miss.

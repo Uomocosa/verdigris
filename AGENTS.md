@@ -36,16 +36,19 @@ command the longest timeout you have and don't start it twice.
 
 ### How to iterate
 
+In a job of a milestone (`definition-work-terms`) you only write and compile, tests included; they run once per milestone. The steps below are for a bug fix, for the
+milestone's test job, and for work outside a plan.
+
 Repeat per behaviour; a job with several separate behaviours doesn't write them all before the first test run.
 
 1. **Start**: write the test (rule 6) and run it once with `just tp <pkg> <pat>`: it fails, for the reason you expect.
 2. **Iterate**: write the code with only `cargo check -p <pkg> --tests --all-features 2>&1` until it compiles. It also checks the test code, takes
    seconds and doesn't queue. A check runs no test: never report it as one. `CARGO_TARGET_DIR` must be set (it is in a Delta
    worker copy); otherwise prefix `CARGO_TARGET_DIR="$(just --evaluate CARGO_TARGET_DIR)"`.
-3. **Conclude**: `just tp <pkg> <pat> --no-fail-fast`. Red → read every failure, fix them together, check, then run again. "0 tests run" is a failure.
+3. **Conclude**: `just tp <pkg> 'a|b|c' --no-fail-fast`, all the tests you need in one call, and again only after an edit. Red → read every failure, fix them together, check, then run again. "0 tests run" is a failure.
    The same test still red after a fix you expected to work → stop and report (what you expected, what happened, likely causes).
 
-Once at the end: `just fmt`, `just clippy`, `just lint`, `just test`.
+Once at the end: `just fmt`, `just lint`, `just clippy` until clean, then `just test` (not in a job of a milestone).
 
 If a git hook fails, stop and report the root cause; never use `--no-verify`.
 
@@ -95,7 +98,7 @@ After: <code or one sentence>
 3. Card definitions describe; the engine (`__rules__` systems) orchestrates. Relative words (YOU, OPPONENT, ANY) are resolved against the controller at rule time and must work for any number of players (2+).
 4. Game state is absolute: a real card is in a real zone entity (`InZone(zone)` + `Owner(player)`), never a relative zone.
 5. A rule system only reads world state and writes messages/choices/components. No time, no randomness except a seeded `GameRng` resource, no input.
-6. Tests are mainly `MockGame` scenarios: defaults are 2 players, 20 life, 12 Grizzly Bears in each library, empty hand/graveyard/battlefield, turn 1 P1 precombat main. Tests override only what differs, perform player actions, and assert each state. Every behaviour change starts RED: first make an existing test fail by adding one step or one assert to it. Write a new test only if no existing test can reach the situation, and say which ones you checked. A refactor adds no test.
+6. Tests are mainly `MockGame` scenarios: defaults are 2 players, 20 life, 12 Grizzly Bears in each library, empty hand/graveyard/battlefield, turn 1 P1 precombat main. Tests override only what differs, perform player actions, and assert each state. A bug fix starts RED: first make an existing test fail by adding one step or one assert to it. New behaviour gets its test the same way, together with the code. Write a new test only if no existing test can reach the situation, and say which ones you checked. A refactor adds no test.
 7. Tests drive the game only through `MockGame` builder setup and player actions (`act`, `pass_priority`, `pass_priority_all`, `end_turn`). They never write messages or insert or change components with `app.world_mut()`; reading components in asserts is fine, and so is a `run_system_once` that only reads a `SystemParam`. When no action can reach a state yet, write the test as the real scenario and mark it `#[ignore = "needs <feature>: <why>"]`, never `todo!()`, a comment or a log. The one accepted exception is `r608_2b_illegal_targets.rs`.
 8. One behaviour, one test: search for a test of the same scenario (same card, action or rule) and extend it; keep only one, named for the behaviour it checks.
 9. Test cards use their real MTG names and real Oracle text (Grizzly Bears, Lightning Bolt, Murder).
