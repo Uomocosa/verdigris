@@ -80,6 +80,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::MAIN_1;
+    use crate::events;
     use crate::testing::*;
 
     #[test]
@@ -97,6 +98,25 @@ mod tests {
         );
         game.player(p1).cards_in(HAND).exactly::<2>(GRIZZLY_BEARS)?;
         assert_eq!(game.stack().count(), 0, "the visit ability has resolved");
+
+        let (mut game, [p1, p2]) =
+            MockGame::builder().seed(1).players([P1.battlefield([INFORMATION_BOOTH]), P2]);
+        let [_booth] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(INFORMATION_BOOTH)?;
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.play([p1.pass_to(MAIN_1), p2.pass_to(MAIN_1)])?;
+        game.pass_priority_all()?;
+        assert!(
+            game.did_rows::<events::RollToVisit>()
+                .iter()
+                .any(|row| row.arg == "result" && row.value == frogmyr::Value::Int(6)),
+            "702.159a: seed 1 rolls a 6"
+        );
+        assert_eq!(
+            game.player(p1).cards_in(HAND).count(),
+            2,
+            "702.159a: a roll of 6 visits, as 6 is also lit up on Information Booth 218a"
+        );
         Ok(())
     }
 }

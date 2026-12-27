@@ -46,6 +46,11 @@ use crate::prelude::*;
 /// skip the move (712.14a, “that card stays in its current zone”) instead of entering with
 /// its front face up as 702.145b’s failed condition requires. Fix: a condition that the
 /// entering object is represented by a double-faced card, joined to the replacement’s `when`.
+/// No game test covers the transform and convert bans above (“This permanent can’t transform
+/// except due to its daybound ability”, 702.145b; the convert ban is 701.28f): no fixture
+/// transforms or converts another permanent (`grep -rn "transform(" crates/vocabulary/src/`
+/// finds only `transform(THIS)` in Ludevic's Test Subject). Needs a card that transforms or
+/// converts another permanent.
 #[keyword("702.145/daybound")]
 pub fn daybound() -> logic::Keyword {
     enters_transformed().if_(day_night_is(terms::DayNight::Night));

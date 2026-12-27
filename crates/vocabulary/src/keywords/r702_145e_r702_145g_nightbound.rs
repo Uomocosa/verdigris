@@ -28,7 +28,12 @@ use crate::prelude::*;
 /// except due to its nightbound ability” static ability (702.145e) — only that `cause` is
 /// excepted — and, per 701.28f (“If a spell or ability
 /// states that a permanent can’t transform, that permanent also can’t convert”), the
-/// matching convert ban. A permanent that has lost nightbound has neither ban.
+/// matching convert ban. A permanent that has lost nightbound has neither ban. No game test
+/// covers the transform and convert bans above (“This permanent can’t transform except due to
+/// its nightbound ability”, 702.145e; the convert ban is 701.28f): no fixture transforms or
+/// converts another permanent (`grep -rn "transform(" crates/vocabulary/src/` finds only
+/// `transform(THIS)` in Ludevic's Test Subject). Needs a card that transforms or converts
+/// another permanent.
 #[keyword("702.145/nightbound")]
 pub fn nightbound() -> logic::Keyword {
     as_it_becomes(terms::DayNight::Day)

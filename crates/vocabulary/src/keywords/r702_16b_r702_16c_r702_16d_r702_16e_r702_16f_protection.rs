@@ -105,7 +105,13 @@ use crate::prelude::*;
 /// also covers sources off the battlefield. 702.16c/d forbid the attachment itself; the
 /// already-attached cases are handled by 704.5m (Auras) and 704.5n (Equipment/Fortification),
 /// which read the same restrictions. 702.16k's “owns not controlled by another player”, 702.16n
-/// and 702.16p are not modelled.
+/// and 702.16p are not modelled. No game test covers 702.16d's “A permanent with protection
+/// can’t be equipped by Equipment that have the stated quality or fortified by Fortifications
+/// that have the stated quality”: no fixture reaches it (`grep -rn "protection("`
+/// `crates/vocabulary/src/testing/cards/` finds only White Knight, protection from black, and no
+/// black Equipment or Fortification fixture exists; an equip ability targets, so 702.16b refuses
+/// it first, and the untargeted living-weapon attach is colourless). Needs a coloured Equipment
+/// attached without targeting, or protection gained after the Equipment is attached.
 #[keyword("702.16/protection", redundant)]
 pub fn protection(quality: logic::Filter) -> logic::Keyword {
     THIS.cant_be(targeted()).by(spells_or_abilities().with(quality)).per(CANT_BE_TARGETED);

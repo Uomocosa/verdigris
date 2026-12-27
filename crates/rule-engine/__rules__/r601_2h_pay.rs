@@ -1760,6 +1760,20 @@ mod tests {
         assert!(game.card(bolt).is_in(GRAVEYARD).of(p1));
         assert_eq!(game.mana_pool(p1), mana![2, R, R]);
         assert!(!game.stack().has(ELECTROS_BOLT));
+        let err = game
+            .play([p1.cast_in_form(
+                bolt,
+                terms::CastForm::Alternative(terms::KeywordId("702.187a/mayhem"), 0),
+            )])
+            .unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast { spell: bolt.into() }),
+            "702.187b: mayhem only if discarded this turn"
+        );
+        assert!(game.card(bolt).is_in(GRAVEYARD).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![2, R, R]);
+        assert!(!game.stack().has(ELECTROS_BOLT));
         Ok(())
     }
 
@@ -2891,6 +2905,36 @@ mod tests {
             game.last_rejection()
         );
         assert!(!game.card(token).is_in(BATTLEFIELD).of(p1));
+        for _ in 0..4 {
+            game.pass_priority_all()?;
+        }
+        game.tick();
+        game.tick();
+        assert!(game.moved(frost_giant).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_candy_grapple_bargained_by_sacrificing_an_enchantment_gives_minus_five_minus_five()
+    -> TestResult {
+        const FROST_GIANT: Card = Card::from_reference(vocabulary::testing::FROST_GIANT);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([ENCHANTRESS_PRESENCE]).hand([CANDY_GRAPPLE]).mana_pool(mana![1, B]),
+            P2.battlefield([FROST_GIANT]),
+        ]);
+        let [candy_grapple] = game.player(p1).cards_in(HAND).exactly::<1>(CANDY_GRAPPLE)?;
+        let [enchantment] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ENCHANTRESS_PRESENCE)?;
+        let [frost_giant] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FROST_GIANT)?;
+        game.play([p1.cast(candy_grapple).accept()])?;
+        game.play([TestPlayerActions::of(p1).targeting(frost_giant)])?;
+        game.play([p1.sacrifice([enchantment])])?;
+        assert!(
+            game.last_rejection().is_none(),
+            "702.166a: an enchantment is a bargain: {:?}",
+            game.last_rejection()
+        );
+        assert!(!game.card(enchantment).is_in(BATTLEFIELD).of(p1));
         for _ in 0..4 {
             game.pass_priority_all()?;
         }

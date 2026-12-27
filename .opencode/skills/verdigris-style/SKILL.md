@@ -282,7 +282,7 @@ doc comment quotes the CR rule(s) in the file name. Its `ID` is private. Everywh
 the keyword by calling it: `has(horsemanship())`, `.keyword(flying())`, never
 `horsemanship::ID` and never a `r702_*` fn name. `keywords/mod.rs` re-exports the fn
 (`pub use r702_31b_horsemanship::horsemanship;`); no wrapper fns in `card_text`.
-A keyword file has no tests; a game test covers it.
+A keyword file has no tests; a game test covers it, meaning the game test fails when that part of the keyword is removed.
 
 **Why:** one name per keyword, reads like the card, and the compiler (private `ID`) stops
 callers reaching for internals.

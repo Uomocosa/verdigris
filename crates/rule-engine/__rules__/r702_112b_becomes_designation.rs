@@ -182,6 +182,21 @@ mod tests {
             !game.get::<cards::Designations>(case).is_some_and(|held| held.contains(SOLVED)),
             "719.3a: a card in hand at your end step does not solve the Case"
         );
+        game.play([p1.end_turn()])?;
+        for _ in 0..200 {
+            if game.trigger_sources().contains(&case.into()) {
+                break;
+            }
+            game.pass_priority()?;
+        }
+        assert!(
+            !game.get::<cards::Designations>(case).is_some_and(|held| held.contains(SOLVED)),
+            "702.169a: still not solved at the next upkeep"
+        );
+        assert!(
+            !game.trigger_sources().contains(&case.into()),
+            "702.169a: not solved, no ability"
+        );
         Ok(())
     }
 
