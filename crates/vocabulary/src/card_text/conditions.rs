@@ -296,14 +296,6 @@ pub fn cost(id: terms::KeywordId) -> terms::PaidCost {
 }
 
 #[must_use]
-pub fn counters_of(kind: terms::CounterId, object: impl Into<terms::ArgRef>) -> terms::Amount {
-    terms::Amount::Counters {
-        kind,
-        of: object.into(),
-    }
-}
-
-#[must_use]
 pub fn damage(amount: impl Into<terms::Amount>) -> terms::rule_damage::Damage {
     terms::rule_damage::Damage(amount.into())
 }

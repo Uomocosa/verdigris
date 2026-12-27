@@ -67,22 +67,11 @@ impl You {
     pub fn has_speed(self) -> logic::Condition {
         card_text::has::<terms::Speed>().of(self)
     }
-    /// 702.82a: “you may sacrifice any number of …” as the choice of an entering object.
-    #[must_use]
-    pub const fn may_sacrifice(self, cards: terms::AnyNumberOf) -> terms::EnteringChoice {
-        terms::EnteringChoice::Sacrifice(cards)
-    }
     /// 702.155b: “its controller chooses a number from one to that Saga’s final chapter
     /// number” as the choice of an entering object.
     #[must_use]
     pub const fn choose_number(self) -> terms::EnteringChoice {
         terms::EnteringChoice::ChooseNumber
-    }
-    /// 702.104a: “choose an opponent. That player may put an additional N +1/+1 counters
-    /// on it as it enters” as the choice of an entering object.
-    #[must_use]
-    pub const fn choose_opponent(self) -> terms::EnteringChoice {
-        terms::EnteringChoice::ChooseOpponent
     }
 }
 
@@ -243,7 +232,6 @@ mod tests {
         assert_eq!(optional.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
         assert_eq!(optional.object, None);
         assert_eq!(YOU.choose_number(), terms::EnteringChoice::ChooseNumber);
-        assert_eq!(YOU.choose_opponent(), terms::EnteringChoice::ChooseOpponent);
         let optional_entering = YOU.may_have(card_text::enters_with(1 * POISON));
         assert_eq!(optional_entering.otherwise, None);
         assert_eq!(

@@ -10,7 +10,7 @@ pub const LATCHKEY_FAERIE: testing::ReferenceCard = testing::ReferenceCard {
             prowl(cost![2, U]),
             when(
                 THIS.provided(ENTER)
-                    .if_(cost(terms::KeywordId("702.76a/prowl")).was_paid()),
+                    .if_(cost(keywords::prowl::ID).was_paid()),
                 |_| draw(1)
             )
         }

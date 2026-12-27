@@ -33,7 +33,7 @@ pub fn devour_quality(n: i32, quality: logic::Filter) -> logic::Keyword {
 }
 
 fn devouring(n: i32, quality: logic::Filter) -> terms::Replacement {
-    as_enters(YOU.may_sacrifice(any_number_of(quality))).then(|sacrificed| {
+    as_enters(YOU.may(sacrifice(any_number_of(quality)))).then(|sacrificed| {
         enters_with(n * sacrificed.count() * PLUS_ONE_PLUS_ONE)
             .with_follow_up(card_text::devoured(sacrificed.count()))
     })

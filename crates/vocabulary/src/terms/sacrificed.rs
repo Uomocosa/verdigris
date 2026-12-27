@@ -6,6 +6,17 @@ use crate::terms;
 pub enum Sacrificed {
     These(logic::EffectSubject),
     Chosen(terms::Selection),
+    /// `sacrifice(any_number_of(..))` as an entering choice (702.82a/c devour):
+    /// the sacrifice is the choice made as the permanent enters (614.12a), read
+    /// back as `EnteringChoice::Sacrifice`, as `reveal(any_number_of(..))` reads
+    /// as `EnteringChoice::Reveal` (702.38a amplify).
+    Entering(terms::AnyNumberOf),
+}
+
+impl From<terms::AnyNumberOf> for Sacrificed {
+    fn from(cards: terms::AnyNumberOf) -> Self {
+        Self::Entering(cards)
+    }
 }
 
 impl From<terms::This> for Sacrificed {
@@ -44,6 +55,7 @@ impl From<Sacrificed> for logic::Effect {
             Sacrificed::Chosen(terms::Selection { count, filter, .. }) => {
                 Self::from_kind(terms::EffectKind::Sacrifice { count, filter })
             }
+            Sacrificed::Entering(_) => Self::from_kind(terms::EffectKind::Nothing),
         }
     }
 }

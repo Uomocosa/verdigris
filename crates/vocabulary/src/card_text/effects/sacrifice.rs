@@ -23,5 +23,10 @@ pub fn sacrifice(what: impl Into<terms::Sacrificed>) -> logic::CostOrEffect {
             None => logic::CostOrEffect::effect_only(effect),
         },
         terms::Sacrificed::These(_) => logic::CostOrEffect::effect_only(effect),
+        terms::Sacrificed::Entering(cards) => {
+            let mut action = logic::CostOrEffect::effect_only(effect);
+            action.entering_sacrifice = Some(cards.clone());
+            action
+        }
     }
 }

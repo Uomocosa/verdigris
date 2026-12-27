@@ -27,12 +27,14 @@ impl<E: logic::event::Event + logic::RoleSet> Would<E> {
         }
     }
 
+    /// “If … would …”: the replacement's condition (603.4), as `.if_` writes it.
     #[must_use]
-    pub fn when(mut self, when: logic::Condition) -> Self {
+    pub fn if_(mut self, condition: impl Into<logic::Condition>) -> Self {
+        let condition = condition.into();
         if self.when == logic::Condition::True {
-            self.when = when;
+            self.when = condition;
         } else {
-            self.when = self.when & when;
+            self.when = self.when & condition;
         }
         self
     }
@@ -69,13 +71,6 @@ impl<E: logic::event::Event + logic::RoleSet> Would<E> {
             modification,
         }
     }
-}
-
-#[rustfmt::skip]
-impl<E: logic::event::Event + logic::RoleSet> Would<E> {
-    /// “If … would …”: the condition of the replacement, as `when` writes it.
-    #[must_use]
-    pub fn if_(self, when: impl Into<logic::Condition>) -> Self { self.when(when.into()) }
 }
 
 #[atomic_delegates]
@@ -118,13 +113,13 @@ mod tests {
             pending.when,
             logic::Condition::from(draw.clone()).of(events::Draw::HOLDER)
         );
-        let narrowed = pending.when(logic::Condition::StackEmpty);
+        let narrowed = pending.if_(logic::Condition::StackEmpty);
         assert_eq!(
             narrowed.when,
             logic::Condition::from(draw.clone()).of(events::Draw::HOLDER)
                 & logic::Condition::StackEmpty
         );
-        let twice = narrowed.when(logic::Condition::StackEmpty);
+        let twice = narrowed.if_(logic::Condition::StackEmpty);
         assert_eq!(
             twice.when,
             (logic::Condition::from(draw).of(events::Draw::HOLDER) & logic::Condition::StackEmpty)

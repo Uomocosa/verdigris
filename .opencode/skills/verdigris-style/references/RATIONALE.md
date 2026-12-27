@@ -84,7 +84,9 @@ card! {
 **7. Pronouns follow the oracle: "you" → `YOU`, "that player" / "it" → the event role.**
 When the oracle text says "you", the fixture writes `YOU`; when it says "that player"
 or "it", the fixture writes the event's role (`Draw::PLAYER`,
-`MoveToZone::OBJECT`).
+`MoveToZone::OBJECT`). No player named in a verb means YOU (`draw(1)`,
+`search(LIBRARY.of(YOU))`, `sacrifice(..)`): write `YOU.` only where the printed
+text says "you" — “You and target opponent each draw two cards” keeps `YOU.draw(2)`.
 
 ```rust
 // Good: "If you would draw a card while your library has no cards in it, you win
@@ -96,7 +98,7 @@ if_you().would(DRAW_FROM_EMPTY_LIBRARY).instead(events::DrawFromEmptyLibrary::PL
 
 **8. Replacement effects ("If … would …, … instead") read `if … would … instead`.**
 The only form is `if_you()` / `if_a_player()` / `if_an_opponent()` / `if_a(filter)` / `if_(THIS)`
-→ `.would(DEFINITION)` → optional `.when(..)` / `.to(..)` / `.by(..)` → `.instead(..)`.
+→ `.would(DEFINITION)` → optional `.if_(..)` / `.to(..)` / `.by(..)` → `.instead(..)`.
 Replacements take a definition, like triggers' `provided(DEFINITION)`: one form for both, and a
 definition narrows with `&` (`DIE = LEAVE_THE_BATTLEFIELD & to a graveyard`, 700.4).
 Each event's `HOLDER` is the subject of "If X would …", so the common case names no
@@ -106,7 +108,7 @@ holder. A bare effect is mandatory; only `may(..)` makes it optional.
 // Good: "If a player would draw two or more cards, instead that player loses that
 // much life" — recipient is the event role, condition is the oracle's "two or more".
 if_a_player().would(DRAW)
-    .when(Draw::AMOUNT.is(Value(2).or_more()))
+    .if_(Draw::AMOUNT.is(at_least(2)))
     .instead(Draw::PLAYER.lose_life(Draw::AMOUNT)),
 // Bad: the old four-argument form, removed in favour of the sentence above.
 all(player()).instead(Draw, Draw::PLAYER, Draw::AMOUNT.is(Value(2).or_more()), vec![..]),

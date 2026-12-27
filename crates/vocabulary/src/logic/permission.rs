@@ -35,17 +35,10 @@ pub struct MayTo {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct AssignedDamageAmount;
 
-#[rustfmt::skip]
 impl IgnoresRestriction {
-    /// Ignore the restriction if the verb's subject takes the event, as `when` writes it.
+    /// Ignore the restriction if the verb's subject takes the event.
     #[must_use]
-    pub fn if_<E: logic::Event>(self, verb: &logic::CantRestriction<E>) -> terms::Modification { self.when(verb) }
-}
-
-impl IgnoresRestriction {
-    /// Ignore the restriction when the verb's subject takes the event.
-    #[must_use]
-    pub fn when<E: logic::Event>(self, verb: &logic::CantRestriction<E>) -> terms::Modification {
+    pub fn if_<E: logic::Event>(self, verb: &logic::CantRestriction<E>) -> terms::Modification {
         terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::Restriction(self.restriction),
             change: terms::Change::AsThough {
@@ -55,18 +48,11 @@ impl IgnoresRestriction {
     }
 }
 
-#[rustfmt::skip]
 impl CountsAsDefinition {
-    /// Count as the definition if the condition holds, as `when` writes it.
+    /// Count as the definition if the condition holds.
     #[must_use]
-    pub fn if_(self, when: impl Into<logic::Condition>) -> terms::Modification { self.when(when.into()) }
-}
-
-impl CountsAsDefinition {
-    /// Count as the definition when the condition holds.
-    #[must_use]
-    pub fn when(self, when: logic::Condition) -> terms::Modification {
-        self.definition.widened(when)
+    pub fn if_(self, when: impl Into<logic::Condition>) -> terms::Modification {
+        self.definition.widened(when.into())
     }
 }
 
@@ -130,7 +116,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let built = THIS.ignores(events::attack::SUMMONING_SICK).when(&card_text::attack());
+        let built = THIS.ignores(events::attack::SUMMONING_SICK).if_(&card_text::attack());
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
@@ -141,7 +127,7 @@ mod tests {
             })
         );
 
-        let built = THIS.ignores(keywords::flying::BLOCKERS).when(&card_text::block());
+        let built = THIS.ignores(keywords::flying::BLOCKERS).if_(&card_text::block());
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
@@ -152,7 +138,7 @@ mod tests {
             })
         );
 
-        let built = THIS.ignores(events::cast::SORCERY_TIMING).when(&card_text::casting());
+        let built = THIS.ignores(events::cast::SORCERY_TIMING).if_(&card_text::casting());
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
@@ -190,9 +176,8 @@ mod tests {
             })
         );
 
-        let built = THIS
-            .counts_as(LETHAL_DAMAGE)
-            .when(card_text::assigning_combat_damage().greater_than(0));
+        let built =
+            THIS.counts_as(LETHAL_DAMAGE).if_(card_text::assigning_combat_damage().greater_than(0));
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
@@ -233,37 +218,23 @@ mod tests {
     }
 
     #[test]
-    fn if_writes_what_when_writes() {
-        assert_eq!(
-            THIS.ignores(events::attack::SUMMONING_SICK).if_(&card_text::attack()),
-            THIS.ignores(events::attack::SUMMONING_SICK).when(&card_text::attack())
-        );
-        assert_eq!(
-            THIS.counts_as(LETHAL_DAMAGE).if_(card_text::assigning_combat_damage().greater_than(0)),
-            THIS.counts_as(LETHAL_DAMAGE)
-                .when(card_text::assigning_combat_damage().greater_than(0))
-        );
-    }
-
-    #[test]
     fn builders_start_from_the_event_roles() {
         let ignored = IgnoresRestriction {
             restriction: events::attack::SUMMONING_SICK,
         }
-        .when(&card_text::attack());
+        .if_(&card_text::attack());
         assert_eq!(
             ignored,
-            THIS.ignores(events::attack::SUMMONING_SICK).when(&card_text::attack())
+            THIS.ignores(events::attack::SUMMONING_SICK).if_(&card_text::attack())
         );
 
         let counted = CountsAsDefinition {
             definition: LETHAL_DAMAGE.into(),
         }
-        .when(AssignedDamageAmount.greater_than(0));
+        .if_(AssignedDamageAmount.greater_than(0));
         assert_eq!(
             counted,
-            THIS.counts_as(LETHAL_DAMAGE)
-                .when(card_text::assigning_combat_damage().greater_than(0))
+            THIS.counts_as(LETHAL_DAMAGE).if_(card_text::assigning_combat_damage().greater_than(0))
         );
 
         let may = MayPermission {

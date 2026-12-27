@@ -35,7 +35,7 @@ mod tests {
         assert_eq!(
             text_changes(&definition),
             vec![terms::TextChange {
-                when: keywords::overload::was_overloaded(),
+                when: crate::card_text::cost(keywords::overload::ID).was_paid(),
                 change: terms::TextChangeKind::ReplaceAllTargetWithEach,
             }]
         );

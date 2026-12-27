@@ -1,4 +1,4 @@
-use atomic_delegate_macros::atomic_delegates;
+use atomic_delegate_macros::{atomic_delegate, atomic_delegates};
 use derive_more::Deref;
 
 use crate::logic;
@@ -19,7 +19,7 @@ use crate::terms;
 ///
 /// let _ = additional_cost(terms::KeywordId("test/draw")).may(draw(1));
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
+#[derive(Clone, PartialEq, Eq, Hash, Deref)]
 pub struct CostOrEffect {
     #[deref]
     pub(crate) effect: logic::Effect,
@@ -32,6 +32,14 @@ pub struct CostOrEffect {
     /// `reveal(any_number_of(..))` as an entering choice (702.38a amplify):
     /// reading it as an `EnteringChoice` gives `EnteringChoice::Reveal`.
     pub(crate) entering_reveal: Option<terms::AnyNumberOf>,
+    /// `sacrifice(any_number_of(..))` as an entering choice (702.82a/c devour):
+    /// reading it as an `EnteringChoice` gives `EnteringChoice::Sacrifice`.
+    pub(crate) entering_sacrifice: Option<terms::AnyNumberOf>,
+}
+
+impl std::fmt::Debug for CostOrEffect {
+    #[atomic_delegate(CostOrEffect, Debug)]
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {}
 }
 
 impl CostOrEffect {
@@ -41,6 +49,7 @@ impl CostOrEffect {
             effect,
             cost,
             entering_reveal: None,
+            entering_sacrifice: None,
         }
     }
 
@@ -50,6 +59,7 @@ impl CostOrEffect {
             effect,
             cost: logic::Cost::not_a_cost(),
             entering_reveal: None,
+            entering_sacrifice: None,
         }
     }
 }

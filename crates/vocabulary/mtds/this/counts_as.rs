@@ -21,7 +21,7 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            counts_as(THIS, LETHAL_DAMAGE).when(logic::Condition::True),
+            counts_as(THIS, LETHAL_DAMAGE).if_(logic::Condition::True),
             LETHAL_DAMAGE.widened(logic::Condition::True)
         );
     }

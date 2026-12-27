@@ -5,9 +5,7 @@ pub const OX_OF_AGONAS: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             cards::creature("Ox of Agonas", cost![3, R, R], pt!(4, 2)).subtype(OX);
             when(THIS.provided(ENTER), |_| {
-                YOU.discard(terms::Amount::Count(Box::new(
-                    card() & in_zone(HAND.of(YOU)),
-                ))) & draw(3)
+                YOU.discard(count(card() & in_zone(HAND.of(YOU)))) & draw(3)
             }),
             keywords::escape(
                 pay(cost![R, R])

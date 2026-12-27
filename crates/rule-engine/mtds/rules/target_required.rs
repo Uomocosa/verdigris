@@ -39,7 +39,7 @@ mod tests {
         let awake = terms::KeywordId("702.113a/awaken");
         let always = effects::target(1, creature());
         let on_awaken =
-            effects::target(1, creature()).only_if(vocabulary::keywords::was_awakened());
+            effects::target(1, creature()).only_if(vocabulary::card_text::cost(awake).was_paid());
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {

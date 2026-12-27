@@ -42,9 +42,3 @@ pub fn overload(cost: logic::Mana) -> logic::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.96a/overload");
-
-/// “If you chose to pay this spell’s overload cost” (702.96a), read off this spell's paid marker.
-#[must_use]
-pub fn was_overloaded() -> logic::Condition {
-    cost(ID).was_paid()
-}

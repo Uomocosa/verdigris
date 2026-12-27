@@ -96,8 +96,8 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "if [condition]" after a trigger (603.4) | intervening if | `event.if_(condition)` |
 | "[creatures ...] get +1/+1 / have flying" | Static | `all(filter).get_pt(1, 1)`, `all(filter).gain(flying())` |
 | "can't [verb]" | rule change `Restrict` | `THIS.cant_be(blocked()).except_by(filter)`, `all(filter).cant::<E>(role)` |
-| "can [verb] as though ..." / "may ... anyway" | `AsThough` / `Allow` | `THIS.ignores(restriction).when(..)`, `all(..).as_though(..)` |
-| "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).when(..)`, `all(filter).counts_as(ATTACK_ALONE)` |
+| "can [verb] as though ..." / "may ... anyway" | `AsThough` / `Allow` | `THIS.ignores(restriction).if_(..)`, `all(..).as_though(..)` |
+| "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).if_(..)`, `all(filter).counts_as(ATTACK_ALONE)` |
 | "If ... would ..., ... instead" | `Instead` | `if_you().would(DRAW).instead(..)` (Thought Reflection) |
 | "enters tapped", "enters with N counters" | 614.1c `Modify` | `statics::enter_tapped()`, `statics::enters_with(amount)` |
 | "[Objects] enter tapped" | 614.1d `Modify` | `all(filter).enter_tapped()` |
@@ -211,7 +211,7 @@ THIS.cant_be(blocked())
     .per(BLOCKERS)
 
 // Deathtouch, 702.2c: "any nonzero amount ... is considered to be lethal damage"
-THIS.counts_as(LETHAL_DAMAGE).when(assigning_combat_damage().greater_than(0)) // Definition widened
+THIS.counts_as(LETHAL_DAMAGE).if_(assigning_combat_damage().greater_than(0)) // Definition widened
 
 // Vigilance, 702.20b: "Attacking doesn't cause creatures with vigilance to tap."
 THIS.doesnt(tap()).when_caused_by(attack())                      // Skip on Tap, cause = attack

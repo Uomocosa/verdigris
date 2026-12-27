@@ -25,13 +25,13 @@ use crate::prelude::*;
 /// yes/no pick while casting, asked by `r601_2c_targets`). Its second ability is the
 /// spell ability `awakened_land` below, contributed through `spell_ability` like
 /// cipher's (702.99a): it is appended after the card's own spell instructions, as
-/// printed, and gated as one chain on `was_awakened()`, the paid marker
+/// printed, and gated as one chain on `cost(ID).was_paid()`, the paid marker
 /// read back from `CastWithAlternativeCost` (`if_` makes every joined instruction a
 /// conditional kind, so each chooses its branch in the performer). The type change is layer 4
 /// (`613.1d`), the 0/0 is layer 7b (`613.4b`), haste is layer 6 and the counters land in layer 7c
 /// over the 0/0.
 ///
-/// The land target is `only_if(was_awakened())` (702.113b, 601.2c): the 601.2b
+/// The land target is `only_if(cost(ID).was_paid())` (702.113b, 601.2c): the 601.2b
 /// announcement is known when targets are chosen at 601.2c, and a spell cast without
 /// paying awaken is cast as though it did not require the land target.
 #[keyword(ID)]
@@ -41,12 +41,6 @@ pub fn awaken(counters: i32, cost: logic::Mana) -> logic::Keyword {
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.113a/awaken");
-
-/// "If this spell's awaken cost was paid" (702.113a), read off this spell's paid marker.
-#[must_use]
-pub fn was_awakened() -> logic::Condition {
-    cost(ID).was_paid()
-}
 
 /// 702.113a's spell ability: "put N +1/+1 counters on target land you control."
 ///

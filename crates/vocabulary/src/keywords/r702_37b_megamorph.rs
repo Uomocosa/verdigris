@@ -55,9 +55,3 @@ pub fn megamorph(cost: logic::Mana) -> logic::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.37b/megamorph");
-
-/// "if its megamorph cost was paid to turn it face up" (702.37b).
-#[must_use]
-pub fn was_megamorphed() -> logic::Condition {
-    cost(ID).was_paid()
-}

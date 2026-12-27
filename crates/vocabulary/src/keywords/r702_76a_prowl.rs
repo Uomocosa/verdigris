@@ -36,17 +36,12 @@ use crate::prelude::*;
 /// (601.3e), so an announced prowl cast whose condition is false is refused before the
 /// card moves. A `CastForm::Normal` cast from hand is still put the “you may pay” question
 /// in `r601_2c` as before, which differs from 601.2b’s announcement as the cast begins.
-#[keyword("702.76a/prowl")]
+#[keyword(ID)]
 pub fn prowl(cost: logic::Mana) -> logic::Keyword {
     YOU.may(pay(cost)).rather_than(MANA_COST).if_(prowl_condition())
 }
 
-/// "if its prowl cost was paid" (a card's own ability, e.g. Latchkey Faerie), read off this
-/// spell's paid marker.
-#[must_use]
-pub fn was_prowled() -> logic::Condition {
-    cost(ID).was_paid()
-}
+pub(crate) const ID: terms::KeywordId = terms::KeywordId("702.76a/prowl");
 
 /// 702.76a: a player was dealt combat damage this turn by a source that, at the time it dealt
 /// that damage, was under your control and had any of this spell's creature types.

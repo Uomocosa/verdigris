@@ -226,7 +226,7 @@ mod tests {
                 assert_eq!(
                     resolve_amount(
                         &rules::EffectPerformer,
-                        &card_text::counters_of(PLUS_ONE_PLUS_ONE, THIS),
+                        &terms::Amount::from(card_text::counters(PLUS_ONE_PLUS_ONE).of(THIS)),
                         &context,
                     ),
                     4

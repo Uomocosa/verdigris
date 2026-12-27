@@ -175,7 +175,7 @@ Replacement effects read as one sentence now (RATIONALE §8); the positional
 // Bad
 all(player()).instead(Draw, Draw::PLAYER, cond, vec![lose_life]),
 // Good
-if_a_player().would(DRAW).when(cond).instead(Draw::PLAYER.lose_life(Draw::AMOUNT)),
+if_a_player().would(DRAW).if_(cond).instead(Draw::PLAYER.lose_life(Draw::AMOUNT)),
 ```
 
 **`controlled_by` for a graveyard owner.**

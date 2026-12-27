@@ -1,11 +1,9 @@
-use crate::card_text;
 use crate::logic;
 use crate::terms;
 
 /// How a "can't" restriction describes the other role of the event it forbids.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum RestrictionFilter {
-    OpponentControls,
     Matching(logic::Filter),
     /// Spells with the stated quality and abilities from a source with it (702.16b, 113.7).
     Quality(logic::Filter),
@@ -25,11 +23,6 @@ impl RestrictionFilter {
     #[must_use]
     pub fn condition(&self, subject: terms::ArgId, other: terms::ArgId) -> logic::Condition {
         match self {
-            Self::OpponentControls => {
-                !((card_text::points_to::<terms::Controller>(other.controller())
-                    | card_text::is(other.controller()))
-                .of(subject))
-            }
             Self::Matching(filter) => filter.clone().of(other).substitute_this(subject),
             Self::Quality(quality) => {
                 (**quality).clone().substitute_this(subject).of(terms::ArgRef::SourceOf(other))
@@ -50,6 +43,7 @@ impl RestrictionFilter {
 
 #[cfg(test)]
 mod tests {
+    use crate::OPPONENT;
     use crate::THIS;
     use crate::card_text;
     use crate::constants::COLOR;
@@ -73,16 +67,6 @@ mod tests {
             (card_text::creature()
                 & (card_text::with(keywords::flying()) | card_text::with(keywords::reach())))
             .of(events::DeclareBlocker::BLOCKER)
-        );
-        assert_eq!(
-            RestrictionFilter::OpponentControls.condition(
-                events::BecomeTarget::TARGET,
-                events::BecomeTarget::TARGETED_BY
-            ),
-            !(card_text::points_to::<terms::Controller>(
-                events::BecomeTarget::TARGETED_BY.controller(),
-            ) | card_text::is(events::BecomeTarget::TARGETED_BY.controller()))
-            .of(events::BecomeTarget::TARGET)
         );
         let matching = RestrictionFilter::from(
             card_text::creature() & (card_text::artifact() | card_text::black()),
@@ -118,16 +102,17 @@ mod tests {
             card_text::black().of(terms::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY))
         );
         assert_eq!(
-            RestrictionFilter::from(card_text::controlled_by(crate::OPPONENT)),
-            RestrictionFilter::Matching(card_text::controlled_by(crate::OPPONENT))
+            RestrictionFilter::from(card_text::controlled_by(OPPONENT)),
+            RestrictionFilter::Matching(card_text::controlled_by(OPPONENT))
         );
-        let compound = RestrictionFilter::OpponentControls.with(card_text::black());
+        let compound =
+            RestrictionFilter::from(card_text::controlled_by(OPPONENT)).with(card_text::black());
         assert_eq!(
             compound.condition(
                 events::BecomeTarget::TARGET,
                 events::BecomeTarget::TARGETED_BY
             ),
-            RestrictionFilter::OpponentControls.condition(
+            RestrictionFilter::from(card_text::controlled_by(OPPONENT)).condition(
                 events::BecomeTarget::TARGET,
                 events::BecomeTarget::TARGETED_BY
             ) & card_text::black().of(terms::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY))

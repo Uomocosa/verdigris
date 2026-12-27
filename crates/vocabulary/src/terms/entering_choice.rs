@@ -24,11 +24,15 @@ pub enum EnteringChoice {
     ChooseOpponent,
 }
 
-/// `reveal(any_number_of(..))` read as an entering choice. A reveal naming one
+/// `reveal(any_number_of(..))` and `sacrifice(any_number_of(..))` read as
+/// entering choices (702.38a amplify, 702.82a/c devour). A reveal naming one
 /// object (`reveal(THIS)`) read this way names every card.
 impl From<logic::CostOrEffect> for EnteringChoice {
-    fn from(reveal: logic::CostOrEffect) -> Self {
-        reveal.entering_reveal.map_or_else(
+    fn from(choice: logic::CostOrEffect) -> Self {
+        if let Some(cards) = choice.entering_sacrifice {
+            return Self::Sacrifice(cards);
+        }
+        choice.entering_reveal.map_or_else(
             || {
                 Self::Reveal(terms::AnyNumberOf {
                     filter: logic::Filter::from_condition(logic::Condition::True),
@@ -41,6 +45,8 @@ impl From<logic::CostOrEffect> for EnteringChoice {
 
 #[cfg(test)]
 mod tests {
+    use crate::YOU;
+    use crate::card_text::{any_number_of, creature, sacrifice};
     use crate::logic;
     use crate::terms;
 
@@ -64,6 +70,15 @@ mod tests {
             EnteringChoice::Reveal(any.clone())
         );
         assert_ne!(EnteringChoice::ChooseOpponent, EnteringChoice::ChooseNumber);
-        assert_ne!(EnteringChoice::ChooseOpponent, EnteringChoice::Reveal(any));
+        assert_ne!(
+            EnteringChoice::ChooseOpponent,
+            EnteringChoice::Reveal(any.clone())
+        );
+        let devour: EnteringChoice = YOU.may(sacrifice(any_number_of(creature()))).into();
+        assert_eq!(
+            devour,
+            EnteringChoice::Sacrifice(terms::AnyNumberOf { filter: creature() })
+        );
+        assert_ne!(devour, EnteringChoice::Reveal(any));
     }
 }

@@ -20,8 +20,8 @@ use crate::prelude::*;
 /// from the caster's hand): its mana part locks in at 601.2f like any mana cost. Text in
 /// square brackets is data of its own
 /// kind: a bracketed quality in a filter is `condition::Bracketed` (`bracketed` below) and a
-/// bracketed instruction is a conditional kind gated on `!was_cleaved()` (`bracketed_instruction`
-/// below). The second static ability is the text-changing effect below
+/// bracketed instruction is a conditional kind gated on `!cost(ID).was_paid()`
+/// (`bracketed_instruction` below). The second static ability is the text-changing effect below
 /// (`if_(cost(ID).was_paid()).change_text(..)`, 702.148b, rule 612). While the spell is on the
 /// stack, its considered definition
 /// (`terms::CastForm::considered_definition`, 601.3e) carries the changed text: cast for its
@@ -38,12 +38,6 @@ pub fn cleave(cost: logic::Mana) -> logic::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.148a/cleave");
-
-/// “If this spell’s cleave cost was paid” (702.148a), read off this spell's paid marker.
-#[must_use]
-pub fn was_cleaved() -> logic::Condition {
-    cost(ID).was_paid()
-}
 
 /// “[quality]” in square brackets (702.148a): the quality holds only while this spell's cleave
 /// cost was not paid.

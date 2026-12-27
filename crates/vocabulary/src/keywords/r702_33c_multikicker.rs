@@ -27,16 +27,3 @@ pub fn multikicker(cost: logic::Mana) -> logic::Keyword {
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.33c/multikicker");
-
-/// “If this spell was kicked” (702.33d: a multikicker cost is a kicker cost), read off this
-/// spell's paid marker.
-#[must_use]
-pub fn was_kicked() -> logic::Condition {
-    cost(keywords::r702_33a_kicker::ID).any_instance().was_paid()
-}
-
-/// “For each time it was kicked” (702.33d), read off this object's paid marker.
-#[must_use]
-pub fn times_kicked() -> terms::Amount {
-    cost(keywords::r702_33a_kicker::ID).any_instance().times_paid()
-}

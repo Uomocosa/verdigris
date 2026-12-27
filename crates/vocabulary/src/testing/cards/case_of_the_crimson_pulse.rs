@@ -8,9 +8,7 @@ pub const CASE_OF_THE_CRIMSON_PULSE: testing::ReferenceCard = testing::Reference
             when(THIS.provided(ENTER), |_| YOU.discard(1) & draw(2)),
             to_solve(cards_in_hand().of(YOU).is(exactly(0))),
             solved(Ability::from(at(beginning_of(UPKEEP).of(YOU), |_| {
-                YOU.discard(terms::Amount::Count(Box::new(
-                    card() & in_zone(HAND.of(YOU)),
-                ))) & draw(2)
+                YOU.discard(count(card() & in_zone(HAND.of(YOU)))) & draw(2)
             }))),
         }
     },
