@@ -1,18 +1,12 @@
-use crate::keywords;
 use crate::logic;
 use crate::terms;
 
 pub fn triggered_abilities(
     definition: &logic::CardDefinition,
 ) -> impl Iterator<Item = terms::TriggeredAbility> + '_ {
-    definition.text.iter().enumerate().flat_map(move |(index, ability)| match ability {
-        logic::Ability::Triggered(triggered) => vec![triggered.as_ref().clone()],
-        _ => keywords::backup::with_printed_below(
-            ability,
-            definition.text.iter().skip(index.saturating_add(1)).cloned().collect(),
-        )
-        .into_iter()
-        .collect(),
+    definition.text.iter().filter_map(|ability| match ability {
+        logic::Ability::Triggered(triggered) => Some(triggered.as_ref().clone()),
+        _ => None,
     })
 }
 
@@ -55,13 +49,23 @@ mod tests {
     }
 
     #[test]
-    fn test_backup_synthesizes_a_trigger_from_the_printed_text_below_it() {
-        let definition = testing::SIGILED_SENTINEL.definition;
-        let definition = definition();
+    fn test_backup_trigger_comes_from_its_keyword_with_the_text_below_it() {
+        let definition = (testing::SIGILED_SENTINEL.definition)();
         assert_eq!(
             definition.triggered_abilities().count(),
+            0,
+            "702.165a: backup is no text triggered ability; its keyword expands to one"
+        );
+        let keywords: Vec<_> = definition.keywords().collect();
+        let backup_keyword = keywords
+            .iter()
+            .find(|keyword| keyword.id == keywords::backup(1).id)
+            .expect("Sigiled Sentinel prints backup");
+        let abilities = backup_keyword.abilities();
+        assert_eq!(
+            abilities.len(),
             1,
-            "702.165a: backup is a triggered ability"
+            "702.165a: backup expands to its triggered ability"
         );
         let bare = cards::creature(
             "Grizzly Bears",
@@ -79,7 +83,7 @@ mod tests {
         assert_eq!(
             bare.triggered_abilities().count(),
             0,
-            "702.165a: a card without backup synthesizes no trigger"
+            "702.165a: a card without backup has no backup trigger"
         );
     }
 }

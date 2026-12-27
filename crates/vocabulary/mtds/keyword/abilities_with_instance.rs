@@ -5,7 +5,7 @@ pub fn abilities_with_instance(
     keyword: &logic::Keyword,
     instance: u32,
 ) -> Vec<terms::Modification> {
-    (keyword.abilities)(keyword.params.as_ref())
+    (keyword.abilities)(keyword.params.as_ref(), keyword.card_text.as_ref())
         .into_iter()
         .map(|mut modification| {
             modification.stamp_instance(keyword.id, instance);

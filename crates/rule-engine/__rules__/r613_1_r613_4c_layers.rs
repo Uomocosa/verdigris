@@ -569,6 +569,42 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "known bug: a backup granted by a static ability is not in the entering creature's characteristics when its ENTER triggers are checked (r611_3a_static_effects spawns its effect a settle after r603_2_r603_6a checks, settle_pipeline.rs:89-94), so the granted backup never triggers; expected: 702.165a counters only for a granted backup; fix: spawn static effects for newcomers before the trigger check (layers/statics order in settle)"]
+    fn granted_backup_gives_counters_only() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TEST_BACKUP_GRANT, GRIZZLY_BEARS])
+                .hand([TOPAN_FREEBLADE])
+                .mana_pool(mana![1, W]),
+            P2,
+        ]);
+        let [topan_card] = game.player(p1).cards_in(HAND).exactly::<1>(TOPAN_FREEBLADE)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(topan_card).pass_priority(), p2.pass_priority()])?;
+        game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.get::<counters::Counters>(bears).map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(1),
+            "702.165a: a granted backup (no printed text) gives its counters"
+        );
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let held = answers.characteristics(*bears, false).keywords;
+                assert!(
+                    !held.iter().any(|keyword| keyword.id == keywords::vigilance().id),
+                    "702.165a/702.165c: a granted backup grants no printed ability of its source"
+                );
+                assert!(
+                    !held.iter().any(|keyword| keyword.id == vocabulary::keywords::renown(1).id),
+                    "702.165a/702.165c: a granted backup grants no printed ability of its source"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
     fn backup_does_not_grant_an_ability_printed_above_it() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([CRAGSMASHER_YETI]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![4, R, R]),

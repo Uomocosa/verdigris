@@ -2,7 +2,7 @@ use crate::logic;
 use crate::terms;
 
 pub fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
-    (keyword.abilities)(keyword.params.as_ref())
+    (keyword.abilities)(keyword.params.as_ref(), keyword.card_text.as_ref())
         .into_iter()
         .map(|mut modification| {
             modification.stamp_instance(keyword.id, 0);

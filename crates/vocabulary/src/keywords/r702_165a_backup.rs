@@ -25,99 +25,99 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The triggered ability is written in [`with_printed_below`] below, in this file, with
-/// [`abilities_printed_below`] as the list the card fills in (as cipher's `ENCODED_CARD` is
-/// a placeholder the granting card fills in): `CardDefinition::triggered_abilities` gives
-/// it the printed text below the backup — the abilities at `i + 1..` for a backup at text
-/// index `i`, with backup keywords removed — so the granted list is fixed as the ability is
-/// put on the stack (702.165d). It is not in the keyword's own abilities: keyword expansion
-/// (`with_keyword_abilities`) would add it again beside the synthesized one. Reading the
-/// printed `CardDefinition`, never the object's current characteristics, is 702.165c. A
-/// copy clones the definition, so its printed order is maintained (702.165b).
+/// The triggered ability is the keyword's own body below. It reads the card's text
+/// through the `text` parameter: `CardDefinition::keywords` attaches the object's
+/// current text and this backup's position in it (worked out from which occurrence
+/// of backup this is) every time the keywords are read, so a copy or a cast form
+/// reads its own text and the printed order is maintained (702.165b). The text is
+/// not a parameter of the card's `backup(1)`: `backup(1) == backup(1)` either way.
+/// The granted list is fixed in the triggered ability as it is put on the stack, so
+/// it won't change if the permanent with backup loses abilities after that
+/// (702.165d).
+///
+/// A granted backup carries no text, so it gives its counters and nothing else:
+/// 702.165c "Only abilities printed on the object with backup are granted by its
+/// backup ability." Reading the current definition's text, never the object's
+/// layered characteristics, is the rest of that sentence. (In play today a backup
+/// granted by a static ability to a creature as it enters is not yet in its
+/// characteristics when its enter triggers are checked — the granting effect spawns
+/// a settle later; see `granted_backup_gives_counters_only` in
+/// `r613_1_r613_4c_layers.rs`, ignored as a known bug.)
 ///
 /// Not modelled: a copy effect that appends keyword grants to the copied text
-/// (`copied_definition.rs` in the rule engine extends `text` with `keyword_grants`) would make
-/// those granted keywords part of the printed suffix above, where 702.165c says "Any abilities
+/// (`copied_definition.rs` in the rule engine extends `text` with `keyword_grants`) makes
+/// those granted keywords part of the text read below, where 702.165c says "Any abilities
 /// gained by a permanent, whether due to a copy effect ... are not granted by a backup ability."
 /// No card reaches it today. Text-changing effects are likewise not modelled, so a source that
 /// loses abilities after the trigger is put on the stack needs no special case: the list is
-/// already baked (702.165d).
+/// already fixed (702.165d). Abilities the creature had already lost when the trigger is
+/// put on the stack are still in its text and still granted: the engine cannot yet remove
+/// one non-keyword ability from a creature (there is no lose-abilities change, only
+/// `LoseKeyword`), so leaving lost abilities out is not modelled.
 ///
 /// A granted triggered ability that reads the triggering event's amount (Conclave
 /// Sledge-Captain's "put that many +1/+1 counters on it") reads it from the stored
 /// triggering event at resolution, as every other `TriggerArg` role does.
 #[keyword(ID)]
-pub fn backup(n: i32) -> logic::Keyword {}
+pub fn backup(n: i32, text: terms::CardText) -> logic::Keyword {
+    let chosen = target(1, creature());
+    when(THIS.provided(ENTER), |_| {
+        put_counters(n * PLUS_ONE_PLUS_ONE).to(chosen.clone())
+            & chosen.clone().gain(text.below().except(backup)).until_end_of_turn().if_(!is(THIS))
+    })
+}
 
 const ID: terms::KeywordId = terms::KeywordId("702.165/backup");
-
-/// The abilities printed below this backup (702.165a), as the one `GainAbilities` list the
-/// chosen creature gains, backup keywords removed ("the non-backup abilities … printed
-/// below this one"). The card fills it in: `CardDefinition::triggered_abilities` passes
-/// the printed text below the backup, where the granting card is known, as cipher's
-/// `ENCODED_CARD` is filled in where its granting card is known.
-fn abilities_printed_below(printed_below: Vec<logic::Ability>) -> terms::Modification {
-    terms::Modification::Characteristic(terms::Layered::GainAbilities(
-        printed_below.into_iter().filter(|ability| !is_backup(ability)).collect(),
-    ))
-}
-
-fn is_backup(ability: &logic::Ability) -> bool {
-    matches!(
-        ability,
-        logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) if keyword.id == ID
-    )
-}
-
-/// Backup's triggered ability (702.165a): "When this creature enters, put N +1/+1 counters
-/// on target creature. If that's another creature, it also gains the non-backup abilities
-/// of this creature printed below this one until end of turn." `target` is a creature, so
-/// no second creature-type condition is needed on the gain.
-pub(crate) fn with_printed_below(
-    ability: &logic::Ability,
-    printed_below: Vec<logic::Ability>,
-) -> Option<terms::TriggeredAbility> {
-    let logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) = ability else {
-        return None;
-    };
-    if keyword.id != ID {
-        return None;
-    }
-    let (n,) = *keyword.params::<(i32,)>()?;
-    let chosen = target(1, creature());
-    Some(when(THIS.provided(ENTER), |_| {
-        put_counters(n * PLUS_ONE_PLUS_ONE).to(chosen.clone())
-            & chosen
-                .clone()
-                .apply(abilities_printed_below(printed_below))
-                .until_end_of_turn()
-                .if_(!is(THIS))
-    }))
-}
 
 #[cfg(test)]
 mod tests {
     use crate::prelude::*;
 
-    use super::{backup, with_printed_below};
+    use std::sync::Arc;
+
+    use super::backup;
 
     #[test]
     fn test_usage() {
         let keyword = backup(1);
         assert_eq!(keyword.id, terms::KeywordId("702.165/backup"));
         assert_eq!(keyword.params::<(i32,)>(), Some(&(1,)));
-        assert_eq!(keyword.abilities(), Vec::<terms::Modification>::new());
-        let below = vec![
-            logic::Ability::from(vigilance()),
-            logic::Ability::from(backup(1)),
-        ];
-        let trigger = with_printed_below(&logic::Ability::from(keyword), below)
-            .expect("backup fills its triggered ability from the printed text below it");
+        let granted = keyword.abilities();
+        assert_eq!(granted.len(), 1, "702.165a: backup is a triggered ability");
+        let text = terms::CardText::at(
+            Arc::new(vec![
+                logic::Ability::from(backup(1)),
+                logic::Ability::from(vigilance()),
+                logic::Ability::from(backup(1)),
+            ]),
+            0,
+        );
+        let with_text = backup(1).with_card_text(text);
+        assert_eq!(with_text, backup(1), "the text is not a parameter");
+        let terms::Modification::Triggered(trigger) =
+            with_text.abilities().into_iter().next().expect("backup's trigger")
+        else {
+            panic!("backup's only modification is its triggered ability");
+        };
         assert_eq!(trigger.event, THIS.provided(ENTER).into());
         assert!(trigger.intervening_if.is_none());
+        let Some(terms::EffectKind::Conditional { ref then, .. }) = trigger.effect.follow_ups[0]
+        else {
+            panic!(
+                "702.165a: the gain is conditional on the chosen creature being another creature"
+            );
+        };
+        assert_eq!(
+            **then,
+            terms::EffectKind::ApplyModification(terms::Modification::Characteristic(
+                terms::Layered::GainAbilities(vec![logic::Ability::from(vigilance())])
+            )),
+            "702.165a: chosen.gain(text.below().except(backup)) gains the non-backup abilities below"
+        );
         assert_ne!(
-            trigger.effect.follow_ups[0], None,
-            "702.165a: the printed-below abilities are filled in"
+            granted,
+            with_text.abilities(),
+            "702.165a: the text below this backup reaches its triggered ability"
         );
     }
 }

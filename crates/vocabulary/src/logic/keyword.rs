@@ -5,7 +5,9 @@ use atomic_delegate_macros::{atomic_delegate, atomic_delegates};
 
 use crate::logic::keyword_params::KeywordParams;
 
-type KeywordAbilities = Arc<dyn Fn(&dyn KeywordParams) -> Vec<terms::Modification> + Send + Sync>;
+type KeywordAbilities = Arc<
+    dyn Fn(&dyn KeywordParams, Option<&terms::CardText>) -> Vec<terms::Modification> + Send + Sync,
+>;
 
 /// 702.1.
 ///
@@ -18,6 +20,12 @@ pub struct Keyword {
     pub(crate) params: Arc<dyn KeywordParams>,
     pub(crate) abilities: KeywordAbilities,
     pub(crate) redundant: bool,
+    /// The text of the card this keyword was read from, and this ability's position
+    /// in it, attached by `CardDefinition::keywords` when the keywords are read.
+    /// Not a parameter: it plays no part in equality, so `backup(1) == backup(1)`
+    /// however the text differs. `None` for a keyword gained by an effect, whose
+    /// abilities then read an empty text.
+    pub(crate) card_text: Option<terms::CardText>,
 }
 
 impl Keyword {
@@ -26,8 +34,9 @@ impl Keyword {
         Self {
             id,
             params: Arc::new(()),
-            abilities: Arc::new(move |_| abilities()),
+            abilities: Arc::new(move |_, _| abilities()),
             redundant: false,
+            card_text: None,
         }
     }
 
@@ -44,7 +53,7 @@ impl Keyword {
     pub fn from_params<P>(
         id: terms::KeywordId,
         params: P,
-        abilities: fn(&P) -> Vec<terms::Modification>,
+        abilities: fn(&P, Option<&terms::CardText>) -> Vec<terms::Modification>,
     ) -> Self
     where
         P: KeywordParams + Clone,
@@ -52,10 +61,14 @@ impl Keyword {
         Self {
             id,
             params: Arc::new(params),
-            abilities: Arc::new(move |params: &dyn KeywordParams| {
-                params.as_any().downcast_ref::<P>().map_or_else(Vec::new, abilities)
+            abilities: Arc::new(move |params: &dyn KeywordParams, card_text| {
+                params
+                    .as_any()
+                    .downcast_ref::<P>()
+                    .map_or_else(Vec::new, |params| abilities(params, card_text))
             }),
             redundant: false,
+            card_text: None,
         }
     }
 
@@ -65,7 +78,7 @@ impl Keyword {
     where
         P: KeywordParams + Clone,
     {
-        Self::from_params(id, params, |_| Vec::new())
+        Self::from_params(id, params, |_, _| Vec::new())
     }
 }
 
@@ -131,6 +144,19 @@ impl Keyword {
 
     #[must_use]
     pub fn params<P: 'static>(&self) -> Option<&P> { self.params.as_any().downcast_ref::<P>() }
+}
+
+impl Keyword {
+    /// Attaches the text of the card this keyword was read from, with this ability's
+    /// position in it, so the keyword's abilities read their card's text (702.165a
+    /// backup). Called by `CardDefinition::keywords` on every read, from the object's
+    /// current definition; a keyword gained by an effect keeps no text. Never part of
+    /// equality or hashing.
+    #[must_use]
+    pub(crate) fn with_card_text(mut self, card_text: terms::CardText) -> Self {
+        self.card_text = Some(card_text);
+        self
+    }
 }
 
 #[cfg(test)]

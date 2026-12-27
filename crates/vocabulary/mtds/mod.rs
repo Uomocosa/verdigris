@@ -1,3 +1,4 @@
+pub mod abilities;
 pub mod ability;
 pub mod activated_ability;
 pub mod activation_cost;
@@ -9,6 +10,7 @@ pub mod arg_ref;
 pub mod battlefield_name;
 pub mod cant_restriction;
 pub mod card_definition;
+pub mod card_text;
 pub mod cast_prototyped;
 pub mod characteristic;
 pub mod chosen_as_enters;

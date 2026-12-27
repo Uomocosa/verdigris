@@ -72,7 +72,7 @@ impl Target {
     pub fn take_an_extra_turn(self) -> logic::Effect { self.do_(card_text::take_an_extra_turn()) }
     #[must_use]
     pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
-    pub fn gain(self, ability: impl Into<logic::Ability>) -> logic::Lasting { logic::Lasting::from(self.do_(logic::Effect::from_kind(ability.into().gain_kind()))) }
+    pub fn gain(self, gained: impl logic::Gains) -> logic::Lasting { logic::Lasting::from(self.do_(logic::Effect::from_kind(gained.gain_kind()))) }
     #[must_use]
     pub fn untap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Untap)) }
     #[must_use]
@@ -240,6 +240,14 @@ mod tests {
                 amount: terms::Amount::Fixed(3),
             }
         );
+        let drawn = logic::Ability::from(card_text::draw(1));
+        let gained_list = card_text::target(1, creature())
+            .gain(terms::Abilities(vec![drawn.clone()]))
+            .until_end_of_turn();
+        let list_kind = terms::EffectKind::ApplyModification(terms::Modification::Characteristic(
+            terms::Layered::GainAbilities(vec![drawn]),
+        ));
+        assert_eq!(gained_list.kind, list_kind);
         let granted = card_text::target(1, creature())
             .gain(logic::Keyword::from_plain(
                 terms::KeywordId("test/hexproof"),
