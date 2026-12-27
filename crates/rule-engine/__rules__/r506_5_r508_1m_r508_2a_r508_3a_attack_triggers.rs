@@ -59,13 +59,22 @@ mod tests {
     use crate::SADDLED;
     use crate::actions;
     use crate::cards;
+    use crate::cost;
     use crate::counters;
     use crate::events;
     use crate::pt;
     use crate::rules;
     use crate::stack;
+    use crate::testing::prelude::enlist;
     use crate::testing::*;
     use crate::turns;
+
+    const KESSIG_WOLFRIDER: Card = Card {
+        name: TestCardName("Kessig Wolfrider"),
+        definition: || {
+            cards::creature("Kessig Wolfrider", cost![2, R], pt!(3, 3)).keyword(enlist())
+        },
+    };
 
     #[test]
     fn an_attack_trigger_waits_on_the_stack_then_pumps_the_attacker() -> TestResult {
@@ -344,6 +353,32 @@ mod tests {
         game.tick();
         assert_eq!(game.pt(bears_1), Some(pt!(4, 4)));
         assert_eq!(game.pt(bears_2), Some(pt!(4, 4)));
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([AKRASAN_SQUIRE, KESSIG_WOLFRIDER, GRIZZLY_BEARS, WATCHWOLF]),
+            P2,
+        ]);
+        let [wolfrider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KESSIG_WOLFRIDER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([wolfrider, bears]),
+        ])?;
+        assert!(
+            !game.is_attacking(bears),
+            "508.1k: no chosen creature becomes attacking while an attack cost is open"
+        );
+        game.act(p1, actions::Action::Choose(vec![]))?;
+        assert!(game.is_attacking(wolfrider) && game.is_attacking(bears));
+        let no_triggers: [Entity; 0] = [];
+        assert_eq!(
+            game.trigger_sources(),
+            no_triggers,
+            "702.83b: two creatures were declared, so the Bears does not attack alone"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.pt(bears), Some(pt!(2, 2)));
         Ok(())
     }
 
@@ -418,6 +453,34 @@ mod tests {
         assert!(
             game.get::<counters::Counters>(rider)
                 .is_none_or(|held| held.get(PLUS_ONE_PLUS_ONE) == 0)
+        );
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRYFF_RIDER, KESSIG_WOLFRIDER, GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [rider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRYFF_RIDER)?;
+        let [wolfrider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KESSIG_WOLFRIDER)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([rider, wolfrider]),
+        ])?;
+        assert!(
+            !game.is_attacking(rider),
+            "508.1k: no chosen creature becomes attacking while an attack cost is open"
+        );
+        game.act(p1, actions::Action::Choose(vec![]))?;
+        assert!(game.is_attacking(rider) && game.is_attacking(wolfrider));
+        assert!(
+            game.trigger_sources().contains(&rider.into()),
+            "702.149a: training triggers: a greater-power creature attacks with the Rider"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
+        assert_eq!(
+            game.get::<counters::Counters>(rider).map(|held| held.get(PLUS_ONE_PLUS_ONE)),
+            Some(1)
         );
         Ok(())
     }

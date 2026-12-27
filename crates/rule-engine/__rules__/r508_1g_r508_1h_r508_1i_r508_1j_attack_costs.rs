@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{
-    Commands, Entity, MessageReader, MessageWriter, ParamSet, Query, ResMut, With,
+    Commands, Entity, MessageReader, MessageWriter, ParamSet, Query, Res, ResMut, With,
 };
 
 use crate::Resolve;
@@ -36,6 +36,15 @@ const ATTACK_COST_CHOICE: terms::ChoiceId = terms::ChoiceId("508.1g/attack-cost"
 ///
 /// # Notes
 ///
+/// Every chosen creature gets an entry (508.1g says the costs of "the chosen creatures" are
+/// chosen, then 508.1k: "Each chosen creature … becomes an attacking creature"): 508.1k lets
+/// nobody through while any entry is open, and the payment steps re-emit `Resolve<Attack>`
+/// for the whole declaration once every entry has settled, so all chosen creatures become
+/// attacking together before the 508.1m triggers read the other attackers (506.5, 702.83b,
+/// 702.149a). A locked mana cost that is still unpaid when every player has passed backs out
+/// like the unpayable one (118.3): nothing is paid and the declaration goes on, instead of
+/// the step ending with the creature neither attacking nor the declaration undone.
+///
 /// The step runs in `Attack`’s `resolved_by` chain between 508.1f and 508.1k. It collects
 /// the attacker’s `Change::Hook` effects on `Attack` whose effect is a `may` (the `as_` lines,
 /// 508.1g “expressed as costs a player may pay “as” a creature attacks”), asks one pick per
@@ -46,8 +55,11 @@ const ATTACK_COST_CHOICE: terms::ChoiceId = terms::ChoiceId("508.1g/attack-cost"
 /// replacements still see them. A non-`may` hook on `Attack` is not a cost and is ignored
 /// here, as before this step (no rule performed `Attack` hooks). Payable kinds today: a
 /// `Choose` selection (tap/sacrifice/exile a chosen object, paid through its `then`), `pay`,
-/// `discard`, `sacrifice`. A discard/sacrifice request’s own sub-choice settles after this
-/// step lets 508.1k happen (the `r701_9b` limitation). Required costs are not built here:
+/// `discard`, `sacrifice`. Two known differences, each with its ignored test below: a
+/// discard/sacrifice request’s own sub-choice settles after this step lets 508.1k happen,
+/// although 508.1j says "they pay all costs" before 508.1k (the `r701_9b` limitation); and
+/// with two mana costs on one attacker only the last locked cost is kept, although
+/// 508.1h locks in "the total cost". Required costs are not built here:
 /// 508.1d “If a creature can’t attack unless a player pays a cost, that player is not required
 /// to pay that cost” plugs in at collection as a mandatory hook for the chosen attacker plus
 /// a restriction on `Attack`; 508.1’s illegal-declaration rollback (732) is not modelled
@@ -184,14 +196,14 @@ fn ask_attack_costs(
                 offered = costs.len(),
                 "offering optional attack costs before 508.1k"
             );
-            pending.push(turns::PendingAttackCost {
-                attacker,
-                defending: declared.player,
-                player,
-                costs,
-                locked_mana: None,
-            });
         }
+        pending.push(turns::PendingAttackCost {
+            attacker,
+            defending: declared.player,
+            player,
+            costs,
+            locked_mana: None,
+        });
     }
 }
 
@@ -268,16 +280,24 @@ fn pay_attack_costs(
                 }
             }
         }
-        let settled = pending
-            .get(index)
-            .is_some_and(|entry| entry.costs.is_empty() && entry.locked_mana.is_none());
-        if settled {
+        let declaration_settled = !pending.is_empty()
+            && pending.iter().all(|entry| entry.costs.is_empty() && entry.locked_mana.is_none());
+        if declaration_settled {
             bevy::log::debug!(
                 target: "verdigris::508.1j",
                 ?attacker,
-                "all chosen attack costs are paid: letting 508.1k happen"
+                "every chosen creature's attack costs are settled: letting 508.1k happen for all"
             );
-            proceeds.write(Resolve(attack));
+            let attacks: Vec<events::Attack> = pending
+                .iter()
+                .map(|entry| events::Attack {
+                    attacker: entry.attacker,
+                    player: entry.defending,
+                })
+                .collect();
+            for attack in attacks {
+                proceeds.write(Resolve(attack));
+            }
         }
     }
 }
@@ -363,8 +383,14 @@ fn pay_locked_mana_costs(
     mut pending: ResMut<turns::PendingAttackCosts>,
     mut sets: ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
     mut proceeds: MessageWriter<Resolve<events::Attack>>,
+    players: players::Players,
+    turn_state: Res<turns::TurnState>,
 ) {
-    let mut ready = Vec::new();
+    let turn_state = turn_state.into_inner();
+    let still_in_the_game = players.still_in_the_game();
+    let all_players_passed = !still_in_the_game.is_empty()
+        && still_in_the_game.iter().all(|player| turn_state.priority.has_passed(player.id));
+    let mut settled_any = false;
     for costs in pending.iter_mut() {
         let Some(cost) = costs.locked_mana else {
             continue;
@@ -378,26 +404,34 @@ fn pay_locked_mana_costs(
                 "locked mana cost paid after the mana-ability chance"
             );
             costs.locked_mana = None;
-        } else if !sets.p0().has_mana_source(costs.player) {
+            settled_any = true;
+        } else if !sets.p0().has_mana_source(costs.player) || all_players_passed {
             bevy::log::debug!(
                 target: "verdigris::508.1j",
                 attacker = ?costs.attacker,
                 ?cost,
-                "cannot pay (118.3): backing out of the locked mana cost, nothing is paid"
+                all_players_passed,
+                "cannot pay (118.3, or every player has passed): backing out of the locked \
+                 mana cost, nothing is paid"
             );
             costs.locked_mana = None;
-        } else {
-            continue;
-        }
-        if costs.costs.is_empty() {
-            ready.push(events::Attack {
-                attacker: costs.attacker,
-                player: costs.defending,
-            });
+            settled_any = true;
         }
     }
-    for attack in ready {
-        proceeds.write(Resolve(attack));
+    let declaration_settled = settled_any
+        && !pending.is_empty()
+        && pending.iter().all(|entry| entry.costs.is_empty() && entry.locked_mana.is_none());
+    if declaration_settled {
+        let attacks: Vec<events::Attack> = pending
+            .iter()
+            .map(|entry| events::Attack {
+                attacker: entry.attacker,
+                player: entry.defending,
+            })
+            .collect();
+        for attack in attacks {
+            proceeds.write(Resolve(attack));
+        }
     }
 }
 
@@ -425,6 +459,25 @@ mod tests {
                 .keyword(vigilance())
                 .keyword(enlist())
                 .keyword(enlist())
+        },
+    };
+    const TEST_TWO_MANA_COST_ATTACKER: Card = Card {
+        name: TestCardName("Test Two Mana Cost Attacker"),
+        definition: || {
+            card! {
+                cards::creature("Test Two Mana Cost Attacker", cost![2, R], pt!(2, 2));
+                as_(THIS.provided(ATTACK), YOU.may(pay(cost![1]))),
+                as_(THIS.provided(ATTACK), YOU.may(pay(cost![1]))),
+            }
+        },
+    };
+    const TEST_DISCARD_COST_ATTACKER: Card = Card {
+        name: TestCardName("Test Discard Cost Attacker"),
+        definition: || {
+            card! {
+                cards::creature("Test Discard Cost Attacker", cost![2, R], pt!(2, 2));
+                as_(THIS.provided(ATTACK), YOU.may(discard(1))),
+            }
         },
     };
     const HILL_GIANT: Card = Card {
@@ -804,6 +857,105 @@ mod tests {
             16,
             "701.26a: a creature tapped for one enlist gives no bonus to the next (life 20 - 3 - 1)"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn locked_mana_cost_never_paid_backs_out_and_the_creature_attacks() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([TEST_ATTACK_COST_PAYER, FOREST]), P2]);
+        let [payer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_ATTACK_COST_PAYER)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([payer]),
+        ])?;
+
+        game.act(p1, actions::Action::Choose(vec![payer.into()]))?;
+        game.act(p1, actions::Action::Choose(vec![]))?;
+        assert!(
+            !game.is_attacking(payer),
+            "508.1i: the locked mana cost waits for the mana-ability chance"
+        );
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+
+        assert!(
+            game.is_attacking(payer),
+            "508.1j/118.3: with the mana cost backed out the creature attacks and nothing was paid"
+        );
+        assert!(!game.is_tapped(forest));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: only the last locked mana cost is kept, the first is overwritten; expected: 508.1h \"the total cost\" is locked in, so both {1} costs must be paid before the creature becomes attacking; fix: add each chosen mana cost to locked_mana instead of replacing it"]
+    fn two_mana_costs_on_one_attacker_lock_in_the_total_cost() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TEST_TWO_MANA_COST_ATTACKER, FOREST, FOREST]),
+            P2,
+        ]);
+        let [attacker] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_TWO_MANA_COST_ATTACKER)?;
+        let [forest_1, forest_2] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(FOREST)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([attacker]),
+        ])?;
+
+        game.act(p1, actions::Action::Choose(vec![attacker.into()]))?;
+        game.act(p1, actions::Action::Choose(vec![attacker.into()]))?;
+        game.play([
+            p1.activate_ability(forest_1.mana_ability(cards::ManaType::from(cards::Color::Green)))
+        ])?;
+        game.tick();
+        assert!(
+            !game.is_attacking(attacker),
+            "508.1h: the locked-in total is two mana, so one mana paid is not enough"
+        );
+
+        game.play([
+            p1.activate_ability(forest_2.mana_ability(cards::ManaType::from(cards::Color::Green)))
+        ])?;
+        game.tick();
+        assert!(
+            game.is_attacking(attacker),
+            "508.1j: attacking once the whole locked-in cost is paid"
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a discard attack cost is written but its sub-choice settles after the creature becomes attacking; expected: 508.1j \"they pay all costs\" before 508.1k; fix: hold the declaration until the discard/sacrifice sub-choice asked by r701_9b settles"]
+    fn discard_attack_cost_is_paid_before_the_creature_becomes_attacking() -> TestResult {
+        use crate::HAND;
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GRIZZLY_BEARS]).battlefield([TEST_DISCARD_COST_ATTACKER]),
+            P2,
+        ]);
+        let [attacker] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_DISCARD_COST_ATTACKER)?;
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([attacker]),
+        ])?;
+
+        game.act(p1, actions::Action::Choose(vec![attacker.into()]))?;
+        assert!(
+            !game.is_attacking(attacker),
+            "508.1j: the discard cost is paid before the creature becomes attacking (508.1k)"
+        );
+
+        game.play([p1.discard([bears])])?;
+        assert!(game.is_attacking(attacker));
+        assert!(game.moved(bears).to(crate::GRAVEYARD).of(p1));
         Ok(())
     }
 }

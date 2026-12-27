@@ -24,10 +24,13 @@ use crate::turns;
 /// # Notes
 ///
 /// `cards::Attacking(player)` holds the player the creature attacks (508.1b), not its controller.
-/// While the 508.1g–j cost step (`r508_1g_..._attack_costs`) still holds the attacker in
-/// `turns::PendingAttackCosts`, this rule waits: the cost step re-emits `Resolve<Attack>`
-/// after paying (as `answer_may` does for a declined `may`), and only that settled arrival
-/// inserts `Attacking` and writes `Did`.
+/// While the 508.1g–j cost step (`r508_1g_..._attack_costs`) still holds any chosen creature
+/// in `turns::PendingAttackCosts` (every chosen creature has an entry there, cost or not),
+/// this rule lets nobody through: 508.1g–j are done for all chosen creatures, then 508.1k
+/// makes each of them attacking, and only then do the 508.1m triggers read the other
+/// attackers (506.5, 702.83b, 702.149a). The cost step re-emits `Resolve<Attack>` for the
+/// whole declaration once every entry settles (as `answer_may` does for a declined `may`),
+/// and only that settled arrival inserts `Attacking` and writes `Did`.
 ///
 /// The `ChosenToAttack` mark `r508_1a` wrote at 508.1a is removed here: from 508.1k the
 /// creature is attacking, and `chosen_to_attack()` (702.154a) is about the declaration
@@ -46,6 +49,19 @@ pub fn r508_1k_becomes_attacking(
     attacking: Query<(), With<cards::Attacking>>,
 ) {
     for declared in declared.read() {
+        let declaration_open =
+            pending.iter().any(|costs| !costs.costs.is_empty() || costs.locked_mana.is_some());
+        if declaration_open {
+            bevy::log::debug!(
+                target: "verdigris::508.1k",
+                attacker = ?declared.attacker,
+                "an attack cost is still open (508.1g-j): the whole declaration waits for 508.1k"
+            );
+            continue;
+        }
+        if let Some(index) = pending.iter().position(|costs| costs.attacker == declared.attacker) {
+            pending.remove(index);
+        }
         if attacking.get(declared.attacker).is_ok() {
             bevy::log::debug!(
                 target: "verdigris::508.1k",
@@ -53,15 +69,6 @@ pub fn r508_1k_becomes_attacking(
                 "already attacking: becoming attacking (508.1k) happens once"
             );
             continue;
-        }
-        if let Some(index) = pending.iter().position(|costs| costs.attacker == declared.attacker) {
-            let settled = pending
-                .get(index)
-                .is_some_and(|costs| costs.costs.is_empty() && costs.locked_mana.is_none());
-            if !settled {
-                continue;
-            }
-            pending.remove(index);
         }
         commands
             .entity(declared.attacker)
