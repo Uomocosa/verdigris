@@ -1,19 +1,30 @@
-use bevy::prelude::{Added, Entity, MessageWriter, Query};
+use bevy::prelude::{MessageReader, MessageWriter};
 
 use crate::Attempt;
-use crate::cards;
+use crate::Resolve;
 use crate::events;
 use vocabulary::logic::event::Event;
 
 /// 508.1f The active player taps the chosen creatures. Tapping a creature when it’s declared as
 /// an attacker isn’t a cost; attacking simply causes creatures to become tapped.
+///
+/// # Notes
+///
+/// This runs on `Resolve<Attack>`, chained before 508.1k in the declare-attackers schedule
+/// (`add_priority_action_systems.rs`), so the tap is announced between the 508.1a-e checks and
+/// the creatures becoming attacking (508.1k). The seam between this system and 508.1k is where
+/// the 508.1g-j cost step goes. Reading `Resolve<Attack>` also keeps creatures put onto the
+/// battlefield attacking (508.4, through `BecomeAttacking`, which writes no `Attack`) out of
+/// this step: their tapped state is the effect's own (702.49a ninjutsu, 702.116a myriad and
+/// 702.181a mobilize all say tapped). Vigilance (702.20b) and any replacement still see the
+/// tap through the normal `Tap` pipeline, with `cause` = `Attack::ID`.
 pub fn r508_1f_tap_attackers(
-    attackers: Query<Entity, Added<cards::Attacking>>,
+    mut declared: MessageReader<Resolve<events::Attack>>,
     mut taps: MessageWriter<Attempt<events::Tap>>,
 ) {
-    for attacker in attackers.iter() {
+    for declared in declared.read() {
         taps.write(Attempt(events::Tap {
-            permanent: attacker,
+            permanent: declared.attacker,
             cause: events::Attack::ID,
         }));
     }
