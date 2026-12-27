@@ -55,7 +55,7 @@ use crate::stack;
 /// A permanent with more than one face-down ability pays the first one listed on its printed
 /// card; 702.37e speaks of “the permanent’s morph cost” in the singular and no pool card has
 /// two. The cause written on the event is the ability’s own (`FaceDownAbility::turn_up_cause`:
-/// 702.37e for morph, 702.168d for disguise), so no rule here names a keyword.
+/// the granting keyword's id, stamped on its turn-up half), so no rule here names a keyword.
 pub fn r116_2b_turn_face_up(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,

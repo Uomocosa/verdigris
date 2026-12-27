@@ -27,7 +27,13 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let ability = terms::FaceDownAbility::morph(terms::KeywordId("702.37a/morph"), cost![2]);
+        let ability = terms::FaceDownAbility {
+            id: terms::KeywordId("702.37a/morph"),
+            cast_cost: cost![3],
+            turn_up_cost: cost![2],
+            turn_up_cause: terms::EventId("702.37a/morph"),
+            listed: terms::FaceDownCharacteristics::default(),
+        };
         let face_down = face_down_definition(&ability);
         assert!(face_down.name.is_empty(), "702.37a: no name");
         assert_eq!(

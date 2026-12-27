@@ -6,6 +6,7 @@ pub const fn may_be_cast(_: terms::This) -> logic::MayCastFrom {
         zone: None,
         when: None,
         form: terms::CastFormKind::Alternative,
+        listed: None,
     }
 }
 

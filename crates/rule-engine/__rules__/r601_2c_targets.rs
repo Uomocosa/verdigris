@@ -2321,7 +2321,7 @@ fn alternatives_for_cast(
     zones: &zones::ZoneLookup,
 ) -> Vec<terms::AlternativeCost> {
     let origin = lookups.cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
-    alternative_cast_costs(
+    let mut alternatives = alternative_cast_costs(
         answers,
         definition,
         spell,
@@ -2330,7 +2330,9 @@ fn alternatives_for_cast(
         zones.find(HAND, Some(owner)),
         zones.find(GRAVEYARD, Some(owner)),
         zones.find(EXILE, None),
-    )
+    );
+    alternatives.retain(|alternative| alternative.listed.is_none());
+    alternatives
 }
 
 fn mode_marker_for(

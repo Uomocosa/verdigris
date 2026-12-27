@@ -279,7 +279,7 @@ pub use exiled::Exiled;
 pub use face::Face;
 pub use face_down::FaceDown;
 pub use face_down_ability::FaceDownAbility;
-pub use face_down_characteristics::FaceDownCharacteristics;
+pub use face_down_characteristics::{FACE_DOWN_2_2, FaceDownCharacteristics};
 pub use foretell_ability::ForetellAbility;
 pub use fused_target_requirements::fused_target_requirements;
 pub use game_is_a_draw::GameIsADraw;

@@ -34,6 +34,7 @@ pub mod face_down_ability;
 pub mod filter;
 pub mod keyword;
 pub mod keyword_rule_change;
+pub mod may_be_turned_face_up;
 pub mod may_cast_from;
 pub mod may_pay;
 pub mod modification;

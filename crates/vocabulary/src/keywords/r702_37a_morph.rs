@@ -26,14 +26,20 @@ use crate::prelude::*;
 ///
 /// Turning a face-down permanent face up by paying the morph cost (702.37e, a special action
 /// under 116.2b) is `r116_2b_turn_face_up` (pay) and `r708_8_turn_face_up` (perform, then check
-/// turned-face-up triggers on the face-up permanent). The keyword carries no normal
-/// `abilities()`: a face-up card has no morph ability in play; the face-down form is reached only
-/// through the announced `CastForm::FaceDown(702.37a/morph)` (601.2b). The morph cost is
-/// this keyword's parameter, which `CardDefinition::face_down_abilities` reads back as the
-/// `terms::FaceDownAbility` whose listed characteristics the face-down form carries. The {3} cast
-/// cost is an alternative cost (702.37c: “This follows the rules for paying alternative costs”), so
-/// no other alternative cost can be paid with it (118.9a).
+/// turned-face-up triggers on the face-up permanent). The keyword body says both halves:
+/// `THIS.may_be_cast_as(FACE_DOWN_2_2).by(pay({3}).rather_than(MANA_COST))` (702.37a, 702.37c)
+/// and `THIS.may_be_turned_face_up().by(pay(cost))` (702.37e), each the turn-up and cast halves
+/// of one alternative-cost carrier (`listed` / `turn_up_cost` on `terms::AlternativeCost`), which
+/// `CardDefinition::face_down_abilities` merges back into the one `terms::FaceDownAbility` —
+/// never by comparing keyword ids. `may_be_cast_as` gives no zone permission: like
+/// `may_be_cast()`, only “any zone from which you could play the card” (702.37c), and the
+/// face-down form is reached only through the announced `CastForm::FaceDown(702.37a/morph)`
+/// (601.2b). The {3} cast cost is an alternative cost (702.37c: “This follows the rules for
+/// paying alternative costs”), so no other alternative cost can be paid with it (118.9a).
 #[keyword(ID)]
-pub fn morph(cost: logic::Cost) -> logic::Keyword {}
+pub fn morph(cost: logic::Cost) -> logic::Keyword {
+    THIS.may_be_cast_as(FACE_DOWN_2_2).by(pay(cost![3]).rather_than(MANA_COST));
+    THIS.may_be_turned_face_up().by(pay(cost))
+}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.37a/morph");

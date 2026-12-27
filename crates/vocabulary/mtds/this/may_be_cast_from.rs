@@ -6,6 +6,7 @@ pub fn may_be_cast_from(_: terms::This, zone: impl Into<terms::ZoneName>) -> log
         zone: Some(terms::OwnedZoneName::new(zone.into())),
         when: None,
         form: terms::CastFormKind::Alternative,
+        listed: None,
     }
 }
 

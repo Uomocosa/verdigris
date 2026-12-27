@@ -32,6 +32,16 @@ pub struct AlternativeCost {
     /// prototyped): read by `CastForm::for_alternative_cost`, never by comparing
     /// this cost's keyword id.
     pub form: terms::CastFormKind,
+    /// 708.2: the characteristics listed for a face-down cast (702.37a morph's 2/2
+    /// face-down creature, 702.168a disguise's ward {2} on it), said by
+    /// `THIS.may_be_cast_as(..)`. `Some` only on the face-down cast half; the
+    /// turn-up half below carries `None` here.
+    pub listed: Option<terms::FaceDownCharacteristics>,
+    /// 702.37e/702.168d: the cost paid to turn the permanent face up, said by
+    /// `THIS.may_be_turned_face_up().by(pay(..))`. `Some` only on the turn-up half
+    /// of a face-down ability (from the battlefield, never a cast cost: the cast
+    /// readers skip a cost carrying it); the cast half carries `None`.
+    pub turn_up_cost: Option<logic::Cost>,
     /// 601.2c: a target the spell requires only because this alternative cost was
     /// chosen (“A spell may require some targets only if an alternative or additional
     /// cost … was chosen for it”); `None` requires none. Mutate writes its target
@@ -61,6 +71,8 @@ impl AlternativeCost {
             condition: None,
             from: from.into(),
             form: terms::CastFormKind::Alternative,
+            listed: None,
+            turn_up_cost: None,
             target: None,
             to_graveyard_if_not_cast: false,
         }

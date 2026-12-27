@@ -21,6 +21,18 @@ pub struct FaceDownCharacteristics {
     pub keywords: Vec<logic::Keyword>,
 }
 
+/// 702.37a/702.168a: a morph or disguise cast's listed characteristics.
+///
+/// “as a 2/2 face-down creature with no text, no name, no subtypes, and no mana cost” —
+/// before any the keyword adds (disguise's ward {2}).
+pub const FACE_DOWN_2_2: FaceDownCharacteristics = FaceDownCharacteristics {
+    types: Vec::new(),
+    subtypes: Vec::new(),
+    colors: Vec::new(),
+    power_toughness: None,
+    keywords: Vec::new(),
+};
+
 impl FaceDownCharacteristics {
     /// 708.2a: the permanent is a creature, with the listed types added to Creature.
     #[must_use]
@@ -95,10 +107,11 @@ mod tests {
     use crate::pt;
     use crate::terms;
 
-    use super::FaceDownCharacteristics;
+    use super::{FACE_DOWN_2_2, FaceDownCharacteristics};
 
     #[test]
     fn test_usage() {
+        assert_eq!(FACE_DOWN_2_2, FaceDownCharacteristics::default());
         let plain = FaceDownCharacteristics::default();
         assert_eq!(plain.listed_types(), vec![terms::CardType::Creature]);
         assert_eq!(plain.listed_pt(), pt!(2, 2));

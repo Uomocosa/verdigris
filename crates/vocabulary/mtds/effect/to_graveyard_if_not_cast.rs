@@ -21,14 +21,14 @@ mod tests {
         let effect = to_graveyard_if_not_cast(THIS.cast_for(cost![R]));
         assert_eq!(
             effect.kind,
-            terms::EffectKind::CastForAlternativeCost(
+            terms::EffectKind::CastForAlternativeCost(Box::new(
                 terms::AlternativeCost::mana_only(
                     terms::KeywordId(""),
                     cost![R],
                     terms::ZoneName::Hand,
                 )
-                .to_graveyard_if_not_cast()
-            )
+                .to_graveyard_if_not_cast(),
+            ))
         );
         assert_eq!(
             to_graveyard_if_not_cast(crate::card_text::draw(1)).kind,

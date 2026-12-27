@@ -40,6 +40,10 @@ impl This {
     /// "THIS may pay ...": names the mana a payment option stands in for (702.51a, 702.66a, 702.126a).
     #[must_use]
     pub const fn may_pay(self, symbol: terms::PaidSymbol) -> terms::MayPay { terms::MayPay { symbol } }
+    /// "You may turn this permanent face up" (702.37e, 702.168d): a special action (116.2b),
+    /// paid with `.by(pay(cost))`.
+    #[must_use]
+    pub const fn may_be_turned_face_up(self) -> logic::MayBeTurnedFaceUp { logic::MayBeTurnedFaceUp {} }
     #[must_use]
     pub fn as_<E: logic::event::Event>(self, holder: terms::ArgId) -> logic::event_rule::EventRule {
         logic::event_rule::EventRule::new::<E>(holder)
@@ -138,6 +142,11 @@ impl This {
     /// cost `.by(..)` names. Ends in `.transformed()` / `.converted()` and `.by(..)`.
     #[must_use]
     pub fn may_be_cast(self) -> logic::MayCastFrom {}
+    /// "You may cast this card as [listed]" (702.37a, 702.168a): cast face down with the
+    /// listed characteristics (708.2). No zone permission — only "any zone from which you
+    /// could play the card" (702.37c); ends in `.by(..)`.
+    #[must_use]
+    pub fn may_be_cast_as(self, listed: terms::FaceDownCharacteristics) -> logic::MayCastFrom {}
     /// "This can't be cast from [condition]" (702.127a: "This half of this split card
     /// can't be cast from any zone other than a graveyard"): a `Restrict` on the cast
     /// while the condition holds. The restriction id is empty here; the enclosing
@@ -195,6 +204,11 @@ mod tests {
             THIS.is_attached_to(card_text::creature()),
             card_text::count(card_text::creature() & logic::Filter::equipped())
                 .is(card_text::at_least(1))
+        );
+        assert_eq!(
+            THIS.may_be_turned_face_up(),
+            logic::MayBeTurnedFaceUp {},
+            "702.37e"
         );
     }
 }

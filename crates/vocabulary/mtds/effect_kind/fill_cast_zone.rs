@@ -26,34 +26,34 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut unnamed =
-            terms::EffectKind::CastForAlternativeCost(terms::AlternativeCost::mana_only(
+            terms::EffectKind::CastForAlternativeCost(Box::new(terms::AlternativeCost::mana_only(
                 terms::KeywordId(""),
                 cost![R],
                 terms::ZoneName::Hand,
-            ));
+            )));
         fill_cast_zone(&mut unnamed, terms::ZoneName::Exile);
         assert_eq!(
             unnamed,
-            terms::EffectKind::CastForAlternativeCost(terms::AlternativeCost::mana_only(
+            terms::EffectKind::CastForAlternativeCost(Box::new(terms::AlternativeCost::mana_only(
                 terms::KeywordId(""),
                 cost![R],
                 terms::ZoneName::Exile,
-            ))
+            )))
         );
         let mut named =
-            terms::EffectKind::CastForAlternativeCost(terms::AlternativeCost::mana_only(
+            terms::EffectKind::CastForAlternativeCost(Box::new(terms::AlternativeCost::mana_only(
                 terms::KeywordId("702.35a/madness"),
                 cost![R],
                 terms::ZoneName::Hand,
-            ));
+            )));
         fill_cast_zone(&mut named, terms::ZoneName::Exile);
         assert_eq!(
             named,
-            terms::EffectKind::CastForAlternativeCost(terms::AlternativeCost::mana_only(
+            terms::EffectKind::CastForAlternativeCost(Box::new(terms::AlternativeCost::mana_only(
                 terms::KeywordId("702.35a/madness"),
                 cost![R],
                 terms::ZoneName::Hand,
-            ))
+            )))
         );
     }
 }

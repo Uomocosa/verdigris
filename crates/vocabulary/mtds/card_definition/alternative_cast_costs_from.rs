@@ -13,6 +13,7 @@ pub fn alternative_cast_costs_from(
         let current = *instance;
         *instance = current.saturating_add(1);
         if let Some(alternative) = keyword.alternative_cost_with_instance(current)
+            && alternative.turn_up_cost.is_none()
             && alternative.from == zone
             && !costs.contains(&alternative)
         {

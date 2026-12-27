@@ -28,16 +28,17 @@ use crate::prelude::*;
 /// a morph cost” (702.37b), so anything that works for a morph card works for a megamorph card,
 /// but megamorph keeps its own keyword id (`702.37b/megamorph`): `has(morph())` is false for a
 /// megamorph permanent today, recorded here until a card asks for morph by that name. The
-/// counter is a `TurnedUpModification` on the `FaceDownAbility`, applied by `r708_8` while the
-/// permanent is being turned face up (708.11; 614.1e makes “As [this permanent] is turned
-/// face up” a replacement effect), and only when the `TurnFaceUp` cause is this ability's own
-/// (`702.37b/turn-face-up`): turned face up some other way (a manifest turned face up by paying
-/// its mana cost, Scryfall ruling on Ainok Survivalist, 2015-02-25) puts no counter. The
-/// keyword carries no normal `abilities()`: a face-up card has no megamorph ability in play;
+/// counter sentence is printed like Bubble Smuggler's: `statics::as_turned_face_up` (a
+/// replacement on `TurnFaceUp`, 708.11; 614.1e makes “As [this permanent] is turned face up”
+/// a replacement effect), applied by `r708_8` while the permanent is being turned face up
+/// and gated on `was_megamorphed()` — the turn-up cost being the one paid is read off the
+/// `TurnFaceUp` cause (`FaceDownAbility::turn_up_cause`, this keyword's own id): turned
+/// face up some other way (a manifest turned face up by paying its mana cost, Scryfall
+/// ruling on Ainok Survivalist, 2015-02-25) puts no counter. The
+/// keyword body says morph's two halves (cast as `FACE_DOWN_2_2` for {3}, turn up for its
+/// cost) plus that counter sentence; a face-up card has no megamorph ability in play, and
 /// the face-down form is reached only through the announced
-/// `CastForm::FaceDown(702.37b/megamorph)` (601.2b). The megamorph cost is this keyword's
-/// parameter, read back by `CardDefinition::face_down_abilities` as the `FaceDownAbility`
-/// carrying the counter above. Its {3} cast cost is an alternative
+/// `CastForm::FaceDown(702.37b/megamorph)` (601.2b). Its {3} cast cost is an alternative
 /// cost (702.37c, carried by the shared morph text).
 ///
 /// 702.37f If a permanent’s morph cost includes X, other abilities of that permanent may also
@@ -47,6 +48,16 @@ use crate::prelude::*;
 /// An X in the megamorph cost is not modelled yet (J08.9): the turn-up legality refuses a
 /// variable turn-up cost until the X choice exists, as for morph and disguise.
 #[keyword(ID)]
-pub fn megamorph(cost: logic::Cost) -> logic::Keyword {}
+pub fn megamorph(cost: logic::Cost) -> logic::Keyword {
+    THIS.may_be_cast_as(FACE_DOWN_2_2).by(pay(cost![3]).rather_than(MANA_COST));
+    THIS.may_be_turned_face_up().by(pay(cost));
+    statics::as_turned_face_up(1 * PLUS_ONE_PLUS_ONE).if_(was_megamorphed())
+}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.37b/megamorph");
+
+/// "if its megamorph cost was paid to turn it face up" (702.37b).
+#[must_use]
+pub fn was_megamorphed() -> logic::Condition {
+    cost(ID).was_paid()
+}

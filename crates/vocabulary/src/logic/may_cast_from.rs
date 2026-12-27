@@ -19,11 +19,15 @@ use crate::terms;
 /// any zone from which the spell may be cast”), and `.by(cost)` casts from the cost's own
 /// zone. `.transformed()` / `.converted()` say how the spell is cast (702.146a, 702.162a;
 /// 712.8c), carried on the alternative cost; `CastForm::for_alternative_cost` reads it there.
+/// `THIS.may_be_cast_as(listed)` (702.37a, 702.168a) likewise names no zone: it says the
+/// listed characteristics of the face-down spell (708.2), carried on the alternative cost
+/// as `listed`; `.by(cost)` then casts from the cost's own zone.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MayCastFrom {
     pub(crate) zone: Option<terms::OwnedZoneName>,
     pub(crate) when: Option<logic::Condition>,
     pub(crate) form: terms::CastFormKind,
+    pub(crate) listed: Option<terms::FaceDownCharacteristics>,
 }
 
 impl MayCastFrom {
@@ -140,6 +144,8 @@ mod tests {
                     parts: Vec::new(),
                     condition: Some(logic::Condition::True),
                     from: terms::ZoneName::Graveyard,
+                    listed: None,
+                    turn_up_cost: None,
                     target: None,
                     to_graveyard_if_not_cast: false,
                 }
@@ -160,6 +166,20 @@ mod tests {
             THIS.may_be_cast().build(),
             None,
             "702.162a: may_be_cast() gives no zone permission"
+        );
+        let face_down =
+            THIS.may_be_cast_as(terms::FACE_DOWN_2_2).by(pay(cost![3]).rather_than(MANA_COST));
+        assert!(
+            matches!(
+                face_down,
+                terms::Modification::CastingCost(ref casting)
+                    if matches!(&**casting, terms::CastingCost::Alternative(alternative)
+                        if alternative.form == terms::CastFormKind::FaceDown
+                            && alternative.listed == Some(terms::FACE_DOWN_2_2)
+                            && alternative.turn_up_cost.is_none()
+                            && alternative.from == terms::ZoneName::Hand)
+            ),
+            "702.37a: may_be_cast_as says the listed characteristics and no zone permission"
         );
         let converted = THIS.may_be_cast().converted().by(pay(cost![2, U]).rather_than(MANA_COST));
         assert!(matches!(

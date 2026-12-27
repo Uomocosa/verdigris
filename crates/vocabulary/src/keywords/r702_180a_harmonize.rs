@@ -68,6 +68,8 @@ mod tests {
                 }],
                 condition: None,
                 from: terms::ZoneName::Graveyard,
+                listed: None,
+                turn_up_cost: None,
                 target: None,
                 to_graveyard_if_not_cast: false,
             })

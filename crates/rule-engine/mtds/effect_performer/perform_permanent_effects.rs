@@ -37,7 +37,7 @@ pub fn perform_permanent_effects<E: Event>(
                         player: context.controller,
                         cause,
                         source: context.source,
-                        cost: Some(alternative.clone()),
+                        cost: Some((**alternative).clone()),
                         cast: false,
                         agreed: context.agreed,
                     }),
@@ -185,7 +185,7 @@ mod tests {
                 );
                 let outputs = perform_permanent_effects(
                     &rules::EffectPerformer,
-                    &terms::EffectKind::CastForAlternativeCost(alternative.clone()),
+                    &terms::EffectKind::CastForAlternativeCost(Box::new(alternative.clone())),
                     &context,
                     Some(source),
                     rules::EventId("702.35a/madness"),

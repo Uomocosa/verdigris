@@ -9,6 +9,9 @@ pub fn stamp_paid_instance(condition: &mut logic::Condition, id: terms::KeywordI
         {
             *stamped = instance;
         }
+        logic::Condition::CausedBy(cause) if cause.is_empty() => {
+            *cause = terms::EventId(*id);
+        }
         logic::Condition::Of(_, inner)
         | logic::Condition::Each(_, inner)
         | logic::Condition::AnyPlayer(_, inner)

@@ -1,7 +1,5 @@
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::cost;
-use crate::keywords;
 use crate::logic;
 use crate::terms;
 
@@ -42,59 +40,12 @@ pub struct FaceDownAbility {
     /// pay that cost, then turn the permanent face up" (702.168d says the same for disguise).
     pub turn_up_cost: logic::Cost,
     /// The cause written on `events::TurnFaceUp` when this cost is paid to turn the permanent
-    /// face up: the morph sub-rule's cause for morph, the disguise sub-rule's for disguise.
+    /// face up: the granting keyword's own id (stamped onto the turn-up half by
+    /// `Keyword::abilities`, as an `AnyTime` cause is), so “its megamorph cost was paid”
+    /// (702.37b) is read from the `TurnFaceUp` cause, never from the keyword's name in a rule.
     pub turn_up_cause: terms::EventId,
     /// 708.2: the characteristics listed by the ability that allowed the object to be face down.
     pub listed: terms::FaceDownCharacteristics,
-    /// 708.11: what is applied while the permanent is being turned face up when this ability's
-    /// `turn_up_cost` is paid (702.37b megamorph's +1/+1 counter); empty for morph and disguise.
-    /// Turned up another way, the cause differs and these do not apply.
-    pub turned_up: Vec<terms::TurnedUpModification>,
-}
-
-impl FaceDownAbility {
-    /// Morph: cast face down for {3}; `turn_up_cost` is the printed morph cost.
-    #[must_use]
-    pub fn morph(id: terms::KeywordId, turn_up_cost: logic::Cost) -> Self {
-        Self {
-            id,
-            cast_cost: logic::Cost {
-                generic: 3,
-                ..logic::Cost::default()
-            },
-            turn_up_cost,
-            turn_up_cause: terms::EventId("702.37e/turn-face-up"),
-            listed: terms::FaceDownCharacteristics::default(),
-            turned_up: Vec::new(),
-        }
-    }
-
-    /// Disguise (702.168a): cast face down for {3} as a 2/2 face-down creature with ward {2}
-    /// (702.168a: “cast this card as a 2/2 face-down creature with ward {2}”); `turn_up_cost`
-    /// is the printed disguise cost, paid under 702.168d.
-    #[must_use]
-    pub fn disguise(id: terms::KeywordId, turn_up_cost: logic::Cost) -> Self {
-        Self {
-            turn_up_cause: terms::EventId("702.168d/turn-face-up"),
-            listed: terms::FaceDownCharacteristics::default().keyword(keywords::ward(cost![2])),
-            ..Self::morph(id, turn_up_cost)
-        }
-    }
-
-    /// Megamorph (702.37b): morph, plus one +1/+1 counter when its megamorph cost is paid to
-    /// turn it face up. A megamorph cost is a morph cost, so the turn-up is 702.37e's special
-    /// action; the counter's cause is this ability's own, so “its megamorph cost was paid”
-    /// (702.37b) is read from the `TurnFaceUp` cause, never from the keyword's name.
-    #[must_use]
-    pub fn megamorph(id: terms::KeywordId, turn_up_cost: logic::Cost) -> Self {
-        Self {
-            turn_up_cause: terms::EventId("702.37b/turn-face-up"),
-            turned_up: vec![terms::TurnedUpModification::PutCounters(
-                1 * crate::PLUS_ONE_PLUS_ONE,
-            )],
-            ..Self::morph(id, turn_up_cost)
-        }
-    }
 }
 
 #[atomic_delegates]
@@ -117,62 +68,37 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let ability = FaceDownAbility::morph(terms::KeywordId("702.37a/morph"), cost![2]);
+        let ability = FaceDownAbility {
+            id: terms::KeywordId("702.37a/morph"),
+            cast_cost: cost![3],
+            turn_up_cost: cost![2],
+            turn_up_cause: terms::EventId("702.37a/morph"),
+            listed: terms::FaceDownCharacteristics::default(),
+        };
         assert_eq!(ability.id, terms::KeywordId("702.37a/morph"));
-        assert_eq!(ability.cast_cost, cost![3]);
+        assert_eq!(
+            ability.cast_cost,
+            cost![3],
+            "702.37a: cast face down for {{3}}"
+        );
         assert_eq!(ability.turn_up_cost, cost![2]);
         assert_eq!(
             ability.turn_up_cause,
-            terms::EventId("702.37e/turn-face-up")
+            terms::EventId("702.37a/morph"),
+            "702.37e: its own cause says the turn-up cost was paid"
         );
-        assert_eq!(
-            ability.turned_up,
-            Vec::new(),
-            "702.37a: morph puts no counter"
-        );
-        let megamorph =
-            FaceDownAbility::megamorph(terms::KeywordId("702.37b/megamorph"), cost![1, G]);
-        assert_eq!(
-            megamorph.turn_up_cause,
-            terms::EventId("702.37b/turn-face-up"),
-            "702.37b: its own cause says the megamorph cost was paid"
-        );
-        assert_eq!(
-            megamorph.turned_up,
-            vec![terms::TurnedUpModification::PutCounters(
-                1 * crate::PLUS_ONE_PLUS_ONE
-            )],
-            "702.37b: put a +1/+1 counter on it if its megamorph cost was paid"
-        );
-        assert_eq!(
-            megamorph.cast_cost,
-            cost![3],
-            "702.37b: cast face down for {{3}}"
-        );
-        let disguise =
-            FaceDownAbility::disguise(terms::KeywordId("702.168a/disguise"), cost![1, G]);
-        assert_eq!(disguise.id, terms::KeywordId("702.168a/disguise"));
-        assert_eq!(
-            disguise.cast_cost,
-            cost![3],
-            "702.168a: cast face down for {{3}}"
-        );
-        assert_eq!(disguise.turn_up_cost, cost![1, G]);
-        assert_eq!(
-            disguise.turn_up_cause,
-            terms::EventId("702.168d/turn-face-up")
-        );
+        let face_down = ability.face_down_definition();
+        let disguise = FaceDownAbility {
+            turn_up_cost: cost![1, G],
+            turn_up_cause: terms::EventId("702.168a/disguise"),
+            listed: terms::FaceDownCharacteristics::default().keyword(keywords::ward(cost![2])),
+            ..ability
+        };
         assert_eq!(
             disguise.listed.keywords,
             vec![keywords::ward(cost![2])],
             "702.168a: a 2/2 face-down creature with ward {{2}}"
         );
-        assert_eq!(
-            disguise.turned_up,
-            Vec::new(),
-            "702.168a: disguise puts no counter"
-        );
-        let face_down = ability.face_down_definition();
         assert!(face_down.name.is_empty(), "702.37a: no name");
         assert_eq!(
             face_down.cost,

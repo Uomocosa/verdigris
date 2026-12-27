@@ -60,6 +60,7 @@ pub mod lasting;
 pub mod limit;
 pub mod looked;
 pub mod mana_type;
+pub mod may_be_turned_face_up;
 pub mod may_cast_from;
 pub mod permission;
 pub mod phase;
@@ -146,6 +147,7 @@ pub use lasting::Lasting;
 pub use limit::Limit;
 pub use looked::Looked;
 pub use mana_type::ManaType;
+pub use may_be_turned_face_up::MayBeTurnedFaceUp;
 pub use may_cast_from::MayCastFrom;
 pub use permission::{
     AssignedDamageAmount, CountsAsDefinition, IgnoresRestriction, MayPermission, MayTo,

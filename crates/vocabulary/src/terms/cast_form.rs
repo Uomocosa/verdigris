@@ -193,9 +193,7 @@ impl CastForm {
         id: terms::KeywordId,
         instance: u32,
     ) -> Self {
-        if printed.face_down_ability(id).is_some() {
-            Self::FaceDown(id)
-        } else if let Some(kind) = alternative_cost_form(printed, id, instance)
+        if let Some(kind) = alternative_cost_form(printed, id, instance)
             && kind != terms::CastFormKind::Alternative
         {
             match kind {

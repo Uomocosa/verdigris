@@ -263,6 +263,8 @@ mod tests {
                             parts: vec![terms::CastCostPart::exile_from_graveyard(1)],
                             condition: None,
                             from: terms::ZoneName::Hand,
+                            listed: None,
+                            turn_up_cost: None,
                             target: None,
                             to_graveyard_if_not_cast: false,
                         },

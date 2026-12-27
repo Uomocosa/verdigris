@@ -25,11 +25,11 @@ mod tests {
         assert_eq!(effect.object, Some(THIS.into()));
         assert_eq!(
             effect.kind,
-            terms::EffectKind::CastForAlternativeCost(terms::AlternativeCost::mana_only(
+            terms::EffectKind::CastForAlternativeCost(Box::new(terms::AlternativeCost::mana_only(
                 terms::KeywordId(""),
                 cost![R],
                 terms::ZoneName::Hand,
-            ))
+            ),))
         );
     }
 }

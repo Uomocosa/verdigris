@@ -318,6 +318,8 @@ fn announced_alternative_cost(
                         parts: Vec::new(),
                         condition: None,
                         from: *zone_name,
+                        listed: None,
+                        turn_up_cost: None,
                         target: None,
                         to_graveyard_if_not_cast: false,
                     }

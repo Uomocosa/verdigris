@@ -165,7 +165,7 @@ pub enum EffectKind {
     CastObjects(terms::ArgRef),
     /// 608.2g: cast the named card during resolution by paying this alternative cost
     /// rather than its mana cost (118.9).
-    CastForAlternativeCost(terms::AlternativeCost),
+    CastForAlternativeCost(Box<terms::AlternativeCost>),
     /// 701.20a: reveal the top `count` cards of `zone` (“reveal the top N cards of your
     /// library”, 702.60a). `filter` names the revealed cards the follow-up may pick from
     /// (702.60a: “with the same name as this spell”). The follow-up is applied once the pick
