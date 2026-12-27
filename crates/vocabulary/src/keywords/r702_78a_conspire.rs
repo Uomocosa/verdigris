@@ -18,7 +18,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`Modification::CastingCost`) with one
+/// The cost is an ability of the spell (`Modification::Cost`) with one
 /// `terms::CastCostPart::Tap` part, announced (601.2b): the engine adds “you control” and
 /// “untapped” (701.26a) when it asks (`r601_2e_legality`). THIS resolves to the spell on the
 /// stack, so “share a color with it” is 105.1–105.2: each creature’s current colours against

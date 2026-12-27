@@ -70,7 +70,7 @@ mod tests {
         assert_eq!(keyword.id, ID);
         assert_eq!(
             keyword.alternative_cost(),
-            Some(terms::AlternativeCost::mana_only(
+            Some(terms::ActionCost::mana_only(
                 ID,
                 cost![5, W],
                 terms::ZoneName::Hand
@@ -79,12 +79,10 @@ mod tests {
         assert_eq!(
             keyword.abilities(),
             vec![
-                terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(
-                    Box::new(terms::AlternativeCost::mana_only(
-                        ID,
-                        cost![5, W],
-                        terms::ZoneName::Hand
-                    )),
+                terms::Modification::Cost(Box::new(terms::ActionCost::mana_only(
+                    ID,
+                    cost![5, W],
+                    terms::ZoneName::Hand
                 ))),
                 if_(cost(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS)),
             ]
@@ -96,7 +94,7 @@ mod tests {
         let card = cards::instant("Fierce Retribution", cost![1, W]).keyword(keyword);
         assert_eq!(
             card.alternative_cast_cost_from(terms::ZoneName::Hand),
-            Some(terms::AlternativeCost::mana_only(
+            Some(terms::ActionCost::mana_only(
                 ID,
                 cost![5, W],
                 terms::ZoneName::Hand

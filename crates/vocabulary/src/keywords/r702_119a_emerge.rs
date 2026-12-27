@@ -22,7 +22,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`Modification::CastingCost` from the hand) with one
+/// The cost is an ability of the spell (`Modification::Cost` from the hand) with one
 /// `CastCostPart::Sacrifice` part: the permanent is chosen at 601.2e and sacrificed at 601.2h as
 /// a `Sacrifice` attempt (701.21a), so it cannot be responded to. Because it is an ability, the
 /// casting rules read it as layered (613.1f), so a granted emerge is offered like a printed one.
@@ -59,7 +59,7 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.119a/emerge"));
         assert_eq!(
             keyword.alternative_cost(),
-            Some(terms::AlternativeCost {
+            Some(terms::ActionCost {
                 form: terms::CastFormKind::Alternative,
                 id: ID,
                 instance: 0,
@@ -69,17 +69,20 @@ mod tests {
                     filter: creature(),
                 }],
                 condition: None,
-                from: terms::ZoneName::Hand,
+                from: Some(terms::ZoneName::Hand),
                 listed: None,
                 turn_up_cost: None,
                 target: None,
                 to_graveyard_if_not_cast: false,
+                rather_than: Some(terms::MANA_COST),
+                when: terms::AdditionalCostWhen::Announced,
+                repeatable: false,
             })
         );
         let card = cards::creature("Wretched Gryff", cost![7], pt!(3, 4)).keyword(keyword);
         assert_eq!(
             card.alternative_cast_cost_from(terms::ZoneName::Hand),
-            Some(terms::AlternativeCost {
+            Some(terms::ActionCost {
                 form: terms::CastFormKind::Alternative,
                 id: ID,
                 instance: 0,
@@ -89,11 +92,14 @@ mod tests {
                     filter: creature(),
                 }],
                 condition: None,
-                from: terms::ZoneName::Hand,
+                from: Some(terms::ZoneName::Hand),
                 listed: None,
                 turn_up_cost: None,
                 target: None,
                 to_graveyard_if_not_cast: false,
+                rather_than: Some(terms::MANA_COST),
+                when: terms::AdditionalCostWhen::Announced,
+                repeatable: false,
             })
         );
         let from_artifact = emerge_from(artifact(), cost![2]);

@@ -9,7 +9,7 @@ pub fn usable_alternative_costs(
     answers: &rules::Rules,
     spell: Entity,
     caster: players::PlayerId,
-) -> Vec<vocabulary::terms::AlternativeCost> {
+) -> Vec<vocabulary::terms::ActionCost> {
     let Some(in_zone) =
         answers.entities.get(spell).ok().and_then(|found| found.get::<zones::InZone>())
     else {

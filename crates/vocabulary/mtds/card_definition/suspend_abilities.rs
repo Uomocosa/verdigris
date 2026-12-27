@@ -10,18 +10,22 @@ pub fn suspend_abilities(definition: &logic::CardDefinition) -> Vec<terms::Suspe
                 id: keyword.id,
                 amount: terms::KeywordAmount(amount),
                 suspend_cost,
-                cast: terms::AlternativeCost {
+                cast: terms::ActionCost {
                     form: terms::CastFormKind::Alternative,
                     id: keyword.id,
                     instance: 0,
                     mana: logic::Cost::default(),
                     parts: Vec::new(),
                     condition: None,
-                    from: terms::ZoneName::Exile,
+                    from: Some(terms::ZoneName::Exile),
                     listed: None,
                     turn_up_cost: None,
                     target: None,
                     to_graveyard_if_not_cast: false,
+
+                    rather_than: Some(terms::MANA_COST),
+                    when: terms::AdditionalCostWhen::Announced,
+                    repeatable: false,
                 },
             })
         })
@@ -55,7 +59,7 @@ mod tests {
         assert_eq!(abilities[0].id, terms::KeywordId("702.62a/suspend"));
         assert_eq!(abilities[0].amount, terms::KeywordAmount(4));
         assert_eq!(abilities[0].suspend_cost, cost![U]);
-        assert_eq!(abilities[0].cast.from, terms::ZoneName::Exile);
+        assert_eq!(abilities[0].cast.from, Some(terms::ZoneName::Exile));
         assert_eq!(abilities[0].cast.mana, logic::Cost::default());
     }
 }

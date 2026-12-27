@@ -76,9 +76,9 @@ mod tests {
             Some(pt!(3, 5)),
             "702.160a: using(..) says the alternative power/toughness"
         );
-        let expected = terms::AlternativeCost {
+        let expected = terms::ActionCost {
             form: terms::CastFormKind::Prototype,
-            ..terms::AlternativeCost::mana_only(
+            ..terms::ActionCost::mana_only(
                 terms::KeywordId(""),
                 cost![3, G, G],
                 terms::ZoneName::Hand,
@@ -86,16 +86,12 @@ mod tests {
         };
         assert_eq!(
             YOU.may(cast_prototyped(THIS).using(cost![3, G, G], pt!(3, 5))),
-            terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
-                expected.clone()
-            )))),
+            terms::Modification::Cost(Box::new(expected.clone())),
             "718.3: cast prototyped chooses the alternative set, not rather than the mana cost"
         );
         assert_eq!(
             terms::Modification::from(builder),
-            terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
-                expected
-            ))))
+            terms::Modification::Cost(Box::new(expected))
         );
     }
 }

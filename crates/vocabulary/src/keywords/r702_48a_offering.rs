@@ -51,7 +51,7 @@ mod tests {
             cards::creature("Patron of the Moon", cost![5, U, U], pt!(5, 4)).keyword(keyword);
         assert_eq!(
             card.additional_cast_costs(),
-            vec![terms::AdditionalCost::sacrifice(ID, subtype(MOONFOLK))]
+            vec![terms::ActionCost::sacrifice(ID, subtype(MOONFOLK))]
         );
         assert_eq!(offering(subtype(MOONFOLK)).abilities().len(), 2);
         assert_eq!(

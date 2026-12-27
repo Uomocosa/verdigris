@@ -38,7 +38,7 @@ pub enum CastForm {
     /// 118.9: an alternative cost, named by the keyword that grants it (flashback, 702.34a;
     /// warp, 702.185a; ...) and by which instance of that keyword grants it (702.152b:
     /// each blitz instance refers only to its own payment). The cost data stays in that
-    /// keyword's parameters (`terms::AlternativeCost`).
+    /// keyword's parameters (`terms::ActionCost`).
     Alternative(terms::KeywordId, u32),
     /// 702.37a: cast face down as a 2/2 creature with no text, no name, no subtypes, and no mana
     /// cost, named by the face-down ability that grants it (morph, 702.37a). The {3} is an
@@ -62,7 +62,7 @@ pub enum CastForm {
     /// 702.140a). The cost is that keyword's casting-cost ability; the spell becomes a
     /// mutating creature spell and targets a non-Human creature with the same owner as
     /// this spell. The keyword writes that target on its alternative cost
-    /// (`AlternativeCost::target`, 601.2c), read by `mutate_target`; the considered
+    /// (`ActionCost::target`, 601.2c), read by `mutate_target`; the considered
     /// definition is the printed card, unchanged (a mutating spell's types do not
     /// change, and it has no enchant ability to borrow a target from).
     Mutating(terms::KeywordId),
@@ -212,7 +212,7 @@ impl CastForm {
     }
 
     /// 702.140a: the target a `Mutating` form requires, as the mutate keyword wrote
-    /// it on its alternative cost (`AlternativeCost::target`, 601.2c: “targets a
+    /// it on its alternative cost (`ActionCost::target`, 601.2c: “targets a
     /// non-Human creature with the same owner as this spell”); `None` for every
     /// other form, and for a mutating form whose keyword wrote no target.
     #[must_use]
@@ -253,7 +253,7 @@ impl CastForm {
 }
 
 /// The casting form the alternative cost `instance` of the keyword `id` on this
-/// printed card says (`AlternativeCost::form`), if that cost is on the card.
+/// printed card says (`ActionCost::form`), if that cost is on the card.
 fn alternative_cost_form(
     printed: &logic::CardDefinition,
     id: terms::KeywordId,
@@ -268,7 +268,7 @@ fn alternative_cost_of(
     printed: &logic::CardDefinition,
     id: terms::KeywordId,
     instance: u32,
-) -> Option<terms::AlternativeCost> {
+) -> Option<terms::ActionCost> {
     let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
         std::collections::HashMap::new();
     for keyword in printed.keywords() {

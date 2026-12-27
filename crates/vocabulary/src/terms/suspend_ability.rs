@@ -36,7 +36,7 @@ pub struct SuspendAbility {
     /// 702.62a: “you may pay [cost] and exile it” (the special action, 116.2f).
     pub suspend_cost: logic::Cost,
     /// 702.62a: “you may play it without paying its mana cost” from exile.
-    pub cast: terms::AlternativeCost,
+    pub cast: terms::ActionCost,
 }
 
 #[cfg(test)]
@@ -53,7 +53,7 @@ mod tests {
             id: terms::KeywordId("702.62a/suspend"),
             amount: terms::KeywordAmount(4),
             suspend_cost: cost![U],
-            cast: terms::AlternativeCost::mana_only(
+            cast: terms::ActionCost::mana_only(
                 terms::KeywordId("702.62a/suspend"),
                 logic::Cost::default(),
                 terms::ZoneName::Exile,
@@ -62,7 +62,7 @@ mod tests {
         assert_eq!(ability.id, terms::KeywordId("702.62a/suspend"));
         assert_eq!(ability.amount, terms::KeywordAmount(4));
         assert_eq!(ability.suspend_cost, cost![U]);
-        assert_eq!(ability.cast.from, terms::ZoneName::Exile);
+        assert_eq!(ability.cast.from, Some(terms::ZoneName::Exile));
         assert_eq!(ability.cast.mana, logic::Cost::default());
     }
 }

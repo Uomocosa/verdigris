@@ -18,7 +18,7 @@ use crate::terms;
 /// # Notes
 ///
 /// One non-mana part of the cost of casting a spell (an alternative cost's
-/// `terms::AlternativeCost`, or a later additional cost): a number of cards the caster chooses,
+/// `terms::ActionCost`, or a later additional cost): a number of cards the caster chooses,
 /// paid at 601.2h. The mana part stays in `logic::Cost`; this carries only the part that moves or
 /// discards other cards, so one shape serves escape's exile (702.138a) and a discard to cast
 /// (702.133a jump-start, later).

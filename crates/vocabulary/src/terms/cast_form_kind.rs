@@ -1,6 +1,6 @@
 /// How an alternative cost says the spell is cast.
 ///
-/// Carried on `terms::AlternativeCost::form` by the ability that grants the cost:
+/// Carried on `terms::ActionCost::form` by the ability that grants the cost:
 /// the keyword says its own casting form (disturb: cast transformed; more than
 /// meets the eye: cast converted; prototype: cast prototyped), and
 /// `CastForm::for_alternative_cost` reads it from there instead of comparing keyword

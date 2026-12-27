@@ -13,7 +13,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`Modification::CastingCost`, from the caster's hand):
+/// The cost is an ability of the spell (`Modification::Cost`, from the caster's hand):
 /// its mana part locks in at 601.2f like any mana cost. Because it is an ability, the casting
 /// rules read it as layered (613.1f), so a granted dash is offered like a printed one.
 /// “You may pay” is the caster's yes/no pick

@@ -1,8 +1,8 @@
 use crate::logic;
 use crate::terms;
 
-pub fn additional_cast_costs(definition: &logic::CardDefinition) -> Vec<terms::AdditionalCost> {
-    let mut costs: Vec<terms::AdditionalCost> = Vec::new();
+pub fn additional_cast_costs(definition: &logic::CardDefinition) -> Vec<terms::ActionCost> {
+    let mut costs: Vec<terms::ActionCost> = Vec::new();
     let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
         std::collections::HashMap::new();
     for keyword in definition.keywords() {
@@ -33,7 +33,7 @@ mod tests {
             .keyword(keywords::kicker(logic::Cost::default()));
         assert_eq!(
             additional_cast_costs(&definition),
-            vec![terms::AdditionalCost::optional(
+            vec![terms::ActionCost::optional(
                 terms::KeywordId("702.33a/kicker"),
                 logic::Cost::default(),
             )]

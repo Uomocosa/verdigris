@@ -4,7 +4,7 @@ use crate::terms;
 pub fn alternative_cost_with_instance(
     keyword: &logic::Keyword,
     instance: u32,
-) -> Option<terms::AlternativeCost> {
+) -> Option<terms::ActionCost> {
     keyword.alternative_cost().map(|mut cost| {
         cost.instance = instance;
         cost
@@ -26,10 +26,10 @@ mod tests {
         let flashback = keywords::flashback(cost![2, U]);
         assert_eq!(
             alternative_cost_with_instance(&flashback, 1),
-            Some(terms::AlternativeCost {
+            Some(terms::ActionCost {
                 instance: 1,
                 condition: Some(spell_being_cast().is_a(instant() | sorcery())),
-                ..terms::AlternativeCost::mana_only(
+                ..terms::ActionCost::mana_only(
                     terms::KeywordId("702.34a/flashback"),
                     cost![2, U],
                     terms::ZoneName::Graveyard,

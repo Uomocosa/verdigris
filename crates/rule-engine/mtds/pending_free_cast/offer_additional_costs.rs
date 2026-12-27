@@ -10,9 +10,9 @@ pub fn offer_additional_costs(
     commands: &mut Commands,
     asks: &mut MessageWriter<actions::Ask>,
     moved: Entity,
-    additional: Vec<terms::AdditionalCost>,
+    additional: Vec<terms::ActionCost>,
 ) -> bool {
-    let additional: Vec<terms::AdditionalCost> = additional
+    let additional: Vec<terms::ActionCost> = additional
         .into_iter()
         .filter(|cost| cost.when == terms::AdditionalCostWhen::Announced)
         .collect();

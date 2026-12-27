@@ -2,20 +2,12 @@ use crate::terms;
 
 pub fn stamp_instance(modification: &mut terms::Modification, id: terms::KeywordId, instance: u32) {
     match modification {
-        terms::Modification::CastingCost(cost) => match &mut **cost {
-            terms::CastingCost::Alternative(alternative) => {
-                if alternative.id == terms::KeywordId("") {
-                    alternative.id = id;
-                }
-                alternative.instance = instance;
+        terms::Modification::Cost(cost) => {
+            if cost.id == terms::KeywordId("") {
+                cost.id = id;
             }
-            terms::CastingCost::Additional(additional) => {
-                if additional.id == terms::KeywordId("") {
-                    additional.id = id;
-                }
-                additional.instance = instance;
-            }
-        },
+            cost.instance = instance;
+        }
         terms::Modification::Triggered(ability) => ability.stamp_paid_instance(id, instance),
         terms::Modification::Activated(ability) => ability.stamp_paid_instance(id, instance),
         terms::Modification::Continuous(continuous) => continuous.stamp_paid_instance(id, instance),
@@ -67,33 +59,26 @@ mod tests {
             timing: terms::Timing::Instant,
         });
         stamp_instance(&mut modification, id, 1);
-        let mut cost_modification = terms::Modification::CastingCost(Box::new(
-            terms::CastingCost::Additional(Box::new(terms::AdditionalCost::optional(id, cost![2]))),
-        ));
+        let mut cost_modification =
+            terms::Modification::Cost(Box::new(terms::ActionCost::optional(id, cost![2])));
         stamp_instance(&mut cost_modification, id, 1);
         let kicker_id = terms::KeywordId("702.33a/kicker");
         let mut multikicker_cost =
-            terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
-                terms::AdditionalCost::optional(kicker_id, cost![2]),
-            ))));
+            terms::Modification::Cost(Box::new(terms::ActionCost::optional(kicker_id, cost![2])));
         stamp_instance(&mut multikicker_cost, id, 1);
         assert_eq!(
             multikicker_cost,
-            terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
-                terms::AdditionalCost {
-                    instance: 1,
-                    ..terms::AdditionalCost::optional(kicker_id, cost![2])
-                },
-            ))))
+            terms::Modification::Cost(Box::new(terms::ActionCost {
+                instance: 1,
+                ..terms::ActionCost::optional(kicker_id, cost![2])
+            }))
         );
         assert_eq!(
             cost_modification,
-            terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
-                terms::AdditionalCost {
-                    instance: 1,
-                    ..terms::AdditionalCost::optional(id, cost![2])
-                },
-            ))))
+            terms::Modification::Cost(Box::new(terms::ActionCost {
+                instance: 1,
+                ..terms::ActionCost::optional(id, cost![2])
+            }))
         );
         let mut restriction: terms::Modification =
             THIS.cant_be_cast_from(&any_zone_other_than(GRAVEYARD));

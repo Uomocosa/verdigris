@@ -68,7 +68,7 @@ use vocabulary::terms;
 /// card in the pool copies a spell cast with an alternative cost (review finding, casualty
 /// round 1), so only the additional-cost half is proven (the replicate test). A copy of a
 /// mutating spell (702.140a) likewise gets `AwaitingNewTargets` and its new-targets choice
-/// (707.10c) from the target the carried alternative cost wrote (`AlternativeCost::target`),
+/// (707.10c) from the target the carried alternative cost wrote (`ActionCost::target`),
 /// and merges on resolution through the mutating form the carried marker decodes; no card
 /// in the pool copies a mutating spell today (the copiers that copy the spell that has them
 /// are on no mutate card, and every copy-target-spell card copies only an instant or

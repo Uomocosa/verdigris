@@ -23,7 +23,7 @@ pub const ANY_INSTANCE: u32 = u32::MAX;
 /// readers, `Condition::PaidAdditionalCost` and `Amount::PaidAdditionalCost`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PaidCost {
-    /// The additional cost's id (`terms::AdditionalCost::id`).
+    /// The additional cost's id (`terms::ActionCost::id`).
     pub id: terms::KeywordId,
     /// Which instance of that keyword's cost is read (702.157b). `0` until the enclosing
     /// keyword's abilities are stamped with the instance

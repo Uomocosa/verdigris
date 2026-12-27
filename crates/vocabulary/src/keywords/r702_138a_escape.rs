@@ -66,18 +66,21 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.138a/escape"));
         assert_eq!(
             keyword.alternative_cost(),
-            Some(terms::AlternativeCost {
+            Some(terms::ActionCost {
                 form: terms::CastFormKind::Alternative,
                 id: terms::KeywordId("702.138a/escape"),
                 instance: 0,
                 mana: cost![R, R],
                 parts: vec![terms::CastCostPart::exile_from_graveyard(8)],
                 condition: None,
-                from: terms::ZoneName::Graveyard,
+                from: Some(terms::ZoneName::Graveyard),
                 listed: None,
                 turn_up_cost: None,
                 target: None,
                 to_graveyard_if_not_cast: false,
+                rather_than: Some(terms::MANA_COST),
+                when: terms::AdditionalCostWhen::Announced,
+                repeatable: false,
             })
         );
     }

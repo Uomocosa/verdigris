@@ -155,7 +155,7 @@ mod tests {
                       query: Query<(&cards::CardDefinition, &cards::Owner)>| {
                     let stack_zone = lookup.find(STACK, None).unwrap();
                     let (definition, owner) = query.get(card).unwrap();
-                    let alternative = terms::AlternativeCost::mana_only(
+                    let alternative = terms::ActionCost::mana_only(
                         terms::KeywordId("702.35a/madness"),
                         cost![R],
                         terms::ZoneName::Hand,
@@ -255,18 +255,22 @@ mod tests {
                         stack_zone,
                         from_zone: stack_zone,
                         from: terms::ZoneName::Hand,
-                        alternative: terms::AlternativeCost {
+                        alternative: terms::ActionCost {
                             form: terms::CastFormKind::Alternative,
                             id: terms::KeywordId("702.35a/madness"),
                             instance: 0,
                             mana: cost![R],
                             parts: vec![terms::CastCostPart::exile_from_graveyard(1)],
                             condition: None,
-                            from: terms::ZoneName::Hand,
+                            from: Some(terms::ZoneName::Hand),
                             listed: None,
                             turn_up_cost: None,
                             target: None,
                             to_graveyard_if_not_cast: false,
+
+                            rather_than: Some(terms::MANA_COST),
+                            when: terms::AdditionalCostWhen::Announced,
+                            repeatable: false,
                         },
                         outcome: None,
                     };

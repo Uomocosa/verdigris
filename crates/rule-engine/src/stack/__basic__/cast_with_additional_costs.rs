@@ -8,7 +8,7 @@ pub struct CastWithAdditionalCosts {
     pub paid: Vec<(terms::KeywordId, u32)>,
     pub mana: cards::Cost,
     pub parts: Vec<terms::CastCostPart>,
-    pub pending: Vec<terms::AdditionalCost>,
+    pub pending: Vec<terms::ActionCost>,
 }
 
 impl CastWithAdditionalCosts {

@@ -10,15 +10,16 @@ pub fn face_down_abilities(definition: &logic::CardDefinition) -> Vec<terms::Fac
         let current = *instance;
         *instance = current.saturating_add(1);
         let modifications = keyword.abilities_with_instance(current);
-        let mut cast: Option<&terms::AlternativeCost> = None;
-        let mut turn_up: Option<&terms::AlternativeCost> = None;
+        let mut cast: Option<&terms::ActionCost> = None;
+        let mut turn_up: Option<&terms::ActionCost> = None;
         for modification in &modifications {
-            let terms::Modification::CastingCost(casting) = modification else {
+            let terms::Modification::Cost(casting) = modification else {
                 continue;
             };
-            let terms::CastingCost::Alternative(alternative) = &**casting else {
+            if casting.rather_than.is_none() {
                 continue;
-            };
+            }
+            let alternative = &**casting;
             if alternative.listed.is_some() {
                 cast = Some(alternative);
             }

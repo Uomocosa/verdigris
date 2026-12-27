@@ -245,7 +245,7 @@ mod tests {
             | effects::Modification::StateBased(_)
             | effects::Modification::TextChange(_)
             | effects::Modification::ModeCount(_)
-            | effects::Modification::CastingCost(_) => None,
+            | effects::Modification::Cost(_) => None,
         });
         for restriction in rules::Rules::base_restrictions::<events::DeclareBlocker>()
             .into_iter()

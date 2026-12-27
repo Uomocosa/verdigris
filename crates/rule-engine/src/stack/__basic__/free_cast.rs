@@ -13,6 +13,6 @@ pub struct FreeCast {
     pub stack_zone: Entity,
     pub from_zone: Entity,
     pub from: terms::ZoneName,
-    pub alternative: terms::AlternativeCost,
+    pub alternative: terms::ActionCost,
     pub outcome: Option<stack::CastDuringResolutionOutcome>,
 }

@@ -77,10 +77,9 @@ mod tests {
             additional_cost(terms::KeywordId("test/additional")).may(pay(cost![1, U])).into();
         assert!(matches!(
             cost,
-            terms::Modification::CastingCost(ref cost)
-                if matches!(&**cost, terms::CastingCost::Additional(additional)
-                    if additional.id == terms::KeywordId("test/additional")
-                        && additional.mana == cost![1, U])
+            terms::Modification::Cost(ref cost)
+                if matches!(&**cost, additional if additional.rather_than.is_none() && (additional.id == terms::KeywordId("test/additional")
+                        && additional.mana == cost![1, U]))
         ));
         let builder = Additional {
             id: terms::KeywordId("test/additional"),

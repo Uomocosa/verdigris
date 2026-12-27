@@ -115,25 +115,25 @@ impl Keyword {
     pub fn abilities_with_instance(&self, instance: u32) -> Vec<terms::Modification> {}
 
     /// The alternative casting cost this keyword instance grants (118.9), from its ability
-    /// (`Modification::CastingCost`) or, for a keyword not yet written as an ability, from
-    /// its data (`AlternativeCost`, or the cast carried by plot, foretell or
+    /// (`Modification::Cost`) or, for a keyword not yet written as an ability, from
+    /// its data (`ActionCost`, or the cast carried by plot, foretell or
     /// impending). One place turns both sources into the same data.
     #[must_use]
-    pub fn alternative_cost(&self) -> Option<terms::AlternativeCost> {}
+    pub fn alternative_cost(&self) -> Option<terms::ActionCost> {}
 
     /// `alternative_cost` for this keyword's `instance`-th instance on one object.
     #[must_use]
-    pub fn alternative_cost_with_instance(&self, instance: u32) -> Option<terms::AlternativeCost> {}
+    pub fn alternative_cost_with_instance(&self, instance: u32) -> Option<terms::ActionCost> {}
 
     /// The additional casting cost this keyword instance grants (118.8), from its ability
-    /// (`Modification::CastingCost`) or, for a keyword not yet written as an ability, from
-    /// its data (`AdditionalCost`).
+    /// (`Modification::Cost`) or, for a keyword not yet written as an ability, from
+    /// its data (`ActionCost`).
     #[must_use]
-    pub fn additional_cost(&self) -> Option<terms::AdditionalCost> {}
+    pub fn additional_cost(&self) -> Option<terms::ActionCost> {}
 
     /// `additional_cost` for this keyword's `instance`-th instance on one object.
     #[must_use]
-    pub fn additional_cost_with_instance(&self, instance: u32) -> Option<terms::AdditionalCost> {}
+    pub fn additional_cost_with_instance(&self, instance: u32) -> Option<terms::ActionCost> {}
 }
 
 #[rustfmt::skip]

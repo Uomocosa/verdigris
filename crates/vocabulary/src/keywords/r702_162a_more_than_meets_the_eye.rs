@@ -57,9 +57,9 @@ mod tests {
         );
         assert_eq!(
             keyword.alternative_cost(),
-            Some(terms::AlternativeCost {
+            Some(terms::ActionCost {
                 form: terms::CastFormKind::Converted,
-                ..terms::AlternativeCost::mana_only(
+                ..terms::ActionCost::mana_only(
                     terms::KeywordId("702.162a/more-than-meets-the-eye"),
                     cost,
                     terms::ZoneName::Hand,

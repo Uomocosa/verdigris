@@ -28,7 +28,7 @@ pub fn cast_objects<E: Event>(
                     player: context.controller,
                     cause,
                     source: context.source,
-                    cost: Some(terms::AlternativeCost::mana_only(
+                    cost: Some(terms::ActionCost::mana_only(
                         terms::KeywordId(cause_id),
                         vocabulary::logic::Cost::default(),
                         from,
@@ -78,7 +78,7 @@ mod tests {
                 panic!("expected a cast during resolution");
             };
             assert_eq!(
-                announced.cost.as_ref().map(|cost| cost.from),
+                announced.cost.as_ref().and_then(|cost| cost.from),
                 Some(terms::ZoneName::Battlefield),
                 "608.2g: the card is cast from the zone it is in"
             );

@@ -14,7 +14,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`Modification::CastingCost`), like kicker (702.33a).
+/// The cost is an ability of the spell (`Modification::Cost`), like kicker (702.33a).
 /// The linked triggered ability is an intervening-if (603.4) on the paid marker. Each
 /// instance is paid and triggers based on only its own payment (702.175b, under
 /// `# Restates` above): the instance is stamped onto the cost and this ability's paid

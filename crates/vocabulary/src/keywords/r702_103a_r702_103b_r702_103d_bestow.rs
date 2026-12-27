@@ -98,7 +98,7 @@ mod tests {
             "702.103a: bestow [cost] is paid rather than the mana cost"
         );
         assert_eq!(keyword.abilities().len(), 3);
-        let mut bestowed_cost = terms::AlternativeCost::mana_only(
+        let mut bestowed_cost = terms::ActionCost::mana_only(
             terms::KeywordId("702.103a/bestow"),
             mana,
             terms::ZoneName::Hand,

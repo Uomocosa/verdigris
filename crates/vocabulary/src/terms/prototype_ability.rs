@@ -55,7 +55,7 @@ impl PrototypeAbility {
     /// The alternative cost this ability grants from hand, in the shape the cast machinery
     /// pays (118.9).
     #[must_use]
-    pub fn alternative_cost(&self) -> terms::AlternativeCost {}
+    pub fn alternative_cost(&self) -> terms::ActionCost {}
 }
 
 #[cfg(test)]
@@ -89,9 +89,9 @@ mod tests {
         );
         assert_eq!(
             ability.alternative_cost(),
-            terms::AlternativeCost {
+            terms::ActionCost {
                 form: terms::CastFormKind::Prototype,
-                ..terms::AlternativeCost::mana_only(
+                ..terms::ActionCost::mana_only(
                     terms::KeywordId("702.160a/prototype"),
                     cost![3, G, G],
                     terms::ZoneName::Hand

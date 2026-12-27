@@ -31,12 +31,12 @@ pub enum Modification {
     /// permanent's characteristics; the one generic reader in the state-based pass
     /// (704.3) checks the condition and performs the effect.
     StateBased(Box<terms::StateBased>),
-    /// A casting cost the ability grants (118.8, 118.9; 601.2b, 601.2f): the existing
-    /// `AlternativeCost` / `AdditionalCost` data whole, read from the object's abilities as
-    /// layered (613.1f), printed or granted. The enclosing keyword stamps its id and
-    /// instance onto the cost (`Keyword::abilities_with_instance`), since the builder that
-    /// writes the cost does not name it.
-    CastingCost(Box<terms::CastingCost>),
+    /// A cost the ability grants (118.8, 118.9; 601.2b, 601.2f): one `ActionCost` whole,
+    /// paid rather than the mana cost or on top of it (`ActionCost::rather_than`), read from
+    /// the object's abilities as layered (613.1f), printed or granted. The enclosing keyword
+    /// stamps its id and instance onto the cost (`Keyword::abilities_with_instance`), since
+    /// the builder that writes the cost does not name it.
+    Cost(Box<terms::ActionCost>),
     /// 612: a text-changing effect on a spell (702.96a overload, 702.148a cleave),
     /// held only while its cost was paid. Read by
     /// `terms::CastForm::considered_definition` (601.3e), never by keyword id.

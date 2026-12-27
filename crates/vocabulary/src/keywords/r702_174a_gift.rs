@@ -132,7 +132,7 @@ mod tests {
         let card = cards::instant("Into the Flood Maw", cost![U]).keyword(keyword.clone());
         assert_eq!(
             card.additional_cast_costs(),
-            vec![terms::AdditionalCost::choose_opponent(
+            vec![terms::ActionCost::choose_opponent(
                 ID,
                 player() & controlled_by(OPPONENT)
             )]

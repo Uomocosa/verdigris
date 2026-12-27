@@ -5,7 +5,7 @@ use crate::rules;
 pub fn additional_cast_costs(
     answers: &rules::Rules,
     spell: Entity,
-) -> Vec<vocabulary::terms::AdditionalCost> {
+) -> Vec<vocabulary::terms::ActionCost> {
     let Ok(definition) = answers.definitions.get(spell) else {
         return Vec::new();
     };
@@ -29,7 +29,7 @@ pub fn additional_cast_costs(
     } else {
         keywords.extend(granted);
     }
-    let mut costs: Vec<vocabulary::terms::AdditionalCost> = Vec::new();
+    let mut costs: Vec<vocabulary::terms::ActionCost> = Vec::new();
     let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =
         std::collections::HashMap::new();
     for keyword in &keywords {

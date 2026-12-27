@@ -39,10 +39,9 @@ mod tests {
         assert_eq!(modifications.len(), 2);
         assert!(matches!(
             modifications[1],
-            terms::Modification::CastingCost(ref cost)
-                if matches!(&**cost, terms::CastingCost::Additional(additional)
-                    if additional.from == Some(terms::ZoneName::Graveyard)
-                        && additional.parts == vec![terms::CastCostPart::discard_land_from_hand(1)])
+            terms::Modification::Cost(ref cost)
+                if matches!(&**cost, additional if additional.rather_than.is_none() && (additional.from == Some(terms::ZoneName::Graveyard)
+                        && additional.parts == vec![terms::CastCostPart::discard_land_from_hand(1)]))
         ));
     }
 }

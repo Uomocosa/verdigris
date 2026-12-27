@@ -1,18 +1,16 @@
 use crate::logic;
 use crate::terms;
 
-pub fn alternative_cost(keyword: &logic::Keyword) -> Option<terms::AlternativeCost> {
+pub fn alternative_cost(keyword: &logic::Keyword) -> Option<terms::ActionCost> {
     keyword
-        .params::<terms::AlternativeCost>()
+        .params::<terms::ActionCost>()
         .cloned()
+        .filter(|cost| cost.rather_than.is_some())
         .or_else(|| keyword.params::<terms::PlotAbility>().map(|ability| ability.cast.clone()))
         .or_else(|| keyword.params::<terms::ForetellAbility>().map(|ability| ability.cast.clone()))
         .or_else(|| {
             keyword.abilities().into_iter().find_map(|modification| match modification {
-                terms::Modification::CastingCost(cost) => match *cost {
-                    terms::CastingCost::Alternative(alternative) => Some(*alternative),
-                    terms::CastingCost::Additional(_) => None,
-                },
+                terms::Modification::Cost(cost) if cost.rather_than.is_some() => Some(*cost),
                 _ => None,
             })
         })
@@ -34,9 +32,9 @@ mod tests {
         let flashback = keywords::flashback(cost![2, U]);
         assert_eq!(
             alternative_cost(&flashback),
-            Some(terms::AlternativeCost {
+            Some(terms::ActionCost {
                 condition: Some(spell_being_cast().is_a(instant() | sorcery())),
-                ..terms::AlternativeCost::mana_only(
+                ..terms::ActionCost::mana_only(
                     terms::KeywordId("702.34a/flashback"),
                     cost![2, U],
                     terms::ZoneName::Graveyard,

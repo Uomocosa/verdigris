@@ -21,7 +21,7 @@ pub struct PlotAbility {
     /// 702.170a: “pay [cost]” to exile the card from hand (the special action, 116.2k).
     pub plot_cost: logic::Cost,
     /// 702.170d: cast the plotted card from exile without paying its mana cost.
-    pub cast: terms::AlternativeCost,
+    pub cast: terms::ActionCost,
 }
 
 #[cfg(test)]
@@ -37,7 +37,7 @@ mod tests {
         let ability = PlotAbility {
             id: terms::KeywordId("702.170a/plot"),
             plot_cost: cost![3, U],
-            cast: terms::AlternativeCost::mana_only(
+            cast: terms::ActionCost::mana_only(
                 terms::KeywordId("702.170a/plot"),
                 logic::Cost::default(),
                 terms::ZoneName::Exile,
@@ -45,7 +45,7 @@ mod tests {
         };
         assert_eq!(ability.id, terms::KeywordId("702.170a/plot"));
         assert_eq!(ability.plot_cost, cost![3, U]);
-        assert_eq!(ability.cast.from, terms::ZoneName::Exile);
+        assert_eq!(ability.cast.from, Some(terms::ZoneName::Exile));
         assert_eq!(ability.cast.mana, logic::Cost::default());
     }
 }

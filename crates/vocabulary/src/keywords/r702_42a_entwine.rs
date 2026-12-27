@@ -56,7 +56,7 @@ mod tests {
         let card = cards::instant("Barbed Lightning", cost![2, R]).keyword(keyword);
         assert_eq!(
             card.additional_cast_costs(),
-            vec![terms::AdditionalCost::to_choose_all_modes(
+            vec![terms::ActionCost::to_choose_all_modes(
                 ID,
                 cost![2],
                 Vec::new()

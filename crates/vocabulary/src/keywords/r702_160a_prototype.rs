@@ -89,9 +89,9 @@ mod tests {
         assert_eq!(keyword.abilities().len(), 1);
         assert_eq!(
             keyword.alternative_cost(),
-            Some(terms::AlternativeCost {
+            Some(terms::ActionCost {
                 form: terms::CastFormKind::Prototype,
-                ..terms::AlternativeCost::mana_only(
+                ..terms::ActionCost::mana_only(
                     terms::KeywordId("702.160a/prototype"),
                     cost![3, G, G],
                     terms::ZoneName::Hand

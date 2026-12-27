@@ -25,7 +25,7 @@ pub struct CastDuringResolution {
     pub cause: terms::EventId,
     #[arg]
     pub source: Entity,
-    pub cost: Option<terms::AlternativeCost>,
+    pub cost: Option<terms::ActionCost>,
     pub cast: bool,
     /// 608.2d: the player already said yes to this cast (an enclosing “may”), so the cast is not
     /// asked again.

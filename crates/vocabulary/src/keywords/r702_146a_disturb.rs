@@ -60,7 +60,7 @@ mod tests {
         );
         assert_eq!(
             keyword.alternative_cost().map(|alternative| alternative.from),
-            Some(terms::ZoneName::Graveyard),
+            Some(Some(terms::ZoneName::Graveyard)),
             "702.146a: cast transformed from your graveyard"
         );
         assert_eq!(

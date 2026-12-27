@@ -39,7 +39,7 @@ pub fn with_keyword_abilities(
             | effects::Modification::Rule(_)
             | effects::Modification::TextChange(_)
             | effects::Modification::ModeCount(_)
-            | effects::Modification::CastingCost(_) => {}
+            | effects::Modification::Cost(_) => {}
         }
     }
     let own = characteristics.spell_ability.take();

@@ -56,9 +56,7 @@ pub fn choose_tiered<const N: usize>(modes: [(logic::Cost, logic::Effect); N]) -
         count: terms::ModeCount::exactly(0),
         mode_costs: costs
             .into_iter()
-            .map(|mana| {
-                terms::AdditionalCost::for_chosen_mode(terms::KeywordId(""), mana, Vec::new())
-            })
+            .map(|mana| terms::ActionCost::for_chosen_mode(terms::KeywordId(""), mana, Vec::new()))
             .collect(),
     }))
 }
@@ -71,9 +69,7 @@ pub fn choose_spree<const N: usize>(modes: [(logic::Cost, logic::Effect); N]) ->
         count: terms::ModeCount::exactly(0),
         mode_costs: costs
             .into_iter()
-            .map(|mana| {
-                terms::AdditionalCost::for_chosen_mode(terms::KeywordId(""), mana, Vec::new())
-            })
+            .map(|mana| terms::ActionCost::for_chosen_mode(terms::KeywordId(""), mana, Vec::new()))
             .collect(),
     }))
 }

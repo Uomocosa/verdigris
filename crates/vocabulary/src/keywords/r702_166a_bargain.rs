@@ -23,7 +23,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`Modification::CastingCost`): one
+/// The cost is an ability of the spell (`Modification::Cost`): one
 /// `CastCostPart::Sacrifice` part, chosen at 601.2e and paid at 601.2h as a `Sacrifice`
 /// attempt (701.21a), so it cannot be responded to and any “dies” triggers wait for the spell
 /// to become cast (601.2i). Whether it was bargained is read back from the spell's paid
@@ -55,7 +55,7 @@ mod tests {
         let card = cards::instant("Candy Grapple", cost![1, B]).keyword(keyword);
         assert_eq!(
             card.additional_cast_costs(),
-            vec![terms::AdditionalCost::sacrifice(
+            vec![terms::ActionCost::sacrifice(
                 ID,
                 artifact() | enchantment() | token()
             )]

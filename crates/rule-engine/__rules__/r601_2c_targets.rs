@@ -67,7 +67,7 @@ fn alternative_cast_costs(
     hand: Option<Entity>,
     graveyard: Option<Entity>,
     exile: Option<Entity>,
-) -> Vec<terms::AlternativeCost> {
+) -> Vec<terms::ActionCost> {
     let zone = if origin.is_some() && origin == hand {
         Some(terms::ZoneName::Hand)
     } else if origin.is_some() && origin == graveyard {
@@ -537,7 +537,7 @@ fn record_mode_target(
 /// are asked, a repeatable one (multikicker, 702.33c; squad, 702.157a) is asked again after
 /// each payment until declined, and accepted mana and parts are added to the spell's total
 /// (601.2f) and paid marker (`stack::CastWithAdditionalCosts`, 702.33d). An additional cost
-/// tied to a zone (`AdditionalCost::from`, retrace 702.81a and jump-start 702.133a from the
+/// tied to a zone (`ActionCost::from`, retrace 702.81a and jump-start 702.133a from the
 /// graveyard) is offered only when the spell is cast from that zone, and declining it on such
 /// a cast that paid no alternative cost returns the cast (`CannotCast`, 601.3): the permission
 /// to cast from that zone was the ability that grants the cost. Declining offering
@@ -769,7 +769,7 @@ fn alternative_and_target(
     chosen_x: Option<u32>,
     additional_mana: cards::Cost,
 ) -> (
-    Option<terms::AlternativeCost>,
+    Option<terms::ActionCost>,
     Option<effects::Target>,
     cards::Cost,
     Option<Vec<terms::CastCostPart>>,
@@ -1029,11 +1029,11 @@ fn next_alternative_cost(
     definition: &cards::CardDefinition,
     spell: Entity,
     controller: players::PlayerId,
-    current: &terms::AlternativeCost,
+    current: &terms::ActionCost,
     cast_from: &Query<&stack::CastFromZone>,
     zones: &zones::ZoneLookup,
     owner: players::PlayerId,
-) -> Option<terms::AlternativeCost> {
+) -> Option<terms::ActionCost> {
     let origin = cast_from.get(spell).ok().map(|zone| **zone);
     let alternatives = alternative_cast_costs(
         answers,
@@ -1120,7 +1120,7 @@ fn offer_alternative_costs(
     commands: &mut Commands,
     spell: Entity,
     controller: players::PlayerId,
-    alternatives: Vec<terms::AlternativeCost>,
+    alternatives: Vec<terms::ActionCost>,
 ) -> bool {
     let mut alternatives = alternatives.into_iter();
     let Some(first) = alternatives.next() else {
@@ -1144,9 +1144,9 @@ fn offer_alternative_cost(
     commands: &mut Commands,
     spell: Entity,
     controller: players::PlayerId,
-    alternative: &terms::AlternativeCost,
+    alternative: &terms::ActionCost,
 ) -> bool {
-    if alternative.condition.is_none() && alternative.from != terms::ZoneName::Hand {
+    if alternative.condition.is_none() && alternative.from != Some(terms::ZoneName::Hand) {
         return false;
     }
     commands.entity(spell).insert((
@@ -1174,10 +1174,10 @@ fn offer_additional_costs(
     spell: Entity,
     controller: players::PlayerId,
     existing: Option<stack::CastWithAdditionalCosts>,
-    costs: &[terms::AdditionalCost],
+    costs: &[terms::ActionCost],
     origin: Option<terms::ZoneName>,
 ) -> bool {
-    let announced: Vec<terms::AdditionalCost> = costs
+    let announced: Vec<terms::ActionCost> = costs
         .iter()
         .filter(|cost| {
             cost.when == terms::AdditionalCostWhen::Announced
@@ -1459,7 +1459,7 @@ fn take_the_splice_answer(
     }
 }
 
-fn entwine_cost(costs: &[terms::AdditionalCost]) -> Option<terms::AdditionalCost> {
+fn entwine_cost(costs: &[terms::ActionCost]) -> Option<terms::ActionCost> {
     costs.iter().find(|cost| cost.when == terms::AdditionalCostWhen::ToChooseAllModes).cloned()
 }
 
@@ -1467,7 +1467,7 @@ fn charged_mode_costs(
     answers: &datalog::Answers,
     spell: Entity,
     considered: &cards::CardDefinition,
-    costs: &[terms::AdditionalCost],
+    costs: &[terms::ActionCost],
     chosen_modes: Option<&stack::ChosenModes>,
 ) -> Option<stack::CastWithAdditionalCosts> {
     let modes = considered.spell_ability().and_then(|effect| effect.modes())?;
@@ -1549,7 +1549,7 @@ fn charged_mode_costs(
 }
 
 fn mode_choice_count(
-    costs: &[terms::AdditionalCost],
+    costs: &[terms::ActionCost],
     count: terms::ModeCount,
     legal_count: u32,
     total: usize,
@@ -1611,7 +1611,7 @@ fn additional_decline_returns_cast(
     lookups: &stack::CastLookup<'_, '_>,
     zones: &zones::ZoneLookup<'_, '_>,
     spell: Entity,
-    current: &terms::AdditionalCost,
+    current: &terms::ActionCost,
     picked_empty: bool,
     alternative_paid: bool,
     paid: &[(terms::KeywordId, u32)],
@@ -2319,7 +2319,7 @@ fn alternatives_for_cast(
     owner: players::PlayerId,
     lookups: &stack::CastLookup<'_, '_>,
     zones: &zones::ZoneLookup,
-) -> Vec<terms::AlternativeCost> {
+) -> Vec<terms::ActionCost> {
     let origin = lookups.cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
     let mut alternatives = alternative_cast_costs(
         answers,
@@ -4500,7 +4500,7 @@ mod tests {
             .cloned()
             .expect("flashback cast should be marked with its alternative cost");
         assert_eq!(alternative.id, terms::KeywordId("702.34a/flashback"));
-        assert_eq!(alternative.from, terms::ZoneName::Graveyard);
+        assert_eq!(alternative.from, Some(terms::ZoneName::Graveyard));
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         assert!(game.moved(think_twice).to(EXILE).of(p1));
@@ -4534,7 +4534,7 @@ mod tests {
             .cloned()
             .expect("warp cast should be marked with its alternative cost");
         assert_eq!(alternative.id, terms::KeywordId("702.185a/warp"));
-        assert_eq!(alternative.from, terms::ZoneName::Hand);
+        assert_eq!(alternative.from, Some(terms::ZoneName::Hand));
         Ok(())
     }
 

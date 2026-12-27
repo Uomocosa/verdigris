@@ -20,7 +20,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`Modification::CastingCost`, from the caster's hand):
+/// The cost is an ability of the spell (`Modification::Cost`, from the caster's hand):
 /// its mana part locks in at 601.2f like any mana cost, and “You may cast” is the caster's
 /// yes/no pick while casting, asked by `r601_2c_targets`. The delayed exile is the dash shape
 /// (702.109a): an intervening-if (603.4) triggered ability on entering, read back from
@@ -84,7 +84,7 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.185a/warp"));
         assert_eq!(
             keyword.alternative_cost(),
-            Some(terms::AlternativeCost::mana_only(
+            Some(terms::ActionCost::mana_only(
                 terms::KeywordId("702.185a/warp"),
                 cost![3],
                 terms::ZoneName::Hand,

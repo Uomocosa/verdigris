@@ -4,11 +4,11 @@ use crate::terms;
 pub fn alternative_cast_cost_from(
     definition: &logic::CardDefinition,
     zone: terms::ZoneName,
-) -> Option<terms::AlternativeCost> {
+) -> Option<terms::ActionCost> {
     definition
         .keywords()
         .filter_map(|keyword| keyword.alternative_cost())
-        .find(|alternative| alternative.from == zone)
+        .find(|alternative| alternative.from == Some(zone))
 }
 
 #[cfg(test)]
@@ -27,9 +27,9 @@ mod tests {
             .keyword(keywords::flashback(logic::Cost::default()));
         assert_eq!(
             alternative_cast_cost_from(&definition, terms::ZoneName::Graveyard),
-            Some(terms::AlternativeCost {
+            Some(terms::ActionCost {
                 condition: Some(spell_being_cast().is_a(instant() | sorcery())),
-                ..terms::AlternativeCost::mana_only(
+                ..terms::ActionCost::mana_only(
                     terms::KeywordId("702.34a/flashback"),
                     logic::Cost::default(),
                     terms::ZoneName::Graveyard,

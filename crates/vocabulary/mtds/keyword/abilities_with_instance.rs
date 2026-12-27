@@ -32,13 +32,11 @@ mod tests {
         assert_eq!(stamped.len(), 2);
         assert_eq!(
             stamped[0],
-            terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
-                terms::AdditionalCost {
-                    instance: 1,
-                    ..terms::AdditionalCost::optional(terms::KeywordId("702.157a/squad"), cost![2],)
-                        .any_number_of_times()
-                }
-            ))))
+            terms::Modification::Cost(Box::new(terms::ActionCost {
+                instance: 1,
+                ..terms::ActionCost::optional(terms::KeywordId("702.157a/squad"), cost![2],)
+                    .any_number_of_times()
+            }))
         );
         let terms::Modification::Triggered(ability) = &stamped[1] else {
             panic!("squad's second ability is its enters triggered ability");

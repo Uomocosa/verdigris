@@ -6,7 +6,7 @@ pub fn alternative_cast_costs(
     answers: &rules::Rules,
     spell: Entity,
     zone: vocabulary::terms::ZoneName,
-) -> Vec<vocabulary::terms::AlternativeCost> {
+) -> Vec<vocabulary::terms::ActionCost> {
     let Ok(definition) = answers.definitions.get(spell) else {
         return Vec::new();
     };
@@ -37,7 +37,7 @@ pub fn alternative_cast_costs(
         keyword_ids = ?keywords.iter().map(|keyword| keyword.id).collect::<Vec<_>>(),
         "alternative costs as layered"
     );
-    let mut costs: Vec<vocabulary::terms::AlternativeCost> = Vec::new();
+    let mut costs: Vec<vocabulary::terms::ActionCost> = Vec::new();
     let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =
         std::collections::HashMap::new();
     for keyword in &keywords {
@@ -45,7 +45,7 @@ pub fn alternative_cast_costs(
         let current = *instance;
         *instance = current.saturating_add(1);
         if let Some(alternative) = keyword.alternative_cost_with_instance(current)
-            && alternative.from == zone
+            && alternative.from == Some(zone)
             && !costs.contains(&alternative)
         {
             bevy::log::trace!(

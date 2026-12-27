@@ -1,18 +1,21 @@
 use crate::terms;
 
-pub const fn alternative_cost(ability: &terms::PrototypeAbility) -> terms::AlternativeCost {
-    terms::AlternativeCost {
+pub const fn alternative_cost(ability: &terms::PrototypeAbility) -> terms::ActionCost {
+    terms::ActionCost {
         id: ability.id,
         instance: 0,
         mana: ability.cost,
         parts: Vec::new(),
         condition: None,
-        from: terms::ZoneName::Hand,
+        from: Some(terms::ZoneName::Hand),
         form: terms::CastFormKind::Prototype,
         listed: None,
         turn_up_cost: None,
         target: None,
         to_graveyard_if_not_cast: false,
+        rather_than: Some(terms::MANA_COST),
+        when: terms::AdditionalCostWhen::Announced,
+        repeatable: false,
     }
 }
 
@@ -33,9 +36,9 @@ mod tests {
         );
         assert_eq!(
             alternative_cost(&ability),
-            terms::AlternativeCost {
+            terms::ActionCost {
                 form: terms::CastFormKind::Prototype,
-                ..terms::AlternativeCost::mana_only(
+                ..terms::ActionCost::mana_only(
                     terms::KeywordId("702.160a/prototype"),
                     cost![3, G, G],
                     terms::ZoneName::Hand

@@ -23,7 +23,7 @@ pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
             | effects::Modification::StateBased(_)
             | effects::Modification::TextChange(_)
             | effects::Modification::ModeCount(_)
-            | effects::Modification::CastingCost(_) => None,
+            | effects::Modification::Cost(_) => None,
         })
         .collect()
 }

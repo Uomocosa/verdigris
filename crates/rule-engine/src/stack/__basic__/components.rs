@@ -128,7 +128,7 @@ pub struct AssistChosen(pub players::PlayerId);
 pub struct AssistResolved;
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
-pub struct CastWithAlternativeCost(pub terms::AlternativeCost);
+pub struct CastWithAlternativeCost(pub terms::ActionCost);
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct CastDuringResolutionOutcome {
@@ -136,7 +136,7 @@ pub struct CastDuringResolutionOutcome {
     pub player: players::PlayerId,
     pub cause: rules::EventId,
     pub source: Entity,
-    pub cost: Option<terms::AlternativeCost>,
+    pub cost: Option<terms::ActionCost>,
 }
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]

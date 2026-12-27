@@ -25,7 +25,7 @@ mod tests {
         fill_cast_zone(&mut effect, terms::ZoneName::Exile);
         assert_eq!(
             effect.kind,
-            terms::EffectKind::CastForAlternativeCost(Box::new(terms::AlternativeCost::mana_only(
+            terms::EffectKind::CastForAlternativeCost(Box::new(terms::ActionCost::mana_only(
                 terms::KeywordId(""),
                 cost![R],
                 terms::ZoneName::Exile,

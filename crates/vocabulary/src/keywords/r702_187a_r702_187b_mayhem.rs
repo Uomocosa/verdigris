@@ -54,7 +54,7 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.187a/mayhem"));
         let alternative = keyword.alternative_cost().unwrap();
         assert_eq!(alternative.mana, cost![1, R]);
-        assert_eq!(alternative.from, terms::ZoneName::Graveyard);
+        assert_eq!(alternative.from, Some(terms::ZoneName::Graveyard));
         assert!(alternative.condition.is_some());
         assert_eq!(alternative.parts, Vec::<terms::CastCostPart>::new());
     }

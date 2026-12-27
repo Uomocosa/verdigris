@@ -220,23 +220,15 @@ impl CardDefinition {
     }
 
     #[must_use]
-    pub fn alternative_cast_cost_from(
-        &self,
-        zone: terms::ZoneName,
-    ) -> Option<terms::AlternativeCost> {
-    }
+    pub fn alternative_cast_cost_from(&self, zone: terms::ZoneName) -> Option<terms::ActionCost> {}
 
     /// Every alternative cost from `zone`, in printed order (118.9a).
     #[must_use]
-    pub fn alternative_cast_costs_from(
-        &self,
-        zone: terms::ZoneName,
-    ) -> Vec<terms::AlternativeCost> {
-    }
+    pub fn alternative_cast_costs_from(&self, zone: terms::ZoneName) -> Vec<terms::ActionCost> {}
 
     /// Every additional cost this card's keywords grant, in printed order (702.33a kicker).
     #[must_use]
-    pub fn additional_cast_costs(&self) -> Vec<terms::AdditionalCost> {}
+    pub fn additional_cast_costs(&self) -> Vec<terms::ActionCost> {}
 
     #[must_use]
     pub fn has_mana_ability(&self) -> bool {}

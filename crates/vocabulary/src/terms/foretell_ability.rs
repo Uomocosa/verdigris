@@ -22,7 +22,7 @@ pub struct ForetellAbility {
     /// to cast the foretold card after the current turn has ended.
     pub foretell_cost: logic::Cost,
     /// 702.143a: cast the foretold card from exile for its foretell cost.
-    pub cast: terms::AlternativeCost,
+    pub cast: terms::ActionCost,
 }
 
 #[cfg(test)]
@@ -38,7 +38,7 @@ mod tests {
         let ability = ForetellAbility {
             id: terms::KeywordId("702.143a/foretell"),
             foretell_cost: cost![1, U],
-            cast: terms::AlternativeCost::mana_only(
+            cast: terms::ActionCost::mana_only(
                 terms::KeywordId("702.143a/foretell"),
                 cost![1, U],
                 terms::ZoneName::Exile,
@@ -46,7 +46,7 @@ mod tests {
         };
         assert_eq!(ability.id, terms::KeywordId("702.143a/foretell"));
         assert_eq!(ability.foretell_cost, cost![1, U]);
-        assert_eq!(ability.cast.from, terms::ZoneName::Exile);
+        assert_eq!(ability.cast.from, Some(terms::ZoneName::Exile));
         assert_eq!(ability.cast.mana, cost![1, U]);
         let _ = logic::Cost::default();
     }

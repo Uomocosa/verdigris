@@ -68,7 +68,9 @@ fn ask_about_the_card(
 ) {
     for cast in casts.read() {
         let cast = (**cast).clone();
-        let expected = cast.cost.as_ref().map_or(terms::ZoneName::Exile, |cost| cost.from);
+        let expected = cast.cost.as_ref().map_or(terms::ZoneName::Exile, |cost| {
+            cost.from.unwrap_or(terms::ZoneName::Exile)
+        });
         let still_there =
             in_zones.get(cast.card).is_ok_and(|zone| lookup.contains(expected, **zone));
         bevy::log::debug!(
@@ -154,7 +156,9 @@ fn take_the_cast_answer(
         };
         let accepted =
             matches!(&answered.answer, actions::Action::Choose(picked) if !picked.is_empty());
-        let expected = pending.cost.as_ref().map_or(terms::ZoneName::Exile, |cost| cost.from);
+        let expected = pending.cost.as_ref().map_or(terms::ZoneName::Exile, |cost| {
+            cost.from.unwrap_or(terms::ZoneName::Exile)
+        });
         let still_there = in_zones.get(found).is_ok_and(|zone| lookup.contains(expected, **zone));
         let mut proposed = false;
         if accepted && still_there {
@@ -165,7 +169,7 @@ fn take_the_cast_answer(
                 && let Some((definition, owner, has_token)) = card_parts(&datalog_answers, found)
             {
                 let alternative = pending.cost.clone().unwrap_or_else(|| {
-                    terms::AlternativeCost::mana_only(
+                    terms::ActionCost::mana_only(
                         terms::KeywordId("702.88a/rebound"),
                         cards::Cost::default(),
                         terms::ZoneName::Exile,

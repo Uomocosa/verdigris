@@ -233,9 +233,8 @@ mod tests {
             (pay(cost![5, U]) & sacrifice(one(creature()))).rather_than(MANA_COST).into();
         assert!(matches!(
             alternative,
-            terms::Modification::CastingCost(ref casting)
-                if matches!(&**casting, terms::CastingCost::Alternative(cost)
-                    if cost.mana == cost![5, U] && cost.parts.len() == 1)
+            terms::Modification::Cost(ref casting)
+                if matches!(&**casting, cost if cost.rather_than.is_some() && (cost.mana == cost![5, U] && cost.parts.len() == 1))
         ));
         let _ = CostOrEffect::effect_only(draw(1));
         let crew: terms::ActivationCost =

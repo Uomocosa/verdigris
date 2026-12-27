@@ -6,21 +6,23 @@ pub fn by(
     cost: impl Into<logic::CostExpr>,
 ) -> terms::Modification {
     let cost = cost.into();
-    terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
-        terms::AlternativeCost {
-            id: terms::KeywordId(""),
-            instance: 0,
-            mana: logic::Cost::default(),
-            parts: cost.parts,
-            condition: None,
-            from: terms::ZoneName::Battlefield,
-            form: terms::CastFormKind::FaceDown,
-            listed: None,
-            turn_up_cost: Some(cost.mana),
-            target: None,
-            to_graveyard_if_not_cast: false,
-        },
-    ))))
+    terms::Modification::Cost(Box::new(terms::ActionCost {
+        id: terms::KeywordId(""),
+        instance: 0,
+        mana: logic::Cost::default(),
+        parts: cost.parts,
+        condition: None,
+        from: Some(terms::ZoneName::Battlefield),
+        form: terms::CastFormKind::FaceDown,
+        listed: None,
+        turn_up_cost: Some(cost.mana),
+        target: None,
+        to_graveyard_if_not_cast: false,
+
+        rather_than: Some(terms::MANA_COST),
+        when: terms::AdditionalCostWhen::Announced,
+        repeatable: false,
+    }))
 }
 
 #[cfg(test)]
@@ -38,10 +40,9 @@ mod tests {
         assert!(
             matches!(
                 turned,
-                terms::Modification::CastingCost(ref casting)
-                    if matches!(&**casting, terms::CastingCost::Alternative(alternative)
-                        if alternative.turn_up_cost == Some(cost![1, G])
-                            && alternative.from == terms::ZoneName::Battlefield)
+                terms::Modification::Cost(ref casting)
+                    if matches!(&**casting, alternative if alternative.rather_than.is_some() && (alternative.turn_up_cost == Some(cost![1, G])
+                            && alternative.from == Some(terms::ZoneName::Battlefield)))
             ),
             "702.168d: pay the disguise cost, then turn the permanent face up"
         );

@@ -55,6 +55,6 @@ mod tests {
         let terms::EffectKind::CastForAlternativeCost(alternative) = &cast.effect.kind else {
             panic!("the effect is the cast");
         };
-        assert_eq!(alternative.from, terms::ZoneName::Exile);
+        assert_eq!(alternative.from, Some(terms::ZoneName::Exile));
     }
 }

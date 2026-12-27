@@ -27,7 +27,7 @@ use crate::prelude::*;
 /// (601.2h: “Unpayable costs can't be paid”, 732.1). The card-text builder `choose_spree`
 /// writes a mode as `(cost, effect)`, the printed “+ [cost] — [effect]” line; it writes mana
 /// costs only, as every printed spree cost today is mana (the 21 cards Scryfall lists for the
-/// keyword, checked 2026-12-22), while `AdditionalCost` already carries the non-mana `parts`
+/// keyword, checked 2026-12-22), while `ActionCost` already carries the non-mana `parts`
 /// half a future non-mana mode cost would use. Tiered (702.183a) is the same per-mode cost
 /// with `ModeCount::one` instead of one or more, under its own keyword.
 ///
@@ -61,7 +61,7 @@ mod tests {
         let card = cards::instant("Explosive Derailment", cost![R]).keyword(keyword);
         assert_eq!(
             card.additional_cast_costs(),
-            vec![terms::AdditionalCost::for_chosen_mode(
+            vec![terms::ActionCost::for_chosen_mode(
                 ID,
                 logic::Cost::default(),
                 Vec::new()

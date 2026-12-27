@@ -63,7 +63,7 @@ impl Rules<'_, '_> {
         &self,
         spell: Entity,
         caster: players::PlayerId,
-    ) -> Vec<vocabulary::terms::AlternativeCost> {
+    ) -> Vec<vocabulary::terms::ActionCost> {
     }
 
     #[must_use]
@@ -71,11 +71,11 @@ impl Rules<'_, '_> {
         &self,
         spell: Entity,
         zone: vocabulary::terms::ZoneName,
-    ) -> Vec<vocabulary::terms::AlternativeCost> {
+    ) -> Vec<vocabulary::terms::ActionCost> {
     }
 
     #[must_use]
-    pub fn additional_cast_costs(&self, spell: Entity) -> Vec<vocabulary::terms::AdditionalCost> {}
+    pub fn additional_cast_costs(&self, spell: Entity) -> Vec<vocabulary::terms::ActionCost> {}
 
     #[must_use]
     pub fn mode_count(

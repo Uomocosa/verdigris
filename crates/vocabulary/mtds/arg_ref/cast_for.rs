@@ -3,7 +3,7 @@ use crate::logic;
 use crate::terms;
 
 pub fn cast_for(who: terms::ArgRef, cost: logic::Cost) -> logic::Effect {
-    card_text::cast_for(terms::AlternativeCost::mana_only(
+    card_text::cast_for(terms::ActionCost::mana_only(
         terms::KeywordId(""),
         cost,
         terms::ZoneName::Hand,
@@ -25,7 +25,7 @@ mod tests {
         assert_eq!(effect.object, Some(THIS.into()));
         assert_eq!(
             effect.kind,
-            terms::EffectKind::CastForAlternativeCost(Box::new(terms::AlternativeCost::mana_only(
+            terms::EffectKind::CastForAlternativeCost(Box::new(terms::ActionCost::mana_only(
                 terms::KeywordId(""),
                 cost![R],
                 terms::ZoneName::Hand,

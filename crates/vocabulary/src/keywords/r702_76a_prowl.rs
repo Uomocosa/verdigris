@@ -10,7 +10,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`Modification::CastingCost`, from the caster's hand):
+/// The cost is an ability of the spell (`Modification::Cost`, from the caster's hand):
 /// its mana part locks in at 601.2f like any mana cost, and its `condition` must hold for the
 /// cost to be offered at all. Because it is an ability, the casting rules read it as layered
 /// (613.1f), so a granted prowl (Hunting Velociraptor: “Dinosaur spells you cast have prowl
@@ -74,7 +74,7 @@ mod tests {
         assert_eq!(alternative.id, terms::KeywordId("702.76a/prowl"));
         assert_eq!(alternative.mana, cost![2, U]);
         assert!(alternative.condition.is_some());
-        assert_eq!(alternative.from, terms::ZoneName::Hand);
+        assert_eq!(alternative.from, Some(terms::ZoneName::Hand));
         assert_eq!(alternative.parts, Vec::<terms::CastCostPart>::new());
         assert!(!alternative.to_graveyard_if_not_cast);
         assert_eq!(

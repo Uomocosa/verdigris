@@ -36,7 +36,7 @@ use crate::prelude::*;
 /// from the hand): its mana part locks in at 601.2f like any mana cost. Casting for
 /// the mutate cost is `CastForm::Mutating` (702.140a): the keyword says the form on
 /// its cost and writes the target it requires on that cost
-/// (`AlternativeCost::target`, 601.2c), so no reader borrows an enchant ability for
+/// (`ActionCost::target`, 601.2c), so no reader borrows an enchant ability for
 /// it and `cast_form.rs` compares no keyword id. The considered definition is the
 /// printed card (a mutating spell's types do not change); the target readers
 /// (601.2c, 601.2e, 608.3a's merge, 707.10's copies) take the target from the cost.
@@ -82,7 +82,7 @@ mod tests {
         };
         let keyword = mutate(cost);
         assert_eq!(keyword.id, terms::KeywordId("702.140a/mutate"));
-        let mut expected = terms::AlternativeCost::mana_only(
+        let mut expected = terms::ActionCost::mana_only(
             terms::KeywordId("702.140a/mutate"),
             cost,
             terms::ZoneName::Hand,

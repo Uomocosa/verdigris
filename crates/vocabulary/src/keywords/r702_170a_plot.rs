@@ -90,7 +90,7 @@ mod tests {
         let cast = keyword.alternative_cost().unwrap();
         assert_eq!(cast.id, terms::KeywordId("702.170a/plot"));
         assert_eq!(cast.mana, crate::logic::Cost::default());
-        assert_eq!(cast.from, terms::ZoneName::Exile);
+        assert_eq!(cast.from, Some(terms::ZoneName::Exile));
         assert!(cast.condition.is_some());
         assert_eq!(keyword.abilities().len(), 1);
     }

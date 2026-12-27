@@ -117,17 +117,22 @@ mod tests {
         assert_eq!(with_cost[0], plain);
         assert_eq!(
             with_cost[1],
-            terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
-                terms::AdditionalCost {
-                    id: terms::KeywordId(""),
-                    instance: 0,
-                    mana: logic::Cost::default(),
-                    parts: vec![terms::CastCostPart::discard_land_from_hand(1)],
-                    from: Some(terms::ZoneName::Graveyard),
-                    when: terms::AdditionalCostWhen::Announced,
-                    repeatable: false,
-                }
-            ))))
+            terms::Modification::Cost(Box::new(terms::ActionCost {
+                id: terms::KeywordId(""),
+                instance: 0,
+                mana: logic::Cost::default(),
+                parts: vec![terms::CastCostPart::discard_land_from_hand(1)],
+                from: Some(terms::ZoneName::Graveyard),
+                when: terms::AdditionalCostWhen::Announced,
+                repeatable: false,
+                rather_than: None,
+                condition: None,
+                form: terms::CastFormKind::Alternative,
+                listed: None,
+                turn_up_cost: None,
+                target: None,
+                to_graveyard_if_not_cast: false,
+            }))
         );
         let by_cost = THIS
             .may_be_cast_from(GRAVEYARD)
@@ -135,21 +140,14 @@ mod tests {
             .by(pay(cost![2, U]).rather_than(MANA_COST));
         assert_eq!(
             by_cost,
-            terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
-                terms::AlternativeCost {
-                    form: terms::CastFormKind::Alternative,
-                    id: terms::KeywordId(""),
-                    instance: 0,
-                    mana: cost![2, U],
-                    parts: Vec::new(),
-                    condition: Some(logic::Condition::True),
-                    from: terms::ZoneName::Graveyard,
-                    listed: None,
-                    turn_up_cost: None,
-                    target: None,
-                    to_graveyard_if_not_cast: false,
-                }
-            ))))
+            terms::Modification::Cost(Box::new(terms::ActionCost {
+                condition: Some(logic::Condition::True),
+                ..terms::ActionCost::mana_only(
+                    terms::KeywordId(""),
+                    cost![2, U],
+                    terms::ZoneName::Graveyard
+                )
+            }))
         );
         let transformed = THIS
             .may_be_cast_from(GRAVEYARD)
@@ -157,10 +155,9 @@ mod tests {
             .by(pay(cost![2, U]).rather_than(MANA_COST));
         assert!(matches!(
             transformed,
-            terms::Modification::CastingCost(ref casting)
-                if matches!(&**casting, terms::CastingCost::Alternative(alternative)
-                    if alternative.form == terms::CastFormKind::Transformed
-                        && alternative.from == terms::ZoneName::Graveyard)
+            terms::Modification::Cost(ref casting)
+                if matches!(&**casting, alternative if alternative.rather_than.is_some() && (alternative.form == terms::CastFormKind::Transformed
+                        && alternative.from == Some(terms::ZoneName::Graveyard)))
         ));
         assert_eq!(
             THIS.may_be_cast().build(),
@@ -172,22 +169,20 @@ mod tests {
         assert!(
             matches!(
                 face_down,
-                terms::Modification::CastingCost(ref casting)
-                    if matches!(&**casting, terms::CastingCost::Alternative(alternative)
-                        if alternative.form == terms::CastFormKind::FaceDown
+                terms::Modification::Cost(ref casting)
+                    if matches!(&**casting, alternative if alternative.rather_than.is_some() && (alternative.form == terms::CastFormKind::FaceDown
                             && alternative.listed == Some(terms::FACE_DOWN_2_2)
                             && alternative.turn_up_cost.is_none()
-                            && alternative.from == terms::ZoneName::Hand)
+                            && alternative.from == Some(terms::ZoneName::Hand)))
             ),
             "702.37a: may_be_cast_as says the listed characteristics and no zone permission"
         );
         let converted = THIS.may_be_cast().converted().by(pay(cost![2, U]).rather_than(MANA_COST));
         assert!(matches!(
             converted,
-            terms::Modification::CastingCost(ref casting)
-                if matches!(&**casting, terms::CastingCost::Alternative(alternative)
-                    if alternative.form == terms::CastFormKind::Converted
-                        && alternative.from == terms::ZoneName::Hand)
+            terms::Modification::Cost(ref casting)
+                if matches!(&**casting, alternative if alternative.rather_than.is_some() && (alternative.form == terms::CastFormKind::Converted
+                        && alternative.from == Some(terms::ZoneName::Hand)))
         ));
     }
 }

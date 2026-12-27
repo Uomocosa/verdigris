@@ -18,7 +18,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`Modification::CastingCost`): one
+/// The cost is an ability of the spell (`Modification::Cost`): one
 /// `CastCostPart::Sacrifice` part for a creature with power N or greater — the
 /// creature’s current power, read by the shared filter at 601.2e, not its printed
 /// power. The triggered ability is an intervening-if (603.4) on the paid marker,

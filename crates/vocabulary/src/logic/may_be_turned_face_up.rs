@@ -8,7 +8,7 @@ use crate::terms;
 ///
 /// Turning face up is a special action (116.2b), not a cast and not an activated ability:
 /// the cost rides the existing alternative-cost carrier as its turn-up half
-/// (`AlternativeCost::turn_up_cost`, form `FaceDown`, from the battlefield), with an empty
+/// (`ActionCost::turn_up_cost`, form `FaceDown`, from the battlefield), with an empty
 /// keyword id the enclosing keyword stamps onto it (`Keyword::abilities`), as it does a
 /// cast cost. `CardDefinition::face_down_abilities` merges the cast and turn-up halves of
 /// one keyword instance into the one `FaceDownAbility` the turn-face-up rules read; the
@@ -37,12 +37,11 @@ mod tests {
         let turned = THIS.may_be_turned_face_up().by(pay(cost![2]));
         assert!(matches!(
             turned,
-            terms::Modification::CastingCost(ref casting)
-                if matches!(&**casting, terms::CastingCost::Alternative(alternative)
-                    if alternative.form == terms::CastFormKind::FaceDown
+            terms::Modification::Cost(ref casting)
+                if matches!(&**casting, alternative if alternative.rather_than.is_some() && (alternative.form == terms::CastFormKind::FaceDown
                         && alternative.turn_up_cost == Some(cost![2])
                         && alternative.listed.is_none()
-                        && alternative.from == terms::ZoneName::Battlefield)
+                        && alternative.from == Some(terms::ZoneName::Battlefield)))
         ));
         assert_eq!(
             MayBeTurnedFaceUp {},

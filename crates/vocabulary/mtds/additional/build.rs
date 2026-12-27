@@ -2,17 +2,23 @@ use crate::logic;
 use crate::terms;
 
 pub fn build(cost: logic::Additional) -> terms::Modification {
-    terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
-        terms::AdditionalCost {
-            id: cost.id,
-            instance: 0,
-            mana: cost.mana,
-            parts: cost.parts,
-            from: cost.from,
-            when: cost.when,
-            repeatable: cost.repeatable,
-        },
-    ))))
+    terms::Modification::Cost(Box::new(terms::ActionCost {
+        id: cost.id,
+        instance: 0,
+        mana: cost.mana,
+        parts: cost.parts,
+        from: cost.from,
+        when: cost.when,
+        repeatable: cost.repeatable,
+
+        rather_than: None,
+        condition: None,
+        form: terms::CastFormKind::Alternative,
+        listed: None,
+        turn_up_cost: None,
+        target: None,
+        to_graveyard_if_not_cast: false,
+    }))
 }
 
 #[cfg(test)]
@@ -33,29 +39,25 @@ mod tests {
         let mana = build(additional_cost(id).may(pay(cost![1, U])));
         assert_eq!(
             mana,
-            terms::Modification::CastingCost(Box::new(terms::CastingCost::Additional(Box::new(
-                terms::AdditionalCost::optional(id, cost![1, U])
-            ))))
+            terms::Modification::Cost(Box::new(terms::ActionCost::optional(id, cost![1, U])))
         );
         let repeated = build(additional_cost(id).may(pay(cost![1, U])).any_number_of_times());
         assert!(matches!(
             repeated,
-            terms::Modification::CastingCost(ref cost)
-                if matches!(&**cost, terms::CastingCost::Additional(additional)
-                    if additional.repeatable
-                        && additional.when == terms::AdditionalCostWhen::Announced)
+            terms::Modification::Cost(ref cost)
+                if matches!(&**cost, additional if additional.rather_than.is_none() && (additional.repeatable
+                        && additional.when == terms::AdditionalCostWhen::Announced))
         ));
         let sacrificed = build(additional_cost(id).may(sacrifice(one(creature()))));
         assert!(matches!(
             sacrificed,
-            terms::Modification::CastingCost(ref cost)
-                if matches!(&**cost, terms::CastingCost::Additional(additional)
-                    if additional.mana == crate::logic::Cost::default()
+            terms::Modification::Cost(ref cost)
+                if matches!(&**cost, additional if additional.rather_than.is_none() && (additional.mana == crate::logic::Cost::default()
                         && additional.parts
                             == vec![terms::CastCostPart::Sacrifice {
                                 count: 1,
                                 filter: creature(),
-                            }])
+                            }]))
         ));
     }
 }

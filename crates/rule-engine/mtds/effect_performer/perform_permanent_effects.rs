@@ -178,7 +178,7 @@ mod tests {
                         agreed: false,
                     }
                 );
-                let alternative = terms::AlternativeCost::mana_only(
+                let alternative = terms::ActionCost::mana_only(
                     terms::KeywordId("702.35a/madness"),
                     cards::Cost::default(),
                     terms::ZoneName::Exile,

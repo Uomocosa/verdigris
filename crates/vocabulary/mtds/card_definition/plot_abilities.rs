@@ -43,7 +43,7 @@ mod tests {
         assert_eq!(abilities.len(), 1);
         assert_eq!(abilities[0].id, terms::KeywordId("702.170a/plot"));
         assert_eq!(abilities[0].plot_cost, cost![3, U]);
-        assert_eq!(abilities[0].cast.from, terms::ZoneName::Exile);
+        assert_eq!(abilities[0].cast.from, Some(terms::ZoneName::Exile));
         assert_eq!(abilities[0].cast.mana, logic::Cost::default());
         assert_eq!(abilities[0].cast.id, terms::KeywordId("702.170a/plot"));
         assert!(abilities[0].cast.condition.is_some());

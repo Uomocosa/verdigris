@@ -29,7 +29,7 @@ use crate::prelude::*;
 /// turned-face-up triggers on the face-up permanent). The keyword body says both halves:
 /// `THIS.may_be_cast_as(FACE_DOWN_2_2).by(pay({3}).rather_than(MANA_COST))` (702.37a, 702.37c)
 /// and `THIS.may_be_turned_face_up().by(pay(cost))` (702.37e), each the turn-up and cast halves
-/// of one alternative-cost carrier (`listed` / `turn_up_cost` on `terms::AlternativeCost`), which
+/// of one alternative-cost carrier (`listed` / `turn_up_cost` on `terms::ActionCost`), which
 /// `CardDefinition::face_down_abilities` merges back into the one `terms::FaceDownAbility` —
 /// never by comparing keyword ids. `may_be_cast_as` gives no zone permission: like
 /// `may_be_cast()`, only “any zone from which you could play the card” (702.37c), and the

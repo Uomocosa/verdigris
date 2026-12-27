@@ -47,7 +47,7 @@ mod tests {
         let card = cards::instant("Borrowed Hostility", cost![R]).keyword(keyword);
         assert_eq!(
             card.additional_cast_costs(),
-            vec![terms::AdditionalCost::for_each_mode_beyond_first(
+            vec![terms::ActionCost::for_each_mode_beyond_first(
                 ID,
                 cost![3],
                 Vec::new()

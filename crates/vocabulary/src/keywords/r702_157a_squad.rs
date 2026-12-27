@@ -19,7 +19,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`Modification::CastingCost`, `repeatable` like
+/// The cost is an ability of the spell (`Modification::Cost`, `repeatable` like
 /// multikicker, 702.33c). The linked triggered ability is an intervening-if (603.4) on the
 /// paid marker, and its token count is the paid count (`Amount::PaidAdditionalCost`).
 /// Each instance is paid and read separately (702.157b, under `# Restates` above): the

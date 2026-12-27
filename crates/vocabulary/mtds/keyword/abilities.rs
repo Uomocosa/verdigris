@@ -29,21 +29,23 @@ mod tests {
         assert_eq!(stamped.len(), 1);
         assert_eq!(
             stamped[0],
-            terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
-                terms::AlternativeCost {
-                    form: terms::CastFormKind::Alternative,
-                    id: terms::KeywordId("702.76a/prowl"),
-                    instance: 0,
-                    mana: cost![2, U],
-                    parts: Vec::new(),
-                    condition: prowl.alternative_cost().unwrap().condition,
-                    from: terms::ZoneName::Hand,
-                    listed: None,
-                    turn_up_cost: None,
-                    target: None,
-                    to_graveyard_if_not_cast: false,
-                }
-            ))))
+            terms::Modification::Cost(Box::new(terms::ActionCost {
+                form: terms::CastFormKind::Alternative,
+                id: terms::KeywordId("702.76a/prowl"),
+                instance: 0,
+                mana: cost![2, U],
+                parts: Vec::new(),
+                condition: prowl.alternative_cost().unwrap().condition,
+                from: Some(terms::ZoneName::Hand),
+                listed: None,
+                turn_up_cost: None,
+                target: None,
+                to_graveyard_if_not_cast: false,
+
+                rather_than: Some(terms::MANA_COST),
+                when: terms::AdditionalCostWhen::Announced,
+                repeatable: false,
+            }))
         );
     }
 }

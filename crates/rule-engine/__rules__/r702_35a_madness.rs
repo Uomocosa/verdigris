@@ -57,7 +57,10 @@ fn put_the_not_cast_card_into_the_graveyard(
             continue;
         };
         let mut card = outcome.card;
-        if !in_zones.get(card).is_ok_and(|zone| lookup.contains(cost.from, **zone)) {
+        if !in_zones
+            .get(card)
+            .is_ok_and(|zone| cost.from.is_some_and(|from| lookup.contains(from, **zone)))
+        {
             let returned = left
                 .get(card)
                 .ok()
@@ -68,7 +71,9 @@ fn put_the_not_cast_card_into_the_graveyard(
                 .map(|next| **next);
             card = returned.unwrap_or(card);
         }
-        let still_there = in_zones.get(card).is_ok_and(|zone| lookup.contains(cost.from, **zone));
+        let still_there = in_zones
+            .get(card)
+            .is_ok_and(|zone| cost.from.is_some_and(|from| lookup.contains(from, **zone)));
         if !outcome.cast && cost.to_graveyard_if_not_cast && still_there {
             burials.to_graveyard(card, outcome.cause);
         }

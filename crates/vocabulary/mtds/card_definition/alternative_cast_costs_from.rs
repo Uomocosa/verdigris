@@ -4,8 +4,8 @@ use crate::terms;
 pub fn alternative_cast_costs_from(
     definition: &logic::CardDefinition,
     zone: terms::ZoneName,
-) -> Vec<terms::AlternativeCost> {
-    let mut costs: Vec<terms::AlternativeCost> = Vec::new();
+) -> Vec<terms::ActionCost> {
+    let mut costs: Vec<terms::ActionCost> = Vec::new();
     let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
         std::collections::HashMap::new();
     for keyword in definition.keywords() {
@@ -14,7 +14,7 @@ pub fn alternative_cast_costs_from(
         *instance = current.saturating_add(1);
         if let Some(alternative) = keyword.alternative_cost_with_instance(current)
             && alternative.turn_up_cost.is_none()
-            && alternative.from == zone
+            && alternative.from == Some(zone)
             && !costs.contains(&alternative)
         {
             costs.push(alternative);
