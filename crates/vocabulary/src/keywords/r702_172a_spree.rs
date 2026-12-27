@@ -31,11 +31,15 @@ use crate::prelude::*;
 /// half a future non-mana mode cost would use. Tiered (702.183a) is the same per-mode cost
 /// with `ModeCount::one` instead of one or more, under its own keyword.
 ///
-/// Not yet in the keyword: “Choose one or more modes” is still the modes'
-/// `ModeCount::one_or_more`, written by `choose_spree` on the card, not by this keyword.
-/// No existing `Modification` can carry a mode count, so this needs a new variant.
+/// “Choose one or more modes” is this keyword's too
+/// (`choose_mode_count(ModeCount::one_or_more())`, a `Modification::ModeCount`):
+/// `choose_spree` on the card writes no count, and casting reads the count from whatever
+/// ability says it, never from this keyword's id, so a custom card or keyword can say it
+/// as well. A spell with no such ability keeps the count its own text prints
+/// (`choose_modes(modes, count)`).
 #[keyword(ID)]
 pub fn spree() -> logic::Keyword {
+    choose_mode_count(terms::ModeCount::one_or_more());
     additional_cost(ID).may(costs_of_chosen_modes()).for_chosen_modes()
 }
 
@@ -49,7 +53,11 @@ mod tests {
     fn test_usage() {
         let keyword = spree();
         assert_eq!(keyword.id, terms::KeywordId("702.172a/spree"));
-        assert_eq!(keyword.abilities().len(), 1);
+        assert_eq!(keyword.abilities().len(), 2);
+        assert_eq!(
+            keyword.abilities()[0],
+            terms::Modification::ModeCount(terms::ModeCount::one_or_more())
+        );
         let card = cards::instant("Explosive Derailment", cost![R]).keyword(keyword);
         assert_eq!(
             card.additional_cast_costs(),

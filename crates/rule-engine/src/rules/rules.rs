@@ -78,6 +78,14 @@ impl Rules<'_, '_> {
     pub fn additional_cast_costs(&self, spell: Entity) -> Vec<vocabulary::terms::AdditionalCost> {}
 
     #[must_use]
+    pub fn mode_count(
+        &self,
+        spell: Entity,
+        modes: &vocabulary::terms::Modes,
+    ) -> vocabulary::terms::ModeCount {
+    }
+
+    #[must_use]
     pub fn normal_zone_permission(&self, spell: Entity, caster: players::PlayerId) -> bool {}
 
     #[must_use]

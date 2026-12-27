@@ -39,7 +39,7 @@ pub fn stamp_instance(modification: &mut terms::Modification, id: terms::Keyword
             }
         }
         terms::Modification::TextChange(change) => change.stamp_paid_instance(id, instance),
-        terms::Modification::Characteristic(_) => {}
+        terms::Modification::ModeCount(_) | terms::Modification::Characteristic(_) => {}
     }
 }
 

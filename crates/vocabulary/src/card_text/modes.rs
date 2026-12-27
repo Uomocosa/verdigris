@@ -39,6 +39,11 @@ pub fn choose_modes<const N: usize>(
 }
 
 #[must_use]
+pub const fn choose_mode_count(count: terms::ModeCount) -> terms::Modification {
+    terms::Modification::ModeCount(count)
+}
+
+#[must_use]
 pub fn costs_of_chosen_modes() -> logic::CostExpr {
     logic::CostExpr::default()
 }
@@ -48,7 +53,7 @@ pub fn choose_tiered<const N: usize>(modes: [(logic::Cost, logic::Effect); N]) -
     let (costs, effects): (Vec<logic::Cost>, Vec<logic::Effect>) = modes.into_iter().unzip();
     logic::Effect::from_kind(terms::EffectKind::Modes(terms::Modes {
         modes: effects,
-        count: terms::ModeCount::one(),
+        count: terms::ModeCount::exactly(0),
         mode_costs: costs
             .into_iter()
             .map(|mana| {
@@ -63,7 +68,7 @@ pub fn choose_spree<const N: usize>(modes: [(logic::Cost, logic::Effect); N]) ->
     let (costs, effects): (Vec<logic::Cost>, Vec<logic::Effect>) = modes.into_iter().unzip();
     logic::Effect::from_kind(terms::EffectKind::Modes(terms::Modes {
         modes: effects,
-        count: terms::ModeCount::one_or_more(),
+        count: terms::ModeCount::exactly(0),
         mode_costs: costs
             .into_iter()
             .map(|mana| {

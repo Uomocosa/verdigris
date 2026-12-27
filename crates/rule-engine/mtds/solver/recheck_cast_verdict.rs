@@ -25,7 +25,7 @@ pub fn recheck_cast_verdict(
         let legal_modes =
             datalog::Solver::legal_modes(answers, card, viewer, form, modes, failures);
         let legal_count = u32::try_from(legal_modes.len()).unwrap_or(u32::MAX);
-        if legal_count < modes.count.min {
+        if legal_count < answers.rules.mode_count(card, modes).min {
             bevy::log::trace!(
                 target: "verdigris::700.2a",
                 card = ?card,

@@ -35,6 +35,7 @@ pub fn with_keyword_abilities(
             effects::Modification::Characteristic(_)
             | effects::Modification::Rule(_)
             | effects::Modification::TextChange(_)
+            | effects::Modification::ModeCount(_)
             | effects::Modification::CastingCost(_) => {}
         }
     }

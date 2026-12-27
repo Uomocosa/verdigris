@@ -36,6 +36,12 @@ pub enum Modification {
     /// held only while its cost was paid. Read by
     /// `terms::CastForm::considered_definition` (601.3e), never by keyword id.
     TextChange(Box<terms::TextChange>),
+    /// How many modes the spell's controller chooses as the spell is cast (702.172a spree:
+    /// “Choose one or more modes”; 702.183a tiered: “Choose one”; 601.2b, 700.2). A keyword
+    /// or other ability says it with `choose_mode_count(..)`; the casting rule reads it from
+    /// whatever ability says it, never from a keyword id, and a spell with no such ability
+    /// keeps the count its own text prints (`choose_modes(modes, count)`).
+    ModeCount(terms::ModeCount),
 }
 
 /// What a line of a `#[keyword(..)]` body gives.

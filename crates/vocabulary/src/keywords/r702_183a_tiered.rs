@@ -27,11 +27,14 @@ use crate::prelude::*;
 /// `ModeCount::one` instead of one or more, so the charging arm for a chosen mode's own cost
 /// is the same one spree uses.
 ///
-/// Not yet in the keyword: “Choose one” is still the modes' `ModeCount::one`, written by
-/// `choose_tiered` on the card, not by this keyword. No existing `Modification` can carry
-/// a mode count, so this needs a new variant.
+/// “Choose one” is this keyword's too (`choose_mode_count(ModeCount::one())`, a
+/// `Modification::ModeCount`): `choose_tiered` on the card writes no count, and casting
+/// reads the count from whatever ability says it, never from this keyword's id, so a custom
+/// card or keyword can say it as well. A spell with no such ability keeps the count its own
+/// text prints (`choose_modes(modes, count)`).
 #[keyword(ID)]
 pub fn tiered() -> logic::Keyword {
+    choose_mode_count(terms::ModeCount::one());
     additional_cost(ID).may(costs_of_chosen_modes()).for_chosen_modes()
 }
 
@@ -45,7 +48,11 @@ mod tests {
     fn test_usage() {
         let keyword = tiered();
         assert_eq!(keyword.id, terms::KeywordId("702.183a/tiered"));
-        assert_eq!(keyword.abilities().len(), 1);
+        assert_eq!(keyword.abilities().len(), 2);
+        assert_eq!(
+            keyword.abilities()[0],
+            terms::Modification::ModeCount(terms::ModeCount::one())
+        );
         let card = cards::instant("Thunder Magic", cost![R]).keyword(keyword);
         assert_eq!(
             card.additional_cast_costs(),

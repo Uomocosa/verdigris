@@ -243,6 +243,7 @@ mod tests {
             | effects::Modification::SpellBefore(_)
             | effects::Modification::AnyTime(_)
             | effects::Modification::TextChange(_)
+            | effects::Modification::ModeCount(_)
             | effects::Modification::CastingCost(_) => None,
         });
         for restriction in rules::Rules::base_restrictions::<events::DeclareBlocker>()

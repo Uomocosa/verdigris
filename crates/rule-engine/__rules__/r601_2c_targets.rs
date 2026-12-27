@@ -1464,11 +1464,14 @@ fn entwine_cost(costs: &[terms::AdditionalCost]) -> Option<terms::AdditionalCost
 }
 
 fn charged_mode_costs(
+    answers: &datalog::Answers,
+    spell: Entity,
     considered: &cards::CardDefinition,
     costs: &[terms::AdditionalCost],
     chosen_modes: Option<&stack::ChosenModes>,
 ) -> Option<stack::CastWithAdditionalCosts> {
     let modes = considered.spell_ability().and_then(|effect| effect.modes())?;
+    let mode_count = answers.rules.mode_count(spell, modes);
     let chosen = chosen_modes?;
     let total = u32::try_from(modes.modes.len()).unwrap_or(u32::MAX);
     let count = u32::try_from(chosen.entries.len()).unwrap_or(u32::MAX);
@@ -1482,7 +1485,7 @@ fn charged_mode_costs(
     for cost in costs {
         let times = match cost.when {
             terms::AdditionalCostWhen::ToChooseAllModes
-                if count == total && count > modes.count.resolved_max(total) =>
+                if count == total && count > mode_count.resolved_max(total) =>
             {
                 1
             }
@@ -1547,15 +1550,15 @@ fn charged_mode_costs(
 
 fn mode_choice_count(
     costs: &[terms::AdditionalCost],
-    modes: &terms::Modes,
+    count: terms::ModeCount,
     legal_count: u32,
     total: usize,
 ) -> actions::Count {
-    let resolved_max = modes.count.resolved_max(u32::try_from(total).unwrap_or(u32::MAX));
+    let resolved_max = count.resolved_max(u32::try_from(total).unwrap_or(u32::MAX));
     let all_modes =
         entwine_cost(costs).is_some() && legal_count == u32::try_from(total).unwrap_or(u32::MAX);
     actions::Count {
-        min: modes.count.min,
+        min: count.min,
         max: if all_modes {
             u32::try_from(total).unwrap_or(u32::MAX)
         } else {
@@ -2016,12 +2019,13 @@ fn offer_mode_choice(
     };
     let legal = datalog::Solver::legal_modes(answers, spell, controller, form, modes, failures);
     let total = modes.modes.len();
-    if u32::try_from(legal.len()).unwrap_or(u32::MAX) < modes.count.min {
+    let mode_count = answers.rules.mode_count(spell, modes);
+    if u32::try_from(legal.len()).unwrap_or(u32::MAX) < mode_count.min {
         bevy::log::trace!(
             target: "verdigris::700.2a",
             ?spell,
             ?legal,
-            min = modes.count.min,
+            min = mode_count.min,
             "700.2a: no mode can be chosen, so the spell cannot be cast"
         );
         return_no_legal_targets(
@@ -2032,7 +2036,7 @@ fn offer_mode_choice(
     let legal_count = u32::try_from(legal.len()).unwrap_or(u32::MAX);
     let count = mode_choice_count(
         &answers.rules.additional_cast_costs(spell),
-        modes,
+        mode_count,
         legal_count,
         total,
     );
@@ -2335,6 +2339,8 @@ fn mode_marker_for(
     merged_mode_marker(
         additional,
         charged_mode_costs(
+            answers,
+            spell,
             definition,
             &answers.rules.additional_cast_costs(spell),
             chosen_modes,

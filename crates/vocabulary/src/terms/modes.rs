@@ -11,6 +11,11 @@ use crate::terms;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Modes {
     pub modes: Vec<logic::Effect>,
+    /// How many modes are chosen, as printed on the card (700.2: “instructions for a player
+    /// to choose a number of those options”). An ability may say it instead
+    /// (`Modification::ModeCount`, written by a keyword such as spree, 702.172a); casting
+    /// then reads the count from that ability. `choose_spree` / `choose_tiered` write no
+    /// count here (`exactly(0)`) because their keywords say it.
     pub count: terms::ModeCount,
     /// The cost listed before each mode (700.2h: “Some modal spells have one or more modes with a
     /// cost listed before the effect of that mode”), parallel to `modes`: `mode_costs[i]` is paid
