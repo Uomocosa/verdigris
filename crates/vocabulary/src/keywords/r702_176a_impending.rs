@@ -39,13 +39,9 @@ use crate::prelude::*;
 pub fn impending(n: i32, mana: logic::Cost) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST);
     enters_with(n * TIME).if_(cost(ID).was_paid());
-    all(THIS)
-        .is_not_a_creature()
-        .as_long_as(cost(ID).was_paid() & counters(TIME).of(THIS).is(at_least(1)));
+    all(THIS).is_not_a_creature().as_long_as(cost(ID).was_paid() & THIS.has_counter(TIME));
     at(
-        beginning_of(END_STEP)
-            .of(YOU)
-            .if_(cost(ID).was_paid() & counters(TIME).of(THIS).is(at_least(1))),
+        beginning_of(END_STEP).of(YOU).if_(cost(ID).was_paid() & THIS.has_counter(TIME)),
         |_| remove(1 * TIME).from(THIS),
     )
 }

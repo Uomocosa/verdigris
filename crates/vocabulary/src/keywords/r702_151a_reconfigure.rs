@@ -19,8 +19,9 @@ use crate::prelude::*;
 /// while attached (Scryfall ruling 2022-02-18, Rabbit Battery) and ends when it becomes unattached.
 /// That effect lives in its rule file (`r702_151b_reconfigure_stops_being_a_creature`), with
 /// duration `UntilUnattached`. The unattach half’s “only if this permanent is attached to a
-/// creature” is `count(creature() & equipped()).is(at_least(1))`: the equipped viewpoint is the
-/// creature this permanent is attached to.
+/// creature” is `THIS.is_attached_to(creature())`: it counts the creatures THIS is equipped to
+/// (the `equipped()` condition reads the ability source’s `Enchanting`, and THIS is that source),
+/// so another permanent being equipped does not satisfy it.
 #[keyword("702.151a/reconfigure")]
 pub fn reconfigure(cost: logic::Cost) -> logic::Keyword {
     activated(
@@ -28,7 +29,5 @@ pub fn reconfigure(cost: logic::Cost) -> logic::Keyword {
         attach(THIS).to(target(1, another_creature() & controlled_by(YOU))),
     )
     .only_as_a_sorcery();
-    activated(cost, detach(THIS))
-        .only_as_a_sorcery()
-        .only_if(count(creature() & logic::Filter::equipped()).is(at_least(1)))
+    activated(cost, detach(THIS)).only_as_a_sorcery().only_if(THIS.is_attached_to(creature()))
 }

@@ -24,7 +24,7 @@ use crate::prelude::*;
 pub fn vanishing(n: i32) -> logic::Keyword {
     enters_with(n * TIME);
     at(
-        beginning_of(UPKEEP).of(YOU).if_(counters(TIME).of(THIS).is(at_least(1))),
+        beginning_of(UPKEEP).of(YOU).if_(THIS.has_counter(TIME)),
         |_| remove(1 * TIME).from(THIS),
     );
     when(THIS.provided(last_counter_removed(TIME)), |_| {

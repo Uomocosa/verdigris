@@ -8,7 +8,7 @@ use crate::prelude::*;
 #[keyword("702.93/undying")]
 pub fn undying() -> logic::Keyword {
     when(
-        THIS.provided(DIE).if_(counters(PLUS_ONE_PLUS_ONE).of(THIS).is(exactly(0))),
+        THIS.provided(DIE).if_(!THIS.has_counter(PLUS_ONE_PLUS_ONE)),
         |died| put(died).into(BATTLEFIELD.under(OWNER)).with(1 * PLUS_ONE_PLUS_ONE),
     )
 }

@@ -91,5 +91,5 @@ pub fn suspend(n: i32, suspend_cost: logic::Cost) -> logic::Keyword {
 /// (see `# Notes`).
 #[must_use]
 pub fn suspended() -> logic::Condition {
-    counters(TIME).of(THIS).is(at_least(1))
+    THIS.has_counter(TIME)
 }

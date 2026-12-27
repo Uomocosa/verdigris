@@ -63,6 +63,18 @@ impl This {
     pub fn is(self, what: impl IsOfThis) -> logic::Condition {
         what.of_this(self)
     }
+    /// "This permanent has a <kind> counter on it" (702.63a): at least one counter of the kind.
+    #[must_use]
+    pub fn has_counter(self, kind: terms::CounterId) -> logic::Condition {
+        card_text::counters(kind).of(self).is(card_text::at_least(1))
+    }
+    /// "This permanent is attached to a <filter>" (702.151a): the equipped creature THIS is
+    /// attached to matches the filter. `equipped()` reads the ability source's `Enchanting`,
+    /// and THIS is the source of the ability that asks.
+    #[must_use]
+    pub fn is_attached_to(self, filter: logic::Filter) -> logic::Condition {
+        card_text::count(filter & logic::Filter::equipped()).is(card_text::at_least(1))
+    }
     /// "This permanent becomes ...": a designation marks it (`becomes(SOLVED)`), a type
     /// line changes its types until a duration is stated (205.1b).
     #[must_use]
@@ -132,10 +144,32 @@ impl This {
     #[must_use]
     pub fn has_colors(self, colors: impl IntoIterator<Item = terms::Color>) -> terms::Modification {
     }
+
     #[must_use]
     pub const fn may<E: logic::Event>(
         self,
         verb: &logic::CantRestriction<E>,
     ) -> logic::MayPermission {
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::THIS;
+    use crate::TIME;
+    use crate::card_text;
+    use crate::logic;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(
+            THIS.has_counter(TIME),
+            card_text::counters(TIME).of(THIS).is(card_text::at_least(1))
+        );
+        assert_eq!(
+            THIS.is_attached_to(card_text::creature()),
+            card_text::count(card_text::creature() & logic::Filter::equipped())
+                .is(card_text::at_least(1))
+        );
     }
 }

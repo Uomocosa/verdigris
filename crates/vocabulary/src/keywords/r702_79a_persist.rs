@@ -8,7 +8,7 @@ use crate::prelude::*;
 #[keyword("702.79/persist")]
 pub fn persist() -> logic::Keyword {
     when(
-        THIS.provided(DIE).if_(counters(MINUS_ONE_MINUS_ONE).of(THIS).is(exactly(0))),
+        THIS.provided(DIE).if_(!THIS.has_counter(MINUS_ONE_MINUS_ONE)),
         |died| put(died).into(BATTLEFIELD.under(OWNER)).with(1 * MINUS_ONE_MINUS_ONE),
     )
 }
