@@ -43,7 +43,12 @@ const ATTACK_COST_CHOICE: terms::ChoiceId = terms::ChoiceId("508.1g/attack-cost"
 /// attacking together before the 508.1m triggers read the other attackers (506.5, 702.83b,
 /// 702.149a). A locked mana cost that is still unpaid when every player has passed backs out
 /// like the unpayable one (118.3): nothing is paid and the declaration goes on, instead of
-/// the step ending with the creature neither attacking nor the declaration undone.
+/// the step ending with the creature neither attacking nor the declaration undone. Known
+/// bug (invented test card only): when all players pass with a locked mana cost open, the
+/// creatures become attacking one step late, first attacking in `DeclareBlockers` rather
+/// than `DeclareAttackers`, although 508.1k "Each chosen creature still controlled by the active
+/// player becomes an attacking creature" is part of the declaration; its ignored test is
+/// `locked_mana_cost_never_paid_becomes_attacking_in_declare_attackers_step` below.
 ///
 /// The step runs in `Attack`’s `resolved_by` chain between 508.1f and 508.1k. It collects
 /// the attacker’s `Change::Hook` effects on `Attack` whose effect is a `may` (the `as_` lines,
@@ -885,6 +890,43 @@ mod tests {
         assert!(
             game.is_attacking(payer),
             "508.1j/118.3: with the mana cost backed out the creature attacks and nothing was paid"
+        );
+        assert!(!game.is_tapped(forest));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: when all players pass with a locked mana cost open the creatures become attacking one step late, first attacking in DeclareBlockers not DeclareAttackers; expected: 508.1k \"Each chosen creature still controlled by the active player becomes an attacking creature\" as part of the declaration; fix: release the whole declaration in DeclareAttackers when the back-out settles, not a step late"]
+    fn locked_mana_cost_never_paid_becomes_attacking_in_declare_attackers_step() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([TEST_ATTACK_COST_PAYER, FOREST]), P2]);
+        let [payer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_ATTACK_COST_PAYER)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([payer]),
+        ])?;
+
+        game.act(p1, actions::Action::Choose(vec![payer.into()]))?;
+        game.act(p1, actions::Action::Choose(vec![]))?;
+        assert!(
+            !game.is_attacking(payer),
+            "508.1i: the locked mana cost waits for the mana-ability chance"
+        );
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+
+        assert_eq!(
+            game.turn().step,
+            turns::Step::DeclareAttackers,
+            "508.1k: the creature becomes attacking as part of the declaration, in DeclareAttackers"
+        );
+        assert!(
+            game.is_attacking(payer),
+            "508.1k: attacking in DeclareAttackers once the locked mana cost has backed out"
         );
         assert!(!game.is_tapped(forest));
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);

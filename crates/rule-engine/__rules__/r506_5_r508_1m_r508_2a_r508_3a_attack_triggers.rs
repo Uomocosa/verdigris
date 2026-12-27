@@ -69,10 +69,10 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
 
-    const KESSIG_WOLFRIDER: Card = Card {
-        name: TestCardName("Kessig Wolfrider"),
+    const TEST_ENLIST_RIDER: Card = Card {
+        name: TestCardName("Test Enlist Rider"),
         definition: || {
-            cards::creature("Kessig Wolfrider", cost![2, R], pt!(3, 3)).keyword(enlist())
+            cards::creature("Test Enlist Rider", cost![2, R], pt!(3, 3)).keyword(enlist())
         },
     };
 
@@ -355,10 +355,10 @@ mod tests {
         assert_eq!(game.pt(bears_2), Some(pt!(4, 4)));
 
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([AKRASAN_SQUIRE, KESSIG_WOLFRIDER, GRIZZLY_BEARS, WATCHWOLF]),
+            P1.battlefield([AKRASAN_SQUIRE, TEST_ENLIST_RIDER, GRIZZLY_BEARS, WATCHWOLF]),
             P2,
         ]);
-        let [wolfrider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KESSIG_WOLFRIDER)?;
+        let [wolfrider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_ENLIST_RIDER)?;
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
@@ -456,11 +456,11 @@ mod tests {
         );
 
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([GRYFF_RIDER, KESSIG_WOLFRIDER, GRIZZLY_BEARS]),
+            P1.battlefield([GRYFF_RIDER, TEST_ENLIST_RIDER, GRIZZLY_BEARS]),
             P2,
         ]);
         let [rider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRYFF_RIDER)?;
-        let [wolfrider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KESSIG_WOLFRIDER)?;
+        let [wolfrider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_ENLIST_RIDER)?;
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
