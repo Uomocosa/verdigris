@@ -1,5 +1,6 @@
 [profile.default]
-slow-timeout = "60s"
+# A test that hangs is stopped and red after 3 minutes, instead of blocking a worker
+slow-timeout = { period = "60s", terminate-after = 3 }
 default-filter = "not test(/_(png|scene|mp4)_preview(::|$)/) and not test(/_slow(::|$)/) and not binary(legality)"
 
 [test-groups]
