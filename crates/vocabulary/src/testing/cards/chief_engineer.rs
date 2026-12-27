@@ -8,7 +8,7 @@ pub const CHIEF_ENGINEER: testing::ReferenceCard = testing::ReferenceCard {
             cards::creature("Chief Engineer", cost![1, U], pt!(1, 3))
                 .subtype(terms::SubtypeId("205.3m/vedalken"))
                 .subtype(ARTIFICER);
-            all(spell() & artifact() & controlled_by(YOU)).gain(keywords::convoke()),
+            all(spell() & card_type(ARTIFACT) & controlled_by(YOU)).gain(keywords::convoke()),
         }
     },
 };

@@ -51,7 +51,8 @@ mod tests {
             MockGame::new([P1.battlefield([SKY_SKIFF]).graveyard([BONESPLITTER]), P2]);
         let [skiff] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SKY_SKIFF)?;
         let [bonesplitter] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(BONESPLITTER)?;
-        let spec = terms::ExileMaterials::exactly(2, card_text::artifact());
+        let spec =
+            terms::ExileMaterials::exactly(2, card_text::card_type(terms::CardType::Artifact));
         let chosen = stack::ExiledMaterialsChosen {
             objects: vec![*skiff, *bonesplitter],
         };
@@ -66,7 +67,8 @@ mod tests {
         let short = stack::ExiledMaterialsChosen {
             objects: vec![*skiff],
         };
-        let spec = terms::ExileMaterials::exactly(2, card_text::artifact());
+        let spec =
+            terms::ExileMaterials::exactly(2, card_text::card_type(terms::CardType::Artifact));
         let payable = game
             .app
             .world_mut()

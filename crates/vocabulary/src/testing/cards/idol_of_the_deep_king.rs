@@ -11,7 +11,7 @@ pub const IDOL_OF_THE_DEEP_KING: testing::ReferenceCard = testing::ReferenceCard
                 whenever(THIS.provided(ENTER), |_| THIS
                     .deal(damage(2))
                     .to(target(1, any_target()))),
-                craft(terms::ExileMaterials::exactly(1, artifact()), cost![2, R]),
+                craft(terms::ExileMaterials::exactly(1, card_type(ARTIFACT)), cost![2, R]),
             },
             card! {
                 logic::CardDefinition::from_artifact("Sovereign's Macuahuitl", cost![])

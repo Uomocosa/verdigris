@@ -16,13 +16,12 @@ pub const KAHEERA_THE_ORPHANGUARD: Card = Card {
                 .subtype(vocabulary::BEAST);
             companion(
                 count(
-                    creature()
+                    creature().in_zone(vocabulary::LIBRARY.of(YOU))
                         & !(vocabulary::card_text::filters::subtype(vocabulary::CAT)
                             | vocabulary::card_text::filters::subtype(vocabulary::ELEMENTAL)
                             | vocabulary::card_text::filters::subtype(vocabulary::NIGHTMARE)
                             | vocabulary::card_text::filters::subtype(vocabulary::DINOSAUR)
-                            | vocabulary::card_text::filters::subtype(vocabulary::BEAST))
-                        & vocabulary::card_text::conditions::in_zone(vocabulary::LIBRARY.of(YOU)),
+                            | vocabulary::card_text::filters::subtype(vocabulary::BEAST)),
                 )
                 .is(vocabulary::card_text::conditions::exactly(0)),
             ),

@@ -74,7 +74,7 @@ macro_rules! for_each_keyword_sample {
             flashback => $crate::keywords::flashback($crate::cost![2, U]),
             disturb => $crate::keywords::disturb($crate::cost![1, W]),
             craft => $crate::keywords::craft(
-                $crate::terms::ExileMaterials::exactly(1, $crate::card_text::artifact()),
+                $crate::terms::ExileMaterials::exactly(1, $crate::card_text::card_type($crate::terms::CardType::Artifact)),
                 $crate::cost![1],
             ),
             prototype => $crate::keywords::prototype($crate::cost![3, G, G], $crate::pt!(3, 5)),
@@ -176,7 +176,7 @@ macro_rules! for_each_keyword_sample {
             undying => $crate::keywords::undying(),
             scavenge => $crate::keywords::scavenge($crate::cost![1]),
             unleash => $crate::keywords::unleash(),
-            affinity => $crate::keywords::affinity_for($crate::card_text::artifact()),
+            affinity => $crate::keywords::affinity_for($crate::card_text::card_type($crate::terms::CardType::Artifact)),
             flying => $crate::keywords::flying(),
             amplify => $crate::keywords::amplify(1),
             devour => $crate::keywords::devour(1),

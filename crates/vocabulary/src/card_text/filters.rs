@@ -105,9 +105,14 @@ pub fn land() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Land)
 }
 
+/// An artifact is a permanent of the artifact card type on the battlefield.
+///
+/// 109.2. If a spell or ability uses a description of an object that includes a card type or
+/// subtype, but doesn’t refer to a specific zone or include the word “card,” “spell,” “source,” or
+/// “scheme,” it means a permanent of that card type or subtype on the battlefield.
 #[must_use]
-pub const fn artifact() -> logic::Filter {
-    logic::Filter::card_type(terms::CardType::Artifact)
+pub fn artifact() -> logic::Filter {
+    logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Artifact)
 }
 
 #[must_use]

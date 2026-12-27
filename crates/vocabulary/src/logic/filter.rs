@@ -125,6 +125,35 @@ impl Filter {
         Self(card_text::in_zone(zone))
     }
 
+    /// This filter, in the stated zone: stating a zone replaces the battlefield a type word
+    /// carries (109.2), instead of adding a second zone that could never match.
+    ///
+    /// 109.2a If a spell or ability uses a description of an object that includes the word
+    /// “card” and the name of a zone, it means a card matching that description in the stated
+    /// zone.
+    #[must_use]
+    pub fn in_zone(self, zone: terms::Zone) -> Self {
+        let battlefield = card_text::has::<terms::OnBattlefield>();
+        let stripped = match (*self).clone() {
+            logic::Condition::All(children) => {
+                let kept: Vec<logic::Condition> =
+                    children.into_iter().filter(|child| *child != battlefield).collect();
+                if kept.is_empty() {
+                    logic::Condition::True
+                } else {
+                    logic::Condition::All(kept)
+                }
+            }
+            condition if condition == battlefield => logic::Condition::True,
+            condition => condition,
+        };
+        if stripped == logic::Condition::True {
+            Self::from_in_zone(zone)
+        } else {
+            Self(stripped & card_text::in_zone(zone))
+        }
+    }
+
     #[must_use]
     pub fn token() -> Self {
         Self(card_text::has::<terms::Token>())
@@ -307,6 +336,26 @@ mod tests {
         assert_eq!(
             logic::Filter::owned_by(logic::Players::You),
             logic::Filter::owned_by(logic::Players::You)
+        );
+        assert_eq!(
+            card_text::creature().in_zone(crate::HAND.of(crate::YOU)),
+            logic::Filter::card_type(terms::CardType::Creature)
+                & logic::Filter::from_in_zone(crate::HAND.of(crate::YOU)),
+            "109.2: a stated zone replaces the battlefield, it is not added to it"
+        );
+        assert_eq!(
+            card_text::artifact().in_zone(crate::GRAVEYARD.of(crate::YOU)),
+            logic::Filter::card_type(terms::CardType::Artifact)
+                & logic::Filter::from_in_zone(crate::GRAVEYARD.of(crate::YOU))
+        );
+        assert_eq!(
+            card_text::permanent().in_zone(crate::LIBRARY.of(crate::YOU)),
+            logic::Filter::from_in_zone(crate::LIBRARY.of(crate::YOU))
+        );
+        assert_eq!(
+            card_text::artifact(),
+            logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Artifact),
+            "109.2: artifact() means a permanent on the battlefield, like creature()"
         );
         let died = card_text::creature().died();
         let logic::EventPattern::Died { subject } = &died else {
