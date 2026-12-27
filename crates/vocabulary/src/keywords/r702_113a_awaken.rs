@@ -20,7 +20,7 @@ use crate::prelude::*;
 ///
 /// The keyword carries both numbers: N and the cost are its parameters, the cost
 /// written as an alternative-cost ability
-/// (`YOU.may(pay(mana)).rather_than(MANA_COST)`, from the caster's hand; its
+/// (`YOU.may(pay(cost)).rather_than(MANA_COST)`, from the caster's hand; its
 /// mana part locks in at 601.2f like any mana cost, and “You may pay” is the caster's
 /// yes/no pick while casting, asked by `r601_2c_targets`). Its second ability is the
 /// spell ability `awakened_land` below, contributed through `spell_ability` like
@@ -35,8 +35,8 @@ use crate::prelude::*;
 /// announcement is known when targets are chosen at 601.2c, and a spell cast without
 /// paying awaken is cast as though it did not require the land target.
 #[keyword(ID)]
-pub fn awaken(counters: i32, mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST);
+pub fn awaken(counters: i32, cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost)).rather_than(MANA_COST);
     spell_ability(awakened_land(counters))
 }
 
@@ -56,10 +56,10 @@ pub fn was_awakened() -> logic::Condition {
 /// until the end of the game) from the becoming effect it joins.
 #[must_use]
 fn awakened_land(n: i32) -> logic::Effect {
-    let land = || target(1, land() & controlled_by(YOU)).only_if(was_awakened());
-    (put_counters(n * PLUS_ONE_PLUS_ONE).to(land())
-        & land().becomes(ELEMENTAL & CREATURE).until_end_of_game()
-        & land().base_pt(pt!(0, 0)).until_end_of_game()
-        & land().gain(haste()).until_end_of_game())
-    .if_(was_awakened())
+    let land = target(1, land() & controlled_by(YOU)).only_if(cost(ID).was_paid());
+    (put_counters(n * PLUS_ONE_PLUS_ONE).to(land.clone())
+        & land.clone().becomes(ELEMENTAL & CREATURE).until_end_of_game()
+        & land.clone().base_pt(pt!(0, 0)).until_end_of_game()
+        & land.gain(haste()).until_end_of_game())
+    .if_(cost(ID).was_paid())
 }

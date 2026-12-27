@@ -1,3 +1,4 @@
+use crate::card_text;
 use crate::prelude::*;
 
 /// 702.157a
@@ -27,9 +28,10 @@ use crate::prelude::*;
 /// keyword list is expanded (`Keyword::abilities_with_instance`), and the paid marker
 /// records (keyword id, instance), one entry per payment.
 #[keyword("702.157a/squad")]
-pub fn squad(mana: logic::Mana) -> logic::Keyword {
-    additional_cost(ID).may(pay(mana)).any_number_of_times();
-    when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
-        create_copy_of(cost(ID).times_paid(), THIS)
-    })
+pub fn squad(cost: logic::Mana) -> logic::Keyword {
+    additional_cost(ID).may(pay(cost)).any_number_of_times();
+    when(
+        THIS.provided(ENTER).if_(card_text::cost(ID).was_paid()),
+        |_| create_copy_of(card_text::cost(ID).times_paid(), THIS),
+    )
 }

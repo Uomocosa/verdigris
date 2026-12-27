@@ -24,8 +24,8 @@ use crate::prelude::*;
 /// pay” question in `r601_2c` as before, which differs from 601.2b’s announcement as the
 /// cast begins.
 #[keyword("702.117a/surge")]
-pub fn surge(mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST).if_(you_cast_another_spell_this_turn())
+pub fn surge(cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost)).rather_than(MANA_COST).if_(you_cast_another_spell_this_turn())
 }
 
 /// "you … has cast another spell this turn" (702.117a), resolved against the caster: the
@@ -33,5 +33,5 @@ pub fn surge(mana: logic::Mana) -> logic::Keyword {
 /// count of at least 2 (the same shape as Rule of Law's second-spell restriction). Teammates
 /// are not counted: there are no teams yet (see `# Notes`).
 fn you_cast_another_spell_this_turn() -> logic::Condition {
-    happened(YOU.cast(spell())).within(THIS_TURN).count().is(terms::Value(2).or_more())
+    happened(YOU.cast(spell())).within(THIS_TURN).count().is(at_least(2))
 }

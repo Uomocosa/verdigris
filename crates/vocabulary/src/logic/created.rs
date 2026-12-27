@@ -22,6 +22,11 @@ impl Created {
         self.tokens().gain(ability)
     }
 
+    /// The created objects attack this turn if able (508.1d).
+    pub fn must_attack(self) -> logic::Lasting {
+        self.tokens().must_attack()
+    }
+
     /// The created objects become the designation (702.185a: the exiled permanent
     /// becomes “warped”).
     pub fn becomes<B: logic::Becomes<Self>>(self, what: B) -> B::Output {
@@ -68,6 +73,10 @@ mod tests {
         assert_eq!(
             logic::Created.becomes(warped),
             crate::card_text::becomes(warped).object_from(logic::Created)
+        );
+        assert_eq!(
+            logic::Created.must_attack(),
+            logic::Created.tokens().must_attack()
         );
     }
 }

@@ -283,6 +283,11 @@ mod tests {
         );
         let created_exile_cost: logic::Cost = exile(logic::Created).into();
         assert_eq!(created_exile_cost, logic::Cost::not_a_cost());
+        let revealed_cast: logic::Effect = cast_without_paying(logic::Revealed.chosen()).into();
+        assert_eq!(
+            revealed_cast.kind,
+            terms::EffectKind::CastObjects(terms::ArgRef::RevealedChosen)
+        );
     }
 
     #[test]

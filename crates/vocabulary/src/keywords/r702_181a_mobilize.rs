@@ -27,8 +27,7 @@ pub fn mobilize(n: i32) -> logic::Keyword {
     whenever(THIS.provided(ATTACK), |attack| {
         let defender = attack.player();
         create(n, warrior_token).tapped().then(|created| {
-            attack_with(created.tokens(), defender)
-                & delayed(at(the_next(END_STEP), |_| sacrifice(created.tokens())))
+            attack_with(created, defender) & delayed(at(the_next(END_STEP), |_| sacrifice(created)))
         })
     })
 }

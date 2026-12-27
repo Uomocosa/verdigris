@@ -9,7 +9,8 @@ pub fn cast_without_paying(subject: impl Into<logic::EffectSubject>) -> logic::C
             reference @ (terms::ArgRef::RevealedChosen
             | terms::ArgRef::RevealedNotCast
             | terms::ArgRef::ExiledNotCast
-            | terms::ArgRef::LookedRest),
+            | terms::ArgRef::LookedRest
+            | terms::ArgRef::ExiledByPair),
         ) => logic::Effect::from_kind(terms::EffectKind::CastObjects(*reference)),
         _ => logic::Effect::for_subject(terms::EffectKind::CastWithoutPaying, subject),
     };

@@ -34,8 +34,8 @@ use crate::prelude::*;
 /// `r601_2h_pay` (the token's definition cost is read as {0} there). No card here reads “was
 /// cast with emerge” back, so no such builder is offered yet.
 #[keyword("702.119a/emerge")]
-pub fn emerge(mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana) & sacrifice(one(creature()))).rather_than(MANA_COST)
+pub fn emerge(cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost) & sacrifice(one(creature()))).rather_than(MANA_COST)
 }
 
 const EMERGE_FROM_ID: terms::KeywordId = terms::KeywordId("702.119b/emerge-from");
@@ -45,6 +45,6 @@ const EMERGE_FROM_ID: terms::KeywordId = terms::KeywordId("702.119b/emerge-from"
 /// paying its mana cost” and “If you pay this spell’s emerge cost, its total cost is reduced by an
 /// amount of generic mana equal to the sacrificed permanent’s mana value.”
 #[keyword(EMERGE_FROM_ID)]
-pub fn emerge_from(filter: logic::Filter, mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana) & sacrifice(one(filter))).rather_than(MANA_COST)
+pub fn emerge_from(quality: logic::Filter, cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost) & sacrifice(one(quality))).rather_than(MANA_COST)
 }

@@ -1,3 +1,4 @@
+use crate::card_text;
 use crate::prelude::*;
 
 /// 702.176a
@@ -18,7 +19,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The impending cost is an ability of the spell
-/// (`YOU.may(pay(mana)).rather_than(MANA_COST)`, read back by
+/// (`YOU.may(pay(cost)).rather_than(MANA_COST)`, read back by
 /// `alternative_cast_costs_from`): its mana part locks in at 601.2f like any mana cost.
 /// “You may pay” is the caster's yes/no pick while
 /// casting, asked by `r601_2c_targets`. The enters-with replacement applies only when the
@@ -36,12 +37,12 @@ use crate::prelude::*;
 /// question in `r601_2c` as before, which differs from 601.2b’s announcement as the cast
 /// begins.
 #[keyword(ID)]
-pub fn impending(n: i32, mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST);
-    enters_with(n * TIME).if_(cost(ID).was_paid());
-    THIS.is_not_a(CREATURE).as_long_as(cost(ID).was_paid() & THIS.has_counter(TIME));
+pub fn impending(n: i32, cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost)).rather_than(MANA_COST);
+    enters_with(n * TIME).if_(card_text::cost(ID).was_paid());
+    THIS.is_not_a(CREATURE).as_long_as(card_text::cost(ID).was_paid() & THIS.has_counter(TIME));
     at(
-        beginning_of(END_STEP).of(YOU).if_(cost(ID).was_paid() & THIS.has_counter(TIME)),
+        beginning_of(END_STEP).of(YOU).if_(card_text::cost(ID).was_paid() & THIS.has_counter(TIME)),
         |_| remove(1 * TIME).from(THIS),
     )
 }

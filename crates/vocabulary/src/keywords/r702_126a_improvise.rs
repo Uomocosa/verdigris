@@ -20,5 +20,5 @@ use crate::prelude::*;
 /// {C} is not generic (107.4c), so improvise never pays it.
 #[keyword("702.126a/improvise", redundant)]
 pub fn improvise() -> logic::Keyword {
-    THIS.may_pay(GENERIC).with(tap(one(artifact())))
+    THIS.may_pay(GENERIC).with(tap(one(artifact() & controlled_by(YOU))))
 }

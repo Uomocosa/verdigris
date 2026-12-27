@@ -10,11 +10,12 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`YOU.may(pay(mana) &
+/// The cost is an ability of the spell (`YOU.may(pay(cost) &
 /// put(one(creature() & tapped() &
-/// controlled_by(YOU))).into(HAND.of(OWNER))).rather_than(MANA_COST).if_(..)`): its mana part locks
-/// in at 601.2f like any mana cost, and its `if_` condition must hold for the cost to be offered at
-/// all, here: a tapped creature the caster controls exists. “You may cast” is the caster's yes/no
+/// controlled_by(YOU))).into(HAND.of(OWNER))).rather_than(MANA_COST)`): its mana part locks
+/// in at 601.2f like any mana cost. No offering condition is written: the engine refuses a cost
+/// it cannot pay, and the keyword translation test asserts no definition carries an unpayable
+/// cost. “You may cast” is the caster's yes/no
 /// pick while casting, asked by `r601_2c_targets`. The creature is chosen at 601.2e (the engine
 /// adds “you control” and “tapped”, as harmonize's tap part adds “untapped”) and paid at 601.2h as
 /// a `MoveToZone` to its owner's hand, so a trigger on it leaving the battlefield waits until the
@@ -22,16 +23,9 @@ use crate::prelude::*;
 ///
 /// Deviation: the ruling that the returned creature need only be tapped when the cost is paid,
 /// so a creature tapped by a mana ability during casting could be returned, is not met: the
-/// choice is asked at 601.2e, before the 601.2g mana window, and the offering condition is
-/// checked as the cast is proposed.
+/// choice is asked at 601.2e, before the 601.2g mana window.
 #[keyword("702.188a/web-slinging")]
-pub fn web_slinging(mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana) & put(one(creature() & tapped() & controlled_by(YOU))).into(HAND.of(OWNER)))
+pub fn web_slinging(cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost) & put(one(creature() & tapped() & controlled_by(YOU))).into(HAND.of(OWNER)))
         .rather_than(MANA_COST)
-        .if_(a_tapped_creature_you_control())
-}
-
-/// "a tapped creature you control" (702.188a), resolved against the caster.
-fn a_tapped_creature_you_control() -> logic::Condition {
-    count(creature() & controlled_by(YOU) & tapped()).is(at_least(1))
 }

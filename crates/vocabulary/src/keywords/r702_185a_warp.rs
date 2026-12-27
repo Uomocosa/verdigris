@@ -64,9 +64,5 @@ pub const WARPED: terms::Designation = terms::Designation("702.185b/warped");
 /// 702.185a: “may cast this card after the current turn has ended for as long as it remains
 /// exiled”, resolved against the cast.
 fn warped_castable() -> logic::Condition {
-    has_designation(WARPED).of(spell_being_cast()) & !exiled_this_turn()
-}
-
-fn exiled_this_turn() -> logic::Condition {
-    happened(put_into(EXILE)).within(THIS_TURN).of(spell_being_cast())
+    THIS.is(WARPED) & !exiled_this_turn().of(THIS)
 }

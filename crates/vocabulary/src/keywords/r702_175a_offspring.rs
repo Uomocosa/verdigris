@@ -1,3 +1,4 @@
+use crate::card_text;
 use crate::prelude::*;
 
 /// 702.175a
@@ -21,9 +22,10 @@ use crate::prelude::*;
 /// reads when the object's keyword list is expanded (`Keyword::abilities_with_instance`),
 /// as squad (702.157b).
 #[keyword("702.175a/offspring")]
-pub fn offspring(mana: logic::Mana) -> logic::Keyword {
-    additional_cost(ID).may(pay(mana));
-    when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
-        create_copy_of(1, THIS).except_power_toughness(pt!(1, 1))
-    })
+pub fn offspring(cost: logic::Mana) -> logic::Keyword {
+    additional_cost(ID).may(pay(cost));
+    when(
+        THIS.provided(ENTER).if_(card_text::cost(ID).was_paid()),
+        |_| create_copy_of(1, THIS).except_power_toughness(pt!(1, 1)),
+    )
 }

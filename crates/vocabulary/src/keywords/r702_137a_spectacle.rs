@@ -25,8 +25,8 @@ use crate::prelude::*;
 /// question in `r601_2c` as before, which differs from 601.2b’s announcement as the
 /// cast begins.
 #[keyword("702.137a/spectacle")]
-pub fn spectacle(mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST).if_(opponent_lost_life_this_turn())
+pub fn spectacle(cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost)).rather_than(MANA_COST).if_(opponent_lost_life_this_turn())
 }
 
 /// "an opponent lost life this turn" (702.137a), resolved against the caster: the

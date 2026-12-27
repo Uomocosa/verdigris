@@ -9,6 +9,6 @@ use crate::prelude::*;
 #[keyword("702.144a/demonstrate")]
 pub fn demonstrate() -> logic::Keyword {
     when(THIS.provided(CAST), |_| {
-        YOU.may(copy(THIS) & choose(1, an(OPPONENT)).then(|chosen| chosen.object().copy(THIS)))
+        YOU.may(copy(THIS) & choose_an_opponent().then(|chosen| chosen.object().copy(THIS)))
     })
 }

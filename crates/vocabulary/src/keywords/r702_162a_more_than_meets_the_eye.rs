@@ -12,7 +12,7 @@ use crate::prelude::*;
 ///
 /// The cost is written on the permission: `THIS.may_be_cast()` names no zone — it gives
 /// no zone permission, only “any zone from which the spell may be cast” — and
-/// `.converted().by(pay(mana).rather_than(MANA_COST))` says the back face on the
+/// `.converted().by(pay(cost).rather_than(MANA_COST))` says the back face on the
 /// alternative cost itself (712.8c), from the cost's own zone (the caster's hand, the
 /// zone a spell may ordinarily be cast from), read at cast time;
 /// `CastForm::for_alternative_cost` reads it there, never from this keyword's id.
@@ -29,8 +29,8 @@ use crate::prelude::*;
 /// connive, convert and extra-beginning-phase abilities, which no existing block models; the
 /// keyword itself is complete for ordinary casting from hand.
 #[keyword(ID)]
-pub fn more_than_meets_the_eye(mana: logic::Mana) -> logic::Keyword {
-    THIS.may_be_cast().converted().by(pay(mana).rather_than(MANA_COST))
+pub fn more_than_meets_the_eye(cost: logic::Mana) -> logic::Keyword {
+    THIS.may_be_cast().converted().by(pay(cost).rather_than(MANA_COST))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.162a/more-than-meets-the-eye");

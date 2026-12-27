@@ -25,7 +25,7 @@ pub const TRIBUTE_PAID: terms::Designation = terms::Designation("702.104/tribute
 
 #[keyword("702.104/tribute")]
 pub fn tribute(n: i32) -> logic::Keyword {
-    as_enters(YOU.choose_opponent()).then(|opponent| {
+    as_enters(choose_an_opponent()).then(|opponent| {
         opponent
             .may_have(enters_with(n * PLUS_ONE_PLUS_ONE).with_follow_up(THIS.becomes(TRIBUTE_PAID)))
     })

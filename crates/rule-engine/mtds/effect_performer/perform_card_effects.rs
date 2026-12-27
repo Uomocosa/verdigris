@@ -63,6 +63,12 @@ pub fn perform_card_effects<E: Event>(
             outputs.extend(performer.perform_shuffle_effects(context, affected, cause, zone));
         }
         terms::EffectKind::Sacrifice { count, filter } => {
+            let controller_only = [context.controller];
+            let affected = if affected.is_empty() {
+                &controller_only[..]
+            } else {
+                affected
+            };
             for player in affected {
                 outputs.push(rules::EffectOutput::Event(
                     rules::AnyEvent::RequestSacrifice(events::sacrifice::SacrificeRequest {

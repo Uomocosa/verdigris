@@ -13,7 +13,8 @@ use crate::prelude::*;
 #[keyword("702.171/saddle")]
 pub fn saddle(amount: i32) -> logic::Keyword {
     activated(
-        tap(any_number_of(another_creature()).with_total_power(at_least(amount))),
+        tap(any_number_of(another_creature() & controlled_by(YOU))
+            .with_total_power(at_least(amount))),
         THIS.becomes(SADDLED),
     )
     .only_as_a_sorcery()

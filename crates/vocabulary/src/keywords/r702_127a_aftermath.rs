@@ -54,7 +54,7 @@ use crate::prelude::*;
 pub fn aftermath() -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD);
     THIS.cant_be_cast_from(&any_zone_other_than(GRAVEYARD));
-    if_(THIS).would(leave(STACK)).when(was_cast_from(GRAVEYARD).of(THIS)).instead(exile(THIS))
+    if_(THIS).would(leave(STACK)).if_(was_cast_from(GRAVEYARD).of(THIS)).instead(exile(THIS))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.127a/aftermath");

@@ -68,10 +68,8 @@ use crate::prelude::*;
 /// foretell cost has {X} (Scryfall search for foretell cards, checked for this job), so the
 /// cast never needs a variable payment.
 #[keyword("702.143a/foretell")]
-pub fn foretell(foretell_cost: logic::Mana) -> logic::Keyword {
-    THIS.may_be_cast_from(EXILE)
-        .if_(foretold_castable())
-        .by(pay(foretell_cost).rather_than(MANA_COST))
+pub fn foretell(cost: logic::Mana) -> logic::Keyword {
+    THIS.may_be_cast_from(EXILE).if_(foretold_castable()).by(pay(cost).rather_than(MANA_COST))
 }
 
 /// 702.143a/143c: a foretold card is one exiled by the foretell special action (or made
@@ -81,11 +79,5 @@ pub const FORETOLD: terms::Designation = terms::Designation("702.143c/foretold")
 /// 702.143a: “cast that card after the current turn has ended”, resolved against the cast; the
 /// card must be in the caster’s exile (406.3b: only its owner may look at it there).
 fn foretold_castable() -> logic::Condition {
-    spell_being_cast().is_in(EXILE.of(caster()))
-        & has_designation(FORETOLD).of(spell_being_cast())
-        & !foretold_this_turn()
-}
-
-fn foretold_this_turn() -> logic::Condition {
-    happened(put_into(EXILE)).within(THIS_TURN).of(spell_being_cast())
+    THIS.is_in(EXILE.of(caster())) & THIS.is(FORETOLD) & !exiled_this_turn().of(THIS)
 }

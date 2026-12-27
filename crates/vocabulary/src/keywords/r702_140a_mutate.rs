@@ -32,7 +32,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The cost is an ability of the spell
-/// (`YOU.may(pay(mana)).rather_than(MANA_COST).mutating().targets(..)`,
+/// (`YOU.may(pay(cost)).rather_than(MANA_COST).mutating().targets(..)`,
 /// from the hand): its mana part locks in at 601.2f like any mana cost. Casting for
 /// the mutate cost is `CastForm::Mutating` (702.140a): the keyword says the form on
 /// its cost and writes the target it requires on that cost
@@ -54,8 +54,8 @@ use crate::prelude::*;
 /// 707.10c new-targets choice for a mutating copy is wired through the carried cost
 /// but has no `MockGame` test yet.
 #[keyword(ID)]
-pub fn mutate(mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana))
+pub fn mutate(cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost))
         .rather_than(MANA_COST)
         .mutating()
         .targets(creature() & !subtype(HUMAN) & same_owner_as(THIS))

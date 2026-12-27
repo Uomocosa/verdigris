@@ -1,3 +1,4 @@
+use crate::card_text;
 use crate::prelude::*;
 
 /// 702.103a
@@ -20,7 +21,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`YOU.may(pay(mana)).rather_than(MANA_COST)`,
+/// The cost is an ability of the spell (`YOU.may(pay(cost)).rather_than(MANA_COST)`,
 /// from the caster's hand): its mana part locks in at 601.2f like any mana cost. The
 /// bestowed characteristics are
 /// the `CastForm::Bestowed` considered definition (702.103b/d): it reads the types,
@@ -68,9 +69,9 @@ use crate::prelude::*;
 /// the cast-from-zone machinery can play a card from today. The words it misses are the
 /// “any zone from which you could play the card it’s on” above.
 #[keyword(ID)]
-pub fn bestow(mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST).bestowed();
-    if_(cost(ID).was_paid()).becomes(ENCHANTMENT & AURA).gains(enchant(creature()))
+pub fn bestow(cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost)).rather_than(MANA_COST).bestowed();
+    if_(card_text::cost(ID).was_paid()).becomes(ENCHANTMENT & AURA).gains(enchant(creature()))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.103a/bestow");

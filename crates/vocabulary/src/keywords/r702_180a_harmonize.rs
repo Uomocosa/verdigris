@@ -1,3 +1,4 @@
+use crate::card_text;
 use crate::prelude::*;
 
 /// 702.180a
@@ -19,7 +20,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The cost is written on the permission (the escape shape, 702.138a):
-/// `THIS.may_be_cast_from(GRAVEYARD).by((pay(mana) & tap(up_to(1, creature())))
+/// `THIS.may_be_cast_from(GRAVEYARD).by((pay(cost) & tap(up_to(1, creature())))
 /// .rather_than(MANA_COST))`:
 /// the creature is chosen and tapped at 601.2e,
 /// before the 601.2g mana window, and taking the chosen creature lowers the spell's generic mana
@@ -34,10 +35,10 @@ use crate::prelude::*;
 /// there), while an announced `CastForm::Alternative(702.180a/harmonize, 0)` is recorded on the
 /// spell and taken exactly in `r601_2c`, never re-asked (601.2b).
 #[keyword("702.180a/harmonize")]
-pub fn harmonize(mana: logic::Mana) -> logic::Keyword {
+pub fn harmonize(cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD)
-        .by((pay(mana) & tap(up_to(1, creature()))).rather_than(MANA_COST));
+        .by((pay(cost) & tap(up_to(1, creature() & controlled_by(YOU)))).rather_than(MANA_COST));
     // 702.180a: "If the harmonize cost was paid, exile this card instead of putting it anywhere
     // else any time it would leave the stack."
-    if_(THIS).would(leave(STACK)).when(cost(ID).was_paid()).instead(exile(THIS))
+    if_(THIS).would(leave(STACK)).if_(card_text::cost(ID).was_paid()).instead(exile(THIS))
 }

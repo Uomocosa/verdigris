@@ -51,7 +51,7 @@ use crate::prelude::*;
 /// which keeps its plot keyword in exile. An effect that removed the keyword in exile would
 /// also remove the cost here — no such card is modelled.
 #[keyword("702.170a/plot")]
-pub fn plot(plot_cost: logic::Mana) -> logic::Keyword {
+pub fn plot(cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(EXILE)
         .if_(plotted_castable())
         .by(cast_without_paying(THIS).rather_than(MANA_COST))
@@ -64,14 +64,10 @@ pub const PLOTTED: terms::Designation = terms::Designation("702.170d/plotted");
 /// 702.170d: “cast it from exile … during their main phase while the stack is empty during any
 /// turn after the turn in which it became plotted”, resolved against the cast.
 fn plotted_castable() -> logic::Condition {
-    spell_being_cast().is_in(EXILE.of(caster()))
-        & has_designation(PLOTTED).of(spell_being_cast())
-        & !plotted_this_turn()
+    THIS.is_in(EXILE.of(caster()))
+        & THIS.is(PLOTTED)
+        & !exiled_this_turn().of(THIS)
         & main_phase()
         & stack_empty()
-        & caster().is_active()
-}
-
-fn plotted_this_turn() -> logic::Condition {
-    happened(put_into(EXILE)).within(THIS_TURN).of(spell_being_cast())
+        & during_your_turn()
 }
