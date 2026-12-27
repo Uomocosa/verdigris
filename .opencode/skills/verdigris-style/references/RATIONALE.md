@@ -179,7 +179,7 @@ guess. Logs stay in the code: they are how the next person sees the rules engine
 A CR-defined term gets a name even when only one ability uses it: any future card may hook or change it (614, 611), and an unnamed definition can't be targeted by a rule change (`mtds/definition/widened.rs:11` falls back to "not-a-named-definition") or found in logs. A phrase the CR does not define as one term is not a new const: it is `&` of named pieces, written in the keyword or card body. A keyword or card body never builds a definition from raw events or `Definition::new`.
 
 **16. A type word means a permanent (109.2). Stating a zone replaces the battlefield.**
-`creature()`, `land()`, `artifact()`, `enchantment()` and `planeswalker()` mean a permanent of that type on the battlefield. `creature().in_zone(HAND.of(YOU))` is a creature in hand: the stated zone replaces the battlefield instead of being added to it. For a spell, use the type alone (`spell() & card_type(ARTIFACT)`); for a card elsewhere, the type alone with its zone (`card_type(CREATURE) & in_zone(GRAVEYARD.of(YOU))`).
+`creature()`, `land()`, `artifact()`, `enchantment()` and `planeswalker()` mean a permanent of that type on the battlefield. `creature().in_zone(HAND.of(YOU))` is a creature in hand: the stated zone replaces the battlefield instead of being added to it. For a spell, use the type alone (`spell() & card_type(ARTIFACT)`); for a creature card in another zone, the one form is `creature().in_zone(GRAVEYARD.of(YOU))` (likewise `land().in_zone(..)`, `artifact().in_zone(..)`); plain “a card” in a zone is `card() & in_zone(..)`.
 
 ```rust
 // Good: "target creature" — a permanent

@@ -4,6 +4,7 @@ use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res, ResMut};
 
 use crate::Attempt;
 use crate::Did;
+use crate::PLAYER;
 use crate::Resolve;
 use crate::YOU;
 use crate::abilities;
@@ -13,7 +14,6 @@ use crate::rules;
 use crate::stack;
 use crate::turns;
 use vocabulary::LOSE_LIFE;
-use vocabulary::card_text;
 
 /// 702.179d There is an inherent triggered ability associated with a player having 1 or more
 /// speed. This ability has no source and is controlled by that player. That ability is “Whenever
@@ -45,7 +45,7 @@ pub fn r702_179d_speed_increases() -> ScheduleConfigs<ScheduleSystem> {
 fn speed_trigger() -> abilities::TriggeredAbility {
     abilities::TriggeredAbility {
         pair: None,
-        event: card_text::player().provided(LOSE_LIFE).into(),
+        event: PLAYER.provided(LOSE_LIFE).into(),
         intervening_if: Some(rules::speed().of(YOU).is(rules::less_than(4))),
         effect: YOU.increase_speed(1),
         functions_in: None,

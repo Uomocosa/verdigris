@@ -74,7 +74,7 @@ mod tests {
                 let kind = terms::EffectKind::Search {
                     count: terms::Amount::Fixed(1),
                     zone: terms::Zone::Exile,
-                    filter: effects::player(),
+                    filter: effects::creature(),
                     then: None,
                 };
                 let outputs = search_outputs(

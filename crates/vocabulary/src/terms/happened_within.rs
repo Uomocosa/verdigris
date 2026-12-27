@@ -2,6 +2,13 @@ use crate::logic;
 use crate::terms;
 
 /// A past event in a time window (`happened(pattern).within(window)`).
+///
+/// # Notes
+///
+/// `.before(..)` (702.40a: “cast before it this turn”) is silently dropped when this
+/// becomes a condition (`From<HappenedWithin>`, `of(..)`), and `HappenedCount::is`
+/// drops it too; only the amount form (`HappenedCount` into `Amount`, storm) honours
+/// it. Fix: offer `.before` only on the amount form.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct HappenedWithin {
     pub pattern: logic::EventPattern,

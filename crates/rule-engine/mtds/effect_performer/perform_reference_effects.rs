@@ -8,6 +8,7 @@ pub fn perform_reference_effects<E: Event>(
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
     cause: rules::EventId,
+    then: Option<&vocabulary::logic::Effect>,
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
     match kind {
@@ -24,7 +25,7 @@ pub fn perform_reference_effects<E: Event>(
             }));
         }
         terms::EffectKind::ExileObjects(reference) => {
-            outputs.extend(performer.exile_objects(context, reference, cause));
+            outputs.extend(performer.exile_objects(context, reference, cause, then));
         }
         terms::EffectKind::CastObjects(reference) => {
             outputs.extend(performer.cast_objects(context, reference, cause));
@@ -130,6 +131,7 @@ mod tests {
                     },
                     &bound,
                     rules::EventId("508.4/attacking"),
+                    None,
                 );
                 assert_eq!(outputs.len(), 1);
                 let rules::EffectOutput::BecomeAttacking {

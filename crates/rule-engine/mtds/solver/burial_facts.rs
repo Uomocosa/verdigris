@@ -275,6 +275,18 @@ mod tests {
                     .eval_happened(&cast_within.pattern, cast_within.window, &probe, None,),
                 "Rust interpreter: two spells were cast this turn"
             );
+            let creature_cast =
+                rules::happened(PLAYER.cast(vocabulary::card_text::creature_spell()))
+                    .within(rules::Window::ThisTurn);
+            assert!(
+                !answers.rules.eval_happened(
+                    &creature_cast.pattern,
+                    creature_cast.window,
+                    &probe,
+                    None,
+                ),
+                "Rust interpreter: no creature spell was cast this turn"
+            );
             let mut solver_facts = Facts::default();
             datalog::Solver::history_facts(&answers.rules, p1.id, &mut solver_facts);
             datalog::Solver::turn_facts(&answers.rules, &mut solver_facts);

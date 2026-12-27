@@ -66,8 +66,8 @@ pub use filters::{
     controlled_by, creature, creature_blocking, creature_spell, enchanted_permanent, enchantment,
     enchantment_spell, equipment, fortification, green, has_designation, instant, instant_spell,
     land, nonblack_creature, noncreature_spell, owned_by, paired, paired_with, permanent,
-    phased_out, planeswalker, player, red, same_owner_as, sorcery, spell, subtype, supertype,
-    tapped, token, under_your_control_since_turn_began, unpaired, white, with,
+    phased_out, planeswalker, red, same_owner_as, sorcery, spell, subtype, supertype, tapped,
+    token, under_your_control_since_turn_began, unpaired, white, with,
 };
 pub use keywords::*;
 pub use last_counter_removed::last_counter_removed;

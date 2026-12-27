@@ -1,7 +1,6 @@
 use crate::rules;
 
 pub fn delegated_pattern(
-    _answers: &rules::Rules,
     provided: &vocabulary::terms::ProvidedEvent,
 ) -> Option<rules::EventPattern> {
     let named = vocabulary::logic::Definition::<vocabulary::logic::NoRoles>::from(
@@ -29,18 +28,30 @@ pub fn delegated_pattern(
         });
     }
     if named.is_some_and(|named| Some(named.id) == vocabulary::CAST.named().map(|cast| cast.id)) {
-        let caster = match &*provided.subject {
-            rules::Condition::IsOneOfThesePlayers(set) | rules::Condition::ControlledBy(set) => {
-                Some(*set)
-            }
-            rules::Condition::All(children) => children.iter().find_map(|child| match child {
-                rules::Condition::IsOneOfThesePlayers(set)
-                | rules::Condition::ControlledBy(set) => Some(*set),
-                _ => None,
-            }),
-            _ => None,
+        let conjuncts: Vec<&rules::Condition> = match &*provided.subject {
+            rules::Condition::All(children) => children.iter().collect(),
+            single => vec![single],
         };
-        return caster.map(|caster| rules::EventPattern::Cast { caster });
+        if conjuncts.len() != 2 {
+            return None;
+        }
+        let mut caster = None;
+        let mut seen_spell = false;
+        for conjunct in conjuncts {
+            match conjunct {
+                rules::Condition::Spell => seen_spell = true,
+                rules::Condition::IsOneOfThesePlayers(set)
+                | rules::Condition::ControlledBy(set)
+                    if caster.is_none() =>
+                {
+                    caster = Some(*set);
+                }
+                _ => return None,
+            }
+        }
+        if seen_spell {
+            return caster.map(|caster| rules::EventPattern::Cast { caster });
+        }
     }
     None
 }

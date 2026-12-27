@@ -281,6 +281,13 @@ fn entering_has_unpayable_cost(modification: &terms::EnteringModification) -> bo
             entering_has_unpayable_cost(modification)
                 || otherwise.as_deref().is_some_and(effect_has_unpayable_cost)
         }
+        terms::EnteringModification::WithFollowUp {
+            modification,
+            effect,
+        } => entering_has_unpayable_cost(modification) || effect_has_unpayable_cost(effect),
+        terms::EnteringModification::Declined(effect) => {
+            effect.as_deref().is_some_and(effect_has_unpayable_cost)
+        }
         _ => false,
     }
 }
@@ -326,6 +333,17 @@ fn kind_has_unpayable_cost(kind: &terms::EffectKind) -> bool {
         terms::EffectKind::GainKeyword(keyword) => {
             keyword.abilities().iter().any(modification_has_unpayable_cost)
         }
+        terms::EffectKind::CreateTokens { definition, .. } => {
+            let definition = definition.definition();
+            definition.text.iter().any(ability_has_unpayable_cost)
+                || definition
+                    .added_keywords
+                    .iter()
+                    .any(|keyword| keyword.abilities().iter().any(modification_has_unpayable_cost))
+        }
+        terms::EffectKind::CreateCopyTokens { keyword_grants, .. } => keyword_grants
+            .iter()
+            .any(|keyword| keyword.abilities().iter().any(modification_has_unpayable_cost)),
         _ => false,
     }
 }
@@ -355,6 +373,9 @@ impl From<terms::Replacement> for Modification {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::card_text::one;
+    use crate::creature;
     use crate::logic;
     use crate::terms;
 
@@ -367,5 +388,85 @@ mod tests {
         assert!(!Modification::Cost(Box::new(cost.clone())).has_unpayable_cost());
         cost.pay = logic::Cost::not_a_cost();
         assert!(Modification::Cost(Box::new(cost)).has_unpayable_cost());
+        let mut alt_cost =
+            terms::ActionCost::optional(terms::KeywordId("test/alt"), logic::Mana::default());
+        alt_cost.pay = logic::Cost::not_a_cost();
+        let unpayable_effect = logic::Effect::from_kind(terms::EffectKind::CastForAlternativeCost(
+            Box::new(alt_cost),
+        ));
+        assert!(
+            Modification::Spell(Box::new(unpayable_effect.clone())).has_unpayable_cost(),
+            "an alternative cost holding an unpayable part is seen"
+        );
+        let with_follow_up: Modification = card_text::statics::enter_tapped().into();
+        let mut with_follow_up = with_follow_up;
+        if let Modification::Rule(rule) = &mut with_follow_up
+            && let terms::Change::Modify { modification, .. } = &mut rule.change
+        {
+            *modification = terms::EnteringModification::WithFollowUp {
+                modification: Box::new(terms::EnteringModification::EntersTapped),
+                effect: Box::new(unpayable_effect.clone()),
+            };
+        }
+        assert!(
+            with_follow_up.has_unpayable_cost(),
+            "EnteringModification::WithFollowUp walks its effect"
+        );
+        let declined: Modification = card_text::statics::enter_tapped().into();
+        let mut declined = declined;
+        if let Modification::Rule(rule) = &mut declined
+            && let terms::Change::Modify { modification, .. } = &mut rule.change
+        {
+            *modification = terms::EnteringModification::Declined(Some(Box::new(unpayable_effect)));
+        }
+        assert!(
+            declined.has_unpayable_cost(),
+            "EnteringModification::Declined walks its effect"
+        );
+        let token: fn() -> logic::CardDefinition = || {
+            logic::CardDefinition::Single(logic::CardFace {
+                name: terms::CardName::from("Test Token"),
+                cost: logic::Mana::default(),
+                stated_colors: Vec::new(),
+                type_line: logic::TypeLine::default(),
+                power_toughness: None,
+                loyalty: None,
+                text: vec![logic::Ability::from(card_text::activated(
+                    card_text::exile(one(creature())),
+                    card_text::draw(1),
+                ))],
+                added_keywords: Vec::new(),
+            })
+        };
+        let create_tokens = logic::Effect::from_kind(terms::EffectKind::CreateTokens {
+            count: terms::Amount::Fixed(1),
+            definition: logic::TokenDefinition::from(token),
+            enters_tapped: false,
+        });
+        assert!(
+            Modification::Spell(Box::new(create_tokens)).has_unpayable_cost(),
+            "CreateTokens walks its definition's abilities"
+        );
+        let abilities: fn() -> Vec<Modification> = || {
+            vec![Modification::Activated(Box::new(card_text::activated(
+                card_text::exile(one(creature())),
+                card_text::draw(1),
+            )))]
+        };
+        let keyword = logic::Keyword::from_plain(terms::KeywordId("test/granted"), abilities);
+        let create_copies = logic::Effect::from_kind(terms::EffectKind::CreateCopyTokens {
+            count: terms::Amount::Fixed(1),
+            source: terms::ArgRef::Created,
+            colors: None,
+            additional_subtypes: Vec::new(),
+            power_toughness: None,
+            no_mana_cost: false,
+            keyword_grants: vec![keyword],
+            enters_tapped: false,
+        });
+        assert!(
+            Modification::Spell(Box::new(create_copies)).has_unpayable_cost(),
+            "CreateCopyTokens walks its keyword grants"
+        );
     }
 }

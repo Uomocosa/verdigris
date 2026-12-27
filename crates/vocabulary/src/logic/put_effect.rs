@@ -75,11 +75,16 @@ impl PutEffect {
     /// “Return [object] to its owner’s hand” (702.49a, 702.109a, 702.188a) is this put
     /// into the owner’s hand (400.6; “return” is not a CR term): as an effect it moves the
     /// object, as a cost (118.1) it is a `ReturnToHand` part. The position decides, like
-    /// `exile(..)` and `sacrifice(..)`. A put into any other zone, or of a named object,
-    /// has no cost form: as a cost it is `Cost::not_a_cost()`.
+    /// `exile(..)` and `sacrifice(..)`. A put into any other zone, of a target or named
+    /// object, or stating `.from(..)` has no cost form: as a cost it is
+    /// `Cost::not_a_cost()`.
     #[must_use]
     pub fn into(self, zone: terms::Zone) -> logic::CostOrEffect {
-        let cost = return_to_hand_cost(&self.object, zone);
+        let cost = if self.from.is_some() {
+            None
+        } else {
+            return_to_hand_cost(&self.object, zone)
+        };
         let effect = self.into_effect(zone);
         match cost {
             Some(cost) => logic::CostOrEffect::new(effect, cost),
@@ -151,8 +156,8 @@ fn selection_on_bottom_of(
 }
 
 /// The `ReturnToHand` cost part of a put into the owner’s hand (702.49a): a fixed
-/// number chosen from a filter, or a fixed target. A named object (`put(THIS)`) or a
-/// put anywhere else cannot be that cost.
+/// number chosen from a filter. A target, a named object (`put(THIS)`), a put
+/// stating `.from(..)`, or a put anywhere else cannot be that cost.
 fn return_to_hand_cost(object: &logic::PutObject, zone: terms::Zone) -> Option<logic::Cost> {
     if zone != HAND.of(terms::arg_ref::OWNER) {
         return None;
@@ -164,9 +169,6 @@ fn return_to_hand_cost(object: &logic::PutObject, zone: terms::Zone) -> Option<l
                 return None;
             }
             (count, selection.filter.clone())
-        }
-        logic::PutObject::Target(target) if target.when.is_none() && target.min == target.count => {
-            (target.count, target.filter.clone())
         }
         logic::PutObject::Target(_) | logic::PutObject::Arg(_) => return None,
     };
@@ -185,6 +187,8 @@ mod tests {
     use crate::logic;
     use crate::terms;
     use crate::terms::arg_ref::OWNER;
+
+    use crate::card_text::one;
 
     use super::PutEffect;
 
@@ -244,5 +248,19 @@ mod tests {
             tapped.kind,
             terms::EffectKind::PutIntoZone { tapped: true, .. }
         ));
+        let target_cost: logic::Cost =
+            card_text::put(card_text::target(1, creature())).into(HAND.of(OWNER)).into();
+        assert_eq!(
+            target_cost,
+            logic::Cost::not_a_cost(),
+            "a put of a target has no cost form"
+        );
+        let from_cost: logic::Cost =
+            card_text::put(one(creature())).from(GRAVEYARD).into(HAND.of(OWNER)).into();
+        assert_eq!(
+            from_cost,
+            logic::Cost::not_a_cost(),
+            "a put stating .from(..) has no cost form"
+        );
     }
 }

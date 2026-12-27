@@ -9,7 +9,7 @@ pub use vocabulary::card_text::{
     destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, face_down,
     gain, gain_control_of, gain_life, get, instant_spell, land, lose_life, mill, nonblack_creature,
     noncreature_spell, owned_by, pay, permanent, phase_in, phase_in_all, phase_out, phase_out_all,
-    phased_out, player, regenerate, regeneration_applied, reveal, sacrifice, set_life_total, spell,
+    phased_out, regenerate, regeneration_applied, reveal, sacrifice, set_life_total, spell,
     take_an_extra_turn, tap, tapped, target, token, turn_face_down, up_to, win_the_game,
 };
 pub use vocabulary::logic::{Effect, Filter, Target};

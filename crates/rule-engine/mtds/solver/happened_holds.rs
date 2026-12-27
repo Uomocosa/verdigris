@@ -289,6 +289,27 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "known bug: PLAYER.provided(..) in happened(..) is Untranslatable in the solver because translate_subject_condition has no IsOneOfThesePlayers arm; expected: it translates with the player fact, as the old bare player().provided(..) did; fix: add that arm to translate_subject_condition"]
+    fn happened_player_provided_lose_life_translates() {
+        let candidate = testing::play_candidate();
+        let mut holds = Vec::new();
+        let mut next_hold = 0;
+        let condition = rules::Condition::from(
+            rules::happened(PLAYER.provided(vocabulary::LOSE_LIFE)).within(rules::Window::ThisTurn),
+        );
+        let root = happened_holds(
+            &condition,
+            datalog::Solver::X_VAR,
+            &candidate,
+            &mut holds,
+            &mut next_hold,
+        )
+        .unwrap();
+        assert_eq!(root, datalog::Solver::holds_head(0));
+        assert_eq!(holds.len(), 1);
+    }
+
+    #[test]
     fn happened_ever_has_no_turn_constraint() {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();

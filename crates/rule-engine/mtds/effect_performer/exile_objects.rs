@@ -1,5 +1,4 @@
 use crate::cards;
-use crate::events;
 use crate::rules;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
@@ -9,6 +8,7 @@ pub fn exile_objects<E: Event>(
     context: &rules::EffectContext<'_, E>,
     reference: &terms::ArgRef,
     cause: rules::EventId,
+    then: Option<&vocabulary::logic::Effect>,
 ) -> Vec<rules::EffectOutput> {
     performer
         .referenced_objects(context, reference)
@@ -32,20 +32,7 @@ pub fn exile_objects<E: Event>(
             let to_entity =
                 context.answers.zone_entity(terms::Zone::Exile, context.event, owner)?;
             Some(rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(
-                events::MoveToZone {
-                    exiled_by: context.pair.map(|pair| terms::ExileLink {
-                        source: context.source,
-                        pair,
-                    }),
-                    object,
-                    from: Some(from_entity),
-                    to: to_entity,
-                    cause,
-                    counters: Vec::new(),
-                    is_entering_tapped: false,
-                    enters_face: None,
-                    then: None,
-                },
+                performer.exile_move(context, object, from_entity, to_entity, cause, then),
             )))
         })
         .collect()
@@ -83,6 +70,7 @@ mod tests {
                     &context,
                     &terms::ArgRef::Arg(events::Draw::PLAYER),
                     rules::EventId("702.116a/exile"),
+                    None,
                 );
                 assert!(outputs.is_empty());
                 let outputs = exile_objects(
@@ -90,8 +78,26 @@ mod tests {
                     &context,
                     &terms::ArgRef::Entity(*bears),
                     rules::EventId("702.116a/exile"),
+                    None,
                 );
                 assert_eq!(outputs.len(), 1);
+                let follow_up = vocabulary::card_text::draw(1);
+                let outputs = exile_objects(
+                    &rules::EffectPerformer,
+                    &context,
+                    &terms::ArgRef::Entity(*bears),
+                    rules::EventId("702.116a/exile"),
+                    Some(&follow_up),
+                );
+                let rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(moved)) = &outputs[0]
+                else {
+                    panic!("exile announces a move");
+                };
+                assert_eq!(
+                    moved.then.as_deref(),
+                    Some(&follow_up),
+                    "each exiled object's move carries the follow-up"
+                );
             })
             .unwrap();
         Ok(())

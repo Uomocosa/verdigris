@@ -4,6 +4,13 @@ use crate::testing;
 
 pub fn compile_card_pool_part(part: usize, parts: usize) -> Result<(), String> {
     for card in testing::ALL_CARDS.iter().skip(part).step_by(parts) {
+        let definition = (card.definition)();
+        if definition.text.iter().any(vocabulary::logic::Ability::has_unpayable_cost) {
+            return Err(format!(
+                "card {} carries a cost holding an unpayable part",
+                card.name
+            ));
+        }
         let (mut game, _) = testing::MockGame::new([testing::P1.battlefield([*card]), testing::P2]);
         game.pass_priority().map_err(|error| error.to_string())?;
         game.read_rules(|answers, _legal| -> Result<(), String> {

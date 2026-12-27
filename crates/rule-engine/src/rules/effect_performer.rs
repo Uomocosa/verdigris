@@ -225,6 +225,7 @@ impl EffectPerformer {
         kind: &terms::EffectKind,
         context: &rules::EffectContext<'_, E>,
         cause: rules::EventId,
+        then: Option<&logic::Effect>,
     ) -> Vec<rules::EffectOutput> {
     }
 
@@ -283,6 +284,7 @@ impl EffectPerformer {
         context: &rules::EffectContext<'_, E>,
         reference: &terms::ArgRef,
         cause: rules::EventId,
+        then: Option<&logic::Effect>,
     ) -> Vec<rules::EffectOutput> {
     }
 

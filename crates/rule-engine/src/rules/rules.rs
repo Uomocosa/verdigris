@@ -782,7 +782,6 @@ impl Rules<'_, '_> {
     }
 
     pub(crate) fn delegated_pattern(
-        &self,
         provided: &vocabulary::terms::ProvidedEvent,
     ) -> Option<rules::EventPattern> {
     }

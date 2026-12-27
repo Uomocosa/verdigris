@@ -57,6 +57,29 @@ impl From<terms::Replacement> for Ability {
 }
 
 impl Ability {
+    /// True when this ability holds a cost with an unpayable part (118.3).
+    #[must_use]
+    pub fn has_unpayable_cost(&self) -> bool {
+        match self {
+            Self::Spell(effect) => terms::Modification::Spell(effect.clone()).has_unpayable_cost(),
+            Self::Triggered(triggered) => {
+                terms::Modification::Triggered(triggered.clone()).has_unpayable_cost()
+            }
+            Self::Activated(activated) => {
+                terms::Modification::Activated(activated.clone()).has_unpayable_cost()
+            }
+            Self::Static(terms::StaticAbility::Continuous(continuous)) => {
+                terms::Modification::Continuous(continuous.clone()).has_unpayable_cost()
+            }
+            Self::Static(terms::StaticAbility::Keyword(keyword)) => {
+                keyword.abilities().iter().any(terms::Modification::has_unpayable_cost)
+            }
+            Self::Static(terms::StaticAbility::Replacement(terms::Replacement::Rule(rule))) => {
+                terms::Modification::Rule(rule.as_ref().clone()).has_unpayable_cost()
+            }
+        }
+    }
+
     /// The layered change gaining this ability (613.1f, layer 6). A keyword keeps the
     /// `GainKeyword` shape its rules read; any other ability is gained as an ability.
     pub(crate) fn gain_layered(self) -> terms::Layered {
@@ -111,7 +134,9 @@ impl Ability {
 
 #[cfg(test)]
 mod tests {
+    use crate::ENTER;
     use crate::PLAYER;
+    use crate::THIS;
     use crate::logic;
     use crate::terms;
 
@@ -137,5 +162,35 @@ mod tests {
             panic!("a cant ability restricts an event");
         };
         assert_eq!(restriction.id.card, "test_card");
+        let unpayable = Ability::from(card_text::activated(
+            card_text::exile(card_text::one(card_text::creature())),
+            card_text::draw(1),
+        ));
+        assert!(
+            unpayable.has_unpayable_cost(),
+            "an activated ability whose cost has no cost form is unpayable"
+        );
+        let payable = Ability::from(card_text::activated(
+            card_text::tap(THIS),
+            card_text::draw(1),
+        ));
+        assert!(
+            !payable.has_unpayable_cost(),
+            "a payable activated cost is not unpayable"
+        );
+        let granted = Ability::from(card_text::whenever(THIS.provided(ENTER), |_| {
+            logic::Effect::from_kind(terms::EffectKind::ApplyModification(
+                terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![
+                    Ability::from(card_text::activated(
+                        card_text::exile(card_text::one(card_text::creature())),
+                        card_text::draw(1),
+                    )),
+                ])),
+            ))
+        }));
+        assert!(
+            granted.has_unpayable_cost(),
+            "a triggered ability granting an unpayable activated ability is unpayable"
+        );
     }
 }

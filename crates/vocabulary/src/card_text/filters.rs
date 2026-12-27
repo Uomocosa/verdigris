@@ -327,8 +327,3 @@ pub fn under_your_control_since_turn_began() -> logic::Filter {
 pub fn blocking_or_blocked_by(who: impl Into<terms::ArgRef>) -> logic::Filter {
     logic::Filter::blocking_or_blocked_by(who)
 }
-
-#[must_use]
-pub fn player() -> logic::Filter {
-    logic::Filter::player()
-}
