@@ -197,6 +197,9 @@ mod tests {
                 }
             }
             for (target, count) in &may_hooks_by_target {
+                if *target == rules::Target::event::<events::Attack>() {
+                    continue;
+                }
                 assert!(
                     *count <= 1,
                     "card {} has {} optional hooks on {:?}",

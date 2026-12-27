@@ -41,11 +41,13 @@ pub fn r605_3a_mana_abilities(
     mut failures: ResMut<datalog::TranslationFailures>,
     state: Res<turns::TurnState>,
     payment: Res<stack::ResolutionPayment>,
+    attack_costs: Res<turns::PendingAttackCosts>,
     permanents: TappablePermanent<'_, '_>,
     assisting: Query<'_, '_, (&'static stack::CastingStage, &'static stack::AssistChosen)>,
 ) {
     let state = state.into_inner();
     let payment = payment.into_inner();
+    let attack_costs = attack_costs.into_inner();
     let mut activations = Vec::new();
     {
         let answers = sets.p0();
@@ -90,20 +92,28 @@ pub fn r605_3a_mana_abilities(
                 matches!(stage, stack::CastingStage::AwaitingAssistPayment)
                     && **chosen == action.player
             });
+            let paying_attack_cost = attack_costs
+                .iter()
+                .any(|costs| costs.locked_mana.is_some() && costs.player == action.player);
             let lacks_priority = state.priority.holder != Some(action.player)
                 && payment.is_none_or(|(_, payer, _)| payer != action.player)
-                && !is_assisting;
+                && !is_assisting
+                && !paying_attack_cost;
             bevy::log::debug!(
                 target: "verdigris::605.3a",
                 ?permanent,
                 player = ?action.player,
                 lacks_priority,
+                paying_attack_cost,
+                pending_attack_costs = ?attack_costs.0.len(),
                 "whether a mana ability may be activated"
             );
             if lacks_priority
                 || **controller != action.player
                 || tapped.is_some()
-                || (!is_assisting && permission != Some(rules::Legality::Legal))
+                || (!is_assisting
+                    && !paying_attack_cost
+                    && permission != Some(rules::Legality::Legal))
             {
                 rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
                 continue;

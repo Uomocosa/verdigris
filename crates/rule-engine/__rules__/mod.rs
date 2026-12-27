@@ -59,6 +59,7 @@ pub mod r506_5_r508_1m_r508_2a_r508_3a_attack_triggers;
 pub mod r507_1_choose_defending_player;
 pub mod r508_1a_declare_attackers;
 pub mod r508_1f_tap_attackers;
+pub mod r508_1g_r508_1h_r508_1i_r508_1j_attack_costs;
 pub mod r508_1k_becomes_attacking;
 pub mod r508_8_skip_combat_steps;
 pub mod r509_1a_declare_blockers;

@@ -48,7 +48,7 @@ pub use during_resolution::DURING_RESOLUTION;
 pub use effects::{
     AsItBecomes, ChooseEffect, CreateCopyEffect, CreateEffect, ExileFromTopEffect,
     ExileFromTopZone, LookAtTopEffect, RESULT_OBJECTS, RevealTopEffect, additional_cost,
-    additional_phase, any_time, as_it_becomes, attach, attack_with, become_color, becomes,
+    additional_phase, any_time, as_, as_it_becomes, attach, attack_with, become_color, becomes,
     begin_the_game_on_the_battlefield, cast_for, cast_prototyped, cast_without_paying,
     cast_without_paying_objects, choose, choose_an_opponent, convert, copy, copy_card, counter,
     create, create_copy_of, delayed, destroy, destroy_all, detach, devoured, discard, double_power,

@@ -68,19 +68,22 @@ type Permanents<'w, 's> = Query<
 /// # Notes
 ///
 /// Assist adds this chance inside a cast: the player chosen for assist may tap a basic land
-/// for mana while their payment is asked, without priority.
+/// for mana while their payment is asked, without priority. The same chance exists while a
+/// locked attack cost waits for mana (508.1i).
 pub fn r305_6_basic_land_mana_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     state: Res<turns::TurnState>,
     payment: Res<stack::ResolutionPayment>,
+    attack_costs: Res<turns::PendingAttackCosts>,
     permanents: Permanents<'_, '_>,
     mut sets: ParamSet<(rules::Rules<'_, '_>, Query<&'static mut cards::ManaPool>)>,
     paying: PayingSpells<'_, '_>,
 ) {
     let state = state.into_inner();
     let payment = payment.into_inner();
+    let attack_costs = attack_costs.into_inner();
     let mut activations: Vec<(players::PlayerId, bevy::prelude::Entity, cards::ManaSymbol)> =
         Vec::new();
     {
@@ -140,7 +143,10 @@ pub fn r305_6_basic_land_mana_ability(
                 is_assisting |= stage == Some(&stack::CastingStage::AwaitingAssistPayment)
                     && chosen.is_some_and(|chosen| **chosen == action.player);
             }
-            if (lacks_priority && !is_paying_a_spell && !is_assisting)
+            let is_paying_attack_cost = attack_costs
+                .iter()
+                .any(|costs| costs.locked_mana.is_some() && costs.player == action.player);
+            if (lacks_priority && !is_paying_a_spell && !is_assisting && !is_paying_attack_cost)
                 || **controller != action.player
                 || tapped.is_some()
             {

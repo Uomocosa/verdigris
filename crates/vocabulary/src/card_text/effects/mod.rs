@@ -1,6 +1,7 @@
 mod additional_cost;
 mod additional_phase;
 mod any_time;
+mod as_it_attacks;
 mod as_it_becomes;
 mod attach;
 mod attack_with;
@@ -81,6 +82,7 @@ mod win_the_game;
 pub use additional_cost::additional_cost;
 pub use additional_phase::additional_phase;
 pub use any_time::any_time;
+pub use as_it_attacks::as_;
 pub use as_it_becomes::{AsItBecomes, as_it_becomes};
 pub use attach::attach;
 pub use attack_with::attack_with;

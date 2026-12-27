@@ -1,9 +1,10 @@
-use bevy::prelude::{Commands, MessageReader, MessageWriter};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, ResMut};
 
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::events;
+use crate::turns;
 
 /// 508.1k Each chosen creature still controlled by the active player becomes an attacking creature.
 /// It remains an attacking creature until it’s removed from combat or the combat phase ends,
@@ -23,6 +24,11 @@ use crate::events;
 /// # Notes
 ///
 /// `cards::Attacking(player)` holds the player the creature attacks (508.1b), not its controller.
+/// While the 508.1g–j cost step (`r508_1g_..._attack_costs`) still holds the attacker in
+/// `turns::PendingAttackCosts`, this rule waits: the cost step re-emits `Resolve<Attack>`
+/// after paying (as `answer_may` does for a declined `may`), and only that settled arrival
+/// inserts `Attacking` and writes `Did`.
+///
 /// `Attempt`/`Resolve`/`Did<Attack>` all carry the attacked player in `player`: 508.1a names the
 /// defending player when announcing the event, and 506.2 derives the attacking player (the
 /// attacker's controller) from game state for the 508.1a control restriction. This rule therefore
@@ -32,8 +38,18 @@ pub fn r508_1k_becomes_attacking(
     mut declared: MessageReader<Resolve<events::Attack>>,
     mut did_declare: MessageWriter<Did<events::Attack>>,
     mut commands: Commands,
+    mut pending: ResMut<turns::PendingAttackCosts>,
 ) {
     for declared in declared.read() {
+        if let Some(index) = pending.iter().position(|costs| costs.attacker == declared.attacker) {
+            let settled = pending
+                .get(index)
+                .is_some_and(|costs| costs.costs.is_empty() && costs.locked_mana.is_none());
+            if !settled {
+                continue;
+            }
+            pending.remove(index);
+        }
         commands.entity(declared.attacker).insert(cards::Attacking(declared.player));
         did_declare.write(Did(**declared));
     }

@@ -19,6 +19,7 @@ pub fn register_resources(app: &mut App) {
     app.init_resource::<actions::AskQueue>();
     app.init_resource::<turns::BandBlocksToAnnounce>();
     app.init_resource::<turns::CombatDamageParticipants>();
+    app.init_resource::<turns::PendingAttackCosts>();
     app.init_resource::<turns::DayNight>();
     app.world_mut().spawn(history::GameHistory::default());
     app.init_resource::<StateBasedActionsPerformed>();
@@ -39,6 +40,7 @@ mod tests {
 
     use crate::actions;
     use crate::stack;
+    use crate::turns;
 
     use super::register_resources;
 
@@ -48,5 +50,6 @@ mod tests {
         register_resources(&mut app);
         assert!(app.world().get_resource::<actions::PendingChoice>().is_some());
         assert!(app.world().get_resource::<stack::PendingFreeCasts>().is_some());
+        assert!(app.world().get_resource::<turns::PendingAttackCosts>().is_some());
     }
 }
