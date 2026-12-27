@@ -1550,6 +1550,41 @@ mod tests {
     }
 
     #[test]
+    fn casting_test_crabomination_with_emerge_from_artifact_sacrificing_an_artifact_reduces_its_cost()
+    -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([BONESPLITTER]).hand([TEST_CRABOMINATION]).mana_pool(mana![4, B, B]),
+            P2,
+        ]);
+        let [test_crabomination] =
+            game.player(p1).cards_in(HAND).exactly::<1>(TEST_CRABOMINATION)?;
+        let [bonesplitter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BONESPLITTER)?;
+        game.play([p1.cast_in_form(
+            test_crabomination,
+            terms::CastForm::Alternative(terms::KeywordId("702.119b/emerge-from"), 0),
+        )])?;
+        game.play([p1.sacrifice([bonesplitter])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.119b: paying the emerge from artifact cost reduced by the sacrificed artifact's mana value"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "{{5}}{{B}}{{B}} reduced by {{1}} for the sacrificed Bonesplitter's mana value"
+        );
+        assert!(game.moved(bonesplitter).to(GRAVEYARD).of(p1));
+        assert!(game.stack().has(TEST_CRABOMINATION));
+        for _ in 0..4 {
+            game.pass_priority_all()?;
+        }
+        assert!(game.moved(test_crabomination).to(BATTLEFIELD).of(p1));
+        assert_eq!(game.pt(test_crabomination), Some(crate::pt!(5, 5)));
+        Ok(())
+    }
+
+    #[test]
     #[ignore = "known bug: sacrificing a token that copies a card reduces the emerge cost by nothing, because the token's CardDefinition cost is read as {0}; expected: 707.2 (a copy acquires the copied mana cost) with 202.3 (mana value is the total mana in its mana cost), so the reduction is the copied card's mana value; fix: give a copy token the copied definition's cost, or read the copied mana value in sacrificed_cost_of"]
     fn casting_wretched_gryff_with_emerge_sacrificing_a_token_copy_reduces_by_the_copied_mana_value()
     -> TestResult {
