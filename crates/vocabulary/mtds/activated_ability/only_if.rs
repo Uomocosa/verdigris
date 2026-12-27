@@ -3,10 +3,10 @@ use crate::terms;
 
 pub fn only_if(
     mut ability: terms::ActivatedAbility,
-    condition: logic::Condition,
+    condition: impl Into<logic::Condition>,
 ) -> terms::ActivatedAbility {
     if let terms::ActivatedAbility::Effect { instructions, .. } = &mut ability {
-        instructions.only_if = Some(condition);
+        instructions.only_if = Some(condition.into());
     }
     ability
 }

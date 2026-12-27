@@ -100,6 +100,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::PLAYER;
     use crate::datalog;
     use crate::events;
     use crate::mana;
@@ -108,6 +109,7 @@ mod tests {
     use crate::testing::*;
     use frogmyr::Facts;
     use frogmyr::Value;
+    use vocabulary::logic::event::Event;
 
     use super::burial_facts;
 
@@ -196,18 +198,19 @@ mod tests {
                 facts.contains(&elemental, &terms),
                 "603.10: the buried awakened land was an Elemental as it last existed"
             );
-            let condition = rules::happened(
-                vocabulary::card_text::subtype(vocabulary::prelude::ELEMENTAL).died(),
+            let within = rules::happened(
+                vocabulary::card_text::subtype(vocabulary::prelude::ELEMENTAL)
+                    .provided(vocabulary::DIE),
             )
-            .this_turn();
-            let rules::Condition::Happened(pattern, window) = &condition else {
-                panic!("happened builds a Happened condition");
-            };
+            .within(rules::Window::ThisTurn);
+            let pattern = &within.pattern;
+            let window = within.window;
+            let condition = rules::Condition::from(within.clone());
             let probe = events::AbilityContext {
                 spell_or_ability: *forest,
             };
             assert!(
-                answers.rules.eval_happened(pattern, *window, &probe, None),
+                answers.rules.eval_happened(pattern, window, &probe, None),
                 "Rust interpreter: an Elemental died this turn"
             );
             let mut solver_facts = Facts::default();
@@ -241,6 +244,70 @@ mod tests {
                     ]
                 ),
                 "solver interpreter: an Elemental died this turn"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn cast_count_matches_in_solver_and_engine() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LIGHTNING_BOLT, LIGHTNING_BOLT]).mana_pool(mana![R, R]),
+            P2,
+        ]);
+        let [bolt, other_bolt] = game.player(p1).cards_in(HAND).exactly::<2>(LIGHTNING_BOLT)?;
+        game.play([
+            p1.cast(bolt).targeting(p2),
+            p1.cast(other_bolt).targeting(p2),
+        ])?;
+        game.read_rules(|answers, _legal| {
+            let cast_within = rules::happened(PLAYER.cast(vocabulary::card_text::spell()))
+                .within(rules::Window::ThisTurn);
+            let cast_condition =
+                cast_within.clone().count().is(vocabulary::terms::Value(2).or_more());
+            let probe = events::AbilityContext {
+                spell_or_ability: *bolt,
+            };
+            assert!(
+                answers
+                    .rules
+                    .eval_happened(&cast_within.pattern, cast_within.window, &probe, None,),
+                "Rust interpreter: two spells were cast this turn"
+            );
+            let mut solver_facts = Facts::default();
+            datalog::Solver::history_facts(&answers.rules, p1.id, &mut solver_facts);
+            datalog::Solver::turn_facts(&answers.rules, &mut solver_facts);
+            let mut holds = Vec::new();
+            let mut next_hold = 0;
+            let candidate = datalog::Solver::candidate_for::<events::Cast>()[0].head.clone();
+            let _ = solver_facts.add(
+                candidate.rel,
+                vec![
+                    Value::Sym(*events::Cast::ID),
+                    Value::Entity(bolt.to_bits()),
+                    Value::Entity(p1.id.to_bits()),
+                ],
+            );
+            let root = datalog::Solver::happened_holds(
+                &cast_condition,
+                datalog::Solver::X_VAR,
+                &candidate,
+                &mut holds,
+                &mut next_hold,
+            )
+            .unwrap();
+            holds.extend(datalog::Ruleset::considered_rules());
+            let derived = frogmyr::Program { rules: holds }.evaluate(&solver_facts).unwrap();
+            assert!(
+                derived.contains(
+                    &root.rel,
+                    &[
+                        Value::Entity(bolt.to_bits()),
+                        Value::Entity(p1.id.to_bits())
+                    ]
+                ),
+                "solver interpreter: the caster cast another spell this turn"
             );
         })
         .unwrap();

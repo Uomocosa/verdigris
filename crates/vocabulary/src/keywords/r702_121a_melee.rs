@@ -30,5 +30,5 @@ fn opponents_attacked() -> logic::Filter {
     OPPONENT
         & happened((creature() & controlled_by(YOU)).provided(ATTACK))
             .at(ATTACKED_PLAYER)
-            .this_combat()
+            .within(THIS_COMBAT)
 }

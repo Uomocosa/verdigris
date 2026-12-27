@@ -9,6 +9,6 @@ use crate::prelude::*;
 #[keyword("702.86/annihilator")]
 pub fn annihilator(n: i32) -> logic::Keyword {
     whenever(THIS.provided(ATTACK), |_| {
-        DEFENDING_PLAYER.sacrifice(terms::Amount::from(n) * permanent())
+        DEFENDING_PLAYER.sacrifice(n * permanent())
     })
 }

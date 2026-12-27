@@ -75,6 +75,9 @@ pub fn happened_count<E: Event>(
             bound,
         )),
         rules::EventPattern::Provided(provided) => {
+            if let Some(delegated) = answers.delegated_pattern(provided) {
+                return happened_count(answers, &delegated, window, event, viewpoint, before);
+            }
             let source = answers.spell_entity(event);
             let definition: vocabulary::logic::Definition =
                 vocabulary::logic::Definition::from(provided.definition.clone());

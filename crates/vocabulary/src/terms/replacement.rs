@@ -28,11 +28,11 @@ impl Replacement {
     }
 
     #[must_use]
-    pub fn if_(self, condition: logic::Condition) -> Self {
+    pub fn if_(self, condition: impl Into<logic::Condition>) -> Self {
         let Self::Rule(mut change) = self;
         match &mut change.change {
             terms::Change::Modify { when, .. } | terms::Change::Instead { when, .. } => {
-                *when = when.clone() & condition;
+                *when = when.clone() & condition.into();
             }
             _ => {}
         }

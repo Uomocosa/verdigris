@@ -214,7 +214,7 @@ mod tests {
             tapped.parts,
             vec![terms::CostPart::tap_exactly(1, creature())]
         );
-        let tapped_two: Cost = tap(terms::Amount::Fixed(2) * creature()).into();
+        let tapped_two: Cost = tap(2 * creature()).into();
         assert_eq!(
             tapped_two.parts,
             vec![terms::CostPart::tap_exactly(2, creature())]

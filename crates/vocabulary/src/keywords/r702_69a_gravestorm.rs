@@ -13,6 +13,6 @@ use crate::prelude::*;
 #[keyword("702.69a/gravestorm")]
 pub fn gravestorm() -> logic::Keyword {
     when(THIS.provided(CAST), |_| {
-        copy(THIS) * happened(permanent().died()).count().this_turn()
+        copy(THIS) * happened(permanent().provided(DIE)).within(THIS_TURN).count().into()
     })
 }

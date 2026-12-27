@@ -849,6 +849,8 @@ impl Solver {
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, datalog::TranslationError> {
     }
+    pub(crate) fn died_subject_of(inner: &rules::EventPattern) -> Option<rules::Condition> {}
+    pub(crate) fn cast_caster_of(inner: &rules::EventPattern) -> Option<rules::Players> {}
     pub(crate) fn happened_provided_holds(
         condition: &rules::Condition,
         provided: &vocabulary::terms::ProvidedEvent,

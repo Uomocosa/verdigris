@@ -15,7 +15,7 @@ use crate::prelude::*;
 /// (613.1f), so a granted spectacle is offered like a printed one. The condition composes the
 /// named `LOSE_LIFE` definition: an opponent
 /// of the caster (`OPPONENT.provided(LOSE_LIFE)`) who is the player
-/// of a `LoseLife` event in this turn's history (`happened(...).this_turn()`).
+/// of a `LoseLife` event in this turn's history (`happened(...).within(THIS_TURN)`).
 /// “You may pay” is the caster's yes/no pick while casting, asked by `r601_2c_targets`.
 ///
 /// An announced `CastForm::Alternative(702.137a/spectacle, 0)` (601.2b “the player announces their
@@ -32,6 +32,6 @@ pub fn spectacle(mana: logic::Mana) -> logic::Keyword {
 /// "an opponent lost life this turn" (702.137a), resolved against the caster: the
 /// subject is an opponent (`OPPONENT.provided(LOSE_LIFE)`) who is the player of a
 /// `LoseLife` event in this turn's history.
-fn opponent_lost_life_this_turn() -> logic::Condition {
-    happened(OPPONENT.provided(LOSE_LIFE)).this_turn()
+fn opponent_lost_life_this_turn() -> HappenedWithin {
+    happened(OPPONENT.provided(LOSE_LIFE)).within(THIS_TURN)
 }

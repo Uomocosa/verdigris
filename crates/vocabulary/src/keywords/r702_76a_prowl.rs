@@ -50,10 +50,10 @@ pub fn was_prowled() -> logic::Condition {
 
 /// 702.76a: a player was dealt combat damage this turn by a source that, at the time it dealt
 /// that damage, was under your control and had any of this spell's creature types.
-fn prowl_condition() -> logic::Condition {
+fn prowl_condition() -> HappenedWithin {
     happened(
         (any_source() & controlled_by(YOU) & sharing_a(CREATURE_TYPE).with(THIS))
             .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)),
     )
-    .this_turn()
+    .within(THIS_TURN)
 }

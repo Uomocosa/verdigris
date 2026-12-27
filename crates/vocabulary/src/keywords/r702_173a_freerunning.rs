@@ -53,10 +53,10 @@ fn freerunning_condition() -> logic::Condition {
         (creature() & controlled_by(YOU) & subtype(ASSASSIN))
             .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)),
     )
-    .this_turn()
+    .within(THIS_TURN)
         | happened(
             (creature() & controlled_by(YOU) & commander())
                 .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)),
         )
-        .this_turn()
+        .within(THIS_TURN)
 }

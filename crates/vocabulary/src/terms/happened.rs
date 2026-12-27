@@ -16,33 +16,48 @@ impl Happened {
         self
     }
 
-    /// "how many": the number of matching past events, counted when the effect is applied.
+    /// The past event in a time window: `happened(..).within(THIS_TURN)`.
     #[must_use]
-    pub fn count(self) -> terms::HappenedCount {
+    pub fn within(self, window: terms::Window) -> terms::HappenedWithin {
         let Self(pattern) = self;
-        terms::HappenedCount {
+        terms::HappenedWithin {
             pattern,
+            window,
             before: None,
         }
     }
 
+    /// Exactly `.within(THIS_TURN)`, same data.
     #[must_use]
-    pub fn this_turn(self) -> logic::Condition {
+    pub fn this_turn(self) -> terms::HappenedWithin {
         let Self(pattern) = self;
-        logic::Condition::Happened(pattern, terms::Window::ThisTurn)
+        terms::HappenedWithin {
+            pattern,
+            window: terms::THIS_TURN,
+            before: None,
+        }
     }
 
+    /// Exactly `.within(THIS_COMBAT)`, same data.
     #[must_use]
-    pub fn this_combat(self) -> logic::Condition {
+    pub fn this_combat(self) -> terms::HappenedWithin {
         let Self(pattern) = self;
-        logic::Condition::Happened(pattern, terms::Window::ThisCombat)
+        terms::HappenedWithin {
+            pattern,
+            window: terms::THIS_COMBAT,
+            before: None,
+        }
     }
 
     /// "since the beginning of your last [step]": the controller's most recent [step] of this kind
     /// that began before the current one. (CR 702.30a)
     #[must_use]
-    pub fn since_the_beginning_of_your_last(self, step: logic::Step) -> logic::Condition {
+    pub fn since_the_beginning_of_your_last(self, step: logic::Step) -> terms::HappenedWithin {
         let Self(pattern) = self;
-        logic::Condition::Happened(pattern, terms::Window::SinceBeginningOfYourLast(step))
+        terms::HappenedWithin {
+            pattern,
+            window: terms::Window::SinceBeginningOfYourLast(step),
+            before: None,
+        }
     }
 }

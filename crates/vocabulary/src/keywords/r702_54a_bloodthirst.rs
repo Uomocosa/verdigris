@@ -15,5 +15,6 @@ use crate::prelude::*;
 /// source apply a change once per matching instance (`mtds/rules/replacements.rs`).
 #[keyword("702.54/bloodthirst")]
 pub fn bloodthirst(n: i32) -> logic::Keyword {
-    enters_with(n * PLUS_ONE_PLUS_ONE).if_(OPPONENT.was_dealt_damage().this_turn())
+    enters_with(n * PLUS_ONE_PLUS_ONE)
+        .if_(happened(DEAL_DAMAGE & recipient().is_a(OPPONENT)).within(THIS_TURN))
 }

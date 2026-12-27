@@ -11,7 +11,7 @@ pub const OX_OF_AGONAS: testing::ReferenceCard = testing::ReferenceCard {
             }),
             keywords::escape(
                 pay(cost![R, R])
-                    & exile(terms::Amount::Fixed(8) * logic::Filter::from_in_zone(GRAVEYARD.of(YOU))),
+                    & exile(8 * logic::Filter::from_in_zone(GRAVEYARD.of(YOU))),
             ),
             keywords::escapes_with(1 * PLUS_ONE_PLUS_ONE),
         }

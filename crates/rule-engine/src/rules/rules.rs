@@ -781,6 +781,12 @@ impl Rules<'_, '_> {
     ) -> i32 {
     }
 
+    pub(crate) fn delegated_pattern(
+        &self,
+        provided: &vocabulary::terms::ProvidedEvent,
+    ) -> Option<rules::EventPattern> {
+    }
+
     pub(crate) fn deal_damage_source_rows(&self, entity: Entity) -> Vec<history::WasRow> {}
 
     pub(crate) fn eval_activation_condition<E: vocabulary::logic::event::Event>(

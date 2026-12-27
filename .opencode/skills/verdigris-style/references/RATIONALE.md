@@ -189,3 +189,15 @@ target(1, creature().in_zone(GRAVEYARD.of(YOU)))
 // Bad: a creature on the battlefield and in a graveyard at once — never matches
 creature() & in_zone(GRAVEYARD.of(YOU))
 ```
+
+**17. One meaning, one syntax. Sugar is allowed only when it builds the same data.**
+Two data shapes for one meaning are not: a second builder that records the same fact in a different shape (a count inside an event pattern, a named pattern for one event) drifts from the first. Sugar that expands to exactly the general form is fine (`.this_turn()` is `.within(THIS_TURN)`).
+
+```rust
+// Good: one form for a past event in a window, the count after it
+happened(OPPONENT.provided(LOSE_LIFE)).within(THIS_TURN)
+happened(PLAYER.cast(spell())).within(THIS_TURN).count().is(at_least(2))
+// Bad: a second shape for the same fact
+OPPONENT.was_dealt_damage().this_turn()
+happened(cast_by(YOU).count().is(at_least(2))).this_turn()
+```

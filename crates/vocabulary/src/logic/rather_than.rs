@@ -39,7 +39,7 @@ impl RatherThan {
 impl RatherThan {
     /// “if [condition]” (702.76a): the cost is offered only while the condition holds.
     #[must_use]
-    pub fn if_(self, condition: logic::Condition) -> terms::Modification { self.build(Some(condition)) }
+    pub fn if_(self, condition: impl Into<logic::Condition>) -> terms::Modification { self.build(Some(condition.into())) }
 }
 
 impl RatherThan {

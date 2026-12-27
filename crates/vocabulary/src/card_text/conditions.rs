@@ -326,13 +326,6 @@ pub fn happened(pattern: impl Into<logic::EventPattern>) -> terms::Happened {
 }
 
 #[must_use]
-pub fn cast_by(players: impl Into<logic::Players>) -> logic::EventPattern {
-    logic::EventPattern::Cast {
-        caster: players.into(),
-    }
-}
-
-#[must_use]
 pub fn each(subjects: impl Into<logic::Each>) -> logic::Each {
     subjects.into()
 }

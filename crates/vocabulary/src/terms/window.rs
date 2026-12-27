@@ -13,3 +13,9 @@ pub enum Window {
     /// current [step] of that same kind (the whole game if there was none).
     SinceBeginningOfYourLast(logic::Step),
 }
+
+/// The current turn ("this turn"): `happened(..).within(THIS_TURN)`.
+pub const THIS_TURN: Window = Window::ThisTurn;
+
+/// The current combat ("this combat"): `happened(..).within(THIS_COMBAT)`.
+pub const THIS_COMBAT: Window = Window::ThisCombat;

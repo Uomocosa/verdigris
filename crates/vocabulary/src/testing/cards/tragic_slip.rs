@@ -4,7 +4,7 @@ pub const TRAGIC_SLIP: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         cards::instant("Tragic Slip", cost![B]).spell(logic::Effect {
             kind: terms::EffectKind::Conditional {
-                when: happened(creature().died()).this_turn(),
+                when: happened(creature().provided(DIE)).within(THIS_TURN).into(),
                 then: Box::new(get(pt!(-13, -13)).until_end_of_turn().kind),
                 otherwise: Box::new(get(pt!(-1, -1)).until_end_of_turn().kind),
             },

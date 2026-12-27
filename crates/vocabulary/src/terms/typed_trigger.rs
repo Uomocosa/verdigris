@@ -24,8 +24,8 @@ impl<E: logic::RoleSet> TypedTrigger<E> {
 
     /// 603.4: an intervening `if` is checked both when the ability triggers and as it resolves.
     #[must_use]
-    pub fn if_(mut self, condition: logic::Condition) -> Self {
-        self.trigger.intervening_if = Some(condition);
+    pub fn if_(mut self, condition: impl Into<logic::Condition>) -> Self {
+        self.trigger.intervening_if = Some(condition.into());
         self
     }
 }

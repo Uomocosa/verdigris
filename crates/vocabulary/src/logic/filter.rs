@@ -263,35 +263,11 @@ impl Filter {
     }
 }
 
-impl Filter {
-    #[must_use]
-    pub fn died(self) -> logic::EventPattern {
-        let battlefield = card_text::has::<terms::OnBattlefield>();
-        let stripped = match (*self).clone() {
-            logic::Condition::All(children) => children
-                .into_iter()
-                .filter(|child| *child != battlefield)
-                .collect::<Vec<logic::Condition>>(),
-            _ => {
-                return logic::EventPattern::Died {
-                    subject: Box::new(self),
-                };
-            }
-        };
-        logic::EventPattern::Died {
-            subject: Box::new(Self(if stripped.is_empty() {
-                logic::Condition::True
-            } else {
-                logic::Condition::All(stripped)
-            })),
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use crate::ATTACK;
     use crate::CAST;
+    use crate::DIE;
     use crate::card_text;
     use crate::events;
     use crate::logic;
@@ -357,16 +333,11 @@ mod tests {
             logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Artifact),
             "109.2: artifact() means a permanent on the battlefield, like creature()"
         );
-        let died = card_text::creature().died();
-        let logic::EventPattern::Died { subject } = &died else {
-            panic!("died builds a Died pattern");
+        let died = card_text::happened(card_text::creature().provided(DIE));
+        let logic::EventPattern::Provided(provided) = &*died else {
+            panic!("provided(DIE) builds a Provided pattern");
         };
-        assert_eq!(
-            ***subject,
-            logic::Condition::All(vec![card_text::conditions::card_type(
-                terms::CardType::Creature
-            )]),
-        );
+        assert_eq!(provided.definition, logic::Condition::from(DIE));
         let attacker = events::DeclareBlocker::ATTACKER;
         assert_eq!(
             *logic::Filter::sharing_a_creature_type_with(attacker),

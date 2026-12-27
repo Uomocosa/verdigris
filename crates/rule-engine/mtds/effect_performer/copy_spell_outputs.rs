@@ -77,10 +77,11 @@ mod tests {
                     rules::EventId("608.2/resolve"),
                 );
                 assert_eq!(outputs.len(), 1);
-                let storm = card_text::happened(card_text::cast_by(PLAYER))
-                    .count()
+                let storm: terms::Amount = card_text::happened(PLAYER.cast(card_text::spell()))
+                    .within(terms::THIS_TURN)
                     .before(THIS)
-                    .this_turn();
+                    .count()
+                    .into();
                 let stormed = copy_spell_outputs(
                     &rules::EffectPerformer,
                     &storm,

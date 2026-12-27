@@ -58,6 +58,7 @@ fn unblocked() -> logic::Filter {
 /// creature is neither blocked nor unblocked (Scryfall ruling 2021-03-19), so this
 /// asks for a 509.1h unblocking this combat, not merely an attacker with no
 /// `Blocked` marker yet.
-fn unblocked_attacker_this_combat() -> logic::Condition {
-    happened((creature() & controlled_by(YOU) & attacking()).provided(ISNT_BLOCKED)).this_combat()
+fn unblocked_attacker_this_combat() -> HappenedWithin {
+    happened((creature() & controlled_by(YOU) & attacking()).provided(ISNT_BLOCKED))
+        .within(THIS_COMBAT)
 }

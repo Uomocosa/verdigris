@@ -33,5 +33,5 @@ pub fn surge(mana: logic::Mana) -> logic::Keyword {
 /// count of at least 2 (the same shape as Rule of Law's second-spell restriction). Teammates
 /// are not counted: there are no teams yet (see `# Notes`).
 fn you_cast_another_spell_this_turn() -> logic::Condition {
-    happened(cast_by(YOU).count().is(terms::Value(2).or_more())).this_turn()
+    happened(YOU.cast(spell())).within(THIS_TURN).count().is(terms::Value(2).or_more())
 }

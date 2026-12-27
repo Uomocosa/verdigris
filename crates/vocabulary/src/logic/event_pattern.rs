@@ -49,35 +49,11 @@ impl<E: logic::RoleSet> From<card_text::abilities::typed_trigger::TypedTrigger<E
     }
 }
 
-impl EventPattern {
-    #[must_use]
-    pub fn count(self) -> Self {
-        match self {
-            counted @ Self::Count { .. } => counted,
-            other => Self::Count {
-                of: Box::new(other),
-                comparison: logic::Comparison::OrMore(1),
-            },
-        }
-    }
-
-    #[must_use]
-    pub fn is(self, comparison: logic::Comparison) -> Self {
-        match self {
-            Self::Count { of, .. } => Self::Count { of, comparison },
-            other => Self::Count {
-                of: Box::new(other),
-                comparison,
-            },
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use crate::ATTACK;
     use crate::DEAL_DAMAGE;
-    use crate::PLAYER;
+    use crate::DIE;
     use crate::card_text;
     use crate::events;
     use crate::logic;
@@ -87,28 +63,11 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let pattern = card_text::cast_by(PLAYER).count().is(terms::Value(2).or_more());
-        assert_eq!(
-            pattern,
-            EventPattern::Count {
-                of: Box::new(EventPattern::Cast {
-                    caster: logic::Players::All
-                }),
-                comparison: logic::Comparison::OrMore(2),
-            }
-        );
-        let died = card_text::creature().died();
-        let EventPattern::Died { subject } = &died else {
-            panic!("died builds a Died pattern");
+        let died = card_text::happened(card_text::creature().provided(DIE));
+        let EventPattern::Provided(provided) = &*died else {
+            panic!("provided(DIE) builds a Provided pattern");
         };
-        assert_eq!(
-            ***subject,
-            logic::Condition::All(vec![card_text::conditions::card_type(
-                crate::terms::CardType::Creature
-            )]),
-        );
-        let counted = card_text::cast_by(PLAYER).count();
-        assert_eq!(counted.clone().count(), counted);
+        assert_eq!(provided.definition, logic::Condition::from(DIE));
         let provided = card_text::happened(card_text::creature().provided(ATTACK));
         assert_eq!(
             *provided,
@@ -118,8 +77,9 @@ mod tests {
                 at: None,
             }))
         );
-        let damaged =
-            card_text::happened(DEAL_DAMAGE).at(events::DealDamage::RECIPIENT).this_turn();
+        let damaged = logic::Condition::from(
+            card_text::happened(DEAL_DAMAGE).at(events::DealDamage::RECIPIENT).this_turn(),
+        );
         let logic::Condition::Happened(pattern, _) = damaged else {
             panic!("this_turn builds a Happened condition");
         };

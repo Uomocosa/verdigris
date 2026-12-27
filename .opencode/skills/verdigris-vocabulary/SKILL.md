@@ -108,6 +108,7 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "target creature", "each opponent" | target / roles | `target(1, creature())`, `each_opponent()` |
 | "an opponent" (102.2, 102.3) | Filter (one of these players) | `OPPONENT`: `target(1, OPPONENT)`, `recipient().is_a(OPPONENT)`, `OPPONENT.provided(..)`. Never `player() & controlled_by(OPPONENT)` — players have no controller (109.4) |
 | "a player" | Filter (one of these players) | `PLAYER`: `target(1, PLAYER)`, `recipient().is_a(PLAYER)`, `PLAYER.provided(..)`, `PLAYER | planeswalker()` |
+| "something that happened this turn / this combat" | Condition (history) | `happened(who.provided(EVENT)).within(THIS_TURN)`, `.within(THIS_COMBAT)` (sugar: `.this_turn()`, `.this_combat()` — same data); `.count()` after it for "how many" (`happened(permanent().provided(DIE)).within(THIS_TURN).count()`, 700.4) |
 | "you may [effect]" (603.5, 608.2d) | optional effect | `YOU.may(effect)` — Goblin Arsonist: "you may have it deal 1 damage to any target" |
 
 Card text follows the **current Oracle text** only, not an older printing: Ajani's Pridemate's current

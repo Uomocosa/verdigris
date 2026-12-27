@@ -18,7 +18,7 @@ use crate::prelude::*;
 /// `THIS.may_be_cast_from(GRAVEYARD).if_(discarded_this_turn())`
 /// `.by(pay(mana).rather_than(MANA_COST))`; the permission's condition reaches the cost, so it
 /// must hold for the cost to be offered at all, and says this card was discarded this
-/// turn: a `Discard` event in this turn's history (`happened(DISCARD).at(CARDS).this_turn()`)
+/// turn: a `Discard` event in this turn's history (`happened(DISCARD).at(CARDS).within(THIS_TURN)`)
 /// whose discarded cards include the spell being cast (`spell_being_cast()`). “You may cast” is
 /// the caster's yes/no pick while casting, asked by `r601_2c_targets`.
 ///
@@ -38,5 +38,5 @@ pub fn mayhem(mana: logic::Mana) -> logic::Keyword {
 /// "you discarded this card this turn" (702.187b), asked of the casting event: a `Discard` in
 /// this turn's history (701.9a) whose discarded cards include the spell (`spell_being_cast()`).
 fn discarded_this_turn() -> logic::Condition {
-    happened(DISCARD).at(discarded_cards()).this_turn().of(spell_being_cast())
+    happened(DISCARD).at(discarded_cards()).within(THIS_TURN).of(spell_being_cast())
 }

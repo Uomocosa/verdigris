@@ -156,13 +156,17 @@ mod tests {
                     resolve_amount(&performer, &terms::Amount::Fixed(3), &context),
                     3
                 );
-                let casts_this_turn =
-                    card_text::happened(card_text::cast_by(PLAYER)).count().this_turn();
+                let casts_this_turn: terms::Amount =
+                    card_text::happened(PLAYER.cast(card_text::spell()))
+                        .within(terms::THIS_TURN)
+                        .count()
+                        .into();
                 assert_eq!(resolve_amount(&performer, &casts_this_turn, &context), 2);
-                let storm = card_text::happened(card_text::cast_by(PLAYER))
-                    .count()
+                let storm: terms::Amount = card_text::happened(PLAYER.cast(card_text::spell()))
+                    .within(terms::THIS_TURN)
                     .before(THIS)
-                    .this_turn();
+                    .count()
+                    .into();
                 for (spell, expected) in [(first_cast, 0), (second_cast, 1)] {
                     let event = events::AbilityContext {
                         spell_or_ability: spell,

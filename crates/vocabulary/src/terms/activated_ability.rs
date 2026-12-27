@@ -51,7 +51,7 @@ impl ActivatedAbility {
 
     /// 602.1b: "Activate only if …" is an activation instruction, not part of the effect.
     #[must_use]
-    pub fn only_if(self, condition: logic::Condition) -> Self {}
+    pub fn only_if(self, condition: impl Into<logic::Condition>) -> Self {}
 }
 
 #[rustfmt::skip]

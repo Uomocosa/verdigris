@@ -1,5 +1,3 @@
-use atomic_delegate_macros::atomic_delegates;
-
 use crate::CAST;
 use crate::card_text;
 use crate::events;
@@ -38,6 +36,12 @@ impl std::ops::BitAnd<logic::Condition> for Players {
 }
 
 #[rustfmt::skip]
+impl std::ops::BitAnd<terms::HappenedWithin> for Players {
+    type Output = logic::Filter;
+    fn bitand(self, rhs: terms::HappenedWithin) -> logic::Filter { logic::Filter::from(self) & logic::Condition::from(rhs) }
+}
+
+#[rustfmt::skip]
 impl Players {
     /// "Whenever [players] cast [a spell]": the spell, controlled by them, becomes cast (601.2a, 601.2i).
     #[must_use]
@@ -53,14 +57,6 @@ impl Players {
     ) -> card_text::abilities::typed_trigger::TypedTrigger<E> {
         logic::Filter::from(self).provided(definition)
     }
-}
-
-#[atomic_delegates]
-impl Players {
-    /// "An opponent was dealt damage" (702.54a): one of these players is the recipient of a damage
-    /// event.
-    #[must_use]
-    pub fn was_dealt_damage(self) -> terms::Happened {}
 }
 
 impl Players {

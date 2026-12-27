@@ -17,6 +17,6 @@ use crate::prelude::*;
 #[keyword("702.142/boast")]
 pub fn boast(cost: logic::Mana, effect: logic::Effect) -> logic::Keyword {
     activated(cost, effect)
-        .only_if(happened(THIS.provided(ATTACK)).this_turn())
+        .only_if(happened(THIS.provided(ATTACK)).within(THIS_TURN))
         .only_once_each_turn()
 }

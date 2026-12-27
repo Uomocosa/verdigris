@@ -12,6 +12,6 @@ use crate::prelude::*;
 #[keyword("702.40a/storm")]
 pub fn storm() -> logic::Keyword {
     when(THIS.provided(CAST), |_| {
-        copy(THIS) * happened(cast_by(PLAYER)).count().before(THIS).this_turn()
+        copy(THIS) * happened(PLAYER.cast(spell())).within(THIS_TURN).before(THIS).count().into()
     })
 }

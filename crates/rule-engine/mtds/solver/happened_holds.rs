@@ -49,55 +49,59 @@ pub fn happened_holds(
     };
     let candidate_is_cast =
         candidate.terms.first() == Some(&Term::Val(Value::Sym(*events::Cast::ID)));
-    match inner {
-        rules::EventPattern::Cast { .. } => {
-            body.extend(datalog::Solver::happened_cast_count(
-                condition,
-                &comparison,
-                candidate_is_cast,
-            )?);
-        }
-        rules::EventPattern::Died { subject } => {
-            body.push(Literal::Pos(Atom {
-                rel: datalog::Solver::DID_PUT_INTO_GRAVEYARD,
-                terms: vars(&["T", "S", "O", "DC"]),
-            }));
-            body.push(Literal::Pos(Atom {
-                rel: datalog::Solver::WAS,
-                terms: vec![
-                    Term::Var("S"),
-                    Term::Var("O"),
-                    Term::Val(Value::Sym("Zone")),
-                    Term::Val(Value::Sym("Battlefield")),
-                ],
-            }));
-            let checks: Vec<rules::Condition> = match &***subject {
-                rules::Condition::All(children) => children.clone(),
-                single => vec![single.clone()],
+    let died_subject = datalog::Solver::died_subject_of(inner);
+    let cast_caster = datalog::Solver::cast_caster_of(inner);
+    if let Some(subject_condition) = &died_subject {
+        body.push(Literal::Pos(Atom {
+            rel: datalog::Solver::DID_PUT_INTO_GRAVEYARD,
+            terms: vars(&["T", "S", "O", "DC"]),
+        }));
+        body.push(Literal::Pos(Atom {
+            rel: datalog::Solver::WAS,
+            terms: vec![
+                Term::Var("S"),
+                Term::Var("O"),
+                Term::Val(Value::Sym("Zone")),
+                Term::Val(Value::Sym("Battlefield")),
+            ],
+        }));
+        let checks: Vec<rules::Condition> = match subject_condition {
+            rules::Condition::All(children) => children.clone(),
+            single => vec![single.clone()],
+        };
+        for check in &checks {
+            let Some(literals) = datalog::Solver::translate_subject_condition(check, None, "O")?
+            else {
+                return Err(datalog::TranslationError::Untranslatable(condition.clone()));
             };
-            for check in &checks {
-                let Some(literals) =
-                    datalog::Solver::translate_subject_condition(check, None, "O")?
-                else {
-                    return Err(datalog::TranslationError::Untranslatable(condition.clone()));
-                };
-                body.extend(literals);
+            body.extend(literals);
+        }
+    } else if cast_caster.is_some() {
+        body.extend(datalog::Solver::happened_cast_count(
+            condition,
+            &comparison,
+            candidate_is_cast,
+        )?);
+    } else {
+        match inner {
+            rules::EventPattern::Provided(provided) => {
+                return datalog::Solver::happened_provided_holds(
+                    condition,
+                    provided,
+                    &comparison,
+                    subject,
+                    candidate,
+                    &body,
+                    &head,
+                    holds,
+                );
             }
-        }
-        rules::EventPattern::Provided(provided) => {
-            return datalog::Solver::happened_provided_holds(
-                condition,
-                provided,
-                &comparison,
-                subject,
-                candidate,
-                &body,
-                &head,
-                holds,
-            );
-        }
-        rules::EventPattern::Count { .. } | rules::EventPattern::Never => {
-            return Err(datalog::TranslationError::Untranslatable(condition.clone()));
+            rules::EventPattern::Count { .. }
+            | rules::EventPattern::Never
+            | rules::EventPattern::Died { .. }
+            | rules::EventPattern::Cast { .. } => {
+                return Err(datalog::TranslationError::Untranslatable(condition.clone()));
+            }
         }
     }
     holds.push(Rule {
@@ -128,9 +132,13 @@ mod tests {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let condition =
-            rules::happened(rules::cast_by(PLAYER).count().is(rules::Value(2).or_more()))
-                .this_turn();
+        let condition = rules::Condition::Happened(
+            rules::EventPattern::Count {
+                of: Box::new(rules::EventPattern::Cast { caster: PLAYER }),
+                comparison: rules::Comparison::OrMore(2),
+            },
+            rules::Window::ThisTurn,
+        );
         let root = happened_holds(
             &condition,
             datalog::Solver::X_VAR,
@@ -174,9 +182,13 @@ mod tests {
         let candidate = datalog::Solver::candidate_for::<events::Cast>()[0].head.clone();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let condition =
-            rules::happened(rules::cast_by(PLAYER).count().is(rules::Value(2).or_more()))
-                .this_turn();
+        let condition = rules::Condition::Happened(
+            rules::EventPattern::Count {
+                of: Box::new(rules::EventPattern::Cast { caster: PLAYER }),
+                comparison: rules::Comparison::OrMore(2),
+            },
+            rules::Window::ThisTurn,
+        );
         happened_holds(
             &condition,
             datalog::Solver::X_VAR,
@@ -198,7 +210,10 @@ mod tests {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let condition = rules::happened(effects::creature().died()).this_turn();
+        let condition = rules::Condition::from(
+            rules::happened(effects::creature().provided(vocabulary::DIE))
+                .within(rules::Window::ThisTurn),
+        );
         let root = happened_holds(
             &condition,
             datalog::Solver::X_VAR,
@@ -243,9 +258,10 @@ mod tests {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let condition =
+        let condition = vocabulary::logic::Condition::from(
             vocabulary::card_text::happened(vocabulary::THIS.provided(vocabulary::ATTACK))
-                .this_turn();
+                .within(rules::Window::ThisTurn),
+        );
         let root = happened_holds(
             &condition,
             datalog::Solver::X_VAR,

@@ -68,5 +68,5 @@ fn warped_castable() -> logic::Condition {
 }
 
 fn exiled_this_turn() -> logic::Condition {
-    happened(put_into(EXILE)).this_turn().of(spell_being_cast())
+    happened(put_into(EXILE)).within(THIS_TURN).of(spell_being_cast())
 }

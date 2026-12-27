@@ -130,9 +130,10 @@ mod tests {
     #[test]
     fn boast_and_forecast_only_if_translate() {
         let mut next_hold = 0;
-        let boast_like =
+        let boast_like = vocabulary::logic::Condition::from(
             vocabulary::card_text::happened(vocabulary::THIS.provided(vocabulary::ATTACK))
-                .this_turn();
+                .within(vocabulary::terms::THIS_TURN),
+        );
         let boast_rules =
             activation_only_if_rules(&boast_like, &ACTIVATION, &mut next_hold).unwrap();
         let attack_happened = frogmyr::Atom {

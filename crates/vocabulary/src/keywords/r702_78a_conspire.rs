@@ -31,8 +31,6 @@ use crate::prelude::*;
 /// (`Keyword::abilities_with_instance`), as squad (702.157b).
 #[keyword("702.78a/conspire")]
 pub fn conspire() -> logic::Keyword {
-    additional_cost(ID).may(tap(
-        terms::Amount::Fixed(2) * (creature() & sharing_a(COLOR).with(THIS))
-    ));
+    additional_cost(ID).may(tap(2 * (creature() & sharing_a(COLOR).with(THIS))));
     when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| copy(THIS))
 }

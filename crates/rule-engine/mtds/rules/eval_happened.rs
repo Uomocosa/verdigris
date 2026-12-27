@@ -50,7 +50,10 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let once = rules::cast_by(PLAYER).count().is(rules::Value(1).or_more());
+                let once = rules::EventPattern::Count {
+                    of: Box::new(rules::EventPattern::Cast { caster: PLAYER }),
+                    comparison: rules::Comparison::OrMore(1),
+                };
                 assert!(eval_happened(
                     &answers,
                     &once,
@@ -58,7 +61,10 @@ mod tests {
                     &probe,
                     None
                 ));
-                let twice = rules::cast_by(PLAYER).count().is(rules::Value(2).or_more());
+                let twice = rules::EventPattern::Count {
+                    of: Box::new(rules::EventPattern::Cast { caster: PLAYER }),
+                    comparison: rules::Comparison::OrMore(2),
+                };
                 assert!(!eval_happened(
                     &answers,
                     &twice,
@@ -80,14 +86,13 @@ mod tests {
 
     #[test]
     fn a_past_event_is_checked_against_its_definition() -> TestResult {
-        let condition = rules::happened(
+        let within = rules::happened(
             vocabulary::DEAL_DAMAGE
                 & vocabulary::logic::Filter::from(OPPONENT).of(events::DealDamage::RECIPIENT),
         )
-        .this_turn();
-        let rules::Condition::Happened(pattern, window) = condition else {
-            panic!("happened builds a Happened condition");
-        };
+        .within(rules::Window::ThisTurn);
+        let pattern = within.pattern.clone();
+        let window = within.window;
         for damaged_player_is_opponent in [true, false] {
             let (mut game, [p1, p2]) = MockGame::new([
                 P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]).battlefield([GRIZZLY_BEARS]),
