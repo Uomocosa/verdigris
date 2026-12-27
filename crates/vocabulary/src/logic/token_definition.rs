@@ -46,6 +46,7 @@ mod tests {
                 power_toughness: None,
                 loyalty: None,
                 text: Vec::new(),
+                added_keywords: Vec::new(),
             })
         };
         let token = TokenDefinition::from(soldier);

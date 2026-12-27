@@ -18,6 +18,7 @@ pub fn creature(
         power_toughness: Some(power_toughness),
         loyalty: None,
         text: Vec::new(),
+        added_keywords: Vec::new(),
     })
 }
 
@@ -31,6 +32,7 @@ pub fn token(colors: impl IntoIterator<Item = terms::Color>) -> logic::CardDefin
         power_toughness: None,
         loyalty: None,
         text: Vec::new(),
+        added_keywords: Vec::new(),
     })
 }
 
@@ -51,6 +53,7 @@ pub fn artifact_creature(
         power_toughness: Some(power_toughness),
         loyalty: None,
         text: Vec::new(),
+        added_keywords: Vec::new(),
     })
 }
 
@@ -75,6 +78,7 @@ pub fn planeswalker(
                 crate::terms::Amount::from(loyalty) * crate::LOYALTY,
             ),
         )],
+        added_keywords: Vec::new(),
     })
 }
 
@@ -91,6 +95,7 @@ pub fn instant(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::Ca
         power_toughness: None,
         loyalty: None,
         text: Vec::new(),
+        added_keywords: Vec::new(),
     })
 }
 
@@ -107,6 +112,7 @@ pub fn conspiracy(name: impl Into<terms::CardName>) -> logic::CardDefinition {
         power_toughness: None,
         loyalty: None,
         text: Vec::new(),
+        added_keywords: Vec::new(),
     })
 }
 
@@ -123,6 +129,7 @@ pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::Ca
         power_toughness: None,
         loyalty: None,
         text: Vec::new(),
+        added_keywords: Vec::new(),
     })
 }
 
@@ -184,5 +191,6 @@ pub fn land(
         power_toughness: None,
         loyalty: None,
         text: Vec::new(),
+        added_keywords: Vec::new(),
     })
 }

@@ -157,6 +157,18 @@ impl Keyword {
         self.card_text = Some(card_text);
         self
     }
+
+    /// This keyword with its attached text trimmed to the abilities still on the
+    /// object (`CardText::still_on`): the layers call this with the object's current
+    /// keywords after ability-removing effects (613.1f) have applied, before expanding
+    /// keyword abilities. A keyword gained by an effect has no text to trim.
+    #[must_use]
+    pub fn with_present_text(mut self, present: &[Self]) -> Self {
+        if let Some(text) = &self.card_text {
+            self.card_text = Some(text.still_on(present));
+        }
+        self
+    }
 }
 
 #[cfg(test)]

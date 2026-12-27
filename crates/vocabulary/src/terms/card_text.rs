@@ -14,7 +14,9 @@ use std::sync::Arc;
 /// (`CardDefinition::keywords`), never stored from the printed card and never passed
 /// by the card: a copy or a cast form reads its own current text. A keyword gained
 /// by an effect has no text (`CardText::default`): its `all`/`above`/`below` are
-/// empty, so a granted backup gives its counters and nothing else (702.165c).
+/// empty, so a granted backup gives its counters and nothing else (702.165c). Keywords
+/// a copy effect adds are likewise not part of this text (`CardFace::added_keywords`,
+/// 707.2), so `below()` never returns them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CardText {
     pub(crate) text: Arc<Vec<logic::Ability>>,
@@ -79,6 +81,16 @@ impl CardText {
     /// object's text, before any effect changes it.
     #[must_use]
     pub fn below(&self) -> terms::Abilities {}
+
+    /// This text with the abilities no longer on this object left out: a keyword an
+    /// ability-removing effect removed (613.1f, `Layered::LoseKeyword`) is not read
+    /// here, so `below()` grants only what the creature still has (702.165a "of this
+    /// creature"). Non-keyword abilities cannot be removed one at a time today, so
+    /// they are always kept. The layers trim a keyword's text to this before expanding
+    /// its abilities, so "still on this object" is part of reading `below()`, not a
+    /// separate step in the keyword's body.
+    #[must_use]
+    pub fn still_on(&self, present: &[logic::Keyword]) -> Self {}
 }
 
 #[cfg(test)]

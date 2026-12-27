@@ -79,6 +79,7 @@ pub fn copied_definition<E: Event>(
             power_toughness: Some(listed.listed_pt()),
             loyalty: None,
             text: listed.keywords.iter().cloned().map(logic::Ability::from).collect(),
+            added_keywords: Vec::new(),
         });
     }
     if let Some(prototyped) = source_entity.and_then(|entity| {
@@ -109,7 +110,7 @@ pub fn copied_definition<E: Event>(
         }
     }
     definition.power_toughness = power_toughness.copied().or(definition.power_toughness);
-    definition.text.extend(keyword_grants.iter().cloned().map(logic::Ability::from));
+    definition.added_keywords.extend(keyword_grants.iter().cloned());
     Some(definition)
 }
 
@@ -120,13 +121,20 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
+    use vocabulary::keywords;
+    use vocabulary::logic;
     use vocabulary::terms;
 
     use super::copied_definition;
 
     #[test]
     fn test_usage() {
-        let (mut game, [p1, _]) = MockGame::new([P1, P2]);
+        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([SIGILED_SENTINEL]), P2]);
+        let [sentinel] = game
+            .player(p1)
+            .cards_in(vocabulary::BATTLEFIELD)
+            .exactly::<1>(SIGILED_SENTINEL)
+            .unwrap();
         let player = p1.id;
         let event = events::Draw {
             drawn: Vec::new(),
@@ -149,6 +157,63 @@ mod tests {
                     &[],
                 );
                 assert!(copied.is_none());
+            })
+            .unwrap();
+        let event = events::Draw {
+            drawn: Vec::new(),
+            player,
+            amount: 1,
+            cause: rules::EventId("121.1/draw"),
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
+                let copied = copied_definition(
+                    &rules::EffectPerformer,
+                    &context,
+                    &terms::ArgRef::Entity(*sentinel),
+                    None,
+                    &[],
+                    None,
+                    false,
+                    &[keywords::flying()],
+                )
+                .expect("Sigiled Sentinel is on the battlefield");
+                assert_eq!(
+                    copied.text.len(),
+                    2,
+                    "702.165c: a keyword gained by a copy effect is not part of the copied text"
+                );
+                let copied_keywords: Vec<_> = copied.keywords().collect();
+                assert_eq!(
+                    copied_keywords.len(),
+                    3,
+                    "707.2: the copy still has the gained keyword, apart from its text"
+                );
+                let backup = copied_keywords
+                    .iter()
+                    .find(|keyword| keyword.id == keywords::backup(1).id)
+                    .expect("the copy keeps its printed backup");
+                let terms::Modification::Triggered(trigger) =
+                    backup.abilities().into_iter().next().expect("backup's trigger")
+                else {
+                    panic!("backup's only modification is its triggered ability");
+                };
+                let Some(terms::EffectKind::Conditional { ref then, .. }) =
+                    trigger.effect.follow_ups[0]
+                else {
+                    panic!("702.165a: the gain is conditional on the chosen creature being another creature");
+                };
+                assert_eq!(
+                    **then,
+                    terms::EffectKind::ApplyModification(terms::Modification::Characteristic(
+                        terms::Layered::GainAbilities(vec![logic::Ability::from(
+                            keywords::vigilance(),
+                        )]),
+                    )),
+                    "702.165c: the copy's backup grants vigilance printed below it, not the flying gained by the copy effect"
+                );
             })
             .unwrap();
     }

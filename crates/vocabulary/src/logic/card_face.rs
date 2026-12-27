@@ -17,4 +17,10 @@ pub struct CardFace {
     /// printed in its lower right corner.
     pub loyalty: Option<u32>,
     pub text: Vec<logic::Ability>,
+    /// Keywords a copy effect adds to this face (707.2: the copy acquires the copiable
+    /// values of the original, as modified by other copy effects). They are characteristics
+    /// of the copy, but they are not part of its rules text: 702.165c "Any abilities gained
+    /// by a permanent, whether due to a copy effect ... are not granted by a backup ability."
+    /// `CardDefinition::keywords` reads them after the text's keywords, with no text attached.
+    pub added_keywords: Vec<logic::Keyword>,
 }

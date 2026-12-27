@@ -8,7 +8,9 @@ pub fn with_keyword_abilities(
     let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =
         std::collections::HashMap::new();
     let mut granted: Vec<effects::Modification> = Vec::new();
+    let present = characteristics.keywords.clone();
     for keyword in &characteristics.keywords {
+        let keyword = keyword.clone().with_present_text(&present);
         let instance = instances.entry(keyword.id).or_insert(0);
         let current = *instance;
         *instance = current.saturating_add(1);

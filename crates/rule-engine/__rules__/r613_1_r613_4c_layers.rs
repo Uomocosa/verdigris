@@ -642,6 +642,54 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "known bug: Gravity Sphere's lose-flying effect is not in Boon-Bringer Valkyrie's characteristics when its ENTER trigger is checked (r611_3a_static_effects spawns its effect for the newcomer a settle after r603_2_r603_6a checks, settle_pipeline.rs:89-94 — the same gap as granted_backup_gives_counters_only), so backup still grants flying; expected: 702.165a grants only the non-backup abilities of this creature printed below, and the creature no longer has flying; fix: spawn static effects for newcomers before the trigger check (layers/statics order in settle), as proposed for the granted-backup case"]
+    fn backup_does_not_grant_an_ability_the_creature_has_lost() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([BOON_BRINGER_VALKYRIE]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![3, W, W]),
+            P2.battlefield([GRAVITY_SPHERE]),
+        ]);
+        let [valkyrie_card] = game.player(p1).cards_in(HAND).exactly::<1>(BOON_BRINGER_VALKYRIE)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(valkyrie_card).pass_priority(), p2.pass_priority()])?;
+        game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
+        assert_eq!(
+            game.get::<counters::Counters>(bears).map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(1),
+            "702.165a: another creature gets the counter"
+        );
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let characteristics = answers.characteristics(*bears, false);
+                assert!(
+                    !characteristics
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.id == keywords::flying().id),
+                    "702.165a: Boon-Bringer Valkyrie lost flying to Gravity Sphere, so backup does not grant it"
+                );
+                assert!(
+                    characteristics
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.id == keywords::first_strike().id),
+                    "702.165a: the target still gains first strike, printed below backup and not lost"
+                );
+                assert!(
+                    characteristics
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.id == keywords::lifelink().id),
+                    "702.165a: the target still gains lifelink, printed below backup and not lost"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
     fn backup_grant_still_happens_when_the_source_leaves_in_response() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([SIGILED_SENTINEL]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![2, W]),

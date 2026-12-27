@@ -44,16 +44,25 @@ use crate::prelude::*;
 /// a settle later; see `granted_backup_gives_counters_only` in
 /// `r613_1_r613_4c_layers.rs`, ignored as a known bug.)
 ///
-/// Not modelled: a copy effect that appends keyword grants to the copied text
-/// (`copied_definition.rs` in the rule engine extends `text` with `keyword_grants`) makes
-/// those granted keywords part of the text read below, where 702.165c says "Any abilities
-/// gained by a permanent, whether due to a copy effect ... are not granted by a backup ability."
-/// No card reaches it today. Text-changing effects are likewise not modelled, so a source that
-/// loses abilities after the trigger is put on the stack needs no special case: the list is
-/// already fixed (702.165d). Abilities the creature had already lost when the trigger is
-/// put on the stack are still in its text and still granted: the engine cannot yet remove
-/// one non-keyword ability from a creature (there is no lose-abilities change, only
-/// `LoseKeyword`), so leaving lost abilities out is not modelled.
+/// 702.165c's copy case is modelled: keywords a copy effect adds live in
+/// `CardFace::added_keywords`, apart from the text (`copied_definition.rs` in the rule
+/// engine puts its `keyword_grants` there), so `text.below()` never returns them, though
+/// the copy still has them (707.2). No card reaches a non-empty keyword grant today:
+/// `CreateCopyTokens.keyword_grants` is always empty. 702.165a "of this creature": when
+/// an object's keywords are expanded in the layers, each keyword's text is trimmed to
+/// the abilities still on the object (`CardText::still_on`), so a keyword removed by
+/// `Layered::LoseKeyword` (613.1f) is not granted. In play today a static ability that
+/// removes one from a creature as it enters is not yet in its characteristics when its
+/// ENTER triggers are checked (the effect spawns a settle later; see
+/// `backup_does_not_grant_an_ability_the_creature_has_lost` in
+/// `r613_1_r613_4c_layers.rs`, ignored as a known bug, the same gap as the
+/// granted-backup case above). Not modelled: removing one non-keyword ability, or all
+/// abilities — there is no such change, only `LoseKeyword` — so a printed non-keyword
+/// ability the creature has lost is still granted, where 702.165a says the other
+/// creature gains "the non-backup abilities of this creature printed below this one".
+/// Text-changing effects are likewise not modelled, so a source that loses abilities
+/// after the trigger is put on the stack needs no special case: the list is already
+/// fixed (702.165d).
 ///
 /// A granted triggered ability that reads the triggering event's amount (Conclave
 /// Sledge-Captain's "put that many +1/+1 counters on it") reads it from the stored

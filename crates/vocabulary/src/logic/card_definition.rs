@@ -87,6 +87,7 @@ impl CardDefinition {
             power_toughness: None,
             loyalty: None,
             text: Vec::new(),
+            added_keywords: Vec::new(),
         })
     }
 
@@ -104,6 +105,7 @@ impl CardDefinition {
             power_toughness: None,
             loyalty: None,
             text: Vec::new(),
+            added_keywords: Vec::new(),
         })
     }
 
@@ -139,6 +141,7 @@ impl CardDefinition {
             text: vec![logic::Ability::from(card_text::statics::enters_with(
                 crate::terms::Amount::from(loyalty) * crate::LOYALTY,
             ))],
+            added_keywords: Vec::new(),
         })
     }
 }
