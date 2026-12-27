@@ -13,8 +13,10 @@ pub fn alternative_cost_with_instance(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text::{instant, sorcery};
     use crate::cost;
     use crate::keywords;
+    use crate::spell_being_cast;
     use crate::terms;
 
     use super::alternative_cost_with_instance;
@@ -26,6 +28,7 @@ mod tests {
             alternative_cost_with_instance(&flashback, 1),
             Some(terms::AlternativeCost {
                 instance: 1,
+                condition: Some(spell_being_cast().is_a(instant() | sorcery())),
                 ..terms::AlternativeCost::mana_only(
                     terms::KeywordId("702.34a/flashback"),
                     cost![2, U],

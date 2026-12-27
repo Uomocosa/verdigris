@@ -18,9 +18,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The graveyard permission is `THIS.may_be_cast_from(GRAVEYARD)` while the spell is in its
-/// caster's graveyard (the escape shape, 702.138a). The cost is an ability of the spell
-/// (`YOU.may(pay(mana) & tap(up_to(1, creature()))).rather_than(MANA_COST).from(GRAVEYARD)`):
+/// The cost is written on the permission (the escape shape, 702.138a):
+/// `THIS.may_be_cast_from(GRAVEYARD).by((pay(mana) & tap(up_to(1, creature())))
+/// .rather_than(MANA_COST))`:
 /// the creature is chosen and tapped at 601.2e,
 /// before the 601.2g mana window, and taking the chosen creature lowers the spell's generic mana
 /// by its current power when the cost is taken at 601.2h. The third static ability is the
@@ -35,8 +35,8 @@ use crate::prelude::*;
 /// spell and taken exactly in `r601_2c`, never re-asked (601.2b).
 #[keyword("702.180a/harmonize")]
 pub fn harmonize(mana: logic::Cost) -> logic::Keyword {
-    THIS.may_be_cast_from(GRAVEYARD);
-    YOU.may(pay(mana) & tap(up_to(1, creature()))).rather_than(MANA_COST).from(GRAVEYARD);
+    THIS.may_be_cast_from(GRAVEYARD)
+        .by((pay(mana) & tap(up_to(1, creature()))).rather_than(MANA_COST));
     // 702.180a: "If the harmonize cost was paid, exile this card instead of putting it anywhere
     // else any time it would leave the stack."
     if_(THIS).would(leave(STACK)).when(cost(ID).was_paid()).instead(exile(THIS))
@@ -70,6 +70,6 @@ mod tests {
                 to_graveyard_if_not_cast: false,
             })
         );
-        assert_eq!(keyword.abilities().len(), 3);
+        assert_eq!(keyword.abilities().len(), 2);
     }
 }

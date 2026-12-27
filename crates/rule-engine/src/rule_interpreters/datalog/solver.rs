@@ -810,6 +810,14 @@ impl Solver {
         form: vocabulary::terms::CastForm,
     ) {
     }
+    pub(crate) fn announced_form_facts(
+        answers: &rules::Rules,
+        facts: &mut frogmyr::Facts,
+        card: bevy::prelude::Entity,
+        caster: players::PlayerId,
+        form: vocabulary::terms::CastForm,
+    ) {
+    }
     pub(crate) fn count_holds(
         filter: &rules::Condition,
         comparison: &rules::Comparison,

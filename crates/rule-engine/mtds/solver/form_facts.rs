@@ -42,9 +42,7 @@ pub fn form_facts(
     if form != CastForm::Normal {
         add!(datalog::Solver::CAST_FORM_ALTERNATIVE, vec![card_value]);
     }
-    if form != CastForm::Normal && answers.announced_form_usable(card, caster, form) {
-        add!(datalog::Solver::ANNOUNCED_FORM_USABLE, vec![card_value]);
-    }
+    datalog::Solver::announced_form_facts(answers, facts, card, caster, form);
     let Ok(definition) = answers.definitions.get(card) else {
         return;
     };

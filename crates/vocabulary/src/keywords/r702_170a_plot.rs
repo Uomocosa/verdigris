@@ -31,11 +31,11 @@ use crate::prelude::*;
 ///
 /// The special action (`r116_2k_plot_special_action`) pays `plot_cost` and exiles the card,
 /// marking the new object [`PLOTTED`]; the cast from exile is the graveyard-shape permission
-/// (`THIS.may_be_cast_from(EXILE).if_(..)`, the escape
-/// shape, 702.138a) plus the alternative cost as an ability of the spell
-/// (cast without paying its mana cost —
-/// `YOU.may(cast_without_paying(THIS)).rather_than(MANA_COST)` — from
-/// exile, mana {0}, 702.170d's timing as its condition), taken through the ordinary
+/// with the cast written on it (the escape shape, 702.138a):
+/// `THIS.may_be_cast_from(EXILE).if_(..)`
+/// `.by(cast_without_paying(THIS).rather_than(MANA_COST))` — cast without paying its mana
+/// cost, mana {0}, 702.170d's timing as the permission's condition reaching the cost —
+/// taken through the ordinary
 /// announced-alternative-cost path (601.2b, 601.2f–h).
 /// `CardDefinition::plot_abilities` reads the plot cost back from the keyword's parameter and the
 /// cast from this ability, so the special-action legality keeps the shape it had.
@@ -52,8 +52,9 @@ use crate::prelude::*;
 /// also remove the cost here — no such card is modelled.
 #[keyword("702.170a/plot")]
 pub fn plot(plot_cost: logic::Cost) -> logic::Keyword {
-    THIS.may_be_cast_from(EXILE).if_(plotted_castable());
-    YOU.may(cast_without_paying(THIS)).rather_than(MANA_COST).from(EXILE).if_(plotted_castable())
+    THIS.may_be_cast_from(EXILE)
+        .if_(plotted_castable())
+        .by(cast_without_paying(THIS).rather_than(MANA_COST))
 }
 
 /// 702.170a/170d: a plotted card is one exiled by the plot special action (or made plotted by
@@ -91,6 +92,6 @@ mod tests {
         assert_eq!(cast.mana, crate::logic::Cost::default());
         assert_eq!(cast.from, terms::ZoneName::Exile);
         assert!(cast.condition.is_some());
-        assert_eq!(keyword.abilities().len(), 2);
+        assert_eq!(keyword.abilities().len(), 1);
     }
 }

@@ -9,13 +9,12 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Like flashback (702.34a), the permission is `THIS.may_be_cast_from(GRAVEYARD)` while the
-/// spell is in its caster's graveyard, with no instant-or-sorcery limit: escape appears on
-/// permanents too. The cost is an ability of the spell (`YOU.may(pay(mana) & exile(..))
-/// .rather_than(MANA_COST).from(GRAVEYARD)`): its mana part locks in at 601.2f and its
-/// non-mana parts (702.138a "Exile eight other cards from your graveyard") are chosen and paid
-/// at 601.2h. Casting with escape follows the rules for paying alternative costs in rules
-/// 601.2b and 601.2f–h.
+/// Like flashback (702.34a), the cost is written on the permission:
+/// `THIS.may_be_cast_from(GRAVEYARD).by((pay(mana) & exile(..)).rather_than(MANA_COST))` —
+/// escape has no instant-or-sorcery limit: it appears on permanents too. Its mana part locks in at
+/// 601.2f and its non-mana parts (702.138a "Exile eight other cards from your graveyard") are
+/// chosen and paid at 601.2h. Casting with escape follows the rules for paying alternative costs in
+/// rules 601.2b and 601.2f–h.
 ///
 /// Unlike flashback there is no second stack ability: nothing replaces the spell leaving the
 /// stack, it stays on the stack (702.138d) and enters as a new object (400.7a).
@@ -26,8 +25,7 @@ use crate::prelude::*;
 /// and taken exactly in `r601_2c`, never re-asked (601.2b).
 #[keyword("702.138a/escape")]
 pub fn escape(cost: logic::CostOrEffect) -> logic::Keyword {
-    THIS.may_be_cast_from(GRAVEYARD);
-    YOU.may(cost).rather_than(MANA_COST).from(GRAVEYARD)
+    THIS.may_be_cast_from(GRAVEYARD).by(cost.rather_than(MANA_COST))
 }
 
 /// 702.138c

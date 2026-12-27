@@ -508,7 +508,11 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let viewer = players::PlayerId(*p1);
             for (spell, should_violate, label) in [
-                (*think_twice, false, "flashback spell in owner's graveyard"),
+                (
+                    *think_twice,
+                    true,
+                    "flashback spell in owner's graveyard: a plain cast violates NOT_IN_HAND; only the announced flashback form allows casting from there (118.9, 601.2b)",
+                ),
                 (*bears, true, "non-flashback card in graveyard"),
                 (
                     *opponents_think_twice,

@@ -1,6 +1,7 @@
 mod activation_facts;
 mod activation_only_if_rules;
 mod add_untranslated_only_if_violation;
+mod announced_form_facts;
 mod bind_legality_shape;
 mod blocking_facts;
 mod build_all_program;
@@ -135,6 +136,7 @@ mod zone_check_literals;
 pub use activation_facts::activation_facts;
 pub use activation_only_if_rules::activation_only_if_rules;
 pub use add_untranslated_only_if_violation::add_untranslated_only_if_violation;
+pub use announced_form_facts::announced_form_facts;
 pub use bind_legality_shape::bind_legality_shape;
 pub use blocking_facts::blocking_facts;
 pub use build_all_program::build_all_program;

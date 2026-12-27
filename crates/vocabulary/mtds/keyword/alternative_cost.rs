@@ -31,9 +31,11 @@ pub fn alternative_cost(keyword: &logic::Keyword) -> Option<terms::AlternativeCo
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text::{instant, sorcery};
     use crate::cost;
     use crate::keywords;
     use crate::logic;
+    use crate::spell_being_cast;
     use crate::terms;
 
     use super::alternative_cost;
@@ -43,11 +45,14 @@ mod tests {
         let flashback = keywords::flashback(cost![2, U]);
         assert_eq!(
             alternative_cost(&flashback),
-            Some(terms::AlternativeCost::mana_only(
-                terms::KeywordId("702.34a/flashback"),
-                cost![2, U],
-                terms::ZoneName::Graveyard,
-            ))
+            Some(terms::AlternativeCost {
+                condition: Some(spell_being_cast().is_a(instant() | sorcery())),
+                ..terms::AlternativeCost::mana_only(
+                    terms::KeywordId("702.34a/flashback"),
+                    cost![2, U],
+                    terms::ZoneName::Graveyard,
+                )
+            })
         );
         let prowl = keywords::prowl(cost![2, U]);
         let cost = alternative_cost(&prowl).unwrap();

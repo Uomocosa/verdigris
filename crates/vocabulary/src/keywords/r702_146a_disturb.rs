@@ -8,9 +8,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The graveyard-cast permission is `THIS.may_be_cast_from(GRAVEYARD)` when the spell is in
-/// its caster's graveyard; the cost is an ability of the spell (`pay(cost))
-/// .rather_than(MANA_COST).from(GRAVEYARD)`) and read at cast time. Casting
+/// The cost is written on the permission: `THIS.may_be_cast_from(GRAVEYARD)`
+/// `.by(pay(cost).rather_than(MANA_COST))` — the alternative cost (118.9) is the permission to
+/// cast from the graveyard, read at cast time. Casting
 /// with it is
 /// `CastForm::BackFace`: the considered definition is the card turned back face up
 /// (712.8c, “the resulting spell will have its back face up and have only the characteristics
@@ -30,8 +30,7 @@ use crate::prelude::*;
 /// have no fixture: only the nonmodal transformed cast of 712.8c is modelled.
 #[keyword(ID)]
 pub fn disturb(cost: logic::Cost) -> logic::Keyword {
-    THIS.may_be_cast_from(GRAVEYARD);
-    YOU.may(pay(cost)).rather_than(MANA_COST).from(GRAVEYARD)
+    THIS.may_be_cast_from(GRAVEYARD).by(pay(cost).rather_than(MANA_COST))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.146a/disturb");

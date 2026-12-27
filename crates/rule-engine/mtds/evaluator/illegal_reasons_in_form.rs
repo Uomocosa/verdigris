@@ -8,6 +8,11 @@ pub fn illegal_reasons_in_form(
     form: vocabulary::terms::CastForm,
 ) -> Vec<rules::Why> {
     let mut reasons = rust::Evaluator::illegal_reasons(rules, event, None);
+    if rules.announced_form_usable(event.spell, event.caster, form) {
+        reasons.retain(|reason| {
+            !matches!(reason, rules::Why::Restriction(id) if *id == events::cast::NOT_IN_HAND)
+        });
+    }
     if !rules.announced_form_usable(event.spell, event.caster, form)
         && !reasons
             .iter()

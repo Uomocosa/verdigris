@@ -14,11 +14,10 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The graveyard permission is `THIS.may_be_cast_from(GRAVEYARD)` while the spell is in its
-/// caster's graveyard and this card was discarded this turn (the escape shape, 702.138a). The
-/// cost is an ability of the spell (`pay(mana).rather_than(MANA_COST)
-/// .from(GRAVEYARD)`, from the graveyard); its `.if_(discarded_this_turn())`
-/// condition must hold for the cost to be offered at all, and says this card was discarded this
+/// The cost is written on the permission (the escape shape, 702.138a):
+/// `THIS.may_be_cast_from(GRAVEYARD).if_(discarded_this_turn())`
+/// `.by(pay(mana).rather_than(MANA_COST))`; the permission's condition reaches the cost, so it
+/// must hold for the cost to be offered at all, and says this card was discarded this
 /// turn: a `Discard` event in this turn's history (`happened(DISCARD).at(CARDS).this_turn()`)
 /// whose discarded cards include the spell being cast (`spell_being_cast()`). “You may cast” is
 /// the caster's yes/no pick while casting, asked by `r601_2c_targets`.
@@ -33,8 +32,7 @@ use crate::prelude::*;
 /// and taken exactly in `r601_2c`, never re-asked (601.2b).
 #[keyword("702.187a/mayhem")]
 pub fn mayhem(mana: logic::Cost) -> logic::Keyword {
-    THIS.may_be_cast_from(GRAVEYARD).if_(discarded_this_turn());
-    YOU.may(pay(mana)).rather_than(MANA_COST).from(GRAVEYARD).if_(discarded_this_turn())
+    THIS.may_be_cast_from(GRAVEYARD).if_(discarded_this_turn()).by(pay(mana).rather_than(MANA_COST))
 }
 
 /// "you discarded this card this turn" (702.187b), asked of the casting event: a `Discard` in

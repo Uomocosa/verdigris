@@ -11,7 +11,10 @@ use crate::terms;
 /// adds the condition the spell must also meet (flashback: an instant or sorcery spell).
 /// `.with(cost)` also grants that additional cost, tied to the zone: casting
 /// from the zone pays it as an additional cost (702.81a retrace, 702.133a jump-start), and a
-/// cast from any other zone is not offered it.
+/// cast from any other zone is not offered it. `.by(cost)` instead makes the cost itself the
+/// permission (118.9: “… by paying [cost] rather than paying its mana cost”): it emits only the
+/// alternative cost, from this zone and under this permission's condition (flashback,
+/// escape), and no waiver — a cast for the mana cost from the zone is not allowed by it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MayCastFrom {
     pub(crate) zone: terms::OwnedZoneName,
@@ -35,6 +38,14 @@ impl MayCastFrom {
     /// (`Keyword::abilities`), as it does a `RatherThan` cost.
     #[must_use]
     pub fn with(self, paid: impl Into<logic::CostExpr>) -> Vec<terms::Modification> {}
+
+    /// “You may cast this card from [zone] by paying [cost] rather than paying its mana cost”
+    /// (702.34a, 702.138a): the alternative cost is the permission, so only it is emitted —
+    /// from this zone, under this permission's condition and any condition on the cost. The
+    /// cost's id is empty here; the enclosing keyword stamps its own onto it
+    /// (`Keyword::abilities`), as it does a `RatherThan` cost.
+    #[must_use]
+    pub fn by(self, cost: logic::RatherThan) -> terms::Modification {}
 }
 
 impl MayCastFrom {
@@ -65,10 +76,12 @@ mod tests {
     use crate::GRAVEYARD;
     use crate::LAND;
     use crate::THIS;
-    use crate::card_text::{card_type, discard, one};
+    use crate::card_text::{card_type, discard, one, pay};
+    use crate::cost;
     use crate::events;
     use crate::logic;
     use crate::terms;
+    use crate::terms::MANA_COST;
 
     #[test]
     fn test_usage() {
@@ -109,6 +122,24 @@ mod tests {
                     from: Some(terms::ZoneName::Graveyard),
                     when: terms::AdditionalCostWhen::Announced,
                     repeatable: false,
+                }
+            ))))
+        );
+        let by_cost = THIS
+            .may_be_cast_from(GRAVEYARD)
+            .if_(logic::Condition::True)
+            .by(pay(cost![2, U]).rather_than(MANA_COST));
+        assert_eq!(
+            by_cost,
+            terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
+                terms::AlternativeCost {
+                    id: terms::KeywordId(""),
+                    instance: 0,
+                    mana: cost![2, U],
+                    parts: Vec::new(),
+                    condition: Some(logic::Condition::True),
+                    from: terms::ZoneName::Graveyard,
+                    to_graveyard_if_not_cast: false,
                 }
             ))))
         );

@@ -12,10 +12,11 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The first static ability is the graveyard-cast permission (`THIS.may_be_cast_from(GRAVEYARD)`
-/// with the instant-or-sorcery condition), and the alternative cost is an ability of the spell
-/// (`pay(mana).rather_than(MANA_COST).from(GRAVEYARD)`, from the
-/// graveyard), read at cost lock-in when the spell is cast from its `from` zone. The second
+/// The first static ability is the graveyard-cast permission with the alternative cost written
+/// on it (`THIS.may_be_cast_from(GRAVEYARD)` with the instant-or-sorcery condition,
+/// `.by(pay(mana).rather_than(MANA_COST))`): the permission's condition reaches the cost, so
+/// the cost is read at cost lock-in only for an instant or sorcery spell cast from the
+/// graveyard. The second
 /// static ability is the stack replacement written out in the keyword body: if the flashback
 /// cost was paid, the spell is exiled instead of being put anywhere else when it would leave
 /// the stack. A spell already going to exile is not replaced: exiling it instead of exiling
@@ -32,8 +33,9 @@ use crate::prelude::*;
 /// (flashback + escape, 702.138a).
 #[keyword("702.34a/flashback")]
 pub fn flashback(mana: logic::Cost) -> logic::Keyword {
-    THIS.may_be_cast_from(GRAVEYARD).if_(spell_being_cast().is_a(instant() | sorcery()));
-    YOU.may(pay(mana)).rather_than(MANA_COST).from(GRAVEYARD);
+    THIS.may_be_cast_from(GRAVEYARD)
+        .if_(spell_being_cast().is_a(instant() | sorcery()))
+        .by(pay(mana).rather_than(MANA_COST));
     // 702.34a: "If the flashback cost was paid, exile this card instead of putting it anywhere
     // else any time it would leave the stack."
     if_(THIS).would(leave(STACK)).when(cost(ID).was_paid()).instead(exile(THIS))
@@ -50,14 +52,14 @@ mod tests {
     fn test_usage() {
         let keyword = flashback(cost![2, U]);
         assert_eq!(keyword.id, terms::KeywordId("702.34a/flashback"));
-        assert_eq!(
-            keyword.alternative_cost(),
-            Some(terms::AlternativeCost::mana_only(
-                terms::KeywordId("702.34a/flashback"),
-                cost![2, U],
-                terms::ZoneName::Graveyard,
-            ))
+        let alternative = keyword.alternative_cost().unwrap();
+        assert_eq!(alternative.id, terms::KeywordId("702.34a/flashback"));
+        assert_eq!(alternative.mana, cost![2, U]);
+        assert_eq!(alternative.from, terms::ZoneName::Graveyard);
+        assert!(
+            alternative.condition.is_some(),
+            "702.34a: only an instant or sorcery spell may be cast with flashback"
         );
-        assert_eq!(keyword.abilities().len(), 3);
+        assert_eq!(keyword.abilities().len(), 2);
     }
 }

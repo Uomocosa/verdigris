@@ -40,10 +40,10 @@ use crate::prelude::*;
 ///
 /// The special action (`r116_2h_foretell_special_action`) pays {2} and exiles the card face
 /// down, marking the new object [`FORETOLD`]; the cast from exile is the graveyard-shape
-/// permission (`THIS.may_be_cast_from(EXILE).if_(..)`,
-/// the escape shape, 702.138a) plus the alternative cost as an ability of the spell
-/// (`pay(..).rather_than(MANA_COST)` from exile, the foretell cost, 702.143a's “after the
-/// current turn has ended” as its condition), taken through the ordinary announced-alternative-cost
+/// permission with the foretell cost written on it (the escape shape, 702.138a):
+/// `THIS.may_be_cast_from(EXILE).if_(..).by(pay(..).rather_than(MANA_COST))`, where the
+/// permission's condition is 702.143a's “after the current turn has ended” and reaches the
+/// cost, taken through the ordinary announced-alternative-cost
 /// path (601.2b, 601.2f–h). `CardDefinition::foretell_abilities` reads the cost back from the
 /// keyword's parameter and this ability, so the special-action legality keeps the shape it had. The
 /// cast has no main-phase or empty-stack condition of its own: a foretold
@@ -69,8 +69,9 @@ use crate::prelude::*;
 /// cast never needs a variable payment.
 #[keyword("702.143a/foretell")]
 pub fn foretell(foretell_cost: logic::Cost) -> logic::Keyword {
-    THIS.may_be_cast_from(EXILE).if_(foretold_castable());
-    YOU.may(pay(foretell_cost)).rather_than(MANA_COST).from(EXILE).if_(foretold_castable())
+    THIS.may_be_cast_from(EXILE)
+        .if_(foretold_castable())
+        .by(pay(foretell_cost).rather_than(MANA_COST))
 }
 
 /// 702.143a/143c: a foretold card is one exiled by the foretell special action (or made
@@ -105,6 +106,6 @@ mod tests {
         assert_eq!(cast.mana, cost![1, U]);
         assert_eq!(cast.from, terms::ZoneName::Exile);
         assert!(cast.condition.is_some());
-        assert_eq!(keyword.abilities().len(), 2);
+        assert_eq!(keyword.abilities().len(), 1);
     }
 }
