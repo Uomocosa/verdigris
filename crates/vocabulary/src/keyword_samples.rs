@@ -58,6 +58,10 @@ macro_rules! for_each_keyword_sample {
             flanking => $crate::keywords::flanking(),
             shadow => $crate::keywords::shadow(),
             cycling => $crate::keywords::cycling($crate::cost![1]),
+            typecycling => $crate::keywords::typecycling(
+                $crate::card_text::subtype($crate::MOUNTAIN),
+                $crate::cost![1]
+            ),
             transmute => $crate::keywords::transmute($crate::cost![1]),
             deathtouch => $crate::keywords::deathtouch(),
             echo => $crate::keywords::echo($crate::cost![1]),
@@ -85,6 +89,7 @@ macro_rules! for_each_keyword_sample {
             mayhem => $crate::keywords::mayhem($crate::cost![1, R]),
             bargain => $crate::keywords::bargain(),
             emerge => $crate::keywords::emerge($crate::cost![5, U]),
+            emerge_from => $crate::keywords::emerge_from($crate::card_text::artifact(), $crate::cost![2]),
             offering => $crate::keywords::offering($crate::card_text::subtype($crate::MOONFOLK)),
             splice => $crate::keywords::splice_onto($crate::card_text::subtype($crate::ARCANE), $crate::cost![1, R]),
             gift => $crate::keywords::gift($crate::keywords::a_tapped_fish()),
@@ -175,6 +180,7 @@ macro_rules! for_each_keyword_sample {
             flying => $crate::keywords::flying(),
             amplify => $crate::keywords::amplify(1),
             devour => $crate::keywords::devour(1),
+            devour_quality => $crate::keywords::devour_quality(1, $crate::card_text::artifact()),
             tribute => $crate::keywords::tribute(1),
             buyback => $crate::keywords::buyback($crate::cost![3]),
             kicker => $crate::keywords::kicker($crate::cost![4]),
