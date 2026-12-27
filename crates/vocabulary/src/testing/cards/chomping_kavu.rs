@@ -6,7 +6,7 @@ pub const CHOMPING_KAVU: testing::ReferenceCard = testing::ReferenceCard {
             cards::creature("Chomping Kavu", cost![3, G], pt!(3, 3)).subtype(KAVU);
             backup(1),
             this().cant::<DeclareBlocker>(
-                THIS.cant_be(blocked()).by(creature() & power().is(Value(2).or_less())),
+                THIS.cant_be(blocked()).by(creature() & power().is(at_most(2))),
             ),
         }
     },

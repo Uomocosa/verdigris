@@ -422,7 +422,7 @@ mod tests {
                 when(THIS.provided(ENTER), |_| {
                     each(OPPONENT).do_(
                         choose(1, permanent() & controlled_by(YOU)).then(|chosen| {
-                            put(chosen.object()).into(HAND.of(OWNER)) & YOU.draw(1)
+                            put(chosen.object()).into(HAND.of(OWNER)) & draw(1)
                         }),
                     )
                 }),
@@ -440,7 +440,7 @@ mod tests {
                         .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)).into())
                         & choose(1, another_permanent() & controlled_by(YOU))
                             .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)).into())
-                        & YOU.draw(1)
+                        & draw(1)
                 }),
             }
         },

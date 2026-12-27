@@ -1,4 +1,3 @@
-use crate::keywords;
 use crate::prelude::*;
 pub const LATCHKEY_FAERIE: testing::ReferenceCard = testing::ReferenceCard {
     name: "Latchkey Faerie",
@@ -9,7 +8,11 @@ pub const LATCHKEY_FAERIE: testing::ReferenceCard = testing::ReferenceCard {
                 .subtype(ROGUE);
             flying(),
             prowl(cost![2, U]),
-            when(THIS.provided(ENTER).if_(keywords::was_prowled()), |_| draw(1))
+            when(
+                THIS.provided(ENTER)
+                    .if_(cost(terms::KeywordId("702.76a/prowl")).was_paid()),
+                |_| draw(1)
+            )
         }
     },
 };

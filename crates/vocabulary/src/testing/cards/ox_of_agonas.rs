@@ -7,11 +7,11 @@ pub const OX_OF_AGONAS: testing::ReferenceCard = testing::ReferenceCard {
             when(THIS.provided(ENTER), |_| {
                 YOU.discard(terms::Amount::Count(Box::new(
                     card() & in_zone(HAND.of(YOU)),
-                ))) & YOU.draw(3)
+                ))) & draw(3)
             }),
             keywords::escape(
                 pay(cost![R, R])
-                    & exile(8 * logic::Filter::from_in_zone(GRAVEYARD.of(YOU))),
+                    & exile(8 * (card() & in_zone(GRAVEYARD.of(YOU)))),
             ),
             keywords::escapes_with(1 * PLUS_ONE_PLUS_ONE),
         }

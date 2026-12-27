@@ -8,7 +8,7 @@ pub const FELIDAR_SOVEREIGN: Card = Card {
             vigilance(),
             lifelink(),
             at(
-                beginning_of(UPKEEP).of(YOU).if_(life().of(YOU).is(Value(40).or_more())),
+                beginning_of(UPKEEP).of(YOU).if_(life().of(YOU).is(at_least(40))),
                 |_| win_the_game(),
             ),
         }

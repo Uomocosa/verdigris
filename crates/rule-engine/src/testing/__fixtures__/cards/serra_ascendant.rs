@@ -6,8 +6,8 @@ pub const SERRA_ASCENDANT: Card = Card {
         card! {
             cards::creature("Serra Ascendant", cost![W], pt!(1, 1));
             lifelink(),
-            this().get_pt(5, 5).as_long_as(life().of(YOU).is(Value(30).or_more())),
-            this().gain(flying()).as_long_as(life().of(YOU).is(Value(30).or_more())),
+            this().get_pt(5, 5).as_long_as(life().of(YOU).is(at_least(30))),
+            this().gain(flying()).as_long_as(life().of(YOU).is(at_least(30))),
         }
     },
 };

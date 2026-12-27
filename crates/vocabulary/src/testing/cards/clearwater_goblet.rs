@@ -6,7 +6,7 @@ pub const CLEARWATER_GOBLET: testing::ReferenceCard = testing::ReferenceCard {
             logic::CardDefinition::from_artifact("Clearwater Goblet", cost![5]);
             sunburst(),
             at(beginning_of(UPKEEP).of(YOU), |_| {
-                YOU.may(gain_life(counters_of(CHARGE, THIS)))
+                YOU.may(gain_life(counters(CHARGE).of(THIS)))
             }),
         }
     },

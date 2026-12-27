@@ -9,7 +9,7 @@ pub const TEST_RULE_RESTRICTION: Card = Card {
                 RestrictedRule::ATTACKER,
                 power()
                     .of(RestrictedRule::ATTACKER)
-                    .is(Value(3).or_more()),
+                    .is(at_least(3)),
             ),
         }
     },

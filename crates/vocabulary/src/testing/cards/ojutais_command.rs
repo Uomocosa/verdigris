@@ -6,9 +6,7 @@ pub const OJUTAIS_COMMAND: testing::ReferenceCard = testing::ReferenceCard {
         cards::instant("Ojutai's Command", cost![2, W, U]).spell(choose_two([
             put(target(
                 1,
-                card_type(CREATURE)
-                    & in_zone(GRAVEYARD.of(YOU))
-                    & mana_value().is(Value(2).or_less()),
+                card_type(CREATURE) & in_zone(GRAVEYARD.of(YOU)) & mana_value().is(at_most(2)),
             ))
             .from(GRAVEYARD)
             .into(BATTLEFIELD.under(OWNER))

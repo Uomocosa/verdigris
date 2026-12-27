@@ -7,7 +7,7 @@ pub const TEST_SILENT_ARBITER: Card = Card {
             cards::artifact_creature("Test Silent Arbiter", cost![4], pt!(1, 5));
             all(PLAYER).restriction::<DeclareAttackers>(
                 DeclareAttackers::ATTACKERS.controller(),
-                count(DeclareAttackers::ATTACKERS).is(Value(1).or_less()),
+                count(DeclareAttackers::ATTACKERS).is(at_most(1)),
             ),
         }
     },

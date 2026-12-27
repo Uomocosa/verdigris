@@ -10,7 +10,7 @@ pub const TEST_TIMID_FIELD: Card = Card {
                     DeclareBlocker::BLOCKER,
                     power()
                         .of(DeclareBlocker::BLOCKER)
-                        .is(Value(3).or_more()),
+                        .is(at_least(3)),
                 )
         }
     },

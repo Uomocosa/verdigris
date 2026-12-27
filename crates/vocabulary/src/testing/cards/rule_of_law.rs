@@ -9,7 +9,7 @@ pub const RULE_OF_LAW: testing::ReferenceCard = testing::ReferenceCard {
                 !happened(PLAYER.cast(spell()))
                     .within(THIS_TURN)
                     .count()
-                    .is(terms::Value(2).or_more()),
+                    .is(at_least(2)),
             ),
         }
     },

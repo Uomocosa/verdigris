@@ -5,7 +5,7 @@ pub const TEST_BLOODSCENT_HOUND: Card = Card {
     definition: || {
         card! {
             cards::creature("Test Bloodscent Hound", cost![1, R], pt!(2, 1));
-            this().gain(haste()).as_long_as(life().of(an(OPPONENT)).is(Value(10).or_less())),
+            this().gain(haste()).as_long_as(life().of(an(OPPONENT)).is(at_most(10))),
         }
     },
 };

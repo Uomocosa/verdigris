@@ -9,7 +9,7 @@ pub const KNIGHT_OF_GRACE: Card = Card {
                 .subtype(vocabulary::KNIGHT);
             first_strike(),
             hexproof_from(black()),
-            this().get_pt(1, 0).as_long_as(count(permanent() & black()).is(Value(1).or_more())),
+            this().get_pt(1, 0).as_long_as(count(permanent() & black()).is(at_least(1))),
         }
     },
 };

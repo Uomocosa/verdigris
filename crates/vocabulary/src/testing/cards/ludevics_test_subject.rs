@@ -5,7 +5,7 @@ pub const LUDEVICS_TEST_SUBJECT: testing::ReferenceCard = testing::ReferenceCard
     definition: || {
         let five_or_more = counters(HATCHLING).of(THIS).is(at_least(5));
         let put_a_counter = put_counters(1 * HATCHLING).on(THIS);
-        let then_if_five_or_more = remove_counters(HATCHLING, counters_of(HATCHLING, THIS))
+        let then_if_five_or_more = remove_counters(HATCHLING, counters(HATCHLING).of(THIS))
             .object_from(THIS)
             .if_(five_or_more.clone())
             & transform(THIS).if_(five_or_more);
