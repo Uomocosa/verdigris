@@ -43,8 +43,11 @@ use crate::prelude::*;
 #[keyword("702.95/soulbond")]
 pub fn soulbond() -> logic::Keyword {
     when(
-        THIS.provided(ENTER)
-            .if_(count(creature() & controlled_by(YOU) & unpaired()).is(at_least(2))),
+        THIS.provided(ENTER).if_(
+            (creature() & controlled_by(YOU)).of(THIS)
+                & unpaired().of(THIS)
+                & count(another_creature() & controlled_by(YOU) & unpaired()).is(at_least(1)),
+        ),
         |_| {
             YOU.may(
                 choose(1, another_creature() & controlled_by(YOU) & unpaired())

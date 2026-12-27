@@ -101,8 +101,11 @@ fn can_be_paired(
 mod tests {
     use bevy::prelude::Entity;
 
+    use crate::ORDER_TRIGGERS;
+    use crate::actions;
     use crate::cards;
     use crate::mana;
+    use crate::stack;
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
@@ -152,6 +155,114 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         assert_eq!(game.pt(wolf), Some(crate::pt!(8, 8)));
         assert_eq!(game.pt(bears), Some(crate::pt!(6, 6)));
+        Ok(())
+    }
+
+    #[test]
+    fn entering_soulbond_creature_paired_by_another_soulbond_trigger_does_nothing_on_resolution()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([WOLFIR_SILVERHEART]).mana_pool(mana![3, G, G]).battlefield([
+                WOLFIR_SILVERHEART,
+                GRIZZLY_BEARS,
+                WATCHWOLF,
+            ]),
+            P2,
+        ]);
+        let [wolf_card] = game.player(p1).cards_in(HAND).exactly::<1>(WOLFIR_SILVERHEART)?;
+        let [wolfir_a] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WOLFIR_SILVERHEART)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [watchwolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+        game.play([p1.cast(wolf_card).pass_priority(), p2.pass_priority()])?;
+        let wolves = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(WOLFIR_SILVERHEART)?;
+        let wolfir_b = if Entity::from(wolves[0]) == Entity::from(wolfir_a) {
+            wolves[1]
+        } else {
+            wolves[0]
+        };
+        let Some(actions::Choice::Pick(choice)) = game.pending_choice() else {
+            panic!("702.95a: expected P1 to order the two soulbond triggers");
+        };
+        assert_eq!(choice.id, ORDER_TRIGGERS);
+        let instances: Vec<Entity> = choice.fixed().unwrap().iter().copied().collect();
+        assert_eq!(instances.len(), 2);
+        let instance_of = |source: Entity| {
+            instances
+                .iter()
+                .copied()
+                .find(|instance| {
+                    game.get::<stack::PendingTrigger>(*instance)
+                        .is_some_and(|trigger| trigger.source == source)
+                })
+                .unwrap()
+        };
+        let a_instance = instance_of(wolfir_a.into());
+        let b_instance = instance_of(wolfir_b.into());
+        game.play([p1.order_triggers([b_instance, a_instance])])?;
+        assert_eq!(
+            game.trigger_sources(),
+            vec![Entity::from(wolfir_b), Entity::from(wolfir_a)],
+            "702.95a/603.3b: A\'s trigger is on top and resolves first"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        assert_eq!(
+            game.get::<cards::PairedWith>(wolfir_a).map(|with| with.partner),
+            Some(Entity::from(wolfir_b)),
+            "702.95a: A paired with the entering B"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_none(),
+            "603.4: B is now paired, so its first trigger does nothing on resolution, without asking"
+        );
+        assert_eq!(game.stack().count(), 0);
+        assert_eq!(game.pt(wolfir_a), Some(crate::pt!(12, 12)));
+        assert_eq!(game.pt(wolfir_b), Some(crate::pt!(12, 12)));
+        assert_eq!(game.pt(bears), Some(crate::pt!(2, 2)));
+        assert_eq!(game.pt(watchwolf), Some(crate::pt!(3, 3)));
+        assert!(game.get::<cards::PairedWith>(bears).is_none());
+        assert!(game.get::<cards::PairedWith>(watchwolf).is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn a_soulbond_creature_entering_with_no_other_unpaired_creature_does_not_trigger() -> TestResult
+    {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([WOLFIR_SILVERHEART, GRIZZLY_BEARS])
+                .mana_pool(mana![4, G, G, G])
+                .battlefield([WOLFIR_SILVERHEART]),
+            P2,
+        ]);
+        let [bears_card] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [wolf_card] = game.player(p1).cards_in(HAND).exactly::<1>(WOLFIR_SILVERHEART)?;
+        let [wolfir_a] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WOLFIR_SILVERHEART)?;
+        game.play([p1.cast(bears_card).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        assert_eq!(
+            game.get::<cards::PairedWith>(wolfir_a).map(|with| with.partner),
+            Some(Entity::from(bears)),
+            "702.95a: A is paired with the bears"
+        );
+        game.play([p1.cast(wolf_card).pass_priority(), p2.pass_priority()])?;
+        let wolves = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(WOLFIR_SILVERHEART)?;
+        let wolfir_b = if Entity::from(wolves[0]) == Entity::from(wolfir_a) {
+            wolves[1]
+        } else {
+            wolves[0]
+        };
+        assert_eq!(
+            game.trigger_sources(),
+            Vec::<Entity>::new(),
+            "702.95a/603.4: B enters unpaired but every other creature is paired, so no trigger"
+        );
+        assert!(game.pending_choice().is_none());
+        assert_eq!(game.stack().count(), 0);
+        assert!(game.get::<cards::PairedWith>(wolfir_b).is_none());
+        assert_eq!(game.pt(wolfir_b), Some(crate::pt!(4, 4)));
         Ok(())
     }
 
