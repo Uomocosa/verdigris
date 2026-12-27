@@ -29,13 +29,21 @@ use crate::prelude::*;
 /// first modification below: a 614.1c `Modify` replacement on the move to the battlefield
 /// that enters the card with its back face up (712.14a) while it is night, so the entering
 /// permanent is its back face from the moment it enters and no transform happens (702.145c
-/// then has nothing to do for it: its back face has no daybound).
+/// then has nothing to do for it: its back face has no daybound). The convert ban has no
+/// `except_due_to` exception: it is 701.28f (“If a spell or ability states that a permanent
+/// can’t transform, that permanent also can’t convert”), and no rule announces a `Convert`
+/// with [`DAYBOUND_CAUSE`]. Known difference: the replacement’s `when` is only “it is night”;
+/// it does not check this clause of 702.145b, “this permanent is represented by a
+/// double-faced card”. A non-double-faced object with daybound (no pool card reaches one:
+/// `grep -rn "gain(daybound" crates/` finds none, and only Tavern Ruffian prints daybound)
+/// entering at night would get `enters_face` back face up and `r400_6_move_to_zone` would
+/// skip the move (712.14a, “that card stays in its current zone”) instead of entering with
+/// its front face up as 702.145b’s failed condition requires. Fix: a condition that the
+/// entering object is represented by a double-faced card, joined to the replacement’s `when`.
 #[keyword("702.145/daybound")]
 pub fn daybound() -> logic::Keyword {
-    enters_with_face(terms::Face::Back).if_(day_night_is(terms::DayNight::Night));
-    THIS.cant_be(transformed())
-        .unless(&logic::Condition::CausedBy(DAYBOUND_CAUSE))
-        .per(CANT_TRANSFORM);
+    enters_transformed().if_(day_night_is(terms::DayNight::Night));
+    THIS.cant_be(transformed()).except_due_to(DAYBOUND_CAUSE).per(CANT_TRANSFORM);
     THIS.cant_be(converted()).per(CANT_CONVERT)
 }
 

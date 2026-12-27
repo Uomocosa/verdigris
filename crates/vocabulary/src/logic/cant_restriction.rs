@@ -72,6 +72,14 @@ impl<E: logic::Event> CantRestriction<E> {
         self.condition = !condition.substitute_this(self.subject);
         self
     }
+
+    /// Forbid the event except due to `cause`: “can’t transform except due to its daybound
+    /// ability” (702.145b) is `.except_due_to(DAYBOUND_CAUSE)`.
+    #[must_use]
+    pub fn except_due_to(mut self, cause: terms::EventId) -> Self {
+        self.condition = !logic::Condition::CausedBy(cause).substitute_this(self.subject);
+        self
+    }
 }
 
 #[atomic_delegates]
@@ -86,6 +94,7 @@ mod tests {
     use crate::events;
     use crate::keywords;
     use crate::logic;
+    use crate::terms;
 
     use super::CantRestriction;
 
@@ -106,5 +115,18 @@ mod tests {
                 )
                 .citing(id);
         assert_eq!(built, written);
+
+        let cause = terms::EventId("702.145c/daybound");
+        let due_to = CantRestriction::<events::Transform>::from_roles(
+            events::Transform::PERMANENT,
+            events::Transform::CAUSE,
+        )
+        .except_due_to(cause);
+        let unless_due_to = CantRestriction::<events::Transform>::from_roles(
+            events::Transform::PERMANENT,
+            events::Transform::CAUSE,
+        )
+        .unless(&logic::Condition::CausedBy(cause));
+        assert_eq!(due_to, unless_due_to);
     }
 }

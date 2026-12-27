@@ -97,7 +97,7 @@ pub use rules::may;
 pub use sharing_a::{SharingA, sharing_a};
 pub use statics::{
     all, as_turned_face_up, chosen_variable, chosen_variable_is, colors_of_mana_spent,
-    each_opponent, enter_tapped, entering_counters, enters_with, enters_with_face, if_, if_a,
+    each_opponent, enter_tapped, entering_counters, enters_transformed, enters_with, if_, if_a,
     if_a_player, if_an_opponent, if_you, instead_enters_with, phyrexian_life_paid, this, you,
 };
 pub use turns::{beginning_of, the_next};

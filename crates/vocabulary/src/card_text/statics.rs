@@ -50,13 +50,13 @@ pub fn enter_tapped() -> terms::Replacement {
 }
 
 #[must_use]
-pub fn enters_with_face(face: terms::Face) -> terms::Replacement {
+pub fn enters_transformed() -> terms::Replacement {
     terms::Replacement::Rule(Box::new(terms::RuleChange {
         target: terms::Target::event::<events::MoveToZone>(),
         change: terms::Change::Modify {
             holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
             when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
-            modification: terms::EnteringModification::EntersFace(face),
+            modification: terms::EnteringModification::EntersFace(terms::Face::Back),
         },
     }))
 }

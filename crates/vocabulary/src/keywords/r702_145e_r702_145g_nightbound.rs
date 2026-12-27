@@ -25,9 +25,7 @@ use crate::prelude::*;
 /// that has lost nightbound has neither ban.
 #[keyword("702.145/nightbound")]
 pub fn nightbound() -> logic::Keyword {
-    THIS.cant_be(transformed())
-        .unless(&logic::Condition::CausedBy(NIGHTBOUND_CAUSE))
-        .per(CANT_TRANSFORM);
+    THIS.cant_be(transformed()).except_due_to(NIGHTBOUND_CAUSE).per(CANT_TRANSFORM);
     THIS.cant_be(converted()).per(CANT_CONVERT)
 }
 
