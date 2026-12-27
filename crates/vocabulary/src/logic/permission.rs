@@ -35,6 +35,13 @@ pub struct MayTo {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct AssignedDamageAmount;
 
+#[rustfmt::skip]
+impl IgnoresRestriction {
+    /// Ignore the restriction if the verb's subject takes the event, as `when` writes it.
+    #[must_use]
+    pub fn if_<E: logic::Event>(self, verb: &logic::CantRestriction<E>) -> terms::Modification { self.when(verb) }
+}
+
 impl IgnoresRestriction {
     /// Ignore the restriction when the verb's subject takes the event.
     #[must_use]
@@ -46,6 +53,13 @@ impl IgnoresRestriction {
             },
         })
     }
+}
+
+#[rustfmt::skip]
+impl CountsAsDefinition {
+    /// Count as the definition if the condition holds, as `when` writes it.
+    #[must_use]
+    pub fn if_(self, when: impl Into<logic::Condition>) -> terms::Modification { self.when(when.into()) }
 }
 
 impl CountsAsDefinition {
@@ -215,6 +229,19 @@ mod tests {
                     when: logic::Condition::True,
                 },
             })
+        );
+    }
+
+    #[test]
+    fn if_writes_what_when_writes() {
+        assert_eq!(
+            THIS.ignores(events::attack::SUMMONING_SICK).if_(&card_text::attack()),
+            THIS.ignores(events::attack::SUMMONING_SICK).when(&card_text::attack())
+        );
+        assert_eq!(
+            THIS.counts_as(LETHAL_DAMAGE).if_(card_text::assigning_combat_damage().greater_than(0)),
+            THIS.counts_as(LETHAL_DAMAGE)
+                .when(card_text::assigning_combat_damage().greater_than(0))
         );
     }
 

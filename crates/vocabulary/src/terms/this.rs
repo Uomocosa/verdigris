@@ -28,6 +28,12 @@ impl IsOfThis for logic::Condition {
     }
 }
 
+impl IsOfThis for logic::Filter {
+    fn of_this(self, this: This) -> logic::Condition {
+        self.of(this)
+    }
+}
+
 /// `THIS | filter`: the source, or any object the filter names, as one filter.
 #[rustfmt::skip]
 impl std::ops::BitOr<logic::Filter> for This {
@@ -66,6 +72,16 @@ impl This {
     #[must_use]
     pub fn is(self, what: impl IsOfThis) -> logic::Condition {
         what.of_this(self)
+    }
+    /// “This [object] is in [zone]”: the source asked about the stated zone.
+    #[must_use]
+    pub fn is_in(self, zone: terms::Zone) -> logic::Condition {
+        card_text::in_zone(zone).of(self)
+    }
+    /// “This [object] is a [filter]”: the source asked about the stated filter.
+    #[must_use]
+    pub fn is_a(self, what: impl Into<logic::Filter>) -> logic::Condition {
+        what.into().of(self)
     }
     /// "This permanent has a <kind> counter on it" (702.63a): at least one counter of the kind.
     #[must_use]
@@ -209,6 +225,19 @@ mod tests {
             THIS.may_be_turned_face_up(),
             logic::MayBeTurnedFaceUp {},
             "702.37e"
+        );
+        assert_eq!(
+            THIS.is(crate::card_text::permanent()),
+            crate::card_text::permanent().of(THIS),
+            "702.24a: this permanent is on the battlefield"
+        );
+        assert_eq!(
+            THIS.is_in(crate::EXILE.of(crate::caster())),
+            crate::card_text::in_zone(crate::EXILE.of(crate::caster())).of(THIS)
+        );
+        assert_eq!(
+            THIS.is_a(crate::card_text::instant() | crate::card_text::sorcery()),
+            (crate::card_text::instant() | crate::card_text::sorcery()).of(THIS)
         );
     }
 }

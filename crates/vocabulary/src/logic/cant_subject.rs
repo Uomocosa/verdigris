@@ -45,7 +45,7 @@ mod tests {
             events::MoveToZone::OBJECT,
             events::MoveToZone::TO,
         )
-        .as_long_as(&card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO));
+        .as_long_as(card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO));
         let (subject, requirement) = CantSubject::<events::MoveToZone>::into_cant(restriction);
         assert_eq!(subject, terms::ArgRef::Arg(events::MoveToZone::OBJECT));
         assert_eq!(

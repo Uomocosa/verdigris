@@ -20,8 +20,10 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let bottom =
-            in_random_order(card_text::put(PutObject::Arg(Looked.rest())).on_bottom_of(LIBRARY));
+        let bottom = in_random_order(
+            card_text::put(PutObject::Arg(Looked.rest()))
+                .on_bottom_of(LIBRARY.of(terms::arg_ref::YOU)),
+        );
         assert_eq!(
             bottom.kind,
             terms::EffectKind::PutObjects {
@@ -30,7 +32,8 @@ mod tests {
                 random_order: true,
             }
         );
-        let plain = card_text::put(PutObject::Arg(Looked.rest())).on_bottom_of(LIBRARY);
+        let plain = card_text::put(PutObject::Arg(Looked.rest()))
+            .on_bottom_of(LIBRARY.of(terms::arg_ref::YOU));
         assert_eq!(
             plain.kind,
             terms::EffectKind::PutObjects {

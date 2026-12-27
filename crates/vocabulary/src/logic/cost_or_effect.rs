@@ -124,6 +124,8 @@ impl CostOrEffect {
     #[must_use]
     pub fn linked_to(self, target: impl Into<logic::Target>, designation: terms::Designation) -> logic::Effect { self.effect.linked_to(target, designation) }
     #[must_use]
+    pub fn related_to(self, target: impl Into<logic::Target>, designation: terms::Designation) -> logic::Effect { self.effect.related_to(target, designation) }
+    #[must_use]
     pub fn if_(self, when: impl Into<logic::Condition>) -> logic::Effect { self.effect.if_(when) }
     #[must_use]
     pub fn with(self, amount: impl Into<terms::CounterAmount>) -> logic::Effect { self.effect.with(amount) }

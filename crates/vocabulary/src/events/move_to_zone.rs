@@ -144,6 +144,12 @@ impl MoveToZoneRoles {
     pub fn gain(self, ability: impl Into<logic::Ability>) -> logic::Lasting {
         terms::ArgRef::from(self).gain(ability)
     }
+
+    /// The object that moved is cast during resolution paying `cost` (702.35a madness).
+    #[must_use]
+    pub fn cast_for(self, cost: logic::Mana) -> logic::Effect {
+        terms::ArgRef::from(self).cast_for(cost)
+    }
 }
 
 #[rustfmt::skip]

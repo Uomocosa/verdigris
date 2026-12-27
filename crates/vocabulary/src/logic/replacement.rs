@@ -76,6 +76,12 @@ impl DamageRoles {
     pub const fn amount(self) -> terms::Amount {
         card_text::damage_amount()
     }
+
+    /// The recipient of the damage dealt.
+    #[must_use]
+    pub fn recipient(self) -> terms::ArgRef {
+        card_text::recipient().into()
+    }
 }
 
 impl PreventDamage {
@@ -122,15 +128,16 @@ impl card_text::abilities::typed_trigger::TypedTrigger<events::DealDamage> {
 }
 
 impl InsteadOf {
-    /// Put an event in place of the named result.
+    /// Put an event in place of the named result, written from the damage’s own roles
+    /// (`|damage| ..`, as lifelink’s hook writes it).
     #[must_use]
-    pub fn put(self, then: logic::Effect) -> terms::Modification {
+    pub fn put<F: FnOnce(DamageRoles) -> logic::Effect>(self, then: F) -> terms::Modification {
         terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::Result(self.result),
             change: terms::Change::Instead {
                 holder: events::DealDamage::SOURCE.into(),
                 when: logic::Condition::True,
-                then: terms::Then::Effects(vec![then]),
+                then: terms::Then::Effects(vec![then(DamageRoles)]),
             },
         })
     }
@@ -204,10 +211,9 @@ mod tests {
             })
         );
 
-        let built = THIS.instead_of(DAMAGE_MARKED).put(
-            card_text::put_counters(card_text::damage_amount() * MINUS_ONE_MINUS_ONE)
-                .on(card_text::recipient()),
-        );
+        let built = THIS.instead_of(DAMAGE_MARKED).put(|damage| {
+            card_text::put_counters(damage.amount() * MINUS_ONE_MINUS_ONE).on(damage.recipient())
+        });
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
@@ -223,9 +229,9 @@ mod tests {
             })
         );
 
-        let built = THIS.instead_of(LOSES_LIFE).put(
-            card_text::put_counters(card_text::damage_amount() * POISON).on(card_text::recipient()),
-        );
+        let built = THIS
+            .instead_of(LOSES_LIFE)
+            .put(|damage| card_text::put_counters(damage.amount() * POISON).on(damage.recipient()));
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
@@ -241,10 +247,9 @@ mod tests {
             })
         );
 
-        let built = THIS.instead_of(DAMAGE_MARKED).put(
-            card_text::put_counters(card_text::damage_amount() * MINUS_ONE_MINUS_ONE)
-                .on(card_text::recipient()),
-        );
+        let built = THIS.instead_of(DAMAGE_MARKED).put(|damage| {
+            card_text::put_counters(damage.amount() * MINUS_ONE_MINUS_ONE).on(damage.recipient())
+        });
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {

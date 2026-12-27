@@ -29,7 +29,7 @@ use crate::prelude::*;
 /// each declare blockers step in that turn.
 #[keyword("702.111/menace", redundant)]
 pub fn menace() -> logic::Keyword {
-    THIS.cant_be(blocked()).unless(&count(creature_blocking(THIS)).is(at_least(2))).per(BLOCKERS)
+    THIS.cant_be(blocked()).unless(count(creature_blocking(THIS)).is(at_least(2))).per(BLOCKERS)
 }
 
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.111b/blockers");

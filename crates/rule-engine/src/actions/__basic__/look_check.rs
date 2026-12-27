@@ -8,7 +8,7 @@ pub struct LookCheck {
     pub cause: rules::EventId,
     pub spell: Entity,
     pub count: u32,
-    pub zone: terms::OwnedZoneName,
+    pub zone: terms::Zone,
     pub then: Option<Box<vocabulary::logic::Effect>>,
     pub pair: Option<terms::LinkPair>,
     pub looked: Vec<Entity>,

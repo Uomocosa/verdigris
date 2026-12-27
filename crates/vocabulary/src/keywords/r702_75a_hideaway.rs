@@ -24,8 +24,8 @@ use crate::prelude::*;
 /// own follow-up); the exile records its own link to the permanent (607.2a, `ExileLink`), so a
 /// linked ability (“cards exiled with this object”, 406.6) finds it. The rest go to the bottom
 /// of the library in a random
-/// order: `put(..).on_bottom_of(LIBRARY).in_random_order()` shuffles them through the seeded
-/// `GameRng` when the put is performed (701.24a, 401.4), not when the look resolves.
+/// order: `put(..).on_bottom_of(LIBRARY.of(YOU)).in_random_order()` shuffles them through the
+/// seeded `GameRng` when the put is performed (701.24a, 401.4), not when the look resolves.
 ///
 /// The granted “may look at this card” is that link together with 406.3: the player who controls
 /// the permanent that exiled the card — and, per 406.3, any player who once allowed to look may
@@ -38,9 +38,10 @@ use crate::prelude::*;
 #[keyword("702.75a/hideaway")]
 pub fn hideaway(n: i32) -> logic::Keyword {
     when(THIS.provided(ENTER), |_| {
-        look_at_top(n, LIBRARY).then(|looked| {
-            (exile(looked.one()) & put(looked.rest()).on_bottom_of(LIBRARY).in_random_order())
-                .face_down()
+        look_at_top(n, LIBRARY.of(YOU)).then(|looked| {
+            (exile(looked.one())
+                & put(looked.rest()).on_bottom_of(LIBRARY.of(YOU)).in_random_order())
+            .face_down()
         })
     })
 }

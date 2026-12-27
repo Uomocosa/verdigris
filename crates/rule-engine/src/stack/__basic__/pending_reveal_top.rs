@@ -10,7 +10,7 @@ pub struct PendingRevealTop {
     pub source: Entity,
     pub player: players::PlayerId,
     pub cause: rules::EventId,
-    pub zone: vocabulary::terms::OwnedZoneName,
+    pub zone: vocabulary::terms::Zone,
     pub revealed: Vec<Entity>,
     pub then: Option<logic::Effect>,
     pub rest: Option<logic::Effect>,

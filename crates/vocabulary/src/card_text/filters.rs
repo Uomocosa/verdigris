@@ -297,6 +297,19 @@ pub fn attacking() -> logic::Filter {
     logic::Filter::attacking()
 }
 
+/// 509.1h: “An attacking creature with one or more creatures declared as blockers for it
+/// becomes a blocked creature; one with no creatures declared as blockers for it becomes an
+/// unblocked creature.”
+///
+/// An unblocked creature is an attacking creature with no `Blocked`
+/// marker; before blockers are declared an attacker has neither marker yet, so text that
+/// must wait for the declaration asks the history (`happened(..).within(THIS_COMBAT)`),
+/// as ninjutsu’s activation condition does (702.49c).
+#[must_use]
+pub fn unblocked() -> logic::Filter {
+    attacking() & logic::Filter::from_condition(!card_text::has::<terms::Blocked>())
+}
+
 /// 508.1a The active player chooses which creatures that they control, if any, will attack.
 ///
 /// The creatures chosen in the current declaration, between choosing attackers (508.1a) and

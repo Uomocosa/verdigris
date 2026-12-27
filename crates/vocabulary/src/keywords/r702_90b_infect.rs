@@ -18,7 +18,8 @@ use crate::prelude::*;
 /// to put that many -1/-1 counters on that creature.
 #[keyword("702.90/infect", redundant)]
 pub fn infect() -> logic::Keyword {
-    THIS.instead_of(LOSES_LIFE).put(put_counters(damage_amount() * POISON).on(recipient()));
+    THIS.instead_of(LOSES_LIFE)
+        .put(|damage| put_counters(damage.amount() * POISON).on(damage.recipient()));
     THIS.instead_of(DAMAGE_MARKED)
-        .put(put_counters(damage_amount() * MINUS_ONE_MINUS_ONE).on(recipient()))
+        .put(|damage| put_counters(damage.amount() * MINUS_ONE_MINUS_ONE).on(damage.recipient()))
 }

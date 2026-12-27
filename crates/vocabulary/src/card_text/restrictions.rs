@@ -94,7 +94,7 @@ pub fn enter_the_battlefield() -> logic::CantRestriction<events::MoveToZone> {
         events::MoveToZone::OBJECT,
         events::MoveToZone::TO,
     )
-    .as_long_as(&card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO))
+    .as_long_as(card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO))
 }
 
 #[must_use]

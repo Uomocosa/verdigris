@@ -55,12 +55,12 @@ fn current(left_zone: &Query<&zones::LeftZone>, mut card: Entity) -> Entity {
 fn in_library(
     lookup: &zones::ZoneLookup,
     in_zones: &Query<&zones::InZone>,
-    zone: terms::OwnedZoneName,
+    zone: terms::Zone,
     player: terms::PlayerId,
     card: Entity,
 ) -> bool {
     lookup
-        .find(zone, Some(player))
+        .find(terms::ZoneName::from(zone), Some(player))
         .is_some_and(|library| in_zones.get(card).is_ok_and(|held| **held == library))
 }
 
@@ -249,7 +249,7 @@ fn reveal_the_cards(
     for reveal in reveals.read() {
         let reveal = (**reveal).clone();
         let revealed: Vec<Entity> = lookup
-            .find(reveal.zone, Some(reveal.player))
+            .find(terms::ZoneName::from(reveal.zone), Some(reveal.player))
             .and_then(|library| contents.get(library).ok())
             .map_or_default(|cards| {
                 cards

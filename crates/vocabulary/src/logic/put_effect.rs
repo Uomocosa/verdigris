@@ -39,16 +39,16 @@ impl PutEffect {
     /// library of the ability's controller. A library takes new cards at its bottom (401.4);
     /// `.in_random_order()` on the result asks the put to shuffle them first (701.24a).
     #[must_use]
-    pub fn on_bottom_of(self, library: terms::OwnedZoneName) -> logic::Effect {
+    pub fn on_bottom_of(self, library: terms::Zone) -> logic::Effect {
         match self.object {
             logic::PutObject::Arg(objects) => {
                 logic::Effect::from_kind(terms::EffectKind::PutObjects {
                     objects,
-                    zone: library.of(terms::arg_ref::YOU),
+                    zone: library,
                     random_order: false,
                 })
             }
-            logic::PutObject::Target(_) => self.into_effect(library.of(terms::arg_ref::YOU)),
+            logic::PutObject::Target(_) => self.into_effect(library),
             logic::PutObject::Selection(selection) => {
                 selection_on_bottom_of(selection, self.from, self.tapped, self.enters_face, library)
             }
@@ -142,7 +142,7 @@ fn selection_on_bottom_of(
     from: Option<terms::ZoneName>,
     tapped: bool,
     enters_face: Option<terms::Face>,
-    library: terms::OwnedZoneName,
+    library: terms::Zone,
 ) -> logic::Effect {
     card_text::choose(selection.count, selection.filter).then(|chosen| {
         logic::PutEffect {

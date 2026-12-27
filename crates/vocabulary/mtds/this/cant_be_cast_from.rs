@@ -24,7 +24,7 @@ mod tests {
         let built: terms::Modification = THIS.cant_be_cast_from(&any_zone_other_than(GRAVEYARD));
         let written: terms::Modification = THIS
             .cant_be(casting())
-            .as_long_as(&!spell_being_cast().is_in(GRAVEYARD.of(caster())))
+            .as_long_as(!spell_being_cast().is_in(GRAVEYARD.of(caster())))
             .per(logic::RestrictionId::rule(""));
         assert_eq!(built, written);
         assert_eq!(

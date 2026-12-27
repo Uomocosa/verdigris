@@ -2,13 +2,13 @@ use crate::logic;
 use crate::terms;
 
 #[must_use]
-pub const fn exile_from_top_of(zone: terms::OwnedZoneName) -> ExileFromTopZone {
+pub const fn exile_from_top_of(zone: terms::Zone) -> ExileFromTopZone {
     ExileFromTopZone { zone }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ExileFromTopZone {
-    zone: terms::OwnedZoneName,
+    zone: terms::Zone,
 }
 
 impl ExileFromTopZone {
@@ -23,7 +23,7 @@ impl ExileFromTopZone {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ExileFromTopEffect {
-    zone: terms::OwnedZoneName,
+    zone: terms::Zone,
     until: logic::Filter,
 }
 

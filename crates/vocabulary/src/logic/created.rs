@@ -1,3 +1,4 @@
+use crate::card_text;
 use crate::logic;
 use crate::terms;
 
@@ -20,6 +21,23 @@ impl Created {
     pub fn gain(self, ability: impl Into<logic::Ability>) -> logic::Lasting {
         self.tokens().gain(ability)
     }
+
+    /// The created objects become the designation (702.185a: the exiled permanent
+    /// becomes “warped”).
+    pub fn becomes<B: logic::Becomes<Self>>(self, what: B) -> B::Output {
+        what.becomes(self)
+    }
+
+    /// The created objects are related to the named object under the designation
+    /// (702.99b: the exiled card “encoded on” the chosen creature), as the free
+    /// `linked(created, ..)` wrote it.
+    pub fn related_to(
+        self,
+        to: impl Into<terms::ArgRef>,
+        designation: terms::Designation,
+    ) -> logic::Effect {
+        card_text::linked(self, to, designation)
+    }
 }
 
 /// 400.7j: a following part of the effect finds the object the effect moved, so the created
@@ -40,6 +58,16 @@ mod tests {
         assert_eq!(
             logic::Created.total(),
             terms::Amount::LifeLostByPreviousEffect
+        );
+        let designation = terms::Designation("702.99/encoded");
+        assert_eq!(
+            logic::Created.related_to(terms::ArgRef::Chosen, designation),
+            crate::card_text::linked(logic::Created, terms::ArgRef::Chosen, designation)
+        );
+        let warped = terms::Designation("702.185b/warped");
+        assert_eq!(
+            logic::Created.becomes(warped),
+            crate::card_text::becomes(warped).object_from(logic::Created)
         );
     }
 }

@@ -393,3 +393,50 @@ when(THIS.provided(last_time_counter_removed), |_| sacrifice(THIS))
 when(THIS.provided(last_counter_removed(TIME)), |_| sacrifice(THIS))
 ```
 **Fix:** a CR-defined term becomes a named `pub const` in `definitions/<name>.rs`; anything else is composed from named pieces with `&` (RATIONALE #15).
+
+**A named helper for words no card prints.**
+`was_kicked` and `was_bargained` name printed Oracle words (702.33d, 702.166b); a helper
+for unprinted words (`was_prowled`, `was_awakened`) is a second syntax for
+`cost(ID).was_paid()` (RATIONALE §17).
+
+```rust
+// Bad: no card prints “was prowled” (702.76a prints the cost condition itself)
+when(THIS.provided(ENTER).if_(was_prowled()), |_| draw(1))
+// Good
+when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| draw(1))
+```
+
+**“Linked” for anything but linked abilities (607).**
+Haunting (702.55b) and encoding (702.99b) relate two objects; they are not linked
+abilities. The relation is `related_to`.
+
+```rust
+// Bad: “linked” names 607’s two abilities of one object
+all(permanent() & linked_to(ENCODED, THIS)).gain(granted)
+// Good
+all(permanent() & related_to(ENCODED, THIS)).gain(granted)
+```
+
+**A parameter named after its Rust type instead of the CR’s bracket word.**
+“[Cost]” is `cost`, “[quality]” is `quality` (702.82c); `mana` and `filter` name the
+Rust types (`logic::Mana`, `logic::Filter`) and drift from the printed text.
+
+```rust
+// Bad
+pub fn warp(mana: logic::Mana) -> logic::Keyword
+// Good
+pub fn warp(cost: logic::Mana) -> logic::Keyword
+```
+
+**Engine words in card text.**
+`has::<Blocked>()`, `spell_being_cast()` for “this card”, `ArgRef::from(..)` for “it”:
+card text writes the Oracle words (`unblocked()`, `THIS`, the role itself, RATIONALE §7).
+
+```rust
+// Bad: the component and the cast’s own name, not the printed words
+creature() & controlled_by(YOU) & attacking() & !logic::Filter::from_condition(has::<Blocked>())
+spell_being_cast().is_a(instant() | sorcery())
+// Good
+creature() & controlled_by(YOU) & unblocked()
+THIS.is_a(instant() | sorcery())
+```

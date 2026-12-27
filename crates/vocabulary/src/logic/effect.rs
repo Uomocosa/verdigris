@@ -219,6 +219,15 @@ impl Effect {
     }
 }
 
+#[rustfmt::skip]
+impl Effect {
+    /// The object this effect moves is related to the target under the designation, as
+    /// `linked_to` writes it (702.55b/702.99b: a relationship between two objects, not
+    /// linked abilities, 607).
+    #[must_use]
+    pub fn related_to(self, target: impl Into<logic::Target>, designation: terms::Designation) -> Self { self.linked_to(target, designation) }
+}
+
 impl Effect {
     pub(crate) const fn from_kind(kind: terms::EffectKind) -> Self {
         Self {

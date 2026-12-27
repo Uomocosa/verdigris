@@ -24,7 +24,7 @@ pub struct LookAtTop {
     /// The stack object whose resolution performs the look (the source when there is none).
     pub spell: Entity,
     pub count: u32,
-    pub zone: terms::OwnedZoneName,
+    pub zone: terms::Zone,
     /// What happens to the picked card and the rest, applied once after the pick.
     pub then: Option<Box<logic::Effect>>,
     /// 607.1: the linked pair of the ability performing the look, carried to the follow-up
@@ -42,6 +42,7 @@ impl Event for LookAtTop {
 #[cfg(test)]
 mod tests {
     use crate::LIBRARY;
+    use crate::YOU;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
@@ -59,7 +60,7 @@ mod tests {
             source: Entity::PLACEHOLDER,
             spell: Entity::PLACEHOLDER,
             count: 4,
-            zone: LIBRARY,
+            zone: LIBRARY.of(YOU),
             then: None,
             pair: None,
             looked: Vec::new(),

@@ -68,7 +68,7 @@ fn exile_until_found(
     for exile in exiles.read() {
         let exile = (**exile).clone();
         let (Some(library), Some(exile_zone)) = (
-            lookup.find(exile.zone, Some(exile.player)),
+            lookup.find(terms::ZoneName::from(exile.zone), Some(exile.player)),
             lookup.find(EXILE, None),
         ) else {
             did_exiles.write(Did(events::ExileFromTop {

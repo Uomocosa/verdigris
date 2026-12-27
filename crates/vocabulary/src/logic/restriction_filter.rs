@@ -117,6 +117,10 @@ mod tests {
             ),
             card_text::black().of(terms::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY))
         );
+        assert_eq!(
+            RestrictionFilter::from(card_text::controlled_by(crate::OPPONENT)),
+            RestrictionFilter::Matching(card_text::controlled_by(crate::OPPONENT))
+        );
         let compound = RestrictionFilter::OpponentControls.with(card_text::black());
         assert_eq!(
             compound.condition(

@@ -22,7 +22,7 @@ pub struct ExileFromTop {
     pub source: Entity,
     /// The stack object whose resolution exiles the cards (the source when there is none).
     pub spell: Entity,
-    pub zone: terms::OwnedZoneName,
+    pub zone: terms::Zone,
     /// Exile until a card matching this turns up; that card is exiled too and stops the exile.
     pub until: logic::Filter,
     /// What happens to the exiled cards, applied once they are in exile.
@@ -39,6 +39,7 @@ impl Event for ExileFromTop {
 #[cfg(test)]
 mod tests {
     use crate::LIBRARY;
+    use crate::YOU;
     use crate::card_text::creature;
     use crate::logic::event_args::EventArgs;
     use crate::logic::{self, event::Event};
@@ -56,7 +57,7 @@ mod tests {
             cause: terms::EventId("608.2/resolve"),
             source: Entity::PLACEHOLDER,
             spell: Entity::PLACEHOLDER,
-            zone: LIBRARY,
+            zone: LIBRARY.of(YOU),
             until: creature(),
             then: None,
             exiled: Vec::new(),

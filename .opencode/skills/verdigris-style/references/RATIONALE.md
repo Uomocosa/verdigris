@@ -218,3 +218,14 @@ put(THIS).from(BATTLEFIELD).into(HAND.of(OWNER))
 // Bad: a second verb for the same action in the cost position
 pay(cost) & return_to_hand(one(unblocked()))
 ```
+
+**19. The first word decides the ability type; every condition is `.if_`.**
+`whenever` / `when` / `at` only start triggered abilities (113.3c); a condition on an
+effect, a cost, a replacement or an “as though” is `.if_(..)` (603.4), never `.when(..)`.
+```rust
+// Good: “if this spell’s warp cost was paid” (702.185a)
+if_(THIS).would(leave(STACK)).if_(cost(ID).was_paid()).instead(exile(THIS))
+THIS.counts_as(LETHAL_DAMAGE).if_(assigning_combat_damage().greater_than(0)) // 702.2c
+// Bad: `.when` for a condition that starts no trigger
+if_(THIS).would(leave(STACK)).when(cost(ID).was_paid()).instead(exile(THIS))
+```

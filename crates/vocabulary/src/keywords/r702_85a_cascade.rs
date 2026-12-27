@@ -52,13 +52,13 @@ use crate::prelude::*;
 #[keyword("702.85/cascade")]
 pub fn cascade() -> logic::Keyword {
     when(THIS.provided(CAST), |_| {
-        exile_from_top_of(LIBRARY)
+        exile_from_top_of(LIBRARY.of(YOU))
             .until(!card_type(LAND) & mana_value().is(less_than(mana_value().of(THIS))))
             .then(|exiled| {
                 YOU.may(
                     cast_without_paying(exiled.last())
                         .if_(!card_type(LAND) & mana_value().is(less_than(mana_value().of(THIS)))),
-                ) & put(exiled.not_cast()).on_bottom_of(LIBRARY).in_random_order()
+                ) & put(exiled.not_cast()).on_bottom_of(LIBRARY.of(YOU)).in_random_order()
             })
     })
 }

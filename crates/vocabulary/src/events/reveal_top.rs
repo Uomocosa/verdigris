@@ -28,7 +28,7 @@ pub struct RevealTop {
     /// The stack object whose resolution performs the reveal (the source when there is none).
     pub spell: Entity,
     pub count: u32,
-    pub zone: terms::OwnedZoneName,
+    pub zone: terms::Zone,
     pub filter: Option<logic::Filter>,
     /// What happens to the picked and unpicked revealed cards, applied once after the pick.
     pub then: Option<Box<logic::Effect>>,
@@ -44,6 +44,7 @@ impl Event for RevealTop {
 #[cfg(test)]
 mod tests {
     use crate::LIBRARY;
+    use crate::YOU;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
@@ -61,7 +62,7 @@ mod tests {
             source: Entity::PLACEHOLDER,
             spell: Entity::PLACEHOLDER,
             count: 4,
-            zone: LIBRARY,
+            zone: LIBRARY.of(YOU),
             filter: None,
             then: None,
             revealed: Vec::new(),

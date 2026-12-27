@@ -21,6 +21,12 @@ pub fn search_outputs<E: Event>(
     else {
         return Vec::new();
     };
+    let controller_only = [context.controller];
+    let affected = if affected.is_empty() {
+        &controller_only[..]
+    } else {
+        affected
+    };
     let source = context.source;
     let spell = context
         .event
@@ -89,6 +95,22 @@ mod tests {
                     },
                 );
                 assert_eq!(outputs.len(), 1);
+                let bare = search_outputs(
+                    &rules::EffectPerformer,
+                    &context,
+                    &[],
+                    &kind,
+                    rules::EventId("701.23a/search"),
+                    |amount| match amount {
+                        terms::Amount::Fixed(fixed) => fixed,
+                        _ => 0,
+                    },
+                );
+                assert_eq!(bare.len(), 1);
+                let rules::EffectOutput::Event(rules::AnyEvent::Search(searched)) = &bare[0] else {
+                    panic!("expected one search output");
+                };
+                assert_eq!(searched.player, context.controller);
             })
             .unwrap();
     }

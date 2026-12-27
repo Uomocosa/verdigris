@@ -225,6 +225,12 @@ impl ArgRef {
     pub fn take_an_extra_turn(self) -> logic::Effect {
         card_text::take_an_extra_turn().affected_by(self)
     }
+
+    /// This object or player is [designation]: it carries the designation.
+    #[must_use]
+    pub fn is(self, designation: terms::Designation) -> logic::Condition {
+        logic::Condition::HasDesignation(designation).of(self)
+    }
 }
 
 impl ArgRef {

@@ -16,5 +16,5 @@ pub const CANT_BLOCK: logic::RestrictionId = logic::RestrictionId::rule("702.98a
 #[keyword("702.98/unleash")]
 pub fn unleash() -> logic::Keyword {
     YOU.may_have(enters_with(1 * PLUS_ONE_PLUS_ONE));
-    THIS.cant(block()).as_long_as(&THIS.has_counter(PLUS_ONE_PLUS_ONE)).per(CANT_BLOCK)
+    THIS.cant(block()).as_long_as(THIS.has_counter(PLUS_ONE_PLUS_ONE)).per(CANT_BLOCK)
 }

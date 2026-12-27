@@ -11,6 +11,12 @@ pub fn perform_shuffle_effects<E: Event>(
     cause: rules::EventId,
     zone: &terms::Zone,
 ) -> Vec<rules::EffectOutput> {
+    let controller_only = [context.controller];
+    let affected = if affected.is_empty() {
+        &controller_only[..]
+    } else {
+        affected
+    };
     affected
         .iter()
         .map(|player| {
@@ -63,6 +69,19 @@ mod tests {
                     panic!("expected one shuffle output");
                 };
                 assert_eq!(shuffled.player, player);
+                let bare = perform_shuffle_effects(
+                    &rules::EffectPerformer,
+                    &context,
+                    &[],
+                    rules::EventId("608.2/resolve"),
+                    &LIBRARY.of(YOU),
+                );
+                assert_eq!(bare.len(), 1);
+                let rules::EffectOutput::Event(rules::AnyEvent::Shuffle(shuffled)) = &bare[0]
+                else {
+                    panic!("expected one shuffle output");
+                };
+                assert_eq!(shuffled.player, context.controller);
             })
             .unwrap();
     }

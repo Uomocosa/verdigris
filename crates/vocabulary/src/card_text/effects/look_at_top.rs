@@ -22,7 +22,7 @@ impl From<LookAtTopEffect> for logic::Effect {
 }
 
 #[must_use]
-pub fn look_at_top(count: i32, zone: terms::OwnedZoneName) -> LookAtTopEffect {
+pub fn look_at_top(count: i32, zone: terms::Zone) -> LookAtTopEffect {
     LookAtTopEffect(logic::Effect {
         kind: terms::EffectKind::LookAtTop {
             count: u32::try_from(count).unwrap_or_default(),

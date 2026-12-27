@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// (See rule 509, “Declare Blockers Step.”)
 #[keyword("702.14/landwalk", redundant)]
 pub fn landwalk(land: logic::Filter) -> logic::Keyword {
-    THIS.cant_be(blocked()).as_long_as(&DEFENDING_PLAYER.control(land)).per(BLOCKERS)
+    THIS.cant_be(blocked()).as_long_as(DEFENDING_PLAYER.control(land)).per(BLOCKERS)
 }
 
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.14c/blockers");

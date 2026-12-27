@@ -154,7 +154,7 @@ pub enum EffectKind {
     /// value”). The follow-up is applied once the cards are in exile, with
     /// `logic::ExiledFromTop` naming the last card exiled and the ones not cast.
     ExileFromTop {
-        zone: terms::OwnedZoneName,
+        zone: terms::Zone,
         until: logic::Filter,
         then: Option<Box<logic::Effect>>,
     },
@@ -172,7 +172,7 @@ pub enum EffectKind {
     /// is made, with `logic::Revealed` naming the picked cards and the ones not cast.
     RevealTop {
         count: u32,
-        zone: terms::OwnedZoneName,
+        zone: terms::Zone,
         filter: Option<logic::Filter>,
         then: Option<Box<logic::Effect>>,
     },
@@ -181,7 +181,7 @@ pub enum EffectKind {
     /// `logic::Looked` naming that card and the rest.
     LookAtTop {
         count: u32,
-        zone: terms::OwnedZoneName,
+        zone: terms::Zone,
         then: Option<Box<logic::Effect>>,
     },
     /// Put each object the reference names into `zone`, one move per object, in the order given

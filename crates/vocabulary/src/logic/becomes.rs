@@ -40,6 +40,14 @@ impl Becomes<terms::This> for terms::Designation {
     }
 }
 
+impl Becomes<logic::Created> for terms::Designation {
+    type Output = logic::Effect;
+
+    fn becomes(self, receiver: logic::Created) -> logic::Effect {
+        card_text::becomes(self).object_from(receiver)
+    }
+}
+
 impl Becomes<terms::This> for logic::TypeLine {
     type Output = logic::Lasting;
 

@@ -20,5 +20,5 @@ use crate::prelude::*;
 #[keyword("702.80/wither", redundant)]
 pub fn wither() -> logic::Keyword {
     THIS.instead_of(DAMAGE_MARKED)
-        .put(put_counters(damage_amount() * MINUS_ONE_MINUS_ONE).on(recipient()))
+        .put(|damage| put_counters(damage.amount() * MINUS_ONE_MINUS_ONE).on(damage.recipient()))
 }

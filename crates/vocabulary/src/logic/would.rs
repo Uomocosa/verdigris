@@ -71,6 +71,13 @@ impl<E: logic::event::Event + logic::RoleSet> Would<E> {
     }
 }
 
+#[rustfmt::skip]
+impl<E: logic::event::Event + logic::RoleSet> Would<E> {
+    /// “If … would …”: the condition of the replacement, as `when` writes it.
+    #[must_use]
+    pub fn if_(self, when: impl Into<logic::Condition>) -> Self { self.when(when.into()) }
+}
+
 #[atomic_delegates]
 impl<E: logic::event::Event + logic::RoleSet> Would<E> {
     /// Prevention effects “act like ‘shields’ around whatever they’re affecting”: the change is
@@ -121,6 +128,14 @@ mod tests {
         assert_eq!(
             twice.when,
             (logic::Condition::from(draw).of(events::Draw::HOLDER) & logic::Condition::StackEmpty)
+                & logic::Condition::StackEmpty
+        );
+        let conditional =
+            logic::Would::of(creature(), DRAW_FROM_EMPTY_LIBRARY).if_(logic::Condition::StackEmpty);
+        assert_eq!(
+            conditional.when,
+            logic::Condition::from(DRAW_FROM_EMPTY_LIBRARY)
+                .of(events::DrawFromEmptyLibrary::HOLDER)
                 & logic::Condition::StackEmpty
         );
     }

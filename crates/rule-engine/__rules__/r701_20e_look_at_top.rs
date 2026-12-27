@@ -42,11 +42,11 @@ pub fn r701_20e_look_at_top() -> ScheduleConfigs<ScheduleSystem> {
 fn top_cards(
     lookup: &zones::ZoneLookup,
     contents: &Query<&zones::ZoneContents>,
-    zone: terms::OwnedZoneName,
+    zone: terms::Zone,
     player: terms::PlayerId,
     count: u32,
 ) -> Vec<Entity> {
-    let Some(library) = lookup.find(zone, Some(player)) else {
+    let Some(library) = lookup.find(terms::ZoneName::from(zone), Some(player)) else {
         return Vec::new();
     };
     let Ok(held) = contents.get(library) else {
@@ -231,7 +231,7 @@ mod tests {
             card! {
                 cards::creature("Look and Gain Seer", cost![U], pt!(1, 1));
                 when(THIS.provided(ENTER), |_| {
-                    vocabulary::logic::Effect::from(look_at_top(1, LIBRARY)) & YOU.gain_life(3)
+                    vocabulary::logic::Effect::from(look_at_top(1, LIBRARY.of(YOU))) & YOU.gain_life(3)
                 }),
             }
         },

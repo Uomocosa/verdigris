@@ -93,7 +93,7 @@ pub use cast_prototyped::cast_prototyped;
 pub use cast_without_paying::cast_without_paying;
 pub use cast_without_paying_objects::cast_without_paying_objects;
 pub use choose::{ChooseEffect, choose};
-pub use choose_an_opponent::choose_an_opponent;
+pub use choose_an_opponent::{ChooseAnOpponent, choose_an_opponent};
 pub use convert::convert;
 pub use copy::{CopyOf, copy};
 pub use copy_card::copy_card;

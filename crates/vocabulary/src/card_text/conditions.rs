@@ -1,4 +1,6 @@
+use crate::EXILE;
 use crate::THIS;
+use crate::card_text;
 use crate::events;
 use crate::keywords;
 use crate::logic;
@@ -145,6 +147,19 @@ pub fn at_least(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comp
 }
 
 #[must_use]
+pub fn at_most(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
+    match threshold.into() {
+        logic::ComparisonThreshold::Fixed(value) => logic::Comparison::OrLess(value),
+        logic::ComparisonThreshold::Characteristic(of) => {
+            logic::Comparison::Characteristic(frogmyr::CmpOp::Le, of)
+        }
+        logic::ComparisonThreshold::PlayerQuantity(of) => {
+            logic::Comparison::PlayerQuantity(frogmyr::CmpOp::Le, of)
+        }
+    }
+}
+
+#[must_use]
 pub fn greater_than(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
     match threshold.into() {
         logic::ComparisonThreshold::Fixed(value) => logic::Comparison::GreaterThan(value),
@@ -185,6 +200,14 @@ pub fn linked_to(
 #[must_use]
 pub fn haunted_by(role: impl Into<terms::ArgRef>) -> logic::Condition {
     linked_to(keywords::haunt::HAUNTING, role)
+}
+
+#[must_use]
+pub fn related_to(
+    designation: terms::Designation,
+    role: impl Into<terms::ArgRef>,
+) -> logic::Condition {
+    logic::Condition::LinkedTo(designation, role.into())
 }
 
 #[must_use]
@@ -303,6 +326,16 @@ pub const fn speed() -> terms::PlayerQuantity {
 #[must_use]
 pub fn active_player(role: impl Into<terms::ArgRef>) -> logic::Condition {
     logic::Condition::ActivePlayer(role.into())
+}
+
+#[must_use]
+pub fn during_your_turn() -> logic::Condition {
+    active_player(THIS)
+}
+
+#[must_use]
+pub fn exiled_this_turn() -> terms::HappenedWithin {
+    happened(card_text::put_into(EXILE)).within(terms::THIS_TURN)
 }
 
 #[must_use]

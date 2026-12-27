@@ -33,9 +33,9 @@ use crate::prelude::*;
 pub fn ripple(n: i32) -> logic::Keyword {
     when(THIS.provided(CAST), |_| {
         YOU.may(
-            reveal_top(n, LIBRARY).matching(same_name_as(THIS)).then(|revealed| {
+            reveal_top(n, LIBRARY.of(YOU)).matching(same_name_as(THIS)).then(|revealed| {
                 cast_without_paying_objects(revealed.chosen())
-                    & put(revealed.not_cast()).on_bottom_of(LIBRARY)
+                    & put(revealed.not_cast()).on_bottom_of(LIBRARY.of(YOU))
             }),
         )
     })
