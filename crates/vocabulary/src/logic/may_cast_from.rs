@@ -140,6 +140,7 @@ mod tests {
                     parts: Vec::new(),
                     condition: Some(logic::Condition::True),
                     from: terms::ZoneName::Graveyard,
+                    target: None,
                     to_graveyard_if_not_cast: false,
                 }
             ))))

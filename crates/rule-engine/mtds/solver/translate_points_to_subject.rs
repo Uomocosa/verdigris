@@ -38,6 +38,20 @@ pub fn translate_points_to_subject(
         }));
         return Some(joined);
     }
+    if *component == rules::ComponentRef::relation::<cards::Owner>()
+        && let rules::ArgRef::OwnerOf(id) = reference
+        && rules::ArgRef::Arg(*id) == held
+    {
+        let mut joined = vec![Literal::Pos(Atom {
+            rel: datalog::Solver::OWNER,
+            terms: vec![Term::Var(subject), Term::Var("W")],
+        })];
+        joined.push(Literal::Pos(Atom {
+            rel: datalog::Solver::OWNER,
+            terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("W")],
+        }));
+        return Some(joined);
+    }
     if *component == rules::ComponentRef::relation::<cards::Blocking>() && *reference == held {
         return Some(vec![Literal::Pos(Atom {
             rel: datalog::Solver::BLOCKING,
@@ -159,5 +173,40 @@ mod tests {
             }
         }).unwrap();
         Ok(())
+    }
+
+    #[test]
+    fn owner_of_the_holder_joins_on_the_owner() {
+        let holder = Some(rules::ArgRef::Arg(events::AbilityContext::SPELL_OR_ABILITY));
+        assert_eq!(
+            translate_points_to_subject(
+                &rules::points_to::<cards::Owner>(rules::ArgRef::OwnerOf(
+                    events::AbilityContext::SPELL_OR_ABILITY
+                )),
+                holder,
+                datalog::Solver::X_VAR
+            ),
+            Some(vec![
+                Literal::Pos(Atom {
+                    rel: datalog::Solver::OWNER,
+                    terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("W"),],
+                }),
+                Literal::Pos(Atom {
+                    rel: datalog::Solver::OWNER,
+                    terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("W"),],
+                }),
+            ])
+        );
+        assert_eq!(
+            translate_points_to_subject(
+                &rules::points_to::<cards::Owner>(rules::ArgRef::OwnerOf(
+                    events::AbilityContext::SPELL_OR_ABILITY
+                )),
+                None,
+                datalog::Solver::X_VAR
+            ),
+            None,
+            "702.140a: same owner as the holder needs the holder to join against"
+        );
     }
 }

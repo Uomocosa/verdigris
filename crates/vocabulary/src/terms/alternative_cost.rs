@@ -32,6 +32,14 @@ pub struct AlternativeCost {
     /// prototyped): read by `CastForm::for_alternative_cost`, never by comparing
     /// this cost's keyword id.
     pub form: terms::CastFormKind,
+    /// 601.2c: a target the spell requires only because this alternative cost was
+    /// chosen (“A spell may require some targets only if an alternative or additional
+    /// cost … was chosen for it”); `None` requires none. Mutate writes its target
+    /// here (702.140a), and the casting, legality, resolution and copy readers take
+    /// it from the cost the spell was cast with, never from a borrowed ability.
+    /// Boxed: most alternative costs require no target, and a cost rides inside
+    /// `EffectKind` and stack components.
+    pub target: Option<Box<logic::Target>>,
     /// 702.35a: when the cast does not happen (declined, or returned before it completes, 732.1),
     /// the card goes to its owner's graveyard instead of staying where it is.
     pub to_graveyard_if_not_cast: bool,
@@ -53,6 +61,7 @@ impl AlternativeCost {
             condition: None,
             from: from.into(),
             form: terms::CastFormKind::Alternative,
+            target: None,
             to_graveyard_if_not_cast: false,
         }
     }

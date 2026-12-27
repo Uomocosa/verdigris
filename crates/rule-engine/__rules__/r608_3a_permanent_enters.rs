@@ -103,7 +103,7 @@ pub fn r608_3a_permanent_enters(
             && merge_mutating_spell(
                 spell,
                 chosen,
-                considered.enchant(),
+                form.mutate_target(definition).map(|target| target.filter),
                 &cards,
                 &battlefield,
                 &answers,
@@ -198,7 +198,7 @@ fn announce_move(
 fn merge_mutating_spell(
     spell: Entity,
     chosen: Option<&stack::ChosenTarget>,
-    enchant_filter: Option<vocabulary::logic::Filter>,
+    target_filter: Option<vocabulary::logic::Filter>,
     cards: &ResolvingPermanent<'_, '_>,
     battlefield: &Query<Entity, With<cards::OnBattlefield>>,
     answers: &rules::Rules,
@@ -207,12 +207,12 @@ fn merge_mutating_spell(
     let context = events::AbilityContext {
         spell_or_ability: spell,
     };
-    let legal_target = enchant_filter.and_then(|enchant_filter| {
+    let legal_target = target_filter.and_then(|target_filter| {
         chosen.and_then(|chosen| {
             let target = **chosen;
             let still_matches = cards
                 .get(target)
-                .is_ok_and(|_| answers.eval(&enchant_filter, &context, Some(target)));
+                .is_ok_and(|_| answers.eval(&target_filter, &context, Some(target)));
             (still_matches && battlefield.contains(target)).then_some(target)
         })
     });

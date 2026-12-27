@@ -66,7 +66,13 @@ use vocabulary::terms;
 /// permanent spell), so that case has no test. A copy is not cast, so its markers are copied with
 /// nothing pending and fire no cast trigger. The alternative-cost marker copy above has no test: no
 /// card in the pool copies a spell cast with an alternative cost (review finding, casualty
-/// round 1), so only the additional-cost half is proven (the replicate test). Not
+/// round 1), so only the additional-cost half is proven (the replicate test). A copy of a
+/// mutating spell (702.140a) likewise gets `AwaitingNewTargets` and its new-targets choice
+/// (707.10c) from the target the carried alternative cost wrote (`AlternativeCost::target`),
+/// and merges on resolution through the mutating form the carried marker decodes; no card
+/// in the pool copies a mutating spell today (the copiers that copy the spell that has them
+/// are on no mutate card, and every copy-target-spell card copies only an instant or
+/// sorcery spell), so that path has no `MockGame` test yet. Not
 /// modelled: “If an effect of the copy refers to objects used
 /// to pay its costs, it uses the objects used to pay the costs of the original spell or
 /// ability” — the objects used to pay a cost are not carried (the chosen objects are
@@ -102,6 +108,7 @@ type CopiesOnStack<'w, 's> = Query<
         &'static cards::Controller,
         Option<&'static stack::CastingStage>,
         Option<&'static cards::Bestowed>,
+        Option<&'static stack::CastWithAlternativeCost>,
     ),
     With<stack::SpellCopy>,
 >;
@@ -139,6 +146,8 @@ fn perform_copies(
         let bestowed_enchant = bestowed.copied().and_then(|keyword| {
             terms::CastForm::Bestowed(*keyword).considered_definition(definition).enchant()
         });
+        let alternative_target =
+            alternative.and_then(|alternative| alternative.target.as_deref().cloned());
         let has_targets = split_cast
             .map_or_else(
                 || {
@@ -152,6 +161,7 @@ fn perform_copies(
                     })
                 },
             )
+            .or(alternative_target)
             .or_else(|| bestowed_enchant.map(|filter| effects::target(1, filter)))
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)))
             .is_some();
@@ -313,13 +323,14 @@ fn ask_for_new_targets(
     if pending.into_inner().is_some() {
         return;
     }
-    for (copy, definition, controller, stage, bestowed) in copies.iter() {
+    for (copy, definition, controller, stage, bestowed, alternative) in copies.iter() {
         let bestowed_enchant = bestowed.copied().and_then(|keyword| {
             terms::CastForm::Bestowed(*keyword).considered_definition(definition).enchant()
         });
         let Some(target) = definition
             .spell_ability()
             .and_then(|effect| effect.target.clone())
+            .or_else(|| alternative.and_then(|alternative| alternative.target.as_deref().cloned()))
             .or_else(|| bestowed_enchant.map(|filter| effects::target(1, filter)))
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)))
         else {

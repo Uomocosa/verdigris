@@ -21,6 +21,7 @@ pub fn by(permission: logic::MayCastFrom, cost: logic::RatherThan) -> terms::Mod
             } else {
                 permission.form
             },
+            target: cost.target,
             to_graveyard_if_not_cast: false,
         },
     ))))
@@ -54,6 +55,7 @@ mod tests {
                     parts: Vec::new(),
                     condition: None,
                     from: terms::ZoneName::Graveyard,
+                    target: None,
                     to_graveyard_if_not_cast: false,
                 }
             ))))

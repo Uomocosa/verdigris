@@ -1,3 +1,4 @@
+use crate::cards;
 use crate::datalog;
 use crate::events;
 use crate::rules;
@@ -94,6 +95,11 @@ pub fn translate_pick_condition(
         rules::Condition::Of(reference, inner) => Ok(vec![datalog::Solver::grounded_holder(
             answers, *reference, inner, context,
         )?]),
+        rules::Condition::PointsTo(component, reference)
+            if *component == rules::ComponentRef::relation::<cards::Owner>() =>
+        {
+            datalog::Solver::translate_pick_owner_points_to(answers, *reference, context)
+        }
         _ => Ok(vec![
             datalog::Solver::translate_subject_condition(condition, None, "X")?
                 .map_or_else(|| Err(untranslatable()), Ok)?,
@@ -400,6 +406,35 @@ mod tests {
                     datalog::Solver::X_VAR,
                 )]),
                 "shared zones (exile, stack) translate by location only",
+            );
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn same_owner_as_the_spell_translates_to_the_owner_fact() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let context = events::AbilityContext {
+            spell_or_ability: *p1,
+        };
+        game.read_rules(|answers, _| {
+            assert_eq!(
+                translate_pick_condition(
+                    &answers.rules,
+                    &rules::points_to::<cards::Owner>(rules::ArgRef::OwnerOf(
+                        events::AbilityContext::SPELL_OR_ABILITY
+                    )),
+                    context,
+                ),
+                Ok(vec![vec![Literal::Pos(Atom {
+                    rel: datalog::Solver::OWNER,
+                    terms: [
+                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Val(Value::Entity(p1.id.to_bits())),
+                    ]
+                    .to_vec(),
+                })]]),
+                "702.140a: same owner as this spell grounds the spell's owner"
             );
         })
         .unwrap();

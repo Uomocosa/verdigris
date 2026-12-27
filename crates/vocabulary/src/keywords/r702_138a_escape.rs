@@ -74,6 +74,7 @@ mod tests {
                 parts: vec![terms::CastCostPart::exile_from_graveyard(8)],
                 condition: None,
                 from: terms::ZoneName::Graveyard,
+                target: None,
                 to_graveyard_if_not_cast: false,
             })
         );

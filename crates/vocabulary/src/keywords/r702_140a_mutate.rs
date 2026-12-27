@@ -31,27 +31,43 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`YOU.may(pay(mana)).rather_than(MANA_COST)`,
+/// The cost is an ability of the spell
+/// (`YOU.may(pay(mana)).rather_than(MANA_COST).mutating().targets(..)`,
 /// from the hand): its mana part locks in at 601.2f like any mana cost. Casting for
-/// the mutate cost is
-/// `CastForm::Mutating` (702.140a), whose considered definition gains the mutate target; the
-/// merge itself is performed in `r729_2_merge` (729.2), and a mutating spell whose target is
-/// illegal ceases to be mutating and enters as a creature in `r608_3a_permanent_enters`
-/// (702.140b, 608.3b).
+/// the mutate cost is `CastForm::Mutating` (702.140a): the keyword says the form on
+/// its cost and writes the target it requires on that cost
+/// (`AlternativeCost::target`, 601.2c), so no reader borrows an enchant ability for
+/// it and `cast_form.rs` compares no keyword id. The considered definition is the
+/// printed card (a mutating spell's types do not change); the target readers
+/// (601.2c, 601.2e, 608.3a's merge, 707.10's copies) take the target from the cost.
+/// The merge itself is performed in `r729_2_merge` (729.2), and a mutating spell
+/// whose target is illegal ceases to be mutating and enters as a creature in
+/// `r608_3a_permanent_enters` (702.140b, 608.3b).
 ///
-/// The mutate target is “a non-Human creature with the same owner as this spell”; the considered
-/// definition writes the owner as `owned_by(You)`, the spell's controller, who is the owner of a
-/// card cast from hand in ordinary play. A spell whose controller is not its owner (a copy, or a
-/// card cast by another player) would name the wrong owner; no pool card reaches that.
+/// The mutate target is “a non-Human creature with the same owner as this spell”:
+/// `same_owner_as(THIS)` asks for the spell's owner (108.3), not its controller as
+/// `owned_by(You)` did, so a copy (707.10: “A copy of a spell is owned by the player
+/// under whose control it was put on the stack”) targets that player's creatures.
+/// No card in the pool copies a mutating spell today (the copiers that copy the
+/// spell that has them — storm, demonstrate, replicate — are on no mutate card, and
+/// every copy-target-spell card copies only an instant or sorcery spell), so the
+/// 707.10c new-targets choice for a mutating copy is wired through the carried cost
+/// but has no `MockGame` test yet.
 #[keyword(ID)]
 pub fn mutate(mana: logic::Cost) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST)
+    YOU.may(pay(mana))
+        .rather_than(MANA_COST)
+        .mutating()
+        .targets(creature() & !subtype(HUMAN) & same_owner_as(THIS))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.140a/mutate");
 
 #[cfg(test)]
 mod tests {
+    use crate::HUMAN;
+    use crate::THIS;
+    use crate::card_text;
     use crate::logic;
     use crate::terms;
 
@@ -66,13 +82,20 @@ mod tests {
         };
         let keyword = mutate(cost);
         assert_eq!(keyword.id, terms::KeywordId("702.140a/mutate"));
+        let mut expected = terms::AlternativeCost::mana_only(
+            terms::KeywordId("702.140a/mutate"),
+            cost,
+            terms::ZoneName::Hand,
+        );
+        expected.form = terms::CastFormKind::Mutating;
+        expected.target = Some(Box::new(card_text::target(
+            1,
+            card_text::creature() & !card_text::subtype(HUMAN) & card_text::same_owner_as(THIS),
+        )));
         assert_eq!(
             keyword.alternative_cost(),
-            Some(terms::AlternativeCost::mana_only(
-                terms::KeywordId("702.140a/mutate"),
-                cost,
-                terms::ZoneName::Hand,
-            ))
+            Some(expected),
+            "702.140a: mutate says mutating and its target on its own cost; no keyword id compare in cast_form"
         );
         assert_eq!(keyword.abilities().len(), 1);
     }

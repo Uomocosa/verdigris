@@ -70,6 +70,7 @@ mod tests {
                 }],
                 condition: None,
                 from: terms::ZoneName::Hand,
+                target: None,
                 to_graveyard_if_not_cast: false,
             })
         );
@@ -87,6 +88,7 @@ mod tests {
                 }],
                 condition: None,
                 from: terms::ZoneName::Hand,
+                target: None,
                 to_graveyard_if_not_cast: false,
             })
         );

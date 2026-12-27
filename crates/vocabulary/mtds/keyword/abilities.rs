@@ -38,6 +38,7 @@ mod tests {
                     parts: Vec::new(),
                     condition: prowl.alternative_cost().unwrap().condition,
                     from: terms::ZoneName::Hand,
+                    target: None,
                     to_graveyard_if_not_cast: false,
                 }
             ))))

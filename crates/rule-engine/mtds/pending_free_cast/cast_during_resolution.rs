@@ -23,6 +23,7 @@ pub fn cast_during_resolution(
         .definition
         .spell_ability()
         .and_then(|effect| effect.target.clone())
+        .or_else(|| cast.alternative.target.as_deref().cloned())
         .or_else(|| cast.definition.enchant().map(|filter| effects::target(1, filter)))
         .filter(|target| {
             answers.rules.target_required(
@@ -262,6 +263,7 @@ mod tests {
                             parts: vec![terms::CastCostPart::exile_from_graveyard(1)],
                             condition: None,
                             from: terms::ZoneName::Hand,
+                            target: None,
                             to_graveyard_if_not_cast: false,
                         },
                         outcome: None,

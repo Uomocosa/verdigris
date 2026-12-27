@@ -8,6 +8,7 @@ pub fn rather_than(cost: logic::CostExpr, _instead_of: terms::ManaCost) -> logic
         condition: None,
         from: terms::ZoneName::Hand,
         form: terms::CastFormKind::Alternative,
+        target: None,
     }
 }
 

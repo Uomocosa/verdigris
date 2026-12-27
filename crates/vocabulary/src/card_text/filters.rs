@@ -223,6 +223,23 @@ pub fn owned_by(players: impl Into<logic::Players>) -> logic::Filter {
     logic::Filter::owned_by(players)
 }
 
+/// 702.140a: the objects with the same owner as the referenced object.
+///
+/// “A non-Human creature with the same owner as this spell”: the subject's `Owner` is the
+/// referenced object's owner, asked of `THIS` as `same_owner_as(THIS)`. Unlike
+/// `owned_by(YOU)` (the spell's controller), this asks about the referenced object's own
+/// owner (108.3), so it stays true for a copy (707.10) and for a card cast by another player.
+#[must_use]
+pub fn same_owner_as(who: impl Into<terms::ArgRef>) -> logic::Filter {
+    let owner = match who.into() {
+        terms::ArgRef::Arg(id) | terms::ArgRef::ControllerOf(id) | terms::ArgRef::SourceOf(id) => {
+            terms::ArgRef::OwnerOf(id)
+        }
+        other => other,
+    };
+    logic::Filter::from_condition(card_text::conditions::points_to::<terms::Owner>(owner))
+}
+
 #[must_use]
 pub fn token() -> logic::Filter {
     logic::Filter::token()

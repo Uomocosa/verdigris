@@ -250,6 +250,7 @@ type ProposedSpell<'w, 's> = Query<
 fn spell_or_mode_target(
     considered: &cards::CardDefinition,
     chosen_modes: Option<&stack::ChosenModes>,
+    form: terms::CastForm,
 ) -> Option<effects::Target> {
     match (
         considered.spell_ability().and_then(|effect| effect.modes()),
@@ -264,6 +265,7 @@ fn spell_or_mode_target(
         _ => considered
             .spell_ability()
             .and_then(|effect| terms::fused_target_requirements(effect).into_iter().next())
+            .or_else(|| form.mutate_target(considered))
             .or_else(|| considered.enchant().map(|filter| effects::target(1, filter))),
     }
 }
@@ -351,8 +353,9 @@ pub fn r601_2e_legality(
             );
             continue;
         }
-        let considered = answers.rules.announced_form(spell).considered_definition(definition);
-        let target = spell_or_mode_target(&considered, chosen_modes);
+        let form = answers.rules.announced_form(spell);
+        let considered = form.considered_definition(definition);
+        let target = spell_or_mode_target(&considered, chosen_modes, form);
         if let Some(target) = target.filter(|target| {
             answers.rules.target_required(
                 target,

@@ -221,9 +221,9 @@ fn next_chosen_mode_target(
             spell_requirements(answers, form, spell, considered)
                 .into_iter()
                 .next()
-                .or_else(|| spell_target(considered))
+                .or_else(|| spell_target(considered, form))
         }
-        _ => spell_target(considered),
+        _ => spell_target(considered, form),
     }
 }
 
@@ -1892,10 +1892,14 @@ fn take_the_additional_cost_answer(
         );
     }
 }
-fn spell_target(considered: &cards::CardDefinition) -> Option<effects::Target> {
+fn spell_target(
+    considered: &cards::CardDefinition,
+    form: terms::CastForm,
+) -> Option<effects::Target> {
     fused_requirements(considered)
         .into_iter()
         .next()
+        .or_else(|| form.mutate_target(considered))
         .or_else(|| considered.enchant().map(|filter| effects::target(1, filter)))
 }
 

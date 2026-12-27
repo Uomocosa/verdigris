@@ -11,6 +11,7 @@ pub fn build(cost: logic::RatherThan, condition: Option<logic::Condition>) -> te
             condition: condition.or(cost.condition),
             from: cost.from,
             form: cost.form,
+            target: cost.target,
             to_graveyard_if_not_cast: false,
         },
     ))))
@@ -43,6 +44,7 @@ mod tests {
                     parts: Vec::new(),
                     condition: Some(logic::Condition::True),
                     from: terms::ZoneName::Hand,
+                    target: None,
                     to_graveyard_if_not_cast: false,
                 }
             ))))
@@ -62,6 +64,7 @@ mod tests {
                     parts: Vec::new(),
                     condition: Some(logic::Condition::True),
                     from: terms::ZoneName::Graveyard,
+                    target: None,
                     to_graveyard_if_not_cast: false,
                 }
             ))))

@@ -21,6 +21,9 @@ pub struct RatherThan {
     /// How the granting ability says this spell is cast (bestowed, transformed or
     /// converted), carried onto the alternative cost it builds.
     pub(crate) form: terms::CastFormKind,
+    /// 601.2c: the target this cost's choice requires (702.140a mutate), carried
+    /// onto the alternative cost it builds.
+    pub(crate) target: Option<Box<logic::Target>>,
 }
 
 #[atomic_delegates]
@@ -41,6 +44,27 @@ impl RatherThan {
 }
 
 impl RatherThan {
+    /// “it becomes a mutating creature spell” (702.140a): the spell cast for this
+    /// cost is the mutating form; its target is written with `targets(..)`.
+    #[must_use]
+    pub const fn mutating(mut self) -> Self {
+        self.form = terms::CastFormKind::Mutating;
+        self
+    }
+
+    /// “… and targets [filter]” (702.140a, 601.2c): choosing this cost makes the
+    /// spell require one target matching the filter.
+    #[must_use]
+    pub fn targets(mut self, filter: impl Into<logic::Filter>) -> Self {
+        self.target = Some(Box::new(logic::Target {
+            min: 1,
+            count: 1,
+            filter: filter.into(),
+            when: None,
+        }));
+        self
+    }
+
     /// “cast it bestowed” (702.103a): the spell cast bestowed becomes an Aura enchantment
     /// with enchant creature as it is put on the stack (702.103b).
     #[must_use]

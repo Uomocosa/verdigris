@@ -18,6 +18,7 @@ pub fn suspend_abilities(definition: &logic::CardDefinition) -> Vec<terms::Suspe
                     parts: Vec::new(),
                     condition: None,
                     from: terms::ZoneName::Exile,
+                    target: None,
                     to_graveyard_if_not_cast: false,
                 },
             })

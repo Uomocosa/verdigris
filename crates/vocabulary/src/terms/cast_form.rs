@@ -1,8 +1,6 @@
 use std::borrow::Cow;
 
 use crate::CREATURE_TYPES;
-use crate::HUMAN;
-use crate::card_text;
 use crate::keywords;
 use crate::logic;
 use crate::terms;
@@ -62,9 +60,11 @@ pub enum CastForm {
     BackFace(terms::KeywordId),
     /// 702.140a: cast for its mutate cost, named by the keyword that grants it (mutate,
     /// 702.140a). The cost is that keyword's casting-cost ability; the spell becomes a
-    /// mutating creature spell and targets a
-    /// non-Human creature with the same owner as this spell, so its considered definition
-    /// gains that target (702.140a, evaluated under 601.3e).
+    /// mutating creature spell and targets a non-Human creature with the same owner as
+    /// this spell. The keyword writes that target on its alternative cost
+    /// (`AlternativeCost::target`, 601.2c), read by `mutate_target`; the considered
+    /// definition is the printed card, unchanged (a mutating spell's types do not
+    /// change, and it has no enchant ability to borrow a target from).
     Mutating(terms::KeywordId),
     /// 702.160a: cast prototyped, named by the keyword that grants it (prototype,
     /// 702.160a). The cost says prototyped on itself; the alternative power and
@@ -119,7 +119,7 @@ impl CastForm {
             Self::Fused => Cow::Owned(combined_definition(printed)),
             Self::BackFace(_) => Cow::Owned(back_face_definition(printed)),
             Self::Bestowed(id) => Cow::Owned(bestowed_definition(printed, *id)),
-            Self::Mutating(_) => Cow::Owned(mutating_definition(printed)),
+            Self::Mutating(_) => Cow::Borrowed(printed),
             Self::Prototype(id) => {
                 printed.prototype_ability(*id).map_or(Cow::Borrowed(printed), |ability| {
                     Cow::Owned(ability.prototyped_definition(printed))
@@ -185,9 +185,8 @@ impl CastForm {
     /// (702.103b: the spell cast bestowed becomes an Aura spell), `Alternative` otherwise.
     /// This is the one decode from the one announced-form memory
     /// (`stack::CastWithAlternativeCost`). A cost that says transformed or converted
-    /// on itself is the back-face form, and bestow's says bestowed on itself; a cost
-    /// that still says `Alternative` falls through to the mutate branch until its job
-    /// moves it onto its own kind.
+    /// on itself is the back-face form, bestow's says bestowed on itself, and mutate's
+    /// says mutating on itself (702.140a); none is decoded by comparing keyword ids.
     #[must_use]
     pub fn for_alternative_cost(
         printed: &logic::CardDefinition,
@@ -209,10 +208,29 @@ impl CastForm {
                 terms::CastFormKind::Prototype => Self::Prototype(id),
                 terms::CastFormKind::Alternative => Self::Alternative(id, instance),
             }
-        } else if id == keywords::mutate::ID {
-            Self::Mutating(id)
         } else {
             Self::Alternative(id, instance)
+        }
+    }
+
+    /// 702.140a: the target a `Mutating` form requires, as the mutate keyword wrote
+    /// it on its alternative cost (`AlternativeCost::target`, 601.2c: “targets a
+    /// non-Human creature with the same owner as this spell”); `None` for every
+    /// other form, and for a mutating form whose keyword wrote no target.
+    #[must_use]
+    pub fn mutate_target(&self, printed: &logic::CardDefinition) -> Option<logic::Target> {
+        match self {
+            Self::Mutating(id) => alternative_cost_of(printed, *id, 0)
+                .and_then(|cost| cost.target)
+                .map(|target| *target),
+            Self::Normal
+            | Self::Alternative(..)
+            | Self::Bestowed(_)
+            | Self::BackFace(_)
+            | Self::Prototype(_)
+            | Self::SplitHalf(_)
+            | Self::FaceDown(_)
+            | Self::Fused => None,
         }
     }
 
@@ -243,6 +261,16 @@ fn alternative_cost_form(
     id: terms::KeywordId,
     instance: u32,
 ) -> Option<terms::CastFormKind> {
+    alternative_cost_of(printed, id, instance).map(|cost| cost.form)
+}
+
+/// The alternative cost `instance` of the keyword `id` on this printed card, if that
+/// cost is on the card.
+fn alternative_cost_of(
+    printed: &logic::CardDefinition,
+    id: terms::KeywordId,
+    instance: u32,
+) -> Option<terms::AlternativeCost> {
     let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
         std::collections::HashMap::new();
     for keyword in printed.keywords() {
@@ -250,7 +278,7 @@ fn alternative_cost_form(
         let current = *slot;
         *slot = current.saturating_add(1);
         if keyword.id == id && current == instance {
-            return keyword.alternative_cost_with_instance(current).map(|cost| cost.form);
+            return keyword.alternative_cost_with_instance(current);
         }
     }
     None
@@ -333,22 +361,6 @@ fn paid_cost_of(condition: Option<&logic::Condition>) -> Option<terms::KeywordId
         }
     }
     condition.and_then(find)
-}
-
-/// 702.140a: the printed card as mutate modifies it. “If you do, it becomes a mutating
-/// creature spell and targets a non-Human creature with the same owner as this spell.”
-/// The target is read from the considered definition's enchant filter (as a bestowed
-/// spell's is, 702.103b), with `owned_by(You)` for the spell's owner: the caster.
-fn mutating_definition(printed: &logic::CardDefinition) -> logic::CardDefinition {
-    let mut mutating = printed.clone();
-    let target = card_text::creature()
-        & !card_text::subtype(HUMAN)
-        & card_text::owned_by(logic::Players::You);
-    let enchant = keywords::enchant(target);
-    if !mutating.keywords().any(|keyword| keyword == enchant) {
-        mutating.text.push(logic::Ability::from(enchant));
-    }
-    mutating
 }
 
 /// 709.3a: the half being cast, alone. On the stack only the characteristics of the
@@ -934,11 +946,17 @@ mod tests {
         let mutating = mutate.considered_definition(&with_mutate);
         assert_eq!(
             mutating.enchant(),
-            Some(
+            None,
+            "702.140a: a mutating creature spell has no enchant ability; its target is not borrowed from enchant"
+        );
+        assert_eq!(
+            mutate.mutate_target(&with_mutate),
+            Some(card_text::target(
+                1,
                 card_text::creature()
                     & !card_text::subtype(HUMAN)
-                    & card_text::owned_by(logic::Players::You)
-            ),
+                    & card_text::same_owner_as(crate::THIS)
+            )),
             "702.140a: a mutating creature spell targets a non-Human creature with the same owner as this spell"
         );
         assert_eq!(

@@ -9,6 +9,7 @@ pub const fn alternative_cost(ability: &terms::PrototypeAbility) -> terms::Alter
         condition: None,
         from: terms::ZoneName::Hand,
         form: terms::CastFormKind::Prototype,
+        target: None,
         to_graveyard_if_not_cast: false,
     }
 }

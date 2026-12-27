@@ -68,6 +68,7 @@ mod tests {
                 }],
                 condition: None,
                 from: terms::ZoneName::Graveyard,
+                target: None,
                 to_graveyard_if_not_cast: false,
             })
         );
