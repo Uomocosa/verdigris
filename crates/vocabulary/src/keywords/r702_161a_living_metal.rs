@@ -32,10 +32,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The static ability is `all(source).becomes(..).as_long_as(controller is the
-/// active player)`: `this()` in `card_text::statics` is `creature() & source`, which a
-/// Vehicle that is not yet a creature would fail, so the filter is the bare source.
-/// “During your turn” is the controller of the source being the active player
+/// The static ability is `THIS.is_also(..).during_your_turn()`: a continuous type
+/// change on this object, creature or not, so a Vehicle that is not yet a creature
+/// still matches. “During your turn” is the controller of the source being the active player
 /// (`301.7b`'s printed power and toughness then apply because the layer pass keeps the
 /// printed values and only writes them for a creature permanent, 208.3). The test
 /// card is the back face of Optimus Prime alone, with trample; its attack ability
@@ -46,5 +45,5 @@ use crate::prelude::*;
 /// `EffectivePT` marker, not in `Characteristics::power_toughness`.
 #[keyword("702.161a/living-metal")]
 pub fn living_metal() -> logic::Keyword {
-    all(THIS).becomes(ARTIFACT & CREATURE).as_long_as(active_player(YOU))
+    THIS.is_also(ARTIFACT & CREATURE).during_your_turn()
 }

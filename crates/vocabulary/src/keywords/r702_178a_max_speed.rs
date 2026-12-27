@@ -13,12 +13,15 @@ use crate::prelude::*;
 ///
 /// The granted ability may be any ability (702.178a: “this object has ‘[Ability].’”):
 /// it applies as long as the controller's speed is 4, through the `speed()`
-/// quantity (no speed reads as 0, 702.179f). 702.178b's zone rule for a granted
-/// ability that states its zones waits for a card that needs it: the gain here
-/// names no zone.
+/// quantity (no speed reads as 0, 702.179f), on this object creature or not.
+/// `THIS.has(..)` copies a zone the granted ability states (702.178b, 113.6b) onto
+/// the granting continuous ability, and `r611_3a` spawns its effect for a source (and
+/// this object) in that zone: Loxodon Surveyor's graveyard activated ability works
+/// from the graveyard at speed 4 (test in `r702_179d`). A granted keyword names no
+/// single stated zone here, so none is copied for it.
 #[keyword("702.178/max-speed")]
 pub fn max_speed(ability: logic::Ability) -> logic::Keyword {
-    all(THIS).gain(ability).as_long_as(speed().of(YOU).is(exactly(4)))
+    THIS.has(ability).as_long_as(speed().of(YOU).is(exactly(4)))
 }
 
 #[cfg(test)]

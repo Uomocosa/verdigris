@@ -84,6 +84,10 @@ impl This {
     #[must_use]
     pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(logic::Effect::from_kind(got.kind()).to(self)) }
     pub fn gain(self, ability: impl Into<logic::Ability>) -> logic::Lasting { logic::Lasting::from(logic::Effect::from_kind(ability.into().gain_kind()).to(self)) }
+    /// "This permanent is a [type line] in addition to its other types" (702.161a,
+    /// 205.1b): a continuous type change on THIS, creature or not.
+    #[must_use]
+    pub fn is_also(self, line: impl Into<logic::TypeLine>) -> terms::Continuous { card_text::all(logic::Filter::source()).becomes(line) }
     #[must_use]
     pub const fn is_every(self, _: terms::CreatureType) -> terms::Modification { terms::Modification::Characteristic(terms::Layered::BecomeEveryCreatureType) }
     #[must_use]
@@ -145,6 +149,17 @@ impl This {
     pub fn has_colors(self, colors: impl IntoIterator<Item = terms::Color>) -> terms::Modification {
     }
 
+    /// "This object has '[ability]'" (702.178a, 702.186b): a continuous ability giving
+    /// THIS the ability, creature or not. Unlike [`This::gain`], which is a one-shot
+    /// lasting effect, this holds as long as its `as_long_as` condition holds.
+    #[must_use]
+    pub fn has(self, ability: impl Into<logic::Ability>) -> terms::Continuous {}
+
+    /// "It's not a [card type]" (702.176a, 613.1d): THIS loses the card type, as a
+    /// continuous ability, creature or not.
+    #[must_use]
+    pub fn is_not_a(self, card_type: terms::CardType) -> terms::Continuous {}
+
     #[must_use]
     pub const fn may<E: logic::Event>(
         self,
@@ -165,6 +180,11 @@ mod tests {
         assert_eq!(
             THIS.has_counter(TIME),
             card_text::counters(TIME).of(THIS).is(card_text::at_least(1))
+        );
+        assert_eq!(
+            THIS.is_also(crate::ARTIFACT & crate::CREATURE),
+            card_text::all(logic::Filter::source()).becomes(crate::ARTIFACT & crate::CREATURE),
+            "702.161a: an artifact creature in addition to its other types"
         );
         assert_eq!(
             THIS.is_attached_to(card_text::creature()),

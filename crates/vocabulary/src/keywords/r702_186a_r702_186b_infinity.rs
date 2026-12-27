@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The static ability is a continuous effect granting the printed ability
-/// (layer 6, written `all(THIS).gain(..)`) with `as_long_as` the source is harnessed
+/// (layer 6, written `THIS.has(..)`) with `as_long_as` the source is harnessed
 /// (`THIS.is(HARNESSED)`, 701.64b's designation), so the granted ability exists only while the
 /// designation holds and ends when the permanent leaves the battlefield (zone changes drop
 /// `Designations`). The granted ability may be any category (702.186b's “[Ability]”): granted
@@ -26,7 +26,7 @@ use crate::prelude::*;
 /// Stone's {5}{W}, {T} harness cost is the modelled one.
 #[keyword("702.186/infinity")]
 pub fn infinity(ability: logic::Ability) -> logic::Keyword {
-    all(THIS).gain(ability).as_long_as(THIS.is(HARNESSED))
+    THIS.has(ability).as_long_as(THIS.is(HARNESSED))
 }
 
 #[cfg(test)]

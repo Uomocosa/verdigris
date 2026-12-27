@@ -96,6 +96,11 @@ impl Ability {
 impl Ability {
     #[must_use]
     pub fn with_card(self, card: &'static str) -> Self {}
+
+    /// The zone this ability states it functions from (113.6b, 702.178b), if any:
+    /// an activated ability's zone (`.from(..)`), a triggered or continuous ability's
+    /// `functions_in(..)`. A keyword, replacement or spell ability names no single zone here.
+    pub(crate) fn stated_zone(&self) -> Option<terms::ZoneName> {}
 }
 
 #[cfg(test)]

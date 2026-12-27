@@ -1,3 +1,5 @@
+use crate::YOU;
+use crate::card_text;
 use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
@@ -41,6 +43,14 @@ impl Continuous {
     }
 }
 
+#[rustfmt::skip]
+impl Continuous {
+    /// "During your turn" (702.161a): this ability holds only while its controller
+    /// is the active player.
+    #[must_use]
+    pub fn during_your_turn(self) -> Self { self.as_long_as(card_text::active_player(YOU)) }
+}
+
 #[atomic_delegates]
 impl Continuous {
     #[must_use]
@@ -49,4 +59,22 @@ impl Continuous {
     /// 113.6b: this ability functions only from `zone` (702.52a graveyard, 702.35a hand).
     #[must_use]
     pub fn functions_in(self, zone: impl Into<terms::ZoneName>) -> Self {}
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::YOU;
+    use crate::card_text;
+    use crate::creature;
+    use crate::keywords::flying;
+
+    #[test]
+    fn test_usage() {
+        let ability = card_text::all(creature()).gain(flying()).during_your_turn();
+        assert_eq!(
+            ability.as_long_as,
+            Some(card_text::active_player(YOU)),
+            "702.161a: during your turn"
+        );
+    }
 }

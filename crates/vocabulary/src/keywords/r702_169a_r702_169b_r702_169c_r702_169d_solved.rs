@@ -32,7 +32,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// “Solved” grants its ability only while the source holds the `SOLVED` designation
-/// (719.3b), the shape of 702.186b’s ∞: a continuous gain (`all(THIS).gain(..)`) with
+/// (719.3b), the shape of 702.186b’s ∞: a continuous gain (`THIS.has(..)`) with
 /// `as_long_as` `THIS.is(SOLVED)`, so the granted ability exists only while solved and ends
 /// when the permanent leaves the battlefield (zone changes drop `Designations`). The granted
 /// ability may be any category (702.169a) for the same reason. “To solve” is a triggered
@@ -42,7 +42,7 @@ use crate::prelude::*;
 /// meaning and are not modelled.
 #[keyword("702.169/solved")]
 pub fn solved(ability: logic::Ability) -> logic::Keyword {
-    all(THIS).gain(ability).as_long_as(THIS.is(SOLVED))
+    THIS.has(ability).as_long_as(THIS.is(SOLVED))
 }
 
 /// 719.3a “To solve — [Condition]” means “At the beginning of your end step, if [condition] and

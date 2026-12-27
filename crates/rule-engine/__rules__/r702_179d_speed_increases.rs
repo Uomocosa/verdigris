@@ -151,6 +151,8 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
+    use crate::EXILE;
+    use crate::GRAVEYARD;
     use crate::HAND;
     use crate::MAIN_1;
     use crate::keywords;
@@ -426,6 +428,96 @@ mod tests {
                 );
             })
             .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn max_speed_granted_activated_ability_works_from_the_graveyard_at_speed_four() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([
+                BURNOUT_BASHTRONAUT,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+            ])
+            .graveyard([LOXODON_SURVEYOR])
+            .hand([LIGHTNING_BOLT, LIGHTNING_BOLT, LIGHTNING_BOLT]),
+            P2,
+        ]);
+        let [
+            mountain_1,
+            mountain_2,
+            mountain_3,
+            mountain_4,
+            mountain_5,
+            mountain_6,
+        ] = game.player(p1).cards_in(BATTLEFIELD).exactly::<6>(MOUNTAIN)?;
+        let [bolt_1, bolt_2, bolt_3] =
+            game.player(p1).cards_in(HAND).exactly::<3>(LIGHTNING_BOLT)?;
+        let [loxodon] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(LOXODON_SURVEYOR)?;
+
+        for (expected_speed, (mountain, bolt)) in [
+            (2, (mountain_1, bolt_1)),
+            (3, (mountain_2, bolt_2)),
+            (4, (mountain_3, bolt_3)),
+        ] {
+            game.play([
+                p1.activate_ability(mountain.ability()),
+                p1.cast(bolt).targeting(p2),
+            ])?;
+            game.pass_priority_all()?;
+            game.pass_priority_all()?;
+            assert_eq!(
+                game.get::<players::Speed>(*p1).map(|speed| speed.value),
+                Some(expected_speed)
+            );
+            game.play([p1.end_turn(), p2.end_turn()])?;
+            for _ in 0..3 {
+                if game.turn().active == p1.id && game.priority_player() == Some(p1.id) {
+                    break;
+                }
+                game.play([p1.pass_to(MAIN_1), p2.pass_to(MAIN_1)])?;
+                for _ in 0..4 {
+                    if game.priority_player() == Some(p1.id) {
+                        break;
+                    }
+                    if game.pending_choice().is_none() {
+                        game.pass_priority()?;
+                    } else {
+                        game.tick();
+                    }
+                }
+            }
+        }
+        assert_eq!(
+            game.get::<players::Speed>(*p1).map(|speed| speed.value),
+            Some(4)
+        );
+        game.play([
+            p1.activate_ability(mountain_4.ability()),
+            p1.activate_ability(mountain_5.ability()),
+            p1.activate_ability(mountain_6.ability()),
+            p1.activate_ability(loxodon.activated_ability_at(vocabulary::terms::AbilityIndex(0))),
+        ])?;
+        assert!(
+            game.last_rejection().is_none(),
+            "702.178b: the granted ability works from the graveyard at max speed, got {:?}",
+            game.last_rejection()
+        );
+        game.pass_priority_all()?;
+        assert!(
+            game.moved(loxodon).to(EXILE).of(p1),
+            "702.178b: paying the cost exiles this card from the graveyard"
+        );
+        let [
+            _draw_step_1,
+            _draw_step_2,
+            _draw_step_3,
+            _drawn_by_the_ability,
+        ] = game.player(p1).cards_in(HAND).exactly::<4>(GRIZZLY_BEARS)?;
         Ok(())
     }
 }

@@ -188,6 +188,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::LLANOWAR_ELVES,
     testing::LORE_WEAVER,
     testing::LOVE_SONG_OF_NIGHT_AND_DAY,
+    testing::LOXODON_SURVEYOR,
     testing::LYMPH_SLIVER,
     testing::MARCHESAS_EMISSARY,
     testing::MASTER_OF_THE_FEAST,

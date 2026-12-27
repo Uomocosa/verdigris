@@ -26,7 +26,7 @@ use crate::prelude::*;
 /// while casting, asked by `r601_2c_targets`. Haste and the dies draw are battlefield abilities
 /// read back from `CastWithAlternativeCost` via `PaidAlternativeCost`: haste is a static ability
 /// that applies as long as the paid marker reads back true
-/// (`this().gain(haste()).as_long_as(..)`, the bloodscent-hound shape), as 702.152a reads, and
+/// (`THIS.has(haste()).as_long_as(..)`, the bloodscent-hound shape), as 702.152a reads, and
 /// the draw is an intervening-if (603.4) dies trigger (700.4).
 ///
 /// Deviation: the delayed triggered ability is created by an intervening-if triggered ability
@@ -50,7 +50,7 @@ use crate::prelude::*;
 #[keyword("702.152a/blitz")]
 pub fn blitz(mana: logic::Cost) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST);
-    this().gain(haste()).as_long_as(cost(ID).was_paid());
+    THIS.has(haste()).as_long_as(cost(ID).was_paid());
     when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
         delayed(at(the_next(END_STEP), |_| sacrifice(THIS)))
     });

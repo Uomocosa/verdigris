@@ -18,7 +18,7 @@ use crate::prelude::*;
 /// rules read it as layered (613.1f), so a granted dash is offered like a printed one.
 /// “You may pay” is the caster's yes/no pick
 /// while casting, asked by `r601_2c_targets`. Haste is a static ability that applies as long as
-/// the paid marker reads back true (`this().gain(haste()).as_long_as(..)`, the bloodscent-hound
+/// the paid marker reads back true (`THIS.has(haste()).as_long_as(..)`, the bloodscent-hound
 /// shape), as 702.109a reads.
 ///
 /// Deviation: the delayed triggered ability is created by an intervening-if (603.4) triggered
@@ -37,7 +37,7 @@ use crate::prelude::*;
 #[keyword("702.109a/dash")]
 pub fn dash(mana: logic::Cost) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST);
-    this().gain(haste()).as_long_as(cost(ID).was_paid());
+    THIS.has(haste()).as_long_as(cost(ID).was_paid());
     when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
         delayed(at(the_next(END_STEP), |_| {
             put(THIS).from(BATTLEFIELD).into(HAND.of(OWNER))

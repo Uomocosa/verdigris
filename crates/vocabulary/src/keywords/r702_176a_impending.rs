@@ -25,8 +25,8 @@ use crate::prelude::*;
 /// cost was paid, read back from `CastWithAlternativeCost` via `PaidAlternativeCost` (the
 /// escape shape, 702.138a). “It’s not a creature” is a layer-4 type-changing static
 /// (`Layered::LoseTypes`, 613.1d) that applies as long as the cost was paid and a time
-/// counter remains, on the bare source filter (the living-metal shape, 702.161a): the
-/// `creature()` filter of `this()` would stop matching once the type is lost. The end-step
+/// counter remains, on this object (the living-metal shape, 702.161a): a `creature()`
+/// filter would stop matching once the type is lost. The end-step
 /// removal is an intervening-if (603.4) trigger, checked again on resolution (608.2a).
 ///
 /// An announced `CastForm::Alternative(702.176a/impending, 0)` (601.2b “the player announces
@@ -39,7 +39,7 @@ use crate::prelude::*;
 pub fn impending(n: i32, mana: logic::Cost) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST);
     enters_with(n * TIME).if_(cost(ID).was_paid());
-    all(THIS).is_not_a_creature().as_long_as(cost(ID).was_paid() & THIS.has_counter(TIME));
+    THIS.is_not_a(CREATURE).as_long_as(cost(ID).was_paid() & THIS.has_counter(TIME));
     at(
         beginning_of(END_STEP).of(YOU).if_(cost(ID).was_paid() & THIS.has_counter(TIME)),
         |_| remove(1 * TIME).from(THIS),

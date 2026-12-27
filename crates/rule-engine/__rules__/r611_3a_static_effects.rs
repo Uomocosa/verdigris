@@ -28,7 +28,7 @@ type StaticCandidates<'w, 's, 'definition, 'controller, 'zone, 'attacking, 'toke
     (
         Entity,
         &'definition cards::CardDefinition,
-        &'controller cards::Controller,
+        Option<&'controller cards::Controller>,
         &'zone zones::InZone,
         Option<&'attacking cards::Attacking>,
         Option<&'token cards::Token>,
@@ -52,8 +52,11 @@ type StaticCandidates<'w, 's, 'definition, 'controller, 'zone, 'attacking, 'toke
 /// the effect ends when the source leaves that zone or the ability stops applying. A command-zone
 /// source does the same only for an ability stating the command zone (315.5 conspiracies:
 /// “As long as a conspiracy card is face up in the command zone, its static abilities affect the
-/// game” — the face-up condition is the ability’s own `as_long_as`). Sources in other zones
-/// generate nothing here; rule modifications are never spawned (the pipeline reads those itself).
+/// game” — the face-up condition is the ability’s own `as_long_as`). A source in any other
+/// zone generates its effect only when the ability states that zone (a graveyard source
+/// whose granted ability functions from the graveyard, 702.178b); with no stated zone
+/// `functions_in_zone` keeps the battlefield default. Rule modifications are never spawned
+/// (the pipeline reads those itself).
 ///
 /// A filter that does not say “spell” reaches only permanents on the battlefield (109.2:
 /// “If a spell or ability uses a description of an object that includes a card type or subtype,
@@ -113,14 +116,23 @@ pub fn r611_3a_static_effects(
         if phased_out.get(source).is_ok() {
             continue;
         }
-        if !zones.contains(BATTLEFIELD, **in_zone)
-            && !zones.contains(zones::ZoneName::Exile, **in_zone)
-            && !zones.contains(zones::ZoneName::Command, **in_zone)
-        {
-            continue;
-        }
         let statics: Vec<abilities::Continuous> = answers.continuous_abilities(source);
         if statics.is_empty() {
+            continue;
+        }
+        let in_usual_zone = zones.contains(BATTLEFIELD, **in_zone)
+            || zones.contains(zones::ZoneName::Exile, **in_zone)
+            || zones.contains(zones::ZoneName::Command, **in_zone);
+        if !in_usual_zone
+            && !statics.iter().any(|ability| {
+                !matches!(&ability.modification, effects::Modification::Rule(_))
+                    && answers.functions_in_zone(
+                        ability,
+                        **in_zone,
+                        &[zones::ZoneName::Battlefield],
+                    )
+            })
+        {
             continue;
         }
         let stamp = stamp_for(source, &mut commands, &stamped, &mut timestamp);
@@ -176,6 +188,7 @@ fn zone_is_affected(
 ) -> bool {
     zones.contains(BATTLEFIELD, zone)
         || (zones.contains(zones::ZoneName::Stack, zone) && names_spell(&ability.filter))
+        || ability.functions_in.is_some_and(|stated| zones.contains(stated, zone))
 }
 
 fn names_spell(condition: &vocabulary::logic::Condition) -> bool {

@@ -34,10 +34,6 @@ impl All {
     #[must_use]
     pub fn becomes(&self, line: impl Into<logic::TypeLine>) -> terms::Continuous {}
 
-    /// 702.176a: "it's not a creature": the objects lose the creature type (613.1d).
-    #[must_use]
-    pub fn is_not_a_creature(&self) -> terms::Continuous {}
-
     /// 613.4b Layer 7b: Effects that set power and/or toughness to a specific number or
     /// value are applied. Effects that refer to the base power and/or toughness of a
     /// creature apply in this layer.
