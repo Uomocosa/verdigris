@@ -1,4 +1,3 @@
-use crate::keywords;
 use crate::logic;
 use crate::terms;
 
@@ -40,6 +39,11 @@ pub fn choose_modes<const N: usize>(
 }
 
 #[must_use]
+pub fn costs_of_chosen_modes() -> logic::CostExpr {
+    logic::CostExpr::default()
+}
+
+#[must_use]
 pub fn choose_tiered<const N: usize>(modes: [(logic::Cost, logic::Effect); N]) -> logic::Effect {
     let (costs, effects): (Vec<logic::Cost>, Vec<logic::Effect>) = modes.into_iter().unzip();
     logic::Effect::from_kind(terms::EffectKind::Modes(terms::Modes {
@@ -48,11 +52,7 @@ pub fn choose_tiered<const N: usize>(modes: [(logic::Cost, logic::Effect); N]) -
         mode_costs: costs
             .into_iter()
             .map(|mana| {
-                terms::AdditionalCost::for_chosen_mode(
-                    keywords::r702_183a_tiered::ID,
-                    mana,
-                    Vec::new(),
-                )
+                terms::AdditionalCost::for_chosen_mode(terms::KeywordId(""), mana, Vec::new())
             })
             .collect(),
     }))
@@ -67,11 +67,7 @@ pub fn choose_spree<const N: usize>(modes: [(logic::Cost, logic::Effect); N]) ->
         mode_costs: costs
             .into_iter()
             .map(|mana| {
-                terms::AdditionalCost::for_chosen_mode(
-                    keywords::r702_172a_spree::ID,
-                    mana,
-                    Vec::new(),
-                )
+                terms::AdditionalCost::for_chosen_mode(terms::KeywordId(""), mana, Vec::new())
             })
             .collect(),
     }))

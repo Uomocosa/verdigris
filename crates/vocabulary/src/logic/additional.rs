@@ -29,6 +29,11 @@ impl Additional {
     #[must_use]
     pub fn may(self, paid: impl Into<logic::CostExpr>) -> Self {}
 
+    /// “for each chosen mode” (702.172a, 702.183a): each chosen mode’s own cost is
+    /// paid, never put to the caster as a separate `MAY`.
+    #[must_use]
+    pub fn for_chosen_modes(self) -> Self {}
+
     /// “for each mode beyond the first” (702.120a): the cost is paid once per mode
     /// chosen beyond the first, never put to the caster as a separate `MAY`.
     #[must_use]

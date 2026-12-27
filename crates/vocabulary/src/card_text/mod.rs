@@ -73,7 +73,7 @@ pub use last_counter_removed::last_counter_removed;
 pub use leave::leave;
 pub use modes::{
     choose_modes, choose_one, choose_one_or_both, choose_one_or_more, choose_spree, choose_tiered,
-    choose_two, choose_up_to,
+    choose_two, choose_up_to, costs_of_chosen_modes,
 };
 pub use move_counter::move_counter;
 pub use one::one;

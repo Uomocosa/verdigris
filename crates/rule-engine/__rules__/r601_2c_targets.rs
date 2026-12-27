@@ -1508,24 +1508,39 @@ fn charged_mode_costs(
         }
         marker.mana = marker.mana.increased_by(cost.mana.times(times));
     }
-    for (mode_index, cost) in modes.mode_costs.iter().enumerate() {
-        if cost.when != terms::AdditionalCostWhen::ForChosenMode
-            || !chosen.entries.iter().any(|entry| entry.mode == mode_index)
-        {
-            continue;
+    let mut drivers: Vec<(terms::KeywordId, u32)> = costs
+        .iter()
+        .filter(|cost| cost.when == terms::AdditionalCostWhen::ForChosenMode)
+        .map(|cost| (cost.id, cost.instance))
+        .collect();
+    if drivers.is_empty() {
+        drivers.push((terms::KeywordId(""), 0));
+    }
+    for (driver_id, driver_instance) in drivers {
+        for (mode_index, cost) in modes.mode_costs.iter().enumerate() {
+            if cost.when != terms::AdditionalCostWhen::ForChosenMode
+                || !chosen.entries.iter().any(|entry| entry.mode == mode_index)
+            {
+                continue;
+            }
+            let (id, instance) = if driver_id.is_empty() {
+                (cost.id, cost.instance)
+            } else {
+                (driver_id, driver_instance)
+            };
+            charged = true;
+            bevy::log::trace!(
+                target: "verdigris::700.2h",
+                ?id,
+                mode = mode_index,
+                mana = ?cost.mana,
+                parts = cost.parts.len(),
+                "700.2h: the chosen mode's own cost is charged as part of casting"
+            );
+            marker.paid.push((id, instance));
+            marker.parts.extend(cost.parts.iter().cloned());
+            marker.mana = marker.mana.increased_by(cost.mana);
         }
-        charged = true;
-        bevy::log::trace!(
-            target: "verdigris::700.2h",
-            id = ?cost.id,
-            mode = mode_index,
-            mana = ?cost.mana,
-            parts = cost.parts.len(),
-            "700.2h: the chosen mode's own cost is charged as part of casting"
-        );
-        marker.paid.push((cost.id, cost.instance));
-        marker.parts.extend(cost.parts.iter().cloned());
-        marker.mana = marker.mana.increased_by(cost.mana);
     }
     charged.then_some(marker)
 }
