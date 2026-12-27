@@ -11,28 +11,9 @@ pub trait ThenAnnounceExt {
         commands: &mut Commands,
         asks: &mut MessageWriter<May<E>>,
         state_based_actions_performed: &mut StateBasedActionsPerformed,
-    );
-
-    fn announce_with_applied<E: Event>(
-        self,
-        event: &E,
-        answers: &rules::Rules,
-        commands: &mut Commands,
-        asks: &mut MessageWriter<May<E>>,
-        state_based_actions_performed: &mut StateBasedActionsPerformed,
-        applied: &[rules::ReplacementInstance],
-    );
-}
-
-impl ThenAnnounceExt for rules::Then {
-    fn announce<E: Event>(
-        self,
-        event: &E,
-        answers: &rules::Rules,
-        commands: &mut Commands,
-        asks: &mut MessageWriter<May<E>>,
-        state_based_actions_performed: &mut StateBasedActionsPerformed,
-    ) {
+    ) where
+        Self: Sized,
+    {
         self.announce_with_applied(
             event,
             answers,
@@ -51,10 +32,71 @@ impl ThenAnnounceExt for rules::Then {
         asks: &mut MessageWriter<May<E>>,
         state_based_actions_performed: &mut StateBasedActionsPerformed,
         applied: &[rules::ReplacementInstance],
+    ) where
+        Self: Sized,
+    {
+        self.announce_core(
+            event,
+            None,
+            answers,
+            commands,
+            asks,
+            state_based_actions_performed,
+            applied,
+        );
+    }
+
+    fn announce_with_cause<E: Event>(
+        self,
+        event: &E,
+        cause: Option<rules::EventId>,
+        answers: &rules::Rules,
+        commands: &mut Commands,
+        asks: &mut MessageWriter<May<E>>,
+        state_based_actions_performed: &mut StateBasedActionsPerformed,
+    ) where
+        Self: Sized,
+    {
+        self.announce_core(
+            event,
+            cause,
+            answers,
+            commands,
+            asks,
+            state_based_actions_performed,
+            &[],
+        );
+    }
+
+    fn announce_core<E: Event>(
+        self,
+        event: &E,
+        cause: Option<rules::EventId>,
+        answers: &rules::Rules,
+        commands: &mut Commands,
+        asks: &mut MessageWriter<May<E>>,
+        state_based_actions_performed: &mut StateBasedActionsPerformed,
+        applied: &[rules::ReplacementInstance],
+    );
+}
+
+impl ThenAnnounceExt for rules::Then {
+    fn announce_core<E: Event>(
+        self,
+        event: &E,
+        cause: Option<rules::EventId>,
+        answers: &rules::Rules,
+        commands: &mut Commands,
+        asks: &mut MessageWriter<May<E>>,
+        state_based_actions_performed: &mut StateBasedActionsPerformed,
+        applied: &[rules::ReplacementInstance],
     ) {
         match self {
             Self::Effects(effects) => {
-                let context = rules::EffectContext::for_event(event, answers, applied, &[]);
+                let mut context = rules::EffectContext::for_event(event, answers, applied, &[]);
+                if let Some(cause) = cause {
+                    context.cause = cause;
+                }
                 for effect in effects {
                     if let Some(may) = &effect.may {
                         let chooser = context

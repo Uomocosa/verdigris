@@ -73,6 +73,8 @@ pub enum Condition {
     StepIs(logic::Step),
     /// 730.1: the game’s day-or-night designation is this one.
     DayNightIs(terms::DayNight),
+    /// 712.8d/e: the subject’s up face is this face (“front face up” / “back face up”).
+    FaceIs(terms::Face),
     StackEmpty,
     ActivePlayer(terms::ArgRef),
     HasPriority(terms::ArgRef),

@@ -15,9 +15,10 @@ pub fn resolution_hooks<E: Event>(
     answers: rules::Rules,
 ) {
     for event in resolved.read() {
-        for then in answers.hooks(&**event) {
-            then.announce(
+        for (then, cause) in answers.hooks(&**event) {
+            then.announce_with_cause(
                 &**event,
+                cause,
                 &answers,
                 &mut commands,
                 &mut asks,

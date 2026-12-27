@@ -70,19 +70,23 @@ pub fn hook_cards<E: HookEvent>(
         if hooks_of_the_first_player.is_empty() {
             continue;
         }
-        let thens_of_the_first_player: Vec<(rules::Hooked<E>, rules::Then)> =
-            hooks_of_the_first_player
-                .iter()
-                .flat_map(|hooked| {
-                    answers.hooks(hooked).into_iter().map(|then| (hooked.clone(), then))
-                })
-                .collect();
+        let thens_of_the_first_player: Vec<(
+            rules::Hooked<E>,
+            rules::Then,
+            Option<rules::EventId>,
+        )> = hooks_of_the_first_player
+            .iter()
+            .flat_map(|hooked| {
+                answers.hooks(hooked).into_iter().map(|(then, cause)| (hooked.clone(), then, cause))
+            })
+            .collect();
         if thens_of_the_first_player.is_empty() {
             continue;
         }
-        for (hooked, then) in thens_of_the_first_player {
-            then.announce(
+        for (hooked, then, cause) in thens_of_the_first_player {
+            then.announce_with_cause(
                 &hooked,
+                cause,
                 &answers,
                 &mut commands,
                 &mut asks,

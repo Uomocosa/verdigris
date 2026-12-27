@@ -75,6 +75,7 @@ pub fn sample(template: &rules::Condition) -> testing::Sample {
         rules::Condition::InZoneOf(..) => agreed_sample(testing::EventKind::Play, rules::Condition::InZoneOf(zones::ZoneName::Battlefield, rules::Players::You)),
         rules::Condition::StepIs(_) => agreed_sample(testing::EventKind::Play, rules::step_is(turns::Step::PrecombatMain)),
         rules::Condition::DayNightIs(_) => gap_sample(testing::EventKind::Play, "DayNightIs", rules::day_night_is(turns::DayNight::Night)),
+        rules::Condition::FaceIs(_) => gap_sample(testing::EventKind::Play, "FaceIs", rules::Condition::FaceIs(vocabulary::terms::Face::Front)),
         rules::Condition::StackEmpty => agreed_sample(testing::EventKind::Play, rules::stack_empty()),
         rules::Condition::ActivePlayer(_) => agreed_sample(testing::EventKind::Play, rules::active_player(events::Play::PLAYER)),
         rules::Condition::HasPriority(_) => agreed_sample(testing::EventKind::Play, rules::has_priority(events::Play::PLAYER)),

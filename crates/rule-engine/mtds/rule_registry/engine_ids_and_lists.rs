@@ -10,7 +10,8 @@ pub fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restrictio
     let ids = vec![
         events::Activate::ID, events::AddPhase::ID, events::AddTurn::ID,
         events::AssignCombatDamage::ID, events::Attack::ID,
-        events::Attach::ID, events::BecomeColor::ID, events::BecomeTarget::ID, events::Cast::ID,
+        events::Attach::ID, events::BecomeColor::ID, events::BecomeTarget::ID,
+        events::BecomesDay::ID, events::BecomesNight::ID, events::Cast::ID,
         events::Counter::ID,
         events::Create::ID, events::DealDamage::ID, events::DeclareAttackers::ID,
         events::DeclareBlocker::ID, events::DeclareBlockers::ID, events::Destroy::ID,
@@ -38,6 +39,8 @@ pub fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restrictio
         rules::Rules::base_restrictions::<events::Attach>(),
         rules::Rules::base_restrictions::<events::BecomeColor>(),
         rules::Rules::base_restrictions::<events::BecomeTarget>(),
+        rules::Rules::base_restrictions::<events::BecomesDay>(),
+        rules::Rules::base_restrictions::<events::BecomesNight>(),
         rules::Rules::base_restrictions::<events::Cast>(),
         rules::Rules::base_restrictions::<events::Counter>(),
         rules::Rules::base_restrictions::<events::Create>(),

@@ -5,6 +5,7 @@ use crate::Attempt;
 use crate::RuleSet;
 use crate::comprehensive_rules;
 use crate::history;
+use crate::rules;
 
 pub fn add_step_started_systems(app: &mut App) {
     app.add_systems(
@@ -36,9 +37,11 @@ pub fn add_step_started_systems(app: &mut App) {
             Attempt::<events::BecomesDay>::resolved_by(
                 comprehensive_rules::r730_1_becomes_day::r730_1_becomes_day(),
             ),
+            rules::bevy_systems::hooks_on_did::hooks_on_did::<events::BecomesDay>,
             Attempt::<events::BecomesNight>::resolved_by(
                 comprehensive_rules::r730_1_becomes_night::r730_1_becomes_night(),
             ),
+            rules::bevy_systems::hooks_on_did::hooks_on_did::<events::BecomesNight>,
             comprehensive_rules::r502_3_untap::r502_3_untap(),
             comprehensive_rules::r302_6_summoning_sickness::r302_6_summoning_sickness(),
         )
@@ -96,7 +99,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(51)
+            Some(53)
         );
     }
 }

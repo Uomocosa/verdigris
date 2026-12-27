@@ -231,6 +231,10 @@ pub const fn day_night_is(day_night: terms::DayNight) -> logic::Condition {
     logic::Condition::DayNightIs(day_night)
 }
 
+pub const FRONT_FACE_UP: logic::Condition = logic::Condition::FaceIs(terms::Face::Front);
+
+pub const BACK_FACE_UP: logic::Condition = logic::Condition::FaceIs(terms::Face::Back);
+
 #[must_use]
 pub fn main_phase() -> logic::Condition {
     logic::Condition::Any(vec![

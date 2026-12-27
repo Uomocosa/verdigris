@@ -1,6 +1,7 @@
-use bevy::prelude::{Entity, MessageWriter, Query, Res, With};
+use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, Res, With};
 
 use crate::Attempt;
+use crate::Did;
 use crate::cards;
 use crate::events;
 use crate::keywords;
@@ -20,32 +21,49 @@ use vocabulary::terms;
 /// gains nightbound or changes controller, `settle_events` runs to a fixpoint inside the same
 /// frame, before the next player action is read; the transform it announces is performed by
 /// 701.27a in the same settle pipeline, so all such
-/// permanents transform at the same time. It is the one system for both 702.145f here and
-/// 702.145e’s “As it becomes day, if this permanent is back face up, transform it”: running at
-/// every settle covers the “becomes day” moment and “enters, gains nightbound or changes
-/// controller while it is day” with no second system. Nothing is put on the stack and it is not
-/// a state-based action. Known timing difference: “becomes day” at the untap step is
-/// performed in `StepStarted`, after that frame’s settle, so the transform runs in the next
-/// frame’s settle — the first priority window of the new step can still see the back face,
-/// where 702.145f says “This happens immediately”; no card in the pool can act on the
-/// difference (no live test reaches it). Cost: at every settle this runs only while it is
+/// permanents transform at the same time. The 702.145e sentence lives in the keyword file
+/// now: “As it becomes day …” is a `Change::Hook` on `BecomesDay` held by the permanent,
+/// performed by `hooks_on_did` in `StepStarted` when `BecomesDay` happens (once, however
+/// often the becoming was announced and resolved), so a card that changes the becoming
+/// changes the transform too. This system covers only 702.145f’s
+/// “any time” cases (enters, gains nightbound or changes controller while it is day) and
+/// stands down for the one settle pass right after a `BecomesDay` `Did`, where the hook has
+/// already announced the same transforms — otherwise 701.27a would turn each permanent
+/// over twice in that settle. Nothing is put on the stack and it is not a state-based
+/// action. Known timing difference (unchanged): the hook announces the transform in
+/// `StepStarted`, but `Transform` is performed by 701.27a in the settle pipeline, so the
+/// permanent still shows its back face until the following settle — where 702.145e/f say
+/// it transforms as it becomes day / immediately. No player action sits between the
+/// announcement and that settle; only a state check right after the step starts can see
+/// the back face. Cost: at every settle this runs only while it is
 /// day, and `characteristics` is recomputed only for a permanent whose up face prints
 /// nightbound or that a continuous effect or static ability somewhere grants nightbound (the
 /// same skip as `controls_a_permanent_with`, which 702.145d/g use while neither), so a game
 /// with no nightbound permanent does no recompute here. The transform’s `cause` is
 /// nightbound’s own, which is what
 /// nightbound’s “can’t transform except due to its nightbound ability” (702.145e, in the
-/// keyword file) excepts. Nightbound’s “can’t transform” ban has no live `MockGame` test for
-/// the reason given in `r702_145c_daybound`’s `# Notes`; it is asserted in the keyword file’s
-/// `test_usage`.
+/// keyword file) excepts; the keyword hook’s transform carries that same `cause`
+/// (`.due_to(..)` in the keyword file), so the ban excepts only it. Nightbound’s “can’t transform”
+/// ban has no live `MockGame` test for the reason given in `r702_145c_daybound`’s `# Notes`; it is
+/// asserted in the keyword file’s `test_usage`.
 pub fn r702_145f_nightbound(
     mut transforms: MessageWriter<Attempt<events::Transform>>,
+    mut became_day: MessageReader<Did<events::BecomesDay>>,
     day_night: Res<turns::DayNight>,
     permanents: Query<(Entity, &cards::CardDefinition), With<cards::OnBattlefield>>,
     answers: rules::Rules,
 ) {
+    let became_day = became_day.read().count();
     let day_night = day_night.into_inner();
     if *day_night != turns::DayNight::Day {
+        return;
+    }
+    if became_day > 0 {
+        bevy::log::trace!(
+            target: "verdigris::702.145f",
+            became_day,
+            "702.145e’s becomes-day hook already announced the transforms; standing down"
+        );
         return;
     }
     let keyword = keywords::nightbound().id;
@@ -158,6 +176,19 @@ mod tests {
                 .count(),
             2,
             "702.145c/f: one transform at night and one back at day, never a settle-loop repeat"
+        );
+        assert_eq!(
+            game.did_rows::<events::Transform>()
+                .iter()
+                .filter(|row| row.arg == *events::Transform::CAUSE)
+                .map(|row| row.value)
+                .collect::<Vec<_>>(),
+            vec![
+                frogmyr::Value::Sym(*crate::keywords::daybound::DAYBOUND_CAUSE,),
+                frogmyr::Value::Sym(*crate::keywords::nightbound::NIGHTBOUND_CAUSE,),
+            ],
+            "702.145b/e: the becomes-night and becomes-day keyword hooks announced \
+             the two transforms, each exactly once, with their own causes"
         );
         Ok(())
     }

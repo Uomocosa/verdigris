@@ -37,27 +37,28 @@ pub use arg_refs::{linked_objects, owner_of_linked, the_exiled_card, this_way, t
 pub use as_enters::{any_number_of, as_enters};
 pub use by_discard::BY_DISCARD;
 pub use conditions::{
-    a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
-    cost, count, counters, counters_of, damage, day_night_is, each, enchanted, equipped, exactly,
-    forbid, greater_than, happened, has, has_keyword, has_priority, haunted_by, in_zone, is,
-    land_play_available, less_than, life, linked_to, main_phase, mana_value, never, points_to,
-    power, represented_by_card, same_name_as, speed, stack_empty, step_is, tapped_creature_power,
-    toughness, was_cast_from, zone_is,
+    BACK_FACE_UP, FRONT_FACE_UP, a, active_player, always, an, at_least, attacked_by,
+    cards_in_hand, cards_in_library, cast_by, cost, count, counters, counters_of, damage,
+    day_night_is, each, enchanted, equipped, exactly, forbid, greater_than, happened, has,
+    has_keyword, has_priority, haunted_by, in_zone, is, land_play_available, less_than, life,
+    linked_to, main_phase, mana_value, never, points_to, power, represented_by_card, same_name_as,
+    speed, stack_empty, step_is, tapped_creature_power, toughness, was_cast_from, zone_is,
 };
 pub use during_resolution::DURING_RESOLUTION;
 pub use effects::{
-    ChooseEffect, CreateCopyEffect, CreateEffect, ExileFromTopEffect, ExileFromTopZone,
-    LookAtTopEffect, RESULT_OBJECTS, RevealTopEffect, additional_cost, additional_phase, any_time,
-    attach, attack_with, become_color, becomes, begin_the_game_on_the_battlefield, cast_for,
-    cast_prototyped, cast_without_paying, cast_without_paying_objects, choose, choose_an_opponent,
-    convert, copy, copy_card, counter, create, create_copy_of, delayed, destroy, destroy_all,
-    detach, devoured, discard, double_power, draw, exchange, exile, exile_from_top_of,
-    exile_objects, face_down, gain, gain_control_of, gain_life, get, harness, increase_speed,
-    linked, look_at_top, lose_life, lose_the_game, mill, monstrosity, open_attraction, pair, pay,
-    phase_in, phase_in_all, phase_out, phase_out_all, put, put_counters, regenerate,
-    regeneration_applied, remove_all_damage, remove_counters, return_to_hand, reveal, reveal_top,
-    sacrifice, search, set_life_total, shuffle, spell_ability, spell_ability_before,
-    take_an_extra_turn, tap, target, target_up_to, transform, turn_face_down, win_the_game,
+    AsItBecomes, ChooseEffect, CreateCopyEffect, CreateEffect, ExileFromTopEffect,
+    ExileFromTopZone, LookAtTopEffect, RESULT_OBJECTS, RevealTopEffect, additional_cost,
+    additional_phase, any_time, as_it_becomes, attach, attack_with, become_color, becomes,
+    begin_the_game_on_the_battlefield, cast_for, cast_prototyped, cast_without_paying,
+    cast_without_paying_objects, choose, choose_an_opponent, convert, copy, copy_card, counter,
+    create, create_copy_of, delayed, destroy, destroy_all, detach, devoured, discard, double_power,
+    draw, exchange, exile, exile_from_top_of, exile_objects, face_down, gain, gain_control_of,
+    gain_life, get, harness, increase_speed, linked, look_at_top, lose_life, lose_the_game, mill,
+    monstrosity, open_attraction, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put,
+    put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters,
+    return_to_hand, reveal, reveal_top, sacrifice, search, set_life_total, shuffle, spell_ability,
+    spell_ability_before, take_an_extra_turn, tap, target, target_up_to, transform, turn_face_down,
+    win_the_game,
 };
 pub use filters::{
     another, another_creature, another_permanent, any_source, any_target, artifact, attacking,

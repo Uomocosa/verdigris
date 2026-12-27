@@ -119,7 +119,11 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn hooks<E: vocabulary::logic::event::Event>(&self, event: &E) -> Vec<rules::Then> {}
+    pub fn hooks<E: vocabulary::logic::event::Event>(
+        &self,
+        event: &E,
+    ) -> Vec<(rules::Then, Option<rules::EventId>)> {
+    }
 
     #[must_use]
     pub fn affected_player<E: vocabulary::logic::event::Event>(
@@ -485,6 +489,8 @@ impl Rules<'_, '_> {
         look_back: bool,
     ) -> bool {
     }
+
+    pub(crate) fn eval_face_is(&self, face: terms::Face, viewpoint: Option<Entity>) -> bool {}
 
     pub(crate) fn eval_has_designation(
         &self,

@@ -114,6 +114,7 @@ pub fn opening_hand_action(then: impl Into<terms::Then>) -> terms::StaticAbility
             holder: logic::Hooked::<events::OpeningHandAction>::CARD.into(),
             when: card_text::always(),
             then: then.into(),
+            cause: terms::EventId(""),
         },
     })))
 }

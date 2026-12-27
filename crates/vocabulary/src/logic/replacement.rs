@@ -58,6 +58,7 @@ impl DamageHook {
                 holder: events::DealDamage::SOURCE.into(),
                 when,
                 then: terms::Then::Effects(vec![then]),
+                cause: terms::EventId(""),
             },
         })
     }
@@ -197,6 +198,7 @@ mod tests {
                         card_text::gain_life(card_text::damage_amount(),)
                             .affected_by(card_text::its_controller())
                     ]),
+                    cause: terms::EventId(""),
                 },
             })
         );
