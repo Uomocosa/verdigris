@@ -2087,7 +2087,7 @@ mod tests {
     fn level_up_puts_a_level_counter_on_resolution_but_is_refused_outside_sorcery_timing()
     -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([TEST_LEVELER]).hand([LIGHTNING_BOLT]).mana_pool(mana![2, R]),
+            P1.battlefield([TEST_LEVELER]).hand([LIGHTNING_BOLT]).mana_pool(mana![1, R]),
             P2,
         ]);
         let [leveler] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_LEVELER)?;

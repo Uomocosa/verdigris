@@ -1580,7 +1580,8 @@ mod tests {
             game.pass_priority_all()?;
         }
         assert!(game.moved(test_crabomination).to(BATTLEFIELD).of(p1));
-        assert_eq!(game.pt(test_crabomination), Some(crate::pt!(5, 5)));
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_CRABOMINATION)?;
+        assert_eq!(game.pt(entered), Some(crate::pt!(5, 5)));
         Ok(())
     }
 
