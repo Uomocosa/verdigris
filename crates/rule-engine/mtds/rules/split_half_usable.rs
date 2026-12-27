@@ -70,7 +70,7 @@ pub fn split_half_usable(
         answers.entities.get(spell).is_ok_and(|found| found.get::<cards::Commander>().is_some());
     let permission = in_zone_of_caster(zones::ZoneName::Hand)
         || (is_commander && in_zone_of_caster(zones::ZoneName::Command))
-        || (waived && answers.usable_alternative_costs(spell, caster).is_empty());
+        || waived;
     bevy::log::trace!(
         target: "verdigris::709.3a",
         ?spell,

@@ -73,7 +73,8 @@ use crate::zones;
 /// intentions to pay any or all of those costs” as the cast begins — and the
 /// zone-inference fallback there remains for a `Normal` cast another effect permits
 /// from a non-hand zone; every `NOT_IN_HAND` cast waiver in the vocabulary today
-/// belongs to an alternative-cost keyword, so no such cast exists yet. A `FaceDown`
+/// belongs to the casting card itself (retrace's and jump-start's additional-cost
+/// permissions, aftermath, warp from exile), so no such cast exists yet. A `FaceDown`
 /// cast (702.37a) records its ability's cast cost in the same
 /// `stack::CastWithAlternativeCost` marker (702.37c: “This follows the rules for
 /// paying alternative costs.”) and is turned face down before it goes on the stack

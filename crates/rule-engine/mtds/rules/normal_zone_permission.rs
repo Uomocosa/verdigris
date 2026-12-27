@@ -43,7 +43,7 @@ pub fn normal_zone_permission(
         rules::Target::Restriction(events::cast::NOT_IN_HAND),
         false,
         None,
-    ) && answers.usable_alternative_costs(spell, caster).is_empty()
+    )
 }
 
 #[cfg(test)]
@@ -56,6 +56,7 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::RAVENS_CRIME;
     use crate::testing::THINK_TWICE;
     use crate::testing::TestResult;
     use bevy::ecs::system::RunSystemOnce;
@@ -65,13 +66,14 @@ mod tests {
     #[test]
     fn test_usage() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([
-            P1.graveyard([THINK_TWICE])
+            P1.graveyard([THINK_TWICE, RAVENS_CRIME])
                 .hand([GRIZZLY_BEARS])
                 .commanders([GRIZZLY_BEARS])
                 .command_zone([THINK_TWICE]),
             P2,
         ]);
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        let [ravens_crime] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RAVENS_CRIME)?;
         let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         let [commander] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(GRIZZLY_BEARS)?;
         let [plain] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(THINK_TWICE)?;
@@ -79,7 +81,14 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert!(normal_zone_permission(&answers, *bears, p1.id));
-                assert!(!normal_zone_permission(&answers, *think_twice, p1.id));
+                assert!(
+                    !normal_zone_permission(&answers, *think_twice, p1.id),
+                    "702.34a/118.9: flashback's permission carries its own alternative cost (.by), so it allows no cast for the mana cost from the graveyard"
+                );
+                assert!(
+                    normal_zone_permission(&answers, *ravens_crime, p1.id),
+                    "702.81a: retrace's plain permission (.with an additional cost) allows a normal cast from the graveyard"
+                );
                 assert!(
                     normal_zone_permission(&answers, *commander, p1.id),
                     "903.8: a player may cast a commander they own from the command zone"
@@ -92,4 +101,8 @@ mod tests {
             .unwrap();
         Ok(())
     }
+
+    #[test]
+    #[ignore = "needs a card that grants casting other cards from a graveyard (Six, or Wrenn and Six's emblem): `may_be_cast_from` exists only on `THIS` (crates/vocabulary/src/terms/this.rs:131), granted keywords are read only on the stack (crates/rule-engine/mtds/rules/granted_keywords.rs:16), and emblems are not modelled; expected: 601.2f \"The total cost is the mana cost or alternative cost\" with 601.3\"A player can begin to cast a spell only if a rule or effect allows that player to cast it\" allows casting Think Twice from the graveyard for its mana cost while its flashback cost is also usable"]
+    fn plain_graveyard_permission_allows_mana_cast_of_a_flashback_card() {}
 }
