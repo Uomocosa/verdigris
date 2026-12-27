@@ -238,8 +238,11 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
 - Every trigger word is a definition: `ATTACK`, `ATTACK_ALONE`, `ENTER` (a definition on
   `MoveToZone`: the new object in the destination zone, 400.6/603.6a), `CAST` (sugar
   `YOU.cast(filter)`), `BLOCK`, `BLOCK_A_CREATURE`, `BECOME_BLOCKED`, `ATTACKING & ISNT_BLOCKED` (509.3g),
-  `GAIN_LIFE`, `DEAL_COMBAT_DAMAGE`, `DIE`. `TriggerEvent` is only `Provided` plus the step moments
-  (`BeginningOfStep`, `BeginningOfNext`; `the_next(STEP)` is any player's, `.of(YOU)` the controller's). Never add a `TriggerEvent` variant: add a definition.
+  `GAIN_LIFE`, `DEAL_COMBAT_DAMAGE`, `DIE`. `TriggerEvent` is `Provided`, the step moments
+  (`BeginningOfStep`, `BeginningOfNext`; `the_next(STEP)` is any player's, `.of(YOU)` the controller's),
+  and `Immediately` (603.12 reflexive delayed triggers from `when_you_do`: checked immediately after
+  creation because their event already happened, so no definition can state them). Never add a
+  `TriggerEvent` variant for a trigger word: add a definition.
 - A trigger rule for event `E` reads `Did<E>` and calls `TriggerQueue::push_provided(&event,
   sources, &answers)`; a new trigger word on an event no rule reads yet needs that one call in the
   rule that owns the event. Leaves-the-battlefield definitions also pass the leaving permanent as a

@@ -14,7 +14,8 @@ pub fn write_triggered_markers(
             match ability.event {
                 abilities::TriggerEvent::BeginningOfStep(_, _)
                 | abilities::TriggerEvent::BeginningOfNext(_, _) => at_step.push(ability.clone()),
-                abilities::TriggerEvent::Provided { .. } => {}
+                abilities::TriggerEvent::Provided { .. } | abilities::TriggerEvent::Immediately => {
+                }
             }
         }
     }

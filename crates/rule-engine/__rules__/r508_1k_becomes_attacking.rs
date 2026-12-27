@@ -1,4 +1,4 @@
-use bevy::prelude::{Commands, MessageReader, MessageWriter, ResMut};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, ResMut, With};
 
 use crate::Did;
 use crate::Resolve;
@@ -29,6 +29,10 @@ use crate::turns;
 /// after paying (as `answer_may` does for a declined `may`), and only that settled arrival
 /// inserts `Attacking` and writes `Did`.
 ///
+/// The `ChosenToAttack` mark `r508_1a` wrote at 508.1a is removed here: from 508.1k the
+/// creature is attacking, and `chosen_to_attack()` (702.154a) is about the declaration
+/// window before this step, while optional attack costs are chosen and paid (508.1g-j).
+///
 /// `Attempt`/`Resolve`/`Did<Attack>` all carry the attacked player in `player`: 508.1a names the
 /// defending player when announcing the event, and 506.2 derives the attacking player (the
 /// attacker's controller) from game state for the 508.1a control restriction. This rule therefore
@@ -39,8 +43,17 @@ pub fn r508_1k_becomes_attacking(
     mut did_declare: MessageWriter<Did<events::Attack>>,
     mut commands: Commands,
     mut pending: ResMut<turns::PendingAttackCosts>,
+    attacking: Query<(), With<cards::Attacking>>,
 ) {
     for declared in declared.read() {
+        if attacking.get(declared.attacker).is_ok() {
+            bevy::log::debug!(
+                target: "verdigris::508.1k",
+                attacker = ?declared.attacker,
+                "already attacking: becoming attacking (508.1k) happens once"
+            );
+            continue;
+        }
         if let Some(index) = pending.iter().position(|costs| costs.attacker == declared.attacker) {
             let settled = pending
                 .get(index)
@@ -50,7 +63,10 @@ pub fn r508_1k_becomes_attacking(
             }
             pending.remove(index);
         }
-        commands.entity(declared.attacker).insert(cards::Attacking(declared.player));
+        commands
+            .entity(declared.attacker)
+            .insert(cards::Attacking(declared.player))
+            .remove::<cards::ChosenToAttack>();
         did_declare.write(Did(**declared));
     }
 }

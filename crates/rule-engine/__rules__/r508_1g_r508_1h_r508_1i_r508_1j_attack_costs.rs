@@ -2,7 +2,9 @@ use std::collections::BTreeSet;
 
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, ParamSet, Query, ResMut};
+use bevy::prelude::{
+    Commands, Entity, MessageReader, MessageWriter, ParamSet, Query, ResMut, With,
+};
 
 use crate::Resolve;
 use crate::actions;
@@ -55,11 +57,13 @@ const ATTACK_COST_CHOICE: terms::ChoiceId = terms::ChoiceId("508.1g/attack-cost"
 /// allowed”): nothing is paid from the pool, the cost is dropped, and the
 /// declaration proceeds — the same back-out `wait_for_payment` (608.2) does when a locked
 /// cost has no mana source.
-/// The candidate filter is read at ask time; a filter that means “didn’t choose to attack
-/// with” (702.154a) has no atom yet, so a vigilance attacker is only excluded by the filter
-/// the card itself writes (508.1f has already tapped a non-vigilance attacker). Candidate
-/// filters are evaluated against an `AbilityContext` naming the attacker, because `YOU`
-/// resolves through one (as in `perform_choose_effect`).
+/// The candidate filter is read at ask time and again at payment: a creature tapped for an
+/// earlier cost no longer matches `!tapped()` (701.26a), so it is not paid for twice even
+/// though a later ask still lists it. “Didn’t choose to attack with” (702.154a) is
+/// `chosen_to_attack()`, the mark `r508_1a` writes at 508.1a and `r508_1k` removes at
+/// 508.1k, so a vigilance attacker is excluded while costs are paid, before it is attacking.
+/// Candidate filters are evaluated against an `AbilityContext` naming the attacker, because
+/// `YOU` resolves through one (as in `perform_choose_effect`).
 pub fn r508_1g_r508_1h_r508_1i_r508_1j_attack_costs() -> ScheduleConfigs<ScheduleSystem> {
     (ask_attack_costs, pay_attack_costs, pay_locked_mana_costs).chain()
 }
@@ -89,11 +93,16 @@ fn ask_attack_costs(
     mut asks: MessageWriter<actions::Ask>,
     mut pending: ResMut<turns::PendingAttackCosts>,
     controllers: Query<&cards::Controller>,
+    attacking: Query<(), With<cards::Attacking>>,
     answers: rules::Rules,
 ) {
     for declared in declared.read() {
         let attacker = declared.attacker;
         if pending.iter().any(|costs| costs.attacker == attacker) {
+            continue;
+        }
+        if attacking.get(attacker).is_ok() {
+            bevy::log::debug!(target: "verdigris::508.1g", ?attacker, "already attacking (508.1k): costs were paid before this step, not again");
             continue;
         }
         let Ok(controller) = controllers.get(attacker) else {
@@ -223,20 +232,16 @@ fn pay_attack_costs(
         };
         if !chosen.is_empty() {
             match &effect.kind {
-                terms::EffectKind::Choose { .. } => {
-                    let answers = sets.p0();
-                    let mut context = rules::EffectContext::for_event(&attack, &answers, &[], &[]);
-                    context.controller = payer;
-                    if let Some(then) = &effect.then {
-                        let context = context.with_created(chosen.clone());
-                        rules::EffectPerformer.perform_and_write(
-                            then,
-                            &context,
-                            &mut commands,
-                            &[],
-                        );
-                    }
-                }
+                terms::EffectKind::Choose { filter, .. } => pay_chosen_attack_cost(
+                    &effect,
+                    filter,
+                    chosen,
+                    attacker,
+                    payer,
+                    &attack,
+                    &mut sets,
+                    &mut commands,
+                ),
                 terms::EffectKind::Pay(scaled) => {
                     if let Some(cost) = pay_or_lock_mana_cost(scaled, &attack, payer, &mut sets)
                         && let Some(entry) = pending.get_mut(index)
@@ -274,6 +279,44 @@ fn pay_attack_costs(
             );
             proceeds.write(Resolve(attack));
         }
+    }
+}
+
+fn pay_chosen_attack_cost(
+    effect: &logic::Effect,
+    filter: &logic::Filter,
+    chosen: &[Entity],
+    attacker: Entity,
+    payer: players::PlayerId,
+    attack: &events::Attack,
+    sets: &mut ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
+    commands: &mut Commands,
+) {
+    let answers = sets.p0();
+    let filter_event = events::AbilityContext {
+        spell_or_ability: attacker,
+    };
+    let payable: Vec<Entity> = chosen
+        .iter()
+        .copied()
+        .filter(|entity| answers.eval(filter, &filter_event, Some(*entity)))
+        .collect();
+    if payable.len() != chosen.len() {
+        bevy::log::debug!(
+            target: "verdigris::508.1g",
+            ?attacker,
+            chosen = ?chosen,
+            payable = ?payable,
+            "chosen creature no longer matches the cost filter at payment: not paid for"
+        );
+    }
+    let mut context = rules::EffectContext::for_event(attack, &answers, &[], &[]);
+    context.controller = payer;
+    if let Some(then) = &effect.then
+        && !payable.is_empty()
+    {
+        let context = context.with_created(payable);
+        rules::EffectPerformer.perform_and_write(then, &context, commands, &[]);
     }
 }
 
@@ -363,8 +406,31 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::actions;
     use crate::cards;
+    use crate::prelude::*;
     use crate::testing::*;
     use crate::turns;
+
+    const BENALISH_FAITHBONDER: Card = Card {
+        name: TestCardName("Benalish Faithbonder"),
+        definition: || {
+            cards::creature("Benalish Faithbonder", cost![1, W], pt!(1, 3))
+                .keyword(vigilance())
+                .keyword(enlist())
+        },
+    };
+    const ENLISTS_TWICE_GOBLIN: Card = Card {
+        name: TestCardName("Enlist Twice Goblin"),
+        definition: || {
+            cards::creature("Enlist Twice Goblin", cost![1, W], pt!(1, 3))
+                .keyword(vigilance())
+                .keyword(enlist())
+                .keyword(enlist())
+        },
+    };
+    const HILL_GIANT: Card = Card {
+        name: TestCardName("Hill Giant"),
+        definition: || cards::creature("Hill Giant", cost![3, R], pt!(3, 3)),
+    };
 
     #[test]
     fn optional_tap_cost_is_chosen_and_paid_before_the_creature_attacks() -> TestResult {
@@ -534,6 +600,210 @@ mod tests {
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         game.pass_priority_all()?;
         game.pass_priority_all()?;
+        Ok(())
+    }
+    #[test]
+    fn enlist_taps_a_non_attacking_creature_and_adds_its_power_until_end_of_turn() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([ENLISTS_TWICE_GOBLIN, GRIZZLY_BEARS, HILL_GIANT]),
+            P2,
+        ]);
+        let [faithbonder] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ENLISTS_TWICE_GOBLIN)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [giant] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HILL_GIANT)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([faithbonder]),
+        ])?;
+        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
+        assert!(
+            game.is_tapped(bears),
+            "508.1j: the first enlist cost is paid before the creature attacks"
+        );
+        assert!(
+            !game.is_attacking(faithbonder),
+            "508.1g-j: the creature becomes attacking (508.1k) only after every cost is paid"
+        );
+        game.act(p1, actions::Action::Choose(vec![giant.into()]))?;
+        assert_eq!(
+            game.pt(faithbonder),
+            Some(pt!(1, 3)),
+            "702.154a: the when-you-do pump is a triggered ability, not applied when the cost is paid"
+        );
+        let Some(actions::Choice::Pick(pick)) = game.pending_choice() else {
+            panic!("702.154d: two enlist triggers wait for their order");
+        };
+        let instances: Vec<_> = pick.fixed().unwrap().iter().copied().collect();
+        assert_eq!(instances.len(), 2, "702.154d: each instance triggers once");
+        game.play([p1.order_triggers([instances[0], instances[1]])])?;
+        assert!(
+            game.stack().has_trigger(ENLISTS_TWICE_GOBLIN.trigger()),
+            "702.154a: the when-you-do pump is a triggered ability on the stack"
+        );
+        while game.stack().count() > 0 {
+            game.pass_priority()?;
+        }
+        assert_eq!(
+            game.pt(faithbonder),
+            Some(pt!(6, 3)),
+            "702.154a: resolving both pumps gives +2/+0 and +3/+0"
+        );
+        assert!(
+            game.is_attacking(faithbonder),
+            "702.154a: the enlisting creature attacks"
+        );
+        assert!(
+            game.is_tapped(bears),
+            "702.154a: the first enlisted creature is tapped as the cost"
+        );
+        assert!(
+            game.is_tapped(giant),
+            "702.154d: the second instance of enlist asks and taps its own creature"
+        );
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.life(p2),
+            14,
+            "702.154d: +2/+0 from the Grizzly Bears and +3/+0 from the Hill Giant until end of turn \
+             (1 base + 2 + 3)"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn enlist_each_attacker_asks_for_its_own_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([
+                BENALISH_FAITHBONDER,
+                BENALISH_FAITHBONDER,
+                GRIZZLY_BEARS,
+                HILL_GIANT,
+            ]),
+            P2,
+        ]);
+        let [first, second] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(BENALISH_FAITHBONDER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [giant] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HILL_GIANT)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([first, second]),
+        ])?;
+        let Some(actions::Choice::Pick(pick)) = game.pending_choice() else {
+            panic!("702.154a: each enlist attacker is asked");
+        };
+        let offered = pick.fixed().unwrap();
+        assert!(
+            offered.contains(&*bears) && offered.contains(&*giant),
+            "702.154a: untapped creatures you control are offered"
+        );
+        assert!(
+            !offered.contains(&*first) && !offered.contains(&*second),
+            "702.154a: a creature you chose to attack with is not offered, vigilance or not"
+        );
+        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
+        game.act(p1, actions::Action::Choose(vec![giant.into()]))?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.154a: the second attacker's ask is answered"
+        );
+        assert_eq!(
+            game.pt(first),
+            Some(pt!(1, 3)),
+            "702.154a: the pumps are triggered abilities, not applied when the costs are paid"
+        );
+        let Some(actions::Choice::Pick(pick)) = game.pending_choice() else {
+            panic!("702.154a: two enlist triggers wait for their order");
+        };
+        let instances: Vec<_> = pick.fixed().unwrap().iter().copied().collect();
+        assert_eq!(instances.len(), 2, "702.154a: each attacker triggers once");
+        game.play([p1.order_triggers([instances[0], instances[1]])])?;
+        while game.stack().count() > 0 {
+            game.pass_priority()?;
+        }
+        assert_eq!(
+            game.pt(first),
+            Some(pt!(3, 3)),
+            "702.154a: +2/+0 from the bears"
+        );
+        assert_eq!(
+            game.pt(second),
+            Some(pt!(4, 3)),
+            "702.154a: +3/+0 from the Hill Giant"
+        );
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.life(p2),
+            13,
+            "702.154a: each attacker gets its own creature's power: 1+2 and 1+3 (life 20 - 7)"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn enlist_a_creature_tapped_for_one_attacker_gives_no_bonus_to_the_next() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BENALISH_FAITHBONDER, BENALISH_FAITHBONDER, GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [first, second] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(BENALISH_FAITHBONDER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([first, second]),
+        ])?;
+        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
+        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.154c: the same creature is accepted"
+        );
+        game.tick();
+        assert!(
+            game.stack().has_trigger(BENALISH_FAITHBONDER.trigger()),
+            "702.154a: only the paid enlist's pump is a triggered ability on the stack"
+        );
+        while game.stack().count() > 0 {
+            game.pass_priority()?;
+        }
+        assert_eq!(
+            game.pt(first),
+            Some(pt!(3, 3)),
+            "702.154a: the first attacker gets the bears' power"
+        );
+        assert_eq!(
+            game.pt(second),
+            Some(pt!(1, 3)),
+            "701.26a: the tapped bears give the second attacker no bonus"
+        );
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.life(p2),
+            16,
+            "701.26a: a creature tapped for one enlist gives no bonus to the next (life 20 - 3 - 1)"
+        );
         Ok(())
     }
 }

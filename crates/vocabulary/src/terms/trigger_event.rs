@@ -15,6 +15,18 @@ pub enum TriggerEvent {
         subject: logic::Filter,
         definition: logic::Definition,
     },
+    /// 603.12. A resolving spell or ability may allow or instruct a player to take an action
+    /// and create a triggered ability that triggers “when [a player] [does or doesn’t]” take
+    /// that action or “when [something happens] this way.” These reflexive triggered abilities
+    /// follow the rules for delayed triggered abilities (see rule 603.7), except that they’re
+    /// checked immediately after being created and trigger based on whether the trigger event
+    /// or events occurred earlier during the resolution of the spell or ability that created
+    /// them.
+    ///
+    /// A reflexive triggered ability created by `when_you_do` (“when you do”). The event
+    /// already happened before this ability was created, so there is no future event to wait
+    /// for: `r603_7` queues it on the stack as soon as it is created.
+    Immediately,
 }
 
 impl TriggerEvent {

@@ -59,7 +59,8 @@ pub fn r603_4_intervening_if(
                             who.resolve(Some(controller), &players).contains(&state.turn.active)
                         }
                     }
-                    abilities::TriggerEvent::Provided { .. } => false,
+                    abilities::TriggerEvent::Provided { .. }
+                    | abilities::TriggerEvent::Immediately => false,
                 };
                 bevy::log::trace!(
                     target: "verdigris::603.2",

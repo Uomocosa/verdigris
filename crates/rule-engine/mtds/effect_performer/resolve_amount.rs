@@ -22,7 +22,16 @@ pub fn resolve_amount<E: Event>(
                 }
             }
             terms::Amount::Characteristic(found) => {
-                context.answers.characteristic_amount(*found, context.event, context.source)
+                let created_or_chosen = match found.subject {
+                    terms::Subject::One(terms::ArgRef::Created) => context.created.first().copied(),
+                    terms::Subject::One(terms::ArgRef::Chosen) => context.chosen_target,
+                    _ => None,
+                };
+                let found = created_or_chosen.map_or(*found, |entity| terms::CharacteristicOf {
+                    characteristic: found.characteristic,
+                    subject: terms::Subject::One(terms::ArgRef::Entity(entity)),
+                });
+                context.answers.characteristic_amount(found, context.event, context.source)
             }
             terms::Amount::TappedCreaturePower => {
                 rules::EffectPerformer.tapped_creature_power(context)

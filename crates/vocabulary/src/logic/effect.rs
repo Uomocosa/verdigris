@@ -154,6 +154,16 @@ impl Effect {
     #[must_use]
     pub fn then(self, follow_up: impl FnOnce(logic::Created) -> Self) -> Self {}
 
+    /// 603.12: “When you do” — a reflexive triggered ability that follows this effect.
+    ///
+    /// The follow-up runs on the stack as a triggered ability (603.12, checked
+    /// immediately after being created), not as part of this effect, and only when this
+    /// effect actually happened: declining a `may` creates nothing. The objects this
+    /// effect created or chose are the trigger’s `created`, named by the closure’s
+    /// argument.
+    #[must_use]
+    pub fn when_you_do(self, follow_up: impl FnOnce(logic::Created) -> Self) -> Self {}
+
     /// 608.2c: the instructions before a trailing may-or-else resolve first, then the choice.
     ///
     /// Returns `(before, may)`: `before` is the chain without its last may-or-else, `may` is that

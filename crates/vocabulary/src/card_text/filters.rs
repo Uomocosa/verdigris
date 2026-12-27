@@ -291,6 +291,32 @@ pub fn attacking() -> logic::Filter {
     logic::Filter::attacking()
 }
 
+/// 508.1a The active player chooses which creatures that they control, if any, will attack.
+///
+/// The creatures chosen in the current declaration, between choosing attackers (508.1a) and
+/// becoming attacking (508.1k): not `attacking()`, which is false until 508.1k and would miss
+/// a vigilance attacker in the window where optional attack costs are paid (508.1g-j).
+#[must_use]
+pub fn chosen_to_attack() -> logic::Filter {
+    logic::Filter::from_condition(card_text::has::<terms::ChosenToAttack>())
+}
+
+/// 702.154a
+///
+/// Enlist represents a static ability and a triggered ability. Enlist means “As this
+/// creature attacks, you may tap up to one untapped creature you control that you didn’t choose
+/// to attack with and that either has haste or has been under your control continuously since
+/// this turn began.
+///
+/// 302.6’s summoning sickness marks exactly the creatures that have not: entering the
+/// battlefield and gaining control make a creature summoning sick, and the sickness lifts at
+/// its controller’s turn began. “Your” is the controller of the ability asking, as in
+/// `controlled_by(YOU)`, so the word is written next to it where the text says “you control”.
+#[must_use]
+pub fn under_your_control_since_turn_began() -> logic::Filter {
+    !logic::Filter::from_condition(card_text::has::<terms::SummoningSick>())
+}
+
 #[must_use]
 pub fn blocking_or_blocked_by(who: impl Into<terms::ArgRef>) -> logic::Filter {
     logic::Filter::blocking_or_blocked_by(who)

@@ -41,6 +41,7 @@ pub const COMMANDER: &str = "commander";
 pub const ATTACKING: &str = "attacking";
 pub const BLOCKED: &str = "blocked";
 pub const PHASED_OUT: &str = "phased_out";
+pub const CHOSEN_TO_ATTACK: &str = "chosen_to_attack";
 
 pub const LAND: &str = datalog::Symbols::card_type(terms::CardType::Land);
 pub const INSTANT: &str = datalog::Symbols::card_type(terms::CardType::Instant);

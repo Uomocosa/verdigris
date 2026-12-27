@@ -57,6 +57,12 @@ use vocabulary::logic;
 /// A `BeginningOfStep` delayed triggered ability is not consumed when it queues: epic
 /// (702.50a, “at the beginning of each of your upkeeps for the rest of the game”) has a
 /// stated duration, so it triggers at every matching step beginning (603.7b).
+///
+/// A reflexive delayed triggered ability (`TriggerEvent::Immediately`, built by
+/// `when_you_do`) is checked immediately after being created (603.12): this system
+/// queues it on the stack the next time it runs, whatever step is current, and the
+/// objects it was created with (the acting effect’s `created`, 702.154a’s tapped
+/// creature) travel with it as its `RESULT_OBJECTS`.
 pub fn r603_7_delayed_triggered_abilities(
     mut steps: MessageReader<turns::StepStarted>,
     mut commands: Commands,
@@ -70,6 +76,33 @@ pub fn r603_7_delayed_triggered_abilities(
     let started: Vec<turns::Step> = steps.read().map(|step| **step).collect();
     if !started.is_empty() || !delayed.is_empty() {
         bevy::log::trace!(target: "verdigris::603.7", started = ?started, delayed_count = delayed.iter().count(), current_step = ?state.turn.step, active = ?state.turn.active, "delayed trigger system run");
+    }
+    let immediate: Vec<(Entity, stack::DelayedTrigger)> = delayed
+        .iter()
+        .filter_map(|(entity, trigger)| match trigger.ability.event {
+            abilities::TriggerEvent::Immediately => Some((entity, trigger.clone())),
+            abilities::TriggerEvent::BeginningOfStep(_, _)
+            | abilities::TriggerEvent::BeginningOfNext(_, _)
+            | abilities::TriggerEvent::Provided { .. } => None,
+        })
+        .collect();
+    for (entity, trigger) in immediate {
+        bevy::log::trace!(target: "verdigris::603.12", entity = ?entity, source = ?trigger.source, controller = ?trigger.controller, objects = ?trigger.objects, effect = ?trigger.ability.effect.kind, "reflexive delayed trigger checked immediately after creation, queueing on stack");
+        commands.entity(entity).despawn();
+        let event_args = stack::TriggerEventArgs {
+            args: vec![(
+                RESULT_OBJECTS,
+                logic::ArgValue::Entities(trigger.objects.clone()),
+            )],
+            ..stack::TriggerEventArgs::EMPTY
+        };
+        queue.push_checked_with_controller(
+            trigger.source,
+            Some(trigger.controller),
+            trigger.ability,
+            &answers,
+            event_args,
+        );
     }
     for step in &started {
         for (entity, trigger) in delayed.iter() {
@@ -89,7 +122,8 @@ pub fn r603_7_delayed_triggered_abilities(
                     abilities::TriggerEvent::BeginningOfStep(expected, _) => (*step == *expected
                         && state.turn.active == trigger.controller)
                         .then_some(false),
-                    abilities::TriggerEvent::Provided { .. } => None,
+                    abilities::TriggerEvent::Provided { .. }
+                    | abilities::TriggerEvent::Immediately => None,
                 }?;
                 Some((entity, trigger.clone(), consumed))
             })

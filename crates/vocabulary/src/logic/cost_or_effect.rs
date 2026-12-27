@@ -128,6 +128,8 @@ impl CostOrEffect {
     #[must_use]
     pub fn then(self, follow_up: impl FnOnce(logic::Created) -> logic::Effect) -> logic::Effect { self.effect.then(follow_up) }
     #[must_use]
+    pub fn when_you_do(self, follow_up: impl FnOnce(logic::Created) -> logic::Effect) -> logic::Effect { self.effect.when_you_do(follow_up) }
+    #[must_use]
     pub fn otherwise(self, otherwise: impl Into<logic::Effect>) -> logic::Effect { self.effect.otherwise(otherwise) }
     #[must_use]
     pub fn unless(self, instead: impl Into<logic::Effect>) -> logic::Effect { self.effect.unless(instead) }

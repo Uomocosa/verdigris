@@ -9,77 +9,51 @@ use crate::datalog;
 
 pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     if let Ok(found) = answers.entities.get(entity) {
-        if found.get::<cards::Creature>().is_some() {
-            let _ = facts.add(
-                datalog::Solver::HAS,
-                vec![
-                    Value::Entity(entity.to_bits()),
-                    Value::Sym(datalog::Solver::CREATURE),
-                ],
-            );
-        }
-        if found.get::<cards::OnBattlefield>().is_some() {
-            let _ = facts.add(
-                datalog::Solver::HAS,
-                vec![
-                    Value::Entity(entity.to_bits()),
-                    Value::Sym(datalog::Solver::ON_BATTLEFIELD),
-                ],
-            );
-        }
-        if found.get::<cards::PhasedOut>().is_some() {
-            let _ = facts.add(
-                datalog::Solver::HAS,
-                vec![
-                    Value::Entity(entity.to_bits()),
-                    Value::Sym(vocabulary::datalog::constants::PHASED_OUT),
-                ],
-            );
-        }
-        if found.get::<cards::Blocked>().is_some() {
-            let _ = facts.add(
-                datalog::Solver::HAS,
-                vec![
-                    Value::Entity(entity.to_bits()),
-                    Value::Sym(vocabulary::datalog::constants::BLOCKED),
-                ],
-            );
-        }
-        if found.get::<cards::Tapped>().is_some() {
-            let _ = facts.add(
-                datalog::Solver::HAS,
-                vec![
-                    Value::Entity(entity.to_bits()),
-                    Value::Sym(datalog::Solver::TAPPED),
-                ],
-            );
-        }
-        if found.get::<cards::SummoningSick>().is_some() {
-            let _ = facts.add(
-                datalog::Solver::HAS,
-                vec![
-                    Value::Entity(entity.to_bits()),
-                    Value::Sym(datalog::Solver::SUMMONING_SICK),
-                ],
-            );
-        }
-        if found.get::<cards::Commander>().is_some() {
-            let _ = facts.add(
-                datalog::Solver::HAS,
-                vec![
-                    Value::Entity(entity.to_bits()),
-                    Value::Sym(vocabulary::datalog::constants::COMMANDER),
-                ],
-            );
-        }
-        if found.get::<cards::Token>().is_some() {
-            let _ = facts.add(
-                datalog::Solver::HAS,
-                vec![
-                    Value::Entity(entity.to_bits()),
-                    Value::Sym(vocabulary::datalog::constants::TOKEN),
-                ],
-            );
+        let present: [(bool, &str); 9] = [
+            (
+                found.get::<cards::Creature>().is_some(),
+                datalog::Solver::CREATURE,
+            ),
+            (
+                found.get::<cards::OnBattlefield>().is_some(),
+                datalog::Solver::ON_BATTLEFIELD,
+            ),
+            (
+                found.get::<cards::PhasedOut>().is_some(),
+                vocabulary::datalog::constants::PHASED_OUT,
+            ),
+            (
+                found.get::<cards::Blocked>().is_some(),
+                vocabulary::datalog::constants::BLOCKED,
+            ),
+            (
+                found.get::<cards::Tapped>().is_some(),
+                datalog::Solver::TAPPED,
+            ),
+            (
+                found.get::<cards::SummoningSick>().is_some(),
+                datalog::Solver::SUMMONING_SICK,
+            ),
+            (
+                found.get::<cards::ChosenToAttack>().is_some(),
+                vocabulary::datalog::constants::CHOSEN_TO_ATTACK,
+            ),
+            (
+                found.get::<cards::Commander>().is_some(),
+                vocabulary::datalog::constants::COMMANDER,
+            ),
+            (
+                found.get::<cards::Token>().is_some(),
+                vocabulary::datalog::constants::TOKEN,
+            ),
+        ];
+        for (is_present, symbol) in present {
+            if is_present {
+                let _ = facts.add(
+                    datalog::Solver::HAS,
+                    vec![Value::Entity(entity.to_bits()), Value::Sym(symbol)],
+                );
+            }
         }
         if !found.contains::<cards::PhasedOut>()
             && let Some(cards::Attacking(player)) = found.get::<cards::Attacking>()

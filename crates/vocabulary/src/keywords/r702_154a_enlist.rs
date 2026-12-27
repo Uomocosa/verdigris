@@ -23,14 +23,32 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// This file is the keyword marker only, like spectacle’s data carrier: the static ability’s
-/// optional cost (508.1g) and the linked triggered ability’s pump are performed by
-/// `r508_1a_declare_attackers`, the rule that owns declaring attackers. The asks are written
-/// with the declaration and answered while priority is suspended for the open choice, so the
-/// pump lands before any player receives priority — but after the `Attack` attempts are
-/// written, not locked in beforehand (508.1h), and after the attacker has become attacking.
-/// Each enlist attacker’s candidate set is read at declaration time. 702.154d: each instance of
-/// enlist on one creature asks on its own; the asks are not joined into one question unless they
-/// offer nothing in common (see `r508_1a_declare_attackers`).
+/// The static ability is the `Change::Hook` on `Attack` that `as_` writes: the declare
+/// attackers cost step (`r508_1g`–`r508_1j`) collects it as the optional cost to attack
+/// (508.1g, 702.154b), and pays it before the creature becomes attacking (508.1k). “When you
+/// do” is the linked triggered ability (607.2h): `when_you_do` creates it as a reflexive
+/// delayed triggered ability (603.12) when the cost is paid, so the +X/+0 goes on the stack
+/// and resolves like any triggered ability, with X read from the tapped creature then. Each
+/// instance of enlist carries its own hook and its own trigger (702.154d), and a trigger
+/// created by one instance’s cost refers only to the creature tapped for that cost.
+///
+/// “Untapped creature you control” is written in the filter
+/// (`creature() & controlled_by(YOU) & !tapped()`), as 702.154a says it; the candidate set
+/// is read when the cost is asked
+/// (508.1g) and re-read when it is paid, so a creature already tapped for another enlist
+/// gives no bonus to this one (701.26a).
 #[keyword("702.154/enlist")]
-pub fn enlist() -> logic::Keyword {}
+pub fn enlist() -> logic::Keyword {
+    as_(
+        THIS.provided(ATTACK),
+        YOU.may(tap(up_to(
+            1,
+            creature()
+                & controlled_by(YOU)
+                & !tapped()
+                & !chosen_to_attack()
+                & (with(haste()) | under_your_control_since_turn_began()),
+        )))
+        .when_you_do(|enlisted| THIS.get(pt!(+power().of(enlisted), +0)).until_end_of_turn()),
+    )
+}

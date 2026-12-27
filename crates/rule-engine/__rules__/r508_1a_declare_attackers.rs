@@ -1,5 +1,3 @@
-use std::collections::BTreeSet;
-
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, With};
@@ -11,10 +9,8 @@ use crate::cards;
 use crate::datalog;
 use crate::declarations;
 use crate::events;
-use crate::keywords;
 use crate::players;
 use crate::rules;
-use vocabulary::terms;
 
 /// 508.1a The active player chooses which creatures that they control, if any, will attack. The
 /// chosen creatures must be untapped, they can’t also be battles, and each one must either have
@@ -97,35 +93,23 @@ use vocabulary::terms;
 /// `players::DefendingPlayer` marker. Rule 506.3 ("Only a creature can attack or block. Only a
 /// player, a planeswalker, or a battle can be attacked.") is enforced only for player attacks.
 ///
+/// # Notes
+///
 /// 508.1g If there are any optional costs to attack with the chosen creatures (expressed as
 /// costs a player may pay “as” a creature attacks), the active player chooses which, if any,
 /// they will pay.
 ///
-/// Enlist (702.154a) is such an optional cost: `ask_enlist_costs` asks it at declaration time
-/// for each declared attacker with enlist, and `pay_enlist_costs` taps the chosen creature and
-/// applies the linked triggered ability's +X/+0 (“When you do, this creature gets +X/+0 until
-/// end of turn”, 607.2h). The asks are written in the declaration frame and answered the next
-/// frame, while priority is suspended for the open choice, so the cost is paid before any
-/// player receives priority or an attack trigger resolves — but after the `Attack` attempts
-/// of this rule are written, not locked in before them (508.1h), and enlist attackers are
-/// already attacking when the pump lands. Each instance of enlist on one creature asks on its own
-/// (702.154d), and so does each enlist attacker; the asks are queued and shown one at a time,
-/// unless `AskQueue::shared_question` joins them into one question (they offer nothing in common).
-/// `pay_enlist_costs` taps an enlisted creature only while it is untapped (701.26a), so a creature
-/// tapped for one ask gives no bonus to another (702.154c).
-///
-/// # Notes
-///
-/// The candidate sets are read at declaration time (508.1g), so a later ask still lists the
-/// creature that an earlier ask tapped. It is refused at payment, not removed from the list.
+/// Enlist (702.154a) is such an optional cost, written in its keyword file as an `as_` hook
+/// on `Attack` and collected, chosen and paid by the cost step (`r508_1g`–`r508_1j`) between
+/// 508.1f and 508.1k; this rule no longer asks or pays it. What this rule still owns for
+/// enlist is the chosen set itself: `declare_attackers` marks each chosen creature
+/// `cards::ChosenToAttack` (508.1a) when it writes the `Attack` attempt, and `r508_1k`
+/// removes the mark when the creature becomes attacking (508.1k). The keyword’s filter
+/// reads the mark (`chosen_to_attack()`), so a vigilance attacker — untapped and not yet
+/// attacking while costs are paid — is never offered as its own enlist’s creature
+/// (702.154c).
 pub fn r508_1a_declare_attackers() -> ScheduleConfigs<ScheduleSystem> {
-    (
-        declare_attackers,
-        ask_enlist_costs,
-        pay_enlist_costs,
-        announce_bands,
-    )
-        .chain()
+    (declare_attackers, announce_bands).chain()
 }
 
 fn validate_declaration(
@@ -171,13 +155,11 @@ fn announce_bands(
     }
 }
 
-const ENLIST_CHOICE: actions::ChoiceId = actions::ChoiceId("702.154a/enlist");
-const ENLIST_CAUSE: terms::EventId = terms::EventId("702.154a/enlist");
-
 fn declare_attackers(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut declared: MessageWriter<Attempt<events::Attack>>,
+    mut commands: Commands,
     game: Game,
     answers: datalog::Answers,
     defending: Query<Entity, With<players::DefendingPlayer>>,
@@ -204,133 +186,13 @@ fn declare_attackers(
             continue;
         };
         for attacker in attackers {
+            commands.entity(*attacker).insert(cards::ChosenToAttack);
+            bevy::log::trace!(target: "verdigris::508.1a", attacker = ?attacker, "chosen to attack: marked until it becomes attacking (508.1k)");
             declared.write(Attempt(events::Attack {
                 attacker: *attacker,
                 player: players::PlayerId(defending),
             }));
         }
-    }
-}
-
-type Bodies<'w, 's> = Query<
-    'w,
-    's,
-    (
-        Entity,
-        &'static cards::Controller,
-        Option<&'static cards::Tapped>,
-        Option<&'static cards::SummoningSick>,
-    ),
-    With<cards::CardDefinition>,
->;
-
-fn ask_enlist_costs(
-    mut actions: MessageReader<actions::PlayerAction>,
-    mut asks: MessageWriter<actions::Ask>,
-    game: Game,
-    answers: datalog::Answers,
-    creatures: Bodies<'_, '_>,
-) {
-    for action in actions.read() {
-        let Some((attackers, bands)) = action.action.declared_attackers() else {
-            continue;
-        };
-        if validate_declaration(&answers, &game, action.player, attackers, bands).is_err() {
-            continue;
-        }
-        let enlist_instances: Vec<Entity> = attackers
-            .iter()
-            .copied()
-            .flat_map(|attacker| {
-                let instances = answers
-                    .rules
-                    .characteristics(attacker, false)
-                    .keywords
-                    .iter()
-                    .filter(|keyword| **keyword == keywords::enlist())
-                    .count();
-                std::iter::repeat_n(attacker, instances)
-            })
-            .collect();
-        for attacker in enlist_instances {
-            let candidates: BTreeSet<Entity> = creatures
-                .iter()
-                .filter(|(creature, controller, tapped, sick)| {
-                    **controller == cards::Controller(action.player)
-                        && answers
-                            .rules
-                            .characteristics(*creature, false)
-                            .types
-                            .contains(&cards::CardType::Creature)
-                        && tapped.is_none()
-                        && !attackers.contains(creature)
-                        && (sick.is_none()
-                            || answers
-                                .rules
-                                .characteristics(*creature, false)
-                                .keywords
-                                .contains(&keywords::haste()))
-                })
-                .map(|(creature, ..)| creature)
-                .collect();
-            if candidates.is_empty() {
-                continue;
-            }
-            asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
-                id: ENLIST_CHOICE,
-                player: action.player,
-                source: Some(attacker),
-                among: actions::Candidates::Fixed(candidates),
-                count: actions::Count::up_to(1),
-                ordered: false,
-            })));
-        }
-    }
-}
-
-fn pay_enlist_costs(
-    mut answered: MessageReader<actions::Answered>,
-    mut taps: MessageWriter<Attempt<events::Tap>>,
-    mut pumps: MessageWriter<Attempt<events::ModifyPowerToughness>>,
-    answers: datalog::Answers,
-    tapped: Query<(), With<cards::Tapped>>,
-) {
-    let mut paid_this_run: BTreeSet<Entity> = BTreeSet::new();
-    for answer in answered.read() {
-        let actions::Choice::Pick(choice) = &answer.choice else {
-            continue;
-        };
-        if choice.id != ENLIST_CHOICE {
-            continue;
-        }
-        let Some(attacker) = choice.source else {
-            continue;
-        };
-        let actions::Action::Choose(chosen) = &answer.answer else {
-            continue;
-        };
-        let [enlisted] = chosen.as_slice() else {
-            continue;
-        };
-        if tapped.get(*enlisted).is_ok() || !paid_this_run.insert(*enlisted) {
-            continue;
-        }
-        let Some(power) =
-            answers.rules.characteristics(*enlisted, false).power_toughness.map(|pt| pt.power)
-        else {
-            continue;
-        };
-        taps.write(Attempt(events::Tap {
-            permanent: *enlisted,
-            cause: ENLIST_CAUSE,
-        }));
-        pumps.write(Attempt(events::ModifyPowerToughness {
-            target: attacker,
-            power,
-            toughness: 0,
-            duration: terms::Duration::UntilEndOfTurn,
-            cause: ENLIST_CAUSE,
-        }));
     }
 }
 
@@ -341,33 +203,10 @@ mod tests {
     use crate::datalog;
     use crate::events;
     use crate::keywords;
-    use crate::prelude::*;
     use crate::restrictions;
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-
-    const BENALISH_FAITHBONDER: Card = Card {
-        name: TestCardName("Benalish Faithbonder"),
-        definition: || {
-            cards::creature("Benalish Faithbonder", cost![1, W], pt!(1, 3))
-                .keyword(vigilance())
-                .keyword(enlist())
-        },
-    };
-    const ENLISTS_TWICE_GOBLIN: Card = Card {
-        name: TestCardName("Enlist Twice Goblin"),
-        definition: || {
-            cards::creature("Enlist Twice Goblin", cost![1, W], pt!(1, 3))
-                .keyword(vigilance())
-                .keyword(enlist())
-                .keyword(enlist())
-        },
-    };
-    const HILL_GIANT: Card = Card {
-        name: TestCardName("Hill Giant"),
-        definition: || cards::creature("Hill Giant", cost![3, R], pt!(3, 3)),
-    };
 
     #[test]
     fn a_creature_controlled_by_the_opponent_cannot_attack() -> TestResult {
@@ -857,126 +696,6 @@ mod tests {
         ])?;
 
         assert!(game.is_attacking(wall));
-        Ok(())
-    }
-
-    #[test]
-    fn enlist_taps_a_non_attacking_creature_and_adds_its_power_until_end_of_turn() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([ENLISTS_TWICE_GOBLIN, GRIZZLY_BEARS, HILL_GIANT]),
-            P2,
-        ]);
-        let [faithbonder] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ENLISTS_TWICE_GOBLIN)?;
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        let [giant] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HILL_GIANT)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([faithbonder]),
-        ])?;
-        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
-        game.act(p1, actions::Action::Choose(vec![giant.into()]))?;
-        assert!(
-            game.is_attacking(faithbonder),
-            "702.154a: the enlisting creature attacks"
-        );
-        assert!(
-            game.is_tapped(bears),
-            "702.154a: the first enlisted creature is tapped as the cost"
-        );
-        assert!(
-            game.is_tapped(giant),
-            "702.154d: the second instance of enlist asks and taps its own creature"
-        );
-        game.play([
-            p1.pass_to(turns::Step::CombatDamage),
-            p2.pass_to(turns::Step::CombatDamage),
-            p1.pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        assert_eq!(
-            game.life(p2),
-            14,
-            "702.154d: +2/+0 from the Grizzly Bears and +3/+0 from the Hill Giant until end of turn \
-             (1 base + 2 + 3)"
-        );
-        Ok(())
-    }
-
-    #[test]
-    fn enlist_each_attacker_asks_for_its_own_creature() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([
-                BENALISH_FAITHBONDER,
-                BENALISH_FAITHBONDER,
-                GRIZZLY_BEARS,
-                HILL_GIANT,
-            ]),
-            P2,
-        ]);
-        let [first, second] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(BENALISH_FAITHBONDER)?;
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        let [giant] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HILL_GIANT)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([first, second]),
-        ])?;
-        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
-        game.act(p1, actions::Action::Choose(vec![giant.into()]))?;
-        assert_eq!(
-            game.last_rejection(),
-            None,
-            "702.154a: the second attacker's ask is answered"
-        );
-        game.play([
-            p1.pass_to(turns::Step::CombatDamage),
-            p2.pass_to(turns::Step::CombatDamage),
-            p1.pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        assert_eq!(
-            game.life(p2),
-            13,
-            "702.154a: each attacker gets its own creature's power: 1+2 and 1+3 (life 20 - 7)"
-        );
-        Ok(())
-    }
-
-    #[test]
-    fn enlist_a_creature_tapped_for_one_attacker_gives_no_bonus_to_the_next() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([BENALISH_FAITHBONDER, BENALISH_FAITHBONDER, GRIZZLY_BEARS]),
-            P2,
-        ]);
-        let [first, second] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(BENALISH_FAITHBONDER)?;
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([first, second]),
-        ])?;
-        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
-        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
-        assert_eq!(
-            game.last_rejection(),
-            None,
-            "702.154c: the same creature is accepted"
-        );
-        game.play([
-            p1.pass_to(turns::Step::CombatDamage),
-            p2.pass_to(turns::Step::CombatDamage),
-            p1.pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        assert_eq!(
-            game.life(p2),
-            16,
-            "701.26a: a creature tapped for one enlist gives no bonus to the next (life 20 - 3 - 1)"
-        );
         Ok(())
     }
 
