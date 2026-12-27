@@ -285,7 +285,7 @@ pub use had_first_strike_as_damage_began::HadFirstStrikeAsDamageBegan;
 pub use happened::Happened;
 pub use happened_count::HappenedCount;
 pub use hidden_agenda_names::HiddenAgendaNames;
-pub use if_::If;
+pub use if_::{If, IfBecomes};
 pub use in_combat::InCombat;
 pub use in_square_brackets::InSquareBrackets;
 pub use in_zone::InZone;

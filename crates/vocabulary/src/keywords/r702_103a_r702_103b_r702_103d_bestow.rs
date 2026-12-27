@@ -23,8 +23,12 @@ use crate::prelude::*;
 /// The cost is an ability of the spell (`YOU.may(pay(mana)).rather_than(MANA_COST)`,
 /// from the caster's hand): its mana part locks in at 601.2f like any mana cost. The
 /// bestowed characteristics are
-/// the `CastForm::Bestowed` considered definition (702.103b/d), and bestowed is a state on
-/// the spell (`terms::Bestowed`) carried to the permanent it becomes.
+/// the `CastForm::Bestowed` considered definition (702.103b/d): it reads the types,
+/// subtype and enchant ability this keyword writes (`if_(cost(ID).was_paid()).becomes(..)
+/// .gains(..)`), and derives only what 702.103b says beyond that line — no longer a
+/// creature (its creature subtypes go with the creature type, 205.1a) and no
+/// power/toughness, not a creature (208.3). Bestowed is a state on the spell
+/// (`terms::Bestowed`) carried to the permanent it becomes.
 ///
 /// Ceasing to be bestowed is removing `Bestowed` (and `Enchanting` where the permanent
 /// becomes unattached); characteristics then read the printed card again:
@@ -65,7 +69,8 @@ use crate::prelude::*;
 /// “any zone from which you could play the card it’s on” above.
 #[keyword(ID)]
 pub fn bestow(mana: logic::Cost) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST)
+    YOU.may(pay(mana)).rather_than(MANA_COST).bestowed();
+    if_(cost(ID).was_paid()).becomes(ENCHANTMENT & AURA).gains(enchant(creature()))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.103a/bestow");
@@ -73,32 +78,41 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.103a/bestow");
 #[cfg(test)]
 mod tests {
     use crate::logic;
+    use crate::prelude::*;
     use crate::terms;
 
     use super::bestow;
 
     #[test]
     fn test_usage() {
-        let cost = logic::Cost {
+        let mana = logic::Cost {
             generic: 4,
             green: 1,
             ..logic::Cost::default()
         };
-        let keyword = bestow(cost);
+        let keyword = bestow(mana);
         assert_eq!(keyword.id, terms::KeywordId("702.103a/bestow"));
         assert_eq!(
             keyword.alternative_cost().map(|cost| cost.mana),
-            Some(cost),
+            Some(mana),
             "702.103a: bestow [cost] is paid rather than the mana cost"
         );
-        assert_eq!(keyword.abilities().len(), 1);
+        assert_eq!(keyword.abilities().len(), 3);
+        let mut bestowed_cost = terms::AlternativeCost::mana_only(
+            terms::KeywordId("702.103a/bestow"),
+            mana,
+            terms::ZoneName::Hand,
+        );
+        bestowed_cost.form = terms::CastFormKind::Bestowed;
         assert_eq!(
             keyword.alternative_cost(),
-            Some(terms::AlternativeCost::mana_only(
-                terms::KeywordId("702.103a/bestow"),
-                cost,
-                terms::ZoneName::Hand,
-            ))
+            Some(bestowed_cost),
+            "702.103a: bestow says bestowed on itself, so no keyword id in cast_form"
+        );
+        assert_eq!(
+            keyword.abilities()[1..],
+            if_(cost(super::ID).was_paid()).becomes(ENCHANTMENT & AURA).gains(enchant(creature())),
+            "702.103b: it becomes an Aura enchantment and gains enchant creature"
         );
     }
 }

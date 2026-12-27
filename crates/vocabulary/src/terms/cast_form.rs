@@ -1,6 +1,5 @@
 use std::borrow::Cow;
 
-use crate::AURA;
 use crate::CREATURE_TYPES;
 use crate::HUMAN;
 use crate::card_text;
@@ -119,7 +118,7 @@ impl CastForm {
             Self::SplitHalf(face) => Cow::Owned(split_half_definition(printed, *face)),
             Self::Fused => Cow::Owned(combined_definition(printed)),
             Self::BackFace(_) => Cow::Owned(back_face_definition(printed)),
-            Self::Bestowed(_) => Cow::Owned(bestowed_definition(printed)),
+            Self::Bestowed(id) => Cow::Owned(bestowed_definition(printed, *id)),
             Self::Mutating(_) => Cow::Owned(mutating_definition(printed)),
             Self::Prototype(id) => {
                 printed.prototype_ability(*id).map_or(Cow::Borrowed(printed), |ability| {
@@ -186,9 +185,9 @@ impl CastForm {
     /// (702.103b: the spell cast bestowed becomes an Aura spell), `Alternative` otherwise.
     /// This is the one decode from the one announced-form memory
     /// (`stack::CastWithAlternativeCost`). A cost that says transformed or converted
-    /// on itself is the back-face form; a cost that still says `Alternative` falls
-    /// through to the bestow and mutate branches until their jobs move them onto
-    /// their own kinds.
+    /// on itself is the back-face form, and bestow's says bestowed on itself; a cost
+    /// that still says `Alternative` falls through to the mutate branch until its job
+    /// moves it onto its own kind.
     #[must_use]
     pub fn for_alternative_cost(
         printed: &logic::CardDefinition,
@@ -210,8 +209,6 @@ impl CastForm {
                 terms::CastFormKind::Prototype => Self::Prototype(id),
                 terms::CastFormKind::Alternative => Self::Alternative(id, instance),
             }
-        } else if id == keywords::bestow::ID {
-            Self::Bestowed(id)
         } else if id == keywords::mutate::ID {
             Self::Mutating(id)
         } else {
@@ -267,26 +264,75 @@ fn back_face_definition(printed: &logic::CardDefinition) -> logic::CardDefinitio
     back
 }
 
-/// 702.103b: the printed card as bestow modifies it. It becomes an Aura enchantment and
-/// gains enchant creature; it is no longer a creature (its creature subtypes go with the
-/// creature type, 205.1a) and, not a creature, it has no power/toughness (208.3). Its mana
-/// cost is unchanged (118.9c), so its mana value is the printed one.
-fn bestowed_definition(printed: &logic::CardDefinition) -> logic::CardDefinition {
+/// 702.103b: the printed card as bestow modifies it. “It becomes an Aura enchantment and
+/// gains enchant creature”: the types, subtype and gained ability are read from what the
+/// keyword wrote (`if_(cost(ID).was_paid()).becomes(ENCHANTMENT & AURA)
+/// .gains(enchant(creature()))`). What 702.103b says beyond that line stays derived here:
+/// it is no longer a creature (its creature subtypes go with the creature type, 205.1a)
+/// and, not a creature, it has no power/toughness (208.3). Its mana cost is unchanged
+/// (118.9c), so its mana value is the printed one.
+fn bestowed_definition(
+    printed: &logic::CardDefinition,
+    id: terms::KeywordId,
+) -> logic::CardDefinition {
     let mut bestowed = printed.clone();
     bestowed.type_line.types.retain(|card_type| *card_type != terms::CardType::Creature);
-    if !bestowed.type_line.types.contains(&terms::CardType::Enchantment) {
-        bestowed.type_line.types.push(terms::CardType::Enchantment);
-    }
     bestowed.type_line.subtypes.retain(|subtype| !CREATURE_TYPES.contains(subtype));
-    if !bestowed.type_line.subtypes.contains(&AURA) {
-        bestowed.type_line.subtypes.push(AURA);
-    }
     bestowed.power_toughness = None;
-    let enchant = keywords::enchant(card_text::creature());
-    if !bestowed.keywords().any(|keyword| keyword == enchant) {
-        bestowed.text.push(logic::Ability::from(enchant));
+    for continuous in printed.keyword_continuous_abilities() {
+        if paid_cost_of(continuous.as_long_as.as_ref()) != Some(id) {
+            continue;
+        }
+        let terms::Modification::Characteristic(layered) = &continuous.modification else {
+            continue;
+        };
+        match layered {
+            terms::Layered::BecomeTypes {
+                types, subtypes, ..
+            } => {
+                for card_type in types {
+                    if !bestowed.type_line.types.contains(card_type) {
+                        bestowed.type_line.types.push(*card_type);
+                    }
+                }
+                for subtype in subtypes {
+                    if !bestowed.type_line.subtypes.contains(subtype) {
+                        bestowed.type_line.subtypes.push(*subtype);
+                    }
+                }
+            }
+            terms::Layered::GainKeyword(keyword) => {
+                if !bestowed.keywords().any(|held| &held == keyword) {
+                    bestowed.text.push(logic::Ability::from(keyword.clone()));
+                }
+            }
+            terms::Layered::GainAbilities(abilities) => {
+                for ability in abilities {
+                    bestowed.text.push(ability.clone());
+                }
+            }
+            _ => {}
+        }
     }
     bestowed
+}
+
+/// The paid cost `condition` names (702.103a: `cost(ID).was_paid()`), if it is one.
+fn paid_cost_of(condition: Option<&logic::Condition>) -> Option<terms::KeywordId> {
+    fn find(condition: &logic::Condition) -> Option<terms::KeywordId> {
+        match condition {
+            logic::Condition::PaidAlternativeCost(id, _) => Some(*id),
+            logic::Condition::All(conditions) | logic::Condition::Any(conditions) => {
+                conditions.iter().find_map(find)
+            }
+            logic::Condition::Of(_, inner)
+            | logic::Condition::Not(inner)
+            | logic::Condition::Bracketed(inner)
+            | logic::Condition::CountOf(inner, _) => find(inner),
+            _ => None,
+        }
+    }
+    condition.and_then(find)
 }
 
 /// 702.140a: the printed card as mutate modifies it. “If you do, it becomes a mutating

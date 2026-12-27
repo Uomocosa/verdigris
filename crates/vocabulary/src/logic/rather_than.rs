@@ -18,8 +18,8 @@ pub struct RatherThan {
     pub(crate) parts: Vec<terms::CastCostPart>,
     pub(crate) condition: Option<logic::Condition>,
     pub(crate) from: terms::ZoneName,
-    /// How the granting ability says this spell is cast (transformed or converted),
-    /// carried onto the alternative cost it builds.
+    /// How the granting ability says this spell is cast (bestowed, transformed or
+    /// converted), carried onto the alternative cost it builds.
     pub(crate) form: terms::CastFormKind,
 }
 
@@ -41,6 +41,14 @@ impl RatherThan {
 }
 
 impl RatherThan {
+    /// “cast it bestowed” (702.103a): the spell cast bestowed becomes an Aura enchantment
+    /// with enchant creature as it is put on the stack (702.103b).
+    #[must_use]
+    pub const fn bestowed(mut self) -> Self {
+        self.form = terms::CastFormKind::Bestowed;
+        self
+    }
+
     /// “cast transformed” (702.146a): the spell is cast with its back face up (712.8c).
     #[must_use]
     pub const fn transformed(mut self) -> Self {
