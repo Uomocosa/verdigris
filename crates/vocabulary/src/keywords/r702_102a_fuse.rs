@@ -15,7 +15,10 @@ use crate::prelude::*;
 /// (702.102c) and, as the fused spell resolves, the left half’s instructions are followed
 /// and then the right half’s (702.102d) — the combined spell effect is the left effect
 /// with the right effect as its `then` follow-up. `Fused` is usable only from hand, only
-/// on a split card that has fuse (702.102a).
+/// on a split card that has fuse (702.102a). `cast_form.rs` names no keyword id for
+/// this form: fuse is announced as `CastForm::Fused` itself (like `SplitHalf`), because
+/// 702.102a is a choice of both halves before putting the card on the stack, not an
+/// alternative cost for `cast_form` to decode.
 ///
 /// 702.102b A fused split spell has the combined characteristics of its two halves. (See
 /// rule 709.4.)
@@ -63,6 +66,11 @@ mod tests {
         let keyword = fuse();
         assert_eq!(keyword.id, terms::KeywordId("702.102a/fuse"));
         assert_eq!(keyword.abilities(), Vec::new());
+        assert_eq!(
+            terms::CastForm::Fused.keyword_id(),
+            None,
+            "702.102a: fuse says its casting form here as CastForm::Fused, no keyword id"
+        );
         let _ = logic::Cost::default();
     }
 }

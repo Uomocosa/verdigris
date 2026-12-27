@@ -32,6 +32,7 @@ pub fn form_facts(
     let form_name = match form {
         CastForm::SplitHalf(Face::Front) => "split-left",
         CastForm::SplitHalf(Face::Back) => "split-right",
+        CastForm::Fused => "fused",
         _ => form.keyword_id().map_or("normal", |keyword| *keyword),
     };
     add_pair!(datalog::Solver::CAST_FORM, Value::Sym(form_name));

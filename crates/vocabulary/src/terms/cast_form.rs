@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 
 use crate::CREATURE_TYPES;
-use crate::keywords;
 use crate::logic;
 use crate::terms;
 
@@ -78,7 +77,9 @@ pub enum CastForm {
     /// to see if it can be cast and only that half is put on the stack (709.3a–b), so
     /// the considered definition is that half alone.
     SplitHalf(terms::Face),
-    /// 702.102a: cast both halves of a split card with fuse from hand. The resulting
+    /// 702.102a: cast both halves of a split card with fuse from hand, announced as this
+    /// form itself (no keyword id is decoded for it, as for `SplitHalf`; fuse is a choice
+    /// before putting the card on the stack, not an alternative cost). The resulting
     /// fused split spell has the combined characteristics of its two halves
     /// (702.102b, 709.4d), so the considered definition is the halves combined and
     /// the total cost includes each half’s mana cost (702.102c).
@@ -162,20 +163,20 @@ impl CastForm {
         }
     }
 
-    /// The keyword that grants this form, if any: `None` for `Normal` and `SplitHalf`,
-    /// the keyword id for `Alternative`, `FaceDown`, `Bestowed`, `BackFace`,
-    /// `Prototype` and `Fused` (fuse, 702.102a).
+    /// The keyword that grants this form, if any: `None` for `Normal`, `SplitHalf` and
+    /// `Fused` (702.102a: fuse is announced as the fused form itself, not decoded by
+    /// comparing a keyword id), the keyword id for `Alternative`, `FaceDown`,
+    /// `Bestowed`, `BackFace` and `Prototype`.
     #[must_use]
     pub const fn keyword_id(&self) -> Option<terms::KeywordId> {
         match self {
-            Self::Normal | Self::SplitHalf(_) => None,
+            Self::Normal | Self::SplitHalf(_) | Self::Fused => None,
             Self::Alternative(keyword, _)
             | Self::FaceDown(keyword)
             | Self::Bestowed(keyword)
             | Self::BackFace(keyword)
             | Self::Prototype(keyword)
             | Self::Mutating(keyword) => Some(*keyword),
-            Self::Fused => Some(keywords::fuse::ID),
         }
     }
 
@@ -1072,7 +1073,11 @@ mod tests {
             cost![3, G, W],
             "709.4: combined outside the stack"
         );
-        assert_eq!(CastForm::Fused.keyword_id(), Some(keywords::fuse::ID));
+        assert_eq!(
+            CastForm::Fused.keyword_id(),
+            None,
+            "702.102a: fuse names no keyword id in cast_form; the announced form is Fused itself"
+        );
         assert_eq!(CastForm::SplitHalf(terms::Face::Front).keyword_id(), None);
     }
 
