@@ -309,6 +309,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TEST_FLYING_REACH,
     testing::TEST_FROZEN_RELIC,
     testing::TEST_GRAVEYARD_COST,
+    testing::TEST_GRAVEYARD_PERMISSION,
     testing::TEST_GROUNDING_MIST,
     testing::TEST_HASTY_BANNER,
     testing::TEST_KALITAS,

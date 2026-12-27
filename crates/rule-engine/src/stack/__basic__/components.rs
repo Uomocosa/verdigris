@@ -130,6 +130,9 @@ pub struct AssistResolved;
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
 pub struct CastWithAlternativeCost(pub terms::ActionCost);
 
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NormalZonePermission;
+
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct CastDuringResolutionOutcome {
     pub card: Entity,

@@ -201,6 +201,9 @@ pub fn r601_2a_cast(
         if let Some(alternative) = announced {
             commands.entity(moved).insert(stack::CastWithAlternativeCost(alternative));
         }
+        if answers.rules.normal_zone_permission(spell, action.player) {
+            commands.entity(moved).insert(stack::NormalZonePermission);
+        }
         insert_cast_form(&mut commands, moved, definition, form);
         if let vocabulary::terms::CastForm::FaceDown(_) = form
             && let Some(ability) = form.face_down_ability(definition)

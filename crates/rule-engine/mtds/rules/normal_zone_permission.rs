@@ -48,15 +48,20 @@ pub fn normal_zone_permission(
 
 #[cfg(test)]
 mod tests {
+    use crate::BATTLEFIELD;
     use crate::COMMAND_ZONE;
+    use crate::EXILE;
     use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::mana;
     use crate::rules;
+    use crate::stack;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
     use crate::testing::RAVENS_CRIME;
+    use crate::testing::TEST_GRAVEYARD_PERMISSION;
     use crate::testing::THINK_TWICE;
     use crate::testing::TestResult;
     use bevy::ecs::system::RunSystemOnce;
@@ -103,6 +108,34 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs a card that grants casting other cards from a graveyard (Six, or Wrenn and Six's emblem): `may_be_cast_from` exists only on `THIS` (crates/vocabulary/src/terms/this.rs:131), granted keywords are read only on the stack (crates/rule-engine/mtds/rules/granted_keywords.rs:16), and emblems are not modelled; expected: 601.2f \"The total cost is the mana cost or alternative cost\" with 601.3\"A player can begin to cast a spell only if a rule or effect allows that player to cast it\" allows casting Think Twice from the graveyard for its mana cost while its flashback cost is also usable"]
-    fn plain_graveyard_permission_allows_mana_cast_of_a_flashback_card() {}
+    fn plain_graveyard_permission_allows_mana_cast_of_a_flashback_card() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TEST_GRAVEYARD_PERMISSION])
+                .graveyard([THINK_TWICE])
+                .mana_pool(mana![2, U]),
+            P2,
+        ]);
+        let [_permission] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_GRAVEYARD_PERMISSION)?;
+        let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        game.play([p1.cast_in_form(think_twice, vocabulary::terms::CastForm::Normal).decline()])?;
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![1],
+            "601.2f: the mana cost {{1}}{{U}} is paid, not the {{2}}{{U}} flashback cost"
+        );
+        let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
+        assert!(
+            game.app.world().get::<stack::CastWithAlternativeCost>(*on_stack).is_none(),
+            "702.34a: cast for the mana cost under the plain permission, not by paying the flashback cost"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        assert!(
+            game.moved(think_twice).to(GRAVEYARD).of(p1),
+            "702.34a: no flashback cost was paid, so the card is put into the graveyard, not exiled"
+        );
+        assert!(!game.card(think_twice).is_in(EXILE).of(p1));
+        Ok(())
+    }
 }

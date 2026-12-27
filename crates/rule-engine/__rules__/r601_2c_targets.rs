@@ -496,29 +496,31 @@ fn record_mode_target(
 /// with the targets at 601.2c and before 601.2f locks the total cost in; whether the part can be
 /// paid, and returning an illegal spell to the moment before it was proposed (732.1), is
 /// 601.2e, and choosing and paying the cards is 601.2h. An alternative cost whose condition does
-/// not hold now is not available; the spell is cast for its mana cost only when it is in its
-/// caster's hand, whose permission is independent of any alternative cost. A conditional
+/// not hold now is not available; the spell is cast for its mana cost only when a rule or effect
+/// allows a normal cast from its zone (601.3: “A player can begin to cast a spell only if a rule
+/// or effect allows that player to cast it and no rule or effect prohibits that player from
+/// casting it.”), whose permission is independent of any alternative cost. A conditional
 /// alternative cost whose condition holds now (spectacle: “you may pay”, 702.137a) is put to
-/// the caster as the shared yes/no pick (`MAY`) before targets are asked; declining one usable
-/// from the hand casts for the mana cost, but declining every alternative cost offered from
-/// another zone aborts the cast (`Rejected::CannotCast`, returned to before the cast): the
-/// only permission to cast from that zone was the alternative-cost ability itself, which
-/// allows casting “rather than paying its mana cost” (702.187b, 702.34a), so declining it
-/// leaves no permission (601.3). This also refuses a cast from that zone for its mana cost
-/// that some other effect would have allowed: the abort cannot tell the two permissions apart.
-/// A `Normal` cast from a zone where only an alternative cost allows casting never reaches
-/// here: `r601_2a` refuses it in the announced form (601.3e), so the abort above now only
-/// bites for a `Normal` cast another effect permits from that zone. An unconditional
-/// alternative cost usable from hand (702.74a/702.109a/702.152a) is put the same way; the
-/// origin-zone inference below remains only as the fallback for such a permitted
-/// non-hand `Normal` cast.
+/// the caster as the shared yes/no pick (`MAY`) before targets are asked; declining it casts
+/// for the mana cost whenever `normal_zone_permission` admits the cast from its zone —
+/// announcing no intention to pay the alternative cost leaves the mana cost (601.2b: “the
+/// player announces their intentions to pay any or all of those costs”; 601.2f: “The total cost
+/// is the mana cost or alternative cost (as determined in rule 601.2b), plus all additional
+/// costs and cost increases, and minus all cost reductions”). Declining every alternative cost
+/// offered from a zone no plain permission admits aborts the cast (`Rejected::CannotCast`,
+/// returned to before the cast): the only permission to cast from that zone was the
+/// alternative-cost ability itself, which allows casting “rather than paying its mana cost”
+/// (702.187b, 702.34a), so declining it leaves no permission (601.3). A `Normal` cast from a
+/// zone where only an alternative cost allows casting never reaches here: `r601_2a` refuses it
+/// in the announced form (601.3e). An unconditional alternative cost usable from hand
+/// (702.74a/702.109a/702.152a) is put the same way.
 /// A spell cast in an announced `Alternative` form carries that cost as
 /// `stack::CastWithAlternativeCost`, recorded in `r601_2a` (601.2b: “the player announces
 /// their intentions to pay any or all of those costs”); this system then takes exactly
 /// that cost — no `MAY` re-ask, no other alternative cost, and no fall back to the mana
 /// cost — and the usual insufficient-payment and no-legal-target returns below apply to
-/// it (732.1) rather than casting the card another way. The MAY question and the zone
-/// inference described here are the `CastForm::Normal` path only. The spell's targets,
+/// it (732.1) rather than casting the card another way. The MAY question described here is
+/// the `CastForm::Normal` path only. The spell's targets,
 /// base mana cost and additional costs are read from the announced form's
 /// `CastForm::considered_definition` (601.3e), the form derived from that same marker:
 /// `Alternative(id)` when a `CastWithAlternativeCost` stands on the spell, `Normal`
@@ -726,6 +728,7 @@ type AlternativeCostSpell<'w, 's> = Query<
         Option<&'static stack::CastDuringResolutionOutcome>,
         Option<&'static stack::ChosenModes>,
         Option<&'static stack::ChosenX>,
+        Option<&'static stack::NormalZonePermission>,
     ),
 >;
 
@@ -871,6 +874,7 @@ fn take_the_alternative_cost_answer(
             outcome,
             chosen_modes,
             chosen_x,
+            _normal_permission,
         )) = cards.get(spell)
         else {
             continue;
@@ -965,8 +969,19 @@ fn handle_declined_alternative_cost(
     zones: &zones::ZoneLookup,
     spell: Entity,
 ) -> bool {
-    let Ok((definition, controller, owner, has_token, _, marker, _, outcome, _, _)) =
-        cards.get(spell)
+    let Ok((
+        definition,
+        controller,
+        owner,
+        has_token,
+        _,
+        marker,
+        _,
+        outcome,
+        _,
+        _,
+        normal_permission,
+    )) = cards.get(spell)
     else {
         return false;
     };
@@ -992,8 +1007,7 @@ fn handle_declined_alternative_cost(
         )));
         return true;
     }
-    let origin = lookups.cast_from.get(spell).ok().map(|zone| **zone);
-    if origin == zones.find(HAND, Some(**owner)) {
+    if normal_permission.is_some() {
         return false;
     }
     return_to_before_the_cast(
