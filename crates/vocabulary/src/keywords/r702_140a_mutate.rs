@@ -54,7 +54,7 @@ use crate::prelude::*;
 /// 707.10c new-targets choice for a mutating copy is wired through the carried cost
 /// but has no `MockGame` test yet.
 #[keyword(ID)]
-pub fn mutate(mana: logic::Cost) -> logic::Keyword {
+pub fn mutate(mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana))
         .rather_than(MANA_COST)
         .mutating()
@@ -75,10 +75,10 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let cost = logic::Cost {
+        let cost = logic::Mana {
             generic: 1,
             green: 2,
-            ..logic::Cost::default()
+            ..logic::Mana::default()
         };
         let keyword = mutate(cost);
         assert_eq!(keyword.id, terms::KeywordId("702.140a/mutate"));

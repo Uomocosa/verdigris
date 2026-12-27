@@ -10,7 +10,7 @@ use crate::prelude::*;
 /// 702.21b Some ward abilities include an X in their cost and state what X is equal to. This value
 /// is determined at the time the ability resolves, not locked in as the ability triggers.
 #[keyword("702.21/ward")]
-pub fn ward(cost: logic::Cost) -> logic::Keyword {
+pub fn ward(cost: logic::Mana) -> logic::Keyword {
     whenever(
         THIS.provided(BECOME_TARGET & spell_or_ability().controlled_by(OPPONENT)),
         |targeted| {

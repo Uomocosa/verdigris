@@ -24,7 +24,7 @@ use crate::prelude::*;
 /// choice is asked at 601.2e, before the 601.2g mana window, and the offering condition is
 /// checked as the cast is proposed.
 #[keyword("702.188a/web-slinging")]
-pub fn web_slinging(mana: logic::Cost) -> logic::Keyword {
+pub fn web_slinging(mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana) & return_to_hand(one(creature() & tapped() & controlled_by(YOU))))
         .rather_than(MANA_COST)
         .if_(a_tapped_creature_you_control())

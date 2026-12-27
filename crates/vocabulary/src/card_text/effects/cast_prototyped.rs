@@ -5,7 +5,7 @@ use crate::terms;
 pub fn cast_prototyped(this: terms::This) -> logic::CastPrototyped {
     let _ = this;
     logic::CastPrototyped {
-        cost: logic::Cost::default(),
+        cost: logic::Mana::default(),
         power_toughness: None,
     }
 }

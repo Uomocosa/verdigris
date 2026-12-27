@@ -1,6 +1,6 @@
 use crate::logic;
 
-pub fn reduced_by(cost: logic::Cost, reduction: logic::Cost) -> logic::Cost {
+pub fn reduced_by(cost: logic::Mana, reduction: logic::Mana) -> logic::Mana {
     let white = cost.white.saturating_sub(reduction.white);
     let blue = cost.blue.saturating_sub(reduction.blue);
     let black = cost.black.saturating_sub(reduction.black);
@@ -19,7 +19,7 @@ pub fn reduced_by(cost: logic::Cost, reduction: logic::Cost) -> logic::Cost {
     for (slot, remaining) in phyrexian.iter_mut().zip([white, blue, black, red, green]) {
         *slot = (*slot).min(remaining);
     }
-    logic::Cost {
+    logic::Mana {
         white,
         blue,
         black,
@@ -47,17 +47,17 @@ mod tests {
         assert_eq!(cost![C].reduced_by(cost![1]), cost![C]);
         assert_eq!(cost![3].reduced_by(cost![W]), cost![2]);
         assert_eq!(cost![3].reduced_by(cost![C]), cost![2]);
-        assert_eq!(cost![1, W].reduced_by(cost![W, W]), logic::Cost::default());
+        assert_eq!(cost![1, W].reduced_by(cost![W, W]), logic::Mana::default());
         assert_eq!(cost![2, W].reduced_by(cost![W, W]), cost![1]);
-        assert_eq!(cost![1, C].reduced_by(cost![C, C]), logic::Cost::default());
-        assert_eq!(cost![1].reduced_by(cost![5]), logic::Cost::default());
+        assert_eq!(cost![1, C].reduced_by(cost![C, C]), logic::Mana::default());
+        assert_eq!(cost![1].reduced_by(cost![5]), logic::Mana::default());
         assert_eq!(
             cost![1].with_variable().reduced_by(cost![1]),
-            logic::Cost::default().with_variable()
+            logic::Mana::default().with_variable()
         );
-        let phyrexian = logic::Cost::default().with_phyrexian(terms::Color::Red);
+        let phyrexian = logic::Mana::default().with_phyrexian(terms::Color::Red);
         assert_eq!(phyrexian.reduced_by(cost![1]), phyrexian);
-        assert_eq!(phyrexian.reduced_by(cost![R]), logic::Cost::default());
+        assert_eq!(phyrexian.reduced_by(cost![R]), logic::Mana::default());
         let two_phyrexian = phyrexian.with_phyrexian(terms::Color::Red);
         assert_eq!(
             two_phyrexian.reduced_by(cost![R]).phyrexian_total(),

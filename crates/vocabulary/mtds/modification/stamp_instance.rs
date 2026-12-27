@@ -53,7 +53,7 @@ mod tests {
     fn test_usage() {
         let id = terms::KeywordId("702.157a/squad");
         let mut modification = terms::Modification::from(terms::ActivatedAbility::Mana {
-            cost: logic::Cost::default().into(),
+            cost: logic::Mana::default().into(),
             produces: logic::ManaType::Colorless,
             zone: terms::ZoneName::Battlefield,
             timing: terms::Timing::Instant,

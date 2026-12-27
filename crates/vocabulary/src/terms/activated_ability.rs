@@ -24,14 +24,14 @@ use crate::terms;
 pub enum ActivatedAbility {
     /// A mana-producing ability: no target, no stack.
     Mana {
-        cost: terms::ActivationCost,
+        cost: logic::Cost,
         produces: logic::ManaType,
         zone: terms::ZoneName,
         timing: terms::Timing,
     },
     /// An ability with an effect that uses the stack.
     Effect {
-        cost: terms::ActivationCost,
+        cost: logic::Cost,
         effect: Box<logic::Effect>,
         zone: terms::ZoneName,
         timing: terms::Timing,

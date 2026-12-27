@@ -71,6 +71,6 @@ mod tests {
             None,
             "702.102a: fuse says its casting form here as CastForm::Fused, no keyword id"
         );
-        let _ = logic::Cost::default();
+        let _ = logic::Mana::default();
     }
 }

@@ -10,7 +10,7 @@ pub const MITE_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
         prelude::card! {
             prelude::cards::artifact_creature(
                 "Phyrexian Mite Token",
-                prelude::logic::Cost::default(),
+                prelude::logic::Mana::default(),
                 prelude::pt!(1, 1),
             )
             .subtype(prelude::MITE);

@@ -14,8 +14,7 @@ use crate::terms;
 /// creature”), as `MayPay::with` does for a mana-symbol cost.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RatherThan {
-    pub(crate) mana: logic::Cost,
-    pub(crate) parts: Vec<terms::CastCostPart>,
+    pub(crate) pay: logic::Cost,
     pub(crate) condition: Option<logic::Condition>,
     pub(crate) from: terms::ZoneName,
     /// How the granting ability says this spell is cast (bestowed, transformed or
@@ -31,9 +30,9 @@ impl RatherThan {
     pub(crate) fn build(self, condition: Option<logic::Condition>) -> terms::Modification {}
 
     /// More of this cost, paid with it (702.119a: sacrificing a creature). A
-    /// `terms::CastCostPart` still converts, for parts that arrive as data (702.138a).
+    /// `terms::CostPart` still converts, for parts that arrive as data (702.138a).
     #[must_use]
-    pub fn with(self, part: impl Into<logic::CostExpr>) -> Self {}
+    pub fn with(self, part: impl Into<logic::Cost>) -> Self {}
 }
 
 #[rustfmt::skip]

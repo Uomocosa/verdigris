@@ -26,10 +26,10 @@ macro_rules! mana_symbol {
 #[macro_export]
 macro_rules! cost {
     (X $(,)?) => {
-        $crate::logic::Cost::default().with_variable()
+        $crate::logic::Mana::default().with_variable()
     };
     () => {
-        $crate::logic::Cost::default()
+        $crate::logic::Mana::default()
     };
     (@color W) => {
         $crate::terms::Color::White
@@ -53,28 +53,28 @@ macro_rules! cost {
         )
     };
     (@pip $cost:expr, W) => {
-        $crate::logic::Cost { white: ($cost).white.saturating_add(1), ..$cost }
+        $crate::logic::Mana { white: ($cost).white.saturating_add(1), ..$cost }
     };
     (@pip $cost:expr, U) => {
-        $crate::logic::Cost { blue: ($cost).blue.saturating_add(1), ..$cost }
+        $crate::logic::Mana { blue: ($cost).blue.saturating_add(1), ..$cost }
     };
     (@pip $cost:expr, B) => {
-        $crate::logic::Cost { black: ($cost).black.saturating_add(1), ..$cost }
+        $crate::logic::Mana { black: ($cost).black.saturating_add(1), ..$cost }
     };
     (@pip $cost:expr, R) => {
-        $crate::logic::Cost { red: ($cost).red.saturating_add(1), ..$cost }
+        $crate::logic::Mana { red: ($cost).red.saturating_add(1), ..$cost }
     };
     (@pip $cost:expr, G) => {
-        $crate::logic::Cost { green: ($cost).green.saturating_add(1), ..$cost }
+        $crate::logic::Mana { green: ($cost).green.saturating_add(1), ..$cost }
     };
     (@pip $cost:expr, C) => {
-        $crate::logic::Cost { colorless: ($cost).colorless.saturating_add(1), ..$cost }
+        $crate::logic::Mana { colorless: ($cost).colorless.saturating_add(1), ..$cost }
     };
     (@pip $cost:expr, X) => {
-        $crate::logic::Cost { variable: ($cost).variable.saturating_add(1), ..$cost }
+        $crate::logic::Mana { variable: ($cost).variable.saturating_add(1), ..$cost }
     };
     (@pip $cost:expr, $amount:literal) => {
-        $crate::logic::Cost { generic: ($cost).generic.saturating_add($amount), ..$cost }
+        $crate::logic::Mana { generic: ($cost).generic.saturating_add($amount), ..$cost }
     };
     (@muncher $cost:tt) => {
         $cost
@@ -94,7 +94,7 @@ macro_rules! cost {
         $crate::cost!(@pip $cost, $symbol)
     };
     ($($input:tt)*) => {{
-        let mut cost = $crate::logic::Cost::default();
+        let mut cost = $crate::logic::Mana::default();
         cost = $crate::cost!(@muncher cost $($input)*);
         cost
     }};

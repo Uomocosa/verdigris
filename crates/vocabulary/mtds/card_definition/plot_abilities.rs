@@ -6,7 +6,7 @@ pub fn plot_abilities(definition: &logic::CardDefinition) -> Vec<terms::PlotAbil
         .keywords()
         .filter(|keyword| keyword.id == terms::KeywordId("702.170a/plot"))
         .filter_map(|keyword| {
-            let (plot_cost,) = *keyword.params::<(logic::Cost,)>()?;
+            let (plot_cost,) = *keyword.params::<(logic::Mana,)>()?;
             let cast = keyword.alternative_cost()?;
             Some(terms::PlotAbility {
                 id: keyword.id,
@@ -31,7 +31,7 @@ mod tests {
     fn test_usage() {
         let plain = cards::creature(
             "Grizzly Bears",
-            logic::Cost::default(),
+            logic::Mana::default(),
             terms::PowerToughness {
                 power: 2,
                 toughness: 2,
@@ -44,7 +44,7 @@ mod tests {
         assert_eq!(abilities[0].id, terms::KeywordId("702.170a/plot"));
         assert_eq!(abilities[0].plot_cost, cost![3, U]);
         assert_eq!(abilities[0].cast.from, Some(terms::ZoneName::Exile));
-        assert_eq!(abilities[0].cast.mana, logic::Cost::default());
+        assert_eq!(abilities[0].cast.pay.mana, logic::Mana::default());
         assert_eq!(abilities[0].cast.id, terms::KeywordId("702.170a/plot"));
         assert!(abilities[0].cast.condition.is_some());
     }

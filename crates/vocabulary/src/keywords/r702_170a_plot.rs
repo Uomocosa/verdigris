@@ -51,7 +51,7 @@ use crate::prelude::*;
 /// which keeps its plot keyword in exile. An effect that removed the keyword in exile would
 /// also remove the cost here — no such card is modelled.
 #[keyword("702.170a/plot")]
-pub fn plot(plot_cost: logic::Cost) -> logic::Keyword {
+pub fn plot(plot_cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(EXILE)
         .if_(plotted_castable())
         .by(cast_without_paying(THIS).rather_than(MANA_COST))
@@ -89,7 +89,7 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.170a/plot"));
         let cast = keyword.alternative_cost().unwrap();
         assert_eq!(cast.id, terms::KeywordId("702.170a/plot"));
-        assert_eq!(cast.mana, crate::logic::Cost::default());
+        assert_eq!(cast.pay.mana, crate::logic::Mana::default());
         assert_eq!(cast.from, Some(terms::ZoneName::Exile));
         assert!(cast.condition.is_some());
         assert_eq!(keyword.abilities().len(), 1);

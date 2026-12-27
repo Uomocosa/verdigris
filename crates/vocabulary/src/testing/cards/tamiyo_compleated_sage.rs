@@ -5,11 +5,11 @@ pub const TAMIYO_COMPLEATED_SAGE: testing::ReferenceCard = testing::ReferenceCar
     definition: || {
         cards::planeswalker(
             "Tamiyo, Compleated Sage",
-            logic::Cost {
+            logic::Mana {
                 generic: 2,
                 green: 1,
                 blue: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             }
             .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue),
             5,

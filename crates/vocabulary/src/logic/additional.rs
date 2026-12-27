@@ -12,8 +12,7 @@ use atomic_delegate_macros::atomic_delegates;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Additional {
     pub(crate) id: terms::KeywordId,
-    pub(crate) mana: logic::Cost,
-    pub(crate) parts: Vec<terms::CastCostPart>,
+    pub(crate) pay: logic::Cost,
     /// The zone the spell must be cast from for this cost to apply (`None`: any zone).
     /// Set by `THIS.may_be_cast_from(zone).with(..)` (702.81a, 702.133a).
     pub(crate) from: Option<terms::ZoneName>,
@@ -27,7 +26,7 @@ impl Additional {
 
     /// “you may [cost]”: the mana and non-mana parts of the cost (118.8).
     #[must_use]
-    pub fn may(self, paid: impl Into<logic::CostExpr>) -> Self {}
+    pub fn may(self, paid: impl Into<logic::Cost>) -> Self {}
 
     /// “for each chosen mode” (702.172a, 702.183a): each chosen mode’s own cost is
     /// paid, never put to the caster as a separate `MAY`.
@@ -79,12 +78,11 @@ mod tests {
             cost,
             terms::Modification::Cost(ref cost)
                 if matches!(&**cost, additional if additional.rather_than.is_none() && (additional.id == terms::KeywordId("test/additional")
-                        && additional.mana == cost![1, U]))
+                        && additional.pay.mana == cost![1, U]))
         ));
         let builder = Additional {
             id: terms::KeywordId("test/additional"),
-            mana: logic::Cost::default(),
-            parts: Vec::new(),
+            pay: logic::Cost::default(),
             from: None,
             when: terms::AdditionalCostWhen::Announced,
             repeatable: false,

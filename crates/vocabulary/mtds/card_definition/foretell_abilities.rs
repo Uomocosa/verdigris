@@ -6,7 +6,7 @@ pub fn foretell_abilities(definition: &logic::CardDefinition) -> Vec<terms::Fore
         .keywords()
         .filter(|keyword| keyword.id == terms::KeywordId("702.143a/foretell"))
         .filter_map(|keyword| {
-            let (foretell_cost,) = *keyword.params::<(logic::Cost,)>()?;
+            let (foretell_cost,) = *keyword.params::<(logic::Mana,)>()?;
             let cast = keyword.alternative_cost()?;
             Some(terms::ForetellAbility {
                 id: keyword.id,
@@ -31,7 +31,7 @@ mod tests {
     fn test_usage() {
         let plain = cards::creature(
             "Grizzly Bears",
-            logic::Cost::default(),
+            logic::Mana::default(),
             terms::PowerToughness {
                 power: 2,
                 toughness: 2,
@@ -44,7 +44,7 @@ mod tests {
         assert_eq!(abilities[0].id, terms::KeywordId("702.143a/foretell"));
         assert_eq!(abilities[0].foretell_cost, cost![1, U]);
         assert_eq!(abilities[0].cast.from, Some(terms::ZoneName::Exile));
-        assert_eq!(abilities[0].cast.mana, cost![1, U]);
+        assert_eq!(abilities[0].cast.pay.mana, cost![1, U]);
         assert_eq!(abilities[0].cast.id, terms::KeywordId("702.143a/foretell"));
         assert!(abilities[0].cast.condition.is_some());
     }

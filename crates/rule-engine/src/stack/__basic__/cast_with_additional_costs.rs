@@ -6,8 +6,8 @@ use vocabulary::terms;
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct CastWithAdditionalCosts {
     pub paid: Vec<(terms::KeywordId, u32)>,
-    pub mana: cards::Cost,
-    pub parts: Vec<terms::CastCostPart>,
+    pub mana: cards::Mana,
+    pub parts: Vec<terms::CostPart>,
     pub pending: Vec<terms::ActionCost>,
 }
 

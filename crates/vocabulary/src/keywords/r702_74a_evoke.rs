@@ -26,7 +26,7 @@ use crate::prelude::*;
 /// question in `r601_2c` as before, which differs from 601.2b’s announcement as the
 /// cast begins.
 #[keyword("702.74a/evoke")]
-pub fn evoke(mana: logic::Cost) -> logic::Keyword {
+pub fn evoke(mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST);
     when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
         sacrifice(THIS)

@@ -34,7 +34,7 @@ pub use vocabulary::{
 };
 
 pub use vocabulary::logic::BlockedBy;
-pub use vocabulary::logic::Cost;
+pub use vocabulary::logic::Mana;
 pub use vocabulary::terms::PowerToughness;
 
 pub use vocabulary::logic::CardDefinition;

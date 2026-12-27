@@ -5,8 +5,7 @@ pub fn build(cost: logic::RatherThan, condition: Option<logic::Condition>) -> te
     terms::Modification::Cost(Box::new(terms::ActionCost {
         id: terms::KeywordId(""),
         instance: 0,
-        mana: cost.mana,
-        parts: cost.parts,
+        pay: cost.pay,
         condition: condition.or(cost.condition),
         from: Some(cost.from),
         form: cost.form,
@@ -43,8 +42,7 @@ mod tests {
                 form: terms::CastFormKind::Alternative,
                 id: terms::KeywordId(""),
                 instance: 0,
-                mana: cost![2, U],
-                parts: Vec::new(),
+                pay: logic::Cost::from(cost![2, U]),
                 condition: Some(logic::Condition::True),
                 from: Some(terms::ZoneName::Hand),
                 listed: None,
@@ -67,8 +65,7 @@ mod tests {
                 form: terms::CastFormKind::Alternative,
                 id: terms::KeywordId(""),
                 instance: 0,
-                mana: cost![2, U],
-                parts: Vec::new(),
+                pay: logic::Cost::from(cost![2, U]),
                 condition: Some(logic::Condition::True),
                 from: Some(terms::ZoneName::Graveyard),
                 listed: None,
@@ -93,9 +90,9 @@ mod tests {
         assert!(matches!(
             with_part,
             terms::Modification::Cost(ref cost)
-                if matches!(&**cost, alternative if alternative.rather_than.is_some() && (alternative.mana == cost![5, U]
-                        && alternative.parts
-                            == [terms::CastCostPart::Sacrifice {
+                if matches!(&**cost, alternative if alternative.rather_than.is_some() && (alternative.pay.mana == cost![5, U]
+                        && alternative.pay.parts
+                            == [terms::CostPart::Sacrifice {
                                 count: 1,
                                 filter: creature(),
                             }]))

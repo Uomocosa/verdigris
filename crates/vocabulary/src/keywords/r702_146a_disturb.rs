@@ -31,7 +31,7 @@ use crate::prelude::*;
 /// spell), so there is no `MockGame` test for it. Modal double-faced cards (712.11b) likewise
 /// have no fixture: only the nonmodal transformed cast of 712.8c is modelled.
 #[keyword(ID)]
-pub fn disturb(cost: logic::Cost) -> logic::Keyword {
+pub fn disturb(cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD).transformed().by(pay(cost).rather_than(MANA_COST))
 }
 
@@ -46,15 +46,15 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let cost = logic::Cost {
+        let cost = logic::Mana {
             generic: 4,
             white: 2,
-            ..logic::Cost::default()
+            ..logic::Mana::default()
         };
         let keyword = disturb(cost);
         assert_eq!(keyword.id, terms::KeywordId("702.146a/disturb"));
         assert_eq!(
-            keyword.alternative_cost().map(|alternative| alternative.mana),
+            keyword.alternative_cost().map(|alternative| alternative.pay.mana),
             Some(cost),
             "702.146a: disturb [cost] is paid rather than the mana cost"
         );

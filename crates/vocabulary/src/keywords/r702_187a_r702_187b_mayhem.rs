@@ -31,7 +31,7 @@ use crate::prelude::*;
 /// there), while an announced `CastForm::Alternative(702.187a/mayhem, 0)` is recorded on the spell
 /// and taken exactly in `r601_2c`, never re-asked (601.2b).
 #[keyword("702.187a/mayhem")]
-pub fn mayhem(mana: logic::Cost) -> logic::Keyword {
+pub fn mayhem(mana: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD).if_(discarded_this_turn()).by(pay(mana).rather_than(MANA_COST))
 }
 
@@ -53,9 +53,9 @@ mod tests {
         let keyword = mayhem(cost![1, R]);
         assert_eq!(keyword.id, terms::KeywordId("702.187a/mayhem"));
         let alternative = keyword.alternative_cost().unwrap();
-        assert_eq!(alternative.mana, cost![1, R]);
+        assert_eq!(alternative.pay.mana, cost![1, R]);
         assert_eq!(alternative.from, Some(terms::ZoneName::Graveyard));
         assert!(alternative.condition.is_some());
-        assert_eq!(alternative.parts, Vec::<terms::CastCostPart>::new());
+        assert_eq!(alternative.pay.parts, Vec::<terms::CostPart>::new());
     }
 }

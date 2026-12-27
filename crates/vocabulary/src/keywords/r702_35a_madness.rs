@@ -36,7 +36,7 @@ use crate::prelude::*;
 /// resolves; an effect referencing the discarded card after the trigger has resolved cannot
 /// find it.
 #[keyword("702.35a/madness")]
-pub fn madness(mana: logic::Cost) -> logic::Keyword {
+pub fn madness(mana: logic::Mana) -> logic::Keyword {
     if_(THIS)
         .would(PUT_INTO_GRAVEYARD)
         .when(zone_is(HAND).of(moved_from()) & BY_DISCARD)

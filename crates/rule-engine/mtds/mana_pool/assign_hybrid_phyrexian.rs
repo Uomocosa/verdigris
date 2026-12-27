@@ -1,6 +1,6 @@
 use crate::cards;
 
-pub fn assign_hybrid_phyrexian(pool: &mut cards::ManaPool, cost: cards::Cost) -> bool {
+pub fn assign_hybrid_phyrexian(pool: &mut cards::ManaPool, cost: cards::Mana) -> bool {
     let hybrids: Vec<(cards::Color, cards::Color)> = cost
         .phyrexian_symbols()
         .iter()
@@ -103,7 +103,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let cost =
-            cards::Cost::default().with_phyrexian_hybrid(cards::Color::Green, cards::Color::Blue);
+            cards::Mana::default().with_phyrexian_hybrid(cards::Color::Green, cards::Color::Blue);
         let mut pool = mana![G];
         assert!(assign_hybrid_phyrexian(&mut pool, cost));
         assert_eq!(pool, cards::ManaPool::EMPTY);

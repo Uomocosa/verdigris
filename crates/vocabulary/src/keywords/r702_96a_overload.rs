@@ -36,7 +36,7 @@ use crate::prelude::*;
 /// not apply to each object. No card in the pool overloads that way today (grep test cards for
 /// `overload`: only Cyclonic Rift, a single instruction).
 #[keyword(ID)]
-pub fn overload(mana: logic::Cost) -> logic::Keyword {
+pub fn overload(mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST);
     if_(cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH))
 }

@@ -83,10 +83,7 @@ pub const fn untap() -> terms::PermanentActivation {
 }
 
 #[must_use]
-pub fn activated(
-    cost: impl Into<terms::ActivationCost>,
-    effect: logic::Effect,
-) -> terms::ActivatedAbility {
+pub fn activated(cost: impl Into<logic::Cost>, effect: logic::Effect) -> terms::ActivatedAbility {
     terms::ActivatedAbility::Effect {
         cost: cost.into(),
         effect: Box::new(effect),
@@ -99,7 +96,7 @@ pub fn activated(
 #[must_use]
 pub fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
     terms::ActivatedAbility::Mana {
-        cost: terms::ActivationCost::from(card_text::tap(THIS)),
+        cost: logic::Cost::from(card_text::tap(THIS)),
         produces,
         zone: terms::ZoneName::Battlefield,
         timing: terms::Timing::Instant,

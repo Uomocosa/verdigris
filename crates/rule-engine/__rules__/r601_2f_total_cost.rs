@@ -48,7 +48,7 @@ type LockingInTheTotalCost<'w, 's> = Query<
 ///
 /// A payment option (702.51a, 702.66a, 702.126a) is read from the spell's keywords and from
 /// granted changes. Each colored mana of the locked-in total, a hybrid symbol included (107.4e,
-/// `Cost::hybrid` in `logic::hybrid_index` order), gets one option per colored `MayPay`; each
+/// `Mana::hybrid` in `logic::hybrid_index` order), gets one option per colored `MayPay`; each
 /// generic mana gets one pick per generic `MayPay`. A repeated instance is redundant (702.51d,
 /// 702.66c, 702.126c), so each is read once.
 ///
@@ -138,7 +138,7 @@ pub fn r601_2f_total_cost(
     {
         let base = unpaid.mana;
         let commander_tax = commander_tax(&answers, commander, commander_casts, cast_from);
-        let base = cards::Cost {
+        let base = cards::Mana {
             generic: base.generic.saturating_add(commander_tax),
             ..base
         };
@@ -208,11 +208,11 @@ fn locked_in_total(
     answers: &datalog::Answers,
     failures: &mut datalog::TranslationFailures,
     spell: Entity,
-    base: cards::Cost,
-) -> cards::Cost {
+    base: cards::Mana,
+) -> cards::Mana {
     let mut total = base;
-    let mut increases: Vec<cards::Cost> = Vec::new();
-    let mut reductions: Vec<cards::Cost> = Vec::new();
+    let mut increases: Vec<cards::Mana> = Vec::new();
+    let mut reductions: Vec<cards::Mana> = Vec::new();
     match datalog::Solver::cost_changes(answers, spell) {
         Ok(changes) => {
             let mut every_answer_read_back = true;
@@ -312,11 +312,11 @@ fn ask_for_an_assisting_player(
 fn payment_queue(
     answers: &datalog::Answers,
     spell: Entity,
-    total: &cards::Cost,
+    total: &cards::Mana,
 ) -> Vec<stack::PaymentChoice> {
     let characteristics = answers.rules.characteristics(spell, false);
-    let mut colored: Vec<terms::CastCostPart> = Vec::new();
-    let mut generic: Vec<terms::CastCostPart> = Vec::new();
+    let mut colored: Vec<terms::CostPart> = Vec::new();
+    let mut generic: Vec<terms::CostPart> = Vec::new();
     for modification in
         characteristics.keywords.iter().flat_map(vocabulary::logic::Keyword::abilities)
     {
@@ -380,7 +380,7 @@ fn first_payment_choice(
     failures: &mut datalog::TranslationFailures,
     spell: Entity,
     controller: players::PlayerId,
-    total: &cards::Cost,
+    total: &cards::Mana,
 ) -> (Option<actions::PickChoice>, Vec<stack::PaymentChoice>) {
     let mut remaining = payment_queue(answers, spell, total);
     let mut first_choice = None;

@@ -16,7 +16,7 @@ use crate::terms;
 /// (718.3a–b); they are not part of the cost carried here.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CastPrototyped {
-    pub cost: logic::Cost,
+    pub cost: logic::Mana,
     pub power_toughness: Option<terms::PowerToughness>,
 }
 
@@ -26,7 +26,7 @@ impl CastPrototyped {
     #[must_use]
     pub const fn using(
         mut self,
-        cost: logic::Cost,
+        cost: logic::Mana,
         power_toughness: terms::PowerToughness,
     ) -> Self {
         self.cost = cost;

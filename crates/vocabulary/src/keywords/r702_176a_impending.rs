@@ -36,7 +36,7 @@ use crate::prelude::*;
 /// question in `r601_2c` as before, which differs from 601.2b’s announcement as the cast
 /// begins.
 #[keyword(ID)]
-pub fn impending(n: i32, mana: logic::Cost) -> logic::Keyword {
+pub fn impending(n: i32, mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST);
     enters_with(n * TIME).if_(cost(ID).was_paid());
     THIS.is_not_a(CREATURE).as_long_as(cost(ID).was_paid() & THIS.has_counter(TIME));

@@ -35,9 +35,9 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let definition = cards::instant("Think Twice", logic::Cost::default())
-            .keyword(keywords::flashback(logic::Cost::default()))
-            .keyword(keywords::escape(pay(logic::Cost::default())));
+        let definition = cards::instant("Think Twice", logic::Mana::default())
+            .keyword(keywords::flashback(logic::Mana::default()))
+            .keyword(keywords::escape(pay(logic::Mana::default())));
         let from_graveyard = alternative_cast_costs_from(&definition, terms::ZoneName::Graveyard);
         assert_eq!(from_graveyard.len(), 2);
         assert_eq!(from_graveyard[0].id, terms::KeywordId("702.34a/flashback"));
@@ -48,7 +48,7 @@ mod tests {
         );
         let djinn = cards::creature(
             "Djinn of Fool's Fall",
-            logic::Cost::default(),
+            logic::Mana::default(),
             terms::PowerToughness {
                 power: 4,
                 toughness: 3,
@@ -58,14 +58,14 @@ mod tests {
         let from_exile = alternative_cast_costs_from(&djinn, terms::ZoneName::Exile);
         assert_eq!(from_exile.len(), 1);
         assert_eq!(from_exile[0].id, terms::KeywordId("702.170a/plot"));
-        assert_eq!(from_exile[0].mana, logic::Cost::default());
+        assert_eq!(from_exile[0].pay.mana, logic::Mana::default());
         assert!(from_exile[0].condition.is_some());
-        let saw_it = cards::instant("Saw It Coming", logic::Cost::default())
+        let saw_it = cards::instant("Saw It Coming", logic::Mana::default())
             .keyword(keywords::foretell(cost![1, U]));
         let from_exile = alternative_cast_costs_from(&saw_it, terms::ZoneName::Exile);
         assert_eq!(from_exile.len(), 1);
         assert_eq!(from_exile[0].id, terms::KeywordId("702.143a/foretell"));
-        assert_eq!(from_exile[0].mana, cost![1, U]);
+        assert_eq!(from_exile[0].pay.mana, cost![1, U]);
         assert!(from_exile[0].condition.is_some());
     }
 }

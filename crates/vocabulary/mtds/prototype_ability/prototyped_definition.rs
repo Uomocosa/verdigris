@@ -44,6 +44,6 @@ mod tests {
             cost![10],
             "718.4: the printed card is unchanged"
         );
-        let _ = logic::Cost::default();
+        let _ = logic::Mana::default();
     }
 }

@@ -35,10 +35,10 @@ pub struct FaceDownAbility {
     pub id: terms::KeywordId,
     /// 702.37a: "by paying {3} rather than paying its mana cost" (702.168a says the same
     /// for disguise).
-    pub cast_cost: logic::Cost,
+    pub cast_cost: logic::Mana,
     /// 702.37e: "show all players what the permanent’s morph cost would be if it were face up,
     /// pay that cost, then turn the permanent face up" (702.168d says the same for disguise).
-    pub turn_up_cost: logic::Cost,
+    pub turn_up_cost: logic::Mana,
     /// The cause written on `events::TurnFaceUp` when this cost is paid to turn the permanent
     /// face up: the granting keyword's own id (stamped onto the turn-up half by
     /// `Keyword::abilities`, as an `AnyTime` cause is), so “its megamorph cost was paid”
@@ -102,7 +102,7 @@ mod tests {
         assert!(face_down.name.is_empty(), "702.37a: no name");
         assert_eq!(
             face_down.cost,
-            logic::Cost::default(),
+            logic::Mana::default(),
             "702.37a: no mana cost"
         );
         assert_eq!(face_down.type_line.types, vec![terms::CardType::Creature]);

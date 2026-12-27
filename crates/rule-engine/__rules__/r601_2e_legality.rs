@@ -19,7 +19,7 @@ const PAY_COST_CARDS: actions::ChoiceId = actions::ChoiceId("601.2h");
 fn cost_part_choice(
     spell: Entity,
     controller: players::PlayerId,
-    part: &terms::CastCostPart,
+    part: &terms::CostPart,
 ) -> actions::PickChoice {
     let zone = match part.from_zone() {
         terms::ZoneName::Library
@@ -34,42 +34,56 @@ fn cost_part_choice(
         terms::ZoneName::Stack => terms::Zone::Stack,
     };
     let check = match part {
-        terms::CastCostPart::Exile { .. }
-        | terms::CastCostPart::ReturnToHand { .. }
-        | terms::CastCostPart::Tap { .. }
-        | terms::CastCostPart::ChooseOpponent { .. } => actions::CandidateCheck::None,
-        terms::CastCostPart::Sacrifice { .. } => actions::CandidateCheck::Sacrifice {
+        terms::CostPart::Exile { .. }
+        | terms::CostPart::ReturnToHand { .. }
+        | terms::CostPart::Tap { .. }
+        | terms::CostPart::Permanent(_)
+        | terms::CostPart::SelfCost(_)
+        | terms::CostPart::TapOthers(_)
+        | terms::CostPart::ExileMaterials(_)
+        | terms::CostPart::ChooseOpponent { .. } => actions::CandidateCheck::None,
+        terms::CostPart::Sacrifice { .. } => actions::CandidateCheck::Sacrifice {
             cause: rules::EventId("601.2h/pay-cost"),
         },
-        terms::CastCostPart::Discard { .. } => actions::CandidateCheck::Discard {
+        terms::CostPart::Discard { .. } => actions::CandidateCheck::Discard {
             cause: rules::EventId("601.2h/pay-cost"),
         },
     };
     let count = match part {
-        terms::CastCostPart::Tap { .. } => actions::Count::up_to(part.count()),
+        terms::CostPart::Tap { .. } => actions::Count::up_to(part.count()),
         _ => actions::Count::exactly(part.count()),
     };
     let filter = match part {
-        terms::CastCostPart::Tap { .. } => {
-            part.filter().clone()
+        terms::CostPart::Tap { filter, .. } => {
+            filter.clone()
                 & effects::Filter::controlled_by(rules::Players::You)
                 & effects::Filter::from(!rules::has::<cards::Tapped>())
                 & !effects::Filter::source()
         }
-        terms::CastCostPart::ChooseOpponent { .. } => part.filter().clone(),
-        terms::CastCostPart::Sacrifice { .. } => {
-            part.filter().clone()
+        terms::CostPart::ChooseOpponent { filter } => filter.clone(),
+        terms::CostPart::Sacrifice { filter, .. } => {
+            filter.clone()
                 & effects::Filter::controlled_by(rules::Players::You)
                 & !effects::Filter::source()
         }
-        terms::CastCostPart::ReturnToHand { .. } => {
-            part.filter().clone()
+        terms::CostPart::ReturnToHand { filter, .. } => {
+            filter.clone()
                 & effects::Filter::controlled_by(rules::Players::You)
                 & effects::Filter::from(rules::has::<cards::Tapped>())
                 & !effects::Filter::source()
         }
+        terms::CostPart::Permanent(_)
+        | terms::CostPart::SelfCost(_)
+        | terms::CostPart::TapOthers(_)
+        | terms::CostPart::ExileMaterials(_) => {
+            !(effects::Filter::permanent() & effects::Filter::permanent())
+        }
         _ => {
-            part.filter().clone() & effects::Filter::from_in_zone(zone) & !effects::Filter::source()
+            part.filter()
+                .cloned()
+                .unwrap_or_else(|| !(effects::Filter::permanent() & effects::Filter::permanent()))
+                & effects::Filter::from_in_zone(zone)
+                & !effects::Filter::source()
         }
     };
     actions::PickChoice {
@@ -88,11 +102,17 @@ fn cost_part_choice(
     }
 }
 
-fn tap_answer_count(
-    part: &terms::CastCostPart,
-    chosen_for_part: u32,
-    legal: usize,
-) -> actions::Count {
+const fn activation_part(part: &terms::CostPart) -> bool {
+    matches!(
+        part,
+        terms::CostPart::Permanent(_)
+            | terms::CostPart::SelfCost(_)
+            | terms::CostPart::TapOthers(_)
+            | terms::CostPart::ExileMaterials(_)
+    )
+}
+
+fn tap_answer_count(part: &terms::CostPart, chosen_for_part: u32, legal: usize) -> actions::Count {
     let needed = part.min_count().saturating_sub(chosen_for_part);
     let min = u32::from(needed != 0);
     let max =
@@ -177,7 +197,7 @@ fn untap_the_chosen_tap_cards(
     for entry in &parts.parts {
         let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
         for card in chosen.by_ref().take(count) {
-            if matches!(entry.part, terms::CastCostPart::Tap { .. }) {
+            if matches!(entry.part, terms::CostPart::Tap { .. }) {
                 commands.entity(*card).remove::<cards::Tapped>();
             }
         }
@@ -297,7 +317,9 @@ fn clear_cast_costs(commands: &mut Commands, spell: Entity) {
 /// several picks (conspire's tap, 702.78a): a card chosen in an earlier answer to that part
 /// is no candidate in the next, and one answer may tap fewer than the part still needs but
 /// never none while it needs some; harmonize's tap needs none (`minimum` 0), so its answer
-/// may still be empty.
+/// may still be empty. An activation part (`{T}` on the source, this card, tap others, craft
+/// materials) in a casting cost is likewise unpayable here: the whole cast returns (732)
+/// rather than the part being skipped.
 pub fn r601_2e_legality(
     mut rejected: MessageWriter<actions::Rejected>,
     mut asks: MessageWriter<actions::Ask>,
@@ -331,12 +353,12 @@ pub fn r601_2e_legality(
         };
         let part = &entry.part;
         let choice = cost_part_choice(spell, **controller, part);
-        let chosen_for_part = u32::try_from(remaining).unwrap_or(u32::MAX);
-        let needed =
-            usize::try_from(part.min_count().saturating_sub(chosen_for_part)).unwrap_or(usize::MAX);
+        let chosen = u32::try_from(remaining).unwrap_or(u32::MAX);
+        let needed = usize::try_from(part.min_count().saturating_sub(chosen)).unwrap_or(usize::MAX);
         let mut legal = legal_cost_cards(&answers, &mut failures, &choice);
-        legal.retain(|candidate| !unpaid_parts.chosen.contains(candidate));
-        if legal.len() < needed {
+        legal
+            .retain(|candidate| !activation_part(part) && !unpaid_parts.chosen.contains(candidate));
+        if activation_part(part) || legal.len() < needed {
             clear_cast_costs(&mut commands, spell);
             untap_the_chosen_tap_cards(&mut commands, unpaid_parts);
             return_to_before_the_cast(
@@ -394,8 +416,8 @@ pub fn r601_2e_legality(
             continue;
         }
         let choice = match &part {
-            terms::CastCostPart::Tap { .. } => actions::PickChoice {
-                count: tap_answer_count(part, chosen_for_part, legal.len()),
+            terms::CostPart::Tap { .. } => actions::PickChoice {
+                count: tap_answer_count(part, chosen, legal.len()),
                 among: actions::Candidates::Fixed(legal.into_iter().collect()),
                 ..choice
             },

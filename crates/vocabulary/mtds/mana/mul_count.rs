@@ -1,7 +1,7 @@
 use crate::logic;
 use crate::terms;
 
-pub const fn mul_count(cost: logic::Cost, per: terms::Count) -> terms::CostAmount {
+pub const fn mul_count(cost: logic::Mana, per: terms::Count) -> terms::CostAmount {
     terms::CostAmount {
         mana: cost,
         per: Some(per),

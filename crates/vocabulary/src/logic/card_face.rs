@@ -9,7 +9,7 @@ use crate::terms;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CardFace {
     pub name: terms::CardName,
-    pub cost: logic::Cost,
+    pub cost: logic::Mana,
     pub stated_colors: Vec<terms::Color>,
     pub type_line: logic::TypeLine,
     pub power_toughness: Option<terms::PowerToughness>,

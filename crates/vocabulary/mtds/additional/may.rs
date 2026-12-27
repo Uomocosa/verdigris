@@ -1,12 +1,8 @@
 use crate::logic;
 
-pub fn may(
-    mut additional: logic::Additional,
-    paid: impl Into<logic::CostExpr>,
-) -> logic::Additional {
+pub fn may(mut additional: logic::Additional, paid: impl Into<logic::Cost>) -> logic::Additional {
     let paid = paid.into();
-    additional.mana = paid.mana;
-    additional.parts = paid.parts;
+    additional.pay = paid;
     additional
 }
 
@@ -26,8 +22,8 @@ mod tests {
             additional_cost(terms::KeywordId("test/additional")),
             pay(cost![1, U]),
         );
-        assert_eq!(builder.mana, cost![1, U]);
-        assert_eq!(builder.parts, Vec::<terms::CastCostPart>::new());
-        let _ = logic::Cost::default();
+        assert_eq!(builder.pay.mana, cost![1, U]);
+        assert_eq!(builder.pay.parts, Vec::<terms::CostPart>::new());
+        let _ = logic::Mana::default();
     }
 }

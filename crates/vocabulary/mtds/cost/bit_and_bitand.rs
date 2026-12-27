@@ -1,7 +1,7 @@
 use crate::logic;
 
-pub fn bit_and_bitand(left: logic::CostExpr, right: logic::CostExpr) -> logic::CostExpr {
-    logic::CostExpr {
+pub fn bit_and_bitand(left: logic::Cost, right: logic::Cost) -> logic::Cost {
+    logic::Cost {
         mana: left.mana.increased_by(right.mana),
         parts: left.parts.into_iter().chain(right.parts).collect(),
     }
@@ -21,7 +21,7 @@ mod tests {
         assert_eq!(joined.mana, cost![1]);
         assert_eq!(
             joined.parts,
-            vec![terms::CastCostPart::Sacrifice {
+            vec![terms::CostPart::Sacrifice {
                 count: 1,
                 filter: creature(),
             }]

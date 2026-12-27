@@ -16,7 +16,7 @@ pub struct MayPay {
 impl MayPay {
     /// The change that lets the caster pay each mana of the symbol with `part` instead.
     /// `part` is one non-mana cost action (`tap(..)`, or a
-    /// `CastCostPart`); mana or several actions joined with `&` cannot pay a symbol, so
+    /// `CostPart`); mana or several actions joined with `&` cannot pay a symbol, so
     /// they become a part no game can pay, never a free symbol.
-    pub fn with(self, part: impl Into<logic::CostExpr>) -> terms::Modification {}
+    pub fn with(self, part: impl Into<logic::Cost>) -> terms::Modification {}
 }

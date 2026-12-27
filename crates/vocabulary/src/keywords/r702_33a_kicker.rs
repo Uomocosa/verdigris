@@ -47,7 +47,7 @@ use crate::prelude::*;
 /// and kicked-only targets (702.33g) are not modelled — a kicked conditional
 /// part's targets are still the spell's single target, chosen whether or not it was kicked.
 #[keyword(ID)]
-pub fn kicker(mana: logic::Cost) -> logic::Keyword {
+pub fn kicker(mana: logic::Mana) -> logic::Keyword {
     additional_cost(ID).may(pay(mana))
 }
 

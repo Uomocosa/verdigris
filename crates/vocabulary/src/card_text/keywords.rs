@@ -48,7 +48,7 @@ pub fn mountainwalk() -> logic::Keyword {
 }
 
 #[must_use]
-pub fn mountaincycling(cost: logic::Cost) -> logic::Keyword {
+pub fn mountaincycling(cost: logic::Mana) -> logic::Keyword {
     typecycling(card_text::subtype(MOUNTAIN), cost)
 }
 

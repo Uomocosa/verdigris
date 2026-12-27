@@ -861,7 +861,7 @@ mod tests {
         assert_eq!(copied, form);
         let printed = cards::creature(
             "Test Bear",
-            logic::Cost::default(),
+            logic::Mana::default(),
             terms::PowerToughness {
                 power: 2,
                 toughness: 2,
@@ -895,16 +895,16 @@ mod tests {
         let bestow = CastForm::Bestowed(terms::KeywordId("702.103a/bestow"));
         let with_bestow = cards::creature(
             "Test Wolf",
-            logic::Cost::default(),
+            logic::Mana::default(),
             terms::PowerToughness {
                 power: 3,
                 toughness: 1,
             },
         )
-        .keyword(keywords::bestow(logic::Cost {
+        .keyword(keywords::bestow(logic::Mana {
             generic: 4,
             green: 1,
-            ..logic::Cost::default()
+            ..logic::Mana::default()
         }))
         .subtype(WOLF);
         let bestowed = bestow.considered_definition(&with_bestow);
@@ -936,7 +936,7 @@ mod tests {
         let mutate = CastForm::Mutating(terms::KeywordId("702.140a/mutate"));
         let printed = cards::creature(
             "Test Beast",
-            logic::Cost::default(),
+            logic::Mana::default(),
             terms::PowerToughness {
                 power: 4,
                 toughness: 4,
@@ -975,7 +975,7 @@ mod tests {
         let disturb = CastForm::BackFace(terms::KeywordId("702.146a/disturb"));
         let front = cards::creature(
             "Test Bear",
-            logic::Cost::default(),
+            logic::Mana::default(),
             terms::PowerToughness {
                 power: 2,
                 toughness: 2,

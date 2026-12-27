@@ -22,10 +22,10 @@ mod tests {
     fn test_usage() {
         let definition = cards::instant(
             "Murder",
-            logic::Cost {
+            logic::Mana {
                 generic: 1,
                 black: 2,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
         )
         .spell(card_text::destroy(card_text::target(1, creature())));

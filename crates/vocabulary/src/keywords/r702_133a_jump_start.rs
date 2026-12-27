@@ -47,11 +47,11 @@ mod tests {
         assert_eq!(keyword.alternative_cost(), None);
         let additional = keyword.additional_cost().unwrap();
         assert_eq!(additional.id, terms::KeywordId("702.133a/jump-start"));
-        assert_eq!(additional.mana, logic::Cost::default());
+        assert_eq!(additional.pay.mana, logic::Mana::default());
         assert_eq!(additional.from, Some(terms::ZoneName::Graveyard));
         assert_eq!(
-            additional.parts,
-            vec![terms::CastCostPart::discard_from_hand(1)]
+            additional.pay.parts,
+            vec![terms::CostPart::discard_from_hand(1)]
         );
     }
 }

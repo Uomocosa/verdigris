@@ -7,7 +7,7 @@ use crate::prelude::*;
 ///
 /// 702.65b If either half of the exchange can’t be completed, the ability has no effect.
 #[keyword("702.65a/aura-swap")]
-pub fn aura_swap(cost: logic::Cost) -> logic::Keyword {
+pub fn aura_swap(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost,
         YOU.may(exchange(

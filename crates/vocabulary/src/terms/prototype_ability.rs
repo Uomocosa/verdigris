@@ -24,7 +24,7 @@ pub struct PrototypeAbility {
     /// The keyword granting this form (702.160a prototype).
     pub id: terms::KeywordId,
     /// 702.160a: the alternative mana cost, paid rather than the printed mana cost.
-    pub cost: logic::Cost,
+    pub cost: logic::Mana,
     /// 702.160a: the alternative power and toughness.
     pub power_toughness: terms::PowerToughness,
 }
@@ -33,7 +33,7 @@ impl PrototypeAbility {
     #[must_use]
     pub const fn new(
         id: terms::KeywordId,
-        cost: logic::Cost,
+        cost: logic::Mana,
         power_toughness: terms::PowerToughness,
     ) -> Self {
         Self {

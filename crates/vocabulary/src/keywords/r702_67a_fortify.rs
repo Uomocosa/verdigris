@@ -18,7 +18,7 @@ use crate::prelude::*;
 /// ability (`crates/rule-engine/__rules__/r602_2_activate_ability.rs:129`), so a second fortify
 /// instance is not reachable yet.
 #[keyword("702.67/fortify")]
-pub fn fortify(cost: logic::Cost) -> logic::Keyword {
+pub fn fortify(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost,
         attach(THIS).to(target(1, land() & controlled_by(YOU))),

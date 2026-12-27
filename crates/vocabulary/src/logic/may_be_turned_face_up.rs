@@ -21,7 +21,7 @@ impl MayBeTurnedFaceUp {
     /// “… by paying [cost]” (702.37e): the turn-up cost, paid any time its controller has
     /// priority. The cost's id is empty here; the enclosing keyword stamps its own onto it.
     #[must_use]
-    pub fn by(self, cost: impl Into<logic::CostExpr>) -> terms::Modification {}
+    pub fn by(self, cost: impl Into<logic::Cost>) -> terms::Modification {}
 }
 
 #[cfg(test)]

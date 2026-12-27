@@ -7,11 +7,11 @@ use crate::terms;
 /// matches (702.41a).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CostAmount {
-    pub mana: logic::Cost,
+    pub mana: logic::Mana,
     pub per: Option<terms::Count>,
 }
 
 #[rustfmt::skip]
-impl From<logic::Cost> for CostAmount {
-    fn from(mana: logic::Cost) -> Self { Self { mana, per: None } }
+impl From<logic::Mana> for CostAmount {
+    fn from(mana: logic::Mana) -> Self { Self { mana, per: None } }
 }

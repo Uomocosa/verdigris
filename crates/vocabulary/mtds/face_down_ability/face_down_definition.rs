@@ -4,7 +4,7 @@ use crate::terms;
 pub fn face_down_definition(ability: &terms::FaceDownAbility) -> logic::CardDefinition {
     logic::CardDefinition::Single(logic::CardFace {
         name: terms::CardName(String::new()),
-        cost: logic::Cost::default(),
+        cost: logic::Mana::default(),
         stated_colors: ability.listed.colors.clone(),
         type_line: logic::TypeLine {
             supertypes: Vec::new(),
@@ -39,7 +39,7 @@ mod tests {
         assert!(face_down.name.is_empty(), "702.37a: no name");
         assert_eq!(
             face_down.cost,
-            logic::Cost::default(),
+            logic::Mana::default(),
             "702.37a: no mana cost"
         );
         assert_eq!(face_down.type_line.types, vec![terms::CardType::Creature]);

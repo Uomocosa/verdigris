@@ -37,7 +37,7 @@ use crate::prelude::*;
 /// card moves. A `CastForm::Normal` cast from hand is still put the “you may pay” question
 /// in `r601_2c` as before, which differs from 601.2b’s announcement as the cast begins.
 #[keyword("702.76a/prowl")]
-pub fn prowl(mana: logic::Cost) -> logic::Keyword {
+pub fn prowl(mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST).if_(prowl_condition())
 }
 
@@ -72,13 +72,13 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.76a/prowl"));
         let alternative = keyword.alternative_cost().unwrap();
         assert_eq!(alternative.id, terms::KeywordId("702.76a/prowl"));
-        assert_eq!(alternative.mana, cost![2, U]);
+        assert_eq!(alternative.pay.mana, cost![2, U]);
         assert!(alternative.condition.is_some());
         assert_eq!(alternative.from, Some(terms::ZoneName::Hand));
-        assert_eq!(alternative.parts, Vec::<terms::CastCostPart>::new());
+        assert_eq!(alternative.pay.parts, Vec::<terms::CostPart>::new());
         assert!(!alternative.to_graveyard_if_not_cast);
         assert_eq!(
-            keywords::prowl(cost![2, U]).alternative_cost().unwrap().mana,
+            keywords::prowl(cost![2, U]).alternative_cost().unwrap().pay.mana,
             cost![2, U]
         );
     }

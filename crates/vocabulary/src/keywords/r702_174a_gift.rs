@@ -53,7 +53,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The keyword carries both parts (`gift` below): the cost as an additional-cost ability
-/// (`additional_cost(ID).may(choose_an_opponent())`, one `CastCostPart::ChooseOpponent` part
+/// (`additional_cost(ID).may(choose_an_opponent())`, one `CostPart::ChooseOpponent` part
 /// for an opponent, chosen at 601.2e and paid at 601.2h by recording the chosen player on the
 /// spell (`GiftPromisedTo`), so it cannot be responded to) and the given effect, one of the
 /// `[something]` builders below (702.174d-i). The second ability (702.174b) is contributed as

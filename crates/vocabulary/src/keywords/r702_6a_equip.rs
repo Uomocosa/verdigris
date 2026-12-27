@@ -21,7 +21,7 @@ use crate::prelude::*;
 /// “[Cost]: Attach this permanent to target planeswalker you control as though that planeswalker
 /// were a creature. Activate only as a sorcery.”
 #[keyword("702.6/equip")]
-pub fn equip(cost: logic::Cost) -> logic::Keyword {
+pub fn equip(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost,
         attach(THIS).to(target(1, creature() & controlled_by(YOU))),

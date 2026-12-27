@@ -5,8 +5,7 @@ use crate::terms;
 pub fn additional_cost(id: terms::KeywordId) -> logic::Additional {
     logic::Additional {
         id,
-        mana: logic::Cost::default(),
-        parts: Vec::new(),
+        pay: logic::Cost::default(),
         from: None,
         when: terms::AdditionalCostWhen::Announced,
         repeatable: false,

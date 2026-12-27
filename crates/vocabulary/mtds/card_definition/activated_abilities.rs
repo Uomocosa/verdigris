@@ -34,10 +34,10 @@ mod tests {
         );
         let bears = cards::creature(
             "Grizzly Bears",
-            logic::Cost {
+            logic::Mana {
                 generic: 1,
                 green: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
             terms::PowerToughness {
                 power: 2,
@@ -53,10 +53,12 @@ mod tests {
         };
         assert_eq!(
             *cost,
-            terms::ActivationCost::from([
-                terms::CostAction::Pay(cost![2, R]),
-                terms::CostAction::Permanent(terms::PermanentActivation::Untap),
-            ])
+            logic::Cost {
+                mana: cost![2, R],
+                parts: vec![terms::CostPart::Permanent(
+                    terms::PermanentActivation::Untap
+                )],
+            }
         );
         assert_eq!(
             effect.kind,

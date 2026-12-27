@@ -48,7 +48,7 @@ use crate::prelude::*;
 /// An X in the megamorph cost is not modelled yet (J08.9): the turn-up legality refuses a
 /// variable turn-up cost until the X choice exists, as for morph and disguise.
 #[keyword(ID)]
-pub fn megamorph(cost: logic::Cost) -> logic::Keyword {
+pub fn megamorph(cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_as(FACE_DOWN_2_2).by(pay(cost![3]).rather_than(MANA_COST));
     THIS.may_be_turned_face_up().by(pay(cost));
     statics::as_turned_face_up(1 * PLUS_ONE_PLUS_ONE).if_(was_megamorphed())

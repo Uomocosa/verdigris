@@ -22,7 +22,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The cost is an ability of the spell (`additional_cost(ID).may(sacrifice(one(..)))`, one
-/// `CastCostPart::Sacrifice` part, chosen at 601.2e and paid at 601.2h as a `Sacrifice` attempt
+/// `CostPart::Sacrifice` part, chosen at 601.2e and paid at 601.2h as a `Sacrifice` attempt
 /// (701.21a). Taking the chosen permanent reduces the spell's total cost by that permanent's
 /// mana cost (702.48c, rule 118.7's `reduced_by` shape) when the answer is taken, in
 /// `r601_2h_pay`.

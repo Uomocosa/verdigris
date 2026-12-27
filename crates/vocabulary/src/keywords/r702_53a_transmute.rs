@@ -17,7 +17,7 @@ use crate::prelude::*;
 /// “Reveal that card” (702.53a) is not modelled yet: no revealed marker exists for a card moving
 /// to a hidden zone (see `r701_23a_r701_23b_r701_23e_search`).
 #[keyword("702.53/transmute")]
-pub fn transmute(cost: logic::Cost) -> logic::Keyword {
+pub fn transmute(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & discard(THIS),
         YOU.search(LIBRARY.of(YOU))

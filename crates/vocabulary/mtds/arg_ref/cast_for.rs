@@ -2,7 +2,7 @@ use crate::card_text;
 use crate::logic;
 use crate::terms;
 
-pub fn cast_for(who: terms::ArgRef, cost: logic::Cost) -> logic::Effect {
+pub fn cast_for(who: terms::ArgRef, cost: logic::Mana) -> logic::Effect {
     card_text::cast_for(terms::ActionCost::mana_only(
         terms::KeywordId(""),
         cost,

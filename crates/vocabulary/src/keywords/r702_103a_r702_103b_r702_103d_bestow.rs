@@ -68,7 +68,7 @@ use crate::prelude::*;
 /// the cast-from-zone machinery can play a card from today. The words it misses are the
 /// “any zone from which you could play the card it’s on” above.
 #[keyword(ID)]
-pub fn bestow(mana: logic::Cost) -> logic::Keyword {
+pub fn bestow(mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST).bestowed();
     if_(cost(ID).was_paid()).becomes(ENCHANTMENT & AURA).gains(enchant(creature()))
 }
@@ -85,15 +85,15 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let mana = logic::Cost {
+        let mana = logic::Mana {
             generic: 4,
             green: 1,
-            ..logic::Cost::default()
+            ..logic::Mana::default()
         };
         let keyword = bestow(mana);
         assert_eq!(keyword.id, terms::KeywordId("702.103a/bestow"));
         assert_eq!(
-            keyword.alternative_cost().map(|cost| cost.mana),
+            keyword.alternative_cost().map(|cost| cost.pay.mana),
             Some(mana),
             "702.103a: bestow [cost] is paid rather than the mana cost"
         );

@@ -67,7 +67,7 @@ mod tests {
     use std::path::PathBuf;
 
     use rstest::rstest;
-    use verdigris_rule_engine::cards::{Color, Cost, ManaSymbol};
+    use verdigris_rule_engine::cards::{Color, Mana, ManaSymbol};
 
     use crate::cards;
 
@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn variable_symbol_uses_its_printed_letter() {
-        let [symbol] = Cost::default()
+        let [symbol] = Mana::default()
             .with_variable()
             .printed_symbols()
             .try_into()

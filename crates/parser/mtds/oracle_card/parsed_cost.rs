@@ -9,7 +9,7 @@ use winnow::token::take_till;
 use crate::ParseError;
 use crate::scryfall;
 
-pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<logic::Cost, ParseError> {
+pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<logic::Mana, ParseError> {
     let text = card.mana_cost.as_deref().unwrap_or("");
     let header = || ParseError::Header {
         card: card.name.clone(),
@@ -27,7 +27,7 @@ pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<logic::Cost, ParseErro
     if !input.is_empty() {
         return Err(header());
     }
-    let mut cost = logic::Cost::default();
+    let mut cost = logic::Mana::default();
     for symbol in symbols {
         cost = match symbol {
             "W" => cost.plus(terms::ManaSymbol::White).map_err(unsupported)?,
@@ -113,7 +113,7 @@ mod tests {
         };
         assert_eq!(parsed_cost(&card).expect("bears cost parses"), cost![1, G]);
         assert_eq!(
-            logic::Cost::default().plus(terms::ManaSymbol::Green).expect("green mana").green,
+            logic::Mana::default().plus(terms::ManaSymbol::Green).expect("green mana").green,
             1
         );
     }
@@ -130,7 +130,7 @@ mod tests {
         };
         assert_eq!(
             parsed_cost(&free).expect("empty cost parses"),
-            logic::Cost::default()
+            logic::Mana::default()
         );
         let variable = scryfall::OracleCard {
             name: String::from("Endless One"),
@@ -175,7 +175,7 @@ mod tests {
         };
         assert_eq!(
             parsed_cost(&card).expect("phyrexian cost parses"),
-            logic::Cost::default().with_phyrexian(terms::Color::Red)
+            logic::Mana::default().with_phyrexian(terms::Color::Red)
         );
     }
 
@@ -191,11 +191,11 @@ mod tests {
         };
         assert_eq!(
             parsed_cost(&card).expect("hybrid phyrexian cost parses"),
-            logic::Cost {
+            logic::Mana {
                 generic: 2,
                 green: 1,
                 blue: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             }
             .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue)
         );
@@ -213,9 +213,9 @@ mod tests {
         };
         assert_eq!(
             parsed_cost(&card).expect("hybrid cost parses"),
-            logic::Cost {
+            logic::Mana {
                 generic: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             }
             .with_hybrid(terms::Color::Green, terms::Color::White)
             .with_hybrid(terms::Color::Green, terms::Color::White)

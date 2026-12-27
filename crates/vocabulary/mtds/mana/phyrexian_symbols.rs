@@ -1,7 +1,7 @@
 use crate::logic;
 use crate::terms;
 
-pub fn phyrexian_symbols(cost: &logic::Cost) -> Vec<terms::ManaSymbol> {
+pub fn phyrexian_symbols(cost: &logic::Mana) -> Vec<terms::ManaSymbol> {
     let mut symbols = Vec::new();
     for (color, count) in [
         terms::Color::White,
@@ -55,14 +55,14 @@ mod tests {
     fn test_usage() {
         assert_eq!(phyrexian_symbols(&cost![1, G]), Vec::new());
         assert_eq!(
-            phyrexian_symbols(&logic::Cost::default().with_phyrexian(terms::Color::Red)),
+            phyrexian_symbols(&logic::Mana::default().with_phyrexian(terms::Color::Red)),
             vec![terms::ManaSymbol::Phyrexian(terms::Color::Red)]
         );
-        let tamiyo = logic::Cost {
+        let tamiyo = logic::Mana {
             generic: 2,
             green: 1,
             blue: 1,
-            ..logic::Cost::default()
+            ..logic::Mana::default()
         }
         .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue);
         assert_eq!(
@@ -72,10 +72,10 @@ mod tests {
                 terms::Color::Green,
             )]
         );
-        let nissa = logic::Cost {
+        let nissa = logic::Mana {
             generic: 3,
             green: 2,
-            ..logic::Cost::default()
+            ..logic::Mana::default()
         }
         .with_phyrexian(terms::Color::Green)
         .with_phyrexian(terms::Color::Green);

@@ -93,6 +93,11 @@ const MATERIALS: actions::ChoiceId = actions::ChoiceId("702.167a/materials");
 ///
 /// # Notes
 ///
+/// An activation pays the parts an activation can pay: `{T}`/`{Q}` on the source, this
+/// card, tap others, one return to hand and craft materials. A cost carrying any other
+/// part, or two parts of one such kind, cannot be activated: 118.3 “A player can’t pay a
+/// cost without having the necessary resources to pay it fully.”
+///
 /// The mana part of the activation cost is paid by 601.2g/h from the `UnpaidCost` marker placed on
 /// the stack object. The `{Q}` payment removes `Tapped` directly, mirroring how `r605_3a` pays
 /// `{T}` rather than announcing an `Untap` event, whose pipeline is registered only for the untap
@@ -351,12 +356,46 @@ fn ask_cost_choices(
     }
 }
 
+fn activation_parts_payable(cost: &abilities::Cost) -> bool {
+    let mut permanent: u32 = 0;
+    let mut self_cost: u32 = 0;
+    let mut tap_others: u32 = 0;
+    let mut return_to_hand: u32 = 0;
+    let mut materials: u32 = 0;
+    for part in &cost.parts {
+        match part {
+            vocabulary::terms::CostPart::Permanent(_) => permanent = permanent.saturating_add(1),
+            vocabulary::terms::CostPart::SelfCost(_) => self_cost = self_cost.saturating_add(1),
+            vocabulary::terms::CostPart::TapOthers(_) => tap_others = tap_others.saturating_add(1),
+            vocabulary::terms::CostPart::Tap {
+                count: 1,
+                minimum: 1,
+                filter,
+            } if *filter == vocabulary::card_text::another_creature() => {
+                tap_others = tap_others.saturating_add(1);
+            }
+            vocabulary::terms::CostPart::ReturnToHand { count: 1, .. } => {
+                return_to_hand = return_to_hand.saturating_add(1);
+            }
+            vocabulary::terms::CostPart::ExileMaterials(_) => {
+                materials = materials.saturating_add(1);
+            }
+            _ => return false,
+        }
+    }
+    permanent <= 1 && self_cost <= 1 && tap_others <= 1 && return_to_hand <= 1 && materials <= 1
+}
+
 fn activation_choices(
     answers: &datalog::Answers,
     permanent: Entity,
     player: players::PlayerId,
-    cost: &abilities::ActivationCost,
+    cost: &abilities::Cost,
 ) -> Option<CostChoices> {
+    if !activation_parts_payable(cost) {
+        bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?cost.parts, "activation cost has a part an activation cannot pay, or two of one kind");
+        return None;
+    }
     let return_to_hand = cost.return_to_hand().as_ref().and_then(|filter| {
         datalog::Solver::return_candidates(answers, permanent, player, filter)
             .map(|_candidates| filter.clone())
@@ -386,7 +425,7 @@ fn put_ability_on_stack(
     stack: Entity,
     source: Entity,
     player: players::PlayerId,
-    cost: &abilities::ActivationCost,
+    cost: &abilities::Cost,
     effect: &vocabulary::logic::Effect,
     activation: events::Activate,
 ) -> Entity {
@@ -403,7 +442,7 @@ fn put_ability_on_stack(
             activation: Some(activation),
         },
         stack::UnpaidCost {
-            mana: cost.mana(),
+            mana: cost.mana,
             permanent: cost.permanent(),
             self_cost: cost.self_cost(),
             tap_others: cost.tap_others(),
@@ -1615,7 +1654,7 @@ mod tests {
         assert!(game.has::<cards::Token>(token));
         let definition = game.get::<cards::CardDefinition>(token).unwrap();
         assert_eq!(definition.name, "Sacred Cat".into());
-        assert_eq!(definition.cost, cards::Cost::default());
+        assert_eq!(definition.cost, cards::Mana::default());
         assert_eq!(
             game.get::<cards::EffectiveColors>(token).unwrap().to_vec(),
             vec![cards::Color::White]
@@ -1654,7 +1693,7 @@ mod tests {
         assert!(game.has::<cards::Token>(token));
         let definition = game.get::<cards::CardDefinition>(token).unwrap();
         assert_eq!(definition.name, "Adorned Pouncer".into());
-        assert_eq!(definition.cost, cards::Cost::default());
+        assert_eq!(definition.cost, cards::Mana::default());
         assert_eq!(
             game.get::<cards::EffectiveColors>(token).unwrap().to_vec(),
             vec![cards::Color::Black]

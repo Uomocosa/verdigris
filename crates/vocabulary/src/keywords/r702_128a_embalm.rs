@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// No card or effect reads the embalmed designation today, so the token is not stamped
 /// with it.
 #[keyword("702.128/embalm")]
-pub fn embalm(cost: logic::Cost) -> logic::Keyword {
+pub fn embalm(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & exile(THIS),
         create_copy_of(1, THIS)

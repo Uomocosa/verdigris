@@ -23,15 +23,15 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let definition = cards::instant("Think Twice", logic::Cost::default())
-            .keyword(keywords::flashback(logic::Cost::default()));
+        let definition = cards::instant("Think Twice", logic::Mana::default())
+            .keyword(keywords::flashback(logic::Mana::default()));
         assert_eq!(
             alternative_cast_cost_from(&definition, terms::ZoneName::Graveyard),
             Some(terms::ActionCost {
                 condition: Some(spell_being_cast().is_a(instant() | sorcery())),
                 ..terms::ActionCost::mana_only(
                     terms::KeywordId("702.34a/flashback"),
-                    logic::Cost::default(),
+                    logic::Mana::default(),
                     terms::ZoneName::Graveyard,
                 )
             })

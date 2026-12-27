@@ -9,7 +9,7 @@ use crate::terms;
 /// cannot, because the fn item does not coerce there. The constructor is called
 /// with a default argument for each parameter, so this covers the constructor
 /// shapes keywords have: no parameters, or parameters that are counts or costs
-/// (`backup`'s `i32`, a cost's `logic::Cost`). A `Keyword` value itself carries
+/// (`backup`'s `i32`, a cost's `logic::Mana`). A `Keyword` value itself carries
 /// the `()` marker.
 pub trait KeywordConstructor<Args> {
     #[must_use]

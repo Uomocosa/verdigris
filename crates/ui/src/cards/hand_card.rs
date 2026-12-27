@@ -30,7 +30,7 @@ mod tests {
     use gpui::{App, IntoElement as _};
     use lele_preview_core::scene::Kind;
     use verdigris_rule_engine::PLUS_ONE_PLUS_ONE;
-    use verdigris_rule_engine::cards::{Color, Cost, ManaSymbol, PowerToughness, creature};
+    use verdigris_rule_engine::cards::{Color, Mana, ManaSymbol, PowerToughness, creature};
     use verdigris_rule_engine::testing::{FOREST, GRIZZLY_BEARS};
 
     use crate::cards;
@@ -92,7 +92,7 @@ mod tests {
                 build: Box::new(move |_cx: &mut App| {
                     let definition = creature(
                         "Symbol Test",
-                        Cost::default().with_phyrexian(Color::Green),
+                        Mana::default().with_phyrexian(Color::Green),
                         PowerToughness {
                             power: 2,
                             toughness: 2,

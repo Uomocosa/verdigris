@@ -31,7 +31,7 @@ use crate::prelude::*;
 /// cleave cost, that spell doesn't have any of the text in square brackets while it's on the
 /// stack.”
 #[keyword(ID)]
-pub fn cleave(mana: logic::Cost) -> logic::Keyword {
+pub fn cleave(mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST);
     if_(cost(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS))
 }

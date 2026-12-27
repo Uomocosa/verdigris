@@ -35,7 +35,7 @@ use crate::prelude::*;
 /// announcement is known when targets are chosen at 601.2c, and a spell cast without
 /// paying awaken is cast as though it did not require the land target.
 #[keyword(ID)]
-pub fn awaken(counters: i32, mana: logic::Cost) -> logic::Keyword {
+pub fn awaken(counters: i32, mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST);
     spell_ability(awakened_land(counters))
 }

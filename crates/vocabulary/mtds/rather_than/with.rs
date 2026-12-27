@@ -1,9 +1,8 @@
 use crate::logic;
 
-pub fn with(mut cost: logic::RatherThan, part: impl Into<logic::CostExpr>) -> logic::RatherThan {
+pub fn with(mut cost: logic::RatherThan, part: impl Into<logic::Cost>) -> logic::RatherThan {
     let part = part.into();
-    cost.mana = cost.mana.increased_by(part.mana);
-    cost.parts.extend(part.parts);
+    cost.pay = cost.pay & part;
     cost
 }
 
@@ -21,10 +20,10 @@ mod tests {
             pay(cost![5, U]).rather_than(MANA_COST),
             sacrifice(one(creature())),
         );
-        assert_eq!(builder.mana, cost![5, U]);
+        assert_eq!(builder.pay.mana, cost![5, U]);
         assert_eq!(
-            builder.parts,
-            vec![crate::terms::CastCostPart::Sacrifice {
+            builder.pay.parts,
+            vec![crate::terms::CostPart::Sacrifice {
                 count: 1,
                 filter: creature(),
             }]

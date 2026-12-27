@@ -33,8 +33,10 @@ mod tests {
                 form: terms::CastFormKind::Alternative,
                 id: terms::KeywordId("702.76a/prowl"),
                 instance: 0,
-                mana: cost![2, U],
-                parts: Vec::new(),
+                pay: logic::Cost {
+                    mana: cost![2, U],
+                    parts: Vec::new(),
+                },
                 condition: prowl.alternative_cost().unwrap().condition,
                 from: Some(terms::ZoneName::Hand),
                 listed: None,

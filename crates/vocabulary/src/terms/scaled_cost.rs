@@ -7,11 +7,11 @@ use crate::terms;
 /// paid when the spell or ability resolves. 702.24a pays "[cost] for each age counter".
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ScaledCost {
-    pub cost: logic::Cost,
+    pub cost: logic::Mana,
     pub times: terms::Amount,
 }
 
 #[rustfmt::skip]
-impl From<logic::Cost> for ScaledCost {
-    fn from(cost: logic::Cost) -> Self { Self { cost, times: terms::Amount::Fixed(1) } }
+impl From<logic::Mana> for ScaledCost {
+    fn from(cost: logic::Mana) -> Self { Self { cost, times: terms::Amount::Fixed(1) } }
 }

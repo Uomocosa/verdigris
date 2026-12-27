@@ -21,7 +21,7 @@ use crate::prelude::*;
 /// reads when the object's keyword list is expanded (`Keyword::abilities_with_instance`),
 /// as squad (702.157b).
 #[keyword("702.175a/offspring")]
-pub fn offspring(mana: logic::Cost) -> logic::Keyword {
+pub fn offspring(mana: logic::Mana) -> logic::Keyword {
     additional_cost(ID).may(pay(mana));
     when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
         create_copy_of(1, THIS).except_power_toughness(pt!(1, 1))
@@ -41,7 +41,7 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.175a/offspring"));
         let additional = keyword.additional_cost().unwrap();
         assert_eq!(additional.id, terms::KeywordId("702.175a/offspring"));
-        assert_eq!(additional.mana, cost![1, R]);
+        assert_eq!(additional.pay.mana, cost![1, R]);
         assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
         assert!(!additional.repeatable);
     }

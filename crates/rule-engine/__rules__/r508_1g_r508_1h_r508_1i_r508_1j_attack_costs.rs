@@ -345,7 +345,7 @@ fn pay_or_lock_mana_cost(
     attack: &events::Attack,
     payer: players::PlayerId,
     sets: &mut ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
-) -> Option<logic::Cost> {
+) -> Option<logic::Mana> {
     let (cost, has_source) = {
         let answers = sets.p0();
         let mut context = rules::EffectContext::for_event(attack, &answers, &[], &[]);
@@ -462,20 +462,20 @@ mod tests {
         },
     };
     const TEST_TWO_MANA_COST_ATTACKER: Card = Card {
-        name: TestCardName("Test Two Mana Cost Attacker"),
+        name: TestCardName("Test Two Mana Mana Attacker"),
         definition: || {
             card! {
-                cards::creature("Test Two Mana Cost Attacker", cost![2, R], pt!(2, 2));
+                cards::creature("Test Two Mana Mana Attacker", cost![2, R], pt!(2, 2));
                 as_(THIS.provided(ATTACK), YOU.may(pay(cost![1]))),
                 as_(THIS.provided(ATTACK), YOU.may(pay(cost![1]))),
             }
         },
     };
     const TEST_DISCARD_COST_ATTACKER: Card = Card {
-        name: TestCardName("Test Discard Cost Attacker"),
+        name: TestCardName("Test Discard Mana Attacker"),
         definition: || {
             card! {
-                cards::creature("Test Discard Cost Attacker", cost![2, R], pt!(2, 2));
+                cards::creature("Test Discard Mana Attacker", cost![2, R], pt!(2, 2));
                 as_(THIS.provided(ATTACK), YOU.may(discard(1))),
             }
         },

@@ -39,7 +39,7 @@ use crate::prelude::*;
 /// creature card”) are read the same way as type-only descriptions today: the printed pool uses
 /// only type-only descriptions for craft.
 #[keyword("702.167/craft")]
-pub fn craft(materials: terms::ExileMaterials, cost: logic::Cost) -> logic::Keyword {
+pub fn craft(materials: terms::ExileMaterials, cost: logic::Mana) -> logic::Keyword {
     activated(
         pay(cost) & exile(THIS) & exile(materials),
         put(THIS).transformed().into(BATTLEFIELD.under(OWNER)),

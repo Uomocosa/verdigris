@@ -15,12 +15,12 @@ pub struct SpliceAbility {
     /// 702.47a: the quality of spell this card may be spliced onto.
     pub quality: logic::Filter,
     /// 702.47a: the cost paid as an additional cost to cast the spell it is spliced onto.
-    pub cost: logic::Cost,
+    pub cost: logic::Mana,
 }
 
 impl SpliceAbility {
     #[must_use]
-    pub const fn new(id: terms::KeywordId, quality: logic::Filter, cost: logic::Cost) -> Self {
+    pub const fn new(id: terms::KeywordId, quality: logic::Filter, cost: logic::Mana) -> Self {
         Self { id, quality, cost }
     }
 }

@@ -6,7 +6,7 @@ pub fn splice_abilities(definition: &logic::CardDefinition) -> Vec<terms::Splice
         .keywords()
         .filter(|keyword| keyword.id == terms::KeywordId("702.47a/splice"))
         .filter_map(|keyword| {
-            let (quality, cost) = keyword.params::<(logic::Filter, logic::Cost)>()?.clone();
+            let (quality, cost) = keyword.params::<(logic::Filter, logic::Mana)>()?.clone();
             Some(terms::SpliceAbility::new(keyword.id, quality, cost))
         })
         .collect()
@@ -40,6 +40,6 @@ mod tests {
                 cost![1, R]
             )]
         );
-        let _ = logic::Cost::default();
+        let _ = logic::Mana::default();
     }
 }

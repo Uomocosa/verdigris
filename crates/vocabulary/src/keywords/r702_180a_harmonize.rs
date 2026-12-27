@@ -34,7 +34,7 @@ use crate::prelude::*;
 /// there), while an announced `CastForm::Alternative(702.180a/harmonize, 0)` is recorded on the
 /// spell and taken exactly in `r601_2c`, never re-asked (601.2b).
 #[keyword("702.180a/harmonize")]
-pub fn harmonize(mana: logic::Cost) -> logic::Keyword {
+pub fn harmonize(mana: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD)
         .by((pay(mana) & tap(up_to(1, creature()))).rather_than(MANA_COST));
     // 702.180a: "If the harmonize cost was paid, exile this card instead of putting it anywhere
@@ -60,12 +60,14 @@ mod tests {
                 form: terms::CastFormKind::Alternative,
                 id: terms::KeywordId("702.180a/harmonize"),
                 instance: 0,
-                mana: cost![5, R, R],
-                parts: vec![terms::CastCostPart::Tap {
-                    count: 1,
-                    minimum: 0,
-                    filter: creature(),
-                }],
+                pay: crate::logic::Cost {
+                    mana: cost![5, R, R],
+                    parts: vec![terms::CostPart::Tap {
+                        count: 1,
+                        minimum: 0,
+                        filter: creature(),
+                    }],
+                },
                 condition: None,
                 from: Some(terms::ZoneName::Graveyard),
                 listed: None,

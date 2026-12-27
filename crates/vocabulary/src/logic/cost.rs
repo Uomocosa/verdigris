@@ -1,488 +1,226 @@
-use std::ops::BitAnd;
-
 use atomic_delegate_macros::atomic_delegates;
 
 use crate::logic;
 use crate::terms;
 
-/// 118.1.
+/// What is paid, for casting and activating alike: one cost.
 ///
-/// A cost is an action or payment necessary to take another action or to stop another action from
-/// taking place. To pay a cost, a player carries out the instructions specified by the spell,
-/// ability, or effect that contains that cost.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+/// 118.1. A cost is an action or payment necessary to take another action or to stop another action
+/// from taking place. To pay a cost, a player carries out the instructions specified by the
+/// spell, ability, or effect that contains that cost.
+///
+/// What is paid is one type, whatever pays for it: casting a spell (601.2f–h) and activating
+/// an ability (602.2b: “The remainder of the process for activating an ability is identical to
+/// the process for casting a spell”) both hold this `Cost`: a mana part (`logic::Mana`) and a
+/// list of other parts (`terms::CostPart`), written with the card's own verbs (`pay(..)`,
+/// `sacrifice(..)`, `tap(..)`, `discard(1)`) and joined with `&`. The verbs return a
+/// `CostOrEffect`, which becomes this where a cost is wanted. This is its own type, not an
+/// effect: an effect that cannot be a cost (`draw(..)`) does not convert into it at all. A
+/// `terms::CostPart` also converts into it, for parts that arrive as data (escape's parts,
+/// 702.138a).
+///
+/// ```compile_fail
+/// use vocabulary::card_text::{additional_cost, draw};
+/// use vocabulary::terms;
+///
+/// let _ = additional_cost(terms::KeywordId("test/draw")).may(draw(1));
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct Cost {
-    pub white: u8,
-    pub blue: u8,
-    pub black: u8,
-    pub red: u8,
-    pub green: u8,
-    pub colorless: u8,
-    pub generic: u32,
-    pub variable: u32,
-    /// 107.4f: how many of each color count are Phyrexian mana symbols, indexed by
-    /// `phyrexian_index` (white, blue, black, red, green). A plain Phyrexian symbol is
-    /// counted in its color field too (`with_phyrexian`), so `phyrexian[i]` never
-    /// exceeds that color's count.
-    pub phyrexian: [u8; 5],
-    /// 107.4f: hybrid Phyrexian mana symbols, ten unordered color pairs indexed by
-    /// `phyrexian_hybrid_index`. A hybrid Phyrexian symbol is counted in neither
-    /// component color field: it is paid with one mana of either color or 2 life.
-    pub phyrexian_hybrid: [u8; 10],
-    /// 107.4e: hybrid mana symbols, ten unordered color pairs indexed by
-    /// `hybrid_index`. A hybrid symbol is counted in neither component color field:
-    /// it is paid with one mana of either color.
-    pub hybrid: [u8; 10],
+    pub mana: logic::Mana,
+    pub parts: Vec<terms::CostPart>,
 }
 
 impl Cost {
+    /// A cost no game can pay: the stand-in for an action written as a verb whose form
+    /// cannot be a cost (a variable count, a named object other than this one; 118.3: “A
+    /// player can’t pay a cost without having the necessary resources to pay it fully”).
+    /// It is a sacrifice no permanent satisfies, so paying it always refuses — in casting
+    /// the ask finds no candidate, in activating the part is not one an activation pays —
+    /// and it is never a free cost. It is the one place a verb that cannot be a cost is
+    /// still given a `Cost` shape; making the builders return a `Result` instead would put
+    /// an `Option<Cost>` on `ActivatedAbility` and `terms::ActionCost` and on every reader
+    /// of theirs in the engine.
     #[must_use]
-    pub const fn with_phyrexian(mut self, color: terms::Color) -> Self {
-        match color {
-            terms::Color::White => {
-                self.phyrexian[0] = self.phyrexian[0].saturating_add(1);
-                self.white = self.white.saturating_add(1);
-            }
-            terms::Color::Blue => {
-                self.phyrexian[1] = self.phyrexian[1].saturating_add(1);
-                self.blue = self.blue.saturating_add(1);
-            }
-            terms::Color::Black => {
-                self.phyrexian[2] = self.phyrexian[2].saturating_add(1);
-                self.black = self.black.saturating_add(1);
-            }
-            terms::Color::Red => {
-                self.phyrexian[3] = self.phyrexian[3].saturating_add(1);
-                self.red = self.red.saturating_add(1);
-            }
-            terms::Color::Green => {
-                self.phyrexian[4] = self.phyrexian[4].saturating_add(1);
-                self.green = self.green.saturating_add(1);
-            }
-        }
-        self
-    }
-
-    /// 107.4f: one hybrid Phyrexian mana symbol ({G/U/P} for green and blue). It is
-    /// counted in neither color field: `mana_value` counts it once, and paying it
-    /// with mana takes either component color.
-    #[must_use]
-    pub const fn with_phyrexian_hybrid(
-        mut self,
-        first: terms::Color,
-        second: terms::Color,
-    ) -> Self {
-        match logic::phyrexian_hybrid_index(first, second) {
-            0 => self.phyrexian_hybrid[0] = self.phyrexian_hybrid[0].saturating_add(1),
-            1 => self.phyrexian_hybrid[1] = self.phyrexian_hybrid[1].saturating_add(1),
-            2 => self.phyrexian_hybrid[2] = self.phyrexian_hybrid[2].saturating_add(1),
-            3 => self.phyrexian_hybrid[3] = self.phyrexian_hybrid[3].saturating_add(1),
-            4 => self.phyrexian_hybrid[4] = self.phyrexian_hybrid[4].saturating_add(1),
-            5 => self.phyrexian_hybrid[5] = self.phyrexian_hybrid[5].saturating_add(1),
-            6 => self.phyrexian_hybrid[6] = self.phyrexian_hybrid[6].saturating_add(1),
-            7 => self.phyrexian_hybrid[7] = self.phyrexian_hybrid[7].saturating_add(1),
-            8 => self.phyrexian_hybrid[8] = self.phyrexian_hybrid[8].saturating_add(1),
-            _ => self.phyrexian_hybrid[9] = self.phyrexian_hybrid[9].saturating_add(1),
-        }
-        self
-    }
-
-    /// 107.4e: one hybrid mana symbol ({G/W} for green and white). It is counted
-    /// in neither color field: `mana_value` counts it once (202.3f: the largest
-    /// component, and both components are one mana), and paying it takes either
-    /// component color.
-    ///
-    /// # Notes
-    ///
-    /// Not modelled: 107.4e's monocolored hybrid symbols ("A hybrid symbol such as
-    /// {W/U} can be paid with either white or blue mana, and a monocolored hybrid
-    /// symbol such as {2/B} can be paid with either one black mana or two mana of
-    /// any type") and its colorless hybrids ({C/W} and kin, also labelled
-    /// monocolored hybrid in 107.4). `plus` still rejects `TwoHybrid` and
-    /// `ColorlessHybrid`.
-    #[must_use]
-    pub const fn with_hybrid(mut self, first: terms::Color, second: terms::Color) -> Self {
-        match logic::hybrid_index(first, second) {
-            0 => self.hybrid[0] = self.hybrid[0].saturating_add(1),
-            1 => self.hybrid[1] = self.hybrid[1].saturating_add(1),
-            2 => self.hybrid[2] = self.hybrid[2].saturating_add(1),
-            3 => self.hybrid[3] = self.hybrid[3].saturating_add(1),
-            4 => self.hybrid[4] = self.hybrid[4].saturating_add(1),
-            5 => self.hybrid[5] = self.hybrid[5].saturating_add(1),
-            6 => self.hybrid[6] = self.hybrid[6].saturating_add(1),
-            7 => self.hybrid[7] = self.hybrid[7].saturating_add(1),
-            8 => self.hybrid[8] = self.hybrid[8].saturating_add(1),
-            _ => self.hybrid[9] = self.hybrid[9].saturating_add(1),
-        }
-        self
-    }
-
-    #[must_use]
-    pub const fn with_variable(mut self) -> Self {
-        self.variable = self.variable.saturating_add(1);
-        self
-    }
-
-    pub const fn plus(
-        self,
-        symbol: terms::ManaSymbol,
-    ) -> Result<Self, terms::UnsupportedManaSymbol> {
-        match symbol {
-            terms::ManaSymbol::White => Ok(Self {
-                white: self.white.saturating_add(1),
-                ..self
-            }),
-            terms::ManaSymbol::Blue => Ok(Self {
-                blue: self.blue.saturating_add(1),
-                ..self
-            }),
-            terms::ManaSymbol::Black => Ok(Self {
-                black: self.black.saturating_add(1),
-                ..self
-            }),
-            terms::ManaSymbol::Red => Ok(Self {
-                red: self.red.saturating_add(1),
-                ..self
-            }),
-            terms::ManaSymbol::Green => Ok(Self {
-                green: self.green.saturating_add(1),
-                ..self
-            }),
-            terms::ManaSymbol::Colorless => Ok(Self {
-                colorless: self.colorless.saturating_add(1),
-                ..self
-            }),
-            terms::ManaSymbol::Generic(amount) => Ok(Self {
-                generic: self.generic.saturating_add(amount),
-                ..self
-            }),
-            terms::ManaSymbol::Variable(_) => Ok(self.with_variable()),
-            terms::ManaSymbol::Phyrexian(color) => Ok(self.with_phyrexian(color)),
-            terms::ManaSymbol::PhyrexianHybrid(first, second) => {
-                Ok(self.with_phyrexian_hybrid(first, second))
-            }
-            terms::ManaSymbol::Hybrid(first, second) => Ok(self.with_hybrid(first, second)),
-            terms::ManaSymbol::Snow
-            | terms::ManaSymbol::TwoHybrid(_)
-            | terms::ManaSymbol::ColorlessHybrid(_)
-            | terms::ManaSymbol::Half(_)
-            | terms::ManaSymbol::Infinity => Err(terms::UnsupportedManaSymbol(symbol)),
+    pub fn not_a_cost() -> Self {
+        Self {
+            mana: logic::Mana::default(),
+            parts: vec![terms::CostPart::Sacrifice {
+                count: 1,
+                filter: logic::Filter::from_condition(!logic::Condition::True),
+            }],
         }
     }
 }
 
 #[rustfmt::skip]
-impl Cost {
-    #[must_use]
-    pub const fn scaled_by(self, times: terms::Amount) -> terms::ScaledCost {
-        terms::ScaledCost { cost: self, times }
+impl logic::May for Cost {
+    type Output = Self;
+
+    fn may_by(self, _who: logic::You) -> Self { self }
+}
+
+impl From<logic::Mana> for Cost {
+    fn from(mana: logic::Mana) -> Self {
+        Self {
+            mana,
+            parts: Vec::new(),
+        }
     }
 }
 
-#[rustfmt::skip]
-impl std::ops::Mul<terms::Amount> for Cost {
-    type Output = terms::ScaledCost;
-
-    fn mul(self, times: terms::Amount) -> Self::Output { self.scaled_by(times) }
+impl From<terms::CostPart> for Cost {
+    fn from(part: terms::CostPart) -> Self {
+        Self {
+            mana: logic::Mana::default(),
+            parts: vec![part],
+        }
+    }
 }
 
-#[atomic_delegates]
-impl std::ops::Mul<terms::Count> for Cost {
-    type Output = terms::CostAmount;
-
-    fn mul(self, per: terms::Count) -> Self::Output {}
+impl From<terms::PermanentActivation> for Cost {
+    fn from(permanent: terms::PermanentActivation) -> Self {
+        Self::from(terms::CostPart::from(permanent))
+    }
 }
 
-/// The two ways a printed symbol fails to become a cost: it is not mana, or this cost cannot hold
-/// it.
-#[derive(Debug, thiserror::Error, Clone, Copy, PartialEq, Eq)]
-pub enum CostFromSymbolError {
-    #[error(transparent)]
-    NotManaSymbol(#[from] terms::NotManaSymbol),
-    #[error(transparent)]
-    UnsupportedManaSymbol(#[from] terms::UnsupportedManaSymbol),
+impl From<terms::SelfCost> for Cost {
+    fn from(self_cost: terms::SelfCost) -> Self {
+        Self::from(terms::CostPart::from(self_cost))
+    }
 }
 
-impl TryFrom<terms::Symbol> for Cost {
-    type Error = CostFromSymbolError;
+impl From<terms::TapOthers> for Cost {
+    fn from(tap_others: terms::TapOthers) -> Self {
+        Self::from(terms::CostPart::from(tap_others))
+    }
+}
 
-    fn try_from(symbol: terms::Symbol) -> Result<Self, Self::Error> {
-        let mana = terms::ManaSymbol::try_from(symbol)?;
-        Ok(Self::default().plus(mana)?)
+impl From<terms::ExileMaterials> for Cost {
+    fn from(materials: terms::ExileMaterials) -> Self {
+        Self::from(terms::CostPart::from(materials))
     }
 }
 
 #[atomic_delegates]
+impl std::ops::BitAnd for Cost {
+    type Output = Self;
+
+    fn bitand(self, next: Self) -> Self {}
+}
+
+#[atomic_delegates]
+impl std::ops::BitAnd<logic::CostOrEffect> for Cost {
+    type Output = Self;
+
+    fn bitand(self, action: logic::CostOrEffect) -> Self {}
+}
+
+#[atomic_delegates]
 impl Cost {
-    /// 107.4f: every Phyrexian mana symbol in the cost, plain and hybrid together:
-    /// each "can be paid either with one mana of its color or by paying 2 life".
+    /// “You may [cost] rather than pay this spell’s mana cost” (118.9): the cost becomes an
+    /// alternative casting cost, finished by `.from(..)`, `.with(..)` or `.if_(..)`.
     #[must_use]
-    pub fn phyrexian_total(&self) -> u32 {}
+    pub fn rather_than(self, instead_of: terms::ManaCost) -> logic::RatherThan {}
 
+    /// `{T}` or `{Q}` on the source, when this cost carries one: the first `Permanent` part.
     #[must_use]
-    pub fn printed_symbols(&self) -> Vec<terms::ManaSymbol> {}
+    pub fn permanent(&self) -> Option<terms::PermanentActivation> {}
 
-    /// 107.4f: the Phyrexian mana symbols in this cost, one entry per symbol, in
-    /// printed order (plain symbols by color, then hybrid Phyrexian symbols by
-    /// color pair). Each entry "can be paid either with one mana of its color or
-    /// by paying 2 life".
+    /// Discard, exile, reveal or sacrifice this object, when this cost carries one: the
+    /// first `SelfCost` part.
     #[must_use]
-    pub fn phyrexian_symbols(&self) -> Vec<terms::ManaSymbol> {}
+    pub fn self_cost(&self) -> Option<terms::SelfCost> {}
 
-    /// 107.4f: this cost with the named Phyrexian symbols paid with life instead of
-    /// mana, so they no longer require mana. A plain symbol stops counting in its
-    /// color; a hybrid Phyrexian symbol leaves its pair. Symbols not in the cost
-    /// are left alone.
+    /// Tap other creatures as part of this cost, when this cost carries one: a `TapOthers`
+    /// part (702.122a crew, 702.171a saddle, 702.184a station), or a tap of exactly one
+    /// other creature (702.184a station spells it `tap(one(another_creature()))`), which
+    /// reads as `TapOthers::OneOther`.
     #[must_use]
-    pub fn paying_life_for(self, symbols: &[terms::ManaSymbol]) -> Self {}
+    pub fn tap_others(&self) -> Option<terms::TapOthers> {}
 
-    /// 202.3. The mana value of an object is a number equal to the total amount of mana in its
-    /// mana cost, regardless of color.
-    ///
-    /// # Notes
-    ///
-    /// 202.3e: an {X} counts as 0 here, its value off the stack. 202.3f: a plain hybrid
-    /// symbol counts once, through `hybrid` (its largest component is one mana), and a
-    /// hybrid Phyrexian symbol counts once, through `phyrexian_hybrid`. 202.3g: a Phyrexian symbol
-    /// is counted once, through its color field (`with_phyrexian`) — plus, for a hybrid
-    /// Phyrexian, through `phyrexian_hybrid`.
+    /// Return a permanent to its owner's hand as part of this cost (702.49a ninjutsu), when
+    /// this cost carries one: the filter of the first `ReturnToHand` part. An activation
+    /// pays exactly one such return; the part's count still says how many a casting pays.
     #[must_use]
-    pub fn mana_value(&self) -> u32 {}
+    pub fn return_to_hand(&self) -> Option<logic::Filter> {}
 
-    /// A cost repeated `times` times, saturating each field (a cost can exceed a `u8`).
+    /// Exile materials as part of this cost (702.167a craft), when this cost carries one:
+    /// the first `ExileMaterials` part.
     #[must_use]
-    pub fn times(self, times: u32) -> Self {}
-
-    /// 601.2f The player determines the total cost of the spell. Usually this is just the
-    /// mana cost. Some spells have additional or alternative costs. Some effects may
-    /// increase or reduce the cost to pay, or may provide other alternative costs. Costs
-    /// may include paying mana, tapping permanents, sacrificing permanents, discarding
-    /// cards, and so on. The total cost is the mana cost or alternative cost (as determined
-    /// in rule 601.2b), plus all additional costs and cost increases, and minus all cost
-    /// reductions. If multiple cost reductions apply, the player may apply them in any
-    /// order. If the mana component of the total cost is reduced to nothing by cost
-    /// reduction effects, it is considered to be {0}. It can’t be reduced to less than
-    /// {0}. Once the total cost is determined, any effects that directly affect the total
-    /// cost are applied. Then the resulting total cost becomes “locked in.” If effects
-    /// would change the total cost after this time, they have no effect.
-    ///
-    /// Every numeric field saturating-adds.
-    ///
-    /// # Notes
-    ///
-    /// `variable` adds: it counts {X} symbols in the printed cost
-    /// (`printed_symbols`), so an increase printed with {X} adds a symbol.
-    /// `phyrexian`, `phyrexian_hybrid` and `hybrid` add slot by slot, like the color
-    /// counts (107.4f: "A Phyrexian mana symbol represents a cost that can be paid
-    /// either with one mana of its color or by paying 2 life").
-    #[must_use]
-    pub fn increased_by(self, other: Cost) -> Self {}
-
-    /// 118.7a Effects that reduce a cost by an amount of generic mana affect only the
-    /// generic mana component of that cost. They can’t affect the colored or colorless
-    /// mana components of that cost.
-    ///
-    /// 118.7b If a cost is reduced by an amount of colored or colorless mana, but the
-    /// cost doesn’t require mana of that type, the cost is reduced by that amount of
-    /// generic mana.
-    ///
-    /// 118.7c If a cost is reduced by an amount of colored mana that exceeds its mana
-    /// component of that color, the cost’s mana component of that color is reduced to
-    /// nothing and the cost’s generic mana component is reduced by the difference.
-    ///
-    /// 118.7d If a cost is reduced by an amount of colorless mana that exceeds its
-    /// colorless mana component, the cost’s colorless mana component is reduced to
-    /// nothing and the cost’s generic mana component is reduced by the difference.
-    ///
-    /// Saturating at {0}: 601.2f "It can't be reduced to less than {0}."
-    ///
-    /// # Notes
-    ///
-    /// 118.7e ("If a cost is reduced by an amount of mana represented by a hybrid
-    /// mana symbol, the player paying that cost chooses one half of that symbol at
-    /// the time the cost reduction is applied") and 118.7g (snow: "the cost is
-    /// reduced by that much generic mana") are not modelled for a plain hybrid
-    /// symbol today: a reduction's `hybrid` is ignored (it neither reduces a
-    /// component color nor spills to generic), because the payer's choice of half
-    /// has no input here. A plain-color reduction does not reduce a hybrid symbol
-    /// in the cost either: its pair count is unchanged and the reduction spills to
-    /// generic instead, as it does for a hybrid Phyrexian symbol. 118.7f (Phyrexian: "the cost is
-    /// reduced by one mana of that symbol's color") needs no separate case for a
-    /// plain symbol: `with_phyrexian` already counts the symbol in its color
-    /// field, and this method ignores the reduction's `phyrexian` fields so they
-    /// are not counted twice. A plain Phyrexian count is capped at its color's
-    /// remaining count, so a reduced-away symbol stops being payable with life.
-    ///
-    /// `variable` is unchanged and a reduction's `variable` is ignored: 107.3a
-    /// the controller "chooses and announces the value of X" as part of casting
-    /// (601.2b), before 601.2f determines the total cost, and no announced value
-    /// is an input here; `variable` counts {X} symbols, it is not a generic
-    /// amount (107.4b: variable symbols "represent generic mana in costs").
-    /// The cost's own Phyrexian counts survive, capped at their color's remaining
-    /// count, so `printed_symbols` never prints a Phyrexian symbol of a color the
-    /// cost no longer requires.
-    #[must_use]
-    pub fn reduced_by(self, other: Cost) -> Self {}
-}
-
-#[atomic_delegates]
-impl BitAnd<terms::PermanentActivation> for Cost {
-    type Output = terms::ActivationCost;
-
-    fn bitand(self, permanent: terms::PermanentActivation) -> Self::Output {}
-}
-
-#[atomic_delegates]
-impl BitAnd<logic::CostOrEffect> for Cost {
-    type Output = terms::ActivationCost;
-
-    fn bitand(self, action: logic::CostOrEffect) -> Self::Output {}
-}
-
-#[atomic_delegates]
-impl BitAnd<terms::SelfCost> for Cost {
-    type Output = terms::ActivationCost;
-
-    fn bitand(self, self_cost: terms::SelfCost) -> Self::Output {}
-}
-
-#[atomic_delegates]
-impl BitAnd<terms::TapOthers> for Cost {
-    type Output = terms::ActivationCost;
-
-    fn bitand(self, tap_others: terms::TapOthers) -> Self::Output {}
+    pub fn exile_materials(&self) -> Option<terms::ExileMaterials> {}
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::GRAVEYARD;
+    use crate::LAND;
+    use crate::card_text::{card_type, creature, discard, one, pay, sacrifice, tap, up_to};
+    use crate::cost;
     use crate::logic;
     use crate::terms;
+    use crate::terms::MANA_COST;
 
-    use crate::cost;
-
-    #[test]
-    fn symbols_convert_to_and_from_mana_symbols() {
-        let green = terms::ManaSymbol::Green;
-        assert_eq!(terms::Symbol::from(green), terms::Symbol::Mana(green));
-        assert_eq!(
-            terms::ManaSymbol::try_from(terms::Symbol::Mana(green)),
-            Ok(green)
-        );
-        assert_eq!(
-            terms::ManaSymbol::try_from(terms::Symbol::Tap),
-            Err(terms::NotManaSymbol)
-        );
-        assert_eq!(
-            terms::ManaSymbol::try_from(terms::Symbol::Loyalty(terms::LoyaltyCost::MinusX)),
-            Err(terms::NotManaSymbol)
-        );
-        assert_eq!(
-            logic::Cost::try_from(terms::Symbol::Mana(green)),
-            Ok(cost![G])
-        );
-        assert_eq!(
-            logic::Cost::try_from(terms::Symbol::Tap),
-            Err(logic::CostFromSymbolError::NotManaSymbol(
-                terms::NotManaSymbol
-            ))
-        );
-        let snow = terms::ManaSymbol::Snow;
-        assert_eq!(
-            logic::Cost::try_from(terms::Symbol::Mana(snow)),
-            Err(logic::CostFromSymbolError::UnsupportedManaSymbol(
-                terms::UnsupportedManaSymbol(snow)
-            ))
-        );
-    }
-
-    #[test]
-    fn costs_scale_into_scaled_costs() {
-        let once = terms::ScaledCost::from(cost![1, B]);
-        assert_eq!(once.cost, cost![1, B]);
-        assert_eq!(once.times, terms::Amount::Fixed(1));
-        let repeated = cost![2] * terms::Amount::Fixed(3);
-        assert_eq!(repeated.cost, cost![2]);
-        assert_eq!(repeated.times, terms::Amount::Fixed(3));
-    }
+    use super::Cost;
 
     #[test]
     fn test_usage() {
-        let cost = cost![1, B, B];
-        assert_eq!(cost.generic, 1);
-        assert_eq!(cost.black, 2);
-        assert_eq!(cost.red, 0);
+        let mana_only: Cost = pay(cost![2, U]).into();
+        assert_eq!(mana_only.mana, cost![2, U]);
+        assert_eq!(mana_only.parts, Vec::<terms::CostPart>::new());
+        let joined: Cost = (pay(cost![5, U]) & sacrifice(one(creature()))).into();
+        assert_eq!(joined.mana, cost![5, U]);
         assert_eq!(
-            logic::Cost::default().plus(terms::ManaSymbol::Red).expect("red mana").red,
-            1
+            joined.parts,
+            vec![terms::CostPart::Sacrifice {
+                count: 1,
+                filter: creature(),
+            }]
+        );
+        let two_mana: Cost = (pay(cost![1]) & pay(cost![U])).into();
+        assert_eq!(
+            two_mana.mana,
+            cost![1, U],
+            "joined payments add up (601.2f)"
         );
         assert_eq!(
-            logic::Cost::default()
-                .plus(terms::ManaSymbol::Colorless)
-                .expect("colorless mana")
-                .colorless,
-            1
-        );
-        let hybrid = terms::ManaSymbol::Hybrid(terms::Color::White, terms::Color::Blue);
-        assert_eq!(
-            logic::Cost::default().plus(hybrid),
-            Ok(logic::Cost::default().with_hybrid(terms::Color::White, terms::Color::Blue))
+            Cost::from(terms::CostPart::tap_exactly(1, creature())).parts,
+            vec![terms::CostPart::tap_exactly(1, creature())]
         );
         assert_eq!(
-            logic::Cost::default().plus(terms::ManaSymbol::TwoHybrid(terms::Color::Black)),
-            Err(terms::UnsupportedManaSymbol(terms::ManaSymbol::TwoHybrid(
-                terms::Color::Black
-            ))),
-            "107.4e: a monocolored hybrid symbol is not modelled"
+            Cost::from(terms::CostPart::exile_from_graveyard(8)).parts,
+            vec![terms::CostPart::exile_from_graveyard(8)]
         );
-        assert_eq!(cost.variable, 0);
-        assert_eq!(logic::Cost::default().with_variable().variable, 1);
-        let phyrexian = logic::Cost::default().with_phyrexian(terms::Color::Red);
-        assert_eq!(phyrexian.red, 1);
+        let tapped: Cost = tap(one(creature())).into();
         assert_eq!(
-            phyrexian.phyrexian.get(logic::phyrexian_index(terms::Color::Red)).copied(),
-            Some(1)
+            tapped.parts,
+            vec![terms::CostPart::tap_exactly(1, creature())]
         );
-        assert_eq!(phyrexian.phyrexian_total(), 1);
-        let two_phyrexian = phyrexian.with_phyrexian(terms::Color::Red);
-        assert_eq!(two_phyrexian.red, 2, "107.4f: each Phyrexian symbol counts");
-        assert_eq!(two_phyrexian.phyrexian_total(), 2);
-        let hybrid_phyrexian =
-            logic::Cost::default().with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue);
+        let tapped_two: Cost = tap(terms::Amount::Fixed(2) * creature()).into();
         assert_eq!(
-            hybrid_phyrexian.green, 0,
-            "107.4f: a hybrid Phyrexian symbol is in neither color field"
+            tapped_two.parts,
+            vec![terms::CostPart::tap_exactly(2, creature())]
         );
-        assert_eq!(hybrid_phyrexian.phyrexian_total(), 1);
+        let tapped_up_to: Cost = tap(up_to(1, creature())).into();
         assert_eq!(
-            logic::Cost::default().plus(terms::ManaSymbol::PhyrexianHybrid(
-                terms::Color::Green,
-                terms::Color::Blue,
-            )),
-            Ok(hybrid_phyrexian)
+            tapped_up_to.parts,
+            vec![terms::CostPart::tap_up_to(1, creature())]
         );
+        let discarded: Cost = discard(1).into();
+        assert_eq!(discarded.parts, vec![terms::CostPart::discard_from_hand(1)]);
+        let discarded_land: Cost = discard(one(card_type(LAND))).into();
         assert_eq!(
-            logic::phyrexian_hybrid_index(terms::Color::Green, terms::Color::Blue),
-            logic::phyrexian_hybrid_index(terms::Color::Blue, terms::Color::Green),
-            "107.4f: a hybrid Phyrexian symbol's two colors are unordered"
+            discarded_land.parts,
+            vec![terms::CostPart::discard_land_from_hand(1)]
         );
-        let activation = cost![2, R] & terms::PermanentActivation::Untap;
-        assert_eq!(activation.mana(), cost![2, R]);
-        assert_eq!(
-            activation.permanent(),
-            Some(terms::PermanentActivation::Untap)
-        );
-        assert_eq!(activation.self_cost(), None);
-        assert_eq!(activation.tap_others(), None);
-        assert_eq!(activation.return_to_hand(), None);
-        let self_cost = cost![W] & terms::SelfCost::Discard;
-        assert_eq!(self_cost.mana(), cost![W]);
-        assert_eq!(self_cost.self_cost(), Some(terms::SelfCost::Discard));
-        let tap_others = cost![2] & terms::TapOthers::TotalPower(terms::TotalPower(1));
-        assert_eq!(
-            tap_others.tap_others(),
-            Some(terms::TapOthers::TotalPower(terms::TotalPower(1)))
-        );
-        assert_eq!(tap_others.permanent(), None);
-        assert_eq!(terms::ActivationCost::from(cost![1]).permanent(), None);
+        let _ = GRAVEYARD;
+        let alternative: terms::Modification =
+            (pay(cost![5, U]) & sacrifice(one(creature()))).rather_than(MANA_COST).into();
+        assert!(matches!(
+            alternative,
+            terms::Modification::Cost(ref casting)
+                if matches!(&**casting, cost if cost.rather_than.is_some() && (cost.pay.mana == cost![5, U] && cost.pay.parts.len() == 1))
+        ));
+        let _ = logic::Mana::default();
     }
 }

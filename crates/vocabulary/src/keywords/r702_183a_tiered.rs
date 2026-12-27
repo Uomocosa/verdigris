@@ -58,7 +58,7 @@ mod tests {
             card.additional_cast_costs(),
             vec![terms::ActionCost::for_chosen_mode(
                 ID,
-                logic::Cost::default(),
+                logic::Mana::default(),
                 Vec::new()
             )]
         );

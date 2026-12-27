@@ -93,7 +93,7 @@ mod tests {
                 vec![cards::Color::White]
             );
             let definition = game.get::<cards::CardDefinition>(token).unwrap();
-            assert_eq!(definition.cost, cards::Cost::default());
+            assert_eq!(definition.cost, cards::Mana::default());
         }
         Ok(())
     }

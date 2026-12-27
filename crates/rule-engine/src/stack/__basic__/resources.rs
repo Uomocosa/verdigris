@@ -6,7 +6,7 @@ use crate::players;
 use crate::stack;
 
 #[derive(Resource, Debug, Clone, Copy, Default, Deref, DerefMut)]
-pub struct ResolutionPayment(pub Option<(Entity, players::PlayerId, cards::Cost)>);
+pub struct ResolutionPayment(pub Option<(Entity, players::PlayerId, cards::Mana)>);
 
 #[derive(Resource, Debug, Clone, Default, Deref, DerefMut)]
 pub struct PendingFreeCasts(pub Vec<stack::PendingFreeCast>);

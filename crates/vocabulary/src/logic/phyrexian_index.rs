@@ -1,6 +1,6 @@
 use crate::terms;
 
-/// 107.4f: the `Cost::phyrexian` slot of a color (white, blue, black, red, green).
+/// 107.4f: the `Mana::phyrexian` slot of a color (white, blue, black, red, green).
 #[must_use]
 pub const fn phyrexian_index(color: terms::Color) -> usize {
     match color {

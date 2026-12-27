@@ -47,17 +47,18 @@ impl PendingFreeCast {
         alternative: &vocabulary::terms::ActionCost,
     ) {
         commands.entity(moved).insert(stack::UnpaidCost {
-            mana: alternative.mana,
+            mana: alternative.pay.mana,
             permanent: None,
             self_cost: None,
             tap_others: None,
             exile_materials: None,
         });
-        if alternative.parts.is_empty() {
+        if alternative.pay.parts.is_empty() {
             commands.entity(moved).insert(stack::CastingStage::AwaitingPayment);
         } else {
             commands.entity(moved).insert(stack::UnpaidCastCostParts {
                 parts: alternative
+                    .pay
                     .parts
                     .iter()
                     .cloned()

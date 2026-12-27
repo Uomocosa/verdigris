@@ -22,7 +22,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let ability = with_limit(
-            card_text::activated(logic::Cost::default(), card_text::draw(1)),
+            card_text::activated(logic::Mana::default(), card_text::draw(1)),
             terms::ActivationLimit::Once,
         );
         let terms::ActivatedAbility::Effect { instructions, .. } = ability else {

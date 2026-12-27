@@ -1,7 +1,7 @@
 use crate::logic;
 use crate::terms;
 
-pub fn paying_life_for(mut cost: logic::Cost, symbols: &[terms::ManaSymbol]) -> logic::Cost {
+pub fn paying_life_for(mut cost: logic::Mana, symbols: &[terms::ManaSymbol]) -> logic::Mana {
     for symbol in symbols {
         match *symbol {
             terms::ManaSymbol::Phyrexian(color) => {
@@ -51,16 +51,16 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let gut_shot = logic::Cost::default().with_phyrexian(terms::Color::Red);
+        let gut_shot = logic::Mana::default().with_phyrexian(terms::Color::Red);
         assert_eq!(
             paying_life_for(gut_shot, &[terms::ManaSymbol::Phyrexian(terms::Color::Red)]),
-            logic::Cost::default()
+            logic::Mana::default()
         );
-        let tamiyo = logic::Cost {
+        let tamiyo = logic::Mana {
             generic: 2,
             green: 1,
             blue: 1,
-            ..logic::Cost::default()
+            ..logic::Mana::default()
         }
         .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue);
         assert_eq!(
@@ -71,19 +71,19 @@ mod tests {
                     terms::Color::Green,
                 )],
             ),
-            logic::Cost {
+            logic::Mana {
                 generic: 2,
                 green: 1,
                 blue: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             }
         );
         assert_eq!(
             paying_life_for(
-                logic::Cost::default(),
+                logic::Mana::default(),
                 &[terms::ManaSymbol::Phyrexian(terms::Color::Red)],
             ),
-            logic::Cost::default(),
+            logic::Mana::default(),
             "107.4f: a symbol that is not in the cost is left alone"
         );
     }

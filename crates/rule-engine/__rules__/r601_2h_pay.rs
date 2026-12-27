@@ -25,7 +25,7 @@ fn untap_the_chosen_tap_cards(commands: &mut Commands, paid_parts: &stack::Unpai
     for entry in &paid_parts.parts {
         let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
         for card in chosen.by_ref().take(count) {
-            if matches!(entry.part, terms::CastCostPart::Tap { .. }) {
+            if matches!(entry.part, terms::CostPart::Tap { .. }) {
                 commands.entity(*card).remove::<cards::Tapped>();
             }
         }
@@ -36,13 +36,13 @@ fn apply_payment_choice(
     commands: &mut Commands,
     kind: stack::PaymentChoice,
     chosen_cards: &[Entity],
-    mana: &mut cards::Cost,
+    mana: &mut cards::Mana,
     parts: &mut Vec<stack::UnpaidCastCostPart>,
     chosen: &mut Vec<Entity>,
     tapped: &mut Vec<Entity>,
 ) {
     let stack::PaymentChoice::MayPay { colors, with } = kind;
-    let is_exile = matches!(with, terms::CastCostPart::Exile { .. });
+    let is_exile = matches!(with, terms::CostPart::Exile { .. });
     let mut eligible: Vec<Entity> = Vec::new();
     for card in chosen_cards.iter().copied() {
         if tapped.contains(&card) || eligible.contains(&card) {
@@ -61,7 +61,7 @@ fn apply_payment_choice(
         mana.generic = mana.generic.saturating_sub(exiled);
         if !chosen_delve.is_empty() {
             parts.push(stack::UnpaidCastCostPart {
-                part: vocabulary::terms::CastCostPart::exile_from_graveyard(exiled),
+                part: vocabulary::terms::CostPart::exile_from_graveyard(exiled),
                 origin: stack::CastCostOrigin::Base,
             });
             chosen.extend(chosen_delve.iter().copied());
@@ -164,7 +164,7 @@ fn take_the_chosen_payment_cards(
         let kind = remaining.first().cloned().or_else(|| {
             (choice.id == datalog::Solver::DELVE_CARDS).then(|| stack::PaymentChoice::MayPay {
                 colors: Vec::new(),
-                with: terms::CastCostPart::exile_from_graveyard(1),
+                with: terms::CostPart::exile_from_graveyard(1),
             })
         });
         let Some(kind) = kind else {
@@ -248,7 +248,7 @@ fn harmonize_tapped_creature(
         let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
         let segment: Vec<Entity> = segments.by_ref().take(count).copied().collect();
         if entry.origin == stack::CastCostOrigin::Alternative
-            && matches!(entry.part, terms::CastCostPart::Tap { .. })
+            && matches!(entry.part, terms::CostPart::Tap { .. })
         {
             return segment.first().copied();
         }
@@ -258,14 +258,14 @@ fn harmonize_tapped_creature(
 
 fn sacrificed_cost(
     spell: Entity,
-    mana: cards::Cost,
+    mana: cards::Mana,
     alternative: Option<&stack::CastWithAlternativeCost>,
     additional: Option<&stack::CastWithAdditionalCosts>,
     parts: &[stack::UnpaidCastCostPart],
     chosen: &[Entity],
     permanents: &Query<Option<&cards::EffectivePT>>,
     definitions: &Query<Option<&cards::CardDefinition>>,
-) -> cards::Cost {
+) -> cards::Mana {
     let mut mana = mana;
     if let Some(tapped) = harmonize_tapped_creature(parts, chosen)
         && let Ok(effective) = permanents.get(tapped)
@@ -295,9 +295,9 @@ fn sacrificed_cost(
             mana_value = cost.mana_value(),
             "emerge: total cost reduced by the sacrificed permanent's mana value"
         );
-        mana = mana.reduced_by(cards::Cost {
+        mana = mana.reduced_by(cards::Mana {
             generic: cost.mana_value(),
-            ..cards::Cost::default()
+            ..cards::Mana::default()
         });
     }
     if offering
@@ -325,11 +325,11 @@ fn sacrificed_cost_of(
     chosen: &[Entity],
     origin: stack::CastCostOrigin,
     definitions: &Query<Option<&cards::CardDefinition>>,
-) -> Option<(Entity, cards::Cost)> {
+) -> Option<(Entity, cards::Mana)> {
     let sacrificed = sacrificed_permanent(parts, chosen, origin)?;
     let cost = match definitions.get(sacrificed) {
         Ok(Some(definition)) => definition.cost,
-        _ => cards::Cost::default(),
+        _ => cards::Mana::default(),
     };
     Some((sacrificed, cost))
 }
@@ -343,7 +343,7 @@ fn sacrificed_permanent(
     for entry in parts {
         let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
         let segment: Vec<Entity> = segments.by_ref().take(count).copied().collect();
-        if entry.origin == origin && matches!(entry.part, terms::CastCostPart::Sacrifice { .. }) {
+        if entry.origin == origin && matches!(entry.part, terms::CostPart::Sacrifice { .. }) {
             return segment.first().copied();
         }
     }
@@ -394,7 +394,7 @@ fn take_the_chosen_cost_cards(
         if chosen_cards.is_empty()
             && let Some(index) = answered_part
             && parts.get(index).is_some_and(|entry| {
-                matches!(entry.part, terms::CastCostPart::Tap { .. }) && entry.part.min_count() == 0
+                matches!(entry.part, terms::CostPart::Tap { .. }) && entry.part.min_count() == 0
             })
         {
             parts.remove(index);
@@ -404,7 +404,7 @@ fn take_the_chosen_cost_cards(
         if let Some(index) = answered_part
             && parts
                 .get(index)
-                .is_some_and(|entry| matches!(entry.part, terms::CastCostPart::Tap { .. }))
+                .is_some_and(|entry| matches!(entry.part, terms::CostPart::Tap { .. }))
         {
             for card in &fresh {
                 commands.entity(*card).insert(cards::Tapped);
@@ -437,9 +437,9 @@ fn take_the_chosen_cost_cards(
             terms::CastForm::for_alternative_cost(definition, alternative.id, alternative.instance)
         });
         let considered = form.considered_definition(definition);
-        let base_mana = alternative.map_or(considered.cost, |alternative| alternative.mana);
+        let base_mana = alternative.map_or(considered.cost, |alternative| alternative.pay.mana);
         let mut mana = base_mana.increased_by(
-            additional.map_or_else(cards::Cost::default, |additional| additional.mana),
+            additional.map_or_else(cards::Mana::default, |additional| additional.mana),
         );
         mana = sacrificed_cost(
             spell,
@@ -708,9 +708,9 @@ fn take_the_assist_payment(
         let amount = (*amount).min(unpaid.mana.generic);
         let paid = if amount > 0
             && let Ok(mut pool) = pools.get_mut(***assisting)
-            && pool.pay(cards::Cost {
+            && pool.pay(cards::Mana {
                 generic: amount,
-                ..cards::Cost::default()
+                ..cards::Mana::default()
             }) {
             amount
         } else {
@@ -726,7 +726,7 @@ fn take_the_assist_payment(
         );
         commands.entity(spell).remove::<stack::AssistChosen>().insert((
             stack::UnpaidCost {
-                mana: cards::Cost {
+                mana: cards::Mana {
                     generic: unpaid.mana.generic.saturating_sub(paid),
                     ..unpaid.mana
                 },
@@ -3688,7 +3688,7 @@ mod tests {
     fn harmonize_reduction_comes_from_the_alternative_costs_tapped_creature_only() {
         let entry = |part, origin| stack::UnpaidCastCostPart { part, origin };
         let harmonize = entry(
-            terms::CastCostPart::tap_up_to(1, vocabulary::card_text::creature()),
+            terms::CostPart::tap_up_to(1, vocabulary::card_text::creature()),
             stack::CastCostOrigin::Alternative,
         );
         let bears = bevy::prelude::Entity::from_bits(1);
@@ -3702,7 +3702,7 @@ mod tests {
         assert_eq!(
             harmonize_tapped_creature(
                 &[entry(
-                    terms::CastCostPart::tap_exactly(2, vocabulary::card_text::creature()),
+                    terms::CostPart::tap_exactly(2, vocabulary::card_text::creature()),
                     stack::CastCostOrigin::Additional,
                 )],
                 &[creature_a, creature_b],
@@ -3715,7 +3715,7 @@ mod tests {
                 &[
                     harmonize,
                     entry(
-                        terms::CastCostPart::tap_exactly(2, vocabulary::card_text::creature()),
+                        terms::CostPart::tap_exactly(2, vocabulary::card_text::creature()),
                         stack::CastCostOrigin::Additional,
                     )
                 ],

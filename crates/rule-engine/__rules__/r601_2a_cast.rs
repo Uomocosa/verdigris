@@ -316,8 +316,10 @@ fn announced_alternative_cost(
                     form: vocabulary::terms::CastFormKind::Alternative,
                     id: keyword,
                     instance: 0,
-                    mana: ability.cast_cost,
-                    parts: Vec::new(),
+                    pay: vocabulary::logic::Cost {
+                        mana: ability.cast_cost,
+                        parts: Vec::new(),
+                    },
                     condition: None,
                     from: Some(*zone_name),
                     listed: None,

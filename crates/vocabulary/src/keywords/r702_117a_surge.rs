@@ -24,7 +24,7 @@ use crate::prelude::*;
 /// pay” question in `r601_2c` as before, which differs from 601.2b’s announcement as the
 /// cast begins.
 #[keyword("702.117a/surge")]
-pub fn surge(mana: logic::Cost) -> logic::Keyword {
+pub fn surge(mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST).if_(you_cast_another_spell_this_turn())
 }
 

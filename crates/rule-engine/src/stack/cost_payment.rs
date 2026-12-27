@@ -59,7 +59,7 @@ impl CostPayment<'_, '_> {
     pub fn colors_spent(
         &mut self,
         player: players::PlayerId,
-        mana: cards::Cost,
+        mana: cards::Mana,
     ) -> Option<stack::ColorsOfManaSpent> {
     }
     #[must_use]

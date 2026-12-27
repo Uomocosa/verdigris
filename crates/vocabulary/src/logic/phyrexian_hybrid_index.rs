@@ -1,7 +1,7 @@
 use crate::logic;
 use crate::terms;
 
-/// 107.4f: the `Cost::phyrexian_hybrid` slot of an unordered color pair, pairs in
+/// 107.4f: the `Mana::phyrexian_hybrid` slot of an unordered color pair, pairs in
 /// color order: {W/U/P}=0, {W/B/P}=1, {W/R/P}=2, {W/G/P}=3, {U/B/P}=4, {U/R/P}=5,
 /// {U/G/P}=6, {B/R/P}=7, {B/G/P}=8, {R/G/P}=9.
 #[must_use]

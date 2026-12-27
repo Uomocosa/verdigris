@@ -4,7 +4,7 @@ pub const GUT_SHOT: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         cards::instant(
             "Gut Shot",
-            logic::Cost::default().with_phyrexian(terms::Color::Red),
+            logic::Mana::default().with_phyrexian(terms::Color::Red),
         )
         .spell(THIS.deal(damage(1)).to(target(1, any_target())))
     },

@@ -13,7 +13,7 @@ use crate::prelude::*;
 /// objects with reinforce will be affected by effects that depend on objects having one or more
 /// activated abilities.
 #[keyword("702.77/reinforce")]
-pub fn reinforce(n: i32, cost: logic::Cost) -> logic::Keyword {
+pub fn reinforce(n: i32, cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & discard(THIS),
         put_counters(n * PLUS_ONE_PLUS_ONE).to(target(1, creature())),

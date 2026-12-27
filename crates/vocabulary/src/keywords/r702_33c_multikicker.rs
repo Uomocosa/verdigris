@@ -22,7 +22,7 @@ use crate::prelude::*;
 /// (see the `# Notes` in `events::MoveToZone`), so such a card's counters cannot yet be the paid
 /// count.
 #[keyword(ID)]
-pub fn multikicker(mana: logic::Cost) -> logic::Keyword {
+pub fn multikicker(mana: logic::Mana) -> logic::Keyword {
     additional_cost(keywords::r702_33a_kicker::ID).may(pay(mana)).any_number_of_times()
 }
 
@@ -58,7 +58,7 @@ mod tests {
             terms::KeywordId("702.33a/kicker"),
             "702.33c: a multikicker cost is a kicker cost"
         );
-        assert_eq!(additional.mana, cost![W]);
+        assert_eq!(additional.pay.mana, cost![W]);
         assert!(additional.repeatable);
         assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
     }

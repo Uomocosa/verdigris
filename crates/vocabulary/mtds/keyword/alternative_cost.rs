@@ -44,7 +44,7 @@ mod tests {
         let prowl = keywords::prowl(cost![2, U]);
         let cost = alternative_cost(&prowl).unwrap();
         assert_eq!(cost.id, terms::KeywordId("702.76a/prowl"));
-        assert_eq!(cost.mana, cost![2, U]);
+        assert_eq!(cost.pay.mana, cost![2, U]);
         assert!(cost.condition.is_some());
         let plain = logic::Keyword::from_plain(terms::KeywordId("test/plain"), Vec::new);
         assert_eq!(alternative_cost(&plain), None);

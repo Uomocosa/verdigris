@@ -204,7 +204,7 @@ mod tests {
         let [on_stack] = game.stack().exactly::<1>(GRIZZLY_BEARS)?;
         assert_eq!(
             game.get::<stack::CastWithAlternativeCost>(on_stack)
-                .map(|alternative| alternative.mana),
+                .map(|alternative| alternative.pay.mana),
             Some(cost![R]),
             "118.9: the marker carries the alternative cost to pay"
         );
@@ -259,8 +259,10 @@ mod tests {
                             form: terms::CastFormKind::Alternative,
                             id: terms::KeywordId("702.35a/madness"),
                             instance: 0,
-                            mana: cost![R],
-                            parts: vec![terms::CastCostPart::exile_from_graveyard(1)],
+                            pay: vocabulary::logic::Cost {
+                                mana: cost![R],
+                                parts: vec![terms::CostPart::exile_from_graveyard(1)],
+                            },
                             condition: None,
                             from: Some(terms::ZoneName::Hand),
                             listed: None,

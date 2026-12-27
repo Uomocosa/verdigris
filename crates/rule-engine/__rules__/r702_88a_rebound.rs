@@ -171,7 +171,7 @@ fn take_the_cast_answer(
                 let alternative = pending.cost.clone().unwrap_or_else(|| {
                     terms::ActionCost::mana_only(
                         terms::KeywordId("702.88a/rebound"),
-                        cards::Cost::default(),
+                        cards::Mana::default(),
                         terms::ZoneName::Exile,
                     )
                 });

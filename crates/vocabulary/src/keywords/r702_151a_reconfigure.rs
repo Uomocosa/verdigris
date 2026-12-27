@@ -23,7 +23,7 @@ use crate::prelude::*;
 /// (the `equipped()` condition reads the ability source’s `Enchanting`, and THIS is that source),
 /// so another permanent being equipped does not satisfy it.
 #[keyword("702.151a/reconfigure")]
-pub fn reconfigure(cost: logic::Cost) -> logic::Keyword {
+pub fn reconfigure(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost,
         attach(THIS).to(target(1, another_creature() & controlled_by(YOU))),

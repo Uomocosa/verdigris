@@ -1,6 +1,6 @@
 use crate::logic;
 
-pub fn times(cost: logic::Cost, times: u32) -> logic::Cost {
+pub fn times(cost: logic::Mana, times: u32) -> logic::Mana {
     let colored = u8::try_from(times).unwrap_or(u8::MAX);
     let mut phyrexian = cost.phyrexian;
     for slot in &mut phyrexian {
@@ -14,7 +14,7 @@ pub fn times(cost: logic::Cost, times: u32) -> logic::Cost {
     for slot in &mut hybrid {
         *slot = slot.saturating_mul(colored);
     }
-    logic::Cost {
+    logic::Mana {
         white: cost.white.saturating_mul(colored),
         blue: cost.blue.saturating_mul(colored),
         black: cost.black.saturating_mul(colored),
@@ -40,11 +40,11 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(times(cost![1, G], 3), cost![3, G, G, G]);
-        assert_eq!(times(logic::Cost::default(), 9), logic::Cost::default());
+        assert_eq!(times(logic::Mana::default(), 9), logic::Mana::default());
         assert_eq!(times(cost![2], 300), cost![600]);
         assert_eq!(
             times(
-                logic::Cost::default().with_phyrexian(crate::terms::Color::Red),
+                logic::Mana::default().with_phyrexian(crate::terms::Color::Red),
                 3
             )
             .phyrexian_total(),
@@ -53,10 +53,10 @@ mod tests {
         assert_eq!(times(cost![C], 2), cost![C, C]);
         assert_eq!(
             times(
-                logic::Cost::default().with_hybrid(terms::Color::Green, terms::Color::White),
+                logic::Mana::default().with_hybrid(terms::Color::Green, terms::Color::White),
                 2
             ),
-            logic::Cost::default()
+            logic::Mana::default()
                 .with_hybrid(terms::Color::White, terms::Color::Green)
                 .with_hybrid(terms::Color::Green, terms::Color::White),
             "107.4e: a repeated cost repeats its hybrid symbols"

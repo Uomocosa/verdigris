@@ -65,10 +65,10 @@ mod tests {
     fn test_usage() {
         let multicolored = cards::creature(
             "Watchwolf",
-            logic::Cost {
+            logic::Mana {
                 green: 1,
                 white: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
             terms::PowerToughness {
                 power: 3,
@@ -81,9 +81,9 @@ mod tests {
         );
         let colorless = cards::artifact_creature(
             "Darksteel Myr",
-            logic::Cost {
+            logic::Mana {
                 generic: 3,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
             terms::PowerToughness {
                 power: 0,
@@ -93,9 +93,9 @@ mod tests {
         assert_eq!(colors(&colorless), Vec::new());
         let hybrid = cards::creature(
             "Kaheera, the Orphanguard",
-            logic::Cost {
+            logic::Mana {
                 generic: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             }
             .with_hybrid(terms::Color::Green, terms::Color::White)
             .with_hybrid(terms::Color::Green, terms::Color::White),

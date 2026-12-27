@@ -15,6 +15,6 @@ use crate::prelude::*;
 /// no card here refers to exhaust. 400.7: a permanent that leaves and returns is a new object, and
 /// its activation history is keyed by the new entity.
 #[keyword("702.177/exhaust")]
-pub fn exhaust(cost: logic::Cost, effect: logic::Effect) -> logic::Keyword {
+pub fn exhaust(cost: logic::Mana, effect: logic::Effect) -> logic::Keyword {
     activated(cost, effect).only_once()
 }

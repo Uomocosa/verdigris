@@ -11,8 +11,7 @@ pub fn by(permission: logic::MayCastFrom, cost: logic::RatherThan) -> terms::Mod
     terms::Modification::Cost(Box::new(terms::ActionCost {
         id: terms::KeywordId(""),
         instance: 0,
-        mana: cost.mana,
-        parts: cost.parts,
+        pay: cost.pay,
         condition,
         from: Some(permission.zone.map_or(cost.from, terms::ZoneName::from)),
         form: if permission.form == terms::CastFormKind::Alternative {
@@ -54,8 +53,7 @@ mod tests {
                 form: terms::CastFormKind::Alternative,
                 id: terms::KeywordId(""),
                 instance: 0,
-                mana: cost![2, U],
-                parts: Vec::new(),
+                pay: logic::Cost::from(cost![2, U]),
                 condition: None,
                 from: Some(terms::ZoneName::Graveyard),
                 listed: None,
@@ -85,7 +83,7 @@ mod tests {
         assert!(matches!(
             discarded,
             terms::Modification::Cost(ref casting)
-                if matches!(&**casting, alternative if alternative.rather_than.is_some() && (alternative.parts == [terms::CastCostPart::discard_land_from_hand(1)]))
+                if matches!(&**casting, alternative if alternative.rather_than.is_some() && (alternative.pay.parts == [terms::CostPart::discard_land_from_hand(1)]))
         ));
     }
 }

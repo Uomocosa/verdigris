@@ -75,6 +75,6 @@ mod tests {
             3,
             "702.127a: the graveyard permission, the can't-be-cast restriction and the exile instead"
         );
-        let _ = logic::Cost::default();
+        let _ = logic::Mana::default();
     }
 }

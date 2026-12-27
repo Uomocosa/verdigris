@@ -3,7 +3,7 @@ use crate::terms;
 
 pub fn creature(
     name: impl Into<terms::CardName>,
-    cost: logic::Cost,
+    cost: logic::Mana,
     power_toughness: terms::PowerToughness,
 ) -> logic::CardDefinition {
     logic::CardDefinition::Single(logic::CardFace {
@@ -26,7 +26,7 @@ pub fn creature(
 pub fn token(colors: impl IntoIterator<Item = terms::Color>) -> logic::CardDefinition {
     logic::CardDefinition::Single(logic::CardFace {
         name: terms::CardName::from(String::new()),
-        cost: logic::Cost::default(),
+        cost: logic::Mana::default(),
         stated_colors: colors.into_iter().collect(),
         type_line: logic::TypeLine::default(),
         power_toughness: None,
@@ -38,7 +38,7 @@ pub fn token(colors: impl IntoIterator<Item = terms::Color>) -> logic::CardDefin
 
 pub fn artifact_creature(
     name: impl Into<terms::CardName>,
-    cost: logic::Cost,
+    cost: logic::Mana,
     power_toughness: terms::PowerToughness,
 ) -> logic::CardDefinition {
     logic::CardDefinition::Single(logic::CardFace {
@@ -59,7 +59,7 @@ pub fn artifact_creature(
 
 pub fn planeswalker(
     name: impl Into<terms::CardName>,
-    cost: logic::Cost,
+    cost: logic::Mana,
     loyalty: u32,
 ) -> logic::CardDefinition {
     logic::CardDefinition::Single(logic::CardFace {
@@ -82,7 +82,7 @@ pub fn planeswalker(
     })
 }
 
-pub fn instant(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::CardDefinition {
+pub fn instant(name: impl Into<terms::CardName>, cost: logic::Mana) -> logic::CardDefinition {
     logic::CardDefinition::Single(logic::CardFace {
         name: name.into(),
         cost,
@@ -102,7 +102,7 @@ pub fn instant(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::Ca
 pub fn conspiracy(name: impl Into<terms::CardName>) -> logic::CardDefinition {
     logic::CardDefinition::Single(logic::CardFace {
         name: name.into(),
-        cost: logic::Cost::default(),
+        cost: logic::Mana::default(),
         stated_colors: Vec::new(),
         type_line: logic::TypeLine {
             supertypes: Vec::new(),
@@ -116,7 +116,7 @@ pub fn conspiracy(name: impl Into<terms::CardName>) -> logic::CardDefinition {
     })
 }
 
-pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::CardDefinition {
+pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Mana) -> logic::CardDefinition {
     logic::CardDefinition::Single(logic::CardFace {
         name: name.into(),
         cost,
@@ -181,7 +181,7 @@ pub fn land(
 ) -> logic::CardDefinition {
     logic::CardDefinition::Single(logic::CardFace {
         name: name.into(),
-        cost: logic::Cost::default(),
+        cost: logic::Mana::default(),
         stated_colors: Vec::new(),
         type_line: logic::TypeLine {
             supertypes: Vec::new(),

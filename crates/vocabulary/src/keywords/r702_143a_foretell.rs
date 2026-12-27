@@ -68,7 +68,7 @@ use crate::prelude::*;
 /// foretell cost has {X} (Scryfall search for foretell cards, checked for this job), so the
 /// cast never needs a variable payment.
 #[keyword("702.143a/foretell")]
-pub fn foretell(foretell_cost: logic::Cost) -> logic::Keyword {
+pub fn foretell(foretell_cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(EXILE)
         .if_(foretold_castable())
         .by(pay(foretell_cost).rather_than(MANA_COST))
@@ -103,7 +103,7 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.143a/foretell"));
         let cast = keyword.alternative_cost().unwrap();
         assert_eq!(cast.id, terms::KeywordId("702.143a/foretell"));
-        assert_eq!(cast.mana, cost![1, U]);
+        assert_eq!(cast.pay.mana, cost![1, U]);
         assert_eq!(cast.from, Some(terms::ZoneName::Exile));
         assert!(cast.condition.is_some());
         assert_eq!(keyword.abilities().len(), 1);

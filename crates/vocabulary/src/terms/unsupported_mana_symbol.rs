@@ -3,7 +3,7 @@ use thiserror::Error;
 
 use crate::terms;
 
-/// A mana symbol whose cost `Cost` cannot represent (107.4, 202).
+/// A mana symbol whose cost `Mana` cannot represent (107.4, 202).
 #[derive(Debug, Error, Clone, Copy, PartialEq, Eq, Deref)]
 #[error("unsupported mana symbol: {0:?}")]
 pub struct UnsupportedManaSymbol(pub terms::ManaSymbol);

@@ -31,7 +31,7 @@ use crate::prelude::*;
 /// written `.until_end_of_game()` as in unearth (702.84a); the tokens are sacrificed at the
 /// beginning of the next end step regardless.
 #[keyword("702.141/encore")]
-pub fn encore(cost: logic::Cost) -> logic::Keyword {
+pub fn encore(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & exile(THIS),
         create_copy_of(count(OPPONENT), THIS).then(|created| {

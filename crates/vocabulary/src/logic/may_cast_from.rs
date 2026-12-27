@@ -60,7 +60,7 @@ impl MayCastFrom {
     /// cost's id is empty here; the enclosing keyword stamps its own onto it
     /// (`Keyword::abilities`), as it does a `RatherThan` cost.
     #[must_use]
-    pub fn with(self, paid: impl Into<logic::CostExpr>) -> Vec<terms::Modification> {}
+    pub fn with(self, paid: impl Into<logic::Cost>) -> Vec<terms::Modification> {}
 
     /// “You may cast this card from [zone] by paying [cost] rather than paying its mana cost”
     /// (702.34a, 702.138a): the alternative cost is the permission, so only it is emitted —
@@ -120,8 +120,10 @@ mod tests {
             terms::Modification::Cost(Box::new(terms::ActionCost {
                 id: terms::KeywordId(""),
                 instance: 0,
-                mana: logic::Cost::default(),
-                parts: vec![terms::CastCostPart::discard_land_from_hand(1)],
+                pay: logic::Cost {
+                    mana: logic::Mana::default(),
+                    parts: vec![terms::CostPart::discard_land_from_hand(1)],
+                },
                 from: Some(terms::ZoneName::Graveyard),
                 when: terms::AdditionalCostWhen::Announced,
                 repeatable: false,

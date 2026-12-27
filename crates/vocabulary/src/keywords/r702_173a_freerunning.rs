@@ -42,7 +42,7 @@ use crate::prelude::*;
 /// “you may pay” question in `r601_2c` as before, which differs from 601.2b’s announcement
 /// as the cast begins.
 #[keyword("702.173a/freerunning")]
-pub fn freerunning(mana: logic::Cost) -> logic::Keyword {
+pub fn freerunning(mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST).if_(freerunning_condition())
 }
 

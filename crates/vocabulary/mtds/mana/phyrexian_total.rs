@@ -1,6 +1,6 @@
 use crate::logic;
 
-pub fn phyrexian_total(cost: &logic::Cost) -> u32 {
+pub fn phyrexian_total(cost: &logic::Mana) -> u32 {
     let mut total = 0u32;
     for symbol in cost.phyrexian {
         total = total.saturating_add(u32::from(symbol));
@@ -23,12 +23,12 @@ mod tests {
     fn test_usage() {
         assert_eq!(phyrexian_total(&cost![1, G]), 0);
         assert_eq!(
-            phyrexian_total(&logic::Cost::default().with_phyrexian(terms::Color::Red)),
+            phyrexian_total(&logic::Mana::default().with_phyrexian(terms::Color::Red)),
             1
         );
         assert_eq!(
             phyrexian_total(
-                &logic::Cost::default()
+                &logic::Mana::default()
                     .with_phyrexian(terms::Color::Red)
                     .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue)
             ),

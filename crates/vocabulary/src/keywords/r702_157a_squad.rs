@@ -27,7 +27,7 @@ use crate::prelude::*;
 /// keyword list is expanded (`Keyword::abilities_with_instance`), and the paid marker
 /// records (keyword id, instance), one entry per payment.
 #[keyword("702.157a/squad")]
-pub fn squad(mana: logic::Cost) -> logic::Keyword {
+pub fn squad(mana: logic::Mana) -> logic::Keyword {
     additional_cost(ID).may(pay(mana)).any_number_of_times();
     when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
         create_copy_of(cost(ID).times_paid(), THIS)
@@ -48,7 +48,7 @@ mod tests {
         let additional = keyword.additional_cost().unwrap();
         assert_eq!(additional.id, terms::KeywordId("702.157a/squad"));
         assert_eq!(additional.instance, 0);
-        assert_eq!(additional.mana, cost![2, W]);
+        assert_eq!(additional.pay.mana, cost![2, W]);
         assert!(additional.repeatable);
         assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
     }

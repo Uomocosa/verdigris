@@ -60,7 +60,7 @@ fn create_effect_when_attached_to_a_creature(
     applied: Query<(Entity, &effects::ContinuousEffect)>,
     answers: rules::Rules,
 ) {
-    let reconfigure = keywords::reconfigure(vocabulary::logic::Cost::default()).id;
+    let reconfigure = keywords::reconfigure(vocabulary::logic::Mana::default()).id;
     let mut created: Vec<(Entity, Entity)> = Vec::new();
     for attach in attaches.read() {
         let equipment = attach.object;

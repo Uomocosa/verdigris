@@ -12,14 +12,12 @@ pub fn reveal(what: impl Into<terms::RevealTarget>) -> logic::CostOrEffect {
             action
         }
         terms::RevealTarget::Object(subject) => {
-            let mut action = logic::CostOrEffect::new(
-                logic::Effect::for_subject(terms::EffectKind::Nothing, subject.clone()),
-                logic::CostExpr::default(),
-            );
+            let effect = logic::Effect::for_subject(terms::EffectKind::Nothing, subject.clone());
             if subject.is_this() {
-                action.self_cost = Some(terms::SelfCost::Reveal);
+                logic::CostOrEffect::new(effect, logic::Cost::from(terms::SelfCost::Reveal))
+            } else {
+                logic::CostOrEffect::effect_only(effect)
             }
-            action
         }
     }
 }

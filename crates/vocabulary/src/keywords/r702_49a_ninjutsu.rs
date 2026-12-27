@@ -35,7 +35,7 @@ use crate::prelude::*;
 /// `reveal(THIS)` changes no state (701.20b), so 702.49b’s “remains revealed” is only the
 /// payment log at `verdigris::701.20a`, as with forecast (702.57b).
 #[keyword("702.49/ninjutsu")]
-pub fn ninjutsu(cost: logic::Cost) -> logic::Keyword {
+pub fn ninjutsu(cost: logic::Mana) -> logic::Keyword {
     activated(
         pay(cost) & reveal(THIS) & return_to_hand(one(unblocked())),
         put(THIS)

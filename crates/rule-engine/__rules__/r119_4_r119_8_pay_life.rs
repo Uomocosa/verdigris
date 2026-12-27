@@ -63,7 +63,7 @@ type PayingSpell<'w, 's> = Query<
 /// caster could pay 2 life, so a cast that can only be paid one way needs no announcement.
 /// When the pool cannot pay the whole cost, the smallest set of Phyrexian symbols paid with
 /// life that leaves the rest payable is taken, following the printed order of
-/// `Cost::phyrexian_symbols`; the per-symbol identity of an announced count is not asked
+/// `Mana::phyrexian_symbols`; the per-symbol identity of an announced count is not asked
 /// separately, which differs from 601.2b only in which mana stays in the pool when a mixed
 /// cost could be split either way. Paying life writes one `LoseLife` of 2 per symbol, the
 /// symbols leave the locked-in cost, the count is recorded on the spell
@@ -311,7 +311,7 @@ fn pay_symbols_with_life(
     life_lost: &mut MessageWriter<Attempt<events::LoseLife>>,
     spell: Entity,
     unpaid: &stack::UnpaidCost,
-    remaining: cards::Cost,
+    remaining: cards::Mana,
     player: players::PlayerId,
     count: u32,
 ) {
@@ -333,7 +333,7 @@ fn pay_symbols_with_life(
 
 fn smallest_payable_subset(
     symbols: &[vocabulary::terms::ManaSymbol],
-    mana: cards::Cost,
+    mana: cards::Mana,
     pool: cards::ManaPool,
 ) -> Option<Vec<usize>> {
     for size in 1..=symbols.len() {

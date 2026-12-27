@@ -7,7 +7,7 @@ pub fn prototype_abilities(definition: &logic::CardDefinition) -> Vec<terms::Pro
         .filter(|keyword| keyword.id == terms::KeywordId("702.160a/prototype"))
         .filter_map(|keyword| {
             let (cost, power_toughness) =
-                *keyword.params::<(logic::Cost, terms::PowerToughness)>()?;
+                *keyword.params::<(logic::Mana, terms::PowerToughness)>()?;
             Some(terms::PrototypeAbility::new(
                 keyword.id,
                 cost,
@@ -30,7 +30,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let plain = cards::creature("Grizzly Bears", logic::Cost::default(), pt!(2, 2));
+        let plain = cards::creature("Grizzly Bears", logic::Mana::default(), pt!(2, 2));
         assert_eq!(prototype_abilities(&plain), Vec::new());
         let with_prototype = plain.keyword(keywords::prototype(cost![3, G, G], pt!(3, 5)));
         assert_eq!(

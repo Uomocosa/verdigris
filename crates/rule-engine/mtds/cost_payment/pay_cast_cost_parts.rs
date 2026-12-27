@@ -25,7 +25,7 @@ pub fn pay_cast_cost_parts(
         let count = usize::try_from(part.count()).unwrap_or(usize::MAX);
         let part_cards: Vec<Entity> = chosen.by_ref().take(count).copied().collect();
         match part {
-            terms::CastCostPart::Exile { .. } => {
+            terms::CostPart::Exile { .. } => {
                 if let Some(exile) = payment.zones.find(EXILE, None) {
                     for card in part_cards {
                         if let Ok(in_zone) = payment.in_zones.get(card) {
@@ -44,7 +44,7 @@ pub fn pay_cast_cost_parts(
                     }
                 }
             }
-            terms::CastCostPart::Discard { .. } => {
+            terms::CostPart::Discard { .. } => {
                 if !part_cards.is_empty() {
                     payment.announcer.discards.write(Attempt(events::Discard {
                         cards: part_cards,
@@ -52,15 +52,19 @@ pub fn pay_cast_cost_parts(
                     }));
                 }
             }
-            terms::CastCostPart::Tap { .. } => {}
-            terms::CastCostPart::ChooseOpponent { .. } => {
+            terms::CostPart::Tap { .. }
+            | terms::CostPart::Permanent(_)
+            | terms::CostPart::SelfCost(_)
+            | terms::CostPart::TapOthers(_)
+            | terms::CostPart::ExileMaterials(_) => {}
+            terms::CostPart::ChooseOpponent { .. } => {
                 if let Some(chosen) = part_cards.first() {
                     commands
                         .entity(object)
                         .insert(stack::GiftPromisedTo(players::PlayerId(*chosen)));
                 }
             }
-            terms::CastCostPart::ReturnToHand { .. } => {
+            terms::CostPart::ReturnToHand { .. } => {
                 for card in part_cards {
                     let owner = payment
                         .chosen_returned
@@ -86,7 +90,7 @@ pub fn pay_cast_cost_parts(
                     }
                 }
             }
-            terms::CastCostPart::Sacrifice { .. } => {
+            terms::CostPart::Sacrifice { .. } => {
                 payment.announcer.sacrifices.write_batch(part_cards.into_iter().map(|permanent| {
                     Attempt(events::Sacrifice {
                         permanent,
@@ -121,7 +125,7 @@ mod tests {
         let object = *bears;
         let paid_parts = stack::UnpaidCastCostParts {
             parts: vec![stack::UnpaidCastCostPart {
-                part: terms::CastCostPart::tap_up_to(1, vocabulary::card_text::creature()),
+                part: terms::CostPart::tap_up_to(1, vocabulary::card_text::creature()),
                 origin: stack::CastCostOrigin::Alternative,
             }],
             chosen: vec![object],

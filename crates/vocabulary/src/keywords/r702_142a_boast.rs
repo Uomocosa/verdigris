@@ -15,7 +15,7 @@ use crate::prelude::*;
 /// as `Did<Activate>` with `Activate::ABILITY`, so a later BOAST definition can find this ability.
 /// The ability index shifts if this object gains an activated ability (602.5c).
 #[keyword("702.142/boast")]
-pub fn boast(cost: logic::Cost, effect: logic::Effect) -> logic::Keyword {
+pub fn boast(cost: logic::Mana, effect: logic::Effect) -> logic::Keyword {
     activated(cost, effect)
         .only_if(happened(THIS.provided(ATTACK)).this_turn())
         .only_once_each_turn()

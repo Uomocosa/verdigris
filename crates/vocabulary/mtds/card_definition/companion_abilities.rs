@@ -24,7 +24,7 @@ mod tests {
     fn test_usage() {
         let plain = cards::creature(
             "Grizzly Bears",
-            logic::Cost::default(),
+            logic::Mana::default(),
             terms::PowerToughness {
                 power: 2,
                 toughness: 2,

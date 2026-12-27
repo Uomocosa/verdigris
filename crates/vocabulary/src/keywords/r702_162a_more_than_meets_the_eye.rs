@@ -29,7 +29,7 @@ use crate::prelude::*;
 /// connive, convert and extra-beginning-phase abilities, which no existing block models; the
 /// keyword itself is complete for ordinary casting from hand.
 #[keyword(ID)]
-pub fn more_than_meets_the_eye(mana: logic::Cost) -> logic::Keyword {
+pub fn more_than_meets_the_eye(mana: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast().converted().by(pay(mana).rather_than(MANA_COST))
 }
 
@@ -44,11 +44,11 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let cost = logic::Cost {
+        let cost = logic::Mana {
             generic: 5,
             blue: 1,
             black: 1,
-            ..logic::Cost::default()
+            ..logic::Mana::default()
         };
         let keyword = more_than_meets_the_eye(cost);
         assert_eq!(

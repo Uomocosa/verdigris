@@ -19,7 +19,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let ability = only_as_a_sorcery(card_text::activated(
-            logic::Cost::default(),
+            logic::Mana::default(),
             card_text::draw(1),
         ));
         let terms::ActivatedAbility::Effect { timing, .. } = ability else {

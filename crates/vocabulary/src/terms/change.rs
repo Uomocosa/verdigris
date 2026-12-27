@@ -1,7 +1,7 @@
 use crate::logic;
 use crate::terms::{
-    Amount, ArgRef, CastCostPart, CostAmount, EnteringModification, EventId, PaidSymbol,
-    Restriction, Then,
+    Amount, ArgRef, CostAmount, CostPart, EnteringModification, EventId, PaidSymbol, Restriction,
+    Then,
 };
 
 /// How a rule changes the event it applies to.
@@ -73,6 +73,6 @@ pub enum Change {
     /// pay it with `with` instead (601.2f, 601.2h). A payment option, not a cost change.
     MayPay {
         symbol: PaidSymbol,
-        with: CastCostPart,
+        with: CostPart,
     },
 }

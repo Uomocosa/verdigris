@@ -23,7 +23,7 @@ use crate::prelude::*;
 /// engine has no revealed state (the same gap transmute, amplify and ripple record), so the
 /// card is not marked revealed for other players while the trigger is on the stack.
 #[keyword("702.94a/miracle")]
-pub fn miracle(cost: logic::Cost) -> logic::Keyword {
+pub fn miracle(cost: logic::Mana) -> logic::Keyword {
     when(
         player().provided(
             DRAW & is(THIS).of(drawn())

@@ -7,7 +7,7 @@ use crate::prelude::*;
 /// counters equal to the power of the card you exiled on target creature. Activate only as a
 /// sorcery.”
 #[keyword("702.97/scavenge")]
-pub fn scavenge(cost: logic::Cost) -> logic::Keyword {
+pub fn scavenge(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & exile(THIS),
         put_counters(power().of(THIS) * PLUS_ONE_PLUS_ONE).to(target(1, creature())),

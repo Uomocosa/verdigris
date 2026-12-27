@@ -22,7 +22,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let ability = only_if(
-            card_text::activated(logic::Cost::default(), card_text::draw(1)),
+            card_text::activated(logic::Mana::default(), card_text::draw(1)),
             card_text::always(),
         );
         let terms::ActivatedAbility::Effect { instructions, .. } = ability else {

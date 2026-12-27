@@ -52,7 +52,7 @@ use crate::prelude::*;
 /// An X in the disguise cost is not modelled yet (J08.9, as 702.37f for morph): the turn-up
 /// legality refuses a variable turn-up cost until the X choice exists.
 #[keyword(ID)]
-pub fn disguise(cost: logic::Cost) -> logic::Keyword {
+pub fn disguise(cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_as(FACE_DOWN_2_2.keyword(ward(cost![2])))
         .by(pay(cost![3]).rather_than(MANA_COST));
     THIS.may_be_turned_face_up().by(pay(cost))

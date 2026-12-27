@@ -22,7 +22,7 @@ pub fn offer_additional_costs(
     commands.entity(moved).insert((
         stack::CastWithAdditionalCosts {
             paid: Vec::new(),
-            mana: cards::Cost::default(),
+            mana: cards::Mana::default(),
             parts: Vec::new(),
             pending: additional,
         },

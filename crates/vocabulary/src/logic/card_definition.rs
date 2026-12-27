@@ -74,7 +74,7 @@ impl std::ops::DerefMut for CardDefinition {
 
 impl CardDefinition {
     #[must_use]
-    pub fn from_artifact(name: impl Into<terms::CardName>, cost: logic::Cost) -> Self {
+    pub fn from_artifact(name: impl Into<terms::CardName>, cost: logic::Mana) -> Self {
         Self::Single(logic::CardFace {
             name: name.into(),
             cost,
@@ -92,7 +92,7 @@ impl CardDefinition {
     }
 
     #[must_use]
-    pub fn from_enchantment(name: impl Into<terms::CardName>, cost: logic::Cost) -> Self {
+    pub fn from_enchantment(name: impl Into<terms::CardName>, cost: logic::Mana) -> Self {
         Self::Single(logic::CardFace {
             name: name.into(),
             cost,
@@ -124,7 +124,7 @@ impl CardDefinition {
     #[must_use]
     pub fn from_planeswalker(
         name: impl Into<terms::CardName>,
-        cost: logic::Cost,
+        cost: logic::Mana,
         loyalty: u32,
     ) -> Self {
         Self::Single(logic::CardFace {
@@ -467,10 +467,10 @@ mod tests {
     fn test_usage() {
         let bears = cards::creature(
             "Grizzly Bears",
-            logic::Cost {
+            logic::Mana {
                 generic: 1,
                 green: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
             terms::PowerToughness {
                 power: 2,
@@ -494,9 +494,9 @@ mod tests {
             logic::Keyword::from_plain(terms::KeywordId("test/indestructible"), Vec::new);
         let myr = cards::artifact_creature(
             "Darksteel Myr",
-            logic::Cost {
+            logic::Mana {
                 generic: 3,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
             terms::PowerToughness {
                 power: 0,
@@ -505,7 +505,7 @@ mod tests {
         )
         .keyword(indestructible.clone());
         assert_eq!(myr.keywords().collect::<Vec<_>>(), vec![indestructible]);
-        let spell = cards::instant("Murder", logic::Cost::default())
+        let spell = cards::instant("Murder", logic::Mana::default())
             .spell(card_text::destroy(card_text::target(1, creature())));
         assert_eq!(
             spell.spell_ability(),
@@ -514,7 +514,7 @@ mod tests {
         let creature_face = |name: &str, power: i32, toughness: i32| {
             cards::creature(
                 name,
-                logic::Cost::default(),
+                logic::Mana::default(),
                 terms::PowerToughness { power, toughness },
             )
             .front()
@@ -567,8 +567,8 @@ mod tests {
     #[test]
     fn a_split_card_has_two_names_and_fuse_from_either_half() {
         let printed = cards::split(
-            cards::sorcery("Alive", logic::Cost::default()),
-            cards::sorcery("Well", logic::Cost::default()).keyword(keywords::fuse()),
+            cards::sorcery("Alive", logic::Mana::default()),
+            cards::sorcery("Well", logic::Mana::default()).keyword(keywords::fuse()),
         );
         assert!(printed.is_split(), "709.1");
         assert!(!printed.is_double_faced(), "709.1 is not 712.1");
@@ -590,10 +590,10 @@ mod tests {
         let vigilant = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), Vec::new);
         let definition = cards::creature(
             "Grizzly Bears",
-            logic::Cost {
+            logic::Mana {
                 generic: 1,
                 green: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
             terms::PowerToughness {
                 power: 2,
@@ -621,10 +621,10 @@ mod tests {
     fn card_macro_accepts_zero_abilities() {
         let definition = cards::creature(
             "Grizzly Bears",
-            logic::Cost {
+            logic::Mana {
                 generic: 1,
                 green: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
             terms::PowerToughness {
                 power: 2,
@@ -650,9 +650,9 @@ mod tests {
     fn card_macro_rejects_two_cants_on_one_event() {
         let definition = cards::creature(
             "Test Double Cant",
-            logic::Cost {
+            logic::Mana {
                 generic: 2,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
             terms::PowerToughness {
                 power: 1,

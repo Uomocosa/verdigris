@@ -1,6 +1,6 @@
 use crate::cards;
 
-pub fn automatic_pay_mana(pool: &mut cards::ManaPool, cost: cards::Cost) -> cards::AutoPay {
+pub fn automatic_pay_mana(pool: &mut cards::ManaPool, cost: cards::Mana) -> cards::AutoPay {
     if cost.variable > 0 || cost.phyrexian_total() > 0 {
         return cards::AutoPay::Ambiguous;
     }

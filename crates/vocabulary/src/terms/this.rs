@@ -125,7 +125,7 @@ impl This {
     /// cost. The enclosing keyword stamps its id and the zone the ability functions in,
     /// so neither is named here.
     #[must_use]
-    pub fn cast_for(self, cost: logic::Cost) -> logic::Effect { terms::ArgRef::from(self).cast_for(cost) }
+    pub fn cast_for(self, cost: logic::Mana) -> logic::Effect { terms::ArgRef::from(self).cast_for(cost) }
 }
 
 #[atomic_delegates]

@@ -8,7 +8,7 @@ use crate::terms;
 ///
 /// Written with a card's own verb (`pay(..)`, `sacrifice(..)`, `discard(..)`,
 /// `tap(..)`): it becomes an effect where an effect is wanted and a
-/// `CostExpr` where a cost is wanted. An effect that cannot be a cost
+/// `Cost` where a cost is wanted. An effect that cannot be a cost
 /// (`draw(..)`) is a plain `Effect`, so it does not convert into a cost at
 /// all. Joined with `&`, two of these are a cost; joined with a plain effect
 /// the result is an effect.
@@ -23,16 +23,12 @@ use crate::terms;
 pub struct CostOrEffect {
     #[deref]
     pub(crate) effect: logic::Effect,
-    pub(crate) cost: logic::CostExpr,
-    pub(crate) tap_others: Option<terms::TapOthers>,
-    /// The action on `THIS` (`exile(THIS)`, `discard(THIS)`, …) as an activation
-    /// cost: the verb names it (`SelfCost`), this carries it to `ActivationCost`,
-    /// as `tap_others` carries crew's tap.
-    pub(crate) self_cost: Option<terms::SelfCost>,
-    /// `tap(THIS)` as an activation cost: the `{T}` symbol on the source.
-    pub(crate) permanent: Option<terms::PermanentActivation>,
-    /// `exile(materials)` as an activation cost (702.167a craft).
-    pub(crate) exile_materials: Option<terms::ExileMaterials>,
+    /// The same action read as a cost (118.1): one `logic::Cost`, its parts carrying
+    /// what the verb names — a `{T}` on `THIS` is a `Permanent` part, `exile(THIS)` a
+    /// `SelfCost` part, crew's tap a `TapOthers` part, craft's materials an
+    /// `ExileMaterials` part. A verb form that cannot be a cost (a variable count)
+    /// carries `Cost::not_a_cost()`.
+    pub(crate) cost: logic::Cost,
     /// `reveal(any_number_of(..))` as an entering choice (702.38a amplify):
     /// reading it as an `EnteringChoice` gives `EnteringChoice::Reveal`.
     pub(crate) entering_reveal: Option<terms::AnyNumberOf>,
@@ -40,14 +36,10 @@ pub struct CostOrEffect {
 
 impl CostOrEffect {
     #[must_use]
-    pub(crate) const fn new(effect: logic::Effect, cost: logic::CostExpr) -> Self {
+    pub(crate) const fn new(effect: logic::Effect, cost: logic::Cost) -> Self {
         Self {
             effect,
             cost,
-            tap_others: None,
-            self_cost: None,
-            permanent: None,
-            exile_materials: None,
             entering_reveal: None,
         }
     }
@@ -56,11 +48,7 @@ impl CostOrEffect {
     pub(crate) fn effect_only(effect: logic::Effect) -> Self {
         Self {
             effect,
-            cost: logic::CostExpr::unpayable(),
-            tap_others: None,
-            self_cost: None,
-            permanent: None,
-            exile_materials: None,
+            cost: logic::Cost::not_a_cost(),
             entering_reveal: None,
         }
     }
@@ -72,14 +60,8 @@ impl From<CostOrEffect> for logic::Effect {
 }
 
 #[rustfmt::skip]
-impl From<CostOrEffect> for logic::CostExpr {
-    fn from(action: CostOrEffect) -> Self {
-        if action.self_cost.is_some() || action.permanent.is_some() || action.exile_materials.is_some() {
-            Self::unpayable()
-        } else {
-            action.cost
-        }
-    }
+impl From<CostOrEffect> for logic::Cost {
+    fn from(action: CostOrEffect) -> Self { action.cost }
 }
 
 #[rustfmt::skip]
@@ -181,15 +163,15 @@ mod tests {
         );
         let effect: logic::Effect = action.clone().into();
         assert_eq!(effect.kind, action.kind);
-        let payment: logic::CostExpr = action.into();
+        let payment: logic::Cost = action.into();
         assert_eq!(payment.mana, cost![2, U]);
-        assert_eq!(payment.parts, Vec::<terms::CastCostPart>::new());
+        assert_eq!(payment.parts, Vec::<terms::CostPart>::new());
         let joined = pay(cost![5, U]) & sacrifice(one(creature()));
-        let payment: logic::CostExpr = joined.clone().into();
+        let payment: logic::Cost = joined.clone().into();
         assert_eq!(payment.mana, cost![5, U]);
         assert_eq!(
             payment.parts,
-            vec![terms::CastCostPart::Sacrifice {
+            vec![terms::CostPart::Sacrifice {
                 count: 1,
                 filter: creature(),
             }]
@@ -208,86 +190,95 @@ mod tests {
             as_effect.follow_ups[0],
             Some(terms::EffectKind::Draw(terms::Amount::Fixed(1)))
         );
-        let tapped: logic::CostExpr = tap(one(creature())).into();
+        let tapped: logic::Cost = tap(one(creature())).into();
         assert_eq!(
             tapped.parts,
-            vec![terms::CastCostPart::tap_exactly(1, creature())]
+            vec![terms::CostPart::tap_exactly(1, creature())]
         );
-        let discarded: logic::CostExpr = discard(1).into();
-        assert_eq!(
-            discarded.parts,
-            vec![terms::CastCostPart::discard_from_hand(1)]
-        );
-        let exiled: logic::CostExpr =
-            exile(one(logic::Filter::from_in_zone(GRAVEYARD.of(YOU)))).into();
-        assert_eq!(
-            exiled.parts,
-            vec![terms::CastCostPart::exile_from_graveyard(1)]
-        );
-        let zoneless: logic::CostExpr = exile(one(creature())).into();
-        assert_eq!(zoneless, logic::CostExpr::unpayable());
-        let returned: logic::CostExpr = return_to_hand(one(creature())).into();
+        let discarded: logic::Cost = discard(1).into();
+        assert_eq!(discarded.parts, vec![terms::CostPart::discard_from_hand(1)]);
+        let exiled: logic::Cost = exile(one(logic::Filter::from_in_zone(GRAVEYARD.of(YOU)))).into();
+        assert_eq!(exiled.parts, vec![terms::CostPart::exile_from_graveyard(1)]);
+        let zoneless: logic::Cost = exile(one(creature())).into();
+        assert_eq!(zoneless, logic::Cost::not_a_cost());
+        let returned: logic::Cost = return_to_hand(one(creature())).into();
         assert_eq!(
             returned.parts,
-            vec![terms::CastCostPart::return_to_hand(1, creature())]
+            vec![terms::CostPart::return_to_hand(1, creature())]
         );
         let alternative: terms::Modification =
             (pay(cost![5, U]) & sacrifice(one(creature()))).rather_than(MANA_COST).into();
         assert!(matches!(
             alternative,
             terms::Modification::Cost(ref casting)
-                if matches!(&**casting, cost if cost.rather_than.is_some() && (cost.mana == cost![5, U] && cost.parts.len() == 1))
+                if matches!(&**casting, cost if cost.rather_than.is_some() && (cost.pay.mana == cost![5, U] && cost.pay.parts.len() == 1))
         ));
         let _ = CostOrEffect::effect_only(draw(1));
-        let crew: terms::ActivationCost =
+        let crew: logic::Cost =
             tap(any_number_of(another_creature()).with_total_power(at_least(3))).into();
         assert_eq!(
             crew.tap_others(),
             Some(terms::TapOthers::TotalPower(terms::TotalPower(3)))
         );
-        assert_eq!(crew.mana(), logic::Cost::default());
-        let station: terms::ActivationCost = tap(one(another_creature())).into();
+        assert_eq!(crew.mana, logic::Mana::default());
+        let station: logic::Cost = tap(one(another_creature())).into();
         assert_eq!(station.tap_others(), Some(terms::TapOthers::OneOther));
-        let joined_activation: terms::ActivationCost = (pay(cost![2])
+        let joined_activation: logic::Cost = (pay(cost![2])
             & tap(any_number_of(another_creature()).with_total_power(at_least(1))))
         .into();
-        assert_eq!(joined_activation.mana(), cost![2]);
+        assert_eq!(joined_activation.mana, cost![2]);
         assert_eq!(
             joined_activation.tap_others(),
             Some(terms::TapOthers::TotalPower(terms::TotalPower(1)))
         );
-        let sacrificed: terms::ActivationCost = sacrifice(one(creature())).into();
-        let unpayable = Some(terms::TapOthers::TotalPower(terms::TotalPower(u32::MAX)));
-        assert_eq!(sacrificed.tap_others(), unpayable);
-        let one_other: terms::ActivationCost =
+        let sacrificed: logic::Cost = sacrifice(one(creature())).into();
+        assert_eq!(
+            sacrificed.parts,
+            vec![terms::CostPart::Sacrifice {
+                count: 1,
+                filter: creature(),
+            }]
+        );
+        assert_eq!(sacrificed.tap_others(), None);
+        let one_other: logic::Cost =
             (tap(one(another_creature())) & sacrifice(one(creature()))).into();
-        assert_eq!(one_other.tap_others(), unpayable);
-        let lone_tap: terms::ActivationCost = terms::TapOthers::OneOther.into();
+        assert_eq!(one_other.tap_others(), Some(terms::TapOthers::OneOther));
+        let lone_tap: logic::Cost = terms::TapOthers::OneOther.into();
         assert_eq!(lone_tap.tap_others(), Some(terms::TapOthers::OneOther));
-        let lone_self: terms::ActivationCost = sacrifice(THIS).into();
+        let lone_self: logic::Cost = sacrifice(THIS).into();
         assert_eq!(lone_self.self_cost(), Some(terms::SelfCost::Sacrifice));
-        let free: logic::CostExpr = cast_without_paying(THIS).into();
-        assert_eq!(free.mana, logic::Cost::default());
-        assert_eq!(free.parts, Vec::<terms::CastCostPart>::new());
+        let free: logic::Cost = cast_without_paying(THIS).into();
+        assert_eq!(free.mana, logic::Mana::default());
+        assert_eq!(free.parts, Vec::<terms::CostPart>::new());
     }
 
     #[test]
-    #[ignore = "known bug: two joined tap costs collapse into one in ActivationCost (tap_others() reads the first); expected: plan decision M1: an action that can't be a cost is never free; fix: joining two costs that both tap others is always unpayable (TotalPower(u32::MAX)) and a third part keeps it so (mtds/cost_or_effect/bit_and_bitand.rs, terms/activation_cost.rs cost_actions)"]
     fn test_two_joined_tap_costs_do_not_collapse_into_one() {
-        let unpayable = Some(terms::TapOthers::TotalPower(terms::TotalPower(u32::MAX)));
-        let one_other: terms::ActivationCost =
+        let one_other: logic::Cost =
             (tap(one(another_creature())) & tap(one(another_creature()))).into();
-        assert_eq!(one_other.tap_others(), unpayable);
-        let same_power: terms::ActivationCost =
+        assert_eq!(
+            one_other.parts,
+            vec![
+                terms::CostPart::tap_exactly(1, another_creature()),
+                terms::CostPart::tap_exactly(1, another_creature()),
+            ]
+        );
+        let same_power: logic::Cost =
             (tap(any_number_of(another_creature()).with_total_power(at_least(3)))
                 & tap(any_number_of(another_creature()).with_total_power(at_least(3))))
             .into();
-        assert_eq!(same_power.tap_others(), unpayable);
-        let three_parts: terms::ActivationCost =
+        assert_eq!(
+            same_power.parts,
+            vec![
+                terms::CostPart::TapOthers(terms::TapOthers::TotalPower(terms::TotalPower(3))),
+                terms::CostPart::TapOthers(terms::TapOthers::TotalPower(terms::TotalPower(3))),
+            ]
+        );
+        let three_parts: logic::Cost =
             (tap(any_number_of(another_creature()).with_total_power(at_least(3)))
                 & tap(any_number_of(another_creature()).with_total_power(at_least(1)))
                 & tap(any_number_of(another_creature()).with_total_power(at_least(2))))
             .into();
-        assert_eq!(three_parts.tap_others(), unpayable);
+        assert_eq!(three_parts.parts.len(), 3);
     }
 }

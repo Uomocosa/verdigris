@@ -16,7 +16,7 @@ use crate::prelude::*;
 /// object when it leaves the battlefield. 603.7b: "the next end step" is the controller's next end
 /// step under 603.7's controller gate; unearth is sorcery speed, so it is always that turn.
 #[keyword("702.84/unearth")]
-pub fn unearth(cost: logic::Cost) -> logic::Keyword {
+pub fn unearth(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost,
         put(THIS).from(GRAVEYARD).into(BATTLEFIELD.under(OWNER)).then(|returned| {

@@ -9,7 +9,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Garza's Assassin's "Pay half your life, rounded up" is not a representable cost (`logic::Cost`
+/// Garza's Assassin's "Pay half your life, rounded up" is not a representable cost (`logic::Mana`
 /// is mana only); its reminder also says "another creature" where 702.59a says "a creature". The
 /// CR decides.
 ///
@@ -27,7 +27,7 @@ use crate::prelude::*;
 /// A creature that dies at the same time as the card with recover is put into the graveyard: no
 /// pool card reaches it (the only creature with recover, Garza's Assassin, can't be written yet).
 #[keyword("702.59a/recover")]
-pub fn recover(cost: logic::Cost) -> logic::Keyword {
+pub fn recover(cost: logic::Mana) -> logic::Keyword {
     when((creature() & owned_by(YOU)).provided(DIE), |_| {
         YOU.may(pay(cost).object_from(THIS) & put(THIS).from(GRAVEYARD).into(HAND.of(YOU)))
             .otherwise(exile(THIS))

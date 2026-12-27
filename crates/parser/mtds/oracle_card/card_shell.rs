@@ -34,7 +34,7 @@ const LAND_WORDS: &[(&str, logic::LandType)] = &[
 
 pub fn card_shell(
     card: &scryfall::OracleCard,
-    cost: logic::Cost,
+    cost: logic::Mana,
 ) -> Result<logic::CardDefinition, ParseError> {
     let header = |field: &'static str, text: String| ParseError::Header {
         card: card.name.clone(),

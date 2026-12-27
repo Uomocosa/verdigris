@@ -32,7 +32,7 @@ use crate::prelude::*;
 /// form selects its cost by keyword id when a card has two usable from one zone
 /// (flashback + escape, 702.138a).
 #[keyword("702.34a/flashback")]
-pub fn flashback(mana: logic::Cost) -> logic::Keyword {
+pub fn flashback(mana: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD)
         .if_(spell_being_cast().is_a(instant() | sorcery()))
         .by(pay(mana).rather_than(MANA_COST));
@@ -54,7 +54,7 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.34a/flashback"));
         let alternative = keyword.alternative_cost().unwrap();
         assert_eq!(alternative.id, terms::KeywordId("702.34a/flashback"));
-        assert_eq!(alternative.mana, cost![2, U]);
+        assert_eq!(alternative.pay.mana, cost![2, U]);
         assert_eq!(alternative.from, Some(terms::ZoneName::Graveyard));
         assert!(
             alternative.condition.is_some(),

@@ -27,11 +27,11 @@ impl OracleCard {
 
 #[atomic_delegates]
 impl OracleCard {
-    pub(crate) fn parsed_cost(&self) -> Result<logic::Cost, ParseError> {}
+    pub(crate) fn parsed_cost(&self) -> Result<logic::Mana, ParseError> {}
 
     pub(crate) fn card_shell(
         &self,
-        cost: logic::Cost,
+        cost: logic::Mana,
     ) -> Result<logic::CardDefinition, ParseError> {
     }
 

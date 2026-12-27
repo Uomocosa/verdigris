@@ -1,16 +1,15 @@
 use crate::logic;
 use crate::terms;
 
-pub fn by(
-    _turn_up: logic::MayBeTurnedFaceUp,
-    cost: impl Into<logic::CostExpr>,
-) -> terms::Modification {
+pub fn by(_turn_up: logic::MayBeTurnedFaceUp, cost: impl Into<logic::Cost>) -> terms::Modification {
     let cost = cost.into();
     terms::Modification::Cost(Box::new(terms::ActionCost {
         id: terms::KeywordId(""),
         instance: 0,
-        mana: logic::Cost::default(),
-        parts: cost.parts,
+        pay: logic::Cost {
+            mana: logic::Mana::default(),
+            parts: cost.parts,
+        },
         condition: None,
         from: Some(terms::ZoneName::Battlefield),
         form: terms::CastFormKind::FaceDown,

@@ -48,9 +48,9 @@ mod tests {
         let definition = with_card(
             cards::creature(
                 "Test",
-                logic::Cost {
+                logic::Mana {
                     generic: 2,
-                    ..logic::Cost::default()
+                    ..logic::Mana::default()
                 },
                 terms::PowerToughness {
                     power: 1,

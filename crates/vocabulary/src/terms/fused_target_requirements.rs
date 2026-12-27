@@ -54,7 +54,7 @@ mod tests {
             vec![target, other],
             "702.102d: the left half’s requirement, then the right half’s"
         );
-        let _ = logic::Cost::default();
+        let _ = logic::Mana::default();
         let _ = terms::CastForm::Fused;
     }
 }

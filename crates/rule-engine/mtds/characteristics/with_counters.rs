@@ -52,7 +52,7 @@ mod tests {
             with_counters(from_printed, None).power_toughness,
             Some(pt!(2, 2))
         );
-        let spell = cards::instant("Murder", cards::Cost::default());
+        let spell = cards::instant("Murder", cards::Mana::default());
         let spell_from_printed = cards::Characteristics::from_printed(&spell, true);
         assert_eq!(
             with_counters(spell_from_printed, Some(&held)).power_toughness,

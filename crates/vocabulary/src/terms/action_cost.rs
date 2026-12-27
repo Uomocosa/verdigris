@@ -19,7 +19,7 @@ use crate::terms;
 ///
 /// One cost an ability grants: `rather_than` is `Some(MANA_COST)` when the cost is paid rather
 /// than the spell’s mana cost (118.9) and `None` when it is paid on top of the mana cost
-/// (118.8). The cost data is `mana` plus `parts`; the keyword that grants it stamps its own id
+/// (118.8). What is paid is `pay`, one `logic::Cost`; the keyword that grants it stamps its own id
 /// and instance onto the cost in `Keyword::abilities`. The fields only the rather-than case
 /// uses (`condition`, `form`, `listed`, `turn_up_cost`, `target`,
 /// `to_graveyard_if_not_cast`) default to none/false on a paid-on-top cost, and `when` /
@@ -35,8 +35,8 @@ pub struct ActionCost {
     /// squad, 702.157b). Numbered per keyword id on the object when the keyword's abilities
     /// are stamped (`Keyword::abilities_with_instance`).
     pub instance: u32,
-    pub mana: logic::Cost,
-    pub parts: Vec<terms::CastCostPart>,
+    /// What is paid (118.1): one cost, its mana part and its other parts.
+    pub pay: logic::Cost,
     /// `Some(MANA_COST)`: paid rather than the spell’s mana cost (118.9). `None`: paid on top
     /// of the mana cost (118.8).
     pub rather_than: Option<terms::ManaCost>,
@@ -62,7 +62,7 @@ pub struct ActionCost {
     /// `THIS.may_be_turned_face_up().by(pay(..))`. `Some` only on the turn-up half of a
     /// face-down ability (from the battlefield, never a cast cost: the cast readers skip a
     /// cost carrying it); the cast half carries `None`.
-    pub turn_up_cost: Option<logic::Cost>,
+    pub turn_up_cost: Option<logic::Mana>,
     /// 601.2c: a target the spell requires only because this cost was chosen (“A spell may
     /// require some targets only if an alternative or additional cost … was chosen for it”);
     /// `None` requires none. Mutate writes its target here (702.140a), and the casting,
@@ -89,14 +89,16 @@ impl ActionCost {
     #[must_use]
     pub fn mana_only(
         id: terms::KeywordId,
-        mana: logic::Cost,
+        mana: logic::Mana,
         from: impl Into<terms::ZoneName>,
     ) -> Self {
         Self {
             id,
             instance: 0,
-            mana,
-            parts: Vec::new(),
+            pay: logic::Cost {
+                mana,
+                parts: Vec::new(),
+            },
             rather_than: Some(terms::MANA_COST),
             condition: None,
             from: Some(from.into()),
@@ -113,12 +115,14 @@ impl ActionCost {
     /// An optional mana-only cost paid on top of the mana cost: kicker's shape (702.33a). Add
     /// `.any_number_of_times()` for multikicker (702.33c).
     #[must_use]
-    pub const fn optional(id: terms::KeywordId, mana: logic::Cost) -> Self {
+    pub const fn optional(id: terms::KeywordId, mana: logic::Mana) -> Self {
         Self {
             id,
             instance: 0,
-            mana,
-            parts: Vec::new(),
+            pay: logic::Cost {
+                mana,
+                parts: Vec::new(),
+            },
             rather_than: None,
             condition: None,
             from: None,
@@ -145,14 +149,13 @@ impl ActionCost {
     #[must_use]
     pub fn to_choose_all_modes(
         id: terms::KeywordId,
-        mana: logic::Cost,
-        parts: Vec<terms::CastCostPart>,
+        mana: logic::Mana,
+        parts: Vec<terms::CostPart>,
     ) -> Self {
         Self {
             when: terms::AdditionalCostWhen::ToChooseAllModes,
-            mana,
-            parts,
-            ..Self::optional(id, logic::Cost::default())
+            pay: logic::Cost { mana, parts },
+            ..Self::optional(id, logic::Mana::default())
         }
     }
 
@@ -161,14 +164,13 @@ impl ActionCost {
     #[must_use]
     pub fn for_each_mode_beyond_first(
         id: terms::KeywordId,
-        mana: logic::Cost,
-        parts: Vec<terms::CastCostPart>,
+        mana: logic::Mana,
+        parts: Vec<terms::CostPart>,
     ) -> Self {
         Self {
             when: terms::AdditionalCostWhen::ForEachModeBeyondFirst,
-            mana,
-            parts,
-            ..Self::optional(id, logic::Cost::default())
+            pay: logic::Cost { mana, parts },
+            ..Self::optional(id, logic::Mana::default())
         }
     }
 
@@ -178,14 +180,13 @@ impl ActionCost {
     #[must_use]
     pub fn for_chosen_mode(
         id: terms::KeywordId,
-        mana: logic::Cost,
-        parts: Vec<terms::CastCostPart>,
+        mana: logic::Mana,
+        parts: Vec<terms::CostPart>,
     ) -> Self {
         Self {
             when: terms::AdditionalCostWhen::ForChosenMode,
-            mana,
-            parts,
-            ..Self::optional(id, logic::Cost::default())
+            pay: logic::Cost { mana, parts },
+            ..Self::optional(id, logic::Mana::default())
         }
     }
 
@@ -195,20 +196,26 @@ impl ActionCost {
     #[must_use]
     pub fn sacrifice(id: terms::KeywordId, filter: logic::Filter) -> Self {
         Self {
-            parts: vec![terms::CastCostPart::Sacrifice { count: 1, filter }],
-            ..Self::optional(id, logic::Cost::default())
+            pay: logic::Cost {
+                mana: logic::Mana::default(),
+                parts: vec![terms::CostPart::Sacrifice { count: 1, filter }],
+            },
+            ..Self::optional(id, logic::Mana::default())
         }
     }
 
     /// An optional “you may choose an opponent” with no mana part, paid on top (702.174a
     /// gift: “As an additional cost to cast this spell, you may choose an opponent”). The
-    /// choice itself is one `CastCostPart::ChooseOpponent` part, paid by recording the chosen
+    /// choice itself is one `CostPart::ChooseOpponent` part, paid by recording the chosen
     /// player on the spell.
     #[must_use]
     pub fn choose_opponent(id: terms::KeywordId, filter: logic::Filter) -> Self {
         Self {
-            parts: vec![terms::CastCostPart::ChooseOpponent { filter }],
-            ..Self::optional(id, logic::Cost::default())
+            pay: logic::Cost {
+                mana: logic::Mana::default(),
+                parts: vec![terms::CostPart::ChooseOpponent { filter }],
+            },
+            ..Self::optional(id, logic::Mana::default())
         }
     }
 
@@ -231,15 +238,15 @@ mod tests {
     fn test_usage() {
         let flashback = ActionCost::mana_only(
             terms::KeywordId("702.34a/flashback"),
-            logic::Cost::default(),
+            logic::Mana::default(),
             terms::ZoneName::Graveyard,
         );
-        assert_eq!(flashback.parts, Vec::<terms::CastCostPart>::new());
+        assert_eq!(flashback.pay.parts, Vec::<terms::CostPart>::new());
         assert_eq!(flashback.condition, None);
         assert_eq!(flashback.rather_than, Some(terms::MANA_COST));
         assert_eq!(flashback.from, Some(terms::ZoneName::Graveyard));
         let kicker =
-            ActionCost::optional(terms::KeywordId("702.33a/kicker"), logic::Cost::default());
+            ActionCost::optional(terms::KeywordId("702.33a/kicker"), logic::Mana::default());
         assert_eq!(kicker.rather_than, None);
         assert_eq!(kicker.from, None);
         assert_eq!(kicker.when, terms::AdditionalCostWhen::Announced);
@@ -247,19 +254,19 @@ mod tests {
         let mode_costs = [
             ActionCost::to_choose_all_modes(
                 terms::KeywordId("702.42a/entwine"),
-                logic::Cost::default(),
+                logic::Mana::default(),
                 Vec::new(),
             )
             .when,
             ActionCost::for_each_mode_beyond_first(
                 terms::KeywordId("702.120a/escalate"),
-                logic::Cost::default(),
+                logic::Mana::default(),
                 Vec::new(),
             )
             .when,
             ActionCost::for_chosen_mode(
                 terms::KeywordId("702.172a/spree"),
-                logic::Cost::default(),
+                logic::Mana::default(),
                 Vec::new(),
             )
             .when,
@@ -275,10 +282,10 @@ mod tests {
         let true_filter = logic::Filter::from_condition(logic::Condition::True);
         let bargain_cost =
             ActionCost::sacrifice(terms::KeywordId("702.166a/bargain"), true_filter.clone());
-        assert_eq!(bargain_cost.mana, logic::Cost::default());
+        assert_eq!(bargain_cost.pay.mana, logic::Mana::default());
         assert_eq!(
-            bargain_cost.parts,
-            vec![terms::CastCostPart::Sacrifice {
+            bargain_cost.pay.parts,
+            vec![terms::CostPart::Sacrifice {
                 count: 1,
                 filter: true_filter.clone()
             }]
@@ -286,8 +293,8 @@ mod tests {
         let gift_cost = ActionCost::choose_opponent(terms::KeywordId("702.174a/gift"), true_filter);
         assert_eq!(gift_cost.rather_than, None);
         assert_eq!(
-            gift_cost.parts,
-            vec![terms::CastCostPart::ChooseOpponent {
+            gift_cost.pay.parts,
+            vec![terms::CostPart::ChooseOpponent {
                 filter: logic::Filter::from_condition(logic::Condition::True)
             }]
         );

@@ -18,7 +18,7 @@ use crate::zones;
 use crate::{EXILE, GRAVEYARD, HAND, MAY, SPLICE, STACK, TARGET};
 use vocabulary::terms;
 
-const fn with_announced_x(mana: cards::Cost, chosen_x: Option<u32>) -> cards::Cost {
+const fn with_announced_x(mana: cards::Mana, chosen_x: Option<u32>) -> cards::Mana {
     let mut mana = mana;
     if let Some(x) = chosen_x {
         mana.generic = mana.generic.saturating_add(x.saturating_mul(mana.variable));
@@ -31,16 +31,16 @@ fn cast_costs(
     alternative: Option<&stack::CastWithAlternativeCost>,
     additional: Option<&stack::CastWithAdditionalCosts>,
     chosen_x: Option<u32>,
-) -> (cards::Cost, Vec<stack::UnpaidCastCostPart>) {
+) -> (cards::Mana, Vec<stack::UnpaidCastCostPart>) {
     let base_mana = with_announced_x(
-        alternative.map_or(considered.cost, |alternative| alternative.mana),
+        alternative.map_or(considered.cost, |alternative| alternative.pay.mana),
         chosen_x,
     );
     let mana = additional.map_or(base_mana, |additional| {
         base_mana.increased_by(additional.mana)
     });
     let mut parts: Vec<stack::UnpaidCastCostPart> = alternative.map_or_else(Vec::new, |alt| {
-        unpaid_cast_cost_parts(&alt.parts, stack::CastCostOrigin::Alternative)
+        unpaid_cast_cost_parts(&alt.pay.parts, stack::CastCostOrigin::Alternative)
     });
     if let Some(additional) = additional {
         parts.extend(unpaid_cast_cost_parts(
@@ -52,7 +52,7 @@ fn cast_costs(
 }
 
 fn unpaid_cast_cost_parts(
-    parts: &[terms::CastCostPart],
+    parts: &[terms::CostPart],
     origin: stack::CastCostOrigin,
 ) -> Vec<stack::UnpaidCastCostPart> {
     parts.iter().cloned().map(|part| stack::UnpaidCastCostPart { part, origin }).collect()
@@ -770,12 +770,12 @@ fn alternative_and_target(
     declined: bool,
     chosen_modes: Option<&stack::ChosenModes>,
     chosen_x: Option<u32>,
-    additional_mana: cards::Cost,
+    additional_mana: cards::Mana,
 ) -> (
     Option<terms::ActionCost>,
     Option<effects::Target>,
-    cards::Cost,
-    Option<Vec<terms::CastCostPart>>,
+    cards::Mana,
+    Option<Vec<terms::CostPart>>,
 ) {
     let alternative =
         marker.filter(|_| !declined).map(|stack::CastWithAlternativeCost(alternative)| alternative);
@@ -800,11 +800,11 @@ fn alternative_and_target(
         stack::PaidAdditional::InWorld,
     );
     let mana = with_announced_x(
-        alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana),
+        alternative.as_ref().map_or(considered.cost, |alternative| alternative.pay.mana),
         chosen_x,
     )
     .increased_by(additional_mana);
-    let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
+    let cost_parts = alternative.as_ref().map(|alternative| alternative.pay.parts.clone());
     let target = required_target(
         answers,
         target,
@@ -824,9 +824,9 @@ fn alternative_and_target(
 fn hold_for_cost_parts_or_payment(
     commands: &mut Commands,
     spell: Entity,
-    cost_parts: Option<&Vec<terms::CastCostPart>>,
+    cost_parts: Option<&Vec<terms::CostPart>>,
     target: Option<effects::Target>,
-    mana: cards::Cost,
+    mana: cards::Mana,
 ) -> Option<effects::Target> {
     if let Some(parts) = cost_parts.filter(|parts| !parts.is_empty()) {
         commands.entity(spell).insert(stack::UnpaidCastCostParts {
@@ -1204,7 +1204,7 @@ fn offer_additional_costs(
     }
     let mut marker = existing.unwrap_or_else(|| stack::CastWithAdditionalCosts {
         paid: Vec::new(),
-        mana: cards::Cost::default(),
+        mana: cards::Mana::default(),
         parts: Vec::new(),
         pending: Vec::new(),
     });
@@ -1423,7 +1423,7 @@ fn take_the_splice_answer(
         let mut marker = lookups.additional.get(spell).map_or_else(
             |_| stack::CastWithAdditionalCosts {
                 paid: Vec::new(),
-                mana: cards::Cost::default(),
+                mana: cards::Mana::default(),
                 parts: Vec::new(),
                 pending: Vec::new(),
             },
@@ -1491,7 +1491,7 @@ fn charged_mode_costs(
     let count = u32::try_from(chosen.entries.len()).unwrap_or(u32::MAX);
     let mut marker = stack::CastWithAdditionalCosts {
         paid: Vec::new(),
-        mana: cards::Cost::default(),
+        mana: cards::Mana::default(),
         parts: Vec::new(),
         pending: Vec::new(),
     };
@@ -1515,15 +1515,15 @@ fn charged_mode_costs(
             id = ?cost.id,
             when = ?cost.when,
             times,
-            mana = ?cost.mana,
-            parts = cost.parts.len(),
+            mana = ?cost.pay.mana,
+            parts = cost.pay.parts.len(),
             "702.42a/702.120a: the chosen modes charge this additional cost as part of casting"
         );
         for _ in 0..times {
             marker.paid.push((cost.id, cost.instance));
-            marker.parts.extend(cost.parts.iter().cloned());
+            marker.parts.extend(cost.pay.parts.iter().cloned());
         }
-        marker.mana = marker.mana.increased_by(cost.mana.times(times));
+        marker.mana = marker.mana.increased_by(cost.pay.mana.times(times));
     }
     let mut drivers: Vec<(terms::KeywordId, u32)> = costs
         .iter()
@@ -1550,13 +1550,13 @@ fn charged_mode_costs(
                 target: "verdigris::700.2h",
                 ?id,
                 mode = mode_index,
-                mana = ?cost.mana,
-                parts = cost.parts.len(),
+                mana = ?cost.pay.mana,
+                parts = cost.pay.parts.len(),
                 "700.2h: the chosen mode's own cost is charged as part of casting"
             );
             marker.paid.push((id, instance));
-            marker.parts.extend(cost.parts.iter().cloned());
-            marker.mana = marker.mana.increased_by(cost.mana);
+            marker.parts.extend(cost.pay.parts.iter().cloned());
+            marker.mana = marker.mana.increased_by(cost.pay.mana);
         }
     }
     charged.then_some(marker)
@@ -1872,8 +1872,8 @@ fn take_the_additional_cost_answer(
         }
         if !picked.is_empty() {
             additional.paid.push((current.id, current.instance));
-            additional.mana = additional.mana.increased_by(current.mana);
-            additional.parts.extend(current.parts.iter().cloned());
+            additional.mana = additional.mana.increased_by(current.pay.mana);
+            additional.parts.extend(current.pay.parts.iter().cloned());
             if current.repeatable {
                 additional.pending.insert(0, current);
             }
@@ -2429,10 +2429,10 @@ fn continue_casting(
     let form = form_for_cast(answers, spell, definition, form_id);
     let considered = form.considered_definition(definition);
     let mana = with_announced_x(
-        alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana),
+        alternative.as_ref().map_or(considered.cost, |alternative| alternative.pay.mana),
         chosen_x,
     );
-    let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
+    let cost_parts = alternative.as_ref().map(|alternative| alternative.pay.parts.clone());
     let target = next_chosen_mode_target(
         answers,
         &considered,

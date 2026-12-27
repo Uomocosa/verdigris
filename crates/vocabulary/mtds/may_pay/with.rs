@@ -2,11 +2,11 @@ use crate::events;
 use crate::logic;
 use crate::terms;
 
-pub fn with(this: terms::MayPay, part: impl Into<logic::CostExpr>) -> terms::Modification {
+pub fn with(this: terms::MayPay, part: impl Into<logic::Cost>) -> terms::Modification {
     let part = part.into();
     let part = match (part.mana, part.parts.as_slice()) {
-        (mana, [only]) if mana == logic::Cost::default() => only.clone(),
-        _ => terms::CastCostPart::Tap {
+        (mana, [only]) if mana == logic::Mana::default() => only.clone(),
+        _ => terms::CostPart::Tap {
             count: u32::MAX,
             minimum: u32::MAX,
             filter: logic::Filter::from_condition(logic::Condition::True),
@@ -37,7 +37,7 @@ mod tests {
                 target: terms::Target::event::<events::Cast>(),
                 change: terms::Change::MayPay {
                     symbol: terms::PaidSymbol::Generic,
-                    with: terms::CastCostPart::tap_exactly(1, creature()),
+                    with: terms::CostPart::tap_exactly(1, creature()),
                 },
             })
         );

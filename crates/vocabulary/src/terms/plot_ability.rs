@@ -19,7 +19,7 @@ pub struct PlotAbility {
     /// The keyword granting this plot ability (702.170a).
     pub id: terms::KeywordId,
     /// 702.170a: “pay [cost]” to exile the card from hand (the special action, 116.2k).
-    pub plot_cost: logic::Cost,
+    pub plot_cost: logic::Mana,
     /// 702.170d: cast the plotted card from exile without paying its mana cost.
     pub cast: terms::ActionCost,
 }
@@ -39,13 +39,13 @@ mod tests {
             plot_cost: cost![3, U],
             cast: terms::ActionCost::mana_only(
                 terms::KeywordId("702.170a/plot"),
-                logic::Cost::default(),
+                logic::Mana::default(),
                 terms::ZoneName::Exile,
             ),
         };
         assert_eq!(ability.id, terms::KeywordId("702.170a/plot"));
         assert_eq!(ability.plot_cost, cost![3, U]);
         assert_eq!(ability.cast.from, Some(terms::ZoneName::Exile));
-        assert_eq!(ability.cast.mana, logic::Cost::default());
+        assert_eq!(ability.cast.pay.mana, logic::Mana::default());
     }
 }

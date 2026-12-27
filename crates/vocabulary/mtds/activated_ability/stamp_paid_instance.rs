@@ -38,7 +38,7 @@ mod tests {
             of: THIS.into(),
         };
         let mut ability = terms::ActivatedAbility::Effect {
-            cost: logic::Cost::default().into(),
+            cost: logic::Mana::default().into(),
             effect: Box::new(card_text::draw(amount)),
             zone: terms::ZoneName::Battlefield,
             timing: terms::Timing::Instant,

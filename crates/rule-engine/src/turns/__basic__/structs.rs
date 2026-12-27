@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::players;
-use vocabulary::logic::{Cost, Effect};
+use vocabulary::logic::{Effect, Mana};
 
 #[derive(Debug, Clone)]
 pub struct PendingAttackCost {
@@ -9,5 +9,5 @@ pub struct PendingAttackCost {
     pub defending: players::PlayerId,
     pub player: players::PlayerId,
     pub costs: Vec<Effect>,
-    pub locked_mana: Option<Cost>,
+    pub locked_mana: Option<Mana>,
 }

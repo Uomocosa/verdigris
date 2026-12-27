@@ -46,7 +46,7 @@ mod tests {
         let face = |name: &str| {
             cards::creature(
                 name,
-                logic::Cost::default(),
+                logic::Mana::default(),
                 terms::PowerToughness {
                     power: 0,
                     toughness: 3,
@@ -69,7 +69,7 @@ mod tests {
         let mut sorcery_back = cards::double_faced(
             logic::DoubleFacedKind::Nonmodal,
             face("Front"),
-            cards::sorcery("Back", logic::Cost::default()),
+            cards::sorcery("Back", logic::Mana::default()),
         );
         assert!(
             !turn_over(&mut sorcery_back),

@@ -1,7 +1,7 @@
 use crate::logic;
 use crate::terms;
 
-/// 107.4e: the `Cost::hybrid` slot of an unordered color pair, pairs in color
+/// 107.4e: the `Mana::hybrid` slot of an unordered color pair, pairs in color
 /// order: {W/U}=0, {W/B}=1, {W/R}=2, {W/G}=3, {U/B}=4, {U/R}=5, {U/G}=6,
 /// {B/R}=7, {B/G}=8, {R/G}=9.
 #[must_use]

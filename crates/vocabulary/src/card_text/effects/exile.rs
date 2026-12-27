@@ -7,41 +7,33 @@ pub fn exile(subject: impl Into<terms::Exiled>) -> logic::CostOrEffect {
     let effect = logic::Effect::from(exiled.clone());
     match &exiled {
         terms::Exiled::These(subject) if subject.is_this() => {
-            let mut action = logic::CostOrEffect::new(effect, logic::CostExpr::default());
-            action.self_cost = Some(terms::SelfCost::Exile);
-            action
+            logic::CostOrEffect::new(effect, logic::Cost::from(terms::SelfCost::Exile))
         }
-        terms::Exiled::These(_) => logic::CostOrEffect::new(effect, logic::CostExpr::unpayable()),
-        terms::Exiled::Chosen(selection) => {
-            let cost = exile_cost(selection);
-            logic::CostOrEffect::new(effect, cost)
-        }
+        terms::Exiled::These(_) => logic::CostOrEffect::effect_only(effect),
+        terms::Exiled::Chosen(selection) => match exile_cost(selection) {
+            Some(cost) => logic::CostOrEffect::new(effect, cost),
+            None => logic::CostOrEffect::effect_only(effect),
+        },
         terms::Exiled::Materials(materials) => {
-            let mut action = logic::CostOrEffect::new(effect, logic::CostExpr::default());
-            action.exile_materials = Some(materials.clone());
-            action
+            logic::CostOrEffect::new(effect, logic::Cost::from(materials.clone()))
         }
     }
 }
 
-fn exile_cost(selection: &terms::Selection) -> logic::CostExpr {
-    let Some(count) = selection.fixed_count() else {
-        return logic::CostExpr::unpayable();
-    };
+fn exile_cost(selection: &terms::Selection) -> Option<logic::Cost> {
+    let count = selection.fixed_count()?;
     if selection.fixed_minimum() != Some(count) {
-        return logic::CostExpr::unpayable();
+        return None;
     }
-    let Some((from, filter)) = zone_and_rest(&selection.filter) else {
-        return logic::CostExpr::unpayable();
-    };
-    logic::CostExpr {
-        mana: logic::Cost::default(),
-        parts: vec![terms::CastCostPart::Exile {
+    let (from, filter) = zone_and_rest(&selection.filter)?;
+    Some(logic::Cost {
+        mana: logic::Mana::default(),
+        parts: vec![terms::CostPart::Exile {
             count,
             from,
             filter: logic::Filter::from_condition(filter),
         }],
-    }
+    })
 }
 
 fn zone_and_rest(filter: &logic::Filter) -> Option<(terms::ZoneName, logic::Condition)> {

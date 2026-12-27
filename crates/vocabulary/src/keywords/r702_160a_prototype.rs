@@ -62,7 +62,7 @@ use crate::prelude::*;
 /// mana cost, other than cascade's library cast, which no fixture combines with a prototype
 /// card), so neither has a `MockGame` test.
 #[keyword(ID)]
-pub fn prototype(cost: logic::Cost, power_toughness: terms::PowerToughness) -> logic::Keyword {
+pub fn prototype(cost: logic::Mana, power_toughness: terms::PowerToughness) -> logic::Keyword {
     YOU.may(cast_prototyped(THIS).using(cost, power_toughness))
 }
 
@@ -82,7 +82,7 @@ mod tests {
         let keyword = prototype(cost![3, G, G], pt!(3, 5));
         assert_eq!(keyword.id, terms::KeywordId("702.160a/prototype"));
         assert_eq!(
-            keyword.params::<(logic::Cost, terms::PowerToughness)>(),
+            keyword.params::<(logic::Mana, terms::PowerToughness)>(),
             Some(&(cost![3, G, G], pt!(3, 5))),
             "702.160a: the inset mana cost and power/toughness are the alternative characteristics"
         );
@@ -100,6 +100,6 @@ mod tests {
             "702.160a: casting prototyped pays the inset mana cost, and says prototyped \
              on the cost"
         );
-        let _ = logic::Cost::default();
+        let _ = logic::Mana::default();
     }
 }

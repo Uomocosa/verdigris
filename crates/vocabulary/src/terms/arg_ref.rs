@@ -159,7 +159,7 @@ impl ArgRef {
     /// cost. The enclosing keyword stamps its id and the zone the ability functions in,
     /// so neither is named here.
     #[must_use]
-    pub fn cast_for(self, cost: logic::Cost) -> logic::Effect {}
+    pub fn cast_for(self, cost: logic::Mana) -> logic::Effect {}
 
     /// This object attacks this turn if able (508.1d).
     pub fn must_attack(self) -> logic::Lasting {}

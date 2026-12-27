@@ -24,9 +24,9 @@ mod tests {
         let aura = keywords::enchant(creature());
         let definition = logic::CardDefinition::from_enchantment(
             "Holy Strength",
-            logic::Cost {
+            logic::Mana {
                 white: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
         )
         .keyword(aura);

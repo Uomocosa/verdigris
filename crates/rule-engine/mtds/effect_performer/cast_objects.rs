@@ -30,7 +30,7 @@ pub fn cast_objects<E: Event>(
                     source: context.source,
                     cost: Some(terms::ActionCost::mana_only(
                         terms::KeywordId(cause_id),
-                        vocabulary::logic::Cost::default(),
+                        vocabulary::logic::Mana::default(),
                         from,
                     )),
                     cast: false,

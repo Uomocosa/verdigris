@@ -7,9 +7,9 @@ use crate::terms;
 pub fn choose_an_opponent() -> logic::CostOrEffect {
     let filter = card_text::player() & card_text::controlled_by(OPPONENT);
     let effect: logic::Effect = card_text::choose(1, filter.clone()).into();
-    let cost = logic::CostExpr {
-        mana: logic::Cost::default(),
-        parts: vec![terms::CastCostPart::ChooseOpponent { filter }],
+    let cost = logic::Cost {
+        mana: logic::Mana::default(),
+        parts: vec![terms::CostPart::ChooseOpponent { filter }],
     };
     logic::CostOrEffect::new(effect, cost)
 }

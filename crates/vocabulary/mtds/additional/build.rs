@@ -5,8 +5,7 @@ pub fn build(cost: logic::Additional) -> terms::Modification {
     terms::Modification::Cost(Box::new(terms::ActionCost {
         id: cost.id,
         instance: 0,
-        mana: cost.mana,
-        parts: cost.parts,
+        pay: cost.pay,
         from: cost.from,
         when: cost.when,
         repeatable: cost.repeatable,
@@ -52,9 +51,9 @@ mod tests {
         assert!(matches!(
             sacrificed,
             terms::Modification::Cost(ref cost)
-                if matches!(&**cost, additional if additional.rather_than.is_none() && (additional.mana == crate::logic::Cost::default()
-                        && additional.parts
-                            == vec![terms::CastCostPart::Sacrifice {
+                if matches!(&**cost, additional if additional.rather_than.is_none() && (additional.pay.mana == crate::logic::Mana::default()
+                        && additional.pay.parts
+                            == vec![terms::CostPart::Sacrifice {
                                 count: 1,
                                 filter: creature(),
                             }]))

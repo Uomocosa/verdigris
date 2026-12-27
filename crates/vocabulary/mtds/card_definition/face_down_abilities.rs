@@ -32,7 +32,7 @@ pub fn face_down_abilities(definition: &logic::CardDefinition) -> Vec<terms::Fac
         };
         abilities.push(terms::FaceDownAbility {
             id: keyword.id,
-            cast_cost: cast.mana,
+            cast_cost: cast.pay.mana,
             turn_up_cost: turn_up.turn_up_cost.unwrap_or_default(),
             turn_up_cause: terms::EventId(*keyword.id),
             listed: cast.listed.clone().unwrap_or_default(),
@@ -55,7 +55,7 @@ mod tests {
     fn test_usage() {
         let plain = cards::creature(
             "Grizzly Bears",
-            logic::Cost::default(),
+            logic::Mana::default(),
             terms::PowerToughness {
                 power: 2,
                 toughness: 2,

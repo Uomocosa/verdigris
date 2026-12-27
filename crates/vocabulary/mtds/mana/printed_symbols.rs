@@ -1,7 +1,7 @@
 use crate::logic;
 use crate::terms;
 
-pub fn printed_symbols(cost: &logic::Cost) -> Vec<terms::ManaSymbol> {
+pub fn printed_symbols(cost: &logic::Mana) -> Vec<terms::ManaSymbol> {
     let mut symbols = Vec::new();
     for _ in 0..cost.variable {
         symbols.push(terms::ManaSymbol::Variable(terms::VariableName::X));
@@ -97,24 +97,24 @@ mod tests {
             vec![terms::ManaSymbol::Generic(2), terms::ManaSymbol::Colorless]
         );
         assert_eq!(
-            printed_symbols(&logic::Cost::default().with_variable().with_variable()),
+            printed_symbols(&logic::Mana::default().with_variable().with_variable()),
             vec![
                 terms::ManaSymbol::Variable(terms::VariableName::X),
                 terms::ManaSymbol::Variable(terms::VariableName::X)
             ]
         );
         assert_eq!(
-            printed_symbols(&logic::Cost::default().with_phyrexian(terms::Color::Red)),
+            printed_symbols(&logic::Mana::default().with_phyrexian(terms::Color::Red)),
             vec![terms::ManaSymbol::Phyrexian(terms::Color::Red)]
         );
-        assert_eq!(printed_symbols(&logic::Cost::default()), Vec::new());
+        assert_eq!(printed_symbols(&logic::Mana::default()), Vec::new());
         assert_eq!(
             printed_symbols(
-                &logic::Cost {
+                &logic::Mana {
                     generic: 2,
                     green: 1,
                     blue: 1,
-                    ..logic::Cost::default()
+                    ..logic::Mana::default()
                 }
                 .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue)
             ),
@@ -128,9 +128,9 @@ mod tests {
         );
         assert_eq!(
             printed_symbols(
-                &logic::Cost {
+                &logic::Mana {
                     generic: 1,
-                    ..logic::Cost::default()
+                    ..logic::Mana::default()
                 }
                 .with_hybrid(terms::Color::Green, terms::Color::White)
                 .with_hybrid(terms::Color::Green, terms::Color::White)

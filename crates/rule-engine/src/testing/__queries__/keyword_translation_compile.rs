@@ -4,7 +4,7 @@ macro_rules! keyword_translation_tests {
         fn $name() -> Result<(), crate::datalog::TranslationError> {
             let probe = vocabulary::card_text::cards::creature(
                 "Keyword Probe",
-                vocabulary::logic::Cost::default(),
+                vocabulary::logic::Mana::default(),
                 vocabulary::terms::PowerToughness {
                     power: 1,
                     toughness: 1,

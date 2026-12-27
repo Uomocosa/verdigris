@@ -17,7 +17,7 @@ use crate::prelude::*;
 ///
 /// 702.24a: "If [cost] has choices associated with it, each choice is made separately for each age
 /// counter, then either the entire set of costs is paid, or none of them is paid" is not modelled.
-/// `Cost` has one `phyrexian: Option<Color>` field and no per-counter choices, so a multiplied
+/// `Mana` has one `phyrexian: Option<Color>` field and no per-counter choices, so a multiplied
 /// Phyrexian or hybrid cost cannot be paid with a different choice for each age counter. Partial
 /// payments are not allowed: the whole scaled cost is paid or none of it.
 ///
@@ -25,7 +25,7 @@ use crate::prelude::*;
 /// whose last instruction is a may-or-else (`Effect::split_at_may`), and 702.24b's count is read
 /// when the pay instruction resolves (608.2h).
 #[keyword("702.24/cumulative_upkeep")]
-pub fn cumulative_upkeep(cost: logic::Cost) -> logic::Keyword {
+pub fn cumulative_upkeep(cost: logic::Mana) -> logic::Keyword {
     at(
         beginning_of(UPKEEP).of(YOU).if_(has::<OnBattlefield>().of(THIS)),
         |_| {

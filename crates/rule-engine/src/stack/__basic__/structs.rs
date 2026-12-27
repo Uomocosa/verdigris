@@ -98,6 +98,6 @@ pub struct AfterAdditionalCosts<'a> {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnpaidCastCostPart {
-    pub part: terms::CastCostPart,
+    pub part: terms::CostPart,
     pub origin: stack::CastCostOrigin,
 }

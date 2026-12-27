@@ -69,7 +69,7 @@ pub fn copied_definition<E: Event>(
         let listed = &face_down.listed;
         definition = logic::CardDefinition::Single(logic::CardFace {
             name: String::new().into(),
-            cost: logic::Cost::default(),
+            cost: logic::Mana::default(),
             stated_colors: listed.colors.clone(),
             type_line: logic::TypeLine {
                 supertypes: Vec::new(),
@@ -99,7 +99,7 @@ pub fn copied_definition<E: Event>(
         definition = form.considered_definition(&definition).into_owned();
     }
     if no_mana_cost {
-        definition.cost = logic::Cost::default();
+        definition.cost = logic::Mana::default();
     }
     if let Some(colors) = colors {
         definition.stated_colors.clone_from(colors);

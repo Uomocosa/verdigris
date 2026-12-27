@@ -22,7 +22,7 @@ use crate::prelude::*;
 /// from its definition, never from `Designations` (701.64b).
 ///
 /// Not modelled: The Soul Stone's “Exile a creature you control” harness cost —
-/// `ActivationCost` has no exile-another-permanent part today, so no fixture pays it; The Mind
+/// `Cost` has no exile-another-permanent part today, so no fixture pays it; The Mind
 /// Stone's {5}{W}, {T} harness cost is the modelled one.
 #[keyword("702.186/infinity")]
 pub fn infinity(ability: logic::Ability) -> logic::Keyword {

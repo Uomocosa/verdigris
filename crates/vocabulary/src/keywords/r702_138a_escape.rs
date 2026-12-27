@@ -70,8 +70,10 @@ mod tests {
                 form: terms::CastFormKind::Alternative,
                 id: terms::KeywordId("702.138a/escape"),
                 instance: 0,
-                mana: cost![R, R],
-                parts: vec![terms::CastCostPart::exile_from_graveyard(8)],
+                pay: logic::Cost {
+                    mana: cost![R, R],
+                    parts: vec![terms::CostPart::exile_from_graveyard(8)],
+                },
                 condition: None,
                 from: Some(terms::ZoneName::Graveyard),
                 listed: None,

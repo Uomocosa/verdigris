@@ -30,6 +30,16 @@ impl ExileMaterials {
     /// Craft with one or more materials: any positive number of objects (702.167a; the
     /// mix of permanents and graveyard cards is the activator's choice, and for two or more
     /// materials they may be split between the zones, as the 2023-11-10 ruling says).
+    /// The most materials this cost can be paid with: the printed maximum, or the
+    /// minimum for an unbounded “one or more”.
+    #[must_use]
+    pub const fn count(&self) -> u32 {
+        match self.maximum {
+            Some(maximum) => maximum,
+            None => self.minimum,
+        }
+    }
+
     #[must_use]
     pub fn one_or_more(filter: logic::Filter) -> Self {
         Self {
@@ -54,5 +64,7 @@ mod tests {
         let many = ExileMaterials::one_or_more(artifact());
         assert_eq!(many.minimum, 1);
         assert_eq!(many.maximum, None);
+        assert_eq!(one.count(), 1);
+        assert_eq!(many.count(), 1);
     }
 }

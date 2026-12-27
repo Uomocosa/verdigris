@@ -5,7 +5,7 @@ use crate::stack;
 pub fn colors_spent(
     payment: &mut stack::CostPayment<'_, '_>,
     player: players::PlayerId,
-    mana: cards::Cost,
+    mana: cards::Mana,
 ) -> Option<stack::ColorsOfManaSpent> {
     let mut pool = payment.pools.get_mut(*player).ok()?;
     let before = *pool;

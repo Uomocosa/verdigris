@@ -3,14 +3,13 @@ use crate::terms;
 
 pub fn with(
     permission: logic::MayCastFrom,
-    paid: impl Into<logic::CostExpr>,
+    paid: impl Into<logic::Cost>,
 ) -> Vec<terms::Modification> {
     let paid = paid.into();
     let zone = permission.zone.map(terms::ZoneName::from);
     let cost = logic::Additional {
         id: terms::KeywordId(""),
-        mana: paid.mana,
-        parts: paid.parts,
+        pay: paid,
         from: zone,
         when: terms::AdditionalCostWhen::Announced,
         repeatable: false,
@@ -41,7 +40,7 @@ mod tests {
             modifications[1],
             terms::Modification::Cost(ref cost)
                 if matches!(&**cost, additional if additional.rather_than.is_none() && (additional.from == Some(terms::ZoneName::Graveyard)
-                        && additional.parts == vec![terms::CastCostPart::discard_land_from_hand(1)]))
+                        && additional.pay.parts == vec![terms::CostPart::discard_land_from_hand(1)]))
         ));
     }
 }

@@ -25,10 +25,10 @@ mod tests {
     fn test_usage() {
         let definition = cards::creature(
             "Grizzly Bears",
-            logic::Cost {
+            logic::Mana {
                 generic: 1,
                 green: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
             terms::PowerToughness {
                 power: 2,

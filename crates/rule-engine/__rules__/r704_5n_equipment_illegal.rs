@@ -44,7 +44,7 @@ pub fn r704_5n_equipment_illegal(
     zones: zones::ZoneLookup,
     answers: rules::Rules,
 ) {
-    let reconfigure = keywords::reconfigure(vocabulary::logic::Cost::default()).id;
+    let reconfigure = keywords::reconfigure(vocabulary::logic::Mana::default()).id;
     for (equipment, enchanted) in attached.iter() {
         if phased_out.contains(equipment) || phased_out.contains(**enchanted) {
             continue;

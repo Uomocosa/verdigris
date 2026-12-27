@@ -1,7 +1,7 @@
 use crate::cards;
 use crate::constants;
 
-pub fn pay(pool: &mut cards::ManaPool, cost: cards::Cost) -> bool {
+pub fn pay(pool: &mut cards::ManaPool, cost: cards::Mana) -> bool {
     let mut remaining = *pool;
     let mandatory = [
         (cost.white, cards::Color::White),
@@ -87,11 +87,11 @@ mod tests {
         assert_eq!(pool, cards::ManaPool::EMPTY);
         let mut pool = mana![R, R];
         assert!(!pay(&mut pool, cost![1, C]));
-        let hybrid_phyrexian = cards::Cost {
+        let hybrid_phyrexian = cards::Mana {
             generic: 2,
             green: 1,
             blue: 1,
-            ..cards::Cost::default()
+            ..cards::Mana::default()
         }
         .with_phyrexian_hybrid(cards::Color::Green, cards::Color::Blue);
         let mut pool = mana![2, G, G, U];
@@ -116,12 +116,12 @@ mod tests {
         let mut pool = mana![R];
         assert!(pay(
             &mut pool,
-            cards::Cost::default().with_phyrexian(cards::Color::Red)
+            cards::Mana::default().with_phyrexian(cards::Color::Red)
         ));
         assert_eq!(pool, cards::ManaPool::EMPTY);
-        let kaheera = cards::Cost {
+        let kaheera = cards::Mana {
             generic: 1,
-            ..cards::Cost::default()
+            ..cards::Mana::default()
         }
         .with_hybrid(cards::Color::Green, cards::Color::White)
         .with_hybrid(cards::Color::Green, cards::Color::White);

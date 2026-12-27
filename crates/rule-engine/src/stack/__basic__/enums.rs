@@ -4,7 +4,7 @@ use vocabulary::terms;
 pub enum PaymentChoice {
     MayPay {
         colors: Vec<terms::Color>,
-        with: terms::CastCostPart,
+        with: terms::CostPart,
     },
 }
 

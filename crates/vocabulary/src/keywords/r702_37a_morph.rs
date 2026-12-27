@@ -37,7 +37,7 @@ use crate::prelude::*;
 /// (601.2b). The {3} cast cost is an alternative cost (702.37c: “This follows the rules for
 /// paying alternative costs”), so no other alternative cost can be paid with it (118.9a).
 #[keyword(ID)]
-pub fn morph(cost: logic::Cost) -> logic::Keyword {
+pub fn morph(cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_as(FACE_DOWN_2_2).by(pay(cost![3]).rather_than(MANA_COST));
     THIS.may_be_turned_face_up().by(pay(cost))
 }

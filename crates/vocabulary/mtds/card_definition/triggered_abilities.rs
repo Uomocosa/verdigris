@@ -31,10 +31,10 @@ mod tests {
         let ability = card_text::whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",
-            logic::Cost {
+            logic::Mana {
                 generic: 1,
                 green: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
             terms::PowerToughness {
                 power: 2,
@@ -69,10 +69,10 @@ mod tests {
         );
         let bare = cards::creature(
             "Grizzly Bears",
-            logic::Cost {
+            logic::Mana {
                 generic: 1,
                 green: 1,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             },
             terms::PowerToughness {
                 power: 2,

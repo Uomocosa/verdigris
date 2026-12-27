@@ -21,7 +21,7 @@ use crate::prelude::*;
 /// No fixture has a characteristic-defining ability defining power/toughness or color, so
 /// this is not modelled.
 #[keyword("702.129/eternalize")]
-pub fn eternalize(cost: logic::Cost) -> logic::Keyword {
+pub fn eternalize(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & exile(THIS),
         create_copy_of(1, THIS)

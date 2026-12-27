@@ -76,20 +76,20 @@ impl ManaPool {
 #[atomic_delegates]
 impl ManaPool {
     #[must_use]
-    pub fn pay(&mut self, cost: cards::Cost) -> bool {}
+    pub fn pay(&mut self, cost: cards::Mana) -> bool {}
 
     #[must_use]
-    pub fn automatic_pay_mana(&mut self, cost: cards::Cost) -> cards::AutoPay {}
+    pub fn automatic_pay_mana(&mut self, cost: cards::Mana) -> cards::AutoPay {}
 
     pub fn take_one(&mut self, color: cards::Color) -> bool {}
 
     pub fn give_back_one(&mut self, color: cards::Color) {}
 
     #[must_use]
-    pub fn assign_hybrid_phyrexian(&mut self, cost: cards::Cost) -> bool {}
+    pub fn assign_hybrid_phyrexian(&mut self, cost: cards::Mana) -> bool {}
 
     #[must_use]
-    pub fn assign_hybrid(&mut self, cost: cards::Cost) -> bool {}
+    pub fn assign_hybrid(&mut self, cost: cards::Mana) -> bool {}
 }
 
 #[cfg(test)]

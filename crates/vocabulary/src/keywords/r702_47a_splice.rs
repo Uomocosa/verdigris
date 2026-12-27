@@ -43,7 +43,7 @@ use crate::prelude::*;
 /// the appended effect is read as the spell’s own, so a self-reference in it resolves to
 /// the spell, not to the card in hand.
 #[keyword(ID)]
-pub fn splice_onto(quality: logic::Filter, cost: logic::Cost) -> logic::Keyword {}
+pub fn splice_onto(quality: logic::Filter, cost: logic::Mana) -> logic::Keyword {}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.47a/splice");
 
@@ -77,7 +77,7 @@ mod tests {
             cards::instant("Reach Through Mists", cost![U]).splice_abilities(),
             Vec::new()
         );
-        let _ = logic::Cost::default();
+        let _ = logic::Mana::default();
         let _ = keywords::splice_onto;
     }
 }

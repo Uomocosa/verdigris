@@ -17,11 +17,14 @@ use crate::terms;
 ///
 /// # Notes
 ///
-/// One non-mana part of the cost of casting a spell (an alternative cost's
-/// `terms::ActionCost`, or a later additional cost): a number of cards the caster chooses,
-/// paid at 601.2h. The mana part stays in `logic::Cost`; this carries only the part that moves or
-/// discards other cards, so one shape serves escape's exile (702.138a) and a discard to cast
-/// (702.133a jump-start, later).
+/// One non-mana part of a cost (118.1: "A cost is an action or payment necessary to take
+/// another action"): a number of cards or permanents the payer chooses, paid at 601.2h
+/// (for activations, by 602.2b). The mana part stays in `logic::Mana`; this carries the rest,
+/// so one shape serves escape's exile (702.138a), a discard to cast (702.133a jump-start) and
+/// an activation's `{T}` on its source (702.122a crew's tap of other creatures is `TapOthers`).
+/// Casting a spell pays the parts that move or discard cards; activating an ability pays
+/// `Permanent`, `SelfCost`, `TapOthers`, `ReturnToHand` (one) and `ExileMaterials`. A part in
+/// the wrong place is refused at payment (601.2h, 732), never silently skipped.
 ///
 /// # See also
 ///
@@ -30,7 +33,7 @@ use crate::terms;
 ///
 /// 701.9a To discard a card, move it from its owner’s hand to that player’s graveyard.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum CastCostPart {
+pub enum CostPart {
     /// Exile `count` cards matching `filter` from `from`, the caster's choice (702.138a escape:
     /// "Exile eight other cards from your graveyard"). The spell itself is on the stack when the
     /// choice is made, so a graveyard part cannot choose it; the engine also excludes the source.
@@ -61,9 +64,46 @@ pub enum CastCostPart {
     /// this spell, you may choose an opponent”). The choice names no permanent and moves no
     /// card: paying it records the chosen player on the spell (`GiftPromisedTo`).
     ChooseOpponent { filter: logic::Filter },
+    /// `{T}` or `{Q}` on the source, as an activation cost part (see `PermanentActivation`).
+    Permanent(terms::PermanentActivation),
+    /// Discard, exile, reveal or sacrifice this card or permanent as part of the cost.
+    SelfCost(terms::SelfCost),
+    /// Tap other untapped creatures you control (702.122a crew and 702.171a saddle tap any
+    /// number with a total power; 702.184a station taps exactly one). Not a {T}/{Q} symbol on
+    /// the source, so it is not a `Permanent` part.
+    TapOthers(terms::TapOthers),
+    /// Exile the materials from among permanents the activator controls and/or cards in the
+    /// activator's graveyard (702.167a craft). The activator chooses the materials while
+    /// activating (602.2); they are exiled when the cost is paid (601.2h, applied to
+    /// activations by 602.2b).
+    ExileMaterials(terms::ExileMaterials),
 }
 
-impl CastCostPart {
+impl From<terms::PermanentActivation> for CostPart {
+    fn from(permanent: terms::PermanentActivation) -> Self {
+        Self::Permanent(permanent)
+    }
+}
+
+impl From<terms::SelfCost> for CostPart {
+    fn from(self_cost: terms::SelfCost) -> Self {
+        Self::SelfCost(self_cost)
+    }
+}
+
+impl From<terms::TapOthers> for CostPart {
+    fn from(tap_others: terms::TapOthers) -> Self {
+        Self::TapOthers(tap_others)
+    }
+}
+
+impl From<terms::ExileMaterials> for CostPart {
+    fn from(materials: terms::ExileMaterials) -> Self {
+        Self::ExileMaterials(materials)
+    }
+}
+
+impl CostPart {
     /// Escape's usual part: exile `count` cards from the caster's graveyard (702.138a).
     ///
     /// The filter is `True`: the engine adds the zone restriction (the caster's graveyard) when
@@ -138,7 +178,12 @@ impl CastCostPart {
             | Self::Sacrifice { count, .. }
             | Self::ReturnToHand { count, .. }
             | Self::Tap { count, .. } => *count,
-            Self::ChooseOpponent { .. } => 1,
+            Self::ChooseOpponent { .. }
+            | Self::Permanent(_)
+            | Self::SelfCost(_)
+            | Self::TapOthers(terms::TapOthers::OneOther) => 1,
+            Self::TapOthers(terms::TapOthers::TotalPower(_)) => 0,
+            Self::ExileMaterials(materials) => materials.count(),
         }
     }
 
@@ -148,7 +193,12 @@ impl CastCostPart {
     pub const fn min_count(&self) -> u32 {
         match self {
             Self::Tap { minimum, .. } => *minimum,
-            Self::ChooseOpponent { .. } => 1,
+            Self::ChooseOpponent { .. }
+            | Self::Permanent(_)
+            | Self::SelfCost(_)
+            | Self::TapOthers(terms::TapOthers::OneOther) => 1,
+            Self::TapOthers(terms::TapOthers::TotalPower(_)) => 0,
+            Self::ExileMaterials(materials) => materials.minimum,
             Self::Exile { count, .. }
             | Self::Discard { count, .. }
             | Self::ReturnToHand { count, .. }
@@ -161,22 +211,30 @@ impl CastCostPart {
         match self {
             Self::Exile { from, .. } => *from,
             Self::Discard { .. } => terms::ZoneName::Hand,
-            Self::Tap { .. } | Self::Sacrifice { .. } | Self::ReturnToHand { .. } => {
-                terms::ZoneName::Battlefield
-            }
+            Self::Tap { .. }
+            | Self::Sacrifice { .. }
+            | Self::ReturnToHand { .. }
+            | Self::Permanent(_)
+            | Self::SelfCost(_)
+            | Self::TapOthers(_)
+            | Self::ExileMaterials(_) => terms::ZoneName::Battlefield,
             Self::ChooseOpponent { .. } => terms::ZoneName::Stack,
         }
     }
 
+    /// The filter a part chooses by, or `None` for a part that names its object itself
+    /// (`{T}`/`{Q}` on the source, this card, a tap-others bound).
     #[must_use]
-    pub const fn filter(&self) -> &logic::Filter {
+    pub const fn filter(&self) -> Option<&logic::Filter> {
         match self {
             Self::Exile { filter, .. }
             | Self::Discard { filter, .. }
             | Self::Sacrifice { filter, .. }
             | Self::ReturnToHand { filter, .. }
             | Self::Tap { filter, .. }
-            | Self::ChooseOpponent { filter } => filter,
+            | Self::ChooseOpponent { filter } => Some(filter),
+            Self::ExileMaterials(materials) => Some(&*materials.filter),
+            Self::Permanent(_) | Self::SelfCost(_) | Self::TapOthers(_) => None,
         }
     }
 }
@@ -185,56 +243,74 @@ impl CastCostPart {
 mod tests {
     use crate::terms;
 
-    use super::CastCostPart;
+    use super::CostPart;
 
     #[test]
     fn test_usage() {
-        let escape_part = CastCostPart::exile_from_graveyard(8);
+        let escape_part = CostPart::exile_from_graveyard(8);
         assert_eq!(escape_part.count(), 8);
         assert_eq!(escape_part.from_zone(), terms::ZoneName::Graveyard);
-        let discard = CastCostPart::Discard {
+        let discard = CostPart::Discard {
             count: 1,
-            filter: escape_part.filter().clone(),
+            filter: escape_part.filter().cloned().expect("the escape part filters by True"),
         };
         assert_eq!(discard.count(), 1);
         assert_eq!(discard.from_zone(), terms::ZoneName::Hand);
-        let jump_start_part = CastCostPart::discard_from_hand(1);
+        let jump_start_part = CostPart::discard_from_hand(1);
         assert_eq!(jump_start_part.count(), 1);
         assert_eq!(jump_start_part.from_zone(), terms::ZoneName::Hand);
         assert_eq!(jump_start_part.filter(), discard.filter());
-        let tap_part = CastCostPart::tap_up_to(1, escape_part.filter().clone());
+        let tap_part = CostPart::tap_up_to(
+            1,
+            escape_part.filter().cloned().expect("the escape part filters by True"),
+        );
         assert_eq!(tap_part.count(), 1);
         assert_eq!(tap_part.min_count(), 0);
         assert_eq!(tap_part.from_zone(), terms::ZoneName::Battlefield);
-        let exact_tap_part = CastCostPart::tap_exactly(2, escape_part.filter().clone());
+        let exact_tap_part = CostPart::tap_exactly(
+            2,
+            escape_part.filter().cloned().expect("the escape part filters by True"),
+        );
         assert_eq!(exact_tap_part.count(), 2);
         assert_eq!(exact_tap_part.min_count(), 2);
-        let retrace_part = CastCostPart::discard_land_from_hand(1);
+        let retrace_part = CostPart::discard_land_from_hand(1);
         assert_eq!(retrace_part.count(), 1);
         assert_eq!(retrace_part.from_zone(), terms::ZoneName::Hand);
         assert_eq!(
             retrace_part.filter(),
-            &crate::logic::Filter::card_type(terms::CardType::Land)
+            Some(&crate::logic::Filter::card_type(terms::CardType::Land))
         );
-        let sacrifice_part = CastCostPart::Sacrifice {
+        let sacrifice_part = CostPart::Sacrifice {
             count: 1,
-            filter: escape_part.filter().clone(),
+            filter: escape_part.filter().cloned().expect("the escape part filters by True"),
         };
         assert_eq!(sacrifice_part.count(), 1);
         assert_eq!(sacrifice_part.min_count(), 1);
         assert_eq!(sacrifice_part.from_zone(), terms::ZoneName::Battlefield);
         assert_eq!(sacrifice_part.filter(), escape_part.filter());
-        let return_part = CastCostPart::return_to_hand(1, escape_part.filter().clone());
+        let return_part = CostPart::return_to_hand(
+            1,
+            escape_part.filter().cloned().expect("the escape part filters by True"),
+        );
         assert_eq!(return_part.count(), 1);
         assert_eq!(return_part.min_count(), 1);
         assert_eq!(return_part.from_zone(), terms::ZoneName::Battlefield);
         assert_eq!(return_part.filter(), escape_part.filter());
-        let opponent_part = CastCostPart::ChooseOpponent {
-            filter: escape_part.filter().clone(),
+        let opponent_part = CostPart::ChooseOpponent {
+            filter: escape_part.filter().cloned().expect("the escape part filters by True"),
         };
         assert_eq!(opponent_part.count(), 1);
         assert_eq!(opponent_part.min_count(), 1);
         assert_eq!(opponent_part.from_zone(), terms::ZoneName::Stack);
         assert_eq!(opponent_part.filter(), escape_part.filter());
+        let permanent_part = CostPart::Permanent(terms::PermanentActivation::Tap);
+        assert_eq!(permanent_part.count(), 1);
+        assert_eq!(permanent_part.filter(), None);
+        let self_part = CostPart::SelfCost(terms::SelfCost::Discard);
+        assert_eq!(self_part.count(), 1);
+        assert_eq!(self_part.from_zone(), terms::ZoneName::Battlefield);
+        let tap_others_part = CostPart::TapOthers(terms::TapOthers::OneOther);
+        assert_eq!(tap_others_part.count(), 1);
+        assert_eq!(tap_others_part.filter(), None);
     }
 }

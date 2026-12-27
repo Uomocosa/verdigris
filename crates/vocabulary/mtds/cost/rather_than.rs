@@ -1,10 +1,9 @@
 use crate::logic;
 use crate::terms;
 
-pub fn rather_than(cost: logic::CostExpr, _instead_of: terms::ManaCost) -> logic::RatherThan {
+pub const fn rather_than(cost: logic::Cost, _instead_of: terms::ManaCost) -> logic::RatherThan {
     logic::RatherThan {
-        mana: cost.mana,
-        parts: cost.parts,
+        pay: cost,
         condition: None,
         from: terms::ZoneName::Hand,
         form: terms::CastFormKind::Alternative,
@@ -26,10 +25,10 @@ mod tests {
             (pay(cost![2, U]) & sacrifice(one(creature()))).into(),
             MANA_COST,
         );
-        assert_eq!(builder.mana, cost![2, U]);
+        assert_eq!(builder.pay.mana, cost![2, U]);
         assert_eq!(
-            builder.parts,
-            vec![crate::terms::CastCostPart::Sacrifice {
+            builder.pay.parts,
+            vec![crate::terms::CostPart::Sacrifice {
                 count: 1,
                 filter: creature(),
             }]

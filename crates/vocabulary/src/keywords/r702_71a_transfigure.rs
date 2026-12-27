@@ -6,7 +6,7 @@ use crate::prelude::*;
 /// permanent: Search your library for a creature card with the same mana value as this permanent
 /// and put it onto the battlefield. Then shuffle your library. Activate only as a sorcery.”
 #[keyword("702.71/transfigure")]
-pub fn transfigure(cost: logic::Cost) -> logic::Keyword {
+pub fn transfigure(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & sacrifice(THIS),
         YOU.search(LIBRARY.of(YOU))

@@ -24,7 +24,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let ability = from(
-            card_text::activated(logic::Cost::default(), card_text::draw(1)),
+            card_text::activated(logic::Mana::default(), card_text::draw(1)),
             HAND,
         );
         let terms::ActivatedAbility::Effect { zone, .. } = ability else {

@@ -29,13 +29,13 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let definition = cards::instant("Burst Lightning", logic::Cost::default())
-            .keyword(keywords::kicker(logic::Cost::default()));
+        let definition = cards::instant("Burst Lightning", logic::Mana::default())
+            .keyword(keywords::kicker(logic::Mana::default()));
         assert_eq!(
             additional_cast_costs(&definition),
             vec![terms::ActionCost::optional(
                 terms::KeywordId("702.33a/kicker"),
-                logic::Cost::default(),
+                logic::Mana::default(),
             )]
         );
     }

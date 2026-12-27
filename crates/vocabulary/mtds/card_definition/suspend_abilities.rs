@@ -5,7 +5,7 @@ pub fn suspend_abilities(definition: &logic::CardDefinition) -> Vec<terms::Suspe
     definition
         .keywords()
         .filter_map(|keyword| {
-            let (amount, suspend_cost) = *keyword.params::<(i32, logic::Cost)>()?;
+            let (amount, suspend_cost) = *keyword.params::<(i32, logic::Mana)>()?;
             Some(terms::SuspendAbility {
                 id: keyword.id,
                 amount: terms::KeywordAmount(amount),
@@ -14,8 +14,10 @@ pub fn suspend_abilities(definition: &logic::CardDefinition) -> Vec<terms::Suspe
                     form: terms::CastFormKind::Alternative,
                     id: keyword.id,
                     instance: 0,
-                    mana: logic::Cost::default(),
-                    parts: Vec::new(),
+                    pay: logic::Cost {
+                        mana: logic::Mana::default(),
+                        parts: Vec::new(),
+                    },
                     condition: None,
                     from: Some(terms::ZoneName::Exile),
                     listed: None,
@@ -46,7 +48,7 @@ mod tests {
     fn test_usage() {
         let plain = cards::creature(
             "Grizzly Bears",
-            logic::Cost::default(),
+            logic::Mana::default(),
             terms::PowerToughness {
                 power: 2,
                 toughness: 2,
@@ -60,6 +62,6 @@ mod tests {
         assert_eq!(abilities[0].amount, terms::KeywordAmount(4));
         assert_eq!(abilities[0].suspend_cost, cost![U]);
         assert_eq!(abilities[0].cast.from, Some(terms::ZoneName::Exile));
-        assert_eq!(abilities[0].cast.mana, logic::Cost::default());
+        assert_eq!(abilities[0].cast.pay.mana, logic::Mana::default());
     }
 }

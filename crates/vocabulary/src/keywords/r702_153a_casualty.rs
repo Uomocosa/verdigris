@@ -19,7 +19,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The cost is an ability of the spell (`Modification::Cost`): one
-/// `CastCostPart::Sacrifice` part for a creature with power N or greater — the
+/// `CostPart::Sacrifice` part for a creature with power N or greater — the
 /// creature’s current power, read by the shared filter at 601.2e, not its printed
 /// power. The triggered ability is an intervening-if (603.4) on the paid marker,
 /// copying once (`copy(THIS)`); 707.10c machinery chooses new targets for
@@ -46,9 +46,9 @@ mod tests {
         assert_eq!(keyword.id, terms::KeywordId("702.153a/casualty"));
         let additional = keyword.additional_cost().unwrap();
         assert_eq!(additional.id, terms::KeywordId("702.153a/casualty"));
-        assert_eq!(additional.mana, logic::Cost::default());
+        assert_eq!(additional.pay.mana, logic::Mana::default());
         assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
         assert!(!additional.repeatable);
-        assert_eq!(additional.parts.len(), 1);
+        assert_eq!(additional.pay.parts.len(), 1);
     }
 }

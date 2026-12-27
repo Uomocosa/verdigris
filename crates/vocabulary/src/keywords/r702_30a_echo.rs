@@ -32,7 +32,7 @@ use crate::prelude::*;
 /// have been given errata in the Oracle card reference; each one now has an echo cost equal to its
 /// mana cost.
 #[keyword("702.30/echo")]
-pub fn echo(cost: logic::Cost) -> logic::Keyword {
+pub fn echo(cost: logic::Mana) -> logic::Keyword {
     at(
         beginning_of(UPKEEP).of(YOU).if_(
             happened(THIS.provided(COME_UNDER_CONTROL)).since_the_beginning_of_your_last(UPKEEP),

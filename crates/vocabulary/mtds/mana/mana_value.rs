@@ -1,6 +1,6 @@
 use crate::logic;
 
-pub fn mana_value(cost: &logic::Cost) -> u32 {
+pub fn mana_value(cost: &logic::Mana) -> u32 {
     let mut value = u32::from(cost.white)
         .saturating_add(u32::from(cost.blue))
         .saturating_add(u32::from(cost.black))
@@ -30,24 +30,24 @@ mod tests {
         assert_eq!(mana_value(&cost![3, G, G]), 5);
         assert_eq!(mana_value(&cost![1, W]), 2);
         assert_eq!(mana_value(&cost![2, C]), 3);
-        assert_eq!(mana_value(&logic::Cost::default()), 0);
+        assert_eq!(mana_value(&logic::Mana::default()), 0);
         assert_eq!(
-            mana_value(&logic::Cost::default().with_phyrexian(terms::Color::Red)),
+            mana_value(&logic::Mana::default().with_phyrexian(terms::Color::Red)),
             1,
             "202.3g: a Phyrexian symbol contributes 1"
         );
         assert_eq!(
-            mana_value(&logic::Cost::default().with_variable()),
+            mana_value(&logic::Mana::default().with_variable()),
             0,
             "202.3e: X counts as 0 off the stack"
         );
         assert_eq!(
             mana_value(
-                &logic::Cost {
+                &logic::Mana {
                     generic: 2,
                     green: 1,
                     blue: 1,
-                    ..logic::Cost::default()
+                    ..logic::Mana::default()
                 }
                 .with_phyrexian_hybrid(terms::Color::Green, terms::Color::Blue)
             ),
@@ -56,9 +56,9 @@ mod tests {
         );
         assert_eq!(
             mana_value(
-                &logic::Cost {
+                &logic::Mana {
                     generic: 1,
-                    ..logic::Cost::default()
+                    ..logic::Mana::default()
                 }
                 .with_hybrid(terms::Color::Green, terms::Color::White)
                 .with_hybrid(terms::Color::Green, terms::Color::White)

@@ -18,7 +18,7 @@ use crate::prelude::*;
 /// `cost(ID).was_paid()`. With no zone stated the replacement functions from the battlefield
 /// and the stack (113.6), so it is read from the spell on the stack.
 #[keyword("702.27a/buyback")]
-pub fn buyback(mana: logic::Cost) -> logic::Keyword {
+pub fn buyback(mana: logic::Mana) -> logic::Keyword {
     additional_cost(ID).may(pay(mana));
     // 702.27a: "If the buyback cost was paid, put this spell into its owner's hand instead of into
     // that player's graveyard as it resolves."

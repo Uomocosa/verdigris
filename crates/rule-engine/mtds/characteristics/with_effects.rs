@@ -131,7 +131,7 @@ mod tests {
                 toughness: 5
             })
         );
-        let spell = cards::instant("Murder", cards::Cost::default());
+        let spell = cards::instant("Murder", cards::Mana::default());
         assert_eq!(
             with_effects(
                 cards::Characteristics::from_printed(&spell, true),

@@ -1,10 +1,10 @@
 use crate::cards;
 
 pub fn total_mana_cost(
-    base: cards::Cost,
-    increases: &[cards::Cost],
-    reductions: &[cards::Cost],
-) -> cards::Cost {
+    base: cards::Mana,
+    increases: &[cards::Mana],
+    reductions: &[cards::Mana],
+) -> cards::Mana {
     let mut total = base;
     for increase in increases {
         total = total.increased_by(*increase);
@@ -33,7 +33,7 @@ mod tests {
         );
         assert_eq!(
             total_mana_cost(cost![1], &[], &[cost![5]]),
-            cards::Cost::default()
+            cards::Mana::default()
         );
         assert_eq!(
             total_mana_cost(cost![3, W], &[], &[cost![W, W], cost![1]]),

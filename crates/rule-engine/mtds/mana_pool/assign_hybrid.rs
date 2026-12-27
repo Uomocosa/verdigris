@@ -1,6 +1,6 @@
 use crate::cards;
 
-pub fn assign_hybrid(pool: &mut cards::ManaPool, cost: cards::Cost) -> bool {
+pub fn assign_hybrid(pool: &mut cards::ManaPool, cost: cards::Mana) -> bool {
     let hybrids: Vec<(cards::Color, cards::Color)> = cost
         .printed_symbols()
         .iter()
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let cost = cards::Cost::default().with_hybrid(cards::Color::Green, cards::Color::White);
+        let cost = cards::Mana::default().with_hybrid(cards::Color::Green, cards::Color::White);
         let mut pool = mana![G];
         assert!(assign_hybrid(&mut pool, cost));
         assert_eq!(pool, cards::ManaPool::EMPTY);

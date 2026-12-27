@@ -18,7 +18,7 @@ use crate::prelude::*;
 /// Activation instructions are evaluated against that context, which has no `MoveToZone::OBJECT`
 /// argument for bare `OWNER`.
 #[keyword("702.57/forecast")]
-pub fn forecast(cost: terms::ActivationCost, effect: logic::Effect) -> logic::Keyword {
+pub fn forecast(cost: logic::Cost, effect: logic::Effect) -> logic::Keyword {
     activated(cost, effect)
         .from(HAND)
         .only_if(step_is(UPKEEP) & active_player(THIS.owner()))

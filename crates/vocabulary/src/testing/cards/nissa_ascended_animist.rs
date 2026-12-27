@@ -5,10 +5,10 @@ pub const NISSA_ASCENDED_ANIMIST: testing::ReferenceCard = testing::ReferenceCar
     definition: || {
         cards::planeswalker(
             "Nissa, Ascended Animist",
-            logic::Cost {
+            logic::Mana {
                 generic: 3,
                 green: 2,
-                ..logic::Cost::default()
+                ..logic::Mana::default()
             }
             .with_phyrexian(terms::Color::Green)
             .with_phyrexian(terms::Color::Green),

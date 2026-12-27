@@ -124,7 +124,7 @@ impl Solver {
         spell: Entity,
         controller: players::PlayerId,
         kind: &stack::PaymentChoice,
-        unpaid: &cards::Cost,
+        unpaid: &cards::Mana,
     ) -> Option<actions::PickChoice> {
     }
     #[must_use]
@@ -183,10 +183,10 @@ impl Solver {
     }
     #[must_use]
     pub fn total_mana_cost(
-        base: cards::Cost,
-        increases: &[cards::Cost],
-        reductions: &[cards::Cost],
-    ) -> cards::Cost {
+        base: cards::Mana,
+        increases: &[cards::Mana],
+        reductions: &[cards::Mana],
+    ) -> cards::Mana {
     }
     pub fn compare_rule_sets<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &datalog::Answers,
@@ -1403,10 +1403,10 @@ impl Solver {
         spell: Entity,
         controller: players::PlayerId,
         kind: &stack::PaymentChoice,
-        unpaid: &cards::Cost,
+        unpaid: &cards::Mana,
     ) -> Option<actions::PickChoice> {
         let stack::PaymentChoice::MayPay { colors, with } = kind;
-        let (id, filter, maximum) = if matches!(with, terms::CastCostPart::Exile { .. }) {
+        let (id, filter, maximum) = if matches!(with, terms::CostPart::Exile { .. }) {
             Self::exile_pick(with, unpaid)?
         } else {
             Self::tap_pick(colors, with, unpaid)?
@@ -1428,8 +1428,8 @@ impl Solver {
     }
 
     pub(crate) fn exile_pick(
-        with: &terms::CastCostPart,
-        unpaid: &cards::Cost,
+        with: &terms::CostPart,
+        unpaid: &cards::Mana,
     ) -> Option<(actions::ChoiceId, effects::Filter, u32)> {
         if unpaid.generic == 0 {
             return None;
@@ -1437,33 +1437,30 @@ impl Solver {
         let filter = effects::Filter::from_in_zone(
             terms::OwnedZoneName::new(with.from_zone()).of(rules::YOU),
         ) & !effects::Filter::source()
-            & with.filter().clone();
+            & with.filter().cloned().unwrap_or_else(effects::Filter::permanent);
         Some((Self::DELVE_CARDS, filter, unpaid.generic))
     }
 
     pub(crate) fn tap_pick(
         colors: &[terms::Color],
-        with: &terms::CastCostPart,
-        unpaid: &cards::Cost,
+        with: &terms::CostPart,
+        unpaid: &cards::Mana,
     ) -> Option<(actions::ChoiceId, effects::Filter, u32)> {
         let maximum = Self::tap_maximum(colors, unpaid)?;
         let filter = Self::tap_filter(colors, with);
         Some((Self::MAY_PAY_TAP, filter, maximum))
     }
 
-    pub(crate) fn tap_maximum(colors: &[terms::Color], unpaid: &cards::Cost) -> Option<u32> {
+    pub(crate) fn tap_maximum(colors: &[terms::Color], unpaid: &cards::Mana) -> Option<u32> {
         if !colors.is_empty() {
             return Some(1);
         }
         (unpaid.generic > 0).then_some(unpaid.generic)
     }
 
-    pub(crate) fn tap_filter(
-        colors: &[terms::Color],
-        with: &terms::CastCostPart,
-    ) -> effects::Filter {
+    pub(crate) fn tap_filter(colors: &[terms::Color], with: &terms::CostPart) -> effects::Filter {
         let mut filter = effects::Filter::permanent()
-            & with.filter().clone()
+            & with.filter().cloned().unwrap_or_else(effects::Filter::permanent)
             & Self::untapped()
             & effects::Filter::controlled_by(rules::Players::You)
             & !effects::Filter::source();

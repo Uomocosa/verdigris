@@ -13,7 +13,7 @@ pub fn payment_choice(
     spell: Entity,
     controller: players::PlayerId,
     kind: &stack::PaymentChoice,
-    unpaid: &cards::Cost,
+    unpaid: &cards::Mana,
 ) -> Option<actions::PickChoice> {
     let choice = datalog::Solver::payment_pick(spell, controller, kind, unpaid)?;
     let maximum = choice.count.max;
@@ -70,7 +70,7 @@ mod tests {
                 p1.id,
                 &stack::PaymentChoice::MayPay {
                     colors: vec![terms::Color::White],
-                    with: terms::CastCostPart::tap_exactly(1, vocabulary::card_text::creature()),
+                    with: terms::CostPart::tap_exactly(1, vocabulary::card_text::creature()),
                 },
                 &cost![3, W],
             )

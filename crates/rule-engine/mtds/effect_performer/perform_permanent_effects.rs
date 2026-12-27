@@ -180,7 +180,7 @@ mod tests {
                 );
                 let alternative = terms::ActionCost::mana_only(
                     terms::KeywordId("702.35a/madness"),
-                    cards::Cost::default(),
+                    cards::Mana::default(),
                     terms::ZoneName::Exile,
                 );
                 let outputs = perform_permanent_effects(

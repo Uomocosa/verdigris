@@ -95,7 +95,7 @@ pub struct AbilityOnStack {
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Default)]
 pub struct UnpaidCost {
-    pub mana: cards::Cost,
+    pub mana: cards::Mana,
     pub permanent: Option<abilities::PermanentActivation>,
     pub self_cost: Option<abilities::SelfCost>,
     pub tap_others: Option<terms::TapOthers>,

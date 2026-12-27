@@ -26,7 +26,7 @@ use crate::prelude::*;
 /// object's keyword list is expanded (`Keyword::abilities_with_instance`), and the paid
 /// marker records (keyword id, instance), one entry per payment.
 #[keyword("702.56a/replicate")]
-pub fn replicate(mana: logic::Cost) -> logic::Keyword {
+pub fn replicate(mana: logic::Mana) -> logic::Keyword {
     additional_cost(ID).may(pay(mana)).any_number_of_times();
     when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| {
         copy(THIS) * cost(ID).times_paid()

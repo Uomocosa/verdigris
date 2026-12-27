@@ -4,27 +4,24 @@ use crate::terms;
 #[must_use]
 pub fn sacrifice(what: impl Into<terms::Sacrificed>) -> logic::CostOrEffect {
     let what = what.into();
+    let effect = logic::Effect::from(what.clone());
     match &what {
         terms::Sacrificed::These(subject) if subject.is_this() => {
-            let mut action =
-                logic::CostOrEffect::new(logic::Effect::from(what), logic::CostExpr::default());
-            action.self_cost = Some(terms::SelfCost::Sacrifice);
-            action
+            logic::CostOrEffect::new(effect, logic::Cost::from(terms::SelfCost::Sacrifice))
         }
-        terms::Sacrificed::Chosen(selection) => {
-            let cost = selection.fixed_count().map_or_else(logic::CostExpr::unpayable, |count| {
-                logic::CostExpr {
-                    mana: logic::Cost::default(),
-                    parts: vec![terms::CastCostPart::Sacrifice {
+        terms::Sacrificed::Chosen(selection) => match selection.fixed_count() {
+            Some(count) => logic::CostOrEffect::new(
+                effect,
+                logic::Cost {
+                    mana: logic::Mana::default(),
+                    parts: vec![terms::CostPart::Sacrifice {
                         count,
                         filter: selection.filter.clone(),
                     }],
-                }
-            });
-            logic::CostOrEffect::new(logic::Effect::from(what), cost)
-        }
-        terms::Sacrificed::These(_) => {
-            logic::CostOrEffect::new(logic::Effect::from(what), logic::CostExpr::unpayable())
-        }
+                },
+            ),
+            None => logic::CostOrEffect::effect_only(effect),
+        },
+        terms::Sacrificed::These(_) => logic::CostOrEffect::effect_only(effect),
     }
 }

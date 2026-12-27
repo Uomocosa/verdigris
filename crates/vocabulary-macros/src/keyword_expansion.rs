@@ -408,7 +408,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let input = quote! {
-            pub fn fortify(cost: logic::Cost) -> logic::Keyword {
+            pub fn fortify(cost: logic::Mana) -> logic::Keyword {
                 activated(cost, attach(THIS).to(target(1, land() & controlled_by(YOU))))
                     .only_as_a_sorcery()
             }
@@ -455,7 +455,7 @@ mod tests {
     #[test]
     fn test_usage_two_abilities_and_let() {
         let input = quote! {
-            pub fn conspire(cost: logic::Cost, n: u32) -> logic::Keyword {
+            pub fn conspire(cost: logic::Mana, n: u32) -> logic::Keyword {
                 let twice = n * 2;
                 additional_cost(ID).may(tap(twice, creature()));
                 when(THIS.provided(CAST), |_| copy(THIS))
@@ -493,7 +493,7 @@ mod tests {
     #[test]
     fn test_usage_rejects_unused_let() {
         let input = quote! {
-            pub fn fortify(cost: logic::Cost) -> logic::Keyword {
+            pub fn fortify(cost: logic::Mana) -> logic::Keyword {
                 let unused = 3;
                 activated(cost, attach(THIS).to(target(1, land())))
             }
@@ -524,7 +524,7 @@ mod tests {
     #[test]
     fn test_usage_rejects_wrong_return() {
         let wrong_return = quote! {
-            pub fn fortify(cost: logic::Cost) -> Keyword {
+            pub fn fortify(cost: logic::Mana) -> Keyword {
                 activated(cost, attach(THIS).to(target(1, land())))
             }
         };

@@ -40,7 +40,7 @@ mod tests {
         let soldier: fn() -> logic::CardDefinition = || {
             logic::CardDefinition::Single(logic::CardFace {
                 name: terms::CardName::from("Soldier"),
-                cost: logic::Cost::default(),
+                cost: logic::Mana::default(),
                 stated_colors: Vec::new(),
                 type_line: logic::TypeLine::default(),
                 power_toughness: None,
