@@ -30,6 +30,74 @@ pub struct ActivationCost {
     pub actions: Vec<terms::CostAction>,
 }
 
+/// 118.1.
+///
+/// A cost is an action or payment necessary to take another action or to stop another action
+/// from taking place. To pay a cost, a player carries out the instructions specified by the spell,
+/// ability, or effect that contains that cost.
+///
+/// # See also
+///
+/// 601.2h The player pays the total cost. First, they pay all costs that don’t involve random
+/// elements or moving objects from the library to a public zone, in any order. Then they pay all
+/// remaining costs in any order. Partial payments are not allowed. Unpayable costs can’t be paid.
+///
+/// # Notes
+///
+/// One action of an activation cost (`ActivationCost` lists them). The actions are written in an
+/// order that does not matter (601.2h, “in any order”).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum CostAction {
+    /// The mana part: “{2}{R}”.
+    Pay(logic::Cost),
+    /// `{T}` or `{Q}` on the source, as a cost action (see `PermanentActivation`).
+    Permanent(terms::PermanentActivation),
+    /// Discard, exile, reveal or sacrifice this card or permanent as part of the cost.
+    SelfCost(terms::SelfCost),
+    /// Tap other untapped creatures you control (702.122a crew and 702.171a saddle tap any
+    /// number with a total power; 702.184a station taps exactly one). Not a {T}/{Q} symbol on
+    /// the source, so it is not a `Permanent` action.
+    TapOthers(terms::TapOthers),
+    /// Return one permanent matching this filter to its owner’s hand as part of the cost
+    /// (702.49a ninjutsu: “Return an unblocked attacking creature you control to its owner’s
+    /// hand”). The activator chooses the permanent while activating (602.2, like `TapOthers`); it
+    /// is returned when the cost is paid (601.2h, applied to activations by 602.2b).
+    ReturnToHand(logic::Filter),
+    /// Exile the materials from among permanents the activator controls and/or cards in the
+    /// activator's graveyard (702.167a craft). The activator chooses the materials while
+    /// activating (602.2); they are exiled when the cost is paid (601.2h, applied to
+    /// activations by 602.2b).
+    ExileMaterials(terms::ExileMaterials),
+}
+
+/// The card words that become one cost action convert with `From`: the mana cost itself
+/// (`cost`), `reveal(THIS)`, `tap(THIS)`, `exile(THIS)`, `sacrifice(THIS)`, `tap_others`.
+/// `return_to_hand(..)` converts to `ReturnToHand` (702.188a, 702.49a); `exile(materials)`
+/// converts craft's `ExileMaterials` (702.167a).
+impl From<logic::Cost> for CostAction {
+    fn from(cost: logic::Cost) -> Self {
+        Self::Pay(cost)
+    }
+}
+
+impl From<terms::PermanentActivation> for CostAction {
+    fn from(permanent: terms::PermanentActivation) -> Self {
+        Self::Permanent(permanent)
+    }
+}
+
+impl From<terms::SelfCost> for CostAction {
+    fn from(self_cost: terms::SelfCost) -> Self {
+        Self::SelfCost(self_cost)
+    }
+}
+
+impl From<terms::TapOthers> for CostAction {
+    fn from(tap_others: terms::TapOthers) -> Self {
+        Self::TapOthers(tap_others)
+    }
+}
+
 impl From<logic::Cost> for ActivationCost {
     fn from(mana: logic::Cost) -> Self {
         Self {
@@ -77,6 +145,9 @@ impl From<terms::SelfCost> for ActivationCost {
 fn cost_actions(
     cost: &logic::CostExpr,
     tap_others: Option<terms::TapOthers>,
+    permanent: Option<terms::PermanentActivation>,
+    self_cost: Option<terms::SelfCost>,
+    exile_materials: Option<terms::ExileMaterials>,
 ) -> Vec<terms::CostAction> {
     let mut actions = Vec::new();
     if cost.mana != logic::Cost::default() {
@@ -106,6 +177,15 @@ fn cost_actions(
             terms::TotalPower(u32::MAX),
         ))];
     }
+    if let Some(permanent) = permanent {
+        actions.push(terms::CostAction::Permanent(permanent));
+    }
+    if let Some(self_cost) = self_cost {
+        actions.push(terms::CostAction::SelfCost(self_cost));
+    }
+    if let Some(materials) = exile_materials {
+        actions.push(terms::CostAction::ExileMaterials(materials));
+    }
     if let Some(tap_others) = tap_others {
         actions.push(terms::CostAction::TapOthers(tap_others));
     }
@@ -118,7 +198,7 @@ fn cost_actions(
 impl From<logic::CostExpr> for ActivationCost {
     fn from(cost: logic::CostExpr) -> Self {
         Self {
-            actions: cost_actions(&cost, None),
+            actions: cost_actions(&cost, None, None, None, None),
         }
     }
 }
@@ -126,7 +206,13 @@ impl From<logic::CostExpr> for ActivationCost {
 impl From<logic::CostOrEffect> for ActivationCost {
     fn from(action: logic::CostOrEffect) -> Self {
         Self {
-            actions: cost_actions(&action.cost, action.tap_others),
+            actions: cost_actions(
+                &action.cost,
+                action.tap_others,
+                action.permanent,
+                action.self_cost,
+                action.exile_materials,
+            ),
         }
     }
 }

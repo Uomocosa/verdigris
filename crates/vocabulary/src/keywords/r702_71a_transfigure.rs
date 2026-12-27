@@ -8,7 +8,7 @@ use crate::prelude::*;
 #[keyword("702.71/transfigure")]
 pub fn transfigure(cost: logic::Cost) -> logic::Keyword {
     activated(
-        cost & sacrifice_this(),
+        cost & sacrifice(THIS),
         YOU.search(LIBRARY.of(YOU))
             .for_(one(
                 card_type(CREATURE) & mana_value().is(exactly(mana_value().of(THIS)))

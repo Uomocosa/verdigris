@@ -16,7 +16,7 @@ use crate::prelude::*;
 #[keyword("702.128/embalm")]
 pub fn embalm(cost: logic::Cost) -> logic::Keyword {
     activated(
-        cost & exile_this(),
+        cost & exile(THIS),
         create_copy_of(1, THIS)
             .except_color(WHITE)
             .no_mana_cost()

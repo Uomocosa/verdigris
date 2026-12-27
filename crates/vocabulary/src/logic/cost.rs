@@ -333,6 +333,13 @@ impl BitAnd<terms::PermanentActivation> for Cost {
 }
 
 #[atomic_delegates]
+impl BitAnd<logic::CostOrEffect> for Cost {
+    type Output = terms::ActivationCost;
+
+    fn bitand(self, action: logic::CostOrEffect) -> Self::Output {}
+}
+
+#[atomic_delegates]
 impl BitAnd<terms::SelfCost> for Cost {
     type Output = terms::ActivationCost;
 

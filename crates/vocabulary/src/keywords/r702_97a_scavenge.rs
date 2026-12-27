@@ -9,7 +9,7 @@ use crate::prelude::*;
 #[keyword("702.97/scavenge")]
 pub fn scavenge(cost: logic::Cost) -> logic::Keyword {
     activated(
-        cost & exile_this(),
+        cost & exile(THIS),
         put_counters(power().of(THIS) * PLUS_ONE_PLUS_ONE).to(target(1, creature())),
     )
     .from(GRAVEYARD)

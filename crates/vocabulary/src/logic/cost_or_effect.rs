@@ -25,6 +25,17 @@ pub struct CostOrEffect {
     pub(crate) effect: logic::Effect,
     pub(crate) cost: logic::CostExpr,
     pub(crate) tap_others: Option<terms::TapOthers>,
+    /// The action on `THIS` (`exile(THIS)`, `discard(THIS)`, …) as an activation
+    /// cost: the verb names it (`SelfCost`), this carries it to `ActivationCost`,
+    /// as `tap_others` carries crew's tap.
+    pub(crate) self_cost: Option<terms::SelfCost>,
+    /// `tap(THIS)` as an activation cost: the `{T}` symbol on the source.
+    pub(crate) permanent: Option<terms::PermanentActivation>,
+    /// `exile(materials)` as an activation cost (702.167a craft).
+    pub(crate) exile_materials: Option<terms::ExileMaterials>,
+    /// `reveal(any_number_of(..))` as an entering choice (702.38a amplify):
+    /// reading it as an `EnteringChoice` gives `EnteringChoice::Reveal`.
+    pub(crate) entering_reveal: Option<terms::AnyNumberOf>,
 }
 
 impl CostOrEffect {
@@ -34,6 +45,10 @@ impl CostOrEffect {
             effect,
             cost,
             tap_others: None,
+            self_cost: None,
+            permanent: None,
+            exile_materials: None,
+            entering_reveal: None,
         }
     }
 
@@ -43,6 +58,10 @@ impl CostOrEffect {
             effect,
             cost: logic::CostExpr::unpayable(),
             tap_others: None,
+            self_cost: None,
+            permanent: None,
+            exile_materials: None,
+            entering_reveal: None,
         }
     }
 }
@@ -54,7 +73,13 @@ impl From<CostOrEffect> for logic::Effect {
 
 #[rustfmt::skip]
 impl From<CostOrEffect> for logic::CostExpr {
-    fn from(action: CostOrEffect) -> Self { action.cost }
+    fn from(action: CostOrEffect) -> Self {
+        if action.self_cost.is_some() || action.permanent.is_some() || action.exile_materials.is_some() {
+            Self::unpayable()
+        } else {
+            action.cost
+        }
+    }
 }
 
 #[rustfmt::skip]
@@ -135,7 +160,7 @@ impl logic::May for CostOrEffect {
 mod tests {
     use crate::card_text::{
         another_creature, any_number_of, at_least, cast_without_paying, creature, discard, draw,
-        exile, one, pay, return_to_hand, sacrifice, sacrifice_this, tap,
+        exile, one, pay, return_to_hand, sacrifice, tap,
     };
     use crate::cost;
     use crate::logic;
@@ -238,7 +263,7 @@ mod tests {
         assert_eq!(one_other.tap_others(), unpayable);
         let lone_tap: terms::ActivationCost = terms::TapOthers::OneOther.into();
         assert_eq!(lone_tap.tap_others(), Some(terms::TapOthers::OneOther));
-        let lone_self: terms::ActivationCost = sacrifice_this().into();
+        let lone_self: terms::ActivationCost = sacrifice(THIS).into();
         assert_eq!(lone_self.self_cost(), Some(terms::SelfCost::Sacrifice));
         let free: logic::CostExpr = cast_without_paying(THIS).into();
         assert_eq!(free.mana, logic::Cost::default());

@@ -5,7 +5,7 @@ use crate::prelude::*;
 #[keyword("702.107/outlast")]
 pub fn outlast(cost: logic::Cost) -> logic::Keyword {
     activated(
-        cost & tap_this(),
+        cost & tap(THIS),
         put_counters(1 * PLUS_ONE_PLUS_ONE).on(THIS),
     )
     .only_as_a_sorcery()

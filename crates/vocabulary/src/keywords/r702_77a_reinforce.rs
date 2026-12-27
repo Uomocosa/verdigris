@@ -15,7 +15,7 @@ use crate::prelude::*;
 #[keyword("702.77/reinforce")]
 pub fn reinforce(n: i32, cost: logic::Cost) -> logic::Keyword {
     activated(
-        cost & discard_this(),
+        cost & discard(THIS),
         put_counters(n * PLUS_ONE_PLUS_ONE).to(target(1, creature())),
     )
     .from(HAND)

@@ -12,11 +12,6 @@ pub fn any_number_of(filter: impl Into<logic::Filter>) -> terms::AnyNumberOf {
 }
 
 #[must_use]
-pub const fn reveal(cards: terms::AnyNumberOf) -> terms::EnteringChoice {
-    terms::EnteringChoice::Reveal(cards)
-}
-
-#[must_use]
 pub fn as_enters(choice: impl Into<terms::EnteringChoice>) -> terms::AsEntering {
     terms::AsEntering {
         choice: choice.into(),

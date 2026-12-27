@@ -8,7 +8,7 @@ pub const AMONKHET_RACEWAY: testing::ReferenceCard = testing::ReferenceCard {
             start_your_engines(),
             tap_add(logic::ManaType::Colorless),
             max_speed(logic::Ability::from(activated(
-                tap_this(),
+                tap(THIS),
                 target(1, creature()).gain(haste()).until_end_of_turn(),
             ))),
         }

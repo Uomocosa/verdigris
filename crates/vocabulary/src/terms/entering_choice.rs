@@ -1,3 +1,4 @@
+use crate::logic;
 use crate::terms;
 
 /// What a player chooses as the permanent enters (614.12a): the choice is made before it
@@ -21,6 +22,21 @@ pub enum EnteringChoice {
     /// then decides with the shared `MAY` pick whether the counters go on it, so the
     /// number the follow-up reads is 1 if they put them on it and 0 if they decline.
     ChooseOpponent,
+}
+
+/// `reveal(any_number_of(..))` read as an entering choice. A reveal naming one
+/// object (`reveal(THIS)`) read this way names every card.
+impl From<logic::CostOrEffect> for EnteringChoice {
+    fn from(reveal: logic::CostOrEffect) -> Self {
+        reveal.entering_reveal.map_or_else(
+            || {
+                Self::Reveal(terms::AnyNumberOf {
+                    filter: logic::Filter::from_condition(logic::Condition::True),
+                })
+            },
+            Self::Reveal,
+        )
+    }
 }
 
 #[cfg(test)]

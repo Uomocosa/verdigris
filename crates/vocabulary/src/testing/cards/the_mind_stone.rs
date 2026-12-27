@@ -9,7 +9,7 @@ pub const THE_MIND_STONE: testing::ReferenceCard = testing::ReferenceCard {
                 .subtype(INFINITY);
             indestructible(),
             tap_add(logic::ManaType::from(terms::Color::White)),
-            activated(cost![5, W] & tap_this(), harness(THIS)),
+            activated(cost![5, W] & tap(THIS), harness(THIS)),
             infinity(Ability::from(at(beginning_of(END_STEP).of(YOU), |_| {
                 exile(target_up_to(
                     1,

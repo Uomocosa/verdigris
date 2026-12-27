@@ -33,7 +33,7 @@ use crate::prelude::*;
 #[keyword("702.141/encore")]
 pub fn encore(cost: logic::Cost) -> logic::Keyword {
     activated(
-        cost & exile_this(),
+        cost & exile(THIS),
         create_copy_of(count(OPPONENT), THIS).then(|created| {
             created.gain(haste()).until_end_of_game()
                 & created.tokens().must_attack().until_end_of_turn()

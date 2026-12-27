@@ -8,7 +8,7 @@ pub const LEY_WEAVER: Card = Card {
                 .subtype(vocabulary::HUMAN)
                 .subtype(vocabulary::DRUID);
             partner_with("Lore Weaver"),
-            activated(cost![] & tap_this(), target(2, land()).untap()),
+            activated(cost![] & tap(THIS), target(2, land()).untap()),
         }
     },
 };

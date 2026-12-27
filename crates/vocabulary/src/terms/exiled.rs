@@ -8,11 +8,21 @@ use crate::terms;
 pub enum Exiled {
     These(logic::EffectSubject),
     Chosen(terms::Selection),
+    /// Craft's materials (702.167a): exiled from among permanents the activator
+    /// controls and/or cards in the activator's graveyard. As an effect this does
+    /// nothing; the materials are exiled only when the cost is paid.
+    Materials(terms::ExileMaterials),
 }
 
 impl<T: Into<logic::EffectSubject>> From<T> for Exiled {
     fn from(subject: T) -> Self {
         Self::These(subject.into())
+    }
+}
+
+impl From<terms::ExileMaterials> for Exiled {
+    fn from(materials: terms::ExileMaterials) -> Self {
+        Self::Materials(materials)
     }
 }
 
@@ -31,6 +41,7 @@ impl From<Exiled> for logic::Effect {
                     Self::for_subject(terms::EffectKind::Exile, chosen.object().into())
                 })
             }
+            Exiled::Materials(_) => Self::from_kind(terms::EffectKind::Nothing),
         }
     }
 }

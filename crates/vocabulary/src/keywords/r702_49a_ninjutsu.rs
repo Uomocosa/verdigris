@@ -32,16 +32,12 @@ use crate::prelude::*;
 /// instead. 509.3g’s attacks-and-isn’t-blocked trigger for a creature put onto the battlefield
 /// attacking is not fired either: `Did<BecomeUnblocked>` is written only at declaration
 /// (509.1h), a gap shared with mobilize (702.181a) and myriad (702.116a) tokens. Paying
-/// `reveal_this()` changes no state (701.20b), so 702.49b’s “remains revealed” is only the
+/// `reveal(THIS)` changes no state (701.20b), so 702.49b’s “remains revealed” is only the
 /// payment log at `verdigris::701.20a`, as with forecast (702.57b).
 #[keyword("702.49/ninjutsu")]
 pub fn ninjutsu(cost: logic::Cost) -> logic::Keyword {
     activated(
-        (
-            cost,
-            reveal_this(),
-            terms::CostAction::ReturnToHand(unblocked()),
-        ),
+        pay(cost) & reveal(THIS) & return_to_hand(one(unblocked())),
         put(THIS)
             .from(HAND)
             .tapped()

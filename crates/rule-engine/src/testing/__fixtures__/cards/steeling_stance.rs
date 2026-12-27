@@ -8,7 +8,7 @@ pub const STEELING_STANCE: Card = Card {
                 each(creature() & controlled_by(YOU)).get(pt!(+1, +1)).until_end_of_turn(),
             );
             forecast(
-                cost![W] & reveal_this(),
+                cost![W] & reveal(THIS),
                 target(1, creature()).get(pt!(+1, +1)).until_end_of_turn(),
             ),
         }

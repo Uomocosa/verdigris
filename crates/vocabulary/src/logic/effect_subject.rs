@@ -1,3 +1,4 @@
+use crate::THIS;
 use crate::events;
 use crate::logic;
 use crate::terms;
@@ -8,6 +9,12 @@ use crate::terms;
 pub enum EffectSubject {
     Target(logic::Target),
     Object(terms::ArgRef),
+}
+
+#[rustfmt::skip]
+impl EffectSubject {
+    #[must_use]
+    pub(crate) fn is_this(&self) -> bool { *self == Self::from(THIS) }
 }
 
 impl From<logic::Target> for EffectSubject {

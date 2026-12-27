@@ -11,6 +11,27 @@ use crate::terms;
 pub enum Discarded {
     Count(terms::Amount),
     Chosen(terms::Selection),
+    /// One named card (`discard(THIS)`): as an effect it discards that one card,
+    /// as a cost it is the source itself.
+    These(logic::EffectSubject),
+}
+
+impl From<terms::This> for Discarded {
+    fn from(this: terms::This) -> Self {
+        Self::These(logic::EffectSubject::from(this))
+    }
+}
+
+impl From<terms::ArgRef> for Discarded {
+    fn from(reference: terms::ArgRef) -> Self {
+        Self::These(logic::EffectSubject::from(reference))
+    }
+}
+
+impl From<logic::EffectSubject> for Discarded {
+    fn from(subject: logic::EffectSubject) -> Self {
+        Self::These(subject)
+    }
 }
 
 impl From<terms::Amount> for Discarded {
@@ -45,13 +66,16 @@ impl Discarded {
         match self {
             Self::Count(count) => count.clone(),
             Self::Chosen(selection) => selection.count.clone(),
+            Self::These(_) => terms::Amount::Fixed(1),
         }
     }
 
     #[must_use]
     pub fn filter(&self) -> logic::Filter {
         match self {
-            Self::Count(_) => logic::Filter::from_condition(logic::Condition::True),
+            Self::Count(_) | Self::These(_) => {
+                logic::Filter::from_condition(logic::Condition::True)
+            }
             Self::Chosen(selection) => selection.filter.clone(),
         }
     }
@@ -61,6 +85,7 @@ impl Discarded {
         match self {
             Self::Count(terms::Amount::Fixed(count)) => Some(*count),
             Self::Chosen(selection) => selection.fixed_count(),
+            Self::These(_) => Some(1),
             Self::Count(_) => None,
         }
     }

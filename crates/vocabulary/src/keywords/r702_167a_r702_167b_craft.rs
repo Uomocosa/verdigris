@@ -41,11 +41,7 @@ use crate::prelude::*;
 #[keyword("702.167/craft")]
 pub fn craft(materials: terms::ExileMaterials, cost: logic::Cost) -> logic::Keyword {
     activated(
-        (
-            cost,
-            exile_this(),
-            terms::CostAction::ExileMaterials(materials),
-        ),
+        pay(cost) & exile(THIS) & exile(materials),
         put(THIS).transformed().into(BATTLEFIELD.under(OWNER)),
     )
     .only_as_a_sorcery()

@@ -78,33 +78,8 @@ where
 }
 
 #[must_use]
-pub const fn tap_this() -> terms::PermanentActivation {
-    terms::PermanentActivation::Tap
-}
-
-#[must_use]
 pub const fn untap() -> terms::PermanentActivation {
     terms::PermanentActivation::Untap
-}
-
-#[must_use]
-pub const fn discard_this() -> terms::SelfCost {
-    terms::SelfCost::Discard
-}
-
-#[must_use]
-pub const fn exile_this() -> terms::SelfCost {
-    terms::SelfCost::Exile
-}
-
-#[must_use]
-pub const fn reveal_this() -> terms::SelfCost {
-    terms::SelfCost::Reveal
-}
-
-#[must_use]
-pub const fn sacrifice_this() -> terms::SelfCost {
-    terms::SelfCost::Sacrifice
 }
 
 #[must_use]
@@ -124,7 +99,7 @@ pub fn activated(
 #[must_use]
 pub fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
     terms::ActivatedAbility::Mana {
-        cost: terms::ActivationCost::from((logic::Cost::default(), tap_this())),
+        cost: terms::ActivationCost::from(card_text::tap(THIS)),
         produces,
         zone: terms::ZoneName::Battlefield,
         timing: terms::Timing::Instant,

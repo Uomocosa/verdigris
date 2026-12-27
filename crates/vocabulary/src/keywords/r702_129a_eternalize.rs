@@ -23,7 +23,7 @@ use crate::prelude::*;
 #[keyword("702.129/eternalize")]
 pub fn eternalize(cost: logic::Cost) -> logic::Keyword {
     activated(
-        cost & exile_this(),
+        cost & exile(THIS),
         create_copy_of(1, THIS)
             .except_color(BLACK)
             .except_power_toughness(pt!(4, 4))

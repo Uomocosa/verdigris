@@ -13,7 +13,7 @@ use crate::prelude::*;
 ///
 /// 702.57b's "plays with that card revealed in their hand" is not modelled: the engine has no
 /// hidden information. 701.20b "Revealing a card doesn't cause it to leave the zone it's in", so
-/// paying `reveal_this()` changes no state; 601.2h logs the payment at target `verdigris::701.20a`.
+/// paying `reveal(THIS)` changes no state; 601.2h logs the payment at target `verdigris::701.20a`.
 /// "The card's owner" is `THIS.owner()`, the owner of the spell or ability this text belongs to.
 /// Activation instructions are evaluated against that context, which has no `MoveToZone::OBJECT`
 /// argument for bare `OWNER`.

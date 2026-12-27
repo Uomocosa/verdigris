@@ -19,7 +19,7 @@ use crate::prelude::*;
 #[keyword("702.53/transmute")]
 pub fn transmute(cost: logic::Cost) -> logic::Keyword {
     activated(
-        cost & discard_this(),
+        cost & discard(THIS),
         YOU.search(LIBRARY.of(YOU))
             .for_(one(mana_value().is(exactly(mana_value().of(THIS)))))
             .then(|found| put(found).into(HAND.of(YOU)))

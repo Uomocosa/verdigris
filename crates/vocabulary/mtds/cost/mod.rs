@@ -1,3 +1,4 @@
+mod bit_and_bitand_cost_or_effect;
 mod bit_and_bitand_permanent_activation;
 mod bit_and_bitand_self_cost;
 mod bit_and_bitand_tap_others;
@@ -10,6 +11,7 @@ mod phyrexian_total;
 mod printed_symbols;
 mod reduced_by;
 mod times;
+pub use bit_and_bitand_cost_or_effect::bit_and_bitand_cost_or_effect;
 pub use bit_and_bitand_permanent_activation::bit_and_bitand_permanent_activation;
 pub use bit_and_bitand_self_cost::bit_and_bitand_self_cost;
 pub use bit_and_bitand_tap_others::bit_and_bitand_tap_others;

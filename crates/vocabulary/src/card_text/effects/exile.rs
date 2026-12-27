@@ -5,11 +5,23 @@ use crate::terms;
 pub fn exile(subject: impl Into<terms::Exiled>) -> logic::CostOrEffect {
     let exiled: terms::Exiled = subject.into();
     let effect = logic::Effect::from(exiled.clone());
-    let cost = match &exiled {
-        terms::Exiled::These(_) => logic::CostExpr::unpayable(),
-        terms::Exiled::Chosen(selection) => exile_cost(selection),
-    };
-    logic::CostOrEffect::new(effect, cost)
+    match &exiled {
+        terms::Exiled::These(subject) if subject.is_this() => {
+            let mut action = logic::CostOrEffect::new(effect, logic::CostExpr::default());
+            action.self_cost = Some(terms::SelfCost::Exile);
+            action
+        }
+        terms::Exiled::These(_) => logic::CostOrEffect::new(effect, logic::CostExpr::unpayable()),
+        terms::Exiled::Chosen(selection) => {
+            let cost = exile_cost(selection);
+            logic::CostOrEffect::new(effect, cost)
+        }
+        terms::Exiled::Materials(materials) => {
+            let mut action = logic::CostOrEffect::new(effect, logic::CostExpr::default());
+            action.exile_materials = Some(materials.clone());
+            action
+        }
+    }
 }
 
 fn exile_cost(selection: &terms::Selection) -> logic::CostExpr {

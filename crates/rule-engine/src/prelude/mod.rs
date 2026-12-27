@@ -10,7 +10,8 @@ pub use crate::effects::{
     destroy, destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, gain,
     gain_control_of, gain_life, get, instant_spell, land, lose_life, nonblack_creature,
     noncreature_spell, owned_by, permanent, phase_in, phase_in_all, phase_out, phase_out_all,
-    phased_out, player, regenerate, set_life_total, spell, target, token, win_the_game,
+    phased_out, player, regenerate, reveal, set_life_total, spell, tap, target, token,
+    win_the_game,
 };
 pub use crate::events::{
     Attack, Counter, Create, DealDamage, DeclareAttackers, DeclareBlocker, DeclareBlockers,
@@ -38,7 +39,7 @@ pub use crate::{
     CITYS_BLESSING, GRAVEYARD, MAIN_2, OPPONENT, PLAYER, PLUS_ONE_PLUS_ONE, THIS, UNTAP, UPKEEP,
     YOU, card, cost, pt,
 };
-pub use vocabulary::card_text::abilities::{activated, reveal_this, tap_this};
+pub use vocabulary::card_text::abilities::activated;
 pub use vocabulary::card_text::restrictions::enter_the_battlefield;
 pub use vocabulary::card_text::with;
 pub use vocabulary::definitions::*;
