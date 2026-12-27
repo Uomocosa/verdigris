@@ -13,6 +13,13 @@ pub fn translate_pick_is_one_of_these_players(
     set: rules::Players,
     context: events::AbilityContext,
 ) -> Result<Vec<Vec<Literal>>, datalog::TranslationError> {
+    let player = Literal::Pos(Atom {
+        rel: datalog::Solver::PLAYER_FACT,
+        terms: vec![Term::Var(datalog::Solver::X_VAR)],
+    });
+    if set == rules::Players::All {
+        return Ok(vec![vec![player]]);
+    }
     let you = match answers.resolve(rules::YOU, &context) {
         Some(rules::ArgValue::Entity(found)) => found,
         Some(rules::ArgValue::Player(player)) => *player,
@@ -23,10 +30,6 @@ pub fn translate_pick_is_one_of_these_players(
         }
     };
     let you = Term::Val(Value::Entity(you.to_bits()));
-    let player = Literal::Pos(Atom {
-        rel: datalog::Solver::PLAYER_FACT,
-        terms: vec![Term::Var(datalog::Solver::X_VAR)],
-    });
     let opposing = Literal::Pos(Atom {
         rel: datalog::Solver::OPPONENT,
         terms: vec![you, Term::Var(datalog::Solver::X_VAR)],

@@ -240,7 +240,7 @@ mod tests {
         let expected = rules![
             violates(DeclareBlocker::ID, X, Y, fear::BLOCKERS)
                 <- candidate(DeclareBlocker::ID, X, Y), has_keyword(Y, FEAR),
-                   !has(X, ON_BATTLEFIELD),
+                   !card_type(X, ARTIFACT), !color(X, BLACK),
                    !waived(DeclareBlocker::ID, X, Y, fear::BLOCKERS);
             violates(DeclareBlocker::ID, X, Y, fear::BLOCKERS)
                 <- candidate(DeclareBlocker::ID, X, Y), has_keyword(Y, FEAR),
@@ -248,7 +248,11 @@ mod tests {
                    !waived(DeclareBlocker::ID, X, Y, fear::BLOCKERS);
             violates(DeclareBlocker::ID, X, Y, fear::BLOCKERS)
                 <- candidate(DeclareBlocker::ID, X, Y), has_keyword(Y, FEAR),
-                   !card_type(X, ARTIFACT), !color(X, BLACK),
+                   !has(X, ON_BATTLEFIELD), !color(X, BLACK),
+                   !waived(DeclareBlocker::ID, X, Y, fear::BLOCKERS);
+            violates(DeclareBlocker::ID, X, Y, fear::BLOCKERS)
+                <- candidate(DeclareBlocker::ID, X, Y), has_keyword(Y, FEAR),
+                   !has(X, ON_BATTLEFIELD),
                    !waived(DeclareBlocker::ID, X, Y, fear::BLOCKERS)
         ];
         assert_datalog!(keyword: fear().id, fear::fear().abilities(), expected);

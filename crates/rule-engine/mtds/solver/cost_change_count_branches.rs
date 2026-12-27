@@ -136,7 +136,11 @@ mod tests {
                 cost_change_count_branches(&answers.rules, &frogmite_rule.change, *frogmite)
                     .unwrap();
             let branches = branches.expect("affinity counts matching artifacts");
-            assert_eq!(branches.len(), 2);
+            assert_eq!(
+                branches.len(),
+                1,
+                "controlled by you counts in one controller branch: only objects have a controller"
+            );
             assert!(branches.iter().all(|branch| !branch.is_empty()));
             let counted_increase = rules::Change::CostIncrease {
                 amount: vocabulary::terms::CostAmount {

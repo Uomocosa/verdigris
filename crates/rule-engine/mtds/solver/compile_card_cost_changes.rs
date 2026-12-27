@@ -61,8 +61,8 @@ mod tests {
             let frogmite_rules = compile_card_cost_changes(&answers.rules, *frogmite).unwrap();
             assert_eq!(
                 frogmite_rules.len(),
-                2,
-                "controlled-by-you splits into a player branch and a controller branch"
+                1,
+                "controlled by you is one controller branch: only objects have a controller"
             );
             for rule in &frogmite_rules {
                 assert_eq!(
