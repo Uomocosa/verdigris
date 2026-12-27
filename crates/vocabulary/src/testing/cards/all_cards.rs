@@ -1,5 +1,6 @@
 use crate::prelude::*;
 pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
+    testing::AMONKHET_RACEWAY,
     testing::ADORNED_POUNCER,
     testing::ADRIANA_CAPTAIN_OF_THE_GUARD,
     testing::AJANIS_PRIDEMATE,

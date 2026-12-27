@@ -346,4 +346,86 @@ mod tests {
             .unwrap();
         Ok(())
     }
+
+    #[test]
+    fn max_speed_grants_its_ability_to_a_noncreature_permanent() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([
+                AMONKHET_RACEWAY,
+                GRIZZLY_BEARS,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+            ])
+            .hand([LIGHTNING_BOLT, LIGHTNING_BOLT, LIGHTNING_BOLT]),
+            P2,
+        ]);
+        let [raceway] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(AMONKHET_RACEWAY)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [mountain_1, mountain_2, mountain_3] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(MOUNTAIN)?;
+        let [bolt_1, bolt_2, bolt_3] =
+            game.player(p1).cards_in(HAND).exactly::<3>(LIGHTNING_BOLT)?;
+
+        for (expected_speed, (mountain, bolt)) in [
+            (2, (mountain_1, bolt_1)),
+            (3, (mountain_2, bolt_2)),
+            (4, (mountain_3, bolt_3)),
+        ] {
+            game.play([
+                p1.activate_ability(mountain.ability()),
+                p1.cast(bolt).targeting(p2),
+            ])?;
+            game.pass_priority_all()?;
+            game.pass_priority_all()?;
+            assert_eq!(
+                game.get::<players::Speed>(*p1).map(|speed| speed.value),
+                Some(expected_speed)
+            );
+            game.play([p1.end_turn(), p2.end_turn()])?;
+            for _ in 0..3 {
+                if game.turn().active == p1.id && game.priority_player() == Some(p1.id) {
+                    break;
+                }
+                game.play([p1.pass_to(MAIN_1), p2.pass_to(MAIN_1)])?;
+                for _ in 0..4 {
+                    if game.priority_player() == Some(p1.id) {
+                        break;
+                    }
+                    if game.pending_choice().is_none() {
+                        game.pass_priority()?;
+                    } else {
+                        game.tick();
+                    }
+                }
+            }
+        }
+        assert_eq!(
+            game.get::<players::Speed>(*p1).map(|speed| speed.value),
+            Some(4)
+        );
+        game.play([p1
+            .activate_ability(raceway.activated_ability_at(vocabulary::terms::AbilityIndex(1)))
+            .targeting(bears)])?;
+        assert!(
+            game.last_rejection().is_none(),
+            "702.178a: the land has its max speed ability at speed 4, got {:?}",
+            game.last_rejection()
+        );
+        game.pass_priority_all()?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    answers
+                        .characteristics(*bears, false)
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.id == keywords::haste().id),
+                    "702.178a: the target creature gains haste until end of turn"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
 }

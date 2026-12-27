@@ -18,7 +18,7 @@ use crate::prelude::*;
 /// names no zone.
 #[keyword("702.178/max-speed")]
 pub fn max_speed(ability: logic::Ability) -> logic::Keyword {
-    this().gain(ability).as_long_as(speed().of(YOU).is(exactly(4)))
+    all(THIS).gain(ability).as_long_as(speed().of(YOU).is(exactly(4)))
 }
 
 #[cfg(test)]
