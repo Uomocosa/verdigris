@@ -25,6 +25,7 @@ pub fn controlled_by_target(
 
 #[cfg(test)]
 mod tests {
+    use crate::PLAYER;
     use crate::card_text;
     use crate::logic;
     use crate::terms;
@@ -33,7 +34,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let target = card_text::target(1, card_text::player());
+        let target = card_text::target(1, PLAYER);
         let mut targets = Vec::new();
         let first = controlled_by_target(target.clone(), 0, &mut targets);
         assert_eq!(targets, vec![target.clone()]);
@@ -43,7 +44,7 @@ mod tests {
         );
         let repeat = controlled_by_target(target, 0, &mut targets);
         assert_eq!(repeat, first);
-        let other = card_text::target_up_to(1, card_text::player());
+        let other = card_text::target_up_to(1, PLAYER);
         let second = controlled_by_target(other.clone(), 0, &mut targets);
         assert_eq!(
             second,

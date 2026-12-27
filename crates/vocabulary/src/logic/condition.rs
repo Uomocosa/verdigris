@@ -37,6 +37,12 @@ pub enum Condition {
     /// a spell (707.10) and a copy of a card cast as a spell (707.12) are not represented by a
     /// card, so this is false for them.
     RepresentedByCard,
+    /// 102.2: “In a two-player game, a player’s opponent is the other player.” 102.3: “In a
+    /// multiplayer game between teams, a player’s teammates are the other players on their
+    /// team, and the player’s opponents are all players not on their team.” 109.4: “Only
+    /// objects on the stack or on the battlefield have a controller.” The subject is a
+    /// player, and it is one of these players — not an object controlled by one.
+    IsOneOfThesePlayers(logic::Players),
     ControlledBy(logic::Players),
     /// 115.1: the subject is controlled by the player chosen for this target
     /// (“lands target player controls”); the builder that turns the filter into

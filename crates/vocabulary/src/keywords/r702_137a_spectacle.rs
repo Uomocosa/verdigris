@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// cost to be offered at all. Because it is an ability, the casting rules read it as layered
 /// (613.1f), so a granted spectacle is offered like a printed one. The condition composes the
 /// named `LOSE_LIFE` definition: an opponent
-/// of the caster (`AnyPlayer` over `OPPONENT`, asked of the casting event) who is the player
+/// of the caster (`OPPONENT.provided(LOSE_LIFE)`) who is the player
 /// of a `LoseLife` event in this turn's history (`happened(...).this_turn()`).
 /// “You may pay” is the caster's yes/no pick while casting, asked by `r601_2c_targets`.
 ///
@@ -29,9 +29,9 @@ pub fn spectacle(mana: logic::Mana) -> logic::Keyword {
     YOU.may(pay(mana)).rather_than(MANA_COST).if_(opponent_lost_life_this_turn())
 }
 
-/// "an opponent lost life this turn" (702.137a), resolved against the caster: `OPPONENT`
-/// is asked of the casting event (`AnyPlayer`), and each candidate opponent must be the
-/// player of a `LoseLife` event in this turn's history (`.at(PLAYER)`).
+/// "an opponent lost life this turn" (702.137a), resolved against the caster: the
+/// subject is an opponent (`OPPONENT.provided(LOSE_LIFE)`) who is the player of a
+/// `LoseLife` event in this turn's history.
 fn opponent_lost_life_this_turn() -> logic::Condition {
-    happened(player().provided(LOSE_LIFE)).this_turn().of(OPPONENT)
+    happened(OPPONENT.provided(LOSE_LIFE)).this_turn()
 }

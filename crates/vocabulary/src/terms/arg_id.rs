@@ -135,8 +135,8 @@ mod tests {
             card_text::has::<terms::Creature>().of(id)
         );
         assert_eq!(
-            card_text::recipient().is_a(card_text::player()),
-            card_text::player().of(card_text::recipient())
+            card_text::recipient().is_a(crate::PLAYER),
+            logic::Filter::from(crate::PLAYER).of(card_text::recipient())
         );
         assert_eq!(
             id.is_amount(terms::Value(2).or_more()),

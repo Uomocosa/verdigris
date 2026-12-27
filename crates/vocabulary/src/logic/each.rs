@@ -124,6 +124,7 @@ impl Each {
 #[cfg(test)]
 mod tests {
     use crate::ATTACK;
+    use crate::PLAYER;
     use crate::card_text;
     use crate::logic;
     use crate::pt;
@@ -191,13 +192,10 @@ mod tests {
         );
         assert_eq!(each.is_assigned(definition), !logic::Condition::True);
         let tapped = card_text::each(
-            card_text::land() & card_text::controlled_by(card_text::target(1, card_text::player())),
+            card_text::land() & card_text::controlled_by(card_text::target(1, PLAYER)),
         )
         .tap();
-        assert_eq!(
-            tapped.target,
-            Some(card_text::target(1, card_text::player()))
-        );
+        assert_eq!(tapped.target, Some(card_text::target(1, PLAYER)));
         assert!(matches!(tapped.kind, terms::EffectKind::Each(_, _)));
     }
 }

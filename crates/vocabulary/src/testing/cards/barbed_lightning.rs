@@ -8,7 +8,7 @@ pub const BARBED_LIGHTNING: testing::ReferenceCard = testing::ReferenceCard {
             .keyword(keywords::entwine(pay(cost![2])))
             .spell(choose_one([
                 THIS.deal(damage(3)).to(target(1, creature())),
-                THIS.deal(damage(3)).to(target(1, player() | planeswalker())),
+                THIS.deal(damage(3)).to(target(1, PLAYER | planeswalker())),
             ]))
     },
 };

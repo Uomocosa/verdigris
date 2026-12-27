@@ -53,7 +53,7 @@ pub fn was_prowled() -> logic::Condition {
 fn prowl_condition() -> logic::Condition {
     happened(
         (any_source() & controlled_by(YOU) & sharing_a(CREATURE_TYPE).with(THIS))
-            .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
+            .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)),
     )
     .this_turn()
 }

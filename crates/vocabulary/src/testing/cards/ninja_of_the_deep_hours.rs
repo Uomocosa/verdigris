@@ -9,7 +9,7 @@ pub const NINJA_OF_THE_DEEP_HOURS: testing::ReferenceCard = testing::ReferenceCa
                 .subtype(NINJA);
             ninjutsu(cost![1, U]),
             whenever(
-                THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
+                THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)),
                 |_| YOU.may(draw(1)),
             ),
         }

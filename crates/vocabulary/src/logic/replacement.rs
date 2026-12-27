@@ -174,6 +174,7 @@ mod tests {
     use crate::DEAL_COMBAT_DAMAGE;
     use crate::LOSES_LIFE;
     use crate::MINUS_ONE_MINUS_ONE;
+    use crate::PLAYER;
     use crate::POISON;
     use crate::THIS;
     use crate::card_text;
@@ -274,10 +275,9 @@ mod tests {
     #[test]
     fn narrowed_hook_asks_the_definition_of_the_damage_source() {
         let narrowed = THIS
-            .whenever(
-                card_text::deals_damage()
-                    .provided(DEAL_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())),
-            )
+            .whenever(card_text::deals_damage().provided(
+                DEAL_COMBAT_DAMAGE & logic::Filter::from(PLAYER).of(card_text::recipient()),
+            ))
             .also(card_text::gain_life(1));
         let terms::Modification::Rule(change) = narrowed else {
             panic!("a damage hook is a rule change");
@@ -288,7 +288,7 @@ mod tests {
         assert_eq!(
             when,
             logic::Condition::from(
-                DEAL_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())
+                DEAL_COMBAT_DAMAGE & logic::Filter::from(PLAYER).of(card_text::recipient())
             )
             .of(events::DealDamage::SOURCE)
         );

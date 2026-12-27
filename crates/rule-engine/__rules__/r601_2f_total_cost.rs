@@ -296,8 +296,7 @@ fn ask_for_an_assisting_player(
         player: controller,
         source: Some(spell),
         among: actions::Candidates::Matching {
-            filter: effects::Filter::player()
-                & effects::Filter::controlled_by(rules::Players::Opponents),
+            filter: effects::Filter::from(rules::Players::Opponents),
             context: events::AbilityContext {
                 spell_or_ability: spell,
             },

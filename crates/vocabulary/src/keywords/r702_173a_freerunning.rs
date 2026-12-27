@@ -51,12 +51,12 @@ pub fn freerunning(mana: logic::Mana) -> logic::Keyword {
 fn freerunning_condition() -> logic::Condition {
     happened(
         (creature() & controlled_by(YOU) & subtype(ASSASSIN))
-            .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
+            .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)),
     )
     .this_turn()
         | happened(
             (creature() & controlled_by(YOU) & commander())
-                .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
+                .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)),
         )
         .this_turn()
 }

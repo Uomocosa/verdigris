@@ -21,6 +21,7 @@ pub fn objects_each(filter: &logic::Filter, effect: logic::Effect) -> logic::Eff
 
 #[cfg(test)]
 mod tests {
+    use crate::PLAYER;
     use crate::card_text;
     use crate::terms;
 
@@ -28,13 +29,9 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let filter =
-            card_text::land() & card_text::controlled_by(card_text::target(1, card_text::player()));
+        let filter = card_text::land() & card_text::controlled_by(card_text::target(1, PLAYER));
         let effect = objects_each(&filter, card_text::draw(1));
-        assert_eq!(
-            effect.target,
-            Some(card_text::target(1, card_text::player()))
-        );
+        assert_eq!(effect.target, Some(card_text::target(1, PLAYER)));
         assert!(matches!(effect.kind, terms::EffectKind::Each(_, _)));
     }
 }

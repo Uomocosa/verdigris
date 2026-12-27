@@ -12,6 +12,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         logic::Condition::HasDesignation(_) => error("Condition::HasDesignation"),
         logic::Condition::Spell => error("Condition::Spell"),
         logic::Condition::RepresentedByCard => error("Condition::RepresentedByCard"),
+        logic::Condition::IsOneOfThesePlayers(_) => error("Condition::IsOneOfThesePlayers"),
         logic::Condition::ControlledBy(_) => error("Condition::ControlledBy"),
         logic::Condition::ControlledByTarget(_) => error("Condition::ControlledByTarget"),
         logic::Condition::OwnedBy(_) => error("Condition::OwnedBy"),

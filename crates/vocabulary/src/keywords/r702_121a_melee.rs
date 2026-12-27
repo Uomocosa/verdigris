@@ -27,8 +27,7 @@ pub fn melee() -> logic::Keyword {
 /// “Opponent you attacked with a creature this combat” (702.121a): the players who were
 /// the defending player of one of your creatures' attacks this combat (508.6).
 fn opponents_attacked() -> logic::Filter {
-    player()
-        & controlled_by(OPPONENT)
+    OPPONENT
         & happened((creature() & controlled_by(YOU)).provided(ATTACK))
             .at(ATTACKED_PLAYER)
             .this_combat()

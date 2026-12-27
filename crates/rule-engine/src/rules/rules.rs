@@ -586,6 +586,14 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
+    pub(crate) fn eval_is_one_of_these_players<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        set: rules::Players,
+        event: &E,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
     pub(crate) fn eval_enchanted<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         event: &E,

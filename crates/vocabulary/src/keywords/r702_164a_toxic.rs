@@ -16,6 +16,6 @@ use crate::prelude::*;
 /// value, in addition to the damage’s other results. See rule 702.164, “Toxic.”
 #[keyword("702.164/toxic")]
 pub fn toxic(n: i32) -> logic::Keyword {
-    THIS.whenever(deals_damage().provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())))
+    THIS.whenever(deals_damage().provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)))
         .also(put_counters(n * POISON).on(recipient()))
 }

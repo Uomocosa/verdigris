@@ -16,7 +16,7 @@ use crate::prelude::*;
 #[keyword("702.112/renown")]
 pub fn renown(n: i32) -> logic::Keyword {
     when(
-        THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())).if_(!THIS.is(RENOWNED)),
+        THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)).if_(!THIS.is(RENOWNED)),
         |_| put_counters(n * PLUS_ONE_PLUS_ONE).on(THIS) & THIS.becomes(RENOWNED),
     )
 }

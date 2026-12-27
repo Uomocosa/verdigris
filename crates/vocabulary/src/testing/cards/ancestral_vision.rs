@@ -7,7 +7,7 @@ pub const ANCESTRAL_VISION: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             cards::sorcery("Ancestral Vision", cost![U]);
             keywords::suspend(4, cost![U]),
-            target(1, player()).draw(3),
+            target(1, PLAYER).draw(3),
         }
     },
 };

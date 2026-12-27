@@ -27,7 +27,6 @@ mod tests {
     use crate::PLAYER;
     use crate::events;
     use crate::mana;
-    use crate::player;
     use crate::rules;
     use crate::testing::*;
 
@@ -83,7 +82,7 @@ mod tests {
     fn a_past_event_is_checked_against_its_definition() -> TestResult {
         let condition = rules::happened(
             vocabulary::DEAL_DAMAGE
-                & (player() & rules::controlled_by(OPPONENT)).of(events::DealDamage::RECIPIENT),
+                & vocabulary::logic::Filter::from(OPPONENT).of(events::DealDamage::RECIPIENT),
         )
         .this_turn();
         let rules::Condition::Happened(pattern, window) = condition else {

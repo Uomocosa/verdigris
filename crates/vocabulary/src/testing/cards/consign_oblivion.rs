@@ -10,7 +10,7 @@ pub const CONSIGN_OBLIVION: testing::ReferenceCard = testing::ReferenceCard {
             },
             card! {
                 cards::sorcery("Oblivion", cost![4, B])
-                    .spell(target(1, player() & controlled_by(OPPONENT)).discard(2));
+                    .spell(target(1, OPPONENT).discard(2));
                 aftermath(),
             },
         )

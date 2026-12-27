@@ -20,11 +20,38 @@ impl From<logic::You> for Players {
 }
 
 #[rustfmt::skip]
+impl std::ops::BitOr<logic::Filter> for Players {
+    type Output = logic::Filter;
+    fn bitor(self, rhs: logic::Filter) -> logic::Filter { logic::Filter::from(self) | rhs }
+}
+
+#[rustfmt::skip]
+impl std::ops::BitAnd<logic::Filter> for Players {
+    type Output = logic::Filter;
+    fn bitand(self, rhs: logic::Filter) -> logic::Filter { logic::Filter::from(self) & rhs }
+}
+
+#[rustfmt::skip]
+impl std::ops::BitAnd<logic::Condition> for Players {
+    type Output = logic::Filter;
+    fn bitand(self, rhs: logic::Condition) -> logic::Filter { logic::Filter::from(self) & rhs }
+}
+
+#[rustfmt::skip]
 impl Players {
     /// "Whenever [players] cast [a spell]": the spell, controlled by them, becomes cast (601.2a, 601.2i).
     #[must_use]
     pub fn cast(self, spell: logic::Filter) -> card_text::abilities::typed_trigger::TypedTrigger<events::Cast> {
         (spell & logic::Filter::controlled_by(self)).provided(CAST)
+    }
+
+    /// "Whenever [one of these players] [definition]": `OPPONENT.provided(LOSE_LIFE)`.
+    #[must_use]
+    pub fn provided<E: logic::RoleSet>(
+        self,
+        definition: logic::Definition<E>,
+    ) -> card_text::abilities::typed_trigger::TypedTrigger<E> {
+        logic::Filter::from(self).provided(definition)
     }
 }
 
@@ -37,6 +64,11 @@ impl Players {
 }
 
 impl Players {
+    /// # Notes
+    ///
+    /// 102.3: “In a multiplayer game between teams, a player’s teammates are the other
+    /// players on their team, and the player’s opponents are all players not on their
+    /// team.” This counts everyone but you as an opponent, which is wrong for teams.
     #[must_use]
     pub fn resolve(
         self,

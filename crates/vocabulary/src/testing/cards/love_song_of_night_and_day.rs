@@ -9,7 +9,7 @@ pub const LOVE_SONG_OF_NIGHT_AND_DAY: testing::ReferenceCard = testing::Referenc
                 .subtype(SAGA);
             read_ahead(),
             chapter(1, |_| {
-                let opponent = target(1, player() & controlled_by(OPPONENT));
+                let opponent = target(1, OPPONENT);
                 YOU.draw(2) & opponent.draw(2)
             }),
             chapter(2, |_| create(1, testing::tokens::BIRD_TOKEN.definition)),

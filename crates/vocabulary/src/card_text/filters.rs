@@ -1,3 +1,4 @@
+use crate::PLAYER;
 use crate::card_text;
 use crate::constants;
 use crate::logic;
@@ -167,7 +168,7 @@ pub fn nonblack_creature() -> logic::Filter {
 
 #[must_use]
 pub fn any_target() -> logic::Filter {
-    creature() | logic::Filter::player()
+    creature() | logic::Filter::from(PLAYER)
 }
 
 /// "Another": the filter, but never the spell or ability's own source (e.g. "another creature").

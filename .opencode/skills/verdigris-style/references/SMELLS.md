@@ -191,6 +191,19 @@ if_a(card() & owned_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
     .instead(events::MoveToZone::OBJECT.exile()),
 ```
 
+**`player() & controlled_by(OPPONENT)`: players have no controller.**
+Only objects on the stack or on the battlefield have a controller (109.4); “an
+opponent” is a player relation (102.2–102.3), not control, and “a player” is
+`PLAYER`. The new condition answers “is one of these players” for a player subject;
+whether an object is controlled by one of them stays `controlled_by(…)` on the object.
+
+```rust
+// Bad
+target(1, player() & controlled_by(OPPONENT)).lose_life(3)
+// Good
+target(1, OPPONENT).lose_life(3)
+```
+
 **A hand-written `RestrictionId` in a fixture.**
 `card!` derives `card/kind/event` from the module and the `cant`/`restriction` call
 (RATIONALE §10); a literal ID repeats that and drifts from it.

@@ -15,7 +15,6 @@ pub fn cast_spells_as_though_they_had_flash(all: &terms::All) -> terms::Continuo
 
 #[cfg(test)]
 mod tests {
-    use crate::YOU;
     use crate::card_text;
     use crate::events;
     use crate::logic;
@@ -26,10 +25,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let ability = cast_spells_as_though_they_had_flash(&card_text::you());
-        assert_eq!(
-            ability.filter,
-            logic::Filter::player() & logic::Filter::controlled_by(YOU)
-        );
+        assert_eq!(ability.filter, logic::Filter::from(logic::Players::You));
         assert_eq!(
             ability.modification,
             terms::Modification::Rule(terms::RuleChange {

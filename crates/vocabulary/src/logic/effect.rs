@@ -256,6 +256,7 @@ impl Effect {
 
 #[cfg(test)]
 mod tests {
+    use crate::PLAYER;
     use crate::card_text;
     use crate::card_text::power;
     use crate::cost;
@@ -430,7 +431,7 @@ mod tests {
     #[test]
     fn bitand_keeps_the_second_effects_own_slots() {
         let creature = card_text::target(1, card_text::any_target());
-        let land = card_text::target(1, card_text::player());
+        let land = card_text::target(1, PLAYER);
         let both = card_text::destroy(creature.clone()) & card_text::destroy(land.clone());
         assert_eq!(both.target, Some(creature.clone()));
         let shared = creature.clone().tap() & creature.clone().untap();
@@ -560,7 +561,7 @@ mod tests {
             joined.then.is_none(),
             "a shared target stays joined on purpose"
         );
-        let other = card_text::target(1, card_text::player());
+        let other = card_text::target(1, PLAYER);
         let unjoined = card_text::put_counters(1 * POISON).to(other)
             & logic::Lasting::from(creature.tap()).until_end_of_turn();
         assert_eq!(

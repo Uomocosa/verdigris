@@ -20,7 +20,7 @@ use crate::prelude::*;
 pub fn partner_with(name: &'static str) -> logic::Keyword {
     let named = card_text::conditions::name_is(name);
     when(THIS.provided(ENTER), |_| {
-        target(1, player()).may(|player| {
+        target(1, PLAYER).may(|player| {
             search(LIBRARY.of(player))
                 .for_(one(named))
                 .then(|found| put(found).into(HAND.of(player)))

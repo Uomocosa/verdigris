@@ -17,7 +17,7 @@ use crate::prelude::*;
 #[keyword("702.70/poisonous")]
 pub fn poisonous(n: i32) -> logic::Keyword {
     whenever(
-        THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
+        THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)),
         |dealt| put_counters(n * POISON).on(dealt.recipient()),
     )
 }

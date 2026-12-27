@@ -7,7 +7,7 @@ use crate::prelude::*;
 #[keyword("702.115/ingest")]
 pub fn ingest() -> logic::Keyword {
     whenever(
-        THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
+        THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)),
         |dealt| dealt.recipient().do_(exile(top_card_of(LIBRARY.of(dealt.recipient()))).into()),
     )
 }

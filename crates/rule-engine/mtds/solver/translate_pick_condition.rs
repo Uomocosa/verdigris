@@ -81,6 +81,9 @@ pub fn translate_pick_condition(
                 vec![x, Term::Var("T")],
             ),
         ]]),
+        rules::Condition::IsOneOfThesePlayers(set) => {
+            datalog::Solver::translate_pick_is_one_of_these_players(answers, *set, context)
+        }
         rules::Condition::ControlledBy(set) => {
             datalog::Solver::translate_pick_controlled_by(answers, *set, context)
         }
@@ -165,28 +168,16 @@ mod tests {
                     &effects::Filter::controlled_by(rules::Players::Opponents),
                     player_context
                 ),
-                Ok(vec![
-                    vec![
-                        Literal::Pos(Atom {
-                            rel: datalog::Solver::PLAYER_FACT,
-                            terms: vec![SUBJECT],
-                        }),
-                        Literal::Pos(Atom {
-                            rel: datalog::Solver::OPPONENT,
-                            terms: vec![Term::Val(Value::Entity(p1.id.to_bits())), SUBJECT,],
-                        }),
-                    ],
-                    vec![
-                        Literal::Pos(Atom {
-                            rel: datalog::Solver::CONTROLLER,
-                            terms: vec![SUBJECT, Term::Var("W")],
-                        }),
-                        Literal::Pos(Atom {
-                            rel: datalog::Solver::OPPONENT,
-                            terms: vec![Term::Val(Value::Entity(p1.id.to_bits())), Term::Var("W"),],
-                        }),
-                    ],
-                ])
+                Ok(vec![vec![
+                    Literal::Pos(Atom {
+                        rel: datalog::Solver::CONTROLLER,
+                        terms: vec![SUBJECT, Term::Var("W")],
+                    }),
+                    Literal::Pos(Atom {
+                        rel: datalog::Solver::OPPONENT,
+                        terms: vec![Term::Val(Value::Entity(p1.id.to_bits())), Term::Var("W"),],
+                    }),
+                ],])
             );
             assert_eq!(
                 translate_pick_condition(&answers.rules, &effects::spell(), context),

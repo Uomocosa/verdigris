@@ -25,7 +25,7 @@ use crate::prelude::*;
 #[keyword("702.94a/miracle")]
 pub fn miracle(cost: logic::Mana) -> logic::Keyword {
     when(
-        player().provided(
+        PLAYER.provided(
             DRAW & is(THIS).of(drawn())
                 & THIS.is(FIRST_CARD_DRAWN_THIS_TURN)
                 & THIS.is(MIRACLE_REVEALED),

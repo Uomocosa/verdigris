@@ -36,6 +36,7 @@ impl From<terms::ArgId> for Controllers {
 
 #[cfg(test)]
 mod tests {
+    use crate::PLAYER;
     use crate::card_text;
     use crate::logic;
 
@@ -45,10 +46,10 @@ mod tests {
     fn test_usage() {
         let from_players = Controllers::from(logic::Players::You);
         assert_eq!(from_players, Controllers::Players(logic::Players::You));
-        let from_target = Controllers::from(card_text::target(1, card_text::player()));
+        let from_target = Controllers::from(card_text::target(1, PLAYER));
         assert_eq!(
             from_target,
-            Controllers::Target(card_text::target(1, card_text::player()))
+            Controllers::Target(card_text::target(1, PLAYER))
         );
     }
 }

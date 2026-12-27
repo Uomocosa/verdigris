@@ -8,7 +8,7 @@ pub const LORE_WEAVER: Card = Card {
                 .subtype(vocabulary::HUMAN)
                 .subtype(vocabulary::WIZARD);
             partner_with("Ley Weaver"),
-            activated(cost![5, U, U], target(1, player()).draw(2)),
+            activated(cost![5, U, U], target(1, PLAYER).draw(2)),
         }
     },
 };

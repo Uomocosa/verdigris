@@ -10,7 +10,7 @@ pub const ALLEY_ASSAILANT: testing::ReferenceCard = testing::ReferenceCard {
             disguise(cost![4, B, B]),
             when(
                 THIS.provided(TURN_FACE_UP),
-                |_| target(1, player() & controlled_by(OPPONENT))
+                |_| target(1, OPPONENT)
                     .lose_life(3)
                     .then(|_| YOU.gain_life(3)),
             ),

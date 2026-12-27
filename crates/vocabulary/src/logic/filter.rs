@@ -23,7 +23,7 @@ impl From<Filter> for logic::Condition {
 
 #[rustfmt::skip]
 impl From<logic::Players> for Filter {
-    fn from(players: logic::Players) -> Self { Self::player() & Self::controlled_by(players) }
+    fn from(players: logic::Players) -> Self { Self(logic::Condition::IsOneOfThesePlayers(players)) }
 }
 
 #[rustfmt::skip]
@@ -279,7 +279,9 @@ mod tests {
         );
         assert_eq!(
             logic::Filter::from(logic::Players::You),
-            logic::Filter::player() & logic::Filter::controlled_by(logic::Players::You)
+            logic::Filter::from_condition(logic::Condition::IsOneOfThesePlayers(
+                logic::Players::You
+            ))
         );
         assert_eq!(
             logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Land),

@@ -906,6 +906,13 @@ impl Solver {
     ) -> Result<Vec<Vec<frogmyr::Literal>>, datalog::TranslationError> {
     }
     #[must_use]
+    pub(crate) fn translate_pick_is_one_of_these_players(
+        answers: &rules::Rules,
+        set: rules::Players,
+        context: events::AbilityContext,
+    ) -> Result<Vec<Vec<frogmyr::Literal>>, datalog::TranslationError> {
+    }
+    #[must_use]
     pub(crate) fn translate_pick_owned_by(
         answers: &rules::Rules,
         set: rules::Players,

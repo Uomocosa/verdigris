@@ -55,6 +55,8 @@ pub fn rewrite_snapshot(
                 _ => condition.clone(),
             }
         }
+        #[rustfmt::skip]
+        rules::Condition::IsOneOfThesePlayers(set) => if answers.entities.get(subject).is_ok_and(|entity| entity.get::<players::Player>().is_some()) && answers.players_in_game(*set, you).contains(&players::PlayerId(subject)) { rules::Condition::True } else { no() },
         rules::Condition::ControlledBy(set) => {
             let controller = rows.iter().find_map(|row| match (row.characteristic, row.value) {
                 ("Controller", Value::Entity(bits)) => {
@@ -95,12 +97,8 @@ pub fn rewrite_snapshot(
             });
             if listed { rules::Condition::True } else { no() }
         }
-        rules::Condition::Has(component)
-            if *component == rules::ComponentRef::of::<vocabulary::terms::Commander>() =>
-        {
-            let listed = rows.iter().any(|row| row.characteristic == "Commander");
-            if listed { rules::Condition::True } else { no() }
-        }
+        #[rustfmt::skip]
+        rules::Condition::Has(component) if *component == rules::ComponentRef::of::<vocabulary::terms::Commander>() => if rows.iter().any(|row| row.characteristic == "Commander") { rules::Condition::True } else { no() },
         rules::Condition::Has(component)
             if *component == rules::ComponentRef::of::<vocabulary::terms::OnBattlefield>() =>
         {

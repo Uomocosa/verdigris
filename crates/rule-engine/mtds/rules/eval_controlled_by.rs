@@ -1,7 +1,6 @@
 use bevy::prelude::Entity;
 
 use crate::cards;
-use crate::players;
 use crate::rules;
 use vocabulary::logic::event_args::EventArgs;
 
@@ -18,13 +17,9 @@ pub fn eval_controlled_by<E: EventArgs>(
     let members = answers.players_in_game(set, you);
     viewpoint.is_some_and(|subject| {
         answers.entities.get(subject).is_ok_and(|entity| {
-            if entity.get::<players::Player>().is_some() {
-                members.contains(&players::PlayerId(subject))
-            } else {
-                entity
-                    .get::<cards::Controller>()
-                    .is_some_and(|controller| members.contains(&**controller))
-            }
+            entity
+                .get::<cards::Controller>()
+                .is_some_and(|controller| members.contains(&**controller))
         })
     })
 }
@@ -66,7 +61,7 @@ mod tests {
                     &context,
                     Some(*foe),
                 ));
-                assert!(eval_controlled_by(
+                assert!(!eval_controlled_by(
                     &answers,
                     rules::Players::You,
                     &context,

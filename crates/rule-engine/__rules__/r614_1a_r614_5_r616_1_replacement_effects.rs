@@ -286,8 +286,7 @@ fn as_enters_candidates(
         }
         vocabulary::terms::EnteringChoice::ChooseNumber => None,
         vocabulary::terms::EnteringChoice::ChooseOpponent => Some(actions::Candidates::Matching {
-            filter: effects::Filter::player()
-                & effects::controlled_by(vocabulary::logic::Players::Opponents),
+            filter: effects::Filter::from(vocabulary::logic::Players::Opponents),
             context,
             check: actions::CandidateCheck::None,
         }),

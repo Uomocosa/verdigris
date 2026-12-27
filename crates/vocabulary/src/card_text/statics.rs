@@ -1,4 +1,5 @@
 use crate::BATTLEFIELD;
+use crate::PLAYER;
 use crate::card_text;
 use crate::creature;
 use crate::events;
@@ -12,14 +13,12 @@ pub fn all(filter: impl Into<logic::Filter>) -> terms::All {
 
 #[must_use]
 pub fn you() -> terms::All {
-    card_text::all(logic::Filter::player() & logic::Filter::controlled_by(logic::Players::You))
+    card_text::all(logic::Filter::from(logic::Players::You))
 }
 
 #[must_use]
 pub fn each_opponent() -> terms::All {
-    card_text::all(
-        logic::Filter::player() & logic::Filter::controlled_by(logic::Players::Opponents),
-    )
+    card_text::all(logic::Filter::from(logic::Players::Opponents))
 }
 
 #[must_use]
@@ -142,7 +141,7 @@ pub fn if_you() -> terms::If {
 
 #[must_use]
 pub fn if_a_player() -> terms::If {
-    terms::If(all(logic::Filter::player()))
+    terms::If(all(logic::Filter::from(PLAYER)))
 }
 
 #[must_use]

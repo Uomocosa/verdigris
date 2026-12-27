@@ -644,6 +644,7 @@ mod tests {
         let templates: Vec<rules::Condition> = vec![
             rules::Condition::Spell,
             rules::Condition::ControlledBy(rules::Players::You),
+            rules::Condition::IsOneOfThesePlayers(rules::Players::All),
             rules::Condition::OwnedBy(rules::Players::You),
             rules::Condition::Enchanted,
             rules::Condition::Each(rules::Players::You, Box::new(rules::life().is(rules::Value(20).or_more()))),
@@ -659,11 +660,11 @@ mod tests {
             rules::Condition::PaidAdditionalCost(vocabulary::terms::KeywordId("702.33a/kicker"), 0),
         ];
         let sampled: Vec<Sample> = templates.iter().map(sample).collect();
-        assert_eq!(sampled.len(), 15, "known_gaps: one template per gap variant");
+        assert_eq!(sampled.len(), 16, "known_gaps: one template per gap variant");
         let mut names: Vec<&str> = sampled.iter().filter_map(|gap| gap.known_gap).collect();
         assert_eq!(names.len(), sampled.len(), "known_gaps: every template must sample to a known gap");
         names.sort_unstable();
-        assert_eq!(names, ["AnyPlayer", "ArgAtLeastRemainingToughness", "ArgCounter", "CausedBy", "ControlledBy", "Count", "Defines", "Each", "EachAssigned", "Enchanted", "EventIs", "OwnedBy", "PaidAdditionalCost", "PaidAlternativeCost", "Spell"]);
+        assert_eq!(names, ["AnyPlayer", "ArgAtLeastRemainingToughness", "ArgCounter", "CausedBy", "ControlledBy", "Count", "Defines", "Each", "EachAssigned", "Enchanted", "EventIs", "IsOneOfThesePlayers", "OwnedBy", "PaidAdditionalCost", "PaidAlternativeCost", "Spell"]);
         for gap in &sampled {
             let name = gap.known_gap.unwrap();
             let translated = match gap.event {
@@ -681,6 +682,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let play_bears = events::Play { card: bears, player: p1.id };
             let play_wolf = events::Play { card: wolf, player: p1.id };
+            assert!(answers.rules.eval(&condition_for("IsOneOfThesePlayers"), &play_bears, Some(bears)), "IsOneOfThesePlayers(All): the Play player is a player in snapshot A");
             assert!(!answers.rules.eval(&condition_for("Spell"), &play_bears, Some(bears)), "Spell: a battlefield permanent is not a spell in snapshot A");
             assert!(answers.rules.eval(&condition_for("ControlledBy"), &play_bears, Some(bears)), "ControlledBy(You): P1 attempts to play and controls Grizzly Bears");
             assert!(!answers.rules.eval(&condition_for("ControlledBy"), &play_wolf, Some(wolf)), "ControlledBy(You): P1 attempts to play but Watchwolf is controlled by P2");

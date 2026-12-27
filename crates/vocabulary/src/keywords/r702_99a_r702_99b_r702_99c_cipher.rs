@@ -62,7 +62,7 @@ pub const ENCODED_CARD: terms::ArgRef = terms::ArgRef::Entity(bevy::prelude::Ent
 #[keyword(ID)]
 pub fn cipher() -> logic::Keyword {
     let granted = whenever(
-        THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
+        THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)),
         |_| YOU.may(copy_card(ENCODED_CARD)).then(|created| cast_without_paying(created).into()),
     );
     spell_ability(encoded_on());

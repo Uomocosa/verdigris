@@ -19,9 +19,13 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> 
             )]
         }),
         literal("~ deals combat damage to a player").map(|_| {
-            vec![terms::TriggerEvent::from(THIS.provided(
-                DEAL_COMBAT_DAMAGE & card_text::player().of(card_text::recipient()),
-            ))]
+            vec![terms::TriggerEvent::from(
+                THIS.provided(
+                    DEAL_COMBAT_DAMAGE
+                        & vocabulary::logic::Filter::from(vocabulary::PLAYER)
+                            .of(card_text::recipient()),
+                ),
+            )]
         }),
         literal("~ dies").map(|_| vec![terms::TriggerEvent::from(THIS.provided(DIE))]),
         literal("~ attacks").map(|_| vec![terms::TriggerEvent::from(THIS.provided(ATTACK))]),
@@ -58,9 +62,13 @@ mod tests {
         let parsed = trigger_event(&mut input).expect("combat damage parses");
         assert_eq!(
             parsed,
-            [terms::TriggerEvent::from(THIS.provided(
-                vocabulary::DEAL_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())
-            ))]
+            [terms::TriggerEvent::from(
+                THIS.provided(
+                    vocabulary::DEAL_COMBAT_DAMAGE
+                        & vocabulary::logic::Filter::from(vocabulary::PLAYER)
+                            .of(card_text::recipient())
+                )
+            )]
         );
         assert_eq!(
             terms::TriggerEvent::from(card_text::another_creature().provided(vocabulary::ENTER)),

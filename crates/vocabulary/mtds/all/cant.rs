@@ -38,10 +38,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let ability = cant::<events::Draw>(&card_text::all(PLAYER), events::Draw::PLAYER);
-        assert_eq!(
-            ability.filter,
-            logic::Filter::player() & logic::Filter::controlled_by(PLAYER)
-        );
+        assert_eq!(ability.filter, logic::Filter::from(PLAYER));
         assert_eq!(
             ability.modification,
             terms::Modification::Rule(terms::RuleChange {
