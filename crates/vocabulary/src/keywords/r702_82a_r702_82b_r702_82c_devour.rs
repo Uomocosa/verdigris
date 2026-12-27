@@ -23,15 +23,16 @@ use crate::prelude::*;
 /// distinguished yet, as with riot (702.136b): each one would record its own count.
 #[keyword(ID)]
 pub fn devour(n: i32) -> logic::Keyword {
-    as_enters(YOU.may_sacrifice(any_number_of(creature()))).then(|sacrificed| {
-        enters_with(n * sacrificed.count() * PLUS_ONE_PLUS_ONE)
-            .with_follow_up(card_text::devoured(sacrificed.count()))
-    })
+    devouring(n, creature())
 }
 
 /// 702.82c: “Devour [quality] N”.
 #[keyword(ID)]
 pub fn devour_quality(n: i32, quality: logic::Filter) -> logic::Keyword {
+    devouring(n, quality)
+}
+
+fn devouring(n: i32, quality: logic::Filter) -> terms::Replacement {
     as_enters(YOU.may_sacrifice(any_number_of(quality))).then(|sacrificed| {
         enters_with(n * sacrificed.count() * PLUS_ONE_PLUS_ONE)
             .with_follow_up(card_text::devoured(sacrificed.count()))

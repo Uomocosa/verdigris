@@ -51,5 +51,5 @@ pub fn haunt() -> logic::Keyword {
 
 /// 702.55a: exile it haunting target creature.
 fn haunt_a_creature(it: events::MoveToZoneRoles) -> logic::Effect {
-    exile(it).linked_to(target(1, creature()), HAUNTING)
+    exile(it).related_to(target(1, creature()), HAUNTING)
 }

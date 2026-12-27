@@ -10,5 +10,5 @@ use crate::prelude::*;
 /// Multiple instances of flash on the same object are redundant.
 #[keyword("702.8/flash", redundant)]
 pub fn flash() -> logic::Keyword {
-    THIS.ignores(events::cast::SORCERY_TIMING).when(&casting())
+    THIS.ignores(events::cast::SORCERY_TIMING).if_(&casting())
 }

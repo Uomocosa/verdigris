@@ -11,5 +11,5 @@ use crate::prelude::*;
 /// "This creature can block creatures with flying."
 #[keyword("702.17/reach", redundant)]
 pub fn reach() -> logic::Keyword {
-    THIS.ignores(keywords::flying::BLOCKERS).when(&block())
+    THIS.ignores(keywords::flying::BLOCKERS).if_(&block())
 }

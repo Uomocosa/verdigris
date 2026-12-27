@@ -24,13 +24,15 @@ use crate::prelude::*;
 /// The age counter resolves as its own instruction before the choice: resolution splits a chain
 /// whose last instruction is a may-or-else (`Effect::split_at_may`), and 702.24b's count is read
 /// when the pay instruction resolves (608.2h).
-#[keyword("702.24/cumulative_upkeep")]
+#[keyword("702.24/cumulative-upkeep")]
 pub fn cumulative_upkeep(cost: logic::Mana) -> logic::Keyword {
     at(
-        beginning_of(UPKEEP).of(YOU).if_(has::<OnBattlefield>().of(THIS)),
+        beginning_of(UPKEEP).of(YOU).if_(THIS.is(permanent())),
         |_| {
             put_counters(1 * AGE).on(THIS)
-                & YOU.may(pay(cost * counters_of(AGE, THIS))).otherwise(sacrifice(THIS))
+                & YOU
+                    .may(pay(cost * Amount::from(counters(AGE).of(THIS))))
+                    .otherwise(sacrifice(THIS))
         },
     )
 }

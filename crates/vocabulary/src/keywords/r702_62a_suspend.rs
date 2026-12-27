@@ -67,7 +67,7 @@ use crate::prelude::*;
 /// stack”), without targets or total-cost steps (Scryfall ruling 2024-02-02). A
 /// card-level “can’t cast” restriction that is not timing is not separately judged there.
 #[keyword("702.62a/suspend")]
-pub fn suspend(n: i32, suspend_cost: logic::Mana) -> logic::Keyword {
+pub fn suspend(n: i32, cost: logic::Mana) -> logic::Keyword {
     at(
         beginning_of(UPKEEP).of(YOU).if_(THIS.is(suspended())),
         |_| remove(1 * TIME).from(THIS),

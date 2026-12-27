@@ -37,6 +37,8 @@ impl You {
     #[must_use]
     pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect { self.do_(card_text::sacrifice(what).into()) }
     #[must_use]
+    pub fn exile(self, what: impl Into<terms::Exiled>) -> logic::Effect { self.do_(card_text::exile(what).into()) }
+    #[must_use]
     pub fn search(self, zone: terms::Zone) -> card_text::effects::SearchZone { card_text::search(zone).by(self) }
     #[must_use]
     pub fn shuffle(self) -> logic::Effect { self.do_(card_text::shuffle(LIBRARY.of(self))) }

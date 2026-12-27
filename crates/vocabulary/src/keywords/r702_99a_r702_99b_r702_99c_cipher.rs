@@ -66,7 +66,7 @@ pub fn cipher() -> logic::Keyword {
         |_| YOU.may(copy_card(ENCODED_CARD)).then(|created| cast_without_paying(created).into()),
     );
     spell_ability(encoded_on());
-    all(permanent() & linked_to(ENCODED, THIS)).gain(granted).functions_in(EXILE)
+    all(permanent() & related_to(ENCODED, THIS)).gain(granted).functions_in(EXILE)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.99/cipher");
@@ -87,6 +87,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.99/cipher");
 #[must_use]
 pub fn encoded_on() -> logic::Effect {
     let encode = choose(1, creature() & controlled_by(YOU))
-        .then(|chosen| exile(THIS).then(|created| linked(created, chosen.object(), ENCODED)));
+        .then(|chosen| exile(THIS).then(|created| created.related_to(chosen.object(), ENCODED)));
     YOU.may(encode.if_(represented_by_card().of(THIS)))
 }

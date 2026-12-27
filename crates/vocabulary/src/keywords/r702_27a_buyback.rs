@@ -10,7 +10,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`additional_cost(ID).may(pay(mana))`), like kicker
+/// The cost is an ability of the spell (`additional_cost(ID).may(pay(cost))`), like kicker
 /// (702.33a). The
 /// second static ability is a stack replacement in the flashback shape (702.34a): if the
 /// buyback cost was paid, the spell is put into its owner's hand instead of a graveyard as
@@ -18,12 +18,12 @@ use crate::prelude::*;
 /// `cost(ID).was_paid()`. With no zone stated the replacement functions from the battlefield
 /// and the stack (113.6), so it is read from the spell on the stack.
 #[keyword("702.27a/buyback")]
-pub fn buyback(mana: logic::Mana) -> logic::Keyword {
-    additional_cost(ID).may(pay(mana));
+pub fn buyback(cost: logic::Mana) -> logic::Keyword {
+    additional_cost(ID).may(pay(cost));
     // 702.27a: "If the buyback cost was paid, put this spell into its owner's hand instead of into
     // that player's graveyard as it resolves."
     if_(THIS)
-        .would(leave(STACK) & put_into(GRAVEYARD) & DURING_RESOLUTION)
-        .when(cost(ID).was_paid())
+        .would(PUT_INTO_GRAVEYARD_DURING_RESOLUTION)
+        .if_(card_text::cost(ID).was_paid())
         .instead(put(THIS).into(HAND.of(OWNER)))
 }

@@ -39,17 +39,13 @@ use crate::prelude::*;
 /// this keyword's `ID` and `CANT_BE_TARGETED`.
 #[keyword(ID, redundant)]
 pub fn hexproof_from(quality: logic::Filter) -> logic::Keyword {
-    THIS.cant_be(targeted())
-        .by(spells_or_abilities().your_opponents_control().with(quality))
-        .per(CANT_BE_TARGETED)
+    THIS.cant_be(targeted()).by(controlled_by(OPPONENT)).with(quality).per(CANT_BE_TARGETED)
 }
 
 /// The plain hexproof ability, quoted above with its 702.11d variant.
 #[keyword(ID, redundant)]
 pub fn hexproof() -> logic::Keyword {
-    THIS.cant_be(targeted())
-        .by(spells_or_abilities().your_opponents_control())
-        .per(CANT_BE_TARGETED)
+    THIS.cant_be(targeted()).by(controlled_by(OPPONENT)).per(CANT_BE_TARGETED)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.11/hexproof");

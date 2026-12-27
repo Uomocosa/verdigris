@@ -19,8 +19,9 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The cost is an ability of the spell (`Modification::Cost`) with one
-/// `terms::CostPart::Tap` part, announced (601.2b): the engine adds “you control” and
-/// “untapped” (701.26a) when it asks (`r601_2e_legality`). THIS resolves to the spell on the
+/// `terms::CostPart::Tap` part, announced (601.2b): “you control” is written in the
+/// filter; “untapped” (701.26a) is added by the engine when it asks (`r601_2e_legality`).
+/// THIS resolves to the spell on the
 /// stack, so “share a color with it” is 105.1–105.2: each creature’s current colours against
 /// the spell’s current
 /// colours. The triggered ability is the replicate shape: an intervening-if (603.4) on the
@@ -31,6 +32,8 @@ use crate::prelude::*;
 /// (`Keyword::abilities_with_instance`), as squad (702.157b).
 #[keyword("702.78a/conspire")]
 pub fn conspire() -> logic::Keyword {
-    additional_cost(ID).may(tap(2 * (creature() & sharing_a(COLOR).with(THIS))));
+    additional_cost(ID).may(tap(
+        2 * (creature() & controlled_by(YOU) & sharing_a(COLOR).with(THIS))
+    ));
     when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| copy(THIS))
 }

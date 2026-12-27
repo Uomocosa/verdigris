@@ -36,7 +36,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`additional_cost(ID).may(pay(mana))`): its mana part
+/// The cost is an ability of the spell (`additional_cost(ID).may(pay(cost))`): its mana part
 /// is added to the total cost locked in at 601.2f, and whether it was paid is read back from the
 /// spell's paid marker through `cost(ID)` (702.33d) — see `was_kicked` below, the builder a card's
 /// own “if this spell was kicked” ability uses. It reads every kicker instance (702.33d: “any of
@@ -47,8 +47,8 @@ use crate::prelude::*;
 /// and kicked-only targets (702.33g) are not modelled — a kicked conditional
 /// part's targets are still the spell's single target, chosen whether or not it was kicked.
 #[keyword(ID)]
-pub fn kicker(mana: logic::Mana) -> logic::Keyword {
-    additional_cost(ID).may(pay(mana))
+pub fn kicker(cost: logic::Mana) -> logic::Keyword {
+    additional_cost(ID).may(pay(cost))
 }
 
 pub(crate) const ID: terms::KeywordId = terms::KeywordId("702.33a/kicker");

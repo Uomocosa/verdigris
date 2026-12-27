@@ -7,5 +7,5 @@ use crate::prelude::*;
 /// assignment is valid, regardless of that creature’s toughness. See rules 510.1c–d.
 #[keyword("702.2/deathtouch", redundant)]
 pub fn deathtouch() -> logic::Keyword {
-    THIS.counts_as(LETHAL_DAMAGE).when(assigning_combat_damage().greater_than(0))
+    THIS.counts_as(LETHAL_DAMAGE).if_(assigning_combat_damage().greater_than(0))
 }

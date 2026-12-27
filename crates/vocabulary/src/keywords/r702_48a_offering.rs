@@ -34,7 +34,7 @@ use crate::prelude::*;
 /// sorcery timing forbids (no sorcery window, no other timing waiver) returns the cast
 /// (`CannotCast`), as 702.48a allows it only “[i]f you chose to pay the additional cost”.
 #[keyword("702.48a/offering")]
-pub fn offering(filter: logic::Filter) -> logic::Keyword {
-    additional_cost(ID).may(sacrifice(one(filter)));
-    THIS.ignores(events::cast::SORCERY_TIMING).when(&casting())
+pub fn offering(quality: logic::Filter) -> logic::Keyword {
+    additional_cost(ID).may(sacrifice(one(quality)));
+    THIS.ignores(events::cast::SORCERY_TIMING).if_(&casting())
 }

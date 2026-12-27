@@ -10,6 +10,6 @@ use crate::prelude::*;
 /// The filter it restricts to is this keyword's parameter, read back by
 /// `CardDefinition::enchant`.
 #[keyword(ID)]
-pub fn enchant(filter: logic::Filter) -> logic::Keyword {}
+pub fn enchant(quality: logic::Filter) -> logic::Keyword {}
 
 const ID: terms::KeywordId = terms::KeywordId("702.5/enchant");

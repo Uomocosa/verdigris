@@ -18,7 +18,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`additional_cost(ID).may(pay(mana))`, `repeatable`
+/// The cost is an ability of the spell (`additional_cost(ID).may(pay(cost))`, `repeatable`
 /// like squad, 702.157a). The triggered ability is an intervening-if (603.4) on the paid marker,
 /// and its copy count is the paid count (`copy(THIS) * cost(ID).times_paid()`).
 /// Each instance is paid and reads only its own payments (702.56b, under `# Restates`
@@ -26,9 +26,10 @@ use crate::prelude::*;
 /// object's keyword list is expanded (`Keyword::abilities_with_instance`), and the paid
 /// marker records (keyword id, instance), one entry per payment.
 #[keyword("702.56a/replicate")]
-pub fn replicate(mana: logic::Mana) -> logic::Keyword {
-    additional_cost(ID).may(pay(mana)).any_number_of_times();
-    when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| {
-        copy(THIS) * cost(ID).times_paid()
-    })
+pub fn replicate(cost: logic::Mana) -> logic::Keyword {
+    additional_cost(ID).may(pay(cost)).any_number_of_times();
+    when(
+        THIS.provided(CAST).if_(card_text::cost(ID).was_paid()),
+        |_| copy(THIS) * card_text::cost(ID).times_paid(),
+    )
 }

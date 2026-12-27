@@ -24,7 +24,7 @@ pub fn soulshift(n: i32) -> logic::Keyword {
     when(THIS.provided(DIE), |_| {
         let spirit = target(
             1,
-            subtype(SPIRIT) & in_zone(GRAVEYARD.of(YOU)) & mana_value().is(Value(n).or_less()),
+            subtype(SPIRIT) & in_zone(GRAVEYARD.of(YOU)) & mana_value().is(at_most(n)),
         );
         YOU.may(put(spirit).from(GRAVEYARD).into(HAND.of(YOU)))
     })

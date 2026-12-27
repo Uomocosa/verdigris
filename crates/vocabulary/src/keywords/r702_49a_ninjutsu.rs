@@ -37,7 +37,9 @@ use crate::prelude::*;
 #[keyword("702.49/ninjutsu")]
 pub fn ninjutsu(cost: logic::Mana) -> logic::Keyword {
     activated(
-        pay(cost) & reveal(THIS) & put(one(unblocked())).into(HAND.of(OWNER)),
+        pay(cost)
+            & reveal(THIS)
+            & put(one(creature() & controlled_by(YOU) & unblocked())).into(HAND.of(OWNER)),
         put(THIS)
             .from(HAND)
             .tapped()
@@ -46,12 +48,6 @@ pub fn ninjutsu(cost: logic::Mana) -> logic::Keyword {
     )
     .from(HAND)
     .only_if(unblocked_attacker_this_combat())
-}
-
-/// The return part of the 702.49a cost: an unblocked attacking creature you control —
-/// attacking (509.1h) with no creature declared as a blocker for it, so no `Blocked` marker.
-fn unblocked() -> logic::Filter {
-    creature() & controlled_by(YOU) & attacking() & !logic::Filter::from_condition(has::<Blocked>())
 }
 
 /// The 702.49c activation condition: before blockers are declared an attacking

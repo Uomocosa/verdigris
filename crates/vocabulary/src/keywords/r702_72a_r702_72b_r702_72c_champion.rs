@@ -42,7 +42,7 @@ use crate::prelude::*;
 #[keyword("702.72/champion")]
 pub fn champion(object: logic::Filter) -> logic::Keyword {
     when(THIS.provided(ENTER), |_| {
-        YOU.may(exile(one(another(object) & controlled_by(YOU)))).otherwise(sacrifice(THIS))
+        sacrifice(THIS).unless(YOU.exile(one(another(object) & controlled_by(YOU))))
     });
     when(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
         put(the_exiled_card()).from(EXILE).into(BATTLEFIELD.under(OWNER))

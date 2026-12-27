@@ -10,7 +10,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// Like kicker (702.33a) but `any_number_of_times`: the cost is an ability of the spell
-/// (`additional_cost(kicker).may(pay(mana)).any_number_of_times()`), the caster is asked
+/// (`additional_cost(kicker).may(pay(cost)).any_number_of_times()`), the caster is asked
 /// again after each payment until they decline, and each payment is one more entry in
 /// the spell's paid marker, so
 /// `times_kicked` counts them. The cost uses kicker's cost id (`keywords::r702_33a_kicker::ID`),
@@ -22,8 +22,8 @@ use crate::prelude::*;
 /// (see the `# Notes` in `events::MoveToZone`), so such a card's counters cannot yet be the paid
 /// count.
 #[keyword(ID)]
-pub fn multikicker(mana: logic::Mana) -> logic::Keyword {
-    additional_cost(keywords::r702_33a_kicker::ID).may(pay(mana)).any_number_of_times()
+pub fn multikicker(cost: logic::Mana) -> logic::Keyword {
+    additional_cost(keywords::r702_33a_kicker::ID).may(pay(cost)).any_number_of_times()
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.33c/multikicker");

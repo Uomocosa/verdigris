@@ -27,6 +27,6 @@ use crate::prelude::*;
 /// same way. "Convoked" (702.51c) is not modelled: no card reads it yet.
 #[keyword("702.51a/convoke", redundant)]
 pub fn convoke() -> logic::Keyword {
-    THIS.may_pay(COLORED).with(tap(one(creature())));
-    THIS.may_pay(GENERIC).with(tap(one(creature())))
+    THIS.may_pay(COLORED).with(tap(one(creature() & controlled_by(YOU))));
+    THIS.may_pay(GENERIC).with(tap(one(creature() & controlled_by(YOU))))
 }

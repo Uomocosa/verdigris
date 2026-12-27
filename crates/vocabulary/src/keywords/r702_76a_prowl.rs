@@ -37,8 +37,8 @@ use crate::prelude::*;
 /// card moves. A `CastForm::Normal` cast from hand is still put the “you may pay” question
 /// in `r601_2c` as before, which differs from 601.2b’s announcement as the cast begins.
 #[keyword("702.76a/prowl")]
-pub fn prowl(mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST).if_(prowl_condition())
+pub fn prowl(cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost)).rather_than(MANA_COST).if_(prowl_condition())
 }
 
 /// "if its prowl cost was paid" (a card's own ability, e.g. Latchkey Faerie), read off this

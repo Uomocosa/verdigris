@@ -9,12 +9,12 @@ use crate::prelude::*;
 pub fn transfigure(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & sacrifice(THIS),
-        YOU.search(LIBRARY.of(YOU))
+        search(LIBRARY.of(YOU))
             .for_(one(
                 card_type(CREATURE) & mana_value().is(exactly(mana_value().of(THIS)))
             ))
             .then(|found| put(found).into(BATTLEFIELD.under(YOU)).into())
-            & YOU.shuffle(),
+            & shuffle(LIBRARY.of(YOU)),
     )
     .only_as_a_sorcery()
 }

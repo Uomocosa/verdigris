@@ -22,6 +22,6 @@ use crate::prelude::*;
 /// `r602_5a_activate_ability.rs`), so haste can never widen any other activation.
 #[keyword("702.10/haste", redundant)]
 pub fn haste() -> logic::Keyword {
-    THIS.ignores(events::attack::SUMMONING_SICK).when(&attack());
-    THIS.ignores(events::activate::SUMMONING_SICK).when(&activating())
+    THIS.ignores(events::attack::SUMMONING_SICK).if_(&attack());
+    THIS.ignores(events::activate::SUMMONING_SICK).if_(&activating())
 }

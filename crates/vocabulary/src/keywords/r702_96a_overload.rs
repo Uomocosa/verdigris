@@ -19,11 +19,11 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The cost is an ability of the spell (`YOU.may(pay(mana)).rather_than(MANA_COST)`,
+/// The cost is an ability of the spell (`YOU.may(pay(cost)).rather_than(MANA_COST)`,
 /// from the caster's hand): its mana part locks in at 601.2f like any mana cost. The
 /// second static ability is the
-/// text-changing effect below (`if_(cost(ID).was_paid()).change_text(..)`, 702.96c, rule 612):
-/// while the spell is on the stack cast for its overload
+/// text-changing effect below (`if_(card_text::cost(ID).was_paid()).change_text(..)`, 702.96c, rule
+/// 612): while the spell is on the stack cast for its overload
 /// cost, its considered definition (`terms::CastForm::considered_definition`, 601.3e) has every
 /// “target” in its spell ability rewritten to “each” (`EffectKind::Each` over the target's
 /// filter), so the spell requires no targets (702.96b) and its resolution applies the instruction
@@ -36,9 +36,9 @@ use crate::prelude::*;
 /// not apply to each object. No card in the pool overloads that way today (grep test cards for
 /// `overload`: only Cyclonic Rift, a single instruction).
 #[keyword(ID)]
-pub fn overload(mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST);
-    if_(cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH))
+pub fn overload(cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost)).rather_than(MANA_COST);
+    if_(card_text::cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.96a/overload");

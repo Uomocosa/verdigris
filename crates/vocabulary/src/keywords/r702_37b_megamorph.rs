@@ -31,7 +31,7 @@ use crate::prelude::*;
 /// counter sentence is printed like Bubble Smuggler's: `statics::as_turned_face_up` (a
 /// replacement on `TurnFaceUp`, 708.11; 614.1e makes “As [this permanent] is turned face up”
 /// a replacement effect), applied by `r708_8` while the permanent is being turned face up
-/// and gated on `was_megamorphed()` — the turn-up cost being the one paid is read off the
+/// and gated on `cost(ID).was_paid()` — the turn-up cost being the one paid is read off the
 /// `TurnFaceUp` cause (`FaceDownAbility::turn_up_cause`, this keyword's own id): turned
 /// face up some other way (a manifest turned face up by paying its mana cost, Scryfall
 /// ruling on Ainok Survivalist, 2015-02-25) puts no counter. The
@@ -51,7 +51,7 @@ use crate::prelude::*;
 pub fn megamorph(cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_as(FACE_DOWN_2_2).by(pay(cost![3]).rather_than(MANA_COST));
     THIS.may_be_turned_face_up().by(pay(cost));
-    statics::as_turned_face_up(1 * PLUS_ONE_PLUS_ONE).if_(was_megamorphed())
+    statics::as_turned_face_up(1 * PLUS_ONE_PLUS_ONE).if_(card_text::cost(ID).was_paid())
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.37b/megamorph");
