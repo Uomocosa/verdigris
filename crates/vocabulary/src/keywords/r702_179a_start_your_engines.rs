@@ -38,28 +38,3 @@ use crate::prelude::*;
 pub fn start_your_engines() -> logic::Keyword {
     state_based(!YOU.has_speed(), YOU.increase_speed(1))
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::YOU;
-    use crate::terms;
-
-    use super::start_your_engines;
-
-    #[test]
-    fn test_usage() {
-        let keyword = start_your_engines();
-        assert_eq!(keyword.id, terms::KeywordId("702.179/start-your-engines"));
-        let abilities = keyword.abilities();
-        assert_eq!(abilities.len(), 1);
-        let terms::Modification::StateBased(state_based) = &abilities[0] else {
-            panic!("start your engines! is a state-based action (702.179a)");
-        };
-        assert_eq!(state_based.when, !YOU.has_speed());
-        assert_eq!(
-            state_based.then.kind,
-            terms::EffectKind::IncreaseSpeed(terms::Amount::Fixed(1)),
-            "702.179c: a player with no speed instructed to increase their speed by 1 has speed 1"
-        );
-    }
-}

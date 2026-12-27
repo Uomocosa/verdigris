@@ -16,17 +16,3 @@ pub fn aura_swap(cost: logic::Mana) -> logic::Keyword {
         )),
     )
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::cost;
-    use crate::terms;
-
-    #[test]
-    fn test_usage() {
-        let keyword = aura_swap(cost![2, U]);
-        assert_eq!(keyword.id, terms::KeywordId("702.65a/aura-swap"));
-        assert_eq!(keyword.abilities().len(), 1);
-    }
-}

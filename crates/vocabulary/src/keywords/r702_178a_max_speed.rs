@@ -23,20 +23,3 @@ use crate::prelude::*;
 pub fn max_speed(ability: logic::Ability) -> logic::Keyword {
     THIS.has(ability).as_long_as(speed().of(YOU).is(exactly(4)))
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::logic;
-    use crate::terms;
-
-    use crate::keywords::flying;
-
-    use super::max_speed;
-
-    #[test]
-    fn test_usage() {
-        let max_speed_flying = max_speed(logic::Ability::from(flying()));
-        assert_eq!(max_speed_flying.id, terms::KeywordId("702.178/max-speed"));
-        assert_eq!(max_speed_flying.abilities().len(), 1);
-    }
-}

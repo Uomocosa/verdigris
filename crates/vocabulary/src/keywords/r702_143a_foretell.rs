@@ -89,23 +89,3 @@ fn foretold_castable() -> logic::Condition {
 fn foretold_this_turn() -> logic::Condition {
     happened(put_into(EXILE)).this_turn().of(spell_being_cast())
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::cost;
-    use crate::terms;
-
-    use super::foretell;
-
-    #[test]
-    fn test_usage() {
-        let keyword = foretell(cost![1, U]);
-        assert_eq!(keyword.id, terms::KeywordId("702.143a/foretell"));
-        let cast = keyword.alternative_cost().unwrap();
-        assert_eq!(cast.id, terms::KeywordId("702.143a/foretell"));
-        assert_eq!(cast.pay.mana, cost![1, U]);
-        assert_eq!(cast.from, Some(terms::ZoneName::Exile));
-        assert!(cast.condition.is_some());
-        assert_eq!(keyword.abilities().len(), 1);
-    }
-}

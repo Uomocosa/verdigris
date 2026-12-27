@@ -55,24 +55,3 @@ pub const BETA_SECTOR: terms::Designation = terms::Designation("702.158b/beta-se
 
 /// Gamma sector (702.158b).
 pub const GAMMA_SECTOR: terms::Designation = terms::Designation("702.158b/gamma-sector");
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::{ALPHA_SECTOR, BETA_SECTOR, GAMMA_SECTOR, space_sculptor};
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(
-            space_sculptor().id,
-            terms::KeywordId("702.158/space-sculptor")
-        );
-        assert_eq!(
-            space_sculptor().abilities(),
-            Vec::<terms::Modification>::new()
-        );
-        assert_ne!(ALPHA_SECTOR, BETA_SECTOR);
-        assert_ne!(BETA_SECTOR, GAMMA_SECTOR);
-    }
-}

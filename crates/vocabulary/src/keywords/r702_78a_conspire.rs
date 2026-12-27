@@ -36,21 +36,3 @@ pub fn conspire() -> logic::Keyword {
     ));
     when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| copy(THIS))
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::conspire;
-
-    #[test]
-    fn test_usage() {
-        let keyword = conspire();
-        assert_eq!(keyword.id, terms::KeywordId("702.78a/conspire"));
-        let additional = keyword.additional_cost().unwrap();
-        assert_eq!(additional.id, terms::KeywordId("702.78a/conspire"));
-        assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
-        assert!(!additional.repeatable);
-        assert_eq!(additional.pay.parts.len(), 1);
-    }
-}

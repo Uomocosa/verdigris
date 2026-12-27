@@ -13,16 +13,3 @@ use crate::prelude::*;
 /// test card needs them: grep for `bands with other` in `src/testing/cards/` finds none.
 #[keyword("702.22/banding", redundant)]
 pub fn banding() -> logic::Keyword {}
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::banding;
-
-    #[test]
-    fn banding_ability_matches_its_definition() {
-        assert_eq!(banding().id, terms::KeywordId("702.22/banding"));
-        assert_eq!(banding().abilities(), Vec::new());
-    }
-}

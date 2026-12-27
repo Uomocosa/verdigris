@@ -31,16 +31,3 @@ pub fn provoke() -> logic::Keyword {
         YOU.may(victim.clone().must_block_this(THIS).until_end_of_combat() & victim.untap())
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::provoke;
-
-    #[test]
-    fn provoke_ability_matches_its_definition() {
-        assert_eq!(provoke().id, terms::KeywordId("702.39/provoke"));
-        assert_eq!(provoke().abilities().len(), 1);
-    }
-}

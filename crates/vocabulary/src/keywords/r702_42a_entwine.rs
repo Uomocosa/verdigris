@@ -43,25 +43,3 @@ const ID: terms::KeywordId = terms::KeywordId("702.42a/entwine");
 pub fn was_entwined() -> logic::Condition {
     cost(ID).was_paid()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_usage() {
-        let keyword = entwine(pay(cost![2]));
-        assert_eq!(keyword.id, terms::KeywordId("702.42a/entwine"));
-        assert_eq!(keyword.abilities().len(), 1);
-        let card = cards::instant("Barbed Lightning", cost![2, R]).keyword(keyword);
-        assert_eq!(
-            card.additional_cast_costs(),
-            vec![terms::ActionCost::to_choose_all_modes(
-                ID,
-                cost![2],
-                Vec::new()
-            )]
-        );
-        assert_eq!(was_entwined(), cost(ID).was_paid());
-    }
-}

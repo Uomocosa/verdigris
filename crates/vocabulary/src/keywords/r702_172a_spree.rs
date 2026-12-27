@@ -44,28 +44,3 @@ pub fn spree() -> logic::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.172a/spree");
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_usage() {
-        let keyword = spree();
-        assert_eq!(keyword.id, terms::KeywordId("702.172a/spree"));
-        assert_eq!(keyword.abilities().len(), 2);
-        assert_eq!(
-            keyword.abilities()[0],
-            terms::Modification::ModeCount(terms::ModeCount::one_or_more())
-        );
-        let card = cards::instant("Explosive Derailment", cost![R]).keyword(keyword);
-        assert_eq!(
-            card.additional_cast_costs(),
-            vec![terms::ActionCost::for_chosen_mode(
-                ID,
-                logic::Mana::default(),
-                Vec::new()
-            )]
-        );
-    }
-}

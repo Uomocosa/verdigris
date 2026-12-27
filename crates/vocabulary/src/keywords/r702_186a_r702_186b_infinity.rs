@@ -28,34 +28,3 @@ use crate::prelude::*;
 pub fn infinity(ability: logic::Ability) -> logic::Keyword {
     THIS.has(ability).as_long_as(THIS.is(HARNESSED))
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::HARNESSED;
-    use crate::keywords::flying;
-    use crate::logic;
-    use crate::terms;
-
-    use super::infinity;
-
-    #[test]
-    fn test_usage() {
-        let granted = logic::Ability::from(flying());
-        let keyword = infinity(granted.clone());
-        assert_eq!(keyword.id, terms::KeywordId("702.186/infinity"));
-        let abilities = keyword.abilities();
-        assert_eq!(abilities.len(), 1);
-        let Some(terms::Modification::Continuous(continuous)) = abilities.first() else {
-            panic!("infinity is a continuous ability");
-        };
-        assert_eq!(
-            continuous.modification,
-            terms::Modification::Characteristic(terms::Layered::GainKeyword(flying()))
-        );
-        assert_eq!(granted, logic::Ability::from(flying()));
-        assert_eq!(
-            continuous.as_long_as,
-            Some(logic::Condition::HasDesignation(HARNESSED).of(crate::THIS))
-        );
-    }
-}

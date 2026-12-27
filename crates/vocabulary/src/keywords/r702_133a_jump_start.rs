@@ -32,26 +32,3 @@ pub fn jump_start() -> logic::Keyword {
     // of putting it anywhere else any time it would leave the stack."
     if_(THIS).would(leave(STACK)).when(cost(ID).was_paid()).instead(exile(THIS))
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::logic;
-    use crate::terms;
-
-    use super::jump_start;
-
-    #[test]
-    fn test_usage() {
-        let keyword = jump_start();
-        assert_eq!(keyword.id, terms::KeywordId("702.133a/jump-start"));
-        assert_eq!(keyword.alternative_cost(), None);
-        let additional = keyword.additional_cost().unwrap();
-        assert_eq!(additional.id, terms::KeywordId("702.133a/jump-start"));
-        assert_eq!(additional.pay.mana, logic::Mana::default());
-        assert_eq!(additional.from, Some(terms::ZoneName::Graveyard));
-        assert_eq!(
-            additional.pay.parts,
-            vec![terms::CostPart::discard_from_hand(1)]
-        );
-    }
-}

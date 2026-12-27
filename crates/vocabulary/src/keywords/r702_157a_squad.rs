@@ -33,23 +33,3 @@ pub fn squad(mana: logic::Mana) -> logic::Keyword {
         create_copy_of(cost(ID).times_paid(), THIS)
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::cost;
-    use crate::terms;
-
-    use super::squad;
-
-    #[test]
-    fn test_usage() {
-        let keyword = squad(cost![2, W]);
-        assert_eq!(keyword.id, terms::KeywordId("702.157a/squad"));
-        let additional = keyword.additional_cost().unwrap();
-        assert_eq!(additional.id, terms::KeywordId("702.157a/squad"));
-        assert_eq!(additional.instance, 0);
-        assert_eq!(additional.pay.mana, cost![2, W]);
-        assert!(additional.repeatable);
-        assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
-    }
-}

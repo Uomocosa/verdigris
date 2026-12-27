@@ -70,26 +70,3 @@ fn warped_castable() -> logic::Condition {
 fn exiled_this_turn() -> logic::Condition {
     happened(put_into(EXILE)).this_turn().of(spell_being_cast())
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::cost;
-    use crate::terms;
-
-    use super::warp;
-
-    #[test]
-    fn test_usage() {
-        let keyword = warp(cost![3]);
-        assert_eq!(keyword.id, terms::KeywordId("702.185a/warp"));
-        assert_eq!(
-            keyword.alternative_cost(),
-            Some(terms::ActionCost::mana_only(
-                terms::KeywordId("702.185a/warp"),
-                cost![3],
-                terms::ZoneName::Hand,
-            ))
-        );
-        assert_eq!(keyword.abilities().len(), 3);
-    }
-}

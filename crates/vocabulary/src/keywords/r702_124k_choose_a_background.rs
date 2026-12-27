@@ -16,22 +16,3 @@ use crate::prelude::*;
 /// carries no in-game ability.
 #[keyword("702.124/choose-a-background")]
 pub fn choose_a_background() -> logic::Keyword {}
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::choose_a_background;
-
-    #[test]
-    fn choose_a_background_ability_matches_its_definition() {
-        assert_eq!(
-            choose_a_background().id,
-            terms::KeywordId("702.124/choose-a-background")
-        );
-        assert_eq!(
-            choose_a_background().abilities(),
-            Vec::<terms::Modification>::new()
-        );
-    }
-}

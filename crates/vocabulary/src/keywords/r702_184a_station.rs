@@ -46,15 +46,3 @@ pub fn station() -> logic::Keyword {
     )
     .only_as_a_sorcery()
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::station;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(station().id, terms::KeywordId("702.184/station"));
-    }
-}

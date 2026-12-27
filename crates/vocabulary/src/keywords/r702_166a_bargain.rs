@@ -42,24 +42,3 @@ pub fn bargain() -> logic::Keyword {
 pub fn was_bargained() -> logic::Condition {
     cost(ID).was_paid()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_usage() {
-        let keyword = bargain();
-        assert_eq!(keyword.id, terms::KeywordId("702.166a/bargain"));
-        assert_eq!(keyword.abilities().len(), 1);
-        let card = cards::instant("Candy Grapple", cost![1, B]).keyword(keyword);
-        assert_eq!(
-            card.additional_cast_costs(),
-            vec![terms::ActionCost::sacrifice(
-                ID,
-                artifact() | enchantment() | token()
-            )]
-        );
-        assert_eq!(was_bargained(), cost(ID).was_paid());
-    }
-}

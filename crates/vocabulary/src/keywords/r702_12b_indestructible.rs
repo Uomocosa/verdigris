@@ -11,28 +11,3 @@ pub fn indestructible() -> logic::Keyword {
 
 pub const CANT_BE_DESTROYED: logic::RestrictionId =
     logic::RestrictionId::rule("702.12b/indestructible");
-
-#[cfg(test)]
-mod tests {
-    use crate::events;
-    use crate::logic;
-    use crate::terms;
-
-    use super::CANT_BE_DESTROYED;
-    use super::indestructible;
-
-    #[test]
-    fn indestructible_ability_matches_its_definition() {
-        assert_eq!(indestructible().id, indestructible().id);
-        assert_eq!(
-            indestructible().abilities(),
-            vec![terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::event::<events::Destroy>(),
-                change: terms::Change::Restrict {
-                    holder: events::Destroy::PERMANENT.into(),
-                    restriction: CANT_BE_DESTROYED.restriction(!logic::Condition::True),
-                },
-            })]
-        );
-    }
-}

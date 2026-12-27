@@ -40,26 +40,3 @@ pub fn flashback(mana: logic::Mana) -> logic::Keyword {
     // else any time it would leave the stack."
     if_(THIS).would(leave(STACK)).when(cost(ID).was_paid()).instead(exile(THIS))
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::cost;
-    use crate::terms;
-
-    use super::flashback;
-
-    #[test]
-    fn test_usage() {
-        let keyword = flashback(cost![2, U]);
-        assert_eq!(keyword.id, terms::KeywordId("702.34a/flashback"));
-        let alternative = keyword.alternative_cost().unwrap();
-        assert_eq!(alternative.id, terms::KeywordId("702.34a/flashback"));
-        assert_eq!(alternative.pay.mana, cost![2, U]);
-        assert_eq!(alternative.from, Some(terms::ZoneName::Graveyard));
-        assert!(
-            alternative.condition.is_some(),
-            "702.34a: only an instant or sorcery spell may be cast with flashback"
-        );
-        assert_eq!(keyword.abilities().len(), 2);
-    }
-}

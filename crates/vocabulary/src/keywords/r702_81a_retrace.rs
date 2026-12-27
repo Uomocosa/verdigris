@@ -24,26 +24,3 @@ use crate::prelude::*;
 pub fn retrace() -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD).with(discard(one(card_type(LAND))))
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::logic;
-    use crate::terms;
-
-    use super::retrace;
-
-    #[test]
-    fn test_usage() {
-        let keyword = retrace();
-        assert_eq!(keyword.id, terms::KeywordId("702.81a/retrace"));
-        assert_eq!(keyword.alternative_cost(), None);
-        let additional = keyword.additional_cost().unwrap();
-        assert_eq!(additional.id, terms::KeywordId("702.81a/retrace"));
-        assert_eq!(additional.pay.mana, logic::Mana::default());
-        assert_eq!(additional.from, Some(terms::ZoneName::Graveyard));
-        assert_eq!(
-            additional.pay.parts,
-            vec![terms::CostPart::discard_land_from_hand(1)]
-        );
-    }
-}

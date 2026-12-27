@@ -40,22 +40,3 @@ pub fn mayhem(mana: logic::Mana) -> logic::Keyword {
 fn discarded_this_turn() -> logic::Condition {
     happened(DISCARD).at(discarded_cards()).this_turn().of(spell_being_cast())
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::cost;
-    use crate::terms;
-
-    use super::mayhem;
-
-    #[test]
-    fn test_usage() {
-        let keyword = mayhem(cost![1, R]);
-        assert_eq!(keyword.id, terms::KeywordId("702.187a/mayhem"));
-        let alternative = keyword.alternative_cost().unwrap();
-        assert_eq!(alternative.pay.mana, cost![1, R]);
-        assert_eq!(alternative.from, Some(terms::ZoneName::Graveyard));
-        assert!(alternative.condition.is_some());
-        assert_eq!(alternative.pay.parts, Vec::<terms::CostPart>::new());
-    }
-}

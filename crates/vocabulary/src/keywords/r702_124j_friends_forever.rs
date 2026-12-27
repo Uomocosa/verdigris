@@ -13,22 +13,3 @@ use crate::prelude::*;
 /// carries no in-game ability.
 #[keyword("702.124/friends-forever")]
 pub fn friends_forever() -> logic::Keyword {}
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::friends_forever;
-
-    #[test]
-    fn friends_forever_ability_matches_its_definition() {
-        assert_eq!(
-            friends_forever().id,
-            terms::KeywordId("702.124/friends-forever")
-        );
-        assert_eq!(
-            friends_forever().abilities(),
-            Vec::<terms::Modification>::new()
-        );
-    }
-}

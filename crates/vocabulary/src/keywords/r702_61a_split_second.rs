@@ -30,16 +30,3 @@ pub fn split_second() -> logic::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.61/split-second");
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::split_second;
-
-    #[test]
-    fn split_second_ability_matches_its_definition() {
-        assert_eq!(split_second().id, terms::KeywordId("702.61/split-second"));
-        assert_eq!(split_second().abilities().len(), 2);
-    }
-}

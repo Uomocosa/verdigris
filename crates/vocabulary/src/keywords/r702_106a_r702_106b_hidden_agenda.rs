@@ -29,22 +29,3 @@ use crate::prelude::*;
 /// Turning the card face up is the 116.2j special action.
 #[keyword("702.106/hidden-agenda")]
 pub fn hidden_agenda() -> logic::Keyword {}
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::hidden_agenda;
-
-    #[test]
-    fn hidden_agenda_ability_matches_its_definition() {
-        assert_eq!(
-            hidden_agenda().id,
-            terms::KeywordId("702.106/hidden-agenda")
-        );
-        assert_eq!(
-            hidden_agenda().abilities(),
-            Vec::<terms::Modification>::new()
-        );
-    }
-}

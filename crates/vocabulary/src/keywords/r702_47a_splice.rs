@@ -46,38 +46,3 @@ use crate::prelude::*;
 pub fn splice_onto(quality: logic::Filter, cost: logic::Mana) -> logic::Keyword {}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.47a/splice");
-
-#[cfg(test)]
-mod tests {
-    use crate::ARCANE;
-    use crate::card_text;
-    use crate::card_text::cards;
-    use crate::cost;
-    use crate::keywords;
-    use crate::logic;
-    use crate::terms;
-
-    use super::splice_onto;
-
-    #[test]
-    fn test_usage() {
-        let keyword = splice_onto(card_text::subtype(ARCANE), cost![1, R]);
-        assert_eq!(keyword.id, terms::KeywordId("702.47a/splice"));
-        assert_eq!(keyword.abilities(), Vec::new());
-        let card = cards::instant("Glacial Ray", cost![R]).keyword(keyword);
-        assert_eq!(
-            card.splice_abilities(),
-            vec![terms::SpliceAbility::new(
-                terms::KeywordId("702.47a/splice"),
-                card_text::subtype(ARCANE),
-                cost![1, R]
-            )]
-        );
-        assert_eq!(
-            cards::instant("Reach Through Mists", cost![U]).splice_abilities(),
-            Vec::new()
-        );
-        let _ = logic::Mana::default();
-        let _ = keywords::splice_onto;
-    }
-}

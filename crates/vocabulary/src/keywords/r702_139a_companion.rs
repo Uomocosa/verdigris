@@ -27,22 +27,3 @@ use crate::prelude::*;
 pub fn companion(condition: logic::Condition) -> logic::Keyword {}
 
 const ID: terms::KeywordId = terms::KeywordId("702.139/companion");
-
-#[cfg(test)]
-mod tests {
-    use crate::logic;
-    use crate::terms;
-
-    use super::companion;
-
-    #[test]
-    fn companion_ability_matches_its_definition() {
-        let keyword = companion(logic::Condition::True);
-        assert_eq!(keyword.id, terms::KeywordId("702.139/companion"));
-        assert_eq!(
-            keyword.params::<(logic::Condition,)>(),
-            Some(&(logic::Condition::True,))
-        );
-        assert_eq!(keyword.abilities(), Vec::<terms::Modification>::new());
-    }
-}

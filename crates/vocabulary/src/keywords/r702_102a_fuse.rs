@@ -53,24 +53,3 @@ use crate::prelude::*;
 pub fn fuse() -> logic::Keyword {}
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.102a/fuse");
-
-#[cfg(test)]
-mod tests {
-    use crate::logic;
-    use crate::terms;
-
-    use super::fuse;
-
-    #[test]
-    fn test_usage() {
-        let keyword = fuse();
-        assert_eq!(keyword.id, terms::KeywordId("702.102a/fuse"));
-        assert_eq!(keyword.abilities(), Vec::new());
-        assert_eq!(
-            terms::CastForm::Fused.keyword_id(),
-            None,
-            "702.102a: fuse says its casting form here as CastForm::Fused, no keyword id"
-        );
-        let _ = logic::Mana::default();
-    }
-}

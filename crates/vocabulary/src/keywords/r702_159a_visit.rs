@@ -32,35 +32,3 @@ pub fn visit(lit_numbers: Vec<u32>, effect: logic::Effect) -> logic::Keyword {
     });
     whenever(THIS.provided(VISIT).if_(lit_up), |_| effect)
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::VISIT;
-    use crate::card_text::{draw, exactly};
-    use crate::logic;
-    use crate::terms;
-
-    use super::visit;
-
-    #[test]
-    fn test_usage() {
-        let keyword = visit(vec![2, 6], draw(1));
-        assert_eq!(keyword.id, terms::KeywordId("702.159/visit"));
-        let abilities = keyword.abilities();
-        assert_eq!(abilities.len(), 1);
-        let Some(terms::Modification::Triggered(triggered)) = abilities.first() else {
-            panic!("visit is a triggered ability");
-        };
-        assert_eq!(
-            triggered.intervening_if,
-            Some(logic::Condition::Any(vec![
-                crate::result().is_amount(exactly(2)),
-                crate::result().is_amount(exactly(6)),
-            ]))
-        );
-        let terms::TriggerEvent::Provided { definition, .. } = &triggered.event else {
-            panic!("visit triggers on the VISIT definition");
-        };
-        assert_eq!(definition.named(), VISIT.named());
-    }
-}

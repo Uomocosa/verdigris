@@ -67,39 +67,3 @@ pub fn prototype(cost: logic::Mana, power_toughness: terms::PowerToughness) -> l
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.160a/prototype");
-
-#[cfg(test)]
-mod tests {
-    use crate::cost;
-    use crate::logic;
-    use crate::pt;
-    use crate::terms;
-
-    use super::prototype;
-
-    #[test]
-    fn test_usage() {
-        let keyword = prototype(cost![3, G, G], pt!(3, 5));
-        assert_eq!(keyword.id, terms::KeywordId("702.160a/prototype"));
-        assert_eq!(
-            keyword.params::<(logic::Mana, terms::PowerToughness)>(),
-            Some(&(cost![3, G, G], pt!(3, 5))),
-            "702.160a: the inset mana cost and power/toughness are the alternative characteristics"
-        );
-        assert_eq!(keyword.abilities().len(), 1);
-        assert_eq!(
-            keyword.alternative_cost(),
-            Some(terms::ActionCost {
-                form: terms::CastFormKind::Prototype,
-                ..terms::ActionCost::mana_only(
-                    terms::KeywordId("702.160a/prototype"),
-                    cost![3, G, G],
-                    terms::ZoneName::Hand
-                )
-            }),
-            "702.160a: casting prototyped pays the inset mana cost, and says prototyped \
-             on the cost"
-        );
-        let _ = logic::Mana::default();
-    }
-}

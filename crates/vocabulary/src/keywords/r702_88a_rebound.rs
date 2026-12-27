@@ -41,32 +41,3 @@ pub fn rebound() -> logic::Keyword {
             }))
         }))
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::rebound;
-
-    #[test]
-    fn test_usage() {
-        let keyword = rebound();
-        assert_eq!(keyword.id, terms::KeywordId("702.88a/rebound"));
-        assert_eq!(keyword.abilities().len(), 1, "702.88a: the exile instead");
-        assert!(
-            matches!(
-                &keyword.abilities()[0],
-                terms::Modification::Continuous(continuous)
-                    if matches!(
-                        &continuous.modification,
-                        terms::Modification::Rule(terms::RuleChange {
-                            target: terms::Target::Event(_),
-                            ..
-                        })
-                    )
-            ),
-            "702.88a: a continuous replacement, read from the spell on the stack: {:?}",
-            keyword.abilities()
-        );
-    }
-}

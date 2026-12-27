@@ -54,33 +54,3 @@ pub fn hexproof() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.11/hexproof");
 pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("702.11b/hexproof");
-
-#[cfg(test)]
-mod tests {
-    use crate::card_text;
-    use crate::events;
-    use crate::terms;
-
-    use super::CANT_BE_TARGETED;
-    use super::hexproof;
-
-    #[test]
-    fn hexproof_ability_matches_its_definition() {
-        assert_eq!(hexproof().id, terms::KeywordId("702.11/hexproof"));
-        assert_eq!(
-            hexproof().abilities(),
-            vec![terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::event::<events::BecomeTarget>(),
-                change: terms::Change::Restrict {
-                    holder: events::BecomeTarget::TARGET.into(),
-                    restriction: CANT_BE_TARGETED.restriction(
-                        !(!(card_text::points_to::<terms::Controller>(
-                            events::BecomeTarget::TARGETED_BY.controller()
-                        ) | card_text::is(events::BecomeTarget::TARGETED_BY.controller()))
-                        .of(events::BecomeTarget::TARGET))
-                    ),
-                },
-            })]
-        );
-    }
-}

@@ -22,22 +22,3 @@ use crate::prelude::*;
 /// 116.2j tests.
 #[keyword("702.106/double-agenda")]
 pub fn double_agenda() -> logic::Keyword {}
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::double_agenda;
-
-    #[test]
-    fn double_agenda_ability_matches_its_definition() {
-        assert_eq!(
-            double_agenda().id,
-            terms::KeywordId("702.106/double-agenda")
-        );
-        assert_eq!(
-            double_agenda().abilities(),
-            Vec::<terms::Modification>::new()
-        );
-    }
-}

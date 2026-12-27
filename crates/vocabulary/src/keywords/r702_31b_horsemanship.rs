@@ -11,31 +11,3 @@ pub fn horsemanship() -> logic::Keyword {
 }
 
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.31b/blockers");
-
-#[cfg(test)]
-mod tests {
-    use crate::card_text;
-    use crate::events;
-    use crate::terms;
-
-    use super::BLOCKERS;
-    use super::horsemanship;
-
-    #[test]
-    fn horsemanship_ability_matches_its_definition() {
-        assert_eq!(horsemanship().id, terms::KeywordId("702.31/horsemanship"));
-        assert_eq!(
-            horsemanship().abilities(),
-            vec![terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::event::<events::DeclareBlocker>(),
-                change: terms::Change::Restrict {
-                    holder: events::DeclareBlocker::ATTACKER.into(),
-                    restriction: BLOCKERS.restriction(
-                        !(!(card_text::creature() & card_text::with(horsemanship()))
-                            .of(events::DeclareBlocker::BLOCKER))
-                    ),
-                },
-            })]
-        );
-    }
-}

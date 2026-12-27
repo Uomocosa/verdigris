@@ -13,22 +13,3 @@ pub fn landwalk(land: logic::Filter) -> logic::Keyword {
 }
 
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.14c/blockers");
-
-#[cfg(test)]
-mod tests {
-    use crate::SWAMP;
-    use crate::card_text;
-    use crate::terms;
-
-    #[test]
-    fn swampwalk_is_landwalk_over_swamps() {
-        assert_eq!(
-            card_text::swampwalk().id,
-            terms::KeywordId("702.14/landwalk")
-        );
-        assert_eq!(
-            card_text::swampwalk().params::<(crate::logic::Filter,)>(),
-            Some(&(card_text::land() & card_text::subtype(SWAMP),))
-        );
-    }
-}

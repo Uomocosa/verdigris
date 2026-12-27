@@ -28,17 +28,3 @@ use crate::prelude::*;
 /// two chances (702.132a: the chosen player's first) is not modelled in that case.
 #[keyword("702.132a/assist")]
 pub fn assist() -> logic::Keyword {}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_usage() {
-        let keyword = assist();
-        assert_eq!(keyword.id, terms::KeywordId("702.132a/assist"));
-        assert_eq!(keyword.abilities(), Vec::<terms::Modification>::new());
-        let card = cards::creature("Charging Binox", cost![7, G], pt!(7, 5)).keyword(keyword);
-        assert!(card.has_keyword(&assist()));
-    }
-}

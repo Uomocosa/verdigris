@@ -38,30 +38,3 @@ pub fn offering(filter: logic::Filter) -> logic::Keyword {
     additional_cost(ID).may(sacrifice(one(filter)));
     THIS.ignores(events::cast::SORCERY_TIMING).when(&casting())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_usage() {
-        let keyword = offering(subtype(MOONFOLK));
-        assert_eq!(keyword.id, terms::KeywordId("702.48a/offering"));
-        let card =
-            cards::creature("Patron of the Moon", cost![5, U, U], pt!(5, 4)).keyword(keyword);
-        assert_eq!(
-            card.additional_cast_costs(),
-            vec![terms::ActionCost::sacrifice(ID, subtype(MOONFOLK))]
-        );
-        assert_eq!(offering(subtype(MOONFOLK)).abilities().len(), 2);
-        assert_eq!(
-            offering(subtype(MOONFOLK)).abilities()[1],
-            terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::Restriction(events::cast::SORCERY_TIMING),
-                change: terms::Change::AsThough {
-                    holder: events::Cast::SPELL.into(),
-                },
-            })
-        );
-    }
-}

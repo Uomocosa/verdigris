@@ -57,29 +57,3 @@ fn prowl_condition() -> logic::Condition {
     )
     .this_turn()
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::cost;
-    use crate::keywords;
-    use crate::terms;
-
-    use super::prowl;
-
-    #[test]
-    fn test_usage() {
-        let keyword = prowl(cost![2, U]);
-        assert_eq!(keyword.id, terms::KeywordId("702.76a/prowl"));
-        let alternative = keyword.alternative_cost().unwrap();
-        assert_eq!(alternative.id, terms::KeywordId("702.76a/prowl"));
-        assert_eq!(alternative.pay.mana, cost![2, U]);
-        assert!(alternative.condition.is_some());
-        assert_eq!(alternative.from, Some(terms::ZoneName::Hand));
-        assert_eq!(alternative.pay.parts, Vec::<terms::CostPart>::new());
-        assert!(!alternative.to_graveyard_if_not_cast);
-        assert_eq!(
-            keywords::prowl(cost![2, U]).alternative_cost().unwrap().pay.mana,
-            cost![2, U]
-        );
-    }
-}

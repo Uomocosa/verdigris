@@ -40,26 +40,3 @@ pub fn was_kicked() -> logic::Condition {
 pub fn times_kicked() -> terms::Amount {
     cost(keywords::r702_33a_kicker::ID).any_instance().times_paid()
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::cost;
-    use crate::terms;
-
-    use super::multikicker;
-
-    #[test]
-    fn test_usage() {
-        let keyword = multikicker(cost![W]);
-        assert_eq!(keyword.id, terms::KeywordId("702.33c/multikicker"));
-        let additional = keyword.additional_cost().unwrap();
-        assert_eq!(
-            additional.id,
-            terms::KeywordId("702.33a/kicker"),
-            "702.33c: a multikicker cost is a kicker cost"
-        );
-        assert_eq!(additional.pay.mana, cost![W]);
-        assert!(additional.repeatable);
-        assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
-    }
-}

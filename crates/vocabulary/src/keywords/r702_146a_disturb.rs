@@ -36,37 +36,3 @@ pub fn disturb(cost: logic::Mana) -> logic::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.146a/disturb");
-
-#[cfg(test)]
-mod tests {
-    use crate::logic;
-    use crate::terms;
-
-    use super::disturb;
-
-    #[test]
-    fn test_usage() {
-        let cost = logic::Mana {
-            generic: 4,
-            white: 2,
-            ..logic::Mana::default()
-        };
-        let keyword = disturb(cost);
-        assert_eq!(keyword.id, terms::KeywordId("702.146a/disturb"));
-        assert_eq!(
-            keyword.alternative_cost().map(|alternative| alternative.pay.mana),
-            Some(cost),
-            "702.146a: disturb [cost] is paid rather than the mana cost"
-        );
-        assert_eq!(
-            keyword.alternative_cost().map(|alternative| alternative.from),
-            Some(Some(terms::ZoneName::Graveyard)),
-            "702.146a: cast transformed from your graveyard"
-        );
-        assert_eq!(
-            keyword.alternative_cost().map(|alternative| alternative.form),
-            Some(terms::CastFormKind::Transformed),
-            "702.146a: the cost says transformed, so cast_form reads the back face from it"
-        );
-    }
-}

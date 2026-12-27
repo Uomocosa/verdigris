@@ -39,28 +39,3 @@ pub fn tiered() -> logic::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.183a/tiered");
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_usage() {
-        let keyword = tiered();
-        assert_eq!(keyword.id, terms::KeywordId("702.183a/tiered"));
-        assert_eq!(keyword.abilities().len(), 2);
-        assert_eq!(
-            keyword.abilities()[0],
-            terms::Modification::ModeCount(terms::ModeCount::one())
-        );
-        let card = cards::instant("Thunder Magic", cost![R]).keyword(keyword);
-        assert_eq!(
-            card.additional_cast_costs(),
-            vec![terms::ActionCost::for_chosen_mode(
-                ID,
-                logic::Mana::default(),
-                Vec::new()
-            )]
-        );
-    }
-}

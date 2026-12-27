@@ -61,9 +61,6 @@ reason = "Tests are allowed next to a term (lifted from no_tests 2026-12-17) but
 [[rules.lint.test_usage.exempt]]
 path = "src/events"
 reason = "Tests are allowed next to an event (lifted from no_tests 2026-12-17) but not required; event args and restriction ids are checked in each event file where needed."
-[[rules.lint.test_usage.exempt]]
-path = "src/keywords"
-reason = "Tests are allowed next to a keyword (lifted from no_tests 2026-12-17) but not required; each keyword's rule tests cover it."
 
 # LELECORE008 · No positional field access (`.0`, `.1`).
 [rules.lint.no_positional]
@@ -122,7 +119,7 @@ workspace = true
 # LELE045 · Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
 [rules.lint.no_tests]
 workspace = true
-folders = ["src/card_text"]
+folders = ["src/card_text", "src/keywords"]
 
 # LELE046 · Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a…
 [rules.lint.docs]

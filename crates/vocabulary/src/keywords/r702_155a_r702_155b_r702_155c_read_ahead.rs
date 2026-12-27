@@ -29,35 +29,3 @@ pub fn read_ahead() -> logic::Keyword {
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.155/read-ahead");
-
-#[cfg(test)]
-mod tests {
-    use crate::events;
-    use crate::terms;
-
-    use super::read_ahead;
-
-    #[test]
-    fn read_ahead_ability_matches_its_definition() {
-        assert_eq!(read_ahead().id, terms::KeywordId("702.155/read-ahead"));
-        assert_eq!(
-            read_ahead().abilities(),
-            vec![terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::event::<events::MoveToZone>(),
-                change: terms::Change::Modify {
-                    holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
-                    when: crate::card_text::zone_is(crate::BATTLEFIELD).of(events::MoveToZone::TO),
-                    modification: terms::EnteringModification::AsEnters {
-                        choice: Box::new(terms::EnteringChoice::ChooseNumber),
-                        then: Box::new(terms::EnteringModification::EntersWithCounters(
-                            terms::CounterAmount {
-                                count: terms::Amount::ChosenAsEntersCount,
-                                kind: crate::LORE,
-                            },
-                        )),
-                    },
-                },
-            })]
-        );
-    }
-}

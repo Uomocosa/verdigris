@@ -13,16 +13,3 @@ use crate::prelude::*;
 /// carries no in-game ability.
 #[keyword("702.124/partner")]
 pub fn partner() -> logic::Keyword {}
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::partner;
-
-    #[test]
-    fn partner_ability_matches_its_definition() {
-        assert_eq!(partner().id, terms::KeywordId("702.124/partner"));
-        assert_eq!(partner().abilities(), Vec::<terms::Modification>::new());
-    }
-}

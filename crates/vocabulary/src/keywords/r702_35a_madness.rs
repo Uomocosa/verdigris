@@ -48,18 +48,3 @@ pub fn madness(mana: logic::Mana) -> logic::Keyword {
     })
     .functions_in(EXILE)
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::cost;
-    use crate::terms;
-
-    use super::madness;
-
-    #[test]
-    fn test_usage() {
-        let keyword = madness(cost![R]);
-        assert_eq!(keyword.id, terms::KeywordId("702.35a/madness"));
-        assert_eq!(keyword.abilities().len(), 2);
-    }
-}

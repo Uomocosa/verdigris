@@ -32,23 +32,3 @@ pub fn casualty(n: i32) -> logic::Keyword {
     additional_cost(ID).may(sacrifice(one(creature() & power().is(at_least(n)))));
     when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| copy(THIS))
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::logic;
-    use crate::terms;
-
-    use super::casualty;
-
-    #[test]
-    fn test_usage() {
-        let keyword = casualty(2);
-        assert_eq!(keyword.id, terms::KeywordId("702.153a/casualty"));
-        let additional = keyword.additional_cost().unwrap();
-        assert_eq!(additional.id, terms::KeywordId("702.153a/casualty"));
-        assert_eq!(additional.pay.mana, logic::Mana::default());
-        assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
-        assert!(!additional.repeatable);
-        assert_eq!(additional.pay.parts.len(), 1);
-    }
-}

@@ -27,22 +27,3 @@ pub fn offspring(mana: logic::Mana) -> logic::Keyword {
         create_copy_of(1, THIS).except_power_toughness(pt!(1, 1))
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::cost;
-    use crate::terms;
-
-    use super::offspring;
-
-    #[test]
-    fn test_usage() {
-        let keyword = offspring(cost![1, R]);
-        assert_eq!(keyword.id, terms::KeywordId("702.175a/offspring"));
-        let additional = keyword.additional_cost().unwrap();
-        assert_eq!(additional.id, terms::KeywordId("702.175a/offspring"));
-        assert_eq!(additional.pay.mana, cost![1, R]);
-        assert_eq!(additional.when, terms::AdditionalCostWhen::Announced);
-        assert!(!additional.repeatable);
-    }
-}

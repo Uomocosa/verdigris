@@ -123,33 +123,3 @@ pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("7
 pub const CANT_BE_ENCHANTED: logic::RestrictionId = logic::RestrictionId::rule("702.16c/enchanted");
 pub const CANT_BE_EQUIPPED: logic::RestrictionId = logic::RestrictionId::rule("702.16d/equipped");
 pub const CANT_BE_BLOCKED: logic::RestrictionId = logic::RestrictionId::rule("702.16f/blocked");
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_usage() {
-        let modifications = protection(black()).abilities();
-        assert!(
-            modifications.contains(
-                &THIS
-                    .cant_be(attached())
-                    .by((aura() | card() & subtype(AURA)) & black())
-                    .per(CANT_BE_ENCHANTED)
-            ),
-            "702.16c covers an Aura permanent (token or not) and an Aura card in another zone"
-        );
-        assert!(
-            modifications.contains(
-                &THIS
-                    .cant_be(attached())
-                    .by(((equipment() | card() & subtype(EQUIPMENT))
-                        | (fortification() | card() & subtype(FORTIFICATION)))
-                        & black())
-                    .per(CANT_BE_EQUIPPED)
-            ),
-            "702.16d covers an Equipment or Fortification permanent and card alike"
-        );
-    }
-}

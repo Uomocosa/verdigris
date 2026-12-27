@@ -75,23 +75,3 @@ fn plotted_castable() -> logic::Condition {
 fn plotted_this_turn() -> logic::Condition {
     happened(put_into(EXILE)).this_turn().of(spell_being_cast())
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::cost;
-    use crate::terms;
-
-    use super::plot;
-
-    #[test]
-    fn test_usage() {
-        let keyword = plot(cost![3, U]);
-        assert_eq!(keyword.id, terms::KeywordId("702.170a/plot"));
-        let cast = keyword.alternative_cost().unwrap();
-        assert_eq!(cast.id, terms::KeywordId("702.170a/plot"));
-        assert_eq!(cast.pay.mana, crate::logic::Mana::default());
-        assert_eq!(cast.from, Some(terms::ZoneName::Exile));
-        assert!(cast.condition.is_some());
-        assert_eq!(keyword.abilities().len(), 1);
-    }
-}

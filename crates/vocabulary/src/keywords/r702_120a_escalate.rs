@@ -34,24 +34,3 @@ pub fn escalate(cost: logic::CostOrEffect) -> logic::Keyword {
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.120a/escalate");
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_usage() {
-        let keyword = escalate(pay(cost![3]));
-        assert_eq!(keyword.id, terms::KeywordId("702.120a/escalate"));
-        assert_eq!(keyword.abilities().len(), 1);
-        let card = cards::instant("Borrowed Hostility", cost![R]).keyword(keyword);
-        assert_eq!(
-            card.additional_cast_costs(),
-            vec![terms::ActionCost::for_each_mode_beyond_first(
-                ID,
-                cost![3],
-                Vec::new()
-            )]
-        );
-    }
-}

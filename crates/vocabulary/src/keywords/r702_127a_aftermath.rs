@@ -58,23 +58,3 @@ pub fn aftermath() -> logic::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.127a/aftermath");
-
-#[cfg(test)]
-mod tests {
-    use crate::logic;
-    use crate::terms;
-
-    use super::aftermath;
-
-    #[test]
-    fn test_usage() {
-        let keyword = aftermath();
-        assert_eq!(keyword.id, terms::KeywordId("702.127a/aftermath"));
-        assert_eq!(
-            keyword.abilities().len(),
-            3,
-            "702.127a: the graveyard permission, the can't-be-cast restriction and the exile instead"
-        );
-        let _ = logic::Mana::default();
-    }
-}

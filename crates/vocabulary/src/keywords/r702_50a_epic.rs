@@ -32,16 +32,3 @@ pub fn epic() -> logic::Keyword {
             .for_the_rest_of_the_game(),
     )
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::epic;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(epic().id, terms::KeywordId("702.50a/epic"));
-        assert_eq!(epic().abilities().len(), 2);
-    }
-}

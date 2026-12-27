@@ -14,22 +14,3 @@ use crate::prelude::*;
 /// carries no in-game ability.
 #[keyword("702.124/doctors-companion")]
 pub fn doctors_companion() -> logic::Keyword {}
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::doctors_companion;
-
-    #[test]
-    fn doctors_companion_ability_matches_its_definition() {
-        assert_eq!(
-            doctors_companion().id,
-            terms::KeywordId("702.124/doctors-companion")
-        );
-        assert_eq!(
-            doctors_companion().abilities(),
-            Vec::<terms::Modification>::new()
-        );
-    }
-}

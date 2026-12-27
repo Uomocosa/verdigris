@@ -28,18 +28,3 @@ pub fn partner_with(name: &'static str) -> logic::Keyword {
         })
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::partner_with;
-
-    #[test]
-    fn partner_with_ability_matches_its_definition() {
-        let keyword = partner_with("Lore Weaver");
-        assert_eq!(keyword.id, terms::KeywordId("702.124/partner-with"));
-        assert_eq!(keyword.params::<(&'static str,)>(), Some(&("Lore Weaver",)));
-        assert_eq!(keyword.abilities().len(), 1);
-    }
-}
