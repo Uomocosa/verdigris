@@ -18,6 +18,9 @@ pub struct RatherThan {
     pub(crate) parts: Vec<terms::CastCostPart>,
     pub(crate) condition: Option<logic::Condition>,
     pub(crate) from: terms::ZoneName,
+    /// How the granting ability says this spell is cast (transformed or converted),
+    /// carried onto the alternative cost it builds.
+    pub(crate) form: terms::CastFormKind,
 }
 
 #[atomic_delegates]
@@ -38,6 +41,20 @@ impl RatherThan {
 }
 
 impl RatherThan {
+    /// “cast transformed” (702.146a): the spell is cast with its back face up (712.8c).
+    #[must_use]
+    pub const fn transformed(mut self) -> Self {
+        self.form = terms::CastFormKind::Transformed;
+        self
+    }
+
+    /// “cast converted” (702.162a): the spell is cast with its back face up (712.8c).
+    #[must_use]
+    pub const fn converted(mut self) -> Self {
+        self.form = terms::CastFormKind::Converted;
+        self
+    }
+
     /// The zone this cost casts the spell from (702.34a flashback: the graveyard).
     #[must_use]
     pub fn from(mut self, zone: impl Into<terms::ZoneName>) -> Self {

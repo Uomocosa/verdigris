@@ -92,7 +92,7 @@ impl IntoModifications for logic::RatherThan {
 #[rustfmt::skip]
 impl IntoModifications for logic::MayCastFrom {
     fn into_modifications(self) -> Vec<Modification> {
-        vec![Modification::from(self)]
+        self.build().into_iter().collect()
     }
 }
 

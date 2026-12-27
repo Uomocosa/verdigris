@@ -1,10 +1,10 @@
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::events;
 use crate::logic;
 use crate::terms;
 
-/// A permission to cast the spell from a zone other than its hand.
+/// A permission to cast the spell, from a named zone or from any zone it may
+/// ordinarily be cast from.
 ///
 /// “You may cast this card from your graveyard” is a waiver on `events::cast::NOT_IN_HAND` while
 /// the spell is in its caster's `zone`. Built by `THIS.may_be_cast_from(zone)`; `.if_(condition)`
@@ -15,10 +15,15 @@ use crate::terms;
 /// permission (118.9: “… by paying [cost] rather than paying its mana cost”): it emits only the
 /// alternative cost, from this zone and under this permission's condition (flashback,
 /// escape), and no waiver — a cast for the mana cost from the zone is not allowed by it.
+/// `THIS.may_be_cast()` names no zone: it gives no waiver at all (702.162a: “functions in
+/// any zone from which the spell may be cast”), and `.by(cost)` casts from the cost's own
+/// zone. `.transformed()` / `.converted()` say how the spell is cast (702.146a, 702.162a;
+/// 712.8c), carried on the alternative cost; `CastForm::for_alternative_cost` reads it there.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MayCastFrom {
-    pub(crate) zone: terms::OwnedZoneName,
+    pub(crate) zone: Option<terms::OwnedZoneName>,
     pub(crate) when: Option<logic::Condition>,
+    pub(crate) form: terms::CastFormKind,
 }
 
 impl MayCastFrom {
@@ -26,6 +31,20 @@ impl MayCastFrom {
     #[must_use]
     pub fn if_(mut self, condition: logic::Condition) -> Self {
         self.when = Some(condition);
+        self
+    }
+
+    /// “cast this card transformed” (702.146a): back face up (712.8c).
+    #[must_use]
+    pub const fn transformed(mut self) -> Self {
+        self.form = terms::CastFormKind::Transformed;
+        self
+    }
+
+    /// “cast this card converted” (702.162a): back face up (712.8c).
+    #[must_use]
+    pub const fn converted(mut self) -> Self {
+        self.form = terms::CastFormKind::Converted;
         self
     }
 }
@@ -46,29 +65,10 @@ impl MayCastFrom {
     /// (`Keyword::abilities`), as it does a `RatherThan` cost.
     #[must_use]
     pub fn by(self, cost: logic::RatherThan) -> terms::Modification {}
-}
 
-impl MayCastFrom {
-    pub(crate) fn build(self) -> terms::Modification {
-        let from_zone = events::Cast::SPELL.is_in(self.zone.of(events::Cast::CASTER));
-        let when = match self.when {
-            Some(when) => from_zone & when,
-            None => from_zone,
-        };
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::Restriction(events::cast::NOT_IN_HAND),
-            change: terms::Change::Allow {
-                holder: events::Cast::SPELL.into(),
-                when,
-            },
-        })
-    }
-}
-
-impl From<MayCastFrom> for terms::Modification {
-    fn from(permission: MayCastFrom) -> Self {
-        permission.build()
-    }
+    /// The waiver on `NOT_IN_HAND` for this zone, or `None` when no zone is named:
+    /// `may_be_cast()` gives no zone permission, so it builds no modification.
+    pub(crate) fn build(self) -> Option<terms::Modification> {}
 }
 
 #[cfg(test)]
@@ -85,7 +85,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let plain: terms::Modification = THIS.may_be_cast_from(GRAVEYARD).into();
+        let plain = THIS.may_be_cast_from(GRAVEYARD).build().unwrap();
         let from_zone = events::Cast::SPELL.is_in(GRAVEYARD.of(events::Cast::CASTER));
         assert_eq!(
             plain,
@@ -97,8 +97,8 @@ mod tests {
                 },
             })
         );
-        let conditional: terms::Modification =
-            THIS.may_be_cast_from(GRAVEYARD).if_(logic::Condition::True).into();
+        let conditional =
+            THIS.may_be_cast_from(GRAVEYARD).if_(logic::Condition::True).build().unwrap();
         assert_eq!(
             conditional,
             terms::Modification::Rule(terms::RuleChange {
@@ -133,6 +133,7 @@ mod tests {
             by_cost,
             terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
                 terms::AlternativeCost {
+                    form: terms::CastFormKind::Alternative,
                     id: terms::KeywordId(""),
                     instance: 0,
                     mana: cost![2, U],
@@ -143,5 +144,29 @@ mod tests {
                 }
             ))))
         );
+        let transformed = THIS
+            .may_be_cast_from(GRAVEYARD)
+            .transformed()
+            .by(pay(cost![2, U]).rather_than(MANA_COST));
+        assert!(matches!(
+            transformed,
+            terms::Modification::CastingCost(ref casting)
+                if matches!(&**casting, terms::CastingCost::Alternative(alternative)
+                    if alternative.form == terms::CastFormKind::Transformed
+                        && alternative.from == terms::ZoneName::Graveyard)
+        ));
+        assert_eq!(
+            THIS.may_be_cast().build(),
+            None,
+            "702.162a: may_be_cast() gives no zone permission"
+        );
+        let converted = THIS.may_be_cast().converted().by(pay(cost![2, U]).rather_than(MANA_COST));
+        assert!(matches!(
+            converted,
+            terms::Modification::CastingCost(ref casting)
+                if matches!(&**casting, terms::CastingCost::Alternative(alternative)
+                    if alternative.form == terms::CastFormKind::Converted
+                        && alternative.from == terms::ZoneName::Hand)
+        ));
     }
 }

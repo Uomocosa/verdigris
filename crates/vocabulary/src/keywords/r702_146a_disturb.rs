@@ -9,8 +9,10 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The cost is written on the permission: `THIS.may_be_cast_from(GRAVEYARD)`
-/// `.by(pay(cost).rather_than(MANA_COST))` — the alternative cost (118.9) is the permission to
-/// cast from the graveyard, read at cast time. Casting
+/// `.transformed().by(pay(cost).rather_than(MANA_COST))` — `.transformed()` says the
+/// back face on the alternative cost itself (712.8c), and `CastForm::for_alternative_cost`
+/// reads it there, never from this keyword's id. The alternative cost (118.9) is the
+/// permission to cast from the graveyard, read at cast time. Casting
 /// with it is
 /// `CastForm::BackFace`: the considered definition is the card turned back face up
 /// (712.8c, “the resulting spell will have its back face up and have only the characteristics
@@ -30,7 +32,7 @@ use crate::prelude::*;
 /// have no fixture: only the nonmodal transformed cast of 712.8c is modelled.
 #[keyword(ID)]
 pub fn disturb(cost: logic::Cost) -> logic::Keyword {
-    THIS.may_be_cast_from(GRAVEYARD).by(pay(cost).rather_than(MANA_COST))
+    THIS.may_be_cast_from(GRAVEYARD).transformed().by(pay(cost).rather_than(MANA_COST))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.146a/disturb");
@@ -60,6 +62,11 @@ mod tests {
             keyword.alternative_cost().map(|alternative| alternative.from),
             Some(terms::ZoneName::Graveyard),
             "702.146a: cast transformed from your graveyard"
+        );
+        assert_eq!(
+            keyword.alternative_cost().map(|alternative| alternative.form),
+            Some(terms::CastFormKind::Transformed),
+            "702.146a: the cost says transformed, so cast_form reads the back face from it"
         );
     }
 }

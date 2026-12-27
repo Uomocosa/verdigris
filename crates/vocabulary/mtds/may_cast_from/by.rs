@@ -15,7 +15,12 @@ pub fn by(permission: logic::MayCastFrom, cost: logic::RatherThan) -> terms::Mod
             mana: cost.mana,
             parts: cost.parts,
             condition,
-            from: terms::ZoneName::from(permission.zone),
+            from: permission.zone.map_or(cost.from, terms::ZoneName::from),
+            form: if permission.form == terms::CastFormKind::Alternative {
+                cost.form
+            } else {
+                permission.form
+            },
             to_graveyard_if_not_cast: false,
         },
     ))))
@@ -42,6 +47,7 @@ mod tests {
             plain,
             terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
                 terms::AlternativeCost {
+                    form: terms::CastFormKind::Alternative,
                     id: terms::KeywordId(""),
                     instance: 0,
                     mana: cost![2, U],

@@ -67,6 +67,7 @@ mod tests {
         assert_eq!(
             keyword.alternative_cost(),
             Some(terms::AlternativeCost {
+                form: terms::CastFormKind::Alternative,
                 id: terms::KeywordId("702.138a/escape"),
                 instance: 0,
                 mana: cost![R, R],

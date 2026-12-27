@@ -11,6 +11,7 @@ pub fn suspend_abilities(definition: &logic::CardDefinition) -> Vec<terms::Suspe
                 amount: terms::KeywordAmount(amount),
                 suspend_cost,
                 cast: terms::AlternativeCost {
+                    form: terms::CastFormKind::Alternative,
                     id: keyword.id,
                     instance: 0,
                     mana: logic::Cost::default(),

@@ -311,6 +311,7 @@ fn announced_alternative_cost(
             zone_lookup.get(**in_zone).ok().and_then(|(_, zone_name, _)| {
                 definition.face_down_ability(keyword).map(|ability| {
                     vocabulary::terms::AlternativeCost {
+                        form: vocabulary::terms::CastFormKind::Alternative,
                         id: keyword,
                         instance: 0,
                         mana: ability.cast_cost,

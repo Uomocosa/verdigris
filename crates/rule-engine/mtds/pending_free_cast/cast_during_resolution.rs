@@ -255,6 +255,7 @@ mod tests {
                         from_zone: stack_zone,
                         from: terms::ZoneName::Hand,
                         alternative: terms::AlternativeCost {
+                            form: terms::CastFormKind::Alternative,
                             id: terms::KeywordId("702.35a/madness"),
                             instance: 0,
                             mana: cost![R],

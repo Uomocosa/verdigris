@@ -57,6 +57,7 @@ mod tests {
         assert_eq!(
             keyword.alternative_cost(),
             Some(terms::AlternativeCost {
+                form: terms::CastFormKind::Alternative,
                 id: terms::KeywordId("702.180a/harmonize"),
                 instance: 0,
                 mana: cost![5, R, R],

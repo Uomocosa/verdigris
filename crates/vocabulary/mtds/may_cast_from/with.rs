@@ -6,16 +6,18 @@ pub fn with(
     paid: impl Into<logic::CostExpr>,
 ) -> Vec<terms::Modification> {
     let paid = paid.into();
-    let zone = terms::ZoneName::from(permission.zone);
+    let zone = permission.zone.map(terms::ZoneName::from);
     let cost = logic::Additional {
         id: terms::KeywordId(""),
         mana: paid.mana,
         parts: paid.parts,
-        from: Some(zone),
+        from: zone,
         when: terms::AdditionalCostWhen::Announced,
         repeatable: false,
     };
-    vec![permission.build(), terms::Modification::from(cost)]
+    let mut modifications: Vec<terms::Modification> = permission.build().into_iter().collect();
+    modifications.push(terms::Modification::from(cost));
+    modifications
 }
 
 #[cfg(test)]

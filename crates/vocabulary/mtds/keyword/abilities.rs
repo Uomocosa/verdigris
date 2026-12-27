@@ -31,6 +31,7 @@ mod tests {
             stamped[0],
             terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
                 terms::AlternativeCost {
+                    form: terms::CastFormKind::Alternative,
                     id: terms::KeywordId("702.76a/prowl"),
                     instance: 0,
                     mana: cost![2, U],

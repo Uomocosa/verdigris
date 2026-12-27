@@ -184,7 +184,10 @@ impl CastForm {
     /// for paying alternative costs"), `Bestowed` when the cost's keyword is bestow
     /// (702.103b: the spell cast bestowed becomes an Aura spell), `Alternative` otherwise.
     /// This is the one decode from the one announced-form memory
-    /// (`stack::CastWithAlternativeCost`).
+    /// (`stack::CastWithAlternativeCost`). A cost that says transformed or converted
+    /// on itself is the back-face form; a cost that still says `Alternative` falls
+    /// through to the bestow, mutate and prototype branches until their jobs move
+    /// them onto their own kinds.
     #[must_use]
     pub fn for_alternative_cost(
         printed: &logic::CardDefinition,
@@ -193,10 +196,21 @@ impl CastForm {
     ) -> Self {
         if printed.face_down_ability(id).is_some() {
             Self::FaceDown(id)
+        } else if let Some(kind) = alternative_cost_form(printed, id, instance)
+            && kind != terms::CastFormKind::Alternative
+        {
+            match kind {
+                terms::CastFormKind::FaceDown => Self::FaceDown(id),
+                terms::CastFormKind::Bestowed => Self::Bestowed(id),
+                terms::CastFormKind::Transformed | terms::CastFormKind::Converted => {
+                    Self::BackFace(id)
+                }
+                terms::CastFormKind::Mutating => Self::Mutating(id),
+                terms::CastFormKind::Prototype => Self::Prototype(id),
+                terms::CastFormKind::Alternative => Self::Alternative(id, instance),
+            }
         } else if id == keywords::bestow::ID {
             Self::Bestowed(id)
-        } else if id == keywords::disturb::ID || id == keywords::more_than_meets_the_eye::ID {
-            Self::BackFace(id)
         } else if id == keywords::mutate::ID {
             Self::Mutating(id)
         } else if id == keywords::prototype::ID {
@@ -224,6 +238,26 @@ impl CastForm {
             | Self::Fused => None,
         }
     }
+}
+
+/// The casting form the alternative cost `instance` of the keyword `id` on this
+/// printed card says (`AlternativeCost::form`), if that cost is on the card.
+fn alternative_cost_form(
+    printed: &logic::CardDefinition,
+    id: terms::KeywordId,
+    instance: u32,
+) -> Option<terms::CastFormKind> {
+    let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
+        std::collections::HashMap::new();
+    for keyword in printed.keywords() {
+        let slot = instances.entry(keyword.id).or_insert(0);
+        let current = *slot;
+        *slot = current.saturating_add(1);
+        if keyword.id == id && current == instance {
+            return keyword.alternative_cost_with_instance(current).map(|cost| cost.form);
+        }
+    }
+    None
 }
 
 /// 712.8c: the printed card with its back face up, for a card cast transformed. A
@@ -886,10 +920,22 @@ mod tests {
         );
         let mut phantom = front.front().clone();
         phantom.name = "Test Phantom".into();
+        let mut front = front.front().clone();
+        front.text.push(logic::Ability::from(keywords::disturb(cost![1, U])));
         let two_faced = logic::CardDefinition::DoubleFaced {
             kind: logic::DoubleFacedKind::Nonmodal,
-            front: Box::new(front.front().clone()),
+            front: Box::new(front),
             back: Box::new(phantom),
+            up: terms::Face::Front,
+        };
+        let mut front = two_faced.front().clone();
+        front.text.push(logic::Ability::from(keywords::more_than_meets_the_eye(
+            cost![2, U],
+        )));
+        let converted = logic::CardDefinition::DoubleFaced {
+            kind: logic::DoubleFacedKind::Nonmodal,
+            front: Box::new(front),
+            back: Box::new(two_faced.back().unwrap().clone()),
             up: terms::Face::Front,
         };
         let back_face = disturb.considered_definition(&two_faced);
@@ -901,11 +947,11 @@ mod tests {
         assert_eq!(
             CastForm::for_alternative_cost(&two_faced, terms::KeywordId("702.146a/disturb"), 0),
             disturb,
-            "702.146a: disturb's alternative cost is the back-face form"
+            "702.146a: disturb says transformed on its cost, so it is the back-face form"
         );
         assert_eq!(
             CastForm::for_alternative_cost(
-                &two_faced,
+                &converted,
                 terms::KeywordId("702.162a/more-than-meets-the-eye"),
                 0
             ),

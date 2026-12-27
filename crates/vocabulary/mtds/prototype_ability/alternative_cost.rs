@@ -8,6 +8,7 @@ pub const fn alternative_cost(ability: &terms::PrototypeAbility) -> terms::Alter
         parts: Vec::new(),
         condition: None,
         from: terms::ZoneName::Hand,
+        form: terms::CastFormKind::Prototype,
         to_graveyard_if_not_cast: false,
     }
 }
@@ -29,11 +30,15 @@ mod tests {
         );
         assert_eq!(
             alternative_cost(&ability),
-            terms::AlternativeCost::mana_only(
-                terms::KeywordId("702.160a/prototype"),
-                cost![3, G, G],
-                terms::ZoneName::Hand
-            )
+            terms::AlternativeCost {
+                form: terms::CastFormKind::Prototype,
+                ..terms::AlternativeCost::mana_only(
+                    terms::KeywordId("702.160a/prototype"),
+                    cost![3, G, G],
+                    terms::ZoneName::Hand
+                )
+            },
+            "702.160a: prototype says its form on its cost"
         );
     }
 }

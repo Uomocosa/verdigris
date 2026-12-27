@@ -133,6 +133,11 @@ impl This {
     /// grant an additional cost tied to the zone (702.81a), or is used as is.
     #[must_use]
     pub fn may_be_cast_from(self, zone: impl Into<terms::ZoneName>) -> logic::MayCastFrom {}
+    /// "You may cast this card" (702.162a: "any zone from which the spell may be cast"):
+    /// no zone permission — only the zones the card may ordinarily be cast from, as the
+    /// cost `.by(..)` names. Ends in `.transformed()` / `.converted()` and `.by(..)`.
+    #[must_use]
+    pub fn may_be_cast(self) -> logic::MayCastFrom {}
     /// "This can't be cast from [condition]" (702.127a: "This half of this split card
     /// can't be cast from any zone other than a graveyard"): a `Restrict` on the cast
     /// while the condition holds. The restriction id is empty here; the enclosing

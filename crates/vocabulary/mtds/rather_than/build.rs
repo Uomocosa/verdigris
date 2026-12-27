@@ -10,6 +10,7 @@ pub fn build(cost: logic::RatherThan, condition: Option<logic::Condition>) -> te
             parts: cost.parts,
             condition: condition.or(cost.condition),
             from: cost.from,
+            form: cost.form,
             to_graveyard_if_not_cast: false,
         },
     ))))
@@ -35,6 +36,7 @@ mod tests {
             conditional,
             terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
                 terms::AlternativeCost {
+                    form: terms::CastFormKind::Alternative,
                     id: terms::KeywordId(""),
                     instance: 0,
                     mana: cost![2, U],
@@ -53,6 +55,7 @@ mod tests {
             from_graveyard,
             terms::Modification::CastingCost(Box::new(terms::CastingCost::Alternative(Box::new(
                 terms::AlternativeCost {
+                    form: terms::CastFormKind::Alternative,
                     id: terms::KeywordId(""),
                     instance: 0,
                     mana: cost![2, U],

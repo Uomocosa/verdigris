@@ -60,6 +60,7 @@ mod tests {
         assert_eq!(
             keyword.alternative_cost(),
             Some(terms::AlternativeCost {
+                form: terms::CastFormKind::Alternative,
                 id: ID,
                 instance: 0,
                 mana: cost![5, U],
@@ -76,6 +77,7 @@ mod tests {
         assert_eq!(
             card.alternative_cast_cost_from(terms::ZoneName::Hand),
             Some(terms::AlternativeCost {
+                form: terms::CastFormKind::Alternative,
                 id: ID,
                 instance: 0,
                 mana: cost![5, U],
