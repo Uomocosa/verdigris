@@ -312,7 +312,7 @@ Card text reads like the printed card; conversions are the builder's job. A buil
 let phyrexian_germ_token: fn() -> logic::CardDefinition = germ_token;
 create(1, phyrexian_germ_token.into())
 put(terms::ArgRef::from(THIS))
-// Good: create(count, impl Into<logic::TokenDefinition>), put(impl Into<logic::PutObject>)
+// Good: create(count, token), put(impl Into<logic::PutObject>)
 create(1, germ_token)
 put(THIS)
 ```

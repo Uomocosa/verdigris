@@ -25,7 +25,7 @@ pub fn perform_special_effects<E: Event>(
         } => {
             outputs.push(rules::EffectOutput::CreateTokens {
                 count: performer.resolve_amount(count, context),
-                definition: *definition,
+                definition: definition.clone(),
                 owner: creator,
                 enters_tapped: *enters_tapped,
                 then: then.map(|effect| Box::new(effect.clone())),

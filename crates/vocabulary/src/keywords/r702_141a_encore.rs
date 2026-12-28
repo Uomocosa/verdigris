@@ -34,7 +34,7 @@ use crate::prelude::*;
 pub fn encore(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & exile(THIS),
-        create_copy_of(count(OPPONENT), THIS).then(|tokens| {
+        create(count(OPPONENT), copy_of(THIS)).then(|tokens| {
             tokens.gain(haste()).until_end_of_game()
                 & tokens.must_attack().until_end_of_turn()
                 & delayed(at(the_next(END_STEP), |_| sacrifice(tokens)))

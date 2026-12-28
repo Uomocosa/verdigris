@@ -2,20 +2,20 @@ use crate::logic;
 use crate::terms;
 
 #[must_use]
-pub fn copy(object: impl Into<terms::ArgRef>) -> CopyOf {
-    CopyOf {
+pub fn copy(object: impl Into<terms::ArgRef>) -> SpellCopyEffect {
+    SpellCopyEffect {
         object: object.into(),
         except: None,
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct CopyOf {
+pub struct SpellCopyEffect {
     object: terms::ArgRef,
     except: Option<terms::KeywordId>,
 }
 
-impl CopyOf {
+impl SpellCopyEffect {
     #[must_use]
     pub const fn except(mut self, keyword: &logic::Keyword) -> Self {
         self.except = Some(keyword.id);
@@ -39,13 +39,13 @@ impl CopyOf {
     }
 }
 
-impl From<CopyOf> for logic::Effect {
-    fn from(copy: CopyOf) -> Self {
-        copy.with_count(terms::Amount::Fixed(1))
+impl From<SpellCopyEffect> for logic::Effect {
+    fn from(spell_copy: SpellCopyEffect) -> Self {
+        spell_copy.with_count(terms::Amount::Fixed(1))
     }
 }
 
-impl std::ops::Mul<terms::Amount> for CopyOf {
+impl std::ops::Mul<terms::Amount> for SpellCopyEffect {
     type Output = logic::Effect;
 
     fn mul(self, count: terms::Amount) -> logic::Effect {
@@ -53,7 +53,7 @@ impl std::ops::Mul<terms::Amount> for CopyOf {
     }
 }
 
-impl std::ops::BitAnd<logic::Effect> for CopyOf {
+impl std::ops::BitAnd<logic::Effect> for SpellCopyEffect {
     type Output = logic::Effect;
 
     fn bitand(self, next: logic::Effect) -> Self::Output {

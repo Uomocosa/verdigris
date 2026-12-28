@@ -2,6 +2,20 @@ use crate::logic;
 use crate::terms;
 use derive_more::Deref;
 
+pub trait TokenToCreate {
+    fn kind(self, count: terms::Amount) -> terms::EffectKind;
+}
+
+impl<F: Fn() -> logic::CardDefinition + Send + Sync + 'static> TokenToCreate for F {
+    fn kind(self, count: terms::Amount) -> terms::EffectKind {
+        terms::EffectKind::CreateTokens {
+            count,
+            definition: logic::TokenDefinition::from(self),
+            enters_tapped: false,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
 pub struct CreateEffect(logic::Effect);
 
@@ -27,8 +41,12 @@ impl CreateEffect {
     #[must_use]
     pub const fn tapped(mut self) -> Self {
         let Self(effect) = &mut self;
-        if let terms::EffectKind::CreateTokens { enters_tapped, .. } = &mut effect.kind {
-            *enters_tapped = true;
+        match &mut effect.kind {
+            terms::EffectKind::CreateTokens { enters_tapped, .. }
+            | terms::EffectKind::CreateCopyTokens { enters_tapped, .. } => {
+                *enters_tapped = true;
+            }
+            _ => {}
         }
         self
     }
@@ -57,9 +75,6 @@ impl From<CreateEffect> for logic::Effect {
 }
 
 #[must_use]
-pub fn create(
-    count: impl Into<terms::Amount>,
-    token: fn() -> logic::CardDefinition,
-) -> CreateEffect {
-    CreateEffect::of(count.into(), logic::TokenDefinition::from(token))
+pub fn create(count: impl Into<terms::Amount>, token: impl TokenToCreate) -> CreateEffect {
+    CreateEffect(logic::Effect::from_kind(token.kind(count.into())))
 }

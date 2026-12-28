@@ -24,11 +24,14 @@ use crate::prelude::*;
 pub fn eternalize(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & exile(THIS),
-        create_copy_of(1, THIS)
-            .except_color(BLACK)
-            .except_power_toughness(pt!(4, 4))
-            .no_mana_cost()
-            .in_addition_to_types(ZOMBIE),
+        create(
+            1,
+            copy_of(THIS)
+                .except_color(BLACK)
+                .except_power_toughness(pt!(4, 4))
+                .no_mana_cost()
+                .in_addition_to_types(ZOMBIE),
+        ),
     )
     .functions_in(GRAVEYARD)
     .only_as_a_sorcery()

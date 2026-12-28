@@ -221,7 +221,7 @@ impl ArgRef {
     pub fn create(
         self,
         count: impl Into<terms::Amount>,
-        token: fn() -> logic::CardDefinition,
+        token: impl card_text::TokenToCreate,
     ) -> card_text::effects::CreateEffect {
         card_text::create(count, token).affected_by(self)
     }
