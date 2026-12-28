@@ -102,7 +102,7 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "enters tapped", "enters with N counters" | 614.1c `Modify` | `statics::enter_tapped()`, `statics::enters_with(amount)` |
 | "[Objects] enter tapped" | 614.1d `Modify` | `all(filter).enter_tapped()` |
 | "can't enter the battlefield" | rule change `Restrict` | `all(filter).cant::<MoveToZone>(enter_the_battlefield())` |
-| "..., and also / additionally" | `Hook` | `THIS.whenever(deals_damage()).also(..)` |
+| "..., and also / additionally" | `Hook` | `THIS.provided(DEAL_DAMAGE).also(|damage| ..)` |
 | "doesn't [verb]", "you don't lose ..." | `Skip` | `THIS.doesnt(tap()).when_caused_by(attack())` |
 | "maximum hand size", "one additional land" | value rule | `all(..).no_maximum_hand_size()`, `all(..).play_additional_lands(1)` |
 | "target creature", "each opponent" | target / roles | `target(1, creature())`, `each_opponent()` |
@@ -217,8 +217,8 @@ THIS.counts_as(LETHAL_DAMAGE).if_(assigning_combat_damage().greater_than(0)) // 
 THIS.doesnt(tap()).when_caused_by(attack())                      // Skip on Tap, cause = attack
 
 // Lifelink, 702.15b: damage also causes its controller to gain that much life
-THIS.whenever(deals_damage())
-    .also(its_controller().gain_life(damage_amount()))             // Hook
+THIS.provided(DEAL_DAMAGE)
+    .also(|damage| damage.source().controller().gain_life(damage.amount())) // Hook
 
 // "Attacking creatures you control are considered to attack alone." (TEST_ATTACK_ALONE)
 all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACK_ALONE)              // Static + Definition

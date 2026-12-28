@@ -179,6 +179,7 @@ impl<E: logic::Event> From<logic::CantRestriction<E>> for EventVerb {
 mod tests {
     use crate::DAMAGE_MARKED;
     use crate::DEAL_COMBAT_DAMAGE;
+    use crate::DEAL_DAMAGE;
     use crate::LOSES_LIFE;
     use crate::MINUS_ONE_MINUS_ONE;
     use crate::PLAYER;
@@ -193,15 +194,15 @@ mod tests {
     #[test]
     fn test_usage() {
         let built = THIS
-            .whenever(card_text::deals_damage())
-            .also(card_text::its_controller().gain_life(card_text::damage_amount()));
+            .provided(DEAL_DAMAGE)
+            .also(|damage| damage.source().controller().gain_life(damage.amount()));
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::event::<events::DealDamage>(),
                 change: terms::Change::Hook {
                     holder: events::DealDamage::SOURCE.into(),
-                    when: logic::Condition::True,
+                    when: logic::Condition::from(DEAL_DAMAGE).of(events::DealDamage::SOURCE),
                     then: terms::Then::Effects(vec![
                         card_text::gain_life(card_text::damage_amount(),)
                             .affected_by(card_text::its_controller())
@@ -280,10 +281,8 @@ mod tests {
     #[test]
     fn narrowed_hook_asks_the_definition_of_the_damage_source() {
         let narrowed = THIS
-            .whenever(card_text::deals_damage().provided(
-                DEAL_COMBAT_DAMAGE & logic::Filter::from(PLAYER).of(card_text::recipient()),
-            ))
-            .also(card_text::gain_life(1));
+            .provided(DEAL_COMBAT_DAMAGE & logic::Filter::from(PLAYER).of(card_text::recipient()))
+            .also(|_| card_text::gain_life(1));
         let terms::Modification::Rule(change) = narrowed else {
             panic!("a damage hook is a rule change");
         };

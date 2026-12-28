@@ -3,11 +3,6 @@ use crate::logic;
 use crate::terms;
 
 #[must_use]
-pub const fn deals_damage() -> logic::DamageHook {
-    logic::DamageHook(logic::Condition::True)
-}
-
-#[must_use]
 pub const fn damage_amount() -> terms::Amount {
     terms::Amount::FromArg(events::DealDamage::AMOUNT)
 }

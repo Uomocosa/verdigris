@@ -88,8 +88,7 @@ pub use remove_all::remove_all;
 pub use remove_counter::remove_counter;
 pub use replace_all::replace_all;
 pub use replacements::{
-    TAP, all_damage, damage_amount, deals_damage, its_controller, prevent, recipient,
-    spell_or_ability,
+    TAP, all_damage, damage_amount, its_controller, prevent, recipient, spell_or_ability,
 };
 pub use restrictions::{
     SpellsOrAbilities, activating, activating_player, attached, attack, block, blocked,

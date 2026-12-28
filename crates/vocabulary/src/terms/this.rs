@@ -117,8 +117,6 @@ impl This {
     #[must_use]
     pub fn join(self, definition: impl Into<logic::Definition>) -> terms::Modification { definition.into().widened(logic::Condition::True) }
     #[must_use]
-    pub const fn whenever(self, hook: logic::DamageHook) -> logic::DamageHook { hook }
-    #[must_use]
     pub const fn instead_of(self, result: terms::ResultId) -> logic::InsteadOf { logic::InsteadOf { result } }
     #[must_use]
     pub fn doesnt(self, verb: impl Into<logic::EventVerb>) -> logic::SkipEvent { logic::SkipEvent::of(verb.into()) }
