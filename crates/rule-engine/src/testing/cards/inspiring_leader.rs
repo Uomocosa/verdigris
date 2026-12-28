@@ -7,7 +7,7 @@ pub const INSPIRING_LEADER: Card = Card {
             cards::CardDefinition::from_enchantment("Inspiring Leader", cost![2, W])
                 .supertype(cards::Supertype::Legendary)
                 .subtype(vocabulary::BACKGROUND);
-            all(vocabulary::card_text::filters::commander() & creature() & controlled_by(YOU))
+            all(vocabulary::card_text::filters::commander() & creature() & owned_by(YOU))
                 .gain(all(creature() & token() & controlled_by(YOU)).get_pt(2, 2)),
         }
     },

@@ -66,6 +66,21 @@ fn partner_with_pair_that_is_not_legendary_is_rejected_where_mockgame_sets_them(
 }
 
 #[test]
+#[should_panic(expected = "702.124i")]
+#[ignore = "known bug: a one-sided 'partner with' pair is accepted as two commanders, because the quality written by partner_with asks only for a legendary creature card with the named name and never that the named card has 'partner with' back; expected: 702.124i \"if each has a 'partner with [name]' ability with the other's name\"; fix: add has_keyword of partner with to the quality partner_with writes in r702_124i_partner_with.rs"]
+fn partner_with_pair_without_the_reciprocal_ability_is_rejected_where_mockgame_sets_them() {
+    // 702.124i: "You may designate two legendary creature cards as your commander rather
+    // than one if each has a 'partner with [name]' ability with the other's name" —
+    // Test Partner Without Reciprocal names Thalia, Guardian of Thraben, but Thalia
+    // has no 'partner with' ability naming it back, so they cannot be designated as
+    // two commanders. No real card prints a one-sided 'partner with' pair.
+    let _ = MockGame::new([
+        P1.commanders([TEST_PARTNER_WITHOUT_RECIPROCAL, THALIA_GUARDIAN_OF_THRABEN]),
+        P2,
+    ]);
+}
+
+#[test]
 fn friends_forever_pair_may_be_designated_as_two_commanders() -> TestResult {
     // 702.124j: each of them has friends forever. The setup itself is the check:
     // MockGame rejects a pair no partner ability allows where it places them.
@@ -137,6 +152,28 @@ fn doctors_companion_cannot_be_designated_with_another_creature() {
     // 702.124m: the other commander must be a legendary Time Lord Doctor —
     // Grizzly Bears is neither legendary nor a Time Lord Doctor.
     let _ = MockGame::new([P1.commanders([BARBARA_WRIGHT, GRIZZLY_BEARS]), P2]);
+}
+
+#[test]
+#[ignore = "known bug: Doctor's companion is refused when the Doctor has its own partner ability, because is_legal_commander_pair then wants a match both ways; expected: 702.124m asks only that \"the other is a legendary Time Lord Doctor creature card that has no other creature types\" and nothing more of the Doctor; fix: let a one-sided match from Doctor's companion (and choose a Background, 702.124k) make the pair legal in is_legal_commander_pair.rs without requiring the other side's written quality to match back"]
+fn doctors_companion_may_be_designated_with_a_doctor_that_has_its_own_partner_ability() -> TestResult
+{
+    // 702.124m: "You may designate two legendary creature cards as your commander rather
+    // than one if one of them is this card and the other is a legendary Time Lord Doctor
+    // creature card that has no other creature types" — the Doctor having its own
+    // partner ability asks nothing more of it, so Barbara Wright and Test Doctor With
+    // Partner may be designated as two commanders. No real Doctor card has a partner
+    // ability of its own.
+    let (game, [p1, _]) = MockGame::new([
+        P1.commanders([BARBARA_WRIGHT, TEST_DOCTOR_WITH_PARTNER]),
+        P2,
+    ]);
+    let [barbara] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(BARBARA_WRIGHT)?;
+    let [doctor] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(TEST_DOCTOR_WITH_PARTNER)?;
+    assert!(game.player(p1).cards_in(COMMAND_ZONE).has(BARBARA_WRIGHT));
+    assert!(game.player(p1).cards_in(COMMAND_ZONE).has(TEST_DOCTOR_WITH_PARTNER));
+    let _ = (barbara, doctor);
+    Ok(())
 }
 
 #[test]

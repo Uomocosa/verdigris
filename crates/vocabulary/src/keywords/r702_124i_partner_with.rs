@@ -14,9 +14,11 @@ use crate::prelude::*;
 /// no deck-construction phase — a `MockGame` setup placing two cards in the command
 /// zone (`commanders`) is the designation, and it is checked there against what
 /// each card wrote (`CardDefinition::may_be_commander_with`), never against this
-/// keyword’s id; the named card must write the reciprocal name back for the pair
-/// to be legal, so the two lines together say “each has a ‘partner with [name]’
-/// ability with the other’s name.”
+/// keyword’s id. Known bug: the quality below asks only for a legendary creature
+/// card named [name], so a one-sided pair is accepted today, missing 702.124i’s
+/// words “if each has a ‘partner with [name]’ ability with the other’s name”; fix:
+/// add `has_keyword` of partner with to this quality. Ignored test:
+/// `partner_with_pair_without_the_reciprocal_ability_is_rejected_where_mockgame_sets_them`.
 ///
 /// Current printed text (e.g. Ley Weaver): “Partner with Lore Weaver (When this creature enters,
 /// target player may put Lore Weaver into their hand from their library, then shuffle.)” — the same

@@ -16,7 +16,13 @@ use crate::prelude::*;
 /// has no deck-construction phase — a `MockGame` setup placing two cards in the
 /// command zone (`commanders`) is the designation, and it is checked there
 /// against what each card wrote (`CardDefinition::may_be_commander_with`), never
-/// against this keyword’s id.
+/// against this keyword’s id. Known bug: if the Doctor card itself writes a
+/// partner quality, the pair check wants a match both ways and refuses the pair,
+/// missing that 702.124m asks nothing more of the Doctor than that “the other is a
+/// legendary Time Lord Doctor creature card that has no other creature types”;
+/// fix: let a one-sided match from this ability (and 702.124k) make the pair legal
+/// in the pair check. Ignored test:
+/// `doctors_companion_may_be_designated_with_a_doctor_that_has_its_own_partner_ability`.
 #[keyword("702.124/doctors-companion")]
 pub fn doctors_companion() -> logic::Keyword {
     let only_time_lord_doctor = CREATURE_TYPES
