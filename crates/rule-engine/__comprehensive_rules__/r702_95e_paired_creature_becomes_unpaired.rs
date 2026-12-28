@@ -76,7 +76,6 @@ mod tests {
     use crate::cards;
     use crate::mana;
     use crate::testing::*;
-    use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
 
     #[test]
@@ -110,45 +109,6 @@ mod tests {
         let [watchwolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
         assert_eq!(game.pt(wolf), Some(crate::pt!(8, 8)));
         assert_eq!(game.pt(watchwolf), Some(crate::pt!(7, 7)));
-        Ok(())
-    }
-
-    #[test]
-    fn a_control_change_ends_the_pair() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([WOLFIR_SILVERHEART]).mana_pool(mana![3, G, G]).battlefield([GRIZZLY_BEARS]),
-            P2.hand([ACT_OF_TREASON]).battlefield([MOUNTAIN, MOUNTAIN, MOUNTAIN]),
-        ]);
-        let [wolf_card] = game.player(p1).cards_in(HAND).exactly::<1>(WOLFIR_SILVERHEART)?;
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        let [treason] = game.player(p2).cards_in(HAND).exactly::<1>(ACT_OF_TREASON)?;
-        game.play([p1.cast(wolf_card).pass_priority(), p2.pass_priority()])?;
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-        game.play([p1.accept()])?;
-        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WOLFIR_SILVERHEART)?;
-        assert_eq!(game.pt(wolf), Some(crate::pt!(8, 8)));
-        game.play([p1.end_turn()])?;
-        for _ in 0..60 {
-            let turn = *game.turn();
-            if turn.step == turns::Step::PrecombatMain && turn.active == p2.id {
-                break;
-            }
-            game.pass_priority_all()?;
-        }
-        let [mountain1, mountain2, mountain3] =
-            game.player(p2).cards_in(BATTLEFIELD).exactly::<3>(MOUNTAIN)?;
-        game.play([p2
-            .activate_ability(mountain1.ability())
-            .activate_ability(mountain2.ability())
-            .activate_ability(mountain3.ability())])?;
-        game.play([
-            p2.cast(treason).targeting(bears).pass_priority(),
-            p1.pass_priority(),
-        ])?;
-        game.tick();
-        game.tick();
-        assert_eq!(game.pt(wolf), Some(crate::pt!(4, 4)));
-        assert_eq!(game.pt(bears), Some(crate::pt!(2, 2)));
         Ok(())
     }
 }

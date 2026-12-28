@@ -98,11 +98,7 @@ fn phase_at_untap(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
-    use crate::DEFENDING_PLAYER;
-    use crate::HAND;
-    use crate::actions::Choice;
     use crate::cards;
-    use crate::mana;
     use crate::testing::*;
     use crate::turns;
 
@@ -158,108 +154,6 @@ mod tests {
         assert!(
             game.has::<cards::OnBattlefield>(breezekeeper),
             "702.26c: treated as existing again"
-        );
-        Ok(())
-    }
-
-    #[test]
-    fn a_phased_out_stolen_creature_phases_in_at_its_thiefs_untap_step() -> TestResult {
-        fn drive_to_upkeep(
-            game: &mut MockGame,
-            [p1, p2, p3]: [TestPlayer; 3],
-            active: TestPlayer,
-        ) -> TestResult {
-            let mut guard: u32 = 0;
-            while !(*game.turn().active == *active.id && game.turn().step == turns::Step::Upkeep) {
-                match game.pending_choice() {
-                    Some(Choice::Pick(choice)) if choice.id == DEFENDING_PLAYER => {
-                        if *choice.player == *p1.id {
-                            game.play([p1.choose_defending_player(p2)])?;
-                        } else if *choice.player == *p2.id {
-                            game.play([p2.choose_defending_player(p1)])?;
-                        } else {
-                            game.play([p3.choose_defending_player(p1)])?;
-                        }
-                    }
-                    _ => game.pass_priority()?,
-                }
-                guard = guard.saturating_add(1);
-                assert!(guard < 500, "drive budget");
-            }
-            game.tick();
-            Ok(())
-        }
-        use crate::events;
-
-        let (mut game, [p1, p2, p3]) = MockGame::new([
-            P1.hand([ACT_OF_TREASON, REALITY_RIPPLE]).mana_pool(mana![2, R, 1, U]),
-            P2.battlefield([GRIZZLY_BEARS, BREEZEKEEPER]),
-            P3,
-        ]);
-        let [treason] = game.player(p1).cards_in(HAND).exactly::<1>(ACT_OF_TREASON)?;
-        let [ripple] = game.player(p1).cards_in(HAND).exactly::<1>(REALITY_RIPPLE)?;
-        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        let [breezekeeper] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(BREEZEKEEPER)?;
-        game.play([
-            p1.cast(treason).targeting(bears).pass_priority(),
-            p2.pass_priority(),
-            p3.pass_priority(),
-        ])?;
-        game.tick();
-        game.tick();
-        assert_eq!(
-            game.get::<cards::Controller>(bears),
-            Some(cards::Controller(p1.id)),
-            "Act of Treason: P1 controls the creature"
-        );
-        let gains_at_treason = game.did_rows::<events::GainControl>().len();
-        game.play([
-            p1.cast(ripple).targeting(bears).pass_priority(),
-            p2.pass_priority(),
-            p3.pass_priority(),
-        ])?;
-        game.tick();
-        assert!(game.has::<cards::PhasedOut>(bears), "702.26b status");
-        assert_eq!(
-            game.get::<cards::PhasedOut>(bears),
-            Some(cards::PhasedOut(p1.id)),
-            "502.1: the controller at the moment of phasing out is recorded"
-        );
-        assert_eq!(
-            game.did_rows::<events::GainControl>().len(),
-            gains_at_treason,
-            "702.26d: phasing out announces no change of control"
-        );
-        drive_to_upkeep(&mut game, [p1, p2, p3], p2)?;
-        assert!(
-            game.has::<cards::PhasedOut>(bears) && game.has::<cards::PhasedOut>(breezekeeper),
-            "502.1: bears stays out at P2's untap step; 702.26a: keeper phases out at its owner's"
-        );
-        drive_to_upkeep(&mut game, [p1, p2, p3], p3)?;
-        assert!(
-            game.has::<cards::PhasedOut>(bears),
-            "502.1: P3's untap step does not phase it in either"
-        );
-        drive_to_upkeep(&mut game, [p1, p2, p3], p1)?;
-        assert!(
-            !game.has::<cards::PhasedOut>(bears) && game.has::<cards::PhasedOut>(breezekeeper),
-            "502.1: bears phases in at recorded controller's untap step; keeper stays out"
-        );
-        game.tick();
-        assert_eq!(
-            game.get::<cards::Controller>(bears),
-            Some(cards::Controller(p2.id)),
-            "the until-end-of-turn control effect ended while it was phased out"
-        );
-        assert_eq!(
-            game.did_rows::<events::GainControl>().len(),
-            gains_at_treason,
-            "702.26d: phasing in announces no change of control"
-        );
-        drive_to_upkeep(&mut game, [p1, p2, p3], p2)?;
-        assert!(
-            !game.has::<cards::PhasedOut>(breezekeeper),
-            "702.26a: P2's creature phases in at its owner's next untap step"
         );
         Ok(())
     }

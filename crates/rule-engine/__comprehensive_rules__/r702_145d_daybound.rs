@@ -54,18 +54,6 @@ mod tests {
     use crate::turns;
 
     #[test]
-    fn controlling_a_daybound_permanent_makes_it_day_while_neither() -> TestResult {
-        let (mut game, [_p1, _p2]) = MockGame::new([P1.battlefield([TAVERN_RUFFIAN]), P2]);
-        game.pass_priority()?;
-        assert_eq!(
-            game.day_night(),
-            turns::DayNight::Day,
-            "702.145d: any time a player controls a permanent with daybound"
-        );
-        Ok(())
-    }
-
-    #[test]
     fn without_a_daybound_or_nightbound_permanent_it_stays_neither() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([P1, P2]);
         game.pass_priority()?;

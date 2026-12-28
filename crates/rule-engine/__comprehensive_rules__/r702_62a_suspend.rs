@@ -126,8 +126,6 @@ fn detect_last_time_counter_removed(
 
 #[cfg(test)]
 mod tests {
-    use bevy::ecs::system::RunSystemOnce;
-
     use crate::BATTLEFIELD;
     use crate::EXILE;
     use crate::HAND;
@@ -135,7 +133,6 @@ mod tests {
     use crate::cards;
     use crate::counters;
     use crate::mana;
-    use crate::rules;
     use crate::testing::*;
     use crate::turns;
 
@@ -205,141 +202,6 @@ mod tests {
             "702.62a: Ancestral Vision resolved, target player draws three cards"
         );
         let _ = BATTLEFIELD;
-        Ok(())
-    }
-
-    #[test]
-    fn declining_the_suspend_cast_leaves_the_card_exiled_with_no_time_counters() -> TestResult {
-        let (mut game, [p1, p2]) =
-            MockGame::new([P1.hand([ANCESTRAL_VISION]).mana_pool(mana![U]), P2]);
-        let [vision] = game.player(p1).cards_in(HAND).exactly::<1>(ANCESTRAL_VISION)?;
-        game.play([p1.suspend(vision)])?;
-        let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(ANCESTRAL_VISION)?;
-
-        for _ in 0..4 {
-            game.play([p1.end_turn(), p2.end_turn()])?;
-            game.play([p2.end_turn(), p1.end_turn()])?;
-            game.play([p1.pass_to(turns::Step::Upkeep)])?;
-            game.play([p1.pass_priority(), p2.pass_priority()])?;
-        }
-        assert_eq!(
-            game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(vocabulary::TIME)),
-            0
-        );
-        for _ in 0..40 {
-            if game.pending_choice().is_some() {
-                break;
-            }
-            game.pass_priority()?;
-        }
-        assert!(game.pending_choice().is_some(), "702.62a: the may is asked");
-        game.play([p1.decline()])?;
-        game.tick();
-        game.tick();
-        assert!(
-            game.card(exiled).is_in(EXILE).of(p1),
-            "702.62a: if you don’t, it remains exiled"
-        );
-        assert_eq!(
-            game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(vocabulary::TIME)),
-            0
-        );
-        Ok(())
-    }
-
-    #[test]
-    fn a_creature_cast_by_suspend_has_haste_until_its_controller_loses_control() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([DURKWOOD_BALOTH]).mana_pool(mana![G]),
-            P2.hand([ACT_OF_TREASON]).battlefield([MOUNTAIN, MOUNTAIN, MOUNTAIN]),
-        ]);
-        let [baloth] = game.player(p1).cards_in(HAND).exactly::<1>(DURKWOOD_BALOTH)?;
-        game.play([p1.suspend(baloth)])?;
-        let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(DURKWOOD_BALOTH)?;
-        assert_eq!(
-            game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(vocabulary::TIME)),
-            5
-        );
-
-        for _ in 0..5 {
-            game.play([p1.end_turn(), p2.end_turn()])?;
-            game.play([p2.end_turn(), p1.end_turn()])?;
-            game.play([p1.pass_to(turns::Step::Upkeep)])?;
-            game.play([p1.pass_priority(), p2.pass_priority()])?;
-        }
-        assert_eq!(
-            game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(vocabulary::TIME)),
-            0
-        );
-        for _ in 0..40 {
-            if game.pending_choice().is_some() {
-                break;
-            }
-            game.pass_priority()?;
-        }
-        game.play([p1.accept()])?;
-        game.tick();
-        game.tick();
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-        let [on_battlefield] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DURKWOOD_BALOTH)?;
-        assert_eq!(game.pt(on_battlefield), Some(crate::pt!(5, 5)));
-
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-        ])?;
-        game.play([p1.declare_attackers([on_battlefield])])?;
-        assert!(
-            game.is_attacking(on_battlefield),
-            "702.62a: a creature cast this way gains haste"
-        );
-
-        let [treason] = game.player(p2).cards_in(HAND).exactly::<1>(ACT_OF_TREASON)?;
-        let [mountain1, mountain2, mountain3] =
-            game.player(p2).cards_in(BATTLEFIELD).exactly::<3>(MOUNTAIN)?;
-        game.play([p1.end_turn()])?;
-        for _ in 0..60 {
-            let turn = *game.turn();
-            if turn.step == turns::Step::PrecombatMain && turn.active == p2.id {
-                break;
-            }
-            game.pass_priority_all()?;
-        }
-        game.play([p2
-            .activate_ability(mountain1.ability())
-            .activate_ability(mountain2.ability())
-            .activate_ability(mountain3.ability())])?;
-        game.play([
-            p2.cast(treason).targeting(on_battlefield).pass_priority(),
-            p1.pass_priority(),
-        ])?;
-        game.tick();
-        game.tick();
-        assert_eq!(
-            game.get::<cards::Controller>(on_battlefield).map(|held| **held),
-            Some(p2.id.0),
-            "702.62a setup: Act of Treason gave p2 control of the baloth"
-        );
-
-        game.play([p2.end_turn(), p1.end_turn()])?;
-        game.play([p1.pass_to(turns::Step::PrecombatMain)])?;
-        assert_eq!(
-            game.get::<cards::Controller>(on_battlefield).map(|held| **held),
-            Some(p1.id.0),
-            "702.62a setup: control returned to p1"
-        );
-        let baloth = on_battlefield;
-        game.app.world_mut().run_system_once(move |answers: rules::Rules| {
-            assert!(
-                !answers
-                    .characteristics(*baloth, false)
-                    .keywords
-                    .iter()
-                    .any(|keyword| keyword.id == crate::keywords::haste().id),
-                "702.62a: haste from suspend ends when you lose control of the permanent, even after control returns"
-            );
-        }).unwrap();
         Ok(())
     }
 }

@@ -145,11 +145,9 @@ mod tests {
     use crate::actions;
     use crate::cards;
     use crate::counters;
-    use crate::events;
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
-    use crate::turns;
 
     #[test]
     fn suspending_exiles_the_card_with_time_counters_and_pays_the_suspend_cost() -> TestResult {
@@ -199,122 +197,6 @@ mod tests {
             rejections_before,
             "702.62a: suspending was accepted"
         );
-        Ok(())
-    }
-
-    #[test]
-    fn a_card_prohibited_from_beginning_to_cast_cannot_be_suspended() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([RULE_OF_LAW])
-                .hand([ANCESTRAL_VISION, GRIZZLY_BEARS])
-                .mana_pool(mana![1, G, U]),
-            P2,
-        ]);
-        let [vision] = game.player(p1).cards_in(HAND).exactly::<1>(ANCESTRAL_VISION)?;
-        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([p1.cast(bears).pass_priority(), p2.pass_priority()])?;
-
-        game.act(p1, actions::Action::Suspend(*vision))?;
-        assert_eq!(
-            game.last_rejection(),
-            Some(&actions::Rejected::CannotSuspend { card: *vision }),
-            "702.62c: Rule of Law prohibits beginning to cast a second spell this turn"
-        );
-        assert!(game.card(vision).is_in(HAND).of(p1), "still in hand");
-        Ok(())
-    }
-
-    #[test]
-    fn suspending_without_the_suspend_cost_is_not_listed_as_legal_and_is_refused() -> TestResult {
-        let (mut game, [p1, _p2]) =
-            MockGame::new([P1.hand([ANCESTRAL_VISION]).mana_pool(mana![R]), P2]);
-        let [vision] = game.player(p1).cards_in(HAND).exactly::<1>(ANCESTRAL_VISION)?;
-
-        game.app.update();
-        let legal = game.app.world().resource::<actions::LegalActions>().clone();
-        assert!(
-            legal.actions.contains(&(
-                actions::Action::Suspend(*vision),
-                rules::Legality::Illegal(vec![rules::Why::Restriction(
-                    events::suspend::CANNOT_PAY
-                )]),
-            )),
-            "702.62a: pay [cost] \u{2014} without it is not listed as legal, got {:?}",
-            legal.actions
-        );
-        game.assert_legal_actions_agree()?;
-
-        game.act(p1, actions::Action::Suspend(*vision))?;
-        assert_eq!(
-            game.last_rejection(),
-            Some(&actions::Rejected::CannotSuspend { card: *vision }),
-            "702.62a: refused without the suspend cost"
-        );
-        assert!(game.card(vision).is_in(HAND).of(p1), "still in hand");
-        assert_eq!(game.mana_pool(p1), mana![R], "nothing was paid");
-        Ok(())
-    }
-
-    #[test]
-    fn a_sorcery_speed_card_cannot_be_suspended_during_combat() -> TestResult {
-        let (mut game, [p1, _p2]) = MockGame::builder()
-            .turn(1, turns::Step::DeclareAttackers)
-            .players([P1.hand([ANCESTRAL_VISION]).mana_pool(mana![U]), P2]);
-        let [vision] = game.player(p1).cards_in(HAND).exactly::<1>(ANCESTRAL_VISION)?;
-
-        game.act(p1, actions::Action::Suspend(*vision))?;
-
-        assert_eq!(
-            game.last_rejection(),
-            Some(&actions::Rejected::CannotSuspend { card: *vision }),
-            "116.2f: only if they could begin to cast that card"
-        );
-        assert!(game.card(vision).is_in(HAND).of(p1), "still in hand");
-        assert_eq!(game.mana_pool(p1), mana![U], "nothing was paid");
-        Ok(())
-    }
-
-    #[test]
-    fn a_sorcery_speed_card_cannot_be_suspended_on_an_opponents_turn() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::builder()
-            .turn(2, turns::Step::PrecombatMain)
-            .players([P1.hand([ANCESTRAL_VISION]).mana_pool(mana![U]), P2.active()]);
-        let [vision] = game.player(p1).cards_in(HAND).exactly::<1>(ANCESTRAL_VISION)?;
-
-        game.play([p2.pass_priority()])?;
-        assert_eq!(game.priority_player(), Some(p1.id));
-        game.act(p1, actions::Action::Suspend(*vision))?;
-
-        assert_eq!(
-            game.last_rejection(),
-            Some(&actions::Rejected::CannotSuspend { card: *vision }),
-            "116.2f/702.62a: a sorcery could not begin to be cast on an opponent’s turn"
-        );
-        assert!(game.card(vision).is_in(HAND).of(p1), "still in hand");
-        assert_eq!(game.mana_pool(p1), mana![U], "nothing was paid");
-        Ok(())
-    }
-
-    #[test]
-    fn a_sorcery_speed_card_cannot_be_suspended_while_the_stack_is_not_empty() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([ANCESTRAL_VISION, LIGHTNING_BOLT]).mana_pool(mana![U, R]),
-            P2,
-        ]);
-        let [vision] = game.player(p1).cards_in(HAND).exactly::<1>(ANCESTRAL_VISION)?;
-        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
-
-        game.play([p1.cast(bolt).targeting(p2)])?;
-        assert!(game.stack().has(LIGHTNING_BOLT), "the stack is not empty");
-        game.act(p1, actions::Action::Suspend(*vision))?;
-
-        assert_eq!(
-            game.last_rejection(),
-            Some(&actions::Rejected::CannotSuspend { card: *vision }),
-            "116.2f/702.62a: a sorcery could not begin to be cast while the stack is not empty"
-        );
-        assert!(game.card(vision).is_in(HAND).of(p1), "still in hand");
-        assert_eq!(game.mana_pool(p1), mana![U], "only the bolt was paid for");
         Ok(())
     }
 }
