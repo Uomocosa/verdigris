@@ -16,6 +16,8 @@ description: Use before writing, editing or reviewing any Rust code or test in v
 4. For rule systems, game actions, card effects and rule-changing cards: `verdigris-rules-style`.
 5. For any new card, effect, keyword, trigger or static: `verdigris-vocabulary` (which building
    blocks to mix, and when a new event / definition / filter is allowed).
+6. For any test (writing, moving, merging, deleting or reviewing): `verdigris-testing`
+   (the only home for test rules).
 
 This file only adds what is specific to verdigris. When it conflicts with the linter, the
 linter wins; when it conflicts with an AGENTS rule, stop and ask.
@@ -50,93 +52,13 @@ assert_eq!(game.mana_pool(p1), cards::ManaPool::default());
 
 If a type needs `Default` (derives, builders), make `default()` return the named constant.
 
-## 3. MockGame tests: setup → look up → act → assert
+## 3. MockGame tests
 
-The verdigris form of SMELLS S10. Right after `MockGame::new(...)`, look up every card the
-test uses with `exactly::<N>(CARD)?`; then write the actions as one `game.play([...])` script
-built from the verb helpers (`cast`, `targeting`, `activate_ability`, `declare_attackers`,
-`declare_blockers`, `play_land`, `discard`, `pass_to`); then assert. Tests return
-`TestResult` and use `?` on every lookup and `play`, also in tests that expect an error
-(only the expected failure keeps `unwrap_err()`; keep the turbofish explicit: `exactly::<1>`).
-
-```rust
-// Good
-let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
-let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-game.play([p1.pass_to(DECLARE_ATTACKERS), p2.pass_to(DECLARE_ATTACKERS), p1.declare_attackers([bears])])?;
-assert!(game.app.world().get::<cards::Attacking>(bears.into()).is_some());
-Ok(())
-
-// Bad — play first, look up after, raw Action built by hand
-game.play([p1.pass_to(DECLARE_ATTACKERS), p2.pass_to(DECLARE_ATTACKERS)]).unwrap();
-let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
-game.act(p1, actions::Action::DeclareAttackers(vec![bears.into()]));
-```
-
-`play` starts the `pass_to` auto-passes only once every player's `pass_to` is listed, so an
-action that must happen IN a step goes after all of them as its own entry, never chained onto
-`pass_to` (`p1.pass_to(X).declare_attackers(..)` declares before step X starts). Chains of
-actions with no `pass_to` (`activate_ability(..).cast(..).targeting(..)`) are fine.
-
-Raw `game.act(..)` stays only in tests that check the engine rejects an action
-(`game.last_rejection()`). A legal action has a verb (`p1.concede()`); if one is missing, add it in
-`src/testing/__app__/` instead of using `act`. No raw `game.app.update()` either: a battlefield static applies
-after the first `pass_priority` step, a full pass rotation also ends the step (pools empty), and
-`p.pass_to(STEP)` reaches a later step. Answering a hook (`ChooseMay`, 103.6) is a legal action too: it
-has no verb yet, so the next test that needs it adds `choose_may` there. Only a card that did not exist at setup (a token) is looked up
-later, right after the step that creates it; an end-state check uses `.has(card)`.
-
-**Why:** the reader learns what is on the table before reading what happens to it, and a
-lookup placed after `play` silently depends on the card not having moved.
+Tests live in `verdigris-testing` §1-2.
 
 ## 4. Test levels and fixtures
 
-Each scenario is tested at exactly one level (RATIONALE §21, SMELLS S12):
-
-| Level | Where | What it tests | Style |
-|---|---|---|---|
-| Method | `mtds/…` `test_usage` | how to call it, one minimal case; honest corners as `#[rstest]` | `testing` fixtures |
-| Rule | `__rules__/` with `MockGame` (tests named for the behaviour they check, no `test_usage`) | simple tests, one rule at a time, the smallest setup that shows it | `MockGame` + fixtures |
-| Scenario | `tests/` (planned, does not exist yet) | complex games where several rules interact, an expected outcome, detailed asserts | `MockGame` |
-
-A method test does not repeat what its rule test shows; a `tests/` scenario exists only
-when several rules interact.
-
-**Smell — rule test named after the rule id.** The file name already carries the rule ids;
-the test name says the behaviour.
-
-```rust
-// Bad
-fn r702_19b_trample_assigns_excess_damage_to_the_defending_player()
-
-// Good
-fn trample_assigns_excess_damage_to_the_defending_player()
-```
-
-Cards in tests come from `testing` fixtures (`testing::GARRUKS_COMPANION`,
-`testing::GRIZZLY_BEARS`, …; call `(FIXTURE.definition)()` where a `CardDefinition` is
-needed), never `cards::creature(..)` built in a test (RATIONALE §20, SMELLS S11). A
-missing card gets a new fixture in `crates/rule-engine/src/testing/__fixtures__/`.
-A new fixture is a real card whenever the engine can express its whole printed text (Ranger's Guile, not
-`TEST_HEXPROOF_GRANT`). `TEST_*` cards are placeholders until enough rules exist for a real card; never add one
-when a real card fits.
-A static ability of a permanent (`statics::all(..)`, `TEST_NO_BURIALS`) only reaches the battlefield; to
-change an event for a card on the stack or in a library, give that card its own replacement
-(`TEST_NEVER_BURIED`).
-
-```rust
-// Good
-let attacker = (testing::GARRUKS_COMPANION.definition)();
-
-// Bad — hand-built card in a test
-let attacker = cards::creature("Garruk's Companion", cards::Cost::default(), pt!(3, 2)).keyword(cards::trample());
-```
-
-The crate's own tests use `crate::testing`: `crates/rule-engine/Cargo.toml` enables the
-`testing` feature for the dev-dependency on itself (lines ~18-21), and `src/lib.rs`
-gates `pub mod testing` on that feature (line ~11).
-
-**Why:** one copy of each card and each scenario, so a rules change touches one place.
+Levels, names and fixtures live in `verdigris-testing` §3.
 
 ## 5. Derived characteristics (CR 613)
 
@@ -208,28 +130,9 @@ if !definition.type_line.types.contains(&cards::CardType::Creature) { continue; 
 - Reading a card that already left its zone through the live entity → fix: use LKI.
 - A rule reads derived components where layers may be stale → fix: recompute layers first or read sources.
 
-## 6. Tests: make an existing one red (rules-style §15)
+## 6. When a test is written
 
-Red first, then green, but reuse. In this order:
-1. an existing test of the rule, with one more assert or step;
-2. an existing test of a neighbouring rule that already reaches the situation;
-3. a new test, only if 1 and 2 can't show it. Say in the report which tests you checked.
-
-```rust
-// Good: the situation is already there, one step makes the test red
-    game.play([p1.declare_attackers([bears])])?;
-    assert!(game.is_attacking(bears));
-    assert!(game.is_tapped(bears));              // new: 508.1f
-
-// Bad: a second test that repeats the whole setup to check one more thing
-    #[test]
-    fn attacking_taps_the_creature() -> TestResult { /* same 10 lines */ }
-```
-
-RUN it red on the old code. A refactor adds no test: players see the same, and an assert on internal
-bookkeeping becomes one on what players see. A refactor that uncovers a CR bug becomes a fix:
-its own commit, red first. Commit only on the full suite
-(`cargo nextest run ... --no-fail-fast`): `just test` stops at the first failure.
+When a test is written: see `verdigris-testing` §4.
 
 ## 7. Card fixtures read like oracle text
 

@@ -27,7 +27,7 @@ in the rule file's `# Notes` and in your report. Never reorder systems to get gr
 1. `references/CHANGEABLE_RULES.md`, **in full**: events, the pipeline, `RuleChange`.
 2. `references/ACTING.md`, **in full**: what a rule writes and who performs it (§5, §6, §10, §12, §13).
 3. `references/TURNS.md` when the rule touches turn order, priority or steps (§7, §8, §17).
-4. Load `verdigris-style` (it lists the other skills and files to load). Tests (§15) are in its §6.
+4. Load `verdigris-style` (it lists the other skills and files to load). For tests: `verdigris-testing`.
 5. Load `verdigris-vocabulary` before adding a card effect, keyword or rule change: mix existing
    events, definitions, filters and conditions before adding a block.
 

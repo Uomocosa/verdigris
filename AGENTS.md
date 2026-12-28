@@ -61,6 +61,7 @@ If a git hook fails, stop and report the root cause; never use `--no-verify`.
 - Never add `#[allow(clippy::…)]` for pedantic/nursery without explicit user approval.
 - Every claim about existing code cites a `file:line` you actually read.
 - Load the `verdigris-style` skill before writing or reviewing Rust here; repo-specific style decisions live there.
+- Load the `verdigris-testing` skill before writing, moving, merging, deleting or reviewing a test here; it is the only home for test rules.
 - Load the `verdigris-vocabulary` skill before adding a card, card effect, keyword, trigger or rule change: it maps Oracle words to the building blocks (events, definitions, filters, conditions, effects, rule changes) and says when a new block is allowed.
 - Read the `verdigris-linter-rules` skill before touching `__rules__/`; it lists the enforced and future verdigris lint rules.
 - Before touching `__rules__/`, game actions, card effects or rule-changing cards, read `.opencode/skills/verdigris-rules-style/SKILL.md` and its `references/CHANGEABLE_RULES.md` in full (open the files even if you can't load skills).
@@ -98,9 +99,9 @@ After: <code or one sentence>
 3. Card definitions describe; the engine (`__rules__` systems) orchestrates. Relative words (YOU, OPPONENT, ANY) are resolved against the controller at rule time and must work for any number of players (2+).
 4. Game state is absolute: a real card is in a real zone entity (`InZone(zone)` + `Owner(player)`), never a relative zone.
 5. A rule system only reads world state and writes messages/choices/components. No time, no randomness except a seeded `GameRng` resource, no input.
-6. Tests are mainly `MockGame` scenarios: defaults are 2 players, 20 life, 12 Grizzly Bears in each library, empty hand/graveyard/battlefield, turn 1 P1 precombat main. Tests override only what differs, perform player actions, and assert each state. A bug fix starts RED: first make an existing test fail by adding one step or one assert to it. New behaviour gets its test the same way, together with the code. Write a new test only if no existing test can reach the situation, and say which ones you checked. A refactor adds no test.
-7. Tests drive the game only through `MockGame` builder setup and player actions (`act`, `pass_priority`, `pass_priority_all`, `end_turn`). They never write messages or insert or change components with `app.world_mut()`; reading components in asserts is fine, and so is a `run_system_once` that only reads a `SystemParam`. When no action can reach a state yet, write the test as the real scenario and mark it `#[ignore = "needs <feature>: <why>"]`, never `todo!()`, a comment or a log. The one accepted exception is `r608_2b_illegal_targets.rs`.
-8. One behaviour, one test: search for a test of the same scenario (same card, action or rule) and extend it; keep only one, named for the behaviour it checks.
+6. Tests are mainly `MockGame` scenarios, and a bug fix starts RED by extending an existing test: see `verdigris-testing`.
+7. Tests drive the game only through `MockGame` builder setup and player actions, never `app.world_mut()` writes: see `verdigris-testing`.
+8. One behaviour, one test: extend the existing test of the same scenario, named for the behaviour: see `verdigris-testing`.
 9. Test cards use their real MTG names and real Oracle text (Grizzly Bears, Lightning Bolt, Murder).
 10. verdigris-lint logic waits for the user's explicit go.
 11. Before any rule, keyword, card effect or definition change, do the rules check in `verdigris-vocabulary` §3 step 1: quote the owning rule with all its sub-rules, its definitions, the rules that change it (replacement, look back, layers, removal from combat), and list the cards that interact with it. Never model a rule from memory. This applies to proposals, reviews, plans and answers too, not only edits: grep `docs/MagicCompRules-20250919.txt` and quote the exact sub-rule (e.g. 702.10c, not "702.10a") before saying what a keyword or rule does; if the file has no answer, check Scryfall/Gatherer rulings online and cite them (fetch Scryfall only as the `scryfall` skill says: curl with User-Agent + Accept, never WebFetch).

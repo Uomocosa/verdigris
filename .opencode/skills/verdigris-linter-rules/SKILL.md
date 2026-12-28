@@ -29,7 +29,7 @@ Every `__rules__/` system is declared in `__rules__/mod.rs` and registered on th
 
 ## VRDG005 rule_tests · ENFORCED
 
-Every `__rules__/` file keeps a `#[cfg(test)] mod tests` with at least one `#[test]` fn named for what it tests; `test_usage` is banned. (verdigris-style §4.)
+Every `__rules__/` file keeps a `#[cfg(test)] mod tests` with at least one `#[test]` fn named for what it tests; `test_usage` is banned. (verdigris-testing §3.)
 
 ## VRDG006 rule_placement · ENFORCED
 
@@ -41,7 +41,7 @@ Every `__rules__/` file holds only its system fn's doc comment; every other comm
 
 ## VRDG008 rule_test_shape · WILL_BE_ENFORCED
 
-MockGame setup, then card lookups, then actions and asserts. A lookup after the first `game.play` / `game.act` of a card named in the setup is an error (an end-state check uses `.has(card)`); tokens may be looked up later; a test with no cards needs no lookup. (verdigris-style §3; SMELLS S10.)
+MockGame setup, then card lookups, then actions and asserts. A lookup after the first `game.play` / `game.act` of a card named in the setup is an error (an end-state check uses `.has(card)`); tokens may be looked up later; a test with no cards needs no lookup. (verdigris-testing §1; SMELLS S10.)
 
 Bad — `git show fb680a2:crates/rule-engine/__rules__/r608_2_r608_2c_resolve.rs`:
 
