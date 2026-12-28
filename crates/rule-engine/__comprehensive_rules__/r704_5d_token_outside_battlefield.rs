@@ -90,7 +90,7 @@ mod tests {
             use vocabulary::prelude::*;
             card! {
                 cards::creature("Test Create And Exile", cost![2], pt!(2, 2));
-                activated(cost![1], create(2, vocabulary::testing::tokens::SOLDIER_TOKEN.definition).then(|made| exile(made).into())),
+                activated(cost![1], create(2, vocabulary::testing::tokens::SOLDIER_TOKEN.definition).then(exile)),
             }
         },
     };

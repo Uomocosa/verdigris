@@ -118,7 +118,7 @@ impl CostOrEffect {
     #[must_use]
     pub fn rather_than(self, instead_of: terms::ManaCost) -> logic::RatherThan { self.cost.rather_than(instead_of) }
     #[must_use]
-    pub fn then(self, follow_up: impl FnOnce(logic::Created) -> logic::Effect) -> logic::Effect { self.effect.then(follow_up) }
+    pub fn then<R: Into<logic::Effect>>(self, follow_up: impl FnOnce(logic::Created) -> R) -> logic::Effect { self.effect.then(follow_up) }
     #[must_use]
     pub fn when_you_do(self, follow_up: impl FnOnce(logic::Created) -> logic::Effect) -> logic::Effect { self.effect.when_you_do(follow_up) }
     #[must_use]

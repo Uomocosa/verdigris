@@ -36,7 +36,5 @@ pub fn flashback(cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD)
         .if_(spell_being_cast().is_a(instant() | sorcery()))
         .by(pay(cost).rather_than(MANA_COST));
-    // 702.34a: "If the flashback cost was paid, exile this card instead of putting it anywhere
-    // else any time it would leave the stack."
-    if_(THIS).would(leave(STACK)).if_(card_text::cost(ID).was_paid()).instead(exile(THIS))
+    if_(THIS).would(leave(STACK)).if_(cost_of(ID).was_paid()).instead(exile(THIS))
 }

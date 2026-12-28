@@ -9,7 +9,7 @@ pub const LOXODON_SURVEYOR: Card = Card {
                 .subtype(vocabulary::SCOUT);
             start_your_engines(),
             max_speed(vocabulary::logic::Ability::from(
-                activated(cost![3] & exile(THIS), draw(1)).from(GRAVEYARD)
+                activated(cost![3] & exile(THIS), draw(1)).functions_in(GRAVEYARD)
             )),
         }
     },

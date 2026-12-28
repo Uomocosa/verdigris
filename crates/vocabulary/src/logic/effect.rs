@@ -152,7 +152,7 @@ impl Effect {
     pub const fn in_random_order(self) -> Self {}
 
     #[must_use]
-    pub fn then(self, follow_up: impl FnOnce(logic::Created) -> Self) -> Self {}
+    pub fn then<R: Into<Self>>(self, follow_up: impl FnOnce(logic::Created) -> R) -> Self {}
 
     /// 603.12: “When you do” — a reflexive triggered ability that follows this effect.
     ///

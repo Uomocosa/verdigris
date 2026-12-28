@@ -85,7 +85,7 @@ pub fn gift(effect: logic::Effect) -> logic::Keyword {
 /// “If this spell's gift cost was paid” (702.174b), read off this spell's paid marker.
 #[must_use]
 pub fn was_gift_promised() -> logic::Condition {
-    cost(ID).was_paid()
+    cost_of(ID).was_paid()
 }
 
 /// “Gift a card” (702.174e): the effect is “The chosen player draws a card.”

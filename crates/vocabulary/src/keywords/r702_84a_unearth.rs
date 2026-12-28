@@ -19,14 +19,13 @@ use crate::prelude::*;
 pub fn unearth(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost,
-        put(THIS).from(GRAVEYARD).into(BATTLEFIELD.under(OWNER)).then(|returned| {
-            let it = returned;
+        put(THIS).from(GRAVEYARD).into(BATTLEFIELD.under(OWNER)).then(|it| {
             it.gain(haste()).until_end_of_game()
                 & it.gain(if_(THIS).would(LEAVE_THE_BATTLEFIELD).instead(exile(THIS)))
                     .until_end_of_game()
                 & delayed(at(the_next(END_STEP), |_| exile(it)))
         }),
     )
-    .from(GRAVEYARD)
+    .functions_in(GRAVEYARD)
     .only_as_a_sorcery()
 }

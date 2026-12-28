@@ -38,8 +38,8 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let awake = terms::KeywordId("702.113a/awaken");
         let always = effects::target(1, creature());
-        let on_awaken =
-            effects::target(1, creature()).only_if(vocabulary::card_text::cost(awake).was_paid());
+        let on_awaken = effects::target(1, creature())
+            .only_if(vocabulary::card_text::cost_of(awake).was_paid());
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {

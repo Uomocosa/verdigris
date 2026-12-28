@@ -101,9 +101,7 @@ const BLINKER: Card = Card {
                     1,
                     vocabulary::card_text::creature(),
                 ))
-                .then(|gone| {
-                    put(gone).into(BATTLEFIELD.under(vocabulary::terms::arg_ref::OWNER)).into()
-                }),
+                .then(|gone| put(gone).into(BATTLEFIELD.under(vocabulary::terms::arg_ref::OWNER))),
             )
         }
     },

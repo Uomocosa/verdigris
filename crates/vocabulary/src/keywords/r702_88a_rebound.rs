@@ -29,14 +29,12 @@ use crate::prelude::*;
 /// resolves, it is not cast (603.7c).
 #[keyword("702.88a/rebound", redundant)]
 pub fn rebound() -> logic::Keyword {
-    // 702.88a: "If this spell was cast from your hand, instead of putting it into your
-    // graveyard as it resolves, exile it and, at the beginning of your next upkeep, you may
-    // cast this card from exile without paying its mana cost."
-    if_(THIS).would(PUT_INTO_GRAVEYARD_DURING_RESOLUTION).if_(was_cast_from(HAND).of(THIS)).instead(
-        exile(THIS).then(|exiled| {
+    if_(THIS)
+        .would(PUT_INTO_GRAVEYARD & leave(STACK) & DURING_RESOLUTION)
+        .if_(was_cast_from(HAND).of(THIS))
+        .instead(exile(THIS).then(|exiled| {
             delayed(at(the_next(UPKEEP).of(YOU), |_| {
                 cast_without_paying(exiled)
             }))
-        }),
-    )
+        }))
 }

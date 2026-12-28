@@ -108,7 +108,7 @@ impl Keyword {
 
     /// This keyword's abilities as its `instance`-th instance of this keyword id on one
     /// object (702.157b): the instance is stamped onto its casting cost and onto every
-    /// `cost(ID)` read inside its abilities, so each instance is paid and read separately.
+    /// `cost_of(ID)` read inside its abilities, so each instance is paid and read separately.
     /// `abilities()` is instance 0. Callers expanding an object's keyword list number the
     /// instances in list order (printed first, granted after).
     #[must_use]

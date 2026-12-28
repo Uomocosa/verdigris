@@ -1,4 +1,3 @@
-use crate::card_text;
 use crate::prelude::*;
 
 /// 702.180a
@@ -38,7 +37,5 @@ use crate::prelude::*;
 pub fn harmonize(cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD)
         .by((pay(cost) & tap(up_to(1, creature() & controlled_by(YOU)))).rather_than(MANA_COST));
-    // 702.180a: "If the harmonize cost was paid, exile this card instead of putting it anywhere
-    // else any time it would leave the stack."
-    if_(THIS).would(leave(STACK)).if_(card_text::cost(ID).was_paid()).instead(exile(THIS))
+    if_(THIS).would(leave(STACK)).if_(cost_of(ID).was_paid()).instead(exile(THIS))
 }

@@ -10,7 +10,7 @@ pub const INDOCTRINATION_ATTENDANT: testing::ReferenceCard = testing::ReferenceC
             when(THIS.provided(ENTER), |_| {
                 YOU.may(
                     choose(1, another_permanent() & controlled_by(YOU))
-                        .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)).into())
+                        .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)))
                         & logic::Effect::from(create(1, testing::tokens::MITE_TOKEN.definition)),
                 )
             }),

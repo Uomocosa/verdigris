@@ -28,7 +28,5 @@ pub fn jump_start() -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD)
         .if_(spell_being_cast().is_a(instant() | sorcery()))
         .with(discard(1));
-    // 702.133a: "If this spell was cast using its jump-start ability, exile this card instead
-    // of putting it anywhere else any time it would leave the stack."
-    if_(THIS).would(leave(STACK)).if_(cost(ID).was_paid()).instead(exile(THIS))
+    if_(THIS).would(leave(STACK)).if_(cost_of(ID).was_paid()).instead(exile(THIS))
 }

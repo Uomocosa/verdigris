@@ -1,4 +1,3 @@
-use crate::card_text;
 use crate::prelude::*;
 
 /// 702.103a
@@ -25,7 +24,7 @@ use crate::prelude::*;
 /// from the caster's hand): its mana part locks in at 601.2f like any mana cost. The
 /// bestowed characteristics are
 /// the `CastForm::Bestowed` considered definition (702.103b/d): it reads the types,
-/// subtype and enchant ability this keyword writes (`if_(cost(ID).was_paid()).becomes(..)
+/// subtype and enchant ability this keyword writes (`if_(cost_of(ID).was_paid()).becomes(..)
 /// .gains(..)`), and derives only what 702.103b says beyond that line — no longer a
 /// creature (its creature subtypes go with the creature type, 205.1a) and no
 /// power/toughness, not a creature (208.3). Bestowed is a state on the spell
@@ -71,7 +70,7 @@ use crate::prelude::*;
 #[keyword(ID)]
 pub fn bestow(cost: logic::Mana) -> logic::Keyword {
     YOU.may(pay(cost)).rather_than(MANA_COST).bestowed();
-    if_(card_text::cost(ID).was_paid()).becomes(ENCHANTMENT & AURA).gains(enchant(creature()))
+    if_(cost_of(ID).was_paid()).becomes(ENCHANTMENT & AURA).gains(enchant(creature()))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.103a/bestow");

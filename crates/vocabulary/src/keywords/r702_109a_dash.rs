@@ -39,9 +39,9 @@ use crate::prelude::*;
 #[keyword("702.109a/dash")]
 pub fn dash(cost: logic::Mana) -> logic::Keyword {
     YOU.may(pay(cost)).rather_than(MANA_COST);
-    THIS.has(haste()).as_long_as(card_text::cost(ID).was_paid());
+    THIS.has(haste()).as_long_as(cost_of(ID).was_paid());
     as_enters(delayed(at(the_next(END_STEP), |_| {
         put(THIS).from(BATTLEFIELD).into(HAND.of(OWNER))
     })))
-    .if_(card_text::cost(ID).was_paid())
+    .if_(cost_of(ID).was_paid())
 }

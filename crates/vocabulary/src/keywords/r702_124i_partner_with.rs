@@ -23,7 +23,7 @@ pub fn partner_with(name: &'static str) -> logic::Keyword {
         target(1, PLAYER).may(|player| {
             search(LIBRARY.of(player))
                 .for_(one(named))
-                .then(|found| put(found).into(HAND.of(player)).into())
+                .then(|found| put(found).into(HAND.of(player)))
                 & shuffle(LIBRARY.of(player))
         })
     })

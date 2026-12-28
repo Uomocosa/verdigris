@@ -11,8 +11,8 @@ pub const CAST: logic::Definition<events::Cast> = logic::Definition::new(ID, def
 /// permission asks about, as in “if the resulting spell is an instant or sorcery spell”
 /// (702.34a).
 #[must_use]
-pub const fn spell_being_cast() -> terms::ArgId {
-    events::Cast::SPELL
+pub const fn spell_being_cast() -> terms::ArgRef {
+    terms::ArgRef::Arg(events::Cast::SPELL)
 }
 
 /// The caster of the spell being cast (601.2a).

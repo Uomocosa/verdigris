@@ -1,4 +1,3 @@
-use crate::card_text;
 use crate::prelude::*;
 
 /// 702.157a
@@ -30,8 +29,7 @@ use crate::prelude::*;
 #[keyword("702.157a/squad")]
 pub fn squad(cost: logic::Mana) -> logic::Keyword {
     additional_cost(ID).may(pay(cost)).any_number_of_times();
-    when(
-        THIS.provided(ENTER).if_(card_text::cost(ID).was_paid()),
-        |_| create_copy_of(card_text::cost(ID).times_paid(), THIS),
-    )
+    when(THIS.provided(ENTER).if_(cost_of(ID).was_paid()), |_| {
+        create_copy_of(cost_of(ID).times_paid(), THIS)
+    })
 }

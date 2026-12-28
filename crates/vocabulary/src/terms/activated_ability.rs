@@ -41,8 +41,9 @@ pub enum ActivatedAbility {
 
 #[atomic_delegates]
 impl ActivatedAbility {
+    /// 113.6b: this ability functions only from `zone`.
     #[must_use]
-    pub fn from(self, zone: impl Into<terms::ZoneName>) -> Self {}
+    pub fn functions_in(self, zone: impl Into<terms::ZoneName>) -> Self {}
 
     pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
 

@@ -18,5 +18,5 @@ pub fn reinforce(n: i32, cost: logic::Mana) -> logic::Keyword {
         cost & discard(THIS),
         put_counters(n * PLUS_ONE_PLUS_ONE).to(target(1, creature())),
     )
-    .from(HAND)
+    .functions_in(HAND)
 }

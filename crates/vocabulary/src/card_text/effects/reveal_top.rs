@@ -16,10 +16,13 @@ impl RevealTopEffect {
     }
 
     #[must_use]
-    pub fn then(self, follow_up: impl FnOnce(logic::Revealed) -> logic::Effect) -> logic::Effect {
+    pub fn then<R: Into<logic::Effect>>(
+        self,
+        follow_up: impl FnOnce(logic::Revealed) -> R,
+    ) -> logic::Effect {
         let Self(mut effect) = self;
         if let terms::EffectKind::RevealTop { then, .. } = &mut effect.kind {
-            *then = Some(Box::new(follow_up(logic::Revealed)));
+            *then = Some(Box::new(follow_up(logic::Revealed).into()));
         }
         effect
     }

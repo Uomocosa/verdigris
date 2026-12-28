@@ -1,11 +1,11 @@
 use crate::logic;
 
-pub fn then(
+pub fn then<R: Into<logic::Effect>>(
     effect: logic::Effect,
-    follow_up: impl FnOnce(logic::Created) -> logic::Effect,
+    follow_up: impl FnOnce(logic::Created) -> R,
 ) -> logic::Effect {
     logic::Effect {
-        then: Some(Box::new(follow_up(logic::Created))),
+        then: Some(Box::new(follow_up(logic::Created).into())),
         ..effect
     }
 }

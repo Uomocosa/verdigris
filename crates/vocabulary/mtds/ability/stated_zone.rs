@@ -31,7 +31,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let activated = logic::Ability::from(
-            card_text::activated(card_text::tap(THIS), card_text::draw(1)).from(GRAVEYARD),
+            card_text::activated(card_text::tap(THIS), card_text::draw(1)).functions_in(GRAVEYARD),
         );
         assert_eq!(
             stated_zone(&activated),

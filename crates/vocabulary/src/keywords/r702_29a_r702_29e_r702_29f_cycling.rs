@@ -30,7 +30,7 @@ use crate::prelude::*;
 /// These abilities trigger only once when a card is cycled.
 #[keyword(ID)]
 pub fn cycling(cost: logic::Mana) -> logic::Keyword {
-    activated(cost & discard(THIS), draw(1)).from(HAND)
+    activated(cost & discard(THIS), draw(1)).functions_in(HAND)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.29/cycling");
@@ -40,10 +40,8 @@ const ID: terms::KeywordId = terms::KeywordId("702.29/cycling");
 pub fn typecycling(quality: logic::Filter, cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & discard(THIS),
-        search(LIBRARY.of(YOU))
-            .for_(one(quality))
-            .then(|found| put(found).into(HAND.of(YOU)).into())
+        search(LIBRARY.of(YOU)).for_(one(quality)).then(|found| put(found).into(HAND.of(YOU)))
             & shuffle(LIBRARY.of(YOU)),
     )
-    .from(HAND)
+    .functions_in(HAND)
 }

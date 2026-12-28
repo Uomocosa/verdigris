@@ -13,7 +13,7 @@ pub fn transfigure(cost: logic::Mana) -> logic::Keyword {
             .for_(one(
                 card_type(CREATURE) & mana_value().is(exactly(mana_value().of(THIS)))
             ))
-            .then(|found| put(found).into(BATTLEFIELD.under(YOU)).into())
+            .then(|found| put(found).into(BATTLEFIELD.under(YOU)))
             & shuffle(LIBRARY.of(YOU)),
     )
     .only_as_a_sorcery()

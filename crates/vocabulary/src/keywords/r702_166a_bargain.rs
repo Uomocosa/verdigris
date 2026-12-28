@@ -40,5 +40,5 @@ pub fn bargain() -> logic::Keyword {
 /// “If this spell was bargained” (702.166b), read off this spell's paid marker.
 #[must_use]
 pub fn was_bargained() -> logic::Condition {
-    cost(ID).was_paid()
+    cost_of(ID).was_paid()
 }

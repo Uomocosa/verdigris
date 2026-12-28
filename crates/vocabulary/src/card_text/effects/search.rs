@@ -45,13 +45,16 @@ pub struct SearchEffect {
 
 impl SearchEffect {
     #[must_use]
-    pub fn then(self, follow_up: impl FnOnce(logic::Found) -> logic::Effect) -> logic::Effect {
+    pub fn then<R: Into<logic::Effect>>(
+        self,
+        follow_up: impl FnOnce(logic::Found) -> R,
+    ) -> logic::Effect {
         logic::Effect {
             kind: terms::EffectKind::Search {
                 count: self.count,
                 zone: self.zone,
                 filter: self.filter,
-                then: Some(Box::new(follow_up(logic::Found))),
+                then: Some(Box::new(follow_up(logic::Found).into())),
             },
             follow_ups: [None, None, None, None],
             then: None,

@@ -40,8 +40,8 @@ pub use definitions::{
     DESTROY, DIE, DISCARD, DRAW, DRAW_FROM_EMPTY_LIBRARY, ENTER, ENTER_WITH_LORE, EXPLOIT,
     FIRST_STRIKE_DAMAGE_STEP, GAIN_LIFE, ISNT_BLOCKED, LEAVE_THE_BATTLEFIELD, LETHAL_DAMAGE,
     LORE_COUNTER_PUT, LOSE_LIFE, MOVE_TO_ZONE, MUTATE, OPEN_AN_ATTRACTION, PUT_INTO_GRAVEYARD,
-    PUT_INTO_GRAVEYARD_DURING_RESOLUTION, REGULAR_DAMAGE_STEP, TURN_FACE_UP, VISIT, caster,
-    discarded_cards, drawer, drawn, moved_from, moved_object, moved_to, result, spell_being_cast,
+    REGULAR_DAMAGE_STEP, TURN_FACE_UP, VISIT, caster, discarded_cards, drawer, drawn, moved_from,
+    moved_object, moved_to, result, spell_being_cast,
 };
 
 #[cfg(feature = "testing")]

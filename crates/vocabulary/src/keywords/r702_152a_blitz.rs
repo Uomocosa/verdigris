@@ -53,11 +53,7 @@ use crate::prelude::*;
 #[keyword("702.152a/blitz")]
 pub fn blitz(cost: logic::Mana) -> logic::Keyword {
     YOU.may(pay(cost)).rather_than(MANA_COST);
-    THIS.has(haste()).as_long_as(card_text::cost(ID).was_paid());
-    as_enters(delayed(at(the_next(END_STEP), |_| sacrifice(THIS))))
-        .if_(card_text::cost(ID).was_paid());
-    when(
-        THIS.provided(DIE).if_(card_text::cost(ID).was_paid()),
-        |_| draw(1),
-    )
+    THIS.has(haste()).as_long_as(cost_of(ID).was_paid());
+    as_enters(delayed(at(the_next(END_STEP), |_| sacrifice(THIS)))).if_(cost_of(ID).was_paid());
+    when(THIS.provided(DIE).if_(cost_of(ID).was_paid()), |_| draw(1))
 }

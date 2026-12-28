@@ -16,10 +16,7 @@ pub const THE_MIND_STONE: testing::ReferenceCard = testing::ReferenceCard {
                     another_permanent() & !card_type(LAND) & controlled_by(YOU),
                 ))
                 .then(|created| {
-                    put(created)
-                        .from(EXILE)
-                        .into(BATTLEFIELD.under(OWNER))
-                        .into()
+                    put(created).from(EXILE).into(BATTLEFIELD.under(OWNER))
                 })
             }))),
         }

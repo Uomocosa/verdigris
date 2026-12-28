@@ -17,10 +17,13 @@ impl ChooseEffect {
     }
 
     #[must_use]
-    pub fn then(self, follow_up: impl FnOnce(logic::Chosen) -> logic::Effect) -> logic::Effect {
+    pub fn then<R: Into<logic::Effect>>(
+        self,
+        follow_up: impl FnOnce(logic::Chosen) -> R,
+    ) -> logic::Effect {
         let effect = (*self).clone();
         logic::Effect {
-            then: Some(Box::new(follow_up(logic::Chosen))),
+            then: Some(Box::new(follow_up(logic::Chosen).into())),
             ..effect
         }
     }

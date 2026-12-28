@@ -43,5 +43,5 @@ pub fn escape(cost: logic::CostOrEffect) -> logic::Keyword {
 /// `CastWithAlternativeCost` via `PaidAlternativeCost`.
 #[must_use]
 pub fn escapes_with(amount: terms::CounterAmount) -> terms::Replacement {
-    enters_with(amount).if_(cost(ID).was_paid())
+    enters_with(amount).if_(cost_of(ID).was_paid())
 }

@@ -293,7 +293,7 @@ fn back_face_definition(printed: &logic::CardDefinition) -> logic::CardDefinitio
 
 /// 702.103b: the printed card as bestow modifies it. “It becomes an Aura enchantment and
 /// gains enchant creature”: the types, subtype and gained ability are read from what the
-/// keyword wrote (`if_(cost(ID).was_paid()).becomes(ENCHANTMENT & AURA)
+/// keyword wrote (`if_(cost_of(ID).was_paid()).becomes(ENCHANTMENT & AURA)
 /// .gains(enchant(creature()))`). What 702.103b says beyond that line stays derived here:
 /// it is no longer a creature (its creature subtypes go with the creature type, 205.1a)
 /// and, not a creature, it has no power/toughness (208.3). Its mana cost is unchanged
@@ -344,7 +344,7 @@ fn bestowed_definition(
     bestowed
 }
 
-/// The paid cost `condition` names (702.103a: `cost(ID).was_paid()`), if it is one.
+/// The paid cost `condition` names (702.103a: `cost_of(ID).was_paid()`), if it is one.
 fn paid_cost_of(condition: Option<&logic::Condition>) -> Option<terms::KeywordId> {
     fn find(condition: &logic::Condition) -> Option<terms::KeywordId> {
         match condition {

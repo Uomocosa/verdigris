@@ -35,5 +35,7 @@ pub fn conspire() -> logic::Keyword {
     additional_cost(ID).may(tap(
         2 * (creature() & controlled_by(YOU) & sharing_a(COLOR).with(THIS))
     ));
-    when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| copy(THIS))
+    when(THIS.provided(CAST).if_(cost_of(ID).was_paid()), |_| {
+        copy(THIS)
+    })
 }

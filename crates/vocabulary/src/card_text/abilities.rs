@@ -83,10 +83,13 @@ pub const fn untap() -> terms::PermanentActivation {
 }
 
 #[must_use]
-pub fn activated(cost: impl Into<logic::Cost>, effect: logic::Effect) -> terms::ActivatedAbility {
+pub fn activated(
+    cost: impl Into<logic::Cost>,
+    effect: impl Into<logic::Effect>,
+) -> terms::ActivatedAbility {
     terms::ActivatedAbility::Effect {
         cost: cost.into(),
-        effect: Box::new(effect),
+        effect: Box::new(effect.into()),
         zone: terms::ZoneName::Battlefield,
         timing: terms::Timing::Instant,
         instructions: terms::ActivationInstructions::default(),

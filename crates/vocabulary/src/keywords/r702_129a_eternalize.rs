@@ -28,9 +28,8 @@ pub fn eternalize(cost: logic::Mana) -> logic::Keyword {
             .except_color(BLACK)
             .except_power_toughness(pt!(4, 4))
             .no_mana_cost()
-            .in_addition_to_types(ZOMBIE)
-            .into(),
+            .in_addition_to_types(ZOMBIE),
     )
-    .from(GRAVEYARD)
+    .functions_in(GRAVEYARD)
     .only_as_a_sorcery()
 }

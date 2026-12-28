@@ -1,4 +1,3 @@
-use crate::card_text;
 use crate::prelude::*;
 
 /// 702.176a
@@ -39,10 +38,10 @@ use crate::prelude::*;
 #[keyword(ID)]
 pub fn impending(n: i32, cost: logic::Mana) -> logic::Keyword {
     YOU.may(pay(cost)).rather_than(MANA_COST);
-    enters_with(n * TIME).if_(card_text::cost(ID).was_paid());
-    THIS.is_not_a(CREATURE).as_long_as(card_text::cost(ID).was_paid() & THIS.has_counter(TIME));
+    enters_with(n * TIME).if_(cost_of(ID).was_paid());
+    THIS.is_not_a(CREATURE).as_long_as(cost_of(ID).was_paid() & THIS.has_counter(TIME));
     at(
-        beginning_of(END_STEP).of(YOU).if_(card_text::cost(ID).was_paid() & THIS.has_counter(TIME)),
+        beginning_of(END_STEP).of(YOU).if_(cost_of(ID).was_paid() & THIS.has_counter(TIME)),
         |_| remove(1 * TIME).from(THIS),
     )
 }

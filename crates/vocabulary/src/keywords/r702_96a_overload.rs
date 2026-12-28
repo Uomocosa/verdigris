@@ -22,7 +22,7 @@ use crate::prelude::*;
 /// The cost is an ability of the spell (`YOU.may(pay(cost)).rather_than(MANA_COST)`,
 /// from the caster's hand): its mana part locks in at 601.2f like any mana cost. The
 /// second static ability is the
-/// text-changing effect below (`if_(card_text::cost(ID).was_paid()).change_text(..)`, 702.96c, rule
+/// text-changing effect below (`if_(cost_of(ID).was_paid()).change_text(..)`, 702.96c, rule
 /// 612): while the spell is on the stack cast for its overload
 /// cost, its considered definition (`terms::CastForm::considered_definition`, 601.3e) has every
 /// “target” in its spell ability rewritten to “each” (`EffectKind::Each` over the target's
@@ -38,7 +38,7 @@ use crate::prelude::*;
 #[keyword(ID)]
 pub fn overload(cost: logic::Mana) -> logic::Keyword {
     YOU.may(pay(cost)).rather_than(MANA_COST);
-    if_(card_text::cost(ID).was_paid()).change_text(replace_all(TARGET).with(EACH))
+    if_(cost_of(ID).was_paid()).change_text(replace_all(TARGET).with(EACH))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.96a/overload");

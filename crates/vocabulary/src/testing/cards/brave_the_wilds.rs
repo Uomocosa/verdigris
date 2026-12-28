@@ -10,7 +10,7 @@ pub const BRAVE_THE_WILDS: testing::ReferenceCard = testing::ReferenceCard {
         .if_(keywords::was_bargained());
         let search = search(LIBRARY.of(YOU))
             .for_(one(card_type(LAND) & supertype(terms::Supertype::Basic)))
-            .then(|found| put(found).into(HAND.of(YOU)).into());
+            .then(|found| put(found).into(HAND.of(YOU)));
         cards::sorcery("Brave the Wilds", cost![G])
             .keyword(keywords::bargain())
             .spell((bargained & search & shuffle(LIBRARY.of(YOU))).affected_by(YOU))

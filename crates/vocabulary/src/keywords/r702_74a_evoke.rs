@@ -28,8 +28,7 @@ use crate::prelude::*;
 #[keyword("702.74a/evoke")]
 pub fn evoke(cost: logic::Mana) -> logic::Keyword {
     YOU.may(pay(cost)).rather_than(MANA_COST);
-    when(
-        THIS.provided(ENTER).if_(card_text::cost(ID).was_paid()),
-        |_| sacrifice(THIS),
-    )
+    when(THIS.provided(ENTER).if_(cost_of(ID).was_paid()), |_| {
+        sacrifice(THIS)
+    })
 }

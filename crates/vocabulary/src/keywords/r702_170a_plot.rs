@@ -67,7 +67,7 @@ pub const PLOTTED: terms::Designation = terms::Designation("702.170d/plotted");
 /// resolve on the Cast event in either interpreter.
 fn plotted_castable() -> logic::Condition {
     spell_being_cast().is_in(EXILE.of(caster()))
-        & logic::Condition::HasDesignation(PLOTTED).of(spell_being_cast())
+        & spell_being_cast().is(PLOTTED)
         & !exiled_this_turn().of(spell_being_cast())
         & main_phase()
         & stack_empty()

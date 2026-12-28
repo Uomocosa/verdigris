@@ -17,7 +17,8 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The spell form (the second sentence of 702.55a) triggers only on the move 608.2n makes:
-/// `PUT_INTO_GRAVEYARD_DURING_RESOLUTION` is a stack-to-graveyard move caused by resolution,
+/// `PUT_INTO_GRAVEYARD & leave(STACK) & DURING_RESOLUTION` is a stack-to-graveyard move
+/// caused by resolution,
 /// so a countered spell (701.6a), a spell put into the graveyard because its targets are
 /// illegal (608.2b), and a spell exiled instead of put into a graveyard (for example 702.88a
 /// rebound, or a replacement effect under 614.6) never match it. A copy of the spell is
@@ -44,7 +45,7 @@ pub const HAUNTING: terms::Designation = terms::Designation("702.55/haunting");
 pub fn haunt() -> logic::Keyword {
     when(THIS.provided(DIE), haunt_a_creature);
     when(
-        THIS.provided(PUT_INTO_GRAVEYARD_DURING_RESOLUTION),
+        THIS.provided(PUT_INTO_GRAVEYARD & leave(STACK) & DURING_RESOLUTION),
         haunt_a_creature,
     )
 }

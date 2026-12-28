@@ -88,7 +88,7 @@ mod tests {
                             .into(BATTLEFIELD.under(OWNER))
                             .then(|_| draw(1)),
                     )
-                    .from(GRAVEYARD),
+                    .functions_in(GRAVEYARD),
                 }
             },
         };

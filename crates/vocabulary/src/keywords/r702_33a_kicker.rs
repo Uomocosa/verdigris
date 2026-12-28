@@ -38,9 +38,9 @@ use crate::prelude::*;
 ///
 /// The cost is an ability of the spell (`additional_cost(ID).may(pay(cost))`): its mana part
 /// is added to the total cost locked in at 601.2f, and whether it was paid is read back from the
-/// spell's paid marker through `cost(ID)` (702.33d) — see `was_kicked` below, the builder a card's
-/// own “if this spell was kicked” ability uses. It reads every kicker instance (702.33d: “any of
-/// that spell’s kicker costs”), so a spell kicked with only its second kicker cost still
+/// spell's paid marker through `cost_of(ID)` (702.33d) — see `was_kicked` below, the builder a
+/// card's own “if this spell was kicked” ability uses. It reads every kicker instance (702.33d:
+/// “any of that spell’s kicker costs”), so a spell kicked with only its second kicker cost still
 /// reads kicked. Two deviations: “if it was kicked with its [A] kicker” / “[B] kicker”
 /// (702.33f, under `# See also` below) cannot yet tell the first kicker cost from the second
 /// — no syntax names one kicker instance in spell text and no test card has that phrasing;
@@ -58,12 +58,12 @@ pub(crate) const ID: terms::KeywordId = terms::KeywordId("702.33a/kicker");
 /// instance it has.
 #[must_use]
 pub fn was_kicked() -> logic::Condition {
-    cost(ID).any_instance().was_paid()
+    cost_of(ID).any_instance().was_paid()
 }
 
 /// “For each time it was kicked” (702.33d: “it may be kicked multiple times”), read
 /// off this object's paid marker across every kicker instance it has.
 #[must_use]
 pub fn times_kicked() -> terms::Amount {
-    cost(ID).any_instance().times_paid()
+    cost_of(ID).any_instance().times_paid()
 }

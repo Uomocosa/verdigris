@@ -397,13 +397,13 @@ when(THIS.provided(last_counter_removed(TIME)), |_| sacrifice(THIS))
 **A named helper for words no card prints.**
 `was_kicked` and `was_bargained` name printed Oracle words (702.33d, 702.166b); a helper
 for unprinted words (`was_prowled`, `was_awakened`) is a second syntax for
-`cost(ID).was_paid()` (RATIONALE §17).
+`cost_of(ID).was_paid()` (RATIONALE §17).
 
 ```rust
 // Bad: no card prints “was prowled” (702.76a prints the cost condition itself)
 when(THIS.provided(ENTER).if_(was_prowled()), |_| draw(1))
 // Good
-when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| draw(1))
+when(THIS.provided(ENTER).if_(cost_of(ID).was_paid()), |_| draw(1))
 ```
 
 **“Linked” for anything but linked abilities (607).**

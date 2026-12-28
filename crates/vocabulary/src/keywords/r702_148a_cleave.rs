@@ -1,4 +1,3 @@
-use crate::card_text;
 use crate::prelude::*;
 
 /// 702.148a
@@ -20,9 +19,9 @@ use crate::prelude::*;
 /// from the caster's hand): its mana part locks in at 601.2f like any mana cost. Text in
 /// square brackets is data of its own
 /// kind: a bracketed quality in a filter is `condition::Bracketed` (`bracketed` below) and a
-/// bracketed instruction is a conditional kind gated on `!cost(ID).was_paid()`
+/// bracketed instruction is a conditional kind gated on `!cost_of(ID).was_paid()`
 /// (`bracketed_instruction` below). The second static ability is the text-changing effect below
-/// (`if_(cost(ID).was_paid()).change_text(..)`, 702.148b, rule 612). While the spell is on the
+/// (`if_(cost_of(ID).was_paid()).change_text(..)`, 702.148b, rule 612). While the spell is on the
 /// stack, its considered definition
 /// (`terms::CastForm::considered_definition`, 601.3e) carries the changed text: cast for its
 /// cleave cost the bracketed parts are removed, cast any other way they are kept with the bracket
@@ -34,7 +33,7 @@ use crate::prelude::*;
 #[keyword(ID)]
 pub fn cleave(cost: logic::Mana) -> logic::Keyword {
     YOU.may(pay(cost)).rather_than(MANA_COST);
-    if_(card_text::cost(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS))
+    if_(cost_of(ID).was_paid()).change_text(remove_all(IN_SQUARE_BRACKETS))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.148a/cleave");
@@ -52,5 +51,5 @@ pub fn bracketed(quality: impl Into<logic::Filter>) -> logic::Filter {
 /// cleave cost was not paid.
 #[must_use]
 pub fn bracketed_instruction(effect: logic::Effect) -> logic::Effect {
-    effect.if_(!cost(ID).was_paid())
+    effect.if_(!cost_of(ID).was_paid())
 }

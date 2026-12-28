@@ -29,15 +29,15 @@ pub struct ExileFromTopEffect {
 
 impl ExileFromTopEffect {
     #[must_use]
-    pub fn then(
+    pub fn then<R: Into<logic::Effect>>(
         self,
-        follow_up: impl FnOnce(logic::ExiledFromTop) -> logic::Effect,
+        follow_up: impl FnOnce(logic::ExiledFromTop) -> R,
     ) -> logic::Effect {
         logic::Effect {
             kind: terms::EffectKind::ExileFromTop {
                 zone: self.zone,
                 until: self.until,
-                then: Some(Box::new(follow_up(logic::ExiledFromTop))),
+                then: Some(Box::new(follow_up(logic::ExiledFromTop).into())),
             },
             follow_ups: [None, None, None, None],
             then: None,

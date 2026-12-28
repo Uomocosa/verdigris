@@ -53,7 +53,7 @@ pub fn warp(cost: logic::Mana) -> logic::Keyword {
     as_enters(delayed(at(the_next(END_STEP), |_| {
         exile(THIS).then(|created| created.becomes(WARPED))
     })))
-    .if_(card_text::cost(ID).was_paid())
+    .if_(cost_of(ID).was_paid())
 }
 
 /// 702.185b: a warped card in exile is one that was exiled by the delayed triggered ability
@@ -65,6 +65,5 @@ pub const WARPED: terms::Designation = terms::Designation("702.185b/warped");
 /// not `THIS`: a cast permission's `THIS` does not resolve on the Cast event in either
 /// interpreter.
 fn warped_castable() -> logic::Condition {
-    logic::Condition::HasDesignation(WARPED).of(spell_being_cast())
-        & !exiled_this_turn().of(spell_being_cast())
+    spell_being_cast().is(WARPED) & !exiled_this_turn().of(spell_being_cast())
 }

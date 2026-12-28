@@ -37,7 +37,8 @@ mod tests {
         let from_graveyard = has(
             THIS,
             logic::Ability::from(
-                card_text::activated(card_text::tap(THIS), card_text::draw(1)).from(GRAVEYARD),
+                card_text::activated(card_text::tap(THIS), card_text::draw(1))
+                    .functions_in(GRAVEYARD),
             ),
         );
         assert_eq!(

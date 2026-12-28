@@ -22,9 +22,9 @@ pub fn transmute(cost: logic::Mana) -> logic::Keyword {
         cost & discard(THIS),
         search(LIBRARY.of(YOU))
             .for_(one(mana_value().is(exactly(mana_value().of(THIS)))))
-            .then(|found| put(found).into(HAND.of(YOU)).into())
+            .then(|found| put(found).into(HAND.of(YOU)))
             & shuffle(LIBRARY.of(YOU)),
     )
-    .from(HAND)
+    .functions_in(HAND)
     .only_as_a_sorcery()
 }

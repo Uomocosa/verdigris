@@ -20,7 +20,7 @@ use crate::prelude::*;
 #[keyword("702.57/forecast")]
 pub fn forecast(cost: logic::Cost, effect: logic::Effect) -> logic::Keyword {
     activated(cost, effect)
-        .from(HAND)
+        .functions_in(HAND)
         .only_if(step_is(UPKEEP) & active_player(THIS.owner()))
         .only_once_each_turn()
 }

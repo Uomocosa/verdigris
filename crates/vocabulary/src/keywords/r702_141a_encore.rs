@@ -34,12 +34,12 @@ use crate::prelude::*;
 pub fn encore(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & exile(THIS),
-        create_copy_of(count(OPPONENT), THIS).then(|created| {
-            created.gain(haste()).until_end_of_game()
-                & created.must_attack().until_end_of_turn()
-                & delayed(at(the_next(END_STEP), |_| sacrifice(created)))
+        create_copy_of(count(OPPONENT), THIS).then(|tokens| {
+            tokens.gain(haste()).until_end_of_game()
+                & tokens.must_attack().until_end_of_turn()
+                & delayed(at(the_next(END_STEP), |_| sacrifice(tokens)))
         }),
     )
-    .from(GRAVEYARD)
+    .functions_in(GRAVEYARD)
     .only_as_a_sorcery()
 }

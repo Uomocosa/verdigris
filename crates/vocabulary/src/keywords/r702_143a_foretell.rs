@@ -82,6 +82,6 @@ pub const FORETOLD: terms::Designation = terms::Designation("702.143c/foretold")
 /// resolve on the Cast event in either interpreter.
 fn foretold_castable() -> logic::Condition {
     spell_being_cast().is_in(EXILE.of(caster()))
-        & logic::Condition::HasDesignation(FORETOLD).of(spell_being_cast())
+        & spell_being_cast().is(FORETOLD)
         & !exiled_this_turn().of(spell_being_cast())
 }

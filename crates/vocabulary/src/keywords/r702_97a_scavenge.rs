@@ -12,6 +12,6 @@ pub fn scavenge(cost: logic::Mana) -> logic::Keyword {
         cost & exile(THIS),
         put_counters(power().of(THIS) * PLUS_ONE_PLUS_ONE).to(target(1, creature())),
     )
-    .from(GRAVEYARD)
+    .functions_in(GRAVEYARD)
     .only_as_a_sorcery()
 }

@@ -83,10 +83,13 @@ impl CreateCopyEffect {
     }
 
     #[must_use]
-    pub fn then(self, follow_up: impl FnOnce(logic::Created) -> logic::Effect) -> logic::Effect {
+    pub fn then<R: Into<logic::Effect>>(
+        self,
+        follow_up: impl FnOnce(logic::Created) -> R,
+    ) -> logic::Effect {
         let effect = (*self).clone();
         logic::Effect {
-            then: Some(Box::new(follow_up(logic::Created))),
+            then: Some(Box::new(follow_up(logic::Created).into())),
             ..effect
         }
     }

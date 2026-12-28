@@ -287,7 +287,7 @@ pub const fn tapped_creature_power() -> terms::Amount {
 }
 
 #[must_use]
-pub fn cost(id: terms::KeywordId) -> terms::PaidCost {
+pub fn cost_of(id: terms::KeywordId) -> terms::PaidCost {
     terms::PaidCost {
         id,
         instance: 0,

@@ -19,7 +19,7 @@ use crate::prelude::*;
 /// (`additional_cost(ID).may(cost).to_choose_all_modes()`): choosing all modes is itself
 /// the announcement (601.2b), so no `MAY` is asked for it, and the cost joins the spell's
 /// total at 601.2f and its paid marker like any additional cost (118.8), read back by
-/// `cost(ID).was_paid()`. The cost is written with the card's own verbs, as escape's is
+/// `cost_of(ID).was_paid()`. The cost is written with the card's own verbs, as escape's is
 /// (702.138a): an entwine cost that is a sacrifice is paid at 601.2h like bargain's
 /// (702.166a). Whether all modes may be chosen is judged when the modes
 /// are asked, as for every modal spell: each mode must be legal (700.2a), with no affordability

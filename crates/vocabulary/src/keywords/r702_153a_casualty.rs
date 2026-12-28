@@ -30,5 +30,7 @@ use crate::prelude::*;
 #[keyword("702.153a/casualty")]
 pub fn casualty(n: i32) -> logic::Keyword {
     additional_cost(ID).may(sacrifice(one(creature() & power().is(at_least(n)))));
-    when(THIS.provided(CAST).if_(cost(ID).was_paid()), |_| copy(THIS))
+    when(THIS.provided(CAST).if_(cost_of(ID).was_paid()), |_| {
+        copy(THIS)
+    })
 }

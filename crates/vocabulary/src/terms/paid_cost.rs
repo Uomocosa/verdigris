@@ -16,7 +16,7 @@ pub const ANY_INSTANCE: u32 = u32::MAX;
 ///
 /// # Notes
 ///
-/// Built by `card_text::cost(id)`, read as “[cost] was paid” (`was_paid`) and as “for each time
+/// Built by `card_text::cost_of(id)`, read as “[cost] was paid” (`was_paid`) and as “for each time
 /// [cost] was paid” (`times_paid`). It reads the object `object`, which is this object (`THIS`)
 /// unless a card reads another one: buyback's replacement (702.27a) reads the spell while the
 /// event moves that spell, so it sets `object` with `of`. Both answers are the paid marker's own

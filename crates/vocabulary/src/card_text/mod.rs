@@ -38,12 +38,12 @@ pub use as_enters::{any_number_of, as_enters};
 pub use by_discard::BY_DISCARD;
 pub use conditions::{
     BACK_FACE_UP, FRONT_FACE_UP, a, active_player, always, an, at_least, at_most, attacked_by,
-    cards_in_hand, cards_in_library, cost, count, counters, damage, day_night_is, during_your_turn,
-    each, enchanted, equipped, exactly, exiled_this_turn, forbid, greater_than, happened, has,
-    has_keyword, has_priority, haunted_by, in_zone, is, land_play_available, less_than, life,
-    linked_to, main_phase, mana_value, never, points_to, power, related_to, represented_by_card,
-    same_name_as, speed, stack_empty, step_is, tapped_creature_power, toughness, was_cast_from,
-    zone_is,
+    cards_in_hand, cards_in_library, cost_of, count, counters, damage, day_night_is,
+    during_your_turn, each, enchanted, equipped, exactly, exiled_this_turn, forbid, greater_than,
+    happened, has, has_keyword, has_priority, haunted_by, in_zone, is, land_play_available,
+    less_than, life, linked_to, main_phase, mana_value, never, points_to, power, related_to,
+    represented_by_card, same_name_as, speed, stack_empty, step_is, tapped_creature_power,
+    toughness, was_cast_from, zone_is,
 };
 pub use during_resolution::DURING_RESOLUTION;
 pub use effects::{

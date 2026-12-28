@@ -46,7 +46,7 @@ pub fn ninjutsu(cost: logic::Mana) -> logic::Keyword {
             .into(BATTLEFIELD.under(OWNER))
             .then(|returned| attack_with(returned, DEFENDING_PLAYER)),
     )
-    .from(HAND)
+    .functions_in(HAND)
     .only_if(unblocked_attacker_this_combat())
 }
 

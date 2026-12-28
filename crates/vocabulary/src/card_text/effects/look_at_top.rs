@@ -7,10 +7,13 @@ pub struct LookAtTopEffect(logic::Effect);
 
 impl LookAtTopEffect {
     #[must_use]
-    pub fn then(self, follow_up: impl FnOnce(logic::Looked) -> logic::Effect) -> logic::Effect {
+    pub fn then<R: Into<logic::Effect>>(
+        self,
+        follow_up: impl FnOnce(logic::Looked) -> R,
+    ) -> logic::Effect {
         let Self(mut effect) = self;
         if let terms::EffectKind::LookAtTop { then, .. } = &mut effect.kind {
-            *then = Some(Box::new(follow_up(logic::Looked)));
+            *then = Some(Box::new(follow_up(logic::Looked).into()));
         }
         effect
     }

@@ -196,6 +196,12 @@ impl ArgRef {
         card_text::sacrifice(what).affected_by(self)
     }
 
+    /// This player exiles the named object (702.115a: “that player exiles the top card”).
+    #[must_use]
+    pub fn exile(self, what: impl Into<terms::Exiled>) -> logic::Effect {
+        self.do_(card_text::exile(what).into())
+    }
+
     /// This player copies the named spell (707.10; 702.144a: “That player copies the
     /// spell”).
     #[must_use]
@@ -230,6 +236,18 @@ impl ArgRef {
     #[must_use]
     pub fn is(self, designation: terms::Designation) -> logic::Condition {
         logic::Condition::HasDesignation(designation).of(self)
+    }
+
+    /// This role is one of the objects matching [what] (the `ArgId` form, for a role).
+    #[must_use]
+    pub fn is_a(self, what: impl Into<logic::Filter>) -> logic::Condition {
+        what.into().of(self)
+    }
+
+    /// This role is in [zone] (the `ArgId` form, for a role).
+    #[must_use]
+    pub fn is_in(self, zone: terms::Zone) -> logic::Condition {
+        card_text::in_zone(zone).of(self)
     }
 }
 

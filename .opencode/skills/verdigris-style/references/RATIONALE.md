@@ -232,8 +232,8 @@ pay(cost) & return_to_hand(one(unblocked()))
 effect, a cost, a replacement or an “as though” is `.if_(..)` (603.4), never `.when(..)`.
 ```rust
 // Good: “if this spell’s warp cost was paid” (702.185a)
-if_(THIS).would(leave(STACK)).if_(cost(ID).was_paid()).instead(exile(THIS))
+if_(THIS).would(leave(STACK)).if_(cost_of(ID).was_paid()).instead(exile(THIS))
 THIS.counts_as(LETHAL_DAMAGE).if_(assigning_combat_damage().greater_than(0)) // 702.2c
 // Bad: `.when` for a condition that starts no trigger
-if_(THIS).would(leave(STACK)).when(cost(ID).was_paid()).instead(exile(THIS))
+if_(THIS).would(leave(STACK)).when(cost_of(ID).was_paid()).instead(exile(THIS))
 ```

@@ -889,8 +889,8 @@ mod tests {
             assert!(!answers.rules.eval(&condition, &event, Some(*bears)), "PaidAlternativeCost(flashback): Grizzly Bears paid no alternative cost");
             let flashback = vocabulary::terms::KeywordId("702.34a/flashback");
             let was_paid = rules::Condition::PaidAdditionalCost(flashback, 0) | rules::Condition::PaidAlternativeCost(flashback, 0);
-            assert!(answers.rules.eval(&was_paid, &event, Some(*on_stack)), "cost(flashback).was_paid(): Think Twice cast with flashback has paid it");
-            assert!(!answers.rules.eval(&was_paid, &event, Some(*bears)), "cost(flashback).was_paid(): Grizzly Bears paid no flashback cost");
+            assert!(answers.rules.eval(&was_paid, &event, Some(*on_stack)), "cost_of(flashback).was_paid(): Think Twice cast with flashback has paid it");
+            assert!(!answers.rules.eval(&was_paid, &event, Some(*bears)), "cost_of(flashback).was_paid(): Grizzly Bears paid no flashback cost");
         }).unwrap();
         Ok(())
     }

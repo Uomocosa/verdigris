@@ -1,9 +1,9 @@
-mod from;
+mod functions_in;
 mod only_as_a_sorcery;
 mod only_if;
 mod stamp_paid_instance;
 mod with_limit;
-pub use from::from;
+pub use functions_in::functions_in;
 pub use only_as_a_sorcery::only_as_a_sorcery;
 pub use only_if::only_if;
 pub use stamp_paid_instance::stamp_paid_instance;
