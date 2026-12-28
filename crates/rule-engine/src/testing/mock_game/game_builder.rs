@@ -117,7 +117,7 @@ impl GameBuilder {
         setup: &testing::PlayerSetup,
         exile: Entity,
     ) {
-        for definition in setup.exile.iter().cloned() {
+        for definition in setup.exile.iter().flatten().cloned() {
             let _ = app.world_mut().spawn((definition, zones::InZone(exile), cards::Owner(player)));
         }
     }
@@ -159,7 +159,7 @@ impl GameBuilder {
         player_zones: &BTreeMap<zones::ZoneName, Entity>,
     ) {
         let graveyard = player_zones.get(&*GRAVEYARD).copied().unwrap_or(Entity::PLACEHOLDER);
-        for definition in setup.graveyard.iter().cloned() {
+        for definition in setup.graveyard.iter().flatten().cloned() {
             let _ =
                 app.world_mut().spawn((definition, zones::InZone(graveyard), cards::Owner(player)));
         }

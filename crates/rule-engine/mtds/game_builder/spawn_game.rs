@@ -62,7 +62,7 @@ pub fn spawn_game(
             continue;
         };
         let hand = player_zones.get(&*HAND).copied().unwrap_or(Entity::PLACEHOLDER);
-        for definition in setup.hand.iter().cloned() {
+        for definition in setup.hand.iter().flatten().cloned() {
             let _ = app.world_mut().spawn((definition, zones::InZone(hand), cards::Owner(*player)));
         }
 

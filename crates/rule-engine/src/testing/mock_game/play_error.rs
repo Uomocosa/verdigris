@@ -31,6 +31,7 @@ impl From<testing::TestError> for PlayError {
             }
             testing::TestError::Play(error) => error,
             testing::TestError::Cards(error) => Self::OracleDisagreement(error.to_string()),
+            testing::TestError::Expect(error) => Self::OracleDisagreement(error.to_string()),
         }
     }
 }

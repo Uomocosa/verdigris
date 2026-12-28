@@ -4,10 +4,10 @@ use vocabulary::terms;
 #[derive(Clone, Debug)]
 pub struct PlayerSetup {
     pub(crate) seat: usize,
-    pub(crate) hand: Vec<cards::CardDefinition>,
-    pub(crate) graveyard: Vec<cards::CardDefinition>,
-    pub(crate) exile: Vec<cards::CardDefinition>,
-    pub(crate) battlefield: Vec<cards::CardDefinition>,
+    pub(crate) hand: Option<Vec<cards::CardDefinition>>,
+    pub(crate) graveyard: Option<Vec<cards::CardDefinition>>,
+    pub(crate) exile: Option<Vec<cards::CardDefinition>>,
+    pub(crate) battlefield: Option<Vec<cards::CardDefinition>>,
     pub(crate) battlefield_owned_by: Vec<(usize, cards::CardDefinition)>,
     pub(crate) tapped_battlefield: Vec<cards::CardDefinition>,
     pub(crate) library: Option<Vec<cards::CardDefinition>>,
@@ -16,8 +16,8 @@ pub struct PlayerSetup {
     pub(crate) hidden_agenda: Vec<(cards::CardDefinition, Vec<terms::CardName>)>,
     pub(crate) companion: Option<cards::CardDefinition>,
     pub(crate) attraction_deck: Vec<cards::CardDefinition>,
-    pub(crate) mana_pool: cards::ManaPool,
-    pub(crate) life: i32,
+    pub(crate) mana_pool: Option<cards::ManaPool>,
+    pub(crate) life: Option<i32>,
     pub(crate) active: bool,
 }
 
@@ -26,10 +26,10 @@ impl PlayerSetup {
     pub const fn seat(seat: usize) -> Self {
         Self {
             seat,
-            hand: Vec::new(),
-            graveyard: Vec::new(),
-            exile: Vec::new(),
-            battlefield: Vec::new(),
+            hand: None,
+            graveyard: None,
+            exile: None,
+            battlefield: None,
             battlefield_owned_by: Vec::new(),
             tapped_battlefield: Vec::new(),
             library: None,
@@ -38,8 +38,8 @@ impl PlayerSetup {
             hidden_agenda: Vec::new(),
             companion: None,
             attraction_deck: Vec::new(),
-            mana_pool: cards::ManaPool::EMPTY,
-            life: 20,
+            mana_pool: None,
+            life: None,
             active: false,
         }
     }
@@ -51,7 +51,7 @@ impl PlayerSetup {
         mut self,
         definitions: impl IntoIterator<Item = impl Into<cards::CardDefinition>>,
     ) -> Self {
-        self.hand.extend(definitions.into_iter().map(Into::into));
+        self.hand.get_or_insert_default().extend(definitions.into_iter().map(Into::into));
         self
     }
 
@@ -60,7 +60,7 @@ impl PlayerSetup {
         mut self,
         definitions: impl IntoIterator<Item = impl Into<cards::CardDefinition>>,
     ) -> Self {
-        self.graveyard.extend(definitions.into_iter().map(Into::into));
+        self.graveyard.get_or_insert_default().extend(definitions.into_iter().map(Into::into));
         self
     }
 
@@ -69,7 +69,7 @@ impl PlayerSetup {
         mut self,
         definitions: impl IntoIterator<Item = impl Into<cards::CardDefinition>>,
     ) -> Self {
-        self.exile.extend(definitions.into_iter().map(Into::into));
+        self.exile.get_or_insert_default().extend(definitions.into_iter().map(Into::into));
         self
     }
 
@@ -78,7 +78,7 @@ impl PlayerSetup {
         mut self,
         definitions: impl IntoIterator<Item = impl Into<cards::CardDefinition>>,
     ) -> Self {
-        self.battlefield.extend(definitions.into_iter().map(Into::into));
+        self.battlefield.get_or_insert_default().extend(definitions.into_iter().map(Into::into));
         self
     }
 
@@ -177,14 +177,38 @@ impl PlayerSetup {
     }
 
     #[must_use]
+    pub fn empty_hand(mut self) -> Self {
+        self.hand = Some(Vec::new());
+        self
+    }
+
+    #[must_use]
+    pub fn empty_graveyard(mut self) -> Self {
+        self.graveyard = Some(Vec::new());
+        self
+    }
+
+    #[must_use]
+    pub fn empty_exile(mut self) -> Self {
+        self.exile = Some(Vec::new());
+        self
+    }
+
+    #[must_use]
+    pub fn empty_battlefield(mut self) -> Self {
+        self.battlefield = Some(Vec::new());
+        self
+    }
+
+    #[must_use]
     pub const fn mana_pool(mut self, pool: cards::ManaPool) -> Self {
-        self.mana_pool = pool;
+        self.mana_pool = Some(pool);
         self
     }
 
     #[must_use]
     pub const fn life(mut self, amount: i32) -> Self {
-        self.life = amount;
+        self.life = Some(amount);
         self
     }
 
@@ -217,14 +241,20 @@ mod tests {
             .library([MURDER]);
 
         assert_eq!(setup.seat, 3);
-        assert_eq!(setup.life, 7);
-        assert_eq!(setup.mana_pool, mana![2, U]);
-        assert_eq!(setup.hand, vec![cards::CardDefinition::from(DIVINATION)]);
-        assert_eq!(setup.graveyard, vec![cards::CardDefinition::from(MURDER)]);
-        assert_eq!(setup.exile, vec![cards::CardDefinition::from(MURDER)]);
+        assert_eq!(setup.life, Some(7));
+        assert_eq!(setup.mana_pool, Some(mana![2, U]));
+        assert_eq!(
+            setup.hand,
+            Some(vec![cards::CardDefinition::from(DIVINATION)])
+        );
+        assert_eq!(
+            setup.graveyard,
+            Some(vec![cards::CardDefinition::from(MURDER)])
+        );
+        assert_eq!(setup.exile, Some(vec![cards::CardDefinition::from(MURDER)]));
         assert_eq!(
             setup.battlefield,
-            vec![cards::CardDefinition::from(GRIZZLY_BEARS)]
+            Some(vec![cards::CardDefinition::from(GRIZZLY_BEARS)])
         );
         assert_eq!(
             setup.library,
@@ -243,6 +273,13 @@ mod tests {
         );
         assert!(!setup.active);
         assert_eq!(P1.empty_library().library, Some(vec![]));
+        assert_eq!(P1.empty_hand().hand, Some(vec![]));
+        assert_eq!(P1.empty_graveyard().graveyard, Some(vec![]));
+        assert_eq!(P1.empty_exile().exile, Some(vec![]));
+        assert_eq!(P1.empty_battlefield().battlefield, Some(vec![]));
+        assert_eq!(P1.hand, None);
+        assert_eq!(P1.life, None);
+        assert_eq!(P1.mana_pool, None);
         assert_eq!(
             setup.attraction_deck,
             vec![cards::CardDefinition::from(MURDER)]

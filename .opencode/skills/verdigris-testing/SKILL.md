@@ -51,6 +51,13 @@ after the step that creates it. An end-state check uses `.has(card)`.
 One game per test. Several checks on the same game are one test: splitting
 them would play the game again.
 
+An end state written in the setup's words is checked with `game.expect([..])`
+(such as `P1.hand([..]).empty_graveyard().mana_pool(..)` and `P2.life(17)`):
+only what is written is checked, a written zone must match exactly (order
+aside), and one failure reports every difference at once. A setup word that
+cannot be checked there is an error in `expect`, and facts about one card
+stay single asserts.
+
 **Why:** the reader learns what is on the table before what happens to it, and
 a lookup after `play` silently depends on the card not having moved.
 

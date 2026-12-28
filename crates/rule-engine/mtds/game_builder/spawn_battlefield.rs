@@ -13,7 +13,7 @@ pub fn spawn_battlefield(
     battlefield: Entity,
     entities: &[players::PlayerId],
 ) {
-    for definition in setup.battlefield.iter().cloned() {
+    for definition in setup.battlefield.iter().flatten().cloned() {
         let is_token = definition.name.is_empty() || definition.name.ends_with(" Token");
         let mut spawned = app.world_mut().spawn((
             definition,

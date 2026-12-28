@@ -11,10 +11,10 @@ pub fn spawn_players(app: &mut App, setups: &[testing::PlayerSetup]) -> Vec<play
                 app.world_mut()
                     .spawn((
                         players::Player,
-                        players::Life(setup.life),
+                        players::Life(setup.life.unwrap_or(20)),
                         players::CardsDrawnThisTurn::NONE,
                         players::LandsPlayedThisTurn::NONE,
-                        setup.mana_pool,
+                        setup.mana_pool.unwrap_or_default(),
                     ))
                     .id(),
             )

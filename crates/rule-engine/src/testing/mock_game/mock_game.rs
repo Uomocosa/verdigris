@@ -189,6 +189,12 @@ impl MockGame {
     #[must_use]
     pub fn did_rows<E: vocabulary::logic::event::Event>(&self) -> Vec<history::HappenedRow> {}
 
+    pub fn expect(
+        &self,
+        expected: impl IntoIterator<Item = testing::PlayerSetup>,
+    ) -> testing::TestResult {
+    }
+
     #[must_use]
     pub fn revealed_companion(&self) -> Option<Entity> {}
 
@@ -256,6 +262,14 @@ impl MockGame {
     }
 
     pub(crate) fn stack_objects(&self) -> Vec<testing::ZoneObject> {}
+
+    pub(crate) fn zone_difference(
+        &self,
+        player: players::PlayerId,
+        zone: zones::ZoneName,
+        expected: &[cards::CardDefinition],
+    ) -> Option<String> {
+    }
 
     pub(crate) fn rejection_count(&self) -> usize {}
 

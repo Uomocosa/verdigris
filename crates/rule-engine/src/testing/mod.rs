@@ -14,11 +14,11 @@ pub use datalog_checks::{
 };
 pub use fakes::{AbsoluteRule, RestrictedRule, TestRule, TestStep, UNTAPPED};
 pub use mock_game::{
-    AutoPassUntil, Card, CardCheck, CardQuery, Cards, CardsError, CardsInZone, ExpectedTargets,
-    GameBuilder, MockGame, MoveCheck, MoveDestination, P1, P2, P3, P4, P5, P6, P7, P8, PlayError,
-    PlayStep, PlayerSeat, PlayerSetup, PlayerView, Targets, TestAbility, TestCard, TestError,
-    TestPlayer, TestPlayerActions, TestResult, TestTrigger, TriggerQuery, ZoneCheck, ZoneObject,
-    ZoneOwner, pick,
+    AutoPassUntil, Card, CardCheck, CardQuery, Cards, CardsError, CardsInZone, ExpectError,
+    ExpectedTargets, GameBuilder, MockGame, MoveCheck, MoveDestination, P1, P2, P3, P4, P5, P6, P7,
+    P8, PlayError, PlayStep, PlayerSeat, PlayerSetup, PlayerView, Targets, TestAbility, TestCard,
+    TestError, TestPlayer, TestPlayerActions, TestResult, TestTrigger, TriggerQuery, ZoneCheck,
+    ZoneObject, ZoneOwner, pick,
 };
 
 #[cfg(test)]

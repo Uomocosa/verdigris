@@ -8,4 +8,6 @@ pub enum TestError {
     Play(#[from] testing::PlayError),
     #[error("action was not sent:\n{0}")]
     ActionNotSent(String),
+    #[error(transparent)]
+    Expect(#[from] testing::ExpectError),
 }
