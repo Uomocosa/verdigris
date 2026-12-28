@@ -114,3 +114,28 @@ fn two_retraces_accepting_the_first_and_declining_the_second_still_casts() -> Te
     );
     Ok(())
 }
+
+#[test]
+fn casting_ravens_crime_with_retrace_and_no_land_to_discard_returns_it_to_the_graveyard()
+-> TestResult {
+    let (mut game, [p1, ..]) = MockGame::new([
+        P1.hand([GRIZZLY_BEARS]).graveyard([RAVENS_CRIME]).mana_pool(mana![B]),
+        P2,
+    ]);
+    let [ravens_crime] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RAVENS_CRIME)?;
+    let err = game.play([p1.cast(ravens_crime).accept()]).unwrap_err();
+    let [ravens_crime_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RAVENS_CRIME)?;
+    assert_eq!(
+        err.rejection(),
+        Some(&actions::Rejected::CannotPay {
+            spell: ravens_crime_back.into()
+        })
+    );
+    assert!(game.moved(ravens_crime).to(GRAVEYARD).of(p1));
+    assert!(game.card(ravens_crime_back).is_in(GRAVEYARD).of(p1));
+    assert_eq!(game.mana_pool(p1), mana![B]);
+    game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+    game.player(p1).cards_in(GRAVEYARD).exactly::<0>(GRIZZLY_BEARS)?;
+    assert!(game.pending_choice().is_none());
+    Ok(())
+}

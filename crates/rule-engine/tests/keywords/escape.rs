@@ -1,4 +1,5 @@
 use crate::HAND;
+use crate::actions;
 use crate::counters;
 use crate::mana;
 use crate::stack;
@@ -76,5 +77,42 @@ fn casting_ox_of_agonas_without_escape_enters_without_a_counter() -> TestResult 
     let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OX_OF_AGONAS)?;
     assert_eq!(game.get::<counters::Counters>(entered), None);
     assert_eq!(game.pt(entered), Some(crate::pt!(4, 2)));
+    Ok(())
+}
+
+#[test]
+fn casting_ox_of_agonas_with_escape_and_fewer_than_eight_other_cards_returns_it_to_the_graveyard()
+-> TestResult {
+    let (mut game, [p1, ..]) = MockGame::new([
+        P1.graveyard([
+            OX_OF_AGONAS,
+            GRIZZLY_BEARS,
+            GRIZZLY_BEARS,
+            GRIZZLY_BEARS,
+            GRIZZLY_BEARS,
+            GRIZZLY_BEARS,
+            GRIZZLY_BEARS,
+            GRIZZLY_BEARS,
+        ])
+        .mana_pool(mana![3, R, R]),
+        P2,
+    ]);
+    let [ox] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(OX_OF_AGONAS)?;
+    let err = game
+        .play([p1.cast_in_form(
+            ox,
+            terms::CastForm::Alternative(terms::KeywordId("702.138a/escape"), 0),
+        )])
+        .unwrap_err();
+    let [ox_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(OX_OF_AGONAS)?;
+    assert_eq!(
+        err.rejection(),
+        Some(&actions::Rejected::CannotPay {
+            spell: ox_back.into()
+        })
+    );
+    assert!(game.moved(ox).to(GRAVEYARD).of(p1));
+    game.player(p1).cards_in(GRAVEYARD).exactly::<7>(GRIZZLY_BEARS)?;
+    assert_eq!(game.mana_pool(p1), mana![3, R, R]);
     Ok(())
 }

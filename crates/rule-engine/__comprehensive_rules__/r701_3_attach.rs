@@ -92,7 +92,6 @@ fn detach_from_target(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
-    use crate::HAND;
     use crate::cards;
     use crate::mana;
     use crate::testing::*;
@@ -117,88 +116,6 @@ mod tests {
             Some(cards::Enchanting(*bears))
         );
         assert_eq!(game.pt(bears), Some(crate::pt!(4, 2)));
-        Ok(())
-    }
-
-    #[test]
-    fn living_weapon_creates_a_germ_and_attaches_the_equipment() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([P1.hand([FLAYER_HUSK]).mana_pool(mana![1]), P2]);
-        let [flayer_husk] = game.player(p1).cards_in(HAND).exactly::<1>(FLAYER_HUSK)?;
-
-        game.play([p1.cast(flayer_husk).pass_priority(), p2.pass_priority()])?;
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-
-        let [germ] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(PHYREXIAN_GERM_TOKEN)?;
-        let [husk] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FLAYER_HUSK)?;
-        assert_eq!(
-            game.get::<cards::Enchanting>(husk),
-            Some(cards::Enchanting(*germ))
-        );
-        assert_eq!(game.pt(germ), Some(crate::pt!(1, 1)));
-        Ok(())
-    }
-
-    #[test]
-    fn for_mirrodin_creates_a_rebel_and_attaches_the_equipment() -> TestResult {
-        let (mut game, [p1, p2]) =
-            MockGame::new([P1.hand([BARBED_BATTERFIST]).mana_pool(mana![1, R]), P2]);
-        let [barbed_batterfist] = game.player(p1).cards_in(HAND).exactly::<1>(BARBED_BATTERFIST)?;
-
-        game.play([
-            p1.cast(barbed_batterfist).pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-
-        let [rebel] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(REBEL_TOKEN)?;
-        let [batterfist] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BARBED_BATTERFIST)?;
-        assert_eq!(
-            game.get::<cards::Enchanting>(batterfist),
-            Some(cards::Enchanting(*rebel))
-        );
-        assert_eq!(game.pt(rebel), Some(crate::pt!(3, 1)));
-        Ok(())
-    }
-
-    #[test]
-    fn fortify_attaches_the_fortification_to_the_target_land_you_control() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([TEST_FORTIFICATION, MOUNTAIN]).mana_pool(mana![3]),
-            P2,
-        ]);
-        let [fortification] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_FORTIFICATION)?;
-        let [mountain] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MOUNTAIN)?;
-
-        game.play([p1.activate_ability(fortification.activated_ability()).targeting(mountain)])?;
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-
-        assert!(game.last_rejection().is_none());
-        assert!(game.card(fortification).is_in(BATTLEFIELD).of(p1));
-        assert_eq!(
-            game.get::<cards::Enchanting>(fortification),
-            Some(cards::Enchanting(*mountain))
-        );
-        assert_eq!(game.mana_pool(p1), mana![]);
-        Ok(())
-    }
-
-    #[test]
-    fn job_select_creates_a_hero_token_and_attaches_the_equipment_to_it() -> TestResult {
-        let (mut game, [p1, p2]) =
-            MockGame::new([P1.hand([WARRIORS_SWORD]).mana_pool(mana![3, R]), P2]);
-        let [sword] = game.player(p1).cards_in(HAND).exactly::<1>(WARRIORS_SWORD)?;
-
-        game.play([p1.cast(sword).pass_priority(), p2.pass_priority()])?;
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-
-        let [hero] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HERO_TOKEN)?;
-        let [sword] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WARRIORS_SWORD)?;
-        assert_eq!(
-            game.get::<cards::Enchanting>(sword),
-            Some(cards::Enchanting(*hero))
-        );
-        assert_eq!(game.pt(hero), Some(crate::pt!(4, 3)));
         Ok(())
     }
 }

@@ -498,7 +498,6 @@ pub fn r601_2e_legality(
 
 #[cfg(test)]
 mod tests {
-    use crate::GRAVEYARD;
     use crate::HAND;
     use crate::actions;
     use crate::cards;
@@ -506,88 +505,6 @@ mod tests {
     use crate::testing::*;
     use vocabulary::prelude::*;
     use vocabulary::terms;
-
-    #[test]
-    fn casting_ox_of_agonas_with_escape_and_fewer_than_eight_other_cards_returns_it_to_the_graveyard()
-    -> TestResult {
-        let (mut game, [p1, ..]) = MockGame::new([
-            P1.graveyard([
-                OX_OF_AGONAS,
-                GRIZZLY_BEARS,
-                GRIZZLY_BEARS,
-                GRIZZLY_BEARS,
-                GRIZZLY_BEARS,
-                GRIZZLY_BEARS,
-                GRIZZLY_BEARS,
-                GRIZZLY_BEARS,
-            ])
-            .mana_pool(mana![3, R, R]),
-            P2,
-        ]);
-        let [ox] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(OX_OF_AGONAS)?;
-        let err = game
-            .play([p1.cast_in_form(
-                ox,
-                terms::CastForm::Alternative(terms::KeywordId("702.138a/escape"), 0),
-            )])
-            .unwrap_err();
-        let [ox_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(OX_OF_AGONAS)?;
-        assert_eq!(
-            err.rejection(),
-            Some(&actions::Rejected::CannotPay {
-                spell: ox_back.into()
-            })
-        );
-        assert!(game.moved(ox).to(GRAVEYARD).of(p1));
-        game.player(p1).cards_in(GRAVEYARD).exactly::<7>(GRIZZLY_BEARS)?;
-        assert_eq!(game.mana_pool(p1), mana![3, R, R]);
-        Ok(())
-    }
-
-    #[test]
-    fn casting_radical_idea_with_jump_start_and_no_card_to_discard_returns_it_to_the_graveyard()
-    -> TestResult {
-        let (mut game, [p1, ..]) =
-            MockGame::new([P1.graveyard([RADICAL_IDEA]).mana_pool(mana![1, U]), P2]);
-        let [radical_idea] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RADICAL_IDEA)?;
-        let err = game.play([p1.cast(radical_idea).accept()]).unwrap_err();
-        let [radical_idea_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RADICAL_IDEA)?;
-        assert_eq!(
-            err.rejection(),
-            Some(&actions::Rejected::CannotPay {
-                spell: radical_idea_back.into()
-            })
-        );
-        assert!(game.moved(radical_idea).to(GRAVEYARD).of(p1));
-        assert_eq!(game.mana_pool(p1), mana![1, U]);
-        game.player(p1).cards_in(HAND).exactly::<0>(RADICAL_IDEA)?;
-        Ok(())
-    }
-
-    #[test]
-    fn casting_ravens_crime_with_retrace_and_no_land_to_discard_returns_it_to_the_graveyard()
-    -> TestResult {
-        let (mut game, [p1, ..]) = MockGame::new([
-            P1.hand([GRIZZLY_BEARS]).graveyard([RAVENS_CRIME]).mana_pool(mana![B]),
-            P2,
-        ]);
-        let [ravens_crime] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RAVENS_CRIME)?;
-        let err = game.play([p1.cast(ravens_crime).accept()]).unwrap_err();
-        let [ravens_crime_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RAVENS_CRIME)?;
-        assert_eq!(
-            err.rejection(),
-            Some(&actions::Rejected::CannotPay {
-                spell: ravens_crime_back.into()
-            })
-        );
-        assert!(game.moved(ravens_crime).to(GRAVEYARD).of(p1));
-        assert!(game.card(ravens_crime_back).is_in(GRAVEYARD).of(p1));
-        assert_eq!(game.mana_pool(p1), mana![B]);
-        game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
-        game.player(p1).cards_in(GRAVEYARD).exactly::<0>(GRIZZLY_BEARS)?;
-        assert!(game.pending_choice().is_none());
-        Ok(())
-    }
 
     const TOTAL_POWER_ALTERNATIVE: Card = Card {
         name: TestCardName("Test Total Power Alternative"),

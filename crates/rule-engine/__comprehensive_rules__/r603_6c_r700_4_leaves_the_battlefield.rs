@@ -115,6 +115,11 @@ pub fn r603_6c_r700_4_leaves_the_battlefield(
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
+    use frogmyr::{Facts, Term, Value};
+
+    use crate::datalog;
+    use crate::mtds::solver::history_facts;
+    use vocabulary::logic::Event;
 
     use crate::cards;
     use crate::counters;
@@ -492,27 +497,65 @@ mod tests {
     }
 
     #[test]
-    fn ministrant_of_obligation_creates_two_spirit_tokens_when_it_dies() -> TestResult {
+    fn a_persist_return_is_not_a_second_burial() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
-                P1.battlefield([MINISTRANT_OF_OBLIGATION]),
-                P2.active().hand([MURDER]).mana_pool(mana![B, B, B]),
+                P1.battlefield([SAFEHOLD_ELITE]),
+                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
             ]);
-        let [ministrant] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MINISTRANT_OF_OBLIGATION)?;
+        let [elite] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SAFEHOLD_ELITE)?;
         let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
         game.play([
-            p2.cast(murder).targeting(ministrant).pass_priority(),
+            p2.cast(murder).targeting(elite).pass_priority(),
             p1.pass_priority(),
         ])?;
-        assert!(game.moved(ministrant).to(GRAVEYARD).of(p1));
+        assert!(game.moved(elite).to(GRAVEYARD).of(p1));
         game.play([p2.pass_priority(), p1.pass_priority()])?;
-        assert_eq!(
-            game.player(p1).cards_in(BATTLEFIELD).matching(SPIRIT_TOKEN).len(),
-            2
+        assert!(game.moved(elite).to(BATTLEFIELD).of(p1));
+        assert!(
+            game.did_rows::<events::PutCounters>().is_empty(),
+            "614.1c/122.6: a persist counter is part of the return move, not a PutCounters event"
         );
-        let [spirit, _] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(SPIRIT_TOKEN)?;
-        assert!(game.has::<cards::Token>(spirit));
+        let (burials, return_zone) = game
+            .read_rules(|answers, _legal| {
+                let mut facts = Facts::default();
+                history_facts(&answers.rules, p1.id, &mut facts);
+                let history = answers.rules.history.single().expect("the game has a history");
+                let return_seq = history
+                    .happened_rows
+                    .iter()
+                    .filter(|row| row.event == *events::MoveToZone::ID)
+                    .map(|row| row.seq)
+                    .max()
+                    .expect("the return was a move event");
+                let burials = facts
+                    .matching(
+                        &datalog::Solver::DID_PUT_INTO_GRAVEYARD,
+                        &[
+                            Term::Var("T"),
+                            Term::Val(Value::Int(i64::from(return_seq))),
+                            Term::Var("O"),
+                            Term::Var(datalog::Solver::X_VAR),
+                        ],
+                    )
+                    .len();
+                let return_zone = history
+                    .was_rows
+                    .iter()
+                    .find(|was| was.seq == return_seq && was.characteristic == "Zone")
+                    .map(|was| was.value);
+                (burials, return_zone)
+            })
+            .expect("rules are readable in a MockGame");
+        assert_eq!(
+            burials, 0,
+            "700.4: returning to the battlefield is not a burial"
+        );
+        assert_eq!(
+            return_zone,
+            Some(Value::Sym("Graveyard")),
+            "400.6/603.10a: the Zone an object moved from is the event's from, not its current zone"
+        );
         Ok(())
     }
 }

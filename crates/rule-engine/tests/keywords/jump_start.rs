@@ -1,5 +1,6 @@
 use crate::GRAVEYARD;
 use crate::HAND;
+use crate::actions;
 use crate::mana;
 use crate::stack;
 use crate::testing::*;
@@ -47,5 +48,25 @@ fn casting_radical_idea_from_hand_puts_it_into_graveyard() -> TestResult {
         p2.pass_priority(),
     ])?;
     game.expect([P1.hand([GRIZZLY_BEARS]).graveyard([RADICAL_IDEA]).empty_exile()])?;
+    Ok(())
+}
+
+#[test]
+fn casting_radical_idea_with_jump_start_and_no_card_to_discard_returns_it_to_the_graveyard()
+-> TestResult {
+    let (mut game, [p1, ..]) =
+        MockGame::new([P1.graveyard([RADICAL_IDEA]).mana_pool(mana![1, U]), P2]);
+    let [radical_idea] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RADICAL_IDEA)?;
+    let err = game.play([p1.cast(radical_idea).accept()]).unwrap_err();
+    let [radical_idea_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RADICAL_IDEA)?;
+    assert_eq!(
+        err.rejection(),
+        Some(&actions::Rejected::CannotPay {
+            spell: radical_idea_back.into()
+        })
+    );
+    assert!(game.moved(radical_idea).to(GRAVEYARD).of(p1));
+    assert_eq!(game.mana_pool(p1), mana![1, U]);
+    game.player(p1).cards_in(HAND).exactly::<0>(RADICAL_IDEA)?;
     Ok(())
 }
