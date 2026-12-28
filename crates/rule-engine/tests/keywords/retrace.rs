@@ -1,5 +1,7 @@
 use crate::HAND;
 use crate::actions;
+use crate::cards;
+use crate::cost;
 use crate::mana;
 use crate::stack;
 use crate::testing::*;
@@ -79,5 +81,36 @@ fn declining_retrace_on_a_graveyard_cast_returns_the_ravens_crime_to_the_graveya
     );
     assert!(game.card(forest).is_in(HAND).of(p1));
     assert_eq!(game.mana_pool(p1), mana![B]);
+    Ok(())
+}
+
+const RETRACE_TWICE: Card = Card {
+    name: TestCardName("Retrace Twice"),
+    definition: || {
+        cards::sorcery("Retrace Twice", cost![G])
+            .keyword(vocabulary::keywords::retrace())
+            .keyword(vocabulary::keywords::retrace())
+            .spell(vocabulary::card_text::gain_life(3))
+    },
+};
+#[test]
+#[ignore = "known bug: with two instances of retrace, accepting the first and declining the second returns the cast with CannotCast, because additional_decline_returns_cast only looks at the instance just declined; expected: 601.3 \"A player can begin to cast a spell only if a rule or effect allows that player to cast it\" with 702.81a \"You may cast this card from your graveyard by discarding a land card\"; fix: return the cast only if no cost tied to that zone was paid and none is still to be asked"]
+fn two_retraces_accepting_the_first_and_declining_the_second_still_casts() -> TestResult {
+    let (mut game, [p1, _p2]) = MockGame::new([
+        P1.hand([FOREST]).graveyard([RETRACE_TWICE]).mana_pool(mana![G]),
+        P2,
+    ]);
+    let [retrace_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RETRACE_TWICE)?;
+    let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
+    game.play([p1.cast(retrace_twice).accept()])?;
+    game.play([p1.decline()])?;
+    game.play([p1.discard([forest])])?;
+    for _ in 0..12 {
+        game.tick();
+    }
+    assert!(
+        game.stack().has(RETRACE_TWICE),
+        "601.3: one retrace paid is permission enough"
+    );
     Ok(())
 }
