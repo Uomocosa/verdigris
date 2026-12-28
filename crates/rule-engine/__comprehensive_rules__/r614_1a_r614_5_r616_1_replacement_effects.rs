@@ -1331,7 +1331,8 @@ fn process_attempt<E: Event>(
 /// `count_announced_events` counts them without pairing them to resolves.
 ///
 /// 702.64c "If an object has multiple instances of absorb, each applies separately": two identical
-/// instances on one creature (two Lymph Slivers) each apply, as the absorb test in `r120_3e` shows.
+/// instances on one creature (two Lymph Slivers) each apply, as the absorb test in
+/// `crates/rule-engine/tests/keywords/absorb.rs` shows.
 /// They are still asked as one choice of two equal options, which the test
 /// `two_equal_absorb_instances_ask_no_question` records as a known bug. Different instances
 /// (different amounts) also apply in turn under 616.1f. 615.2/609.7's "any source"

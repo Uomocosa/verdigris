@@ -19,6 +19,6 @@ use crate::prelude::*;
 /// (“Whenever you cast a creature spell with one of the chosen names, you may search … for a
 /// creature card with the other chosen name”), also needs the other-name search, which no
 /// chosen-name condition can state yet; the two-name storage and matching are covered by the
-/// 116.2j tests.
+/// tests in `crates/rule-engine/tests/keywords/double_agenda.rs`.
 #[keyword("702.106/double-agenda")]
 pub fn double_agenda() -> logic::Keyword {}

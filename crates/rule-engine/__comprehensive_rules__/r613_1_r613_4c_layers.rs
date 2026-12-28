@@ -121,9 +121,11 @@ type LayerCard<'w, 's> = Query<
 /// does not expand. The reader that sees a second instance was not checked. 702.63c vanishing
 /// ("each works separately") is a trigger and is covered above. Undaunted 702.125c ("each of
 /// them applies"), riot 702.136b and enlist 702.154d were deduplicated before and now keep
-/// their copies at this layer; their readers are checked in `r508_1a` (enlist tests) and
-/// `r614_1a` (riot tests). Undaunted 702.125c is read by
-/// `sublime_exhalation_costs_one_less_for_each_opponent` in `r601_2f_total_cost.rs` (Double
+/// their copies at this layer; their readers are checked in
+/// `crates/rule-engine/tests/keywords/enlist.rs` and
+/// `crates/rule-engine/tests/keywords/riot.rs`. Undaunted 702.125c is read by
+/// `sublime_exhalation_costs_one_less_for_each_opponent` in
+/// `crates/rule-engine/tests/keywords/undaunted.rs` (Double
 /// Daunt, two instances), and toxic 702.164b (sum of all N values) by
 /// `damage_is_announced_so_a_damage_trigger_fires` in `r120_3_damage_results.rs` (Test
 /// Double Toxic, two toxic 1 instances).

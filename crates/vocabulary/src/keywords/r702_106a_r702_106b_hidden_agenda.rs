@@ -19,7 +19,8 @@ use crate::prelude::*;
 /// must be revealed to all players. At the end of each game, all face-down conspiracy cards must be
 /// revealed to all players.” Neither sentence is implemented: no rule reveals face-down
 /// conspiracies when their controller leaves or at the end of the game. The game-end case is
-/// recorded as an ignored test in `r116_2j_turn_conspiracy_face_up.rs`; the leaving case has no
+/// recorded as an ignored test in
+/// `crates/rule-engine/tests/keywords/hidden_agenda.rs`; the leaving case has no
 /// observable post-state in `MockGame`, because `r800_4a` despawns the leaving player's objects.
 ///
 /// The chosen name is recorded on the conspiracy card itself (`HiddenAgendaNames`), set when
