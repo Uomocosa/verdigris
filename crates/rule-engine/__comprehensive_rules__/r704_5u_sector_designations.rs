@@ -9,7 +9,6 @@ use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::cards;
 use crate::events;
-use crate::keywords;
 use crate::players;
 use crate::rules;
 
@@ -27,6 +26,26 @@ const SECTORS: [vocabulary::terms::Designation; 3] = [
     vocabulary::keywords::space_sculptor::BETA_SECTOR,
     vocabulary::keywords::space_sculptor::GAMMA_SECTOR,
 ];
+
+fn written_sectors(
+    permanents: impl Iterator<Item = Entity>,
+    answers: &rules::Rules,
+) -> Vec<vocabulary::terms::Designation> {
+    let mut sectors: Vec<vocabulary::terms::Designation> = Vec::new();
+    for permanent in permanents {
+        for choice in answers.characteristics(permanent, false).sector_choices {
+            for sector in choice.sectors {
+                if !sectors.contains(&sector) {
+                    sectors.push(sector);
+                }
+            }
+        }
+    }
+    if sectors.is_empty() {
+        sectors.extend(SECTORS);
+    }
+    sectors
+}
 
 /// 704.5u If a permanent with space sculptor and any creatures without a sector designation
 /// are on the battlefield, each player who controls one or more of those creatures and
@@ -61,9 +80,13 @@ const SECTORS: [vocabulary::terms::Designation; 3] = [
 /// a sector is one of three numbered options here. Asks already queued are not re-asked
 /// while they wait (`AskQueue::ingest` dedupes state-based `Number` asks), and `702.158b`'s end
 /// condition is this same pass: with no space-sculptor permanent controlled, every sector
-/// designation is removed. An ability whose source has space sculptor (702.158b) counts:
-/// `characteristics` already includes granted keywords, so a creature granted space
-/// sculptor keeps sectors assigned. Within one player, creatures are asked in query order;
+/// designation is removed. A permanent with space sculptor is one whose characteristics
+/// carry the written sector choice (`sector_choices`, 702.158c): an ability whose source
+/// has space sculptor (702.158b) counts the same way, because `characteristics` already
+/// includes granted keywords, so a creature granted space sculptor keeps sectors assigned.
+/// The designations offered and removed are the written ones, in written order; the three
+/// of 702.158b are named here only for the removal pass, when no sculptor remains to write
+/// them. Within one player, creatures are asked in query order;
 /// 702.158c fixes only the order between the two groups of players.
 ///
 /// Known difference (702.158b, 704.5u): an answered ask has left the queue, but its designation
@@ -85,19 +108,22 @@ fn assign_the_chosen_sectors(
     mut sectors: MessageWriter<Attempt<events::BecomeDesignation>>,
     mut performed: ResMut<StateBasedActionsPerformed>,
     creatures: Query<Entity, With<cards::OnBattlefield>>,
+    permanents: Query<Entity, With<cards::OnBattlefield>>,
     designated: Query<&cards::Designations>,
+    answers: rules::Rules,
 ) {
+    let written = written_sectors(permanents.iter(), &answers);
     for answer in answered.read() {
         let actions::Choice::Number(choice) = &answer.choice else {
             continue;
         };
-        if choice.maximum != 2 {
+        if choice.maximum != u32::try_from(written.len().saturating_sub(1)).unwrap_or(u32::MAX) {
             continue;
         }
         let actions::Action::ChooseNumber(value) = &answer.answer else {
             continue;
         };
-        let Some(designation) = usize::try_from(*value).ok().and_then(|index| SECTORS.get(index))
+        let Some(designation) = usize::try_from(*value).ok().and_then(|index| written.get(index))
         else {
             continue;
         };
@@ -106,7 +132,7 @@ fn assign_the_chosen_sectors(
         }
         if designated
             .get(choice.source)
-            .is_ok_and(|held| SECTORS.iter().any(|sector| held.contains(*sector)))
+            .is_ok_and(|held| written.iter().any(|sector| held.contains(*sector)))
         {
             continue;
         }
@@ -135,20 +161,16 @@ fn ask_for_sectors(
     designated: Query<(Entity, &cards::Designations)>,
     answers: rules::Rules,
 ) {
-    let space_sculptor = keywords::space_sculptor().id;
     let sculptors: Vec<Entity> = permanents
         .iter()
         .filter(|(permanent, _)| {
-            answers
-                .characteristics(*permanent, false)
-                .keywords
-                .iter()
-                .any(|keyword| keyword.id == space_sculptor)
+            !answers.characteristics(*permanent, false).sector_choices.is_empty()
         })
         .map(|(permanent, _)| permanent)
         .collect();
+    let written = written_sectors(permanents.iter().map(|(permanent, _)| permanent), &answers);
     if sculptors.is_empty() {
-        remove_sector_designations(&mut commands, &mut performed, &designated);
+        remove_sector_designations(&mut commands, &mut performed, &designated, &written);
         return;
     }
     let sculptor_controllers: Vec<players::PlayerId> = permanents
@@ -161,7 +183,7 @@ fn ask_for_sectors(
         .filter(|(creature, _)| {
             !designated
                 .get(*creature)
-                .is_ok_and(|(_, held)| SECTORS.iter().any(|sector| held.contains(*sector)))
+                .is_ok_and(|(_, held)| written.iter().any(|sector| held.contains(*sector)))
         })
         .map(|(creature, controller)| (creature, **controller))
         .collect();
@@ -178,7 +200,8 @@ fn ask_for_sectors(
                             actions::NumberChoice {
                                 player: player.id,
                                 source: *creature,
-                                maximum: 2,
+                                maximum: u32::try_from(written.len().saturating_sub(1))
+                                    .unwrap_or(u32::MAX),
                             },
                         )));
                     }
@@ -198,12 +221,13 @@ fn remove_sector_designations(
     commands: &mut Commands,
     performed: &mut ResMut<StateBasedActionsPerformed>,
     designated: &Query<(Entity, &cards::Designations)>,
+    sectors: &[vocabulary::terms::Designation],
 ) {
     for (holder, held) in designated.iter() {
         let mut remaining = held.clone();
         let mut removed_any = false;
-        for sector in SECTORS {
-            removed_any |= remaining.remove(sector);
+        for sector in sectors {
+            removed_any |= remaining.remove(*sector);
         }
         if removed_any {
             bevy::log::trace!(

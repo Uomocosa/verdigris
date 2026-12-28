@@ -27,9 +27,12 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Space sculptor is a marker keyword here: `r704_5u_sector_designations` runs 702.158c and
-/// removes every sector designation while no permanent with space sculptor is controlled
-/// (702.158b). Sector designations are `Designations`, never characteristics, so they are not
+/// The state-based action below is written here (`choose_sector_designation(..)`,
+/// 702.158c: “each player ... chooses a sector designation for each of those creatures”):
+/// `r704_5u_sector_designations` reads the written sector list from the sculptor's
+/// characteristics, never this keyword's id, runs 702.158c, and removes every sector
+/// designation while no permanent with space sculptor is controlled (702.158b). Sector
+/// designations are `Designations`, never characteristics, so they are not
 /// copiable (702.158b); a copy of a designated creature has none and is assigned one when
 /// the action next runs.
 ///
@@ -39,7 +42,9 @@ use crate::prelude::*;
 /// restriction no condition atom can say today (702.158e). The −1 and −5 (702.158d, “choose a
 /// sector”) wait for those.
 #[keyword("702.158/space-sculptor")]
-pub fn space_sculptor() -> logic::Keyword {}
+pub fn space_sculptor() -> logic::Keyword {
+    choose_sector_designation([ALPHA_SECTOR, BETA_SECTOR, GAMMA_SECTOR])
+}
 
 /// 702.158b
 ///

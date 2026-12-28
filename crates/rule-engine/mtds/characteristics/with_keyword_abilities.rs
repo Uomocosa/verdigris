@@ -41,6 +41,9 @@ pub fn with_keyword_abilities(
             effects::Modification::TurnBased(turn_based) => {
                 characteristics.turn_based_abilities.push(*turn_based);
             }
+            effects::Modification::SectorChoice(sector_choice) => {
+                characteristics.sector_choices.push(*sector_choice);
+            }
             effects::Modification::Continuous(continuous) => {
                 characteristics.continuous_abilities.push(*continuous);
             }

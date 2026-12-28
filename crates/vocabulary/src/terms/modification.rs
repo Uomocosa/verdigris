@@ -80,6 +80,15 @@ pub enum Modification {
     /// (702.102c) like any mana cost. Read by `CardDefinition::has_fuse`, never by
     /// keyword id.
     CastBothHalves(Box<logic::CastBothHalves>),
+    /// The sector designations a permanent with space sculptor causes creatures
+    /// to gain (702.158b: “The sector designations are alpha sector, beta
+    /// sector, and gamma sector”), written
+    /// `choose_sector_designation([ALPHA_SECTOR, BETA_SECTOR, GAMMA_SECTOR])`
+    /// (702.158c: “each player ... chooses a sector designation for each of
+    /// those creatures”). Carried as data, not a rule change: choosing is
+    /// the state-based action of 704.5u, which reads this written list from
+    /// the sculptor's characteristics, never the keyword's id.
+    SectorChoice(Box<terms::SectorChoice>),
 }
 
 /// What a line of a `#[keyword(..)]` body gives.
@@ -262,6 +271,7 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         Modification::TextChange(_)
         | Modification::ModeCount(_)
         | Modification::Targets(_)
+        | Modification::SectorChoice(_)
         | Modification::CastBothHalves(_)
         | Modification::MayPayBy { .. } => false,
     }

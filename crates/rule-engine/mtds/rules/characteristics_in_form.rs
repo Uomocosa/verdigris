@@ -66,6 +66,7 @@ pub fn characteristics_in_form(
                 any_time_abilities: Vec::new(),
                 state_based_abilities: Vec::new(),
                 turn_based_abilities: Vec::new(),
+                sector_choices: Vec::new(),
                 replacement_abilities: Vec::new(),
                 spell_ability: None,
                 keywords_before_spell_ability: 0,
