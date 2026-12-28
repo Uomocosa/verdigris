@@ -100,6 +100,11 @@ impl This {
     /// `CardDefinition::enchant` to ask for that target as the spell is cast.
     #[must_use]
     pub const fn targets(self, quality: logic::Filter) -> terms::Modification { terms::Modification::Targets(quality) }
+    /// “This may be designated a commander with [quality]” (702.124h–m): the other
+    /// commander must match `quality` (702.124a: partner abilities “function before
+    /// the game begins”), read back by `CardDefinition::may_be_commander_with`.
+    #[must_use]
+    pub const fn may_be_commander_with(self, quality: logic::Filter) -> terms::Modification { terms::Modification::MayBeCommanderWith(quality) }
     /// "This permanent becomes ...": a designation marks it (`becomes(SOLVED)`), a type
     /// line changes its types until a duration is stated (205.1b).
     #[must_use]
@@ -224,6 +229,11 @@ mod tests {
             THIS.targets(card_text::creature()),
             terms::Modification::Targets(card_text::creature()),
             "702.5a: this targets a creature"
+        );
+        assert_eq!(
+            THIS.may_be_commander_with(card_text::creature()),
+            terms::Modification::MayBeCommanderWith(card_text::creature()),
+            "702.124h: this may be designated a commander with a creature"
         );
         assert_eq!(
             THIS.is_attached_to(card_text::creature()),

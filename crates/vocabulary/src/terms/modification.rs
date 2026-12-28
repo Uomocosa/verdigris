@@ -80,6 +80,14 @@ pub enum Modification {
     /// (702.102c) like any mana cost. Read by `CardDefinition::has_fuse`, never by
     /// keyword id.
     CastBothHalves(Box<logic::CastBothHalves>),
+    /// One card this card may be designated a commander together with, written
+    /// `THIS.may_be_commander_with(quality)` (702.124h–m: “You may designate two …
+    /// cards as your commander rather than one if …”). Carried as data, not a rule
+    /// change: designation happens before the game begins (702.124a), and the reader
+    /// (`CardDefinition::may_be_commander_with`) collects the written qualities so
+    /// the setup that places two commanders can ask whether the pair matches them,
+    /// never a keyword id.
+    MayBeCommanderWith(logic::Filter),
     /// “Reveal this card as your companion” (103.2b, 702.139a), written
     /// `YOU.may(reveal_companion(condition))`. Carried as data, not a rule change:
     /// the reveal happens before the game begins, so the placement that puts the
@@ -305,6 +313,7 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         | Modification::SecretlyChosenNames(_)
         | Modification::SectorChoice(_)
         | Modification::CastBothHalves(_)
+        | Modification::MayBeCommanderWith(_)
         | Modification::RevealCompanion(_)
         | Modification::MayPayBy { .. } => false,
     }

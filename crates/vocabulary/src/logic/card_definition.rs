@@ -257,6 +257,14 @@ impl CardDefinition {
     #[must_use]
     pub fn may_pay_generic_by(&self) -> Option<logic::Filter> {}
 
+    /// Every quality of a second commander this card allows, in printed order
+    /// (702.124h–m partner abilities: “You may designate two … cards as your
+    /// commander rather than one if …”). Empty when the card has no partner
+    /// ability. Read from the `MayBeCommanderWith` modifications its keywords
+    /// write, never from a keyword id.
+    #[must_use]
+    pub fn may_be_commander_with(&self) -> Vec<logic::Filter> {}
+
     /// Turn the card over so its other face is up (701.27a, 701.28a), returning whether
     /// anything happened. Nothing happens for a single-faced card (701.27c, 701.28c,
     /// 712.9), for a meld card (712.4c, 712.9), or when the face it would turn to is an

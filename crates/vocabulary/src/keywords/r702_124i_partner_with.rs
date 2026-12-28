@@ -9,6 +9,15 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
+/// The first line writes the first ability: the other commander is a legendary
+/// creature card named [name] (702.124i). Deck construction only: this engine has
+/// no deck-construction phase — a `MockGame` setup placing two cards in the command
+/// zone (`commanders`) is the designation, and it is checked there against what
+/// each card wrote (`CardDefinition::may_be_commander_with`), never against this
+/// keyword’s id; the named card must write the reciprocal name back for the pair
+/// to be legal, so the two lines together say “each has a ‘partner with [name]’
+/// ability with the other’s name.”
+///
 /// Current printed text (e.g. Ley Weaver): “Partner with Lore Weaver (When this creature enters,
 /// target player may put Lore Weaver into their hand from their library, then shuffle.)” — the same
 /// search, put into hand and shuffle, without “reveal it”.
@@ -19,6 +28,11 @@ use crate::prelude::*;
 #[keyword("702.124/partner-with")]
 pub fn partner_with(name: &'static str) -> logic::Keyword {
     let named = card_text::conditions::name_is(name);
+    THIS.may_be_commander_with(
+        logic::Filter::card_type(terms::CardType::Creature)
+            & supertype(LEGENDARY)
+            & logic::Filter::from_condition(named),
+    );
     when(THIS.provided(ENTER), |_| {
         target(1, PLAYER).may(|player| {
             search(LIBRARY.of(player))

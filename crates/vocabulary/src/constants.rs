@@ -233,6 +233,7 @@ pub const KINDRED: terms::CardType = terms::CardType::Kindred;
 /// 205.4a: a legendary supertype.
 pub const LEGENDARY: terms::Supertype = terms::Supertype::Legendary;
 
+pub const ADVISOR: terms::SubtypeId = terms::SubtypeId("205.3m/advisor");
 pub const ALLY: terms::SubtypeId = terms::SubtypeId("205.3m/ally");
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
 pub const ARTIFICER: terms::SubtypeId = terms::SubtypeId("205.3m/artificer");
@@ -242,6 +243,7 @@ pub const BAT: terms::SubtypeId = terms::SubtypeId("205.3m/bat");
 pub const BEAR: terms::SubtypeId = terms::SubtypeId("205.3m/bear");
 pub const BEAST: terms::SubtypeId = terms::SubtypeId("205.3m/beast");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
+pub const BACKGROUND: terms::SubtypeId = terms::SubtypeId("205.3h/background");
 pub const SAGA: terms::SubtypeId = terms::SubtypeId("205.3h/saga");
 pub const ARCANE: terms::SubtypeId = terms::SubtypeId("205.3k/arcane");
 pub const CASE: terms::SubtypeId = terms::SubtypeId("205.3h/case");
@@ -254,6 +256,7 @@ pub const CONSTRUCT: terms::SubtypeId = terms::SubtypeId("205.3m/construct");
 pub const CYBERMAN: terms::SubtypeId = terms::SubtypeId("205.3m/cyberman");
 pub const DJINN: terms::SubtypeId = terms::SubtypeId("205.3m/djinn");
 pub const DINOSAUR: terms::SubtypeId = terms::SubtypeId("205.3m/dinosaur");
+pub const DOCTOR: terms::SubtypeId = terms::SubtypeId("205.3m/doctor");
 pub const DRONE: terms::SubtypeId = terms::SubtypeId("205.3m/drone");
 pub const DRUID: terms::SubtypeId = terms::SubtypeId("205.3m/druid");
 pub const DRYAD: terms::SubtypeId = terms::SubtypeId("205.3m/dryad");
@@ -271,6 +274,7 @@ pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
 pub const GERM: terms::SubtypeId = terms::SubtypeId("205.3m/germ");
 pub const GOAT: terms::SubtypeId = terms::SubtypeId("205.3m/goat");
 pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
+pub const HALFLING: terms::SubtypeId = terms::SubtypeId("205.3m/halfling");
 pub const HERO: terms::SubtypeId = terms::SubtypeId("205.3m/hero");
 pub const HIPPOGRIFF: terms::SubtypeId = terms::SubtypeId("205.3m/hippogriff");
 pub const HORROR: terms::SubtypeId = terms::SubtypeId("205.3m/horror");
@@ -280,6 +284,7 @@ pub const OCTOPUS: terms::SubtypeId = terms::SubtypeId("205.3m/octopus");
 pub const INSECT: terms::SubtypeId = terms::SubtypeId("205.3m/insect");
 /// 205.3g: Attraction is an artifact type seen only on nontraditional Magic cards (717.1).
 pub const ATTRACTION: terms::SubtypeId = terms::SubtypeId("205.3g/attraction");
+pub const TIME_LORD: terms::SubtypeId = terms::SubtypeId("205.3m/time-lord");
 pub const VAMPIRE: terms::SubtypeId = terms::SubtypeId("205.3m/vampire");
 pub const WALL: terms::SubtypeId = terms::SubtypeId("205.3m/wall");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
@@ -289,6 +294,7 @@ pub const KAVU: terms::SubtypeId = terms::SubtypeId("205.3m/kavu");
 pub const YETI: terms::SubtypeId = terms::SubtypeId("205.3m/yeti");
 pub const KITHKIN: terms::SubtypeId = terms::SubtypeId("205.3m/kithkin");
 pub const KOR: terms::SubtypeId = terms::SubtypeId("205.3m/kor");
+pub const KRAKEN: terms::SubtypeId = terms::SubtypeId("205.3m/kraken");
 pub const KNIGHT: terms::SubtypeId = terms::SubtypeId("205.3m/knight");
 pub const KOBOLD: terms::SubtypeId = terms::SubtypeId("205.3m/kobold");
 pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
@@ -309,6 +315,7 @@ pub const PHYREXIAN: terms::SubtypeId = terms::SubtypeId("205.3m/phyrexian");
 pub const PLAINS: terms::SubtypeId = terms::SubtypeId("205.3i/plains");
 pub const PLANT: terms::SubtypeId = terms::SubtypeId("205.3m/plant");
 pub const RABBIT: terms::SubtypeId = terms::SubtypeId("205.3m/rabbit");
+pub const RANGER: terms::SubtypeId = terms::SubtypeId("205.3m/ranger");
 pub const ROBOT: terms::SubtypeId = terms::SubtypeId("205.3m/robot");
 pub const REBEL: terms::SubtypeId = terms::SubtypeId("205.3m/rebel");
 pub const ROGUE: terms::SubtypeId = terms::SubtypeId("205.3m/rogue");
@@ -337,6 +344,7 @@ pub const ZOMBIE: terms::SubtypeId = terms::SubtypeId("205.3m/zombie");
 
 /// Every creature type named by a 205.3m subtype constant, for "is every creature type" facts.
 pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
+    ADVISOR,
     ALLY,
     ANGEL,
     ARTIFICER,
@@ -354,6 +362,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     CYBERMAN,
     DJINN,
     DINOSAUR,
+    DOCTOR,
     DRONE,
     DRUID,
     DRYAD,
@@ -367,6 +376,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     GERM,
     GOAT,
     GOBLIN,
+    HALFLING,
     HERO,
     HIPPOGRIFF,
     HORROR,
@@ -377,6 +387,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     KAVU,
     KITHKIN,
     KOR,
+    KRAKEN,
     KNIGHT,
     KOBOLD,
     MINOTAUR,
@@ -396,6 +407,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     PHYREXIAN,
     PLANT,
     RABBIT,
+    RANGER,
     REBEL,
     ROBOT,
     ROGUE,
@@ -408,6 +420,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     SNAKE,
     SOLDIER,
     SPIRIT,
+    TIME_LORD,
     VAMPIRE,
     WALL,
     WARRIOR,

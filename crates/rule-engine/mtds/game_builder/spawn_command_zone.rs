@@ -23,6 +23,24 @@ pub fn spawn_command_zone(
             cards::Owner(player),
         ));
     }
+    assert!(
+        setup.commanders.len() <= 2,
+        "MockGame: {} commanders designated for one player: 702.124g \"no partner \
+         ability or combination of partner abilities can ever let a player have \
+         more than two commanders\"",
+        setup.commanders.len()
+    );
+    if let [first, second] = setup.commanders.as_slice() {
+        assert!(
+            testing::GameBuilder::is_legal_commander_pair(first, second),
+            "MockGame: {} and {} cannot both be that player's commanders: neither \
+             partner (702.124h), partner with (702.124i), friends forever (702.124j), \
+             choose a Background (702.124k) nor Doctor's companion (702.124m) allows \
+             this pair",
+            first.front().name.as_str(),
+            second.front().name.as_str()
+        );
+    }
     for definition in setup.commanders.iter().cloned() {
         let _ = app.world_mut().spawn((
             definition,

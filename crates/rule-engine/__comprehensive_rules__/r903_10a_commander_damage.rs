@@ -139,32 +139,38 @@ mod tests {
     #[test]
     fn partner_commanders_damage_is_counted_separately() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.commanders([RUST_GOLIATH, GRIZZLY_BEARS]).life(40).mana_pool(mana![20, G]),
+            P1.commanders([AKROMA_VISION_OF_IXIDOR, BRINELIN_THE_MOON_KRAKEN])
+                .life(40)
+                .mana_pool(mana![11, W, W, U, U]),
             P2.life(50),
         ]);
-        let [goliath] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(RUST_GOLIATH)?;
-        let [bears] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(GRIZZLY_BEARS)?;
+        let [akroma] =
+            game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(AKROMA_VISION_OF_IXIDOR)?;
+        let [brinelin] =
+            game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(BRINELIN_THE_MOON_KRAKEN)?;
         game.play([
-            p1.cast(goliath).pass_priority(),
+            p1.cast(akroma).pass_priority(),
             p2.pass_priority(),
-            p1.cast(bears).pass_priority(),
+            p1.cast(brinelin).pass_priority(),
             p2.pass_priority(),
         ])?;
 
         let mut last_turn = 1;
-        for attack in 1..=3 {
+        for attack in 1..=4 {
             game.advance_to_next_turn_of(p1, last_turn)?;
             last_turn = game.turn().number;
             let before = game.life(p2);
-            let [goliath] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RUST_GOLIATH)?;
-            let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+            let [akroma] =
+                game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(AKROMA_VISION_OF_IXIDOR)?;
+            let [brinelin] =
+                game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BRINELIN_THE_MOON_KRAKEN)?;
             game.play([
                 p1.pass_to(turns::Step::DeclareAttackers),
                 p2.pass_to(turns::Step::DeclareAttackers),
-                p1.declare_attackers([goliath, bears]),
+                p1.declare_attackers([akroma, brinelin]),
             ])?;
-            game.pass_until_life_drops(p2, before - 12)?;
-            if attack < 3 {
+            game.pass_until_life_drops(p2, before - if attack < 4 { 12 } else { 6 })?;
+            if attack < 4 {
                 assert!(
                     !game.has_lost(p2),
                     "702.124d: damage from each of two commanders is considered separately (attack {attack})"
@@ -173,7 +179,7 @@ mod tests {
         }
         assert!(
             game.has_lost(p2),
-            "903.10a/702.124d: 30 combat damage from Rust Goliath over three combats, counted separately from Grizzly Bears, loses the game"
+            "903.10a/702.124d: 24 combat damage from Akroma over four combats, counted separately from Brinelin, loses the game"
         );
         Ok(())
     }

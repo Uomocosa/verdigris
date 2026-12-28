@@ -10,9 +10,20 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// Deck construction only: this engine has no deck-construction phase — a `MockGame` setup placing
-/// two cards in the command zone (`commanders`) is the designation, and each card’s partner ability
-/// gates which pairs are legal there. No rule file reads this mark yet; the keyword
-/// carries no in-game ability.
+/// The line below writes the other commander’s quality: a legendary Background
+/// enchantment card (205.3h). The Background card itself writes no partner
+/// quality, which is how the pair check knows the designation needs this card:
+/// a legendary Background may be one of two commanders only with a card whose
+/// written quality it matches. Deck construction only: this engine has no
+/// deck-construction phase — a `MockGame` setup placing two cards in the command
+/// zone (`commanders`) is the designation, and it is checked there against what
+/// each card wrote (`CardDefinition::may_be_commander_with`), never against this
+/// keyword’s id.
 #[keyword("702.124/choose-a-background")]
-pub fn choose_a_background() -> logic::Keyword {}
+pub fn choose_a_background() -> logic::Keyword {
+    THIS.may_be_commander_with(
+        logic::Filter::card_type(terms::CardType::Enchantment)
+            & supertype(LEGENDARY)
+            & subtype(BACKGROUND),
+    )
+}

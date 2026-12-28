@@ -59,6 +59,7 @@ pub fn with_keyword_abilities(
             | effects::Modification::TextChange(_)
             | effects::Modification::ModeCount(_)
             | effects::Modification::Targets(_)
+            | effects::Modification::MayBeCommanderWith(_)
             | effects::Modification::MayPayBy { .. }
             | effects::Modification::CastBothHalves(_)
             | effects::Modification::RevealCompanion(_)

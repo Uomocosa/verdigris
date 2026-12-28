@@ -45,31 +45,141 @@ fn a_partner_pair_begins_in_the_command_zone_and_each_can_be_cast() -> TestResul
 }
 
 #[test]
+#[should_panic(expected = "702.124h")]
+fn two_commanders_without_partner_are_rejected_where_mockgame_sets_them() {
+    // 702.124h: "You may designate two legendary creature cards as your commander rather
+    // than one if each of them has partner" — Grizzly Bears has no partner (and is not
+    // legendary), so Rograkh + Grizzly Bears is not a legal pair (702.124a).
+    let _ = MockGame::new([P1.commanders([ROGRAKH_SON_OF_ROHGAHH, GRIZZLY_BEARS]), P2]);
+}
+
+#[test]
+#[should_panic(expected = "702.124i")]
+fn partner_with_pair_that_is_not_legendary_is_rejected_where_mockgame_sets_them() {
+    // 702.124i: "You may designate two legendary creature cards as your commander rather
+    // than one if each has a 'partner with [name]' ability with the other's name" —
+    // Ley Weaver and Lore Weaver name each other but neither is legendary, so they
+    // cannot be designated as two commanders (Scryfall ruling 2018-06-08: "A
+    // nonlegendary creature can't be your commander, even if it has a 'partner with'
+    // ability").
+    let _ = MockGame::new([P1.commanders([LEY_WEAVER, LORE_WEAVER]), P2]);
+}
+
+#[test]
+fn friends_forever_pair_may_be_designated_as_two_commanders() -> TestResult {
+    // 702.124j: each of them has friends forever. The setup itself is the check:
+    // MockGame rejects a pair no partner ability allows where it places them.
+    let (game, [p1, _]) = MockGame::new([
+        P1.commanders([BJORNA_NIGHTFALL_ALCHEMIST, HARGILDE_KINDLY_RUNECHANTER]),
+        P2,
+    ]);
+    let [bjorna] =
+        game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(BJORNA_NIGHTFALL_ALCHEMIST)?;
+    let [hargilde] =
+        game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(HARGILDE_KINDLY_RUNECHANTER)?;
+    assert!(game.player(p1).cards_in(COMMAND_ZONE).has(BJORNA_NIGHTFALL_ALCHEMIST));
+    assert!(game.player(p1).cards_in(COMMAND_ZONE).has(HARGILDE_KINDLY_RUNECHANTER));
+    let _ = (bjorna, hargilde);
+    Ok(())
+}
+
+#[test]
+#[should_panic(expected = "702.124j")]
+fn friends_forever_cannot_be_combined_with_partner() {
+    // 702.124f: different partner abilities cannot be combined — Bjorna has
+    // friends forever (702.124j), Ishai has partner (702.124h).
+    let _ = MockGame::new([
+        P1.commanders([BJORNA_NIGHTFALL_ALCHEMIST, ISHAI_OJUTAI_DRAGONSLAYER]),
+        P2,
+    ]);
+}
+
+#[test]
+fn choose_a_background_may_be_designated_with_a_legendary_background() -> TestResult {
+    // 702.124k: one of them is Erinis (choose a Background) and the other is a
+    // legendary Background enchantment card (Inspiring Leader).
+    let (game, [p1, _]) =
+        MockGame::new([P1.commanders([ERINIS_GLOOM_STALKER, INSPIRING_LEADER]), P2]);
+    let [erinis] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(ERINIS_GLOOM_STALKER)?;
+    let [leader] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(INSPIRING_LEADER)?;
+    assert!(game.player(p1).cards_in(COMMAND_ZONE).has(ERINIS_GLOOM_STALKER));
+    assert!(game.player(p1).cards_in(COMMAND_ZONE).has(INSPIRING_LEADER));
+    let _ = (erinis, leader);
+    Ok(())
+}
+
+#[test]
+#[should_panic(expected = "702.124k")]
+fn a_background_cannot_be_a_commander_without_choose_a_background() {
+    // 702.124k: "legendary Background enchantment cards can't be your commander
+    // unless you have also designated a commander with 'choose a Background'" —
+    // Grizzly Bears has no such ability.
+    let _ = MockGame::new([P1.commanders([INSPIRING_LEADER, GRIZZLY_BEARS]), P2]);
+}
+
+#[test]
+fn doctors_companion_may_be_designated_with_a_time_lord_doctor() -> TestResult {
+    // 702.124m: one of them is Barbara Wright (Doctor's companion) and the other
+    // is The Third Doctor, a legendary Time Lord Doctor creature card with no
+    // other creature types.
+    let (game, [p1, _]) = MockGame::new([P1.commanders([BARBARA_WRIGHT, THE_THIRD_DOCTOR]), P2]);
+    let [barbara] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(BARBARA_WRIGHT)?;
+    let [doctor] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(THE_THIRD_DOCTOR)?;
+    assert!(game.player(p1).cards_in(COMMAND_ZONE).has(BARBARA_WRIGHT));
+    assert!(game.player(p1).cards_in(COMMAND_ZONE).has(THE_THIRD_DOCTOR));
+    let _ = (barbara, doctor);
+    Ok(())
+}
+
+#[test]
+#[should_panic(expected = "702.124m")]
+fn doctors_companion_cannot_be_designated_with_another_creature() {
+    // 702.124m: the other commander must be a legendary Time Lord Doctor —
+    // Grizzly Bears is neither legendary nor a Time Lord Doctor.
+    let _ = MockGame::new([P1.commanders([BARBARA_WRIGHT, GRIZZLY_BEARS]), P2]);
+}
+
+#[test]
+#[should_panic(expected = "702.124g")]
+fn three_commanders_are_rejected_where_mockgame_sets_them() {
+    // 702.124g: "no partner ability or combination of partner abilities can ever
+    // let a player have more than two commanders".
+    let _ = MockGame::new([
+        P1.commanders([
+            ROGRAKH_SON_OF_ROHGAHH,
+            ISHAI_OJUTAI_DRAGONSLAYER,
+            AKROMA_VISION_OF_IXIDOR,
+        ]),
+        P2,
+    ]);
+}
+
+#[test]
 fn partner_commanders_are_taxed_independently() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
-        P1.commanders([GRIZZLY_BEARS, GRIZZLY_BEARS]).mana_pool(mana![2, G, G]),
+        P1.commanders([ROGRAKH_SON_OF_ROHGAHH, ISHAI_OJUTAI_DRAGONSLAYER])
+            .mana_pool(mana![4, W, U]),
         P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
     ]);
-    let [commander_1, commander_2] =
-        game.player(p1).cards_in(COMMAND_ZONE).exactly::<2>(GRIZZLY_BEARS)?;
+    let [rograkh] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(ROGRAKH_SON_OF_ROHGAHH)?;
+    let [ishai] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(ISHAI_OJUTAI_DRAGONSLAYER)?;
     let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
 
-    game.play([p1.cast(commander_1).pass_priority(), p2.pass_priority()])?;
-    let [commander_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+    game.play([p1.cast(rograkh).pass_priority(), p2.pass_priority()])?;
+    let [rograkh] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ROGRAKH_SON_OF_ROHGAHH)?;
     game.play([
         p1.pass_priority(),
-        p2.cast(bolt).targeting(commander_1).pass_priority(),
+        p2.cast(bolt).targeting(rograkh).pass_priority(),
     ])?;
     game.play([p1.pass_priority()])?;
-    let [buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(GRIZZLY_BEARS)?;
+    let [buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ROGRAKH_SON_OF_ROHGAHH)?;
     game.play([p1.choose([buried])])?;
 
-    game.play([p1.cast(commander_2).pass_priority(), p2.pass_priority()])?;
+    game.play([p1.cast(ishai).pass_priority(), p2.pass_priority()])?;
     assert_eq!(
         game.mana_pool(p1),
-        mana![],
+        mana![2],
         "702.124d: when casting a commander with partner, ignore how many times the other commander has been cast"
     );
-    let _ = commander_1;
     Ok(())
 }

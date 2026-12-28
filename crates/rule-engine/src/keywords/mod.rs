@@ -5,9 +5,9 @@ pub use vocabulary::keywords::{
     first_strike, flash, flying, forecast, friends_forever, haste, hexproof, hexproof_from,
     hidden_agenda, horsemanship, improvise, indestructible, infect, ingest, intimidate, lifelink,
     max_speed, menace, mobilize, myriad, nightbound, partner, partner_with, persist, phasing,
-    protection, provoke, reach, rebound, reconfigure, riot, shadow, shroud, skulk, soulshift,
-    space_sculptor, split_second, start_your_engines, training, trample, umbra_armor, undying,
-    unleash, vigilance, visit, ward, wither,
+    protection, provoke, reach, read_ahead, rebound, reconfigure, riot, shadow, shroud, skulk,
+    soulshift, space_sculptor, split_second, start_your_engines, training, trample, umbra_armor,
+    undying, unleash, vigilance, visit, ward, wither,
 };
 pub use vocabulary::terms::{ALL, KeywordId};
 

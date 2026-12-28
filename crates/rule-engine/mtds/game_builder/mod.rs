@@ -1,9 +1,11 @@
+mod is_legal_commander_pair;
 mod spawn_battlefield;
 mod spawn_command_zone;
 mod spawn_companion;
 mod spawn_game;
 mod spawn_players;
 mod spawn_tapped_battlefield;
+pub use is_legal_commander_pair::is_legal_commander_pair;
 pub use spawn_battlefield::spawn_battlefield;
 pub use spawn_command_zone::spawn_command_zone;
 pub use spawn_companion::spawn_companion;

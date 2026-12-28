@@ -101,6 +101,13 @@ impl GameBuilder {
     ) {
     }
 
+    #[must_use]
+    pub(crate) fn is_legal_commander_pair(
+        first: &cards::CardDefinition,
+        second: &cards::CardDefinition,
+    ) -> bool {
+    }
+
     pub(crate) fn spawn_tapped_battlefield(
         app: &mut App,
         player: players::PlayerId,
@@ -111,6 +118,42 @@ impl GameBuilder {
 }
 
 impl GameBuilder {
+    #[must_use]
+    pub(crate) fn condition_matches(
+        condition: &vocabulary::logic::Condition,
+        definition: &cards::CardDefinition,
+    ) -> bool {
+        match condition {
+            vocabulary::logic::Condition::True => true,
+            vocabulary::logic::Condition::All(children) => {
+                children.iter().all(|child| Self::condition_matches(child, definition))
+            }
+            vocabulary::logic::Condition::Any(children) => {
+                children.iter().any(|child| Self::condition_matches(child, definition))
+            }
+            vocabulary::logic::Condition::Not(child) => !Self::condition_matches(child, definition),
+            vocabulary::logic::Condition::CardType(card_type) => {
+                definition.front().type_line.types.contains(card_type)
+            }
+            vocabulary::logic::Condition::Supertype(supertype) => {
+                definition.front().type_line.supertypes.contains(supertype)
+            }
+            vocabulary::logic::Condition::Subtype(subtype) => {
+                definition.front().type_line.subtypes.contains(subtype)
+            }
+            vocabulary::logic::Condition::NameIs(name) => definition.names().contains(&name),
+            vocabulary::logic::Condition::HasKeyword(id) => {
+                definition.keywords().any(|keyword| keyword.id == *id)
+            }
+            vocabulary::logic::Condition::Has(component) => {
+                *component
+                    == vocabulary::logic::ComponentRef::of::<vocabulary::logic::CardDefinition>()
+            }
+            vocabulary::logic::Condition::Color(color) => definition.colors().contains(color),
+            _ => false,
+        }
+    }
+
     pub(crate) fn spawn_exile(
         app: &mut App,
         player: players::PlayerId,
