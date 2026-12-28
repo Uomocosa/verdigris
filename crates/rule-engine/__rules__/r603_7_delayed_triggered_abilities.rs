@@ -725,6 +725,36 @@ mod tests {
     }
 
     #[test]
+    fn a_creature_cast_for_its_mana_cost_rather_than_blitz_stays_on_the_battlefield() -> TestResult
+    {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([GIRDER_GOONS]).mana_pool(mana![4, B]), P2]);
+        let [goons] = game.player(p1).cards_in(HAND).exactly::<1>(GIRDER_GOONS)?;
+        game.play([p1.cast(goons).decline()])?;
+        game.tick();
+        game.tick();
+        assert_eq!(game.last_rejection(), None, "declining blitz");
+        assert_eq!(game.mana_pool(p1), mana![]);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GIRDER_GOONS)?;
+        assert_eq!(
+            game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count()),
+            0,
+            "702.152a: no delayed sacrifice trigger is created when the blitz cost was not paid"
+        );
+        game.play([
+            p1.pass_to(turns::Step::End),
+            p2.pass_to(turns::Step::End),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GIRDER_GOONS)?;
+        assert!(game.player(p1).cards_in(HAND).is_empty());
+        Ok(())
+    }
+
+    #[test]
     fn multiple_instances_of_blitz_each_refer_to_their_own_payment() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.hand([GARY_GOONS]).mana_pool(mana![1, B]), P2]);

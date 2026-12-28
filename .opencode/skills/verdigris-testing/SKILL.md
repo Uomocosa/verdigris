@@ -134,6 +134,9 @@ Red first applies only to a bug fix: write the test by the reuse order above,
 run it red on the old code, then fix. Any other test (new behaviour, or a
 refactor's changed assert) is written together with the code, by the same
 reuse order, and runs in the milestone's test job; it is not run red first.
+A refactor adds no test: players see the same game, and an assert on internal
+bookkeeping becomes one on what players see. A refactor that uncovers a CR bug
+becomes a fix: red first, as bug fixes are.
 
 A new test's report line says which behaviour it shows, and which existing
 tests were checked and why they cannot show it. No such line, no test. Reports
@@ -145,12 +148,6 @@ reaches it. Not every combination gets a test: only one where the engine does
 something no tested case does. "Paid / not paid / declined / not enough mana"
 is tested once at the shared mechanism, not again for each keyword that uses
 it. A job that touches a test file also merges the duplicates it sees there.
-
-A bug fix starts red this way and gets its code with the test. New behaviour
-gets its test by the same reuse order, written together with the code (not
-run red first). A refactor adds no test: players see the same game, and an
-assert on internal bookkeeping becomes one on what players see. A refactor
-that uncovers a CR bug becomes a fix: red first, as bug fixes are.
 
 ## 5. What a test module may hold
 
