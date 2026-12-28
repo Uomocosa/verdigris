@@ -72,6 +72,7 @@ mod tap;
 mod target;
 mod target_up_to;
 mod transform;
+mod turn_based;
 mod turn_face_down;
 mod win_the_game;
 
@@ -148,5 +149,6 @@ pub use tap::tap;
 pub use target::target;
 pub use target_up_to::target_up_to;
 pub use transform::transform;
+pub use turn_based::turn_based;
 pub use turn_face_down::turn_face_down;
 pub use win_the_game::win_the_game;

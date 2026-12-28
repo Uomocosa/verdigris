@@ -38,6 +38,9 @@ pub fn with_keyword_abilities(
             effects::Modification::StateBased(state_based) => {
                 characteristics.state_based_abilities.push(*state_based);
             }
+            effects::Modification::TurnBased(turn_based) => {
+                characteristics.turn_based_abilities.push(*turn_based);
+            }
             effects::Modification::Continuous(continuous) => {
                 characteristics.continuous_abilities.push(*continuous);
             }

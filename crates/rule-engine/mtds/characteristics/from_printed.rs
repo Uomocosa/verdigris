@@ -47,6 +47,7 @@ pub fn from_printed(
         continuous_abilities: definition.continuous_abilities().cloned().collect(),
         any_time_abilities: Vec::new(),
         state_based_abilities: Vec::new(),
+        turn_based_abilities: Vec::new(),
         replacement_abilities: definition.replacement_abilities().cloned().collect(),
         spell_ability: definition.spell_ability().cloned(),
         keywords_before_spell_ability,

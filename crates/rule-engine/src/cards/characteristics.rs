@@ -25,6 +25,7 @@ pub struct Characteristics {
     pub continuous_abilities: Vec<abilities::Continuous>,
     pub any_time_abilities: Vec<effects::AnyTime>,
     pub state_based_abilities: Vec<effects::StateBased>,
+    pub turn_based_abilities: Vec<effects::TurnBased>,
     pub replacement_abilities: Vec<abilities::Replacement>,
     pub spell_ability: Option<logic::Effect>,
     pub keywords_before_spell_ability: usize,

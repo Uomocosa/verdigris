@@ -29,6 +29,11 @@ pub enum Modification {
     /// permanent's characteristics; the one generic reader in the state-based pass
     /// (704.3) checks the condition and performs the effect.
     StateBased(Box<terms::StateBased>),
+    /// A keyword's static ability performed as a turn-based action at a named moment
+    /// (702.26a: phasing out at the beginning of its controller's untap step). Read into the
+    /// permanent's characteristics; the engine rule that owns the moment (502.1 for the untap
+    /// step) checks the moment and performs the effect. Nothing is put on the stack (703.4).
+    TurnBased(Box<terms::TurnBased>),
     /// A cost the ability grants (118.8, 118.9; 601.2b, 601.2f): one `ActionCost` whole,
     /// paid rather than the mana cost or on top of it (`ActionCost::rather_than`), read from
     /// the object's abilities as layered (613.1f), printed or granted. The enclosing keyword
@@ -217,6 +222,7 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         Modification::Spell(effect) => effect_has_unpayable_cost(effect),
         Modification::AnyTime(any_time) => effect_has_unpayable_cost(&any_time.then),
         Modification::StateBased(state_based) => effect_has_unpayable_cost(&state_based.then),
+        Modification::TurnBased(turn_based) => effect_has_unpayable_cost(&turn_based.then),
         Modification::Cost(cost) => cost.pay.has_unpayable_part(),
         Modification::SpecialAction(action) => {
             action.cost.has_unpayable_part() || effect_has_unpayable_cost(&action.effect)

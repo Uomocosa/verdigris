@@ -1,17 +1,20 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Entity, MessageWriter, Query, With};
+use bevy::prelude::{Commands, Entity, MessageWriter, Query, With};
 
 use crate::Attempt;
 use crate::BATTLEFIELD;
 use crate::Game;
 use crate::cards;
+use crate::effects;
 use crate::events;
-use crate::keywords;
+use crate::players;
 use crate::rules;
 use crate::turns;
 use crate::turns::traits::step_begins_ext::StepBeginsExt;
 use crate::zones;
+use vocabulary::logic;
+use vocabulary::terms;
 
 const CAUSE: rules::EventId = rules::EventId("502.1/phasing");
 
@@ -23,7 +26,10 @@ const CAUSE: rules::EventId = rules::EventId("502.1/phasing");
 /// # Notes
 ///
 /// “Controlled when they phased out” is the player recorded on `PhasedOut` by 702.26b at the
-/// moment of phasing out: a control-changing effect can end while the permanent is phased out
+/// moment of phasing out. A permanent phases out here when a turn-based ability it carries
+/// (`turn_based(beginning_of(UNTAP).of(YOU), phase_out(THIS))`, 702.26a) names this moment for
+/// its controller; the effect is performed as written, never by matching the keyword's ID.
+/// A control-changing effect can end while the permanent is phased out
 /// (702.26f), so its current controller then is not the player whose untap step phases it in,
 /// and the layer pass’s transient revert of `Controller` to the entered-under player while
 /// phased out must not be read here. Permanents phased out “until” an event (610.4, e.g. Teferi’s
@@ -40,7 +46,7 @@ pub fn r502_1_phasing() -> ScheduleConfigs<ScheduleSystem> {
 }
 
 fn phase_at_untap(
-    mut phase_outs: MessageWriter<Attempt<events::PhaseOut>>,
+    mut commands: Commands,
     mut phase_ins: MessageWriter<Attempt<events::PhaseIn>>,
     game: Game,
     answers: rules::Rules,
@@ -54,7 +60,7 @@ fn phase_at_untap(
     let Some(active_player) = game.active_player() else {
         return;
     };
-    let mut to_phase_out: Vec<Entity> = Vec::new();
+    let mut to_phase_out: Vec<(Entity, effects::TurnBased)> = Vec::new();
     let mut to_phase_in: Vec<Entity> = Vec::new();
     for (entity, controller, phased_out) in &permanents {
         if !in_zones.get(entity).is_ok_and(|in_zone| zones.contains(BATTLEFIELD, **in_zone)) {
@@ -64,35 +70,59 @@ fn phase_at_untap(
             if **recorded_controller == active_player.id {
                 to_phase_in.push(entity);
             }
-        } else if **controller == active_player.id
-            && answers
-                .characteristics(entity, false)
-                .keywords
-                .iter()
-                .any(|keyword| keyword.id == keywords::phasing().id)
-        {
-            to_phase_out.push(entity);
+        } else {
+            for ability in answers.characteristics(entity, false).turn_based_abilities {
+                if at_this_untap(&ability.moment, **controller, active_player.id) {
+                    to_phase_out.push((entity, ability));
+                }
+            }
         }
     }
     bevy::log::trace!(
         target: "verdigris::502.1",
         active = ?active_player.id,
         to_phase_in = ?to_phase_in,
-        to_phase_out = ?to_phase_out,
+        to_phase_out = ?to_phase_out.iter().map(|(permanent, _)| permanent).collect::<Vec<_>>(),
         "phasing at the untap step"
     );
-    phase_outs.write_batch(to_phase_out.iter().copied().map(|permanent| {
-        Attempt(events::PhaseOut {
-            permanent,
-            cause: CAUSE,
-        })
-    }));
+    for (permanent, ability) in to_phase_out {
+        let context = events::AbilityContext {
+            spell_or_ability: permanent,
+        };
+        let mut effect_context = rules::EffectContext::for_event(&context, &answers, &[], &[]);
+        if !ability.cause.is_empty() {
+            effect_context.cause = ability.cause;
+        }
+        rules::EffectPerformer.perform_and_write(
+            &ability.then,
+            &effect_context,
+            &mut commands,
+            &[],
+        );
+    }
     phase_ins.write_batch(to_phase_in.iter().copied().map(|permanent| {
         Attempt(events::PhaseIn {
             permanent,
             cause: CAUSE,
         })
     }));
+}
+
+fn at_this_untap(
+    moment: &terms::TriggerEvent,
+    controller: players::PlayerId,
+    active_player: players::PlayerId,
+) -> bool {
+    match moment {
+        terms::TriggerEvent::BeginningOfStep(logic::Step::Untap, logic::Players::All) => true,
+        terms::TriggerEvent::BeginningOfStep(logic::Step::Untap, logic::Players::You) => {
+            controller == active_player
+        }
+        terms::TriggerEvent::BeginningOfStep(logic::Step::Untap, logic::Players::Opponents) => {
+            controller != active_player
+        }
+        _ => false,
+    }
 }
 
 #[cfg(test)]
