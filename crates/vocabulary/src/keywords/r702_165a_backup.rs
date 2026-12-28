@@ -42,7 +42,7 @@ use crate::prelude::*;
 /// granted by a static ability to a creature as it enters is not yet in its
 /// characteristics when its enter triggers are checked — the granting effect spawns
 /// a settle later; see `granted_backup_gives_counters_only` in
-/// `r613_1_r613_4c_layers.rs`, ignored as a known bug.)
+/// `crates/rule-engine/tests/keywords/backup.rs`, ignored as a known bug.)
 ///
 /// 702.165c's copy case is modelled: keywords a copy effect adds live in
 /// `CardFace::added_keywords`, apart from the text (`copied_definition.rs` in the rule
@@ -55,7 +55,7 @@ use crate::prelude::*;
 /// removes one from a creature as it enters is not yet in its characteristics when its
 /// ENTER triggers are checked (the effect spawns a settle later; see
 /// `backup_does_not_grant_an_ability_the_creature_has_lost` in
-/// `r613_1_r613_4c_layers.rs`, ignored as a known bug, the same gap as the
+/// `crates/rule-engine/tests/keywords/backup.rs`, ignored as a known bug, the same gap as the
 /// granted-backup case above). Not modelled: removing one non-keyword ability, or all
 /// abilities — there is no such change, only `LoseKeyword` — so a printed non-keyword
 /// ability the creature has lost is still granted, where 702.165a says the other

@@ -403,52 +403,46 @@ fn without_keyword(
 #[cfg(test)]
 mod tests {
 
+    use crate::HAND;
     use crate::mana;
+    use crate::stack;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, HAND};
+    use bevy::prelude::Entity;
 
     #[test]
-    fn a_copy_of_a_prototyped_permanent_has_the_alternative_characteristics() -> TestResult {
-        let prototype = vocabulary::terms::CastForm::Prototype(vocabulary::terms::KeywordId(
-            "702.160a/prototype",
-        ));
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([RUST_GOLIATH, REPLICATION_TECHNIQUE]).mana_pool(mana![3, G, G, 4, U]),
-            P2.battlefield([FOREST]),
-        ]);
-        let [goliath] = game.player(p1).cards_in(HAND).exactly::<1>(RUST_GOLIATH)?;
-        let [technique] = game.player(p1).cards_in(HAND).exactly::<1>(REPLICATION_TECHNIQUE)?;
-        let [their_forest] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
-
-        game.play([
-            p1.cast_in_form(goliath, prototype).pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        let [goliath] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RUST_GOLIATH)?;
-        assert_eq!(game.pt(goliath), Some(crate::pt!(3, 5)));
-
-        game.play([
-            p1.cast(technique).targeting(goliath).pass_priority(),
-            p2.pass_priority(),
-        ])?;
+    fn replicate_copies_train_of_thought_for_each_payment() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.hand([TRAIN_OF_THOUGHT]).mana_pool(mana![3, U, U, U]), P2]);
+        let [train] = game.player(p1).cards_in(HAND).exactly::<1>(TRAIN_OF_THOUGHT)?;
+        game.play([p1.cast(train).accept()])?;
         game.play([p1.accept()])?;
-        game.play([
-            p1.accept(),
-            TestPlayerActions::of(p1).targeting(goliath),
-            p2.accept(),
-            TestPlayerActions::of(p2).targeting(their_forest),
-        ])?;
-        for _ in 0..8 {
-            game.pass_priority_all()?;
-        }
-        let copies = game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(RUST_GOLIATH)?;
+        game.play([p1.decline()])?;
+        assert_eq!(game.mana_pool(p1), mana![]);
+        game.pass_priority_all()?;
+        let [a, b, c] = game.stack().exactly::<3>(TRAIN_OF_THOUGHT)?;
+        let copies: Vec<Entity> = [a, b, c]
+            .into_iter()
+            .map(|card| *card)
+            .filter(|entity| game.has::<stack::SpellCopy>(*entity))
+            .collect();
+        assert_eq!(copies.len(), 2, "707.10: two copies for two payments");
         for copy in copies {
             assert_eq!(
-                game.pt(copy),
-                Some(crate::pt!(3, 5)),
-                "718.3d: a copy of a permanent that was a prototyped spell has only the alternative power and toughness"
+                game.get::<stack::CastWithAdditionalCosts>(copy).map(|marker| marker
+                    .times_paid(vocabulary::terms::KeywordId("702.56a/replicate"), 0)),
+                Some(2),
+                "707.10: the copy carries the additional costs paid for the original"
+            );
+            assert!(
+                game.get::<stack::CastWithAdditionalCosts>(copy)
+                    .is_some_and(|marker| marker.pending.is_empty()),
+                "707.10: a copy is not cast, so no cost is pending on it"
             );
         }
+        for _ in 0..4 {
+            game.pass_priority_all()?;
+        }
+        assert_eq!(game.player(p1).cards_in(HAND).count(), 3);
         Ok(())
     }
 }

@@ -35,7 +35,9 @@ use vocabulary::terms;
 /// pipeline, so the permanent still shows its front face until the following settle —
 /// where 702.145b/c say it transforms as it becomes night / immediately. No player action
 /// sits between the announcement and that settle; only a state check right after the step
-/// starts can see the front face (the ignored known-bug test below). Cost: at every settle
+/// starts can see the front face (the ignored known-bug test
+/// `a_daybound_permanent_is_its_back_face_as_soon_as_it_becomes_night` in
+/// `crates/rule-engine/tests/keywords/daybound.rs`). Cost: at every settle
 /// this runs only while it is
 /// night, and `characteristics` is recomputed only for a permanent whose up face prints
 /// daybound or that a continuous effect or static ability somewhere grants daybound (the

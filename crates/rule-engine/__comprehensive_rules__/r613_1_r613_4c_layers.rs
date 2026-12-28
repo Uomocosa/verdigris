@@ -177,7 +177,8 @@ type LayerCard<'w, 's> = Query<
 /// legend rule: 704.5j “If two or more legendary permanents with the same name are
 /// controlled by the same player, that player chooses one of them, and the rest are put
 /// into their owners’ graveyards. This is called the “legend rule.”” The ignored test
-/// `two_awakened_lands_share_the_name_and_the_legend_rule_applies` below is the real
+/// `two_awakened_lands_share_the_name_and_the_legend_rule_applies` in
+/// `crates/rule-engine/tests/keywords/awaken.rs` is the real
 /// scenario (a Forest and a Mountain, both awakened).
 pub fn r613_1_r613_4c_layers(
     mut commands: Commands,

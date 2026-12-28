@@ -17,7 +17,7 @@ use crate::prelude::*;
 /// has no controller, so its owner controls the ability): a creature you control but don't own
 /// goes to its owner's graveyard (400.3) and doesn't trigger yours. Act of Treason steals the
 /// creature in `a_stolen_creature_dying_triggers_only_its_owners_recover`
-/// (`crates/rule-engine/__comprehensive_rules__/r603_6c_r700_4_leaves_the_battlefield.rs`).
+/// (`crates/rule-engine/tests/keywords/recover.rs`).
 ///
 /// If this card has left the graveyard before the ability resolves, it is a new object (400.7) and
 /// nothing happens to it: the player is still asked the may (608.2d) and pays if they accept

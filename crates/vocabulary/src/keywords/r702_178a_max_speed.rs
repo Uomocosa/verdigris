@@ -17,8 +17,8 @@ use crate::prelude::*;
 /// `THIS.has(..)` copies a zone the granted ability states (702.178b, 113.6b) onto
 /// the granting continuous ability, and `r611_3a` spawns its effect for a source (and
 /// this object) in that zone: Loxodon Surveyor's graveyard activated ability works
-/// from the graveyard at speed 4 (test in `r702_179d`). A granted keyword names no
-/// single stated zone here, so none is copied for it.
+/// from the graveyard at speed 4 (test in `crates/rule-engine/tests/keywords/speed.rs`). A granted
+/// keyword names no single stated zone here, so none is copied for it.
 #[keyword("702.178/max-speed")]
 pub fn max_speed(ability: logic::Ability) -> logic::Keyword {
     THIS.has(ability).as_long_as(speed().of(YOU).is(exactly(4)))
