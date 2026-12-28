@@ -80,6 +80,12 @@ pub enum Modification {
     /// (702.102c) like any mana cost. Read by `CardDefinition::has_fuse`, never by
     /// keyword id.
     CastBothHalves(Box<logic::CastBothHalves>),
+    /// “Reveal this card as your companion” (103.2b, 702.139a), written
+    /// `YOU.may(reveal_companion(condition))`. Carried as data, not a rule change:
+    /// the reveal happens before the game begins, so the placement that puts the
+    /// chosen card outside the game reads the printed condition it carries, never
+    /// the keyword’s id.
+    RevealCompanion(Box<logic::RevealCompanion>),
     /// “Secretly choose a card name” as the card is put into a zone (702.106a: hidden
     /// agenda, “As you put this conspiracy card into the command zone, turn it face
     /// down and secretly choose a card name”; 702.106f: double agenda names two),
@@ -150,6 +156,13 @@ impl IntoModifications for logic::Additional {
 impl IntoModifications for logic::RatherThan {
     fn into_modifications(self) -> Vec<Modification> {
         vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for logic::RevealCompanion {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![self.into()]
     }
 }
 
@@ -292,6 +305,7 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         | Modification::SecretlyChosenNames(_)
         | Modification::SectorChoice(_)
         | Modification::CastBothHalves(_)
+        | Modification::RevealCompanion(_)
         | Modification::MayPayBy { .. } => false,
     }
 }

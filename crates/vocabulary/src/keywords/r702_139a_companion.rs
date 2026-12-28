@@ -18,11 +18,22 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The condition is carried as the keyword’s parameter. This engine has no deck-construction
-/// phase and no starting-deck object (a `MockGame` setup’s `.companion(..)` placement is the
-/// 103.2b reveal), so the condition is not evaluated against a deck here; fixtures state the
-/// printed condition over the library (see `Kaheera`’s fixture for the approximation and its
-/// gap). The in-game part is the special action written above
+/// Before the game begins, the first line below is 103.2b/702.139a’s reveal:
+/// `YOU.may(reveal_companion(condition))` — you may reveal this card you own from outside
+/// the game, only if your starting deck fulfils the printed condition it carries
+/// (103.2b: “A player may reveal no more than one card this way, and they may do so only
+/// if their deck fulfills the condition”). It is carried as data
+/// (`Modification::RevealCompanion`, read by `CardDefinition::companion_condition`),
+/// never by this keyword’s id, because the reveal happens before the game begins,
+/// when no in-game pipeline runs: the placement that puts the chosen card outside
+/// the game (a `MockGame` setup’s `.companion(..)` placement) reads what is written
+/// and marks it `REVEALED_COMPANION`, exactly as 103.2b says. This engine has no
+/// deck-construction phase and no starting-deck object, so the condition is not
+/// evaluated against a deck here; fixtures state the printed condition over the
+/// library (see `Kaheera`’s fixture for the approximation and its gap), and the
+/// setup placement is the player’s answer that the starting deck fulfils it.
+///
+/// The in-game part is the special action written below
 /// (`special_action(pay {3}, put(THIS).into(HAND.of(YOU)))`, run by the generic 116.2 rule
 /// `Rules::special_action_move`); its legality reads the written `only_if` through the
 /// generic special-action legality — “once during the game” (702.139a) is written as
@@ -31,6 +42,7 @@ use crate::prelude::*;
 /// is not a zone (400.11), so it names no `functions_in`.
 #[keyword(ID)]
 pub fn companion(condition: logic::Condition) -> logic::Keyword {
+    YOU.may(reveal_companion(condition));
     special_action(pay(cost![3]), put(THIS).into(HAND.of(YOU)))
         .only_if(active_player(YOU) & main_phase() & stack_empty() & THIS.is(REVEALED_COMPANION))
 }

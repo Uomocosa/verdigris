@@ -194,11 +194,6 @@ impl CardDefinition {
     #[must_use]
     pub fn foretell_abilities(&self) -> Vec<terms::ForetellAbility> {}
 
-    /// 702.139a: the condition of every companion ability printed on this card, in printed
-    /// order.
-    #[must_use]
-    pub fn companion_abilities(&self) -> Vec<logic::Condition> {}
-
     /// 702.170a: every plot ability printed on this card, in printed order.
     #[must_use]
     pub fn plot_abilities(&self) -> Vec<terms::PlotAbility> {}
@@ -467,6 +462,29 @@ impl CardDefinition {
         }
     }
 
+    /// 702.139a: the condition printed on this card’s companion ability (“Companion—
+    /// [Condition]”), if the card writes a companion reveal before the game begins
+    /// (103.2b). Reads what the keyword wrote (`RevealCompanion`), never its id.
+    #[must_use]
+    pub fn companion_condition(&self) -> Option<logic::Condition> {
+        let from_face = |face: &logic::CardFace| {
+            face.text.iter().find_map(|ability| {
+                let logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) = ability else {
+                    return None;
+                };
+                keyword.abilities().iter().find_map(|modification| match modification {
+                    terms::Modification::RevealCompanion(reveal) => Some(reveal.condition.clone()),
+                    _ => None,
+                })
+            })
+        };
+        match self {
+            Self::Split { left, right, .. } => from_face(left).or_else(|| from_face(right)),
+            Self::Single(face) => from_face(face),
+            Self::DoubleFaced { front, back, .. } => from_face(front).or_else(|| from_face(back)),
+        }
+    }
+
     /// 702.106a/702.106f: what the card's hidden agenda (or its double agenda variant)
     /// wrote: how many names are secretly chosen as the card is put into the command
     /// zone, and whether it is turned face down as it is put there. Reads the written
@@ -658,6 +676,42 @@ mod tests {
         assert!(
             !id_only.has_fuse(),
             "702.102a: the engine reads what fuse wrote (cast both halves in hand), not its id"
+        );
+    }
+
+    #[test]
+    fn a_companion_condition_is_read_from_what_the_keyword_wrote() {
+        let printed = cards::creature(
+            "Grizzly Bears",
+            logic::Mana::default(),
+            terms::PowerToughness {
+                power: 2,
+                toughness: 2,
+            },
+        )
+        .keyword(keywords::companion(logic::Condition::True));
+        assert_eq!(
+            printed.companion_condition(),
+            Some(logic::Condition::True),
+            "702.139a: the printed companion condition"
+        );
+        let id_only = cards::creature(
+            "Grizzly Bears",
+            logic::Mana::default(),
+            terms::PowerToughness {
+                power: 2,
+                toughness: 2,
+            },
+        )
+        .keyword(logic::Keyword::from_plain(
+            terms::KeywordId("702.139/companion"),
+            Vec::new,
+        ));
+        assert_eq!(
+            id_only.companion_condition(),
+            None,
+            "702.139a: the engine reads what the keyword wrote (reveal this companion), \
+             not its id"
         );
     }
 

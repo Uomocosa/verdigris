@@ -58,7 +58,7 @@ pub use effects::{
     gain_control_of, gain_life, get, harness, increase_speed, linked, look_at_top, lose_life,
     lose_the_game, mill, monstrosity, open_attraction, pair, pay, phase_in, phase_in_all,
     phase_out, phase_out_all, put, put_counters, regenerate, regeneration_applied,
-    remove_all_damage, remove_counters, reveal, reveal_top, sacrifice, search,
+    remove_all_damage, remove_counters, reveal, reveal_companion, reveal_top, sacrifice, search,
     secretly_choose_names, set_life_total, shuffle, spell_ability, state_based, take_an_extra_turn,
     tap, target, target_up_to, transform, turn_based, turn_face_down, win_the_game,
 };

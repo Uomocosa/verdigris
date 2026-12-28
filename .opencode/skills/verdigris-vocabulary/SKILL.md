@@ -190,9 +190,12 @@ Ask in this order; stop at the first "yes".
    payer filter, no `.with` part), and `CardDefinition::may_pay_generic_by` reads it. A
    cast-form choice with no cost at all (fuse, 702.102a) likewise writes data:
    `YOU.may(cast_both_halves(THIS).functions_in(HAND))` is a `Modification::CastBothHalves`
-   carrier the casting readers read, never the id. A secret choice made as a card is put
-   into a zone (hidden agenda / double agenda, 702.106a/f) likewise writes data:
-   `secretly_choose_names(1).when_put_into(COMMAND).face_down()` is a
+   carrier the casting readers read, never the id. A choice made before the game begins
+   (companion's reveal, 103.2b/702.139a) does the same: `YOU.may(reveal_companion(condition))`
+   is a `Modification::RevealCompanion` carrier the placement that puts the chosen card
+   outside the game reads (`CardDefinition::companion_condition`), never the id. A secret
+   choice made as a card is put into a zone (hidden agenda / double agenda, 702.106a/f)
+   likewise writes data: `secretly_choose_names(1).when_put_into(COMMAND).face_down()` is a
    `Modification::SecretlyChosenNames` carrier the placement that puts the card into
    the command zone reads (`CardDefinition::secretly_chosen_names`), never the id.
 

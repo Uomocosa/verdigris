@@ -26,7 +26,7 @@ pub fn push_companion_actions(
             .rules
             .definitions
             .get(card)
-            .is_ok_and(|definition| !definition.companion_abilities().is_empty());
+            .is_ok_and(|definition| definition.companion_condition().is_some());
         if !has_companion_ability {
             continue;
         }

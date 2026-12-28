@@ -8,6 +8,28 @@ use crate::testing::*;
 use crate::turns;
 
 #[test]
+fn a_card_without_a_companion_ability_is_not_revealed() {
+    let (game, [_p1, _p2]) = MockGame::new([P1.companion(GRIZZLY_BEARS), P2]);
+    assert!(
+        game.revealed_companion().is_none(),
+        "103.2b: only a card with a companion ability may be revealed this way"
+    );
+}
+
+#[test]
+#[ignore = "known bug: the printed companion condition is not evaluated against the starting deck, so a deck that does not fulfil it still reveals the card; expected: 103.2b \"only if their deck fulfills the condition of that card's companion ability\"; fix: evaluate CardDefinition::companion_condition against the setup deck at placement in spawn_companion"]
+fn a_companion_whose_condition_the_deck_does_not_fulfil_is_not_revealed() {
+    let (game, [_p1, _p2]) = MockGame::new([
+        P1.companion(KAHEERA_THE_ORPHANGUARD).library([GRIZZLY_BEARS]),
+        P2,
+    ]);
+    assert!(
+        game.revealed_companion().is_none(),
+        "103.2b: only if their deck fulfills the condition"
+    );
+}
+
+#[test]
 fn the_companion_action_cannot_be_taken_twice() -> TestResult {
     let (mut game, [p1, _p2]) = MockGame::new([
         P1.companion(KAHEERA_THE_ORPHANGUARD).mana_pool(mana![6]),
