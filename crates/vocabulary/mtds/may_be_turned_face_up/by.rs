@@ -16,7 +16,7 @@ pub fn by(_turn_up: logic::MayBeTurnedFaceUp, cost: impl Into<logic::Cost>) -> t
         listed: None,
         turn_up_cost: Some(cost.mana),
         target: None,
-        to_graveyard_if_not_cast: false,
+        otherwise: None,
 
         rather_than: Some(terms::MANA_COST),
         when: terms::AdditionalCostWhen::Announced,

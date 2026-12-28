@@ -59,6 +59,19 @@ impl Continuous {
     /// 113.6b: this ability functions only from `zone` (702.52a graveyard, 702.35a hand).
     #[must_use]
     pub fn functions_in(self, zone: impl Into<terms::ZoneName>) -> Self {}
+
+    /// 607.2b: “when you do” — the triggered ability that functions when this
+    /// replacement is applied. `it` is the object the replacement moved, the
+    /// second ability functions in the zone the replacement moved it to, and
+    /// the builder adds the `this_way()` condition itself: only a card moved
+    /// this way triggers, not one another effect put there. Returns the
+    /// replacement and its linked trigger (702.35a madness).
+    #[must_use]
+    pub fn when_you_do(
+        self,
+        follow_up: impl FnOnce(terms::ArgRef) -> logic::Effect,
+    ) -> Vec<terms::Modification> {
+    }
 }
 
 #[cfg(test)]

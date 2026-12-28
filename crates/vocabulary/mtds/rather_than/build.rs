@@ -12,7 +12,7 @@ pub fn build(cost: logic::RatherThan, condition: Option<logic::Condition>) -> te
         listed: None,
         turn_up_cost: None,
         target: cost.target,
-        to_graveyard_if_not_cast: false,
+        otherwise: None,
 
         rather_than: Some(terms::MANA_COST),
         when: terms::AdditionalCostWhen::Announced,
@@ -48,7 +48,7 @@ mod tests {
                 listed: None,
                 turn_up_cost: None,
                 target: None,
-                to_graveyard_if_not_cast: false,
+                otherwise: None,
 
                 rather_than: Some(terms::MANA_COST),
                 when: terms::AdditionalCostWhen::Announced,
@@ -71,7 +71,7 @@ mod tests {
                 listed: None,
                 turn_up_cost: None,
                 target: None,
-                to_graveyard_if_not_cast: false,
+                otherwise: None,
 
                 rather_than: Some(terms::MANA_COST),
                 when: terms::AdditionalCostWhen::Announced,

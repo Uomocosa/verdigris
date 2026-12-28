@@ -248,8 +248,11 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
   `YOU.cast(filter)`), `BLOCK`, `BLOCK_A_CREATURE`, `BECOME_BLOCKED`, `ATTACKING & ISNT_BLOCKED` (509.3g),
   `GAIN_LIFE`, `DEAL_COMBAT_DAMAGE`, `DIE`. `TriggerEvent` is `Provided`, the step moments
   (`BeginningOfStep`, `BeginningOfNext`; `the_next(STEP)` is any player's, `.of(YOU)` the controller's),
-  and `Immediately` (603.12 reflexive delayed triggers from `when_you_do`: checked immediately after
-  creation because their event already happened, so no definition can state them). Never add a
+  and `Immediately` (603.12 reflexive delayed triggers from an effect's `when_you_do`: checked immediately after
+  creation because their event already happened, so no definition can state them). A replacement's
+  `Continuous::when_you_do` is a different builder: it hangs a printed linked trigger (607.2b) off the
+  replacement, functions in the zone the replacement moved the object to, and adds `this_way()`
+  itself (702.35a madness). Never add a
   `TriggerEvent` variant for a trigger word: add a definition.
 - A trigger rule for event `E` reads `Did<E>` and calls `TriggerQueue::push_provided(&event,
   sources, &answers)`; a new trigger word on an event no rule reads yet needs that one call in the

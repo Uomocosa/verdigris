@@ -15,7 +15,7 @@ pub const fn alternative_cost(ability: &terms::PrototypeAbility) -> terms::Actio
         listed: None,
         turn_up_cost: None,
         target: None,
-        to_graveyard_if_not_cast: false,
+        otherwise: None,
         rather_than: Some(terms::MANA_COST),
         when: terms::AdditionalCostWhen::Announced,
         repeatable: false,

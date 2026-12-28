@@ -22,7 +22,7 @@ use crate::terms;
 /// (118.8). What is paid is `pay`, one `logic::Cost`; the keyword that grants it stamps its own id
 /// and instance onto the cost in `Keyword::abilities`. The fields only the rather-than case
 /// uses (`condition`, `form`, `listed`, `turn_up_cost`, `target`,
-/// `to_graveyard_if_not_cast`) default to none/false on a paid-on-top cost, and `when` /
+/// `otherwise`) default to none on a paid-on-top cost, and `when` /
 /// `repeatable` default to announced / false on a rather-than cost. The turn-up half of a
 /// face-down ability (702.37e) carries `turn_up_cost` and rides this carrier from the
 /// battlefield; the cast readers skip a cost carrying it.
@@ -78,9 +78,12 @@ pub struct ActionCost {
     /// “Any number of times” (702.33c multikicker, 702.157a squad): the caster is asked again
     /// after each payment until they decline.
     pub repeatable: bool,
-    /// 702.35a: when the cast does not happen (declined, or returned before it completes,
-    /// 732.1), the card goes to its owner's graveyard instead of staying where it is.
-    pub to_graveyard_if_not_cast: bool,
+    /// The `.otherwise` effect of an enclosing “may cast it … If that player doesn't”
+    /// (702.35a): performed when the cast is declined, and again when a cast that
+    /// started is returned before it completes (732.1), so the card does not stay
+    /// where the cost takes it from. `None` on every other cost. Boxed: most costs
+    /// carry none, and a cost rides inside `EffectKind` and stack components.
+    pub otherwise: Option<Box<logic::Effect>>,
 }
 
 impl ActionCost {
@@ -108,7 +111,7 @@ impl ActionCost {
             target: None,
             when: terms::AdditionalCostWhen::Announced,
             repeatable: false,
-            to_graveyard_if_not_cast: false,
+            otherwise: None,
         }
     }
 
@@ -132,7 +135,7 @@ impl ActionCost {
             target: None,
             when: terms::AdditionalCostWhen::Announced,
             repeatable: false,
-            to_graveyard_if_not_cast: false,
+            otherwise: None,
         }
     }
 
@@ -218,13 +221,6 @@ impl ActionCost {
             ..Self::optional(id, logic::Mana::default())
         }
     }
-
-    /// 702.35a: “If that player doesn’t, they put this card into their graveyard.”
-    #[must_use]
-    pub const fn to_graveyard_if_not_cast(mut self) -> Self {
-        self.to_graveyard_if_not_cast = true;
-        self
-    }
 }
 
 #[cfg(test)]
@@ -298,6 +294,6 @@ mod tests {
                 filter: logic::Filter::from_condition(logic::Condition::True)
             }]
         );
-        assert!(flashback.to_graveyard_if_not_cast().to_graveyard_if_not_cast);
+        assert_eq!(flashback.otherwise, None);
     }
 }

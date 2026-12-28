@@ -133,7 +133,7 @@ mod tests {
                 listed: None,
                 turn_up_cost: None,
                 target: None,
-                to_graveyard_if_not_cast: false,
+                otherwise: None,
             }))
         );
         let by_cost = THIS

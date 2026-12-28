@@ -141,8 +141,6 @@ impl CostOrEffect {
     pub fn with(self, amount: impl Into<terms::CounterAmount>) -> logic::Effect { self.effect.with(amount) }
     #[must_use]
     pub fn face_down(self) -> logic::Effect { self.effect.face_down() }
-    #[must_use]
-    pub fn to_graveyard_if_not_cast(self) -> logic::Effect { self.effect.to_graveyard_if_not_cast() }
 }
 
 impl logic::May for CostOrEffect {

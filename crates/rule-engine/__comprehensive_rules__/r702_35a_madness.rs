@@ -1,9 +1,10 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{MessageReader, Query};
+use bevy::prelude::{Commands, MessageReader, Query};
 
 use crate::Did;
 use crate::events;
+use crate::rules;
 use crate::stack;
 use crate::zones;
 
@@ -33,11 +34,13 @@ use crate::zones;
 /// # Notes
 ///
 /// The keyword is built in `vocabulary::keywords::r702_35a_madness`: the replacement exiles and
-/// opens a linked pair (607.2b), the trigger joins it with `this_way()`, and its “may cast”
-/// falls back to the graveyard. The system below is the “If that player doesn’t” part: a cast
-/// that does not happen (declined, or returned before it completes, 732.1) puts its card into
-/// the owner’s graveyard when its alternative cost says so, if the card is still where the cost
-/// takes it from (603.7c). It reads every such outcome, whichever step reports it.
+/// opens a linked pair (607.2b), the trigger joins it with the `this_way()` the `.when_you_do`
+/// builder adds, and its “may cast” falls back to the graveyard. Declining runs that fallback
+/// as the trigger resolves. The system below is the same “If that player doesn’t” part for a
+/// cast that starts and is undone (732.1): the fallback effect rides on the cast's cost
+/// (`ActionCost::otherwise`), and this system performs it when the outcome reports no cast,
+/// if the card is still where the cost takes it from (603.7c). It reads every such outcome,
+/// whichever step reports it.
 ///
 /// 702.35c is not implemented: see the keyword's notes.
 pub fn r702_35a_madness() -> ScheduleConfigs<ScheduleSystem> {
@@ -46,7 +49,8 @@ pub fn r702_35a_madness() -> ScheduleConfigs<ScheduleSystem> {
 
 fn put_the_not_cast_card_into_the_graveyard(
     mut outcomes: MessageReader<Did<events::CastDuringResolution>>,
-    mut burials: zones::MoveAnnouncer,
+    mut commands: Commands,
+    answers: rules::Rules,
     lookup: zones::ZoneLookup,
     in_zones: Query<&zones::InZone>,
     left: Query<&zones::LeftZone>,
@@ -74,9 +78,31 @@ fn put_the_not_cast_card_into_the_graveyard(
         let still_there = in_zones
             .get(card)
             .is_ok_and(|zone| cost.from.is_some_and(|from| lookup.contains(from, **zone)));
-        if !outcome.cast && cost.to_graveyard_if_not_cast && still_there {
-            burials.to_graveyard(card, outcome.cause);
+        let Some(otherwise) = &cost.otherwise else {
+            continue;
+        };
+        if outcome.cast || !still_there {
+            continue;
         }
+        let Ok(destination) = in_zones.get(card).map(|zone| **zone) else {
+            continue;
+        };
+        let moved = events::MoveToZone {
+            object: card,
+            to: destination,
+            from: None,
+            cause: outcome.cause,
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            enters_face: None,
+            then: None,
+            exiled_by: None,
+        };
+        let mut context = rules::EffectContext::for_event(&moved, &answers, &[], &[]);
+        context.source = outcome.source;
+        context.controller = outcome.player;
+        context.cause = outcome.cause;
+        rules::EffectPerformer.perform_and_write(otherwise, &context, &mut commands, &[]);
     }
 }
 

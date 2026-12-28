@@ -325,7 +325,7 @@ fn announced_alternative_cost(
                     listed: None,
                     turn_up_cost: None,
                     target: None,
-                    to_graveyard_if_not_cast: false,
+                    otherwise: None,
 
                     rather_than: Some(vocabulary::terms::MANA_COST),
                     when: vocabulary::terms::AdditionalCostWhen::Announced,

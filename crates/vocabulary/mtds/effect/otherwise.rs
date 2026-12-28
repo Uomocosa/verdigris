@@ -13,10 +13,13 @@ pub fn otherwise(effect: logic::Effect, otherwise: impl Into<logic::Effect>) -> 
         }
         return effect;
     }
-    let then = logic::Effect {
+    let mut then = logic::Effect {
         may: None,
         ..effect.clone()
     };
+    if let terms::EffectKind::CastForAlternativeCost(cost) = &mut then.kind {
+        cost.otherwise = Some(Box::new(otherwise.clone()));
+    }
     logic::Effect {
         kind: terms::EffectKind::MayOrElse {
             then: Box::new(then),
@@ -33,7 +36,7 @@ mod tests {
     use crate::logic;
     use crate::terms;
 
-    use crate::YOU;
+    use crate::{THIS, YOU, cost};
 
     #[test]
     fn test_usage() {
@@ -55,6 +58,18 @@ mod tests {
         assert_eq!(
             **otherwise,
             terms::EffectKind::Draw(terms::Amount::Fixed(1))
+        );
+        let cast_effect = THIS.cast_for(cost![R]).otherwise(card_text::gain_life(1));
+        let terms::EffectKind::MayOrElse { then, .. } = &cast_effect.kind else {
+            panic!("otherwise after a cast must build a may-or-else effect");
+        };
+        let terms::EffectKind::CastForAlternativeCost(cost) = &then.kind else {
+            panic!("the yes branch is the cast");
+        };
+        assert_eq!(
+            cost.otherwise.as_deref().map(|effect| &effect.kind),
+            Some(&terms::EffectKind::GainLife(terms::Amount::Fixed(1))),
+            "702.35a: the otherwise effect rides on the cast's cost"
         );
     }
 }
