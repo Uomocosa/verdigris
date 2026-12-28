@@ -243,7 +243,6 @@ mod tests {
             | effects::Modification::Triggered(_)
             | effects::Modification::Activated(_)
             | effects::Modification::Spell(_)
-            | effects::Modification::SpellBefore(_)
             | effects::Modification::AnyTime(_)
             | effects::Modification::StateBased(_)
             | effects::Modification::TextChange(_)

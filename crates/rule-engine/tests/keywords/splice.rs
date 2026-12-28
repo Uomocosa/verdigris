@@ -88,8 +88,8 @@ const ARCANE_AWAKEN: Card = Card {
     definition: || {
         cards::instant("Arcane Awaken", cost![U])
             .subtype(vocabulary::prelude::ARCANE)
-            .keyword(vocabulary::keywords::awaken(4, cost![1, U]))
             .spell(vocabulary::card_text::draw(1))
+            .keyword(vocabulary::keywords::awaken(4, cost![1, U]))
     },
 };
 #[test]

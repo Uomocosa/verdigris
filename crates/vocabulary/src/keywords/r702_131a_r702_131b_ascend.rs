@@ -22,8 +22,9 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// Both halves are written as text here. On an instant or sorcery spell the blessing is a
-/// spell ability before the spell's own instructions (`Modification::SpellBefore`, the
-/// 702.174j shape): a resolving spell therefore holds the blessing before the rest of it
+/// spell ability at the place the card lists `ascend` (`spell_ability`, 608.2c):
+/// Secrets of the Golden City and Expel from Orazca print ascend first, so a resolving spell
+/// therefore holds the blessing before the rest of it
 /// resolves (“If you have the city's blessing, draw three cards instead”), and a spell that
 /// doesn't resolve grants nothing (608.2b). Only an instant or sorcery resolution performs a
 /// spell ability, so a permanent spell carrying ascend grants nothing as a spell; its
@@ -35,7 +36,7 @@ use crate::prelude::*;
 /// reapplied in the layers pass later in the same settle, before triggers are checked.
 #[keyword("702.131/ascend")]
 pub fn ascend() -> logic::Keyword {
-    spell_ability_before(
+    spell_ability(
         YOU.get(CITYS_BLESSING).for_the_rest_of_the_game().if_(ten_permanents_and_no_blessing()),
     );
     any_time(

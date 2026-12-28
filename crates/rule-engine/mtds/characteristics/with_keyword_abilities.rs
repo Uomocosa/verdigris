@@ -7,18 +7,24 @@ pub fn with_keyword_abilities(
 ) -> cards::Characteristics {
     let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =
         std::collections::HashMap::new();
-    let mut granted: Vec<effects::Modification> = Vec::new();
+    let spell_place = characteristics.keywords_before_spell_ability;
+    let mut granted: Vec<(usize, effects::Modification)> = Vec::new();
     let present = characteristics.keywords.clone();
-    for keyword in &characteristics.keywords {
+    for (place, keyword) in characteristics.keywords.iter().enumerate() {
         let keyword = keyword.clone().with_present_text(&present);
         let instance = instances.entry(keyword.id).or_insert(0);
         let current = *instance;
         *instance = current.saturating_add(1);
-        granted.extend(keyword.abilities_with_instance(current));
+        granted.extend(
+            keyword
+                .abilities_with_instance(current)
+                .into_iter()
+                .map(|modification| (place, modification)),
+        );
     }
     let mut before_own: Vec<vocabulary::logic::Effect> = Vec::new();
     let mut after_own: Vec<vocabulary::logic::Effect> = Vec::new();
-    for modification in granted {
+    for (place, modification) in granted {
         match modification {
             effects::Modification::Triggered(ability) => {
                 characteristics.triggered_abilities.push(*ability);
@@ -35,8 +41,13 @@ pub fn with_keyword_abilities(
             effects::Modification::Continuous(continuous) => {
                 characteristics.continuous_abilities.push(*continuous);
             }
-            effects::Modification::SpellBefore(effect) => before_own.push(*effect),
-            effects::Modification::Spell(effect) => after_own.push(*effect),
+            effects::Modification::Spell(effect) => {
+                if place < spell_place {
+                    before_own.push(*effect);
+                } else {
+                    after_own.push(*effect);
+                }
+            }
             effects::Modification::Characteristic(_)
             | effects::Modification::Rule(_)
             | effects::Modification::TextChange(_)

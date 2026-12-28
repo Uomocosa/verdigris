@@ -57,8 +57,9 @@ use crate::prelude::*;
 /// for an opponent, chosen at 601.2e and paid at 601.2h by recording the chosen player on the
 /// spell (`GiftPromisedTo`), so it cannot be responded to) and the given effect, one of the
 /// `[something]` builders below (702.174d-i). The second ability (702.174b) is contributed as
-/// a spell ability before the card's own instructions (`Modification::SpellBefore`), which is
-/// the order 702.174j asks for, gated on `was_gift_promised` below (the paid marker read back
+/// a spell ability at the place the card lists `gift` (`spell_ability`), which on every gift
+/// card in the pool is first: the order 702.174j asks for (608.2c), gated on
+/// `was_gift_promised` below (the paid marker read back
 /// at 702.174k); a countered spell never resolves, so its gift effect never happens. The
 /// chosen player is the `GIFT_RECIPIENT` reference the given effects act for. A gift-only
 /// part's targets are written `only_if(was_gift_promised())` on the card.
@@ -79,7 +80,7 @@ use crate::prelude::*;
 #[keyword("702.174a/gift")]
 pub fn gift(effect: logic::Effect) -> logic::Keyword {
     additional_cost(ID).may(choose_an_opponent());
-    spell_ability_before(effect.if_(was_gift_promised()))
+    spell_ability(effect.if_(was_gift_promised()))
 }
 
 /// “If this spell's gift cost was paid” (702.174b), read off this spell's paid marker.

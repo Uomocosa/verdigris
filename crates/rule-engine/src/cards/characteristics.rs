@@ -27,6 +27,7 @@ pub struct Characteristics {
     pub state_based_abilities: Vec<effects::StateBased>,
     pub replacement_abilities: Vec<abilities::Replacement>,
     pub spell_ability: Option<logic::Effect>,
+    pub keywords_before_spell_ability: usize,
     pub controller: Option<players::PlayerId>,
 }
 

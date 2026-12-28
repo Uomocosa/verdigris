@@ -17,7 +17,7 @@ pub fn stamp_instance(modification: &mut terms::Modification, id: terms::Keyword
         terms::Modification::StateBased(state_based) => {
             state_based.stamp_paid_instance(id, instance);
         }
-        terms::Modification::Spell(effect) | terms::Modification::SpellBefore(effect) => {
+        terms::Modification::Spell(effect) => {
             effect.stamp_paid_instance(id, instance);
         }
         terms::Modification::Rule(change) => {

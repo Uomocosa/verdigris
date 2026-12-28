@@ -14,6 +14,16 @@ pub fn from_printed(
             _ => None,
         })
         .collect();
+    let mut keywords_before_spell_ability: usize = 0;
+    for ability in &definition.text {
+        match ability {
+            vocabulary::logic::Ability::Spell(_) => break,
+            vocabulary::logic::Ability::Static(vocabulary::terms::StaticAbility::Keyword(_)) => {
+                keywords_before_spell_ability = keywords_before_spell_ability.saturating_add(1);
+            }
+            _ => {}
+        }
+    }
     let mana_value_from_front_face = definition.kind()
         == Some(vocabulary::logic::DoubleFacedKind::Nonmodal)
         && definition.up() == vocabulary::terms::Face::Back;
@@ -39,6 +49,7 @@ pub fn from_printed(
         state_based_abilities: Vec::new(),
         replacement_abilities: definition.replacement_abilities().cloned().collect(),
         spell_ability: definition.spell_ability().cloned(),
+        keywords_before_spell_ability,
         controller: None,
     };
     for layered in defining {

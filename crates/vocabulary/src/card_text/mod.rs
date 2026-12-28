@@ -58,8 +58,8 @@ pub use effects::{
     lose_the_game, mill, monstrosity, open_attraction, pair, pay, phase_in, phase_in_all,
     phase_out, phase_out_all, put, put_counters, regenerate, regeneration_applied,
     remove_all_damage, remove_counters, reveal, reveal_top, sacrifice, search, set_life_total,
-    shuffle, spell_ability, spell_ability_before, state_based, take_an_extra_turn, tap, target,
-    target_up_to, transform, turn_face_down, win_the_game,
+    shuffle, spell_ability, state_based, take_an_extra_turn, tap, target, target_up_to, transform,
+    turn_face_down, win_the_game,
 };
 pub use filters::{
     another, another_creature, another_permanent, any_source, any_target, artifact, attacking,

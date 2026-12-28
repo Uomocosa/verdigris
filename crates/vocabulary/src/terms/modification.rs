@@ -13,13 +13,11 @@ pub enum Modification {
     Continuous(Box<terms::Continuous>),
     Triggered(Box<terms::TriggeredAbility>),
     Activated(Box<terms::ActivatedAbility>),
-    /// A keyword's spell ability (113.3a): an effect the spell carries as it resolves, after its
-    /// own instructions. Read into the spell's characteristics, so a copy may leave it out.
+    /// A keyword's spell ability (113.3a): an effect the spell carries as it resolves, at the
+    /// place the card lists the keyword among its own instructions (608.2c: “The controller of
+    /// the spell or ability follows its instructions in the order written”). Read into the
+    /// spell's characteristics, so a copy may leave it out.
     Spell(Box<logic::Effect>),
-    /// A keyword's spell ability that happens before the spell's own instructions (702.174j:
-    /// “the effect of a gift ability always happens before any other spell abilities of the
-    /// card”). Read into the spell's characteristics like `Spell`, before its own instructions.
-    SpellBefore(Box<logic::Effect>),
     /// A keyword's static ability of a permanent performed any time its condition holds
     /// (702.131b: “Any time you control ten or more permanents and you don’t have the city’s
     /// blessing, you get the city’s blessing for the rest of the game”). Read into the
@@ -205,9 +203,7 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         }
         Modification::Triggered(triggered) => triggered_has_unpayable_cost(triggered),
         Modification::Activated(activated) => activated_has_unpayable_cost(activated),
-        Modification::Spell(effect) | Modification::SpellBefore(effect) => {
-            effect_has_unpayable_cost(effect)
-        }
+        Modification::Spell(effect) => effect_has_unpayable_cost(effect),
         Modification::AnyTime(any_time) => effect_has_unpayable_cost(&any_time.then),
         Modification::StateBased(state_based) => effect_has_unpayable_cost(&state_based.then),
         Modification::Cost(cost) => cost.pay.has_unpayable_part(),

@@ -67,6 +67,7 @@ pub fn characteristics_in_form(
                 state_based_abilities: Vec::new(),
                 replacement_abilities: Vec::new(),
                 spell_ability: None,
+                keywords_before_spell_ability: 0,
                 controller: None,
             },
             |definition| {
