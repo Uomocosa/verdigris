@@ -80,6 +80,17 @@ pub enum Modification {
     /// (702.102c) like any mana cost. Read by `CardDefinition::has_fuse`, never by
     /// keyword id.
     CastBothHalves(Box<logic::CastBothHalves>),
+    /// “Secretly choose a card name” as the card is put into a zone (702.106a: hidden
+    /// agenda, “As you put this conspiracy card into the command zone, turn it face
+    /// down and secretly choose a card name”; 702.106f: double agenda names two),
+    /// written `secretly_choose_names(1).when_put_into(COMMAND).face_down()`.
+    /// Carried as data, not a rule change: the choice is made before the game begins
+    /// (905.4, 315.2), where this engine answers it in the `MockGame` setup
+    /// (`.hidden_agenda(..)` / `.double_agenda(..)`), and the placement that spawns
+    /// the card reads this carrier — how many names, whether face down, and into
+    /// which zone — never the keyword’s id. Read by
+    /// `CardDefinition::secretly_chosen_names`, never by keyword id.
+    SecretlyChosenNames(Box<logic::SecretlyChosenNames>),
     /// The sector designations a permanent with space sculptor causes creatures
     /// to gain (702.158b: “The sector designations are alpha sector, beta
     /// sector, and gamma sector”), written
@@ -144,6 +155,13 @@ impl IntoModifications for logic::RatherThan {
 
 #[rustfmt::skip]
 impl IntoModifications for logic::CastBothHalves {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![self.into()]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for logic::SecretlyChosenNames {
     fn into_modifications(self) -> Vec<Modification> {
         vec![self.into()]
     }
@@ -271,6 +289,7 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         Modification::TextChange(_)
         | Modification::ModeCount(_)
         | Modification::Targets(_)
+        | Modification::SecretlyChosenNames(_)
         | Modification::SectorChoice(_)
         | Modification::CastBothHalves(_)
         | Modification::MayPayBy { .. } => false,

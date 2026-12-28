@@ -462,6 +462,31 @@ impl CardDefinition {
         }
     }
 
+    /// 702.106a/702.106f: what the card's hidden agenda (or its double agenda variant)
+    /// wrote: how many names are secretly chosen as the card is put into the command
+    /// zone, and whether it is turned face down as it is put there. Reads the written
+    /// carrier (`SecretlyChosenNames`), never the keyword's id, so a card carrying
+    /// only the id string has no secretly chosen names.
+    #[must_use]
+    pub fn secretly_chosen_names(&self) -> Option<logic::SecretlyChosenNames> {
+        let found = |face: &logic::CardFace| {
+            face.text.iter().find_map(|ability| {
+                let logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) = ability else {
+                    return None;
+                };
+                keyword.abilities().iter().find_map(|modification| match modification {
+                    terms::Modification::SecretlyChosenNames(names) => Some((**names).clone()),
+                    _ => None,
+                })
+            })
+        };
+        match self {
+            Self::Split { left, right, .. } => found(left).or_else(|| found(right)),
+            Self::Single(face) => found(face),
+            Self::DoubleFaced { front, back, .. } => found(front).or_else(|| found(back)),
+        }
+    }
+
     /// 702.127a: whether the named half of this split card has aftermath. Aftermath is
     /// found on the half it applies to (709.3a: only the chosen half is evaluated), so
     /// the other half does not gain its graveyard-only restriction or its exile instead.
@@ -628,6 +653,34 @@ mod tests {
         assert!(
             !id_only.has_fuse(),
             "702.102a: the engine reads what fuse wrote (cast both halves in hand), not its id"
+        );
+    }
+
+    #[test]
+    fn hidden_agenda_names_are_read_from_what_the_keyword_wrote() {
+        use crate::COMMAND;
+        use crate::card_text::secretly_choose_names;
+
+        let conspiracy = cards::conspiracy("Immediate Action").keyword(keywords::hidden_agenda());
+        assert_eq!(
+            conspiracy.secretly_chosen_names(),
+            Some(secretly_choose_names(1).when_put_into(COMMAND).face_down()),
+            "702.106a: as you put this conspiracy card into the command zone, turn it face down and secretly choose a card name"
+        );
+        let double = cards::conspiracy("Summoner's Bond").keyword(keywords::double_agenda());
+        assert_eq!(
+            double.secretly_chosen_names(),
+            Some(secretly_choose_names(2).when_put_into(COMMAND).face_down()),
+            "702.106f: secretly name two different cards rather than one"
+        );
+        let id_only = cards::conspiracy("Immediate Action").keyword(logic::Keyword::from_plain(
+            terms::KeywordId("702.106/hidden-agenda"),
+            Vec::new,
+        ));
+        assert_eq!(
+            id_only.secretly_chosen_names(),
+            None,
+            "702.106a: the engine reads what hidden agenda wrote (one name, face down, into the command zone), not its id"
         );
     }
 

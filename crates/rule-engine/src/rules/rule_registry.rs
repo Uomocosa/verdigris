@@ -251,6 +251,7 @@ mod tests {
             | effects::Modification::Targets(_)
             | effects::Modification::MayPayBy { .. }
             | effects::Modification::CastBothHalves(_)
+            | effects::Modification::SecretlyChosenNames(_)
             | effects::Modification::SectorChoice(_)
             | effects::Modification::SpecialAction(_)
             | effects::Modification::Cost(_) => None,

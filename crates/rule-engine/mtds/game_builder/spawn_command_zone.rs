@@ -32,15 +32,42 @@ pub fn spawn_command_zone(
         ));
     }
     for (definition, chosen_names) in setup.hidden_agenda.iter().cloned() {
-        let mut designations = cards::Designations::default();
-        designations.insert(FACE_DOWN_CONSPIRACY);
-        let _ = app.world_mut().spawn((
-            definition,
-            zones::InZone(command_zone),
-            cards::Owner(player),
-            cards::HiddenAgendaNames(chosen_names),
-            designations,
-        ));
+        let agenda = definition
+            .secretly_chosen_names()
+            .filter(|names| names.when_put_into == Some(zones::ZoneName::Command));
+        let Some(agenda) = agenda else {
+            bevy::log::trace!(
+                target: "verdigris::905.4",
+                names = ?definition.names(),
+                "702.106a: no hidden agenda was written on this card, so it is not turned face down and no name is chosen"
+            );
+            let _ = app.world_mut().spawn((
+                definition,
+                zones::InZone(command_zone),
+                cards::Owner(player),
+            ));
+            continue;
+        };
+        let keep = usize::try_from(agenda.count).unwrap_or(usize::MAX);
+        let chosen_names: Vec<cards::CardName> = chosen_names.into_iter().take(keep).collect();
+        if agenda.face_down {
+            let mut designations = cards::Designations::default();
+            designations.insert(FACE_DOWN_CONSPIRACY);
+            let _ = app.world_mut().spawn((
+                definition,
+                zones::InZone(command_zone),
+                cards::Owner(player),
+                cards::HiddenAgendaNames(chosen_names),
+                designations,
+            ));
+        } else {
+            let _ = app.world_mut().spawn((
+                definition,
+                zones::InZone(command_zone),
+                cards::Owner(player),
+                cards::HiddenAgendaNames(chosen_names),
+            ));
+        }
     }
 }
 

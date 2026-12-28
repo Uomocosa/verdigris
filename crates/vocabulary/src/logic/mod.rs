@@ -74,6 +74,7 @@ pub mod replacement;
 pub mod restriction_filter;
 pub mod restriction_id;
 pub mod revealed;
+pub mod secretly_chosen_names;
 pub mod step;
 pub mod subtypes;
 pub mod target;
@@ -163,6 +164,7 @@ pub use replacement::{DamageHook, DamageRoles, EventVerb, InsteadOf, PreventDama
 pub use restriction_filter::RestrictionFilter;
 pub use restriction_id::RestrictionId;
 pub use revealed::Revealed;
+pub use secretly_chosen_names::SecretlyChosenNames;
 pub use step::Step;
 pub use subtypes::Subtypes;
 pub use target::Target;
