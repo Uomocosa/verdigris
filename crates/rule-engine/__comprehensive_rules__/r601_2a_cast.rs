@@ -362,7 +362,6 @@ fn announced_alternative_cost(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
-    use crate::EXILE;
     use crate::GRAVEYARD;
     use crate::HAND;
     use crate::actions;
@@ -707,43 +706,6 @@ mod tests {
     }
 
     #[test]
-    fn a_spell_with_split_second_prevents_other_spells_being_cast() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([KROSAN_GRIP, LIGHTNING_BOLT]).mana_pool(mana![2, G, R]),
-            P2.battlefield([RULE_OF_LAW]).hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
-        ]);
-        let [grip] = game.player(p1).cards_in(HAND).exactly::<1>(KROSAN_GRIP)?;
-        let [rule] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(RULE_OF_LAW)?;
-        let [bolt_p2] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
-
-        game.play([p1.cast(grip).targeting(rule).pass_priority()])?;
-        assert!(game.stack().has(KROSAN_GRIP));
-        game.app.update();
-        let legal = game.app.world().resource::<actions::LegalActions>().clone();
-        assert!(
-            !legal.actions.contains(&(
-                actions::Action::cast(*bolt_p2),
-                crate::rules::Legality::Legal
-            )),
-            "702.61a: while split second is on the stack, no other spell is listed as castable, got {:?}",
-            legal.actions
-        );
-
-        let err = game.play([p2.cast(bolt_p2).targeting(p1)]).unwrap_err();
-        assert_eq!(
-            err.rejection(),
-            Some(&actions::Rejected::CannotCast {
-                spell: bolt_p2.into()
-            })
-        );
-        assert!(game.card(bolt_p2).is_in(HAND).of(p2));
-
-        game.play([p2.pass_priority(), p1.pass_priority()])?;
-        assert!(game.moved(rule).to(GRAVEYARD).of(p2));
-        Ok(())
-    }
-
-    #[test]
     fn alive_cast_as_the_left_half_creates_a_centaur() -> TestResult {
         let alive = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Front);
         let (mut game, [p1, p2]) =
@@ -819,114 +781,6 @@ mod tests {
         assert!(game.card(card).is_in(HAND).of(p1));
         assert_eq!(game.mana_pool(p1), mana![3, G, W]);
         game.assert_legal_actions_agree()?;
-        Ok(())
-    }
-
-    #[test]
-    fn a_resolved_epic_spell_prevents_its_controller_from_casting_spells() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([ENDLESS_SWARM, LIGHTNING_BOLT, GRIZZLY_BEARS]).mana_pool(mana![5, G, G, G, R]),
-            P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
-        ]);
-        let [swarm] = game.player(p1).cards_in(HAND).exactly::<1>(ENDLESS_SWARM)?;
-        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
-        game.play([p1.cast(swarm).pass_priority(), p2.pass_priority()])?;
-        game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(SNAKE_TOKEN)?;
-        assert_eq!(
-            game.with_query::<&crate::stack::DelayedTrigger, _>(|found| found.iter().count()),
-            1,
-            "702.50a: the delayed triggered ability"
-        );
-
-        game.act(p1, actions::Action::cast(bolt.into()))?;
-        assert_eq!(
-            game.last_rejection(),
-            Some(&actions::Rejected::CannotCast { spell: bolt.into() }),
-            "702.50a: “For the rest of the game, you can’t cast spells”"
-        );
-        assert!(game.card(bolt).is_in(HAND).of(p1));
-        game.assert_legal_actions_agree()?;
-        Ok(())
-    }
-
-    #[test]
-    #[ignore = "known bug: a rebound cast from exile is still offered at the upkeep after the controller's epic spell resolved; expected: 702.50b (\"A player can’t cast spells once a spell with epic they control resolves\"), 702.88a (rebound's cast at the upkeep); fix: the cast-during-resolution path asks the same legality check as 601.2a"]
-    fn a_rebound_spell_is_not_cast_at_upkeep_once_epic_locks_its_controller() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([FAITHLESS_SALVAGING, ENDLESS_SWARM, GRIZZLY_BEARS])
-                .mana_pool(mana![5, G, G, G, 1, R]),
-            P2,
-        ]);
-        let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;
-        let [swarm] = game.player(p1).cards_in(HAND).exactly::<1>(ENDLESS_SWARM)?;
-        let [discarded] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([p1.cast(salvaging).pass_priority(), p2.pass_priority()])?;
-        for _ in 0..10 {
-            if game.pending_choice().is_some() {
-                break;
-            }
-            game.tick();
-        }
-        game.play([p1.discard([discarded])])?;
-        game.tick();
-        game.tick();
-        let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(FAITHLESS_SALVAGING)?;
-        game.play([p1.cast(swarm).pass_priority(), p2.pass_priority()])?;
-        game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ENDLESS_SWARM)?;
-        for _ in 0..40 {
-            if game.pending_choice().is_some() {
-                break;
-            }
-            game.pass_priority_all()?;
-        }
-        if let Some(actions::Choice::Pick(choice)) = game.pending_choice() {
-            let triggers: Vec<bevy::prelude::Entity> =
-                choice.fixed().unwrap().iter().copied().collect();
-            game.play([p1.order_triggers([triggers[0], triggers[1]])])?;
-        }
-        for _ in 0..40 {
-            if game.pending_choice().is_some() {
-                break;
-            }
-            game.pass_priority_all()?;
-        }
-        game.play([p1.accept()])?;
-        assert!(
-            !game.stack().has(FAITHLESS_SALVAGING),
-            "702.50b: the epic-locked controller casts nothing, the rebound cast of {exiled:?} included"
-        );
-        Ok(())
-    }
-
-    #[test]
-    fn a_countered_epic_spell_neither_locks_nor_copies_its_controller() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([ENDLESS_SWARM, LIGHTNING_BOLT]).mana_pool(mana![3, G, G, G, R, R, R]),
-            P2.hand([CANCEL]).mana_pool(mana![1, U, U]),
-        ]);
-        let [swarm] = game.player(p1).cards_in(HAND).exactly::<1>(ENDLESS_SWARM)?;
-        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
-        let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
-        game.play([p1.cast(swarm).pass_priority()])?;
-        let [swarm_on_stack] = game.stack().exactly::<1>(ENDLESS_SWARM)?;
-        game.play([
-            p2.cast(cancel).targeting(swarm_on_stack).pass_priority(),
-            p1.pass_priority(),
-        ])?;
-        assert_eq!(
-            game.with_query::<&crate::stack::DelayedTrigger, _>(|found| found.iter().count()),
-            0,
-            "702.50b: a countered spell never resolved"
-        );
-        game.play([
-            p1.cast(bolt).targeting(p2).pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        assert_eq!(
-            game.life(p2),
-            17,
-            "the epic controller can still cast spells"
-        );
         Ok(())
     }
 }

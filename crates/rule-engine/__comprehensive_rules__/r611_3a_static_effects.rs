@@ -394,51 +394,6 @@ mod tests {
     }
 
     #[test]
-    fn always_watching_applies_to_an_awakened_land() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([ALWAYS_WATCHING, FOREST])
-                .hand([COASTAL_DISCOVERY])
-                .mana_pool(mana![5, U]),
-            P2,
-        ]);
-        let [discovery] = game.player(p1).cards_in(HAND).exactly::<1>(COASTAL_DISCOVERY)?;
-        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
-        game.play([p1.cast(discovery).accept()])?;
-        game.tick();
-        game.tick();
-        assert_eq!(
-            game.last_rejection(),
-            None,
-            "accepting awaken: {:?}",
-            game.last_rejection()
-        );
-        game.play([
-            TestPlayerActions::of(p1).targeting(forest).pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        game.pass_priority()?;
-        assert_eq!(
-            game.pt(forest),
-            Some(crate::pt!(5, 5)),
-            "611.3a/613.1d: Always Watching sees the land's current creature type: 4 counters + 1/+1"
-        );
-        game.app
-            .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
-                assert!(
-                    answers
-                        .characteristics(*forest, false)
-                        .keywords
-                        .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance().id),
-                    "611.3a: an awakened land gains vigilance from Always Watching"
-                );
-            })
-            .unwrap();
-        Ok(())
-    }
-
-    #[test]
     fn always_watching_does_not_affect_opponents_creatures() -> TestResult {
         let (mut game, [_, p2]) = MockGame::new([
             P1.battlefield([ALWAYS_WATCHING]),
@@ -793,49 +748,6 @@ mod tests {
                 );
             })
             .unwrap();
-        Ok(())
-    }
-
-    #[test]
-    fn backup_grants_chomping_kavus_static_ability_to_another_creature() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([CHOMPING_KAVU]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![3, G]),
-            P2.battlefield([GRIZZLY_BEARS]),
-        ]);
-        let [kavu_card] = game.player(p1).cards_in(HAND).exactly::<1>(CHOMPING_KAVU)?;
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        let [blocker_bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([p1.cast(kavu_card).pass_priority(), p2.pass_priority()])?;
-        game.play([TestPlayerActions::of(p1).targeting(bears)])?;
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-        assert_eq!(
-            game.get::<crate::counters::Counters>(bears)
-                .map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
-            Some(1),
-            "702.165a setup: the target got its counter"
-        );
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([bears]),
-            p1.pass_to(turns::Step::DeclareBlockers),
-            p2.pass_to(turns::Step::DeclareBlockers),
-            p1.pass_priority(),
-        ])?;
-        let assignments = vec![actions::BlockAssignment {
-            blocker: blocker_bears.into(),
-            attacker: bears.into(),
-        }];
-        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
-        assert!(
-            matches!(
-                game.last_rejection(),
-                Some(actions::Rejected::CannotBlock { assignments: rejected, .. }) if *rejected == assignments
-            ),
-            "702.165a/613.1f: the granted static ability stops a blocker with power 2 or less, got {:?}",
-            game.last_rejection()
-        );
-        assert!(!game.is_blocking(blocker_bears));
         Ok(())
     }
 

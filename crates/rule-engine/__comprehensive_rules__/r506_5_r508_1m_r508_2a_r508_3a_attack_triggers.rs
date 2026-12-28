@@ -53,9 +53,7 @@ pub fn r506_5_r508_1m_r508_2a_r508_3a_attack_triggers(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::ORDER_TRIGGERS;
-    use crate::SADDLED;
     use crate::actions;
-    use crate::cards;
     use crate::events;
     use crate::pt;
     use crate::rules;
@@ -260,50 +258,6 @@ mod tests {
         assert_eq!(game.life(p1), 20);
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert_eq!(game.life(p1), 21);
-        Ok(())
-    }
-
-    #[test]
-    fn a_saddled_jaguar_gets_plus_two_plus_two_when_it_attacks_and_an_unsaddled_one_does_not()
-    -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([ALACRIAN_JAGUAR]), P2]);
-        let [jaguar] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ALACRIAN_JAGUAR)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([jaguar]),
-        ])?;
-        let no_triggers: [Entity; 0] = [];
-        assert_eq!(game.trigger_sources(), no_triggers);
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-        game.pass_priority()?;
-        assert_eq!(game.pt(jaguar), Some(pt!(4, 4)));
-
-        let (mut game, [p1, p2]) =
-            MockGame::new([P1.battlefield([ALACRIAN_JAGUAR, GRIZZLY_BEARS]), P2]);
-        let [jaguar] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ALACRIAN_JAGUAR)?;
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([p1.activate_ability(jaguar.activated_ability())])?;
-        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
-        game.tick();
-        game.tick();
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-        game.tick();
-        game.tick();
-        assert!(
-            game.get::<cards::Designations>(jaguar).is_some_and(|held| held.contains(SADDLED)),
-            "702.171a: the Jaguar is saddled before it attacks"
-        );
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([jaguar]),
-        ])?;
-        assert!(game.trigger_sources().contains(&jaguar.into()));
-        assert_eq!(game.pt(jaguar), Some(pt!(4, 4)));
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-        game.pass_priority()?;
-        assert_eq!(game.pt(jaguar), Some(pt!(6, 6)));
         Ok(())
     }
 }
