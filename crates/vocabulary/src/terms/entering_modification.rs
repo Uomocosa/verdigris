@@ -37,6 +37,12 @@ pub enum EnteringModification {
         modification: Box<Self>,
         effect: Box<logic::Effect>,
     },
+    /// Only `effect` on the new object after the move (400.7j), with no other
+    /// modification: dash, blitz and warp create their delayed triggered ability as the
+    /// permanent enters (702.109a, 702.152a, 702.185a; 603.7a), so nothing goes on the
+    /// stack at that time. `WithFollowUp` cannot carry this alone: it always wraps
+    /// another modification.
+    FollowUp(Box<logic::Effect>),
     /// The declined branch, expanded by the pipeline; `otherwise` follows the move (400.7j).
     Declined(Option<Box<logic::Effect>>),
 }

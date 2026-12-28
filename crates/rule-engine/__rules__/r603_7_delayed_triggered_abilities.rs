@@ -427,9 +427,19 @@ mod tests {
         assert_eq!(game.last_rejection(), None, "accepting dash");
         assert_eq!(game.mana_pool(p1), mana![]);
         game.play([p1.pass_priority(), p2.pass_priority()])?;
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
         let [skirmisher] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KOLAGHAN_SKIRMISHER)?;
+        assert_eq!(
+            game.stack().count(),
+            0,
+            "702.109a: no ability is on the stack as the dashed permanent enters; the delayed trigger is already created"
+        );
+        assert_eq!(
+            game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count()),
+            1,
+            "702.109a: the delayed return trigger was created as the spell resolved"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -574,6 +584,16 @@ mod tests {
         assert_eq!(game.mana_pool(p1), mana![], "the {{3}} warp cost");
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         let [colossus] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BYGONE_COLOSSUS)?;
+        assert_eq!(
+            game.stack().count(),
+            0,
+            "702.185a: no ability is on the stack as the warped permanent enters; the delayed trigger is already created"
+        );
+        assert_eq!(
+            game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count()),
+            1,
+            "702.185a: the delayed exile trigger was created as the spell resolved"
+        );
         game.play([p1.pass_to(turns::Step::End), p2.pass_to(turns::Step::End)])?;
         game.pass_priority()?;
         assert!(game.trigger_sources().contains(&colossus.into()));
@@ -650,8 +670,18 @@ mod tests {
         assert_eq!(game.last_rejection(), None, "accepting blitz");
         assert_eq!(game.mana_pool(p1), mana![]);
         game.play([p1.pass_priority(), p2.pass_priority()])?;
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
         let [goons] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GIRDER_GOONS)?;
+        assert_eq!(
+            game.stack().count(),
+            0,
+            "702.152a: no ability is on the stack as the blitzed permanent enters; the delayed trigger is already created"
+        );
+        assert_eq!(
+            game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count()),
+            1,
+            "702.152a: the delayed sacrifice trigger was created as the spell resolved"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
 
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),

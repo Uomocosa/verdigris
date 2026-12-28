@@ -112,6 +112,9 @@ impl Event for MoveToZone {
             terms::EnteringModification::Declined(otherwise) => {
                 Some(self.with_follow_up_after_move(otherwise.clone()))
             }
+            terms::EnteringModification::FollowUp(effect) => {
+                Some(self.with_follow_up_after_move(Some(effect.clone())))
+            }
         }
     }
 

@@ -37,6 +37,9 @@ impl<'a, E: Event> EffectContext<'a, E> {
 
     #[must_use]
     pub fn with_created(&self, created: Vec<Entity>) -> Self {}
+
+    #[must_use]
+    pub fn delayed_trigger_source(&self) -> Entity {}
 }
 
 #[atomic_delegates]

@@ -31,7 +31,8 @@ pub fn stamp_paid_instance(
             modification.stamp_paid_instance(id, instance);
             effect.stamp_paid_instance(id, instance);
         }
-        terms::EnteringModification::Declined(Some(effect)) => {
+        terms::EnteringModification::Declined(Some(effect))
+        | terms::EnteringModification::FollowUp(effect) => {
             effect.stamp_paid_instance(id, instance);
         }
         _ => {}

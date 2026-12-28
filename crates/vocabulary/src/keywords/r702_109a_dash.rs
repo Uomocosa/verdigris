@@ -21,12 +21,14 @@ use crate::prelude::*;
 /// the paid marker reads back true (`THIS.has(haste()).as_long_as(..)`, the bloodscent-hound
 /// shape), as 702.109a reads.
 ///
-/// Deviation: the delayed triggered ability is created by an intervening-if (603.4) triggered
-/// ability on entering resolving, where 702.109a makes it a static ability on the stack:
-/// “If this spell’s dash cost was paid, return the permanent this spell becomes to its owner’s
-/// hand at the beginning of the next end step.” As a stack static (603.7g) the delayed trigger
-/// would be created as the spell resolves; here, countering the entering trigger prevents the
-/// delayed trigger from ever being created.
+/// The delayed triggered ability is created as the permanent enters, not by an enters
+/// trigger: `as_enters(delayed(..)).if_(..)` is a replacement effect on the move to the
+/// battlefield (614.1c shape; 603.7a: created as the result of a replacement effect being
+/// applied) whose follow-up on the new object (400.7j) creates the delayed trigger, so
+/// nothing goes on the stack as the permanent enters and it cannot be responded to or
+/// countered there. The delayed trigger itself still uses the stack at the next end step.
+/// “If this spell’s dash cost was paid, return the permanent this spell becomes to its
+/// owner’s hand at the beginning of the next end step.”
 ///
 /// An announced `CastForm::Alternative(702.109a/dash, 0)` (601.2b “the player announces their
 /// intentions to pay any or all of those costs”) is recorded on the spell in `r601_2a`
@@ -35,12 +37,11 @@ use crate::prelude::*;
 /// question in `r601_2c` as before, which differs from 601.2b’s announcement as the
 /// cast begins.
 #[keyword("702.109a/dash")]
-pub fn dash(mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST);
-    THIS.has(haste()).as_long_as(cost(ID).was_paid());
-    when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
-        delayed(at(the_next(END_STEP), |_| {
-            put(THIS).from(BATTLEFIELD).into(HAND.of(OWNER))
-        }))
-    })
+pub fn dash(cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost)).rather_than(MANA_COST);
+    THIS.has(haste()).as_long_as(card_text::cost(ID).was_paid());
+    as_enters(delayed(at(the_next(END_STEP), |_| {
+        put(THIS).from(BATTLEFIELD).into(HAND.of(OWNER))
+    })))
+    .if_(card_text::cost(ID).was_paid())
 }

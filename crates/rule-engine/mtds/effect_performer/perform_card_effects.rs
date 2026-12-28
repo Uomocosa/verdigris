@@ -107,7 +107,7 @@ pub fn perform_card_effects<E: Event>(
         }
         terms::EffectKind::CreateDelayedTrigger(ability) => {
             outputs.push(rules::EffectOutput::CreateDelayedTrigger {
-                source: context.source,
+                source: context.delayed_trigger_source(),
                 controller: context.controller,
                 ability: ability.clone(),
                 created: context.created.clone(),

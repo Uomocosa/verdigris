@@ -23,9 +23,12 @@ use crate::prelude::*;
 /// The cost is an ability of the spell (`Modification::Cost`, from the caster's hand):
 /// its mana part locks in at 601.2f like any mana cost, and “You may cast” is the caster's
 /// yes/no pick while casting, asked by `r601_2c_targets`. The delayed exile is the dash shape
-/// (702.109a): an intervening-if (603.4) triggered ability on entering, read back from
-/// `CastWithAlternativeCost` via `PaidAlternativeCost`, creates
-/// `delayed(at(the_next(END_STEP), ..))` exiling this permanent. Casting it again from exile
+/// (702.109a): `as_enters(delayed(at(the_next(END_STEP), ..))).if_(..)` is a replacement
+/// effect on the move to the battlefield (614.1c shape; 603.7a: created as the result of a
+/// replacement effect being applied) whose follow-up on the new object (400.7j) creates the
+/// delayed trigger exiling this permanent, so nothing goes on the stack as the permanent
+/// enters. The delayed trigger itself still uses the stack at the next end step. Casting it
+/// again from exile
 /// is the graveyard-shape permission
 /// (`THIS.may_be_cast_from(EXILE).if_(..)`, the escape
 /// shape, 702.138a), at its mana cost.
@@ -35,10 +38,7 @@ use crate::prelude::*;
 /// designation and that the card was not exiled this turn, so it may be cast only after the
 /// current turn has ended, for as long as it remains exiled (702.185a).
 ///
-/// Deviation: 702.185c's “a spell was warped this turn” is not tracked. The delayed triggered
-/// ability is created by an intervening-if triggered ability on entering resolving, where
-/// 702.185a makes it a static ability on the stack (603.7g), as in dash and blitz: countering
-/// the entering trigger prevents the delayed trigger from ever being created.
+/// Deviation: 702.185c's “a spell was warped this turn” is not tracked.
 ///
 /// An announced `CastForm::Alternative(702.185a/warp, 0)` (601.2b “the player announces their
 /// intentions to pay any or all of those costs”) is recorded on the spell in `r601_2a`
@@ -47,14 +47,13 @@ use crate::prelude::*;
 /// question in `r601_2c` as before, which differs from 601.2b’s announcement as the
 /// cast begins.
 #[keyword("702.185a/warp")]
-pub fn warp(mana: logic::Mana) -> logic::Keyword {
+pub fn warp(cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(EXILE).if_(warped_castable());
-    YOU.may(pay(mana)).rather_than(MANA_COST);
-    when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
-        delayed(at(the_next(END_STEP), |_| {
-            exile(THIS).then(|created| becomes(WARPED).object_from(created))
-        }))
-    })
+    YOU.may(pay(cost)).rather_than(MANA_COST);
+    as_enters(delayed(at(the_next(END_STEP), |_| {
+        exile(THIS).then(|created| created.becomes(WARPED))
+    })))
+    .if_(card_text::cost(ID).was_paid())
 }
 
 /// 702.185b: a warped card in exile is one that was exiled by the delayed triggered ability

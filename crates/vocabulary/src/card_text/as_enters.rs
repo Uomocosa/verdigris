@@ -11,11 +11,58 @@ pub fn any_number_of(filter: impl Into<logic::Filter>) -> terms::AnyNumberOf {
     }
 }
 
-#[must_use]
-pub fn as_enters(choice: impl Into<terms::EnteringChoice>) -> terms::AsEntering {
-    terms::AsEntering {
-        choice: choice.into(),
+pub trait AsEnteringArg {
+    type Output;
+
+    fn into_as_entering(self) -> Self::Output;
+}
+
+impl AsEnteringArg for terms::EnteringChoice {
+    type Output = terms::AsEntering;
+
+    fn into_as_entering(self) -> Self::Output {
+        terms::AsEntering { choice: self }
     }
+}
+
+impl AsEnteringArg for logic::CostOrEffect {
+    type Output = terms::AsEntering;
+
+    fn into_as_entering(self) -> Self::Output {
+        terms::AsEntering {
+            choice: self.into(),
+        }
+    }
+}
+
+impl AsEnteringArg for card_text::ChooseAnOpponent {
+    type Output = terms::AsEntering;
+
+    fn into_as_entering(self) -> Self::Output {
+        terms::AsEntering {
+            choice: self.into(),
+        }
+    }
+}
+
+impl AsEnteringArg for logic::Effect {
+    type Output = terms::Replacement;
+
+    fn into_as_entering(self) -> Self::Output {
+        terms::Replacement::Rule(Box::new(terms::RuleChange {
+            target: terms::Target::event::<events::MoveToZone>(),
+            change: terms::Change::Modify {
+                holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+                when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
+                modification: terms::EnteringModification::FollowUp(Box::new(self)),
+            },
+        }))
+    }
+}
+
+#[must_use]
+pub fn as_enters<Arg: AsEnteringArg>(arg: Arg) -> Arg::Output {
+    arg.into_as_entering()
 }
 
 impl terms::AsEntering {

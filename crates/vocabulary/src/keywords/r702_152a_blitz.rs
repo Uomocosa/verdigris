@@ -29,12 +29,15 @@ use crate::prelude::*;
 /// (`THIS.has(haste()).as_long_as(..)`, the bloodscent-hound shape), as 702.152a reads, and
 /// the draw is an intervening-if (603.4) dies trigger (700.4).
 ///
-/// Deviation: the delayed triggered ability is created by an intervening-if triggered ability
-/// on entering resolving, where 702.152a makes it a static ability on the stack: “If this
-/// spell’s blitz cost was paid, sacrifice the permanent this spell becomes at the beginning of
-/// the next end step.” As a stack static (603.7g) the delayed trigger would be created as the
-/// spell resolves; here, countering the entering trigger prevents the delayed trigger from ever
-/// being created. Each instance refers only to payments made for that blitz ability
+/// The delayed triggered ability is created as the permanent enters, not by an enters
+/// trigger: `as_enters(delayed(..)).if_(..)` is a replacement effect on the move to the
+/// battlefield (614.1c shape; 603.7a: created as the result of a replacement effect being
+/// applied) whose follow-up on the new object (400.7j) creates the delayed trigger, so
+/// nothing goes on the stack as the permanent enters and it cannot be responded to or
+/// countered there. The delayed trigger itself still uses the stack at the next end step.
+/// “If this spell’s blitz cost was paid, sacrifice the permanent this spell becomes at the
+/// beginning of the next end step.” Each instance refers only to payments made for that
+/// blitz ability
 /// (702.152b, under `# Restates` above): the instance is stamped onto this keyword's
 /// paid reads when the object's keyword list is expanded
 /// (`Keyword::abilities_with_instance`), the paid marker records the chosen instance
@@ -48,11 +51,13 @@ use crate::prelude::*;
 /// question in `r601_2c` as before, which differs from 601.2b’s announcement as the
 /// cast begins.
 #[keyword("702.152a/blitz")]
-pub fn blitz(mana: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(mana)).rather_than(MANA_COST);
-    THIS.has(haste()).as_long_as(cost(ID).was_paid());
-    when(THIS.provided(ENTER).if_(cost(ID).was_paid()), |_| {
-        delayed(at(the_next(END_STEP), |_| sacrifice(THIS)))
-    });
-    when(THIS.provided(DIE).if_(cost(ID).was_paid()), |_| draw(1))
+pub fn blitz(cost: logic::Mana) -> logic::Keyword {
+    YOU.may(pay(cost)).rather_than(MANA_COST);
+    THIS.has(haste()).as_long_as(card_text::cost(ID).was_paid());
+    as_enters(delayed(at(the_next(END_STEP), |_| sacrifice(THIS))))
+        .if_(card_text::cost(ID).was_paid());
+    when(
+        THIS.provided(DIE).if_(card_text::cost(ID).was_paid()),
+        |_| draw(1),
+    )
 }

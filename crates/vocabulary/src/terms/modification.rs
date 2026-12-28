@@ -288,6 +288,7 @@ fn entering_has_unpayable_cost(modification: &terms::EnteringModification) -> bo
         terms::EnteringModification::Declined(effect) => {
             effect.as_deref().is_some_and(effect_has_unpayable_cost)
         }
+        terms::EnteringModification::FollowUp(effect) => effect_has_unpayable_cost(effect),
         _ => false,
     }
 }
