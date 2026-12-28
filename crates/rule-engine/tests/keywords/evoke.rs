@@ -25,10 +25,7 @@ fn casting_mulldrifter_for_its_evoke_cost_sacrifices_it_when_it_enters() -> Test
     game.play([p1.order_triggers([instances[0], instances[1]])])?;
     game.play([p1.pass_priority(), p2.pass_priority()])?;
     game.play([p1.pass_priority(), p2.pass_priority()])?;
-    game.expect([P1
-        .hand([GRIZZLY_BEARS, GRIZZLY_BEARS])
-        .graveyard([MULLDRIFTER])
-        .empty_battlefield()])?;
+    game.expect([P1.hand([GRIZZLY_BEARS; 2]).graveyard([MULLDRIFTER]).empty_battlefield()])?;
     Ok(())
 }
 
@@ -50,6 +47,6 @@ fn casting_mulldrifter_for_its_mana_cost_keeps_it_on_the_battlefield() -> TestRe
         }
         game.pass_priority()?;
     }
-    game.expect([P1.hand([GRIZZLY_BEARS, GRIZZLY_BEARS]).battlefield([MULLDRIFTER])])?;
+    game.expect([P1.hand([GRIZZLY_BEARS; 2]).battlefield([MULLDRIFTER])])?;
     Ok(())
 }

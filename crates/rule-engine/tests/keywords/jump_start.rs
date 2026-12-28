@@ -1,6 +1,5 @@
 use crate::GRAVEYARD;
 use crate::HAND;
-use crate::cards;
 use crate::mana;
 use crate::stack;
 use crate::testing::*;
@@ -16,7 +15,7 @@ fn casting_radical_idea_with_jump_start_discards_a_card_draws_and_exiles_it() ->
     let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
     game.play([p1.cast(radical_idea).accept()])?;
     game.play([p1.discard([forest])])?;
-    assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+    assert_eq!(game.mana_pool(p1), mana![]);
     assert!(game.moved(forest).to(GRAVEYARD).of(p1));
     let [on_stack] = game.stack().exactly::<1>(RADICAL_IDEA)?;
     assert!(

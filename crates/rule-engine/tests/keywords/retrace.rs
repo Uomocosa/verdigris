@@ -1,6 +1,5 @@
 use crate::HAND;
 use crate::actions;
-use crate::cards;
 use crate::mana;
 use crate::stack;
 use crate::testing::*;
@@ -19,7 +18,6 @@ fn casting_ravens_crime_with_retrace_discards_a_land_makes_the_target_discard_an
     let [swamp] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SWAMP)?;
     let [ravens_crime] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RAVENS_CRIME)?;
     let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
-    let [_bears] = game.player(p2).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
     game.play([p1.activate_ability(swamp.ability())])?;
     game.play([p1.cast(ravens_crime).accept()])?;
     game.play([TestPlayerActions::of(p1).targeting(p2)])?;
@@ -34,7 +32,7 @@ fn casting_ravens_crime_with_retrace_discards_a_land_makes_the_target_discard_an
         1,
         "601.2i: cast once all costs are paid, prowesses trigger once"
     );
-    assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+    assert_eq!(game.mana_pool(p1), mana![]);
     assert!(game.moved(forest).to(GRAVEYARD).of(p1));
     let [on_stack] = game.stack().exactly::<1>(RAVENS_CRIME)?;
     assert!(

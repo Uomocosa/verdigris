@@ -1,5 +1,4 @@
 use crate::HAND;
-use crate::cards;
 use crate::counters;
 use crate::mana;
 use crate::stack;
@@ -39,7 +38,7 @@ fn casting_ox_of_agonas_with_escape_exiles_eight_chosen_cards_and_enters_with_a_
     game.play([p1.exile(bears)])?;
     game.play([p1.arrange_graveyard(bears)])?;
     game.play([p1.activate_ability(mountain.ability())])?;
-    assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+    assert_eq!(game.mana_pool(p1), mana![]);
     game.player(p1).cards_in(EXILE).exactly::<8>(GRIZZLY_BEARS)?;
     game.player(p1).cards_in(GRAVEYARD).exactly::<0>(GRIZZLY_BEARS)?;
     let [on_stack] = game.stack().exactly::<1>(OX_OF_AGONAS)?;
@@ -61,7 +60,7 @@ fn casting_ox_of_agonas_with_escape_exiles_eight_chosen_cards_and_enters_with_a_
     game.play([p1.pass_priority(), p2.pass_priority()])?;
     game.play([p1.discard([forest])])?;
     game.expect([P1
-        .hand([GRIZZLY_BEARS, GRIZZLY_BEARS, GRIZZLY_BEARS])
+        .hand([GRIZZLY_BEARS; 3])
         .battlefield([MOUNTAIN, OX_OF_AGONAS])
         .exile([GRIZZLY_BEARS; 8])
         .graveyard([FOREST])])?;

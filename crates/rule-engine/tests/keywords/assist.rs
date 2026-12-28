@@ -1,7 +1,6 @@
 use crate::BATTLEFIELD;
 use crate::HAND;
 use crate::actions;
-use crate::cards;
 use crate::mana;
 use crate::testing::*;
 
@@ -21,8 +20,8 @@ fn another_player_pays_part_of_the_generic_cost_with_assist() -> TestResult {
 
     assert!(game.stack().has(CHARGING_BINOX), "the spell is cast");
     game.expect([
-        P1.empty_hand().mana_pool(cards::ManaPool::EMPTY),
-        P2.battlefield([FOREST]).mana_pool(cards::ManaPool::EMPTY),
+        P1.empty_hand().mana_pool(mana![]),
+        P2.battlefield([FOREST]).mana_pool(mana![]),
     ])?;
     assert!(game.is_tapped(forest));
     Ok(())
@@ -38,6 +37,6 @@ fn declining_an_assisting_player_casts_the_spell_at_full_price() -> TestResult {
     game.act(p1, actions::Action::Choose(vec![]))?;
 
     assert!(game.stack().has(CHARGING_BINOX), "the spell is cast");
-    game.expect([P1.empty_hand().mana_pool(cards::ManaPool::EMPTY)])?;
+    game.expect([P1.empty_hand().mana_pool(mana![])])?;
     Ok(())
 }

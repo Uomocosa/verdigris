@@ -1,6 +1,5 @@
 use crate::HAND;
 use crate::actions;
-use crate::cards;
 use crate::mana;
 use crate::testing::*;
 use crate::{BATTLEFIELD, GRAVEYARD};
@@ -21,9 +20,9 @@ fn casting_join_the_maestros_with_casualty_copies_the_spell() -> TestResult {
         game.pass_priority_all()?;
     }
     game.expect([P1
-        .battlefield([OGRE_WARRIOR_TOKEN, OGRE_WARRIOR_TOKEN])
+        .battlefield([OGRE_WARRIOR_TOKEN; 2])
         .graveyard([GRIZZLY_BEARS, JOIN_THE_MAESTROS])
-        .mana_pool(cards::ManaPool::EMPTY)])?;
+        .mana_pool(mana![])])?;
     Ok(())
 }
 
@@ -34,7 +33,6 @@ fn casting_join_the_maestros_without_casualty_is_not_copied() -> TestResult {
         P2,
     ]);
     let [join] = game.player(p1).cards_in(HAND).exactly::<1>(JOIN_THE_MAESTROS)?;
-    let [_bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
     game.play([p1.cast(join).decline()])?;
     for _ in 0..8 {
         game.pass_priority_all()?;
@@ -46,7 +44,7 @@ fn casting_join_the_maestros_without_casualty_is_not_copied() -> TestResult {
 #[test]
 fn multiple_instances_of_casualty_each_pay_separately() -> TestResult {
     let (mut game, [p1, _p2]) = MockGame::new([
-        P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]).hand([GARY_MAESTRO]).mana_pool(mana![4, B]),
+        P1.battlefield([GRIZZLY_BEARS; 2]).hand([GARY_MAESTRO]).mana_pool(mana![4, B]),
         P2,
     ]);
     let [maestro] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_MAESTRO)?;
@@ -59,7 +57,7 @@ fn multiple_instances_of_casualty_each_pay_separately() -> TestResult {
     for _ in 0..8 {
         game.pass_priority_all()?;
     }
-    let [_one, _two] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(OGRE_WARRIOR_TOKEN)?;
+    game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(OGRE_WARRIOR_TOKEN)?;
     Ok(())
 }
 
@@ -88,7 +86,7 @@ fn casualty_rejects_a_creature_with_power_less_than_two() -> TestResult {
     for _ in 0..8 {
         game.pass_priority_all()?;
     }
-    let [_one, _two] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(OGRE_WARRIOR_TOKEN)?;
+    game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(OGRE_WARRIOR_TOKEN)?;
     assert!(game.card(ornithopter).is_in(BATTLEFIELD).of(p1));
     Ok(())
 }
@@ -119,7 +117,7 @@ fn casualty_reads_the_creature_s_current_power() -> TestResult {
     for _ in 0..8 {
         game.pass_priority_all()?;
     }
-    let [_one, _two] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(OGRE_WARRIOR_TOKEN)?;
+    game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(OGRE_WARRIOR_TOKEN)?;
     Ok(())
 }
 
@@ -142,7 +140,7 @@ fn casualty_copies_a_spell_countered_in_response() -> TestResult {
     }
     game.tick();
     game.tick();
-    let [_one] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OGRE_WARRIOR_TOKEN)?;
+    game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OGRE_WARRIOR_TOKEN)?;
     assert!(game.moved(join).to(GRAVEYARD).of(p1));
     Ok(())
 }
@@ -151,7 +149,7 @@ fn casualty_copies_a_spell_countered_in_response() -> TestResult {
 fn casualty_copy_may_choose_a_new_target() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([GRIZZLY_BEARS]).hand([LIGHT_EM_UP]).mana_pool(mana![1, R]),
-        P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+        P2.battlefield([GRIZZLY_BEARS; 2]),
     ]);
     let [light] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHT_EM_UP)?;
     let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
@@ -184,7 +182,7 @@ fn casualty_copy_fizzles_when_its_only_target_becomes_illegal_but_the_original_r
 -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([GRIZZLY_BEARS]).hand([LIGHT_EM_UP]).mana_pool(mana![1, R]),
-        P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]).hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+        P2.battlefield([GRIZZLY_BEARS; 2]).hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
     ]);
     let [light] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHT_EM_UP)?;
     let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;

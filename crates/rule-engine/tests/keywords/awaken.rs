@@ -70,10 +70,7 @@ fn casting_coastal_discovery_for_its_awaken_cost_puts_counters_on_a_land_and_mak
         "613.1d: an awakened land is a creature, so Giant Growth can target it"
     );
     game.assert_legal_actions_agree()?;
-    game.expect([P1
-        .hand([GRIZZLY_BEARS, GRIZZLY_BEARS])
-        .battlefield([FOREST])
-        .mana_pool(cards::ManaPool::EMPTY)])?;
+    game.expect([P1.hand([GRIZZLY_BEARS; 2]).battlefield([FOREST]).mana_pool(mana![])])?;
     Ok(())
 }
 
@@ -91,6 +88,6 @@ fn casting_coastal_discovery_for_its_mana_cost_only_draws_two_cards() -> TestRes
     );
     game.play([p1.pass_priority(), p2.pass_priority()])?;
     game.pass_priority()?;
-    game.expect([P1.hand([GRIZZLY_BEARS, GRIZZLY_BEARS]).mana_pool(cards::ManaPool::EMPTY)])?;
+    game.expect([P1.hand([GRIZZLY_BEARS; 2]).mana_pool(mana![])])?;
     Ok(())
 }

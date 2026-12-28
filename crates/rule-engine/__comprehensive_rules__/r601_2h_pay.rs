@@ -903,7 +903,7 @@ mod tests {
         let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
         game.play([p1.cast(bolt).targeting(p2)])?;
         assert!(game.last_rejection().is_none());
-        game.expect([P1.empty_hand().mana_pool(cards::ManaPool::EMPTY)])?;
+        game.expect([P1.empty_hand().mana_pool(mana![])])?;
         Ok(())
     }
     #[test]

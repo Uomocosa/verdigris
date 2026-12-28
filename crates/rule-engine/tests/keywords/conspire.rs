@@ -75,9 +75,7 @@ fn conspire_taps_two_creatures_sharing_a_color_and_copies_with_a_new_target() ->
 #[test]
 fn multiple_instances_of_conspire_each_pay_separately() -> TestResult {
     let (mut game, [p1, _p2]) = MockGame::new([
-        P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS])
-            .hand([GARY_CONSPIRATOR])
-            .mana_pool(mana![1, G]),
+        P1.battlefield([GRIZZLY_BEARS; 2]).hand([GARY_CONSPIRATOR]).mana_pool(mana![1, G]),
         P2,
     ]);
     let [conspirator] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_CONSPIRATOR)?;
@@ -89,16 +87,14 @@ fn multiple_instances_of_conspire_each_pay_separately() -> TestResult {
     for _ in 0..8 {
         game.pass_priority_all()?;
     }
-    let [_one, _two] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(OGRE_WARRIOR_TOKEN)?;
+    game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(OGRE_WARRIOR_TOKEN)?;
     Ok(())
 }
 
 #[test]
 fn conspire_cannot_be_paid_twice_with_the_same_creature() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
-        P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS])
-            .hand([GLEEFUL_SABOTAGE])
-            .mana_pool(mana![1, G]),
+        P1.battlefield([GRIZZLY_BEARS; 2]).hand([GLEEFUL_SABOTAGE]).mana_pool(mana![1, G]),
         P2.battlefield([CAPRICHROME]),
     ]);
     let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
@@ -138,7 +134,7 @@ fn conspire_cannot_be_paid_twice_with_the_same_creature() -> TestResult {
 #[test]
 fn a_phased_out_creature_cannot_be_picked_for_conspire() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
-        P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS])
+        P1.battlefield([GRIZZLY_BEARS; 2])
             .hand([GLEEFUL_SABOTAGE, REALITY_RIPPLE])
             .mana_pool(mana![1, G, 1, U]),
         P2.battlefield([CAPRICHROME]),
@@ -201,14 +197,17 @@ fn conspire_multicoloured_creature_shares_a_colour_with_the_spell() -> TestResul
 }
 
 #[test]
-fn conspire_colourless_creature_shares_no_colour_with_the_spell() -> TestResult {
+fn conspire_colourless_and_other_colour_creatures_share_no_colour_with_the_spell() -> TestResult {
     let (mut game, [p1, _p2]) = MockGame::new([
-        P1.battlefield([WATCHWOLF, ORNITHOPTER]).hand([GLEEFUL_SABOTAGE]).mana_pool(mana![1, G]),
+        P1.battlefield([WATCHWOLF, ORNITHOPTER, GOBLIN_ARSONIST])
+            .hand([GLEEFUL_SABOTAGE])
+            .mana_pool(mana![1, G]),
         P2.battlefield([CAPRICHROME]),
     ]);
     let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
     let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
     let [thopter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ORNITHOPTER)?;
+    let [arsonist] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_ARSONIST)?;
     let err = game.play([p1.cast(gleeful).accept()]).unwrap_err();
     let [gleeful_back] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
     assert_eq!(
@@ -216,10 +215,11 @@ fn conspire_colourless_creature_shares_no_colour_with_the_spell() -> TestResult 
         Some(&actions::Rejected::CannotPay {
             spell: gleeful_back.into()
         }),
-        "105.2c: the colourless Ornithopter shares no colour, so only one creature can pay"
+        "105.2c: the colourless Ornithopter and the red Goblin Arsonist share no colour with the green spell, so only one creature can pay"
     );
     assert!(!game.is_tapped(wolf));
     assert!(!game.is_tapped(thopter));
+    assert!(!game.is_tapped(arsonist));
     assert_eq!(game.mana_pool(p1), mana![1, G]);
     Ok(())
 }
