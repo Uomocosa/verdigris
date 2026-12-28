@@ -243,4 +243,40 @@ mod tests {
         );
         Ok(())
     }
+
+    #[test]
+    fn a_face_down_spell_on_the_stack_cannot_be_turned_face_up() -> TestResult {
+        let morph =
+            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3, 2]), P2]);
+        let [cavern] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
+        game.play([p1.cast_in_form(cavern, morph)])?;
+        let [on_stack] = game.stack().exactly::<1>(ZOETIC_CAVERN)?;
+        assert!(game.has::<cards::FaceDown>(*on_stack), "a face-down spell");
+
+        game.app.update();
+        let legal = game.app.world().resource::<actions::LegalActions>().clone();
+        assert!(
+            !legal
+                .actions
+                .iter()
+                .any(|(action, _)| *action == actions::Action::TurnFaceUp(*on_stack)),
+            "708.7: spells normally can’t be turned face up, got {:?}",
+            legal.actions
+        );
+        game.act(p1, actions::Action::TurnFaceUp(*on_stack))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotTurnFaceUp {
+                permanent: *on_stack
+            })
+        );
+        assert!(
+            game.has::<cards::FaceDown>(*on_stack),
+            "still face down on the stack"
+        );
+        assert_eq!(game.mana_pool(p1), mana![2], "nothing was paid");
+        Ok(())
+    }
 }

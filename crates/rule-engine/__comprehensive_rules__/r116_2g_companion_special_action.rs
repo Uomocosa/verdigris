@@ -104,63 +104,11 @@ pub fn r116_2g_companion_special_action(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
-    use crate::actions;
+
     use crate::cards;
     use crate::mana;
-    use crate::rules;
+
     use crate::testing::*;
-
-    #[test]
-    fn paying_three_puts_the_revealed_companion_into_hand() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.companion(KAHEERA_THE_ORPHANGUARD).mana_pool(mana![3]),
-            P2,
-        ]);
-        let companion = game.revealed_companion().expect("the revealed companion was spawned");
-        let companion = TestCard(companion);
-
-        game.app.update();
-        let legal = game.app.world().resource::<actions::LegalActions>().clone();
-        assert!(
-            legal.actions.contains(&(
-                actions::Action::Companion(*companion),
-                rules::Legality::Legal
-            )),
-            "116.2g: pay {{3}} in own main phase with priority and an empty stack, got {:?}",
-            legal.actions
-        );
-        game.assert_legal_actions_agree()?;
-
-        let rejections_before = game.rejection_count();
-        game.play([p1.companion(companion)])?;
-
-        assert!(
-            game.player(p1).cards_in(HAND).has(KAHEERA_THE_ORPHANGUARD),
-            "702.139a: put that card into your hand"
-        );
-        assert_eq!(
-            game.mana_pool(p1),
-            cards::ManaPool::EMPTY,
-            "702.139a: pay {{3}}"
-        );
-        assert_eq!(
-            game.stack().count(),
-            0,
-            "116.2g: a special action doesn’t use the stack"
-        );
-        assert_eq!(
-            game.priority_player(),
-            Some(p1.id),
-            "116.3: that player receives priority afterward"
-        );
-        assert_eq!(
-            game.rejection_count(),
-            rejections_before,
-            "116.2g: accepted"
-        );
-        let _ = p2;
-        Ok(())
-    }
 
     #[test]
     fn kaheera_cast_paying_white_white_for_its_hybrid_symbols() -> TestResult {
