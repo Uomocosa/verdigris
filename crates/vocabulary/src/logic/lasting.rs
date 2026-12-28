@@ -108,8 +108,8 @@ mod tests {
         assert_eq!(
             lasting.kind,
             terms::EffectKind::ModifyPowerToughness {
-                power: 1,
-                toughness: 1,
+                power: terms::Amount::SignedFixed(1),
+                toughness: terms::Amount::SignedFixed(1),
             }
         );
     }

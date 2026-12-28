@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// additional rules meaning.
 ///
 /// The cost is an ability of the spell
-/// (`additional_cost(ID).may(costs_of_chosen_modes()).for_chosen_modes()`). `may` is the
+/// (`additional_cost_of_chosen_modes(ID)`). `may` is the
 /// builder every additional cost uses (entwine, 702.42a; escalate, 702.120a), not an
 /// option: choosing a mode is itself the announcement (601.2b), so no `MAY` is asked, and
 /// 702.172a says “pay the costs associated with those modes”, as 700.2h says each such cost
@@ -40,7 +40,7 @@ use crate::prelude::*;
 #[keyword(ID)]
 pub fn spree() -> logic::Keyword {
     choose_mode_count(terms::ModeCount::one_or_more());
-    additional_cost(ID).may(costs_of_chosen_modes()).for_chosen_modes()
+    additional_cost_of_chosen_modes(ID)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.172a/spree");

@@ -228,8 +228,8 @@ mod tests {
         assert_eq!(
             pumped.kind,
             terms::EffectKind::ModifyPowerToughness {
-                power: 3,
-                toughness: 3
+                power: terms::Amount::SignedFixed(3),
+                toughness: terms::Amount::SignedFixed(3)
             }
         );
         let grown = card_text::put_counters(3 * POISON).to(card_text::target(1, creature()));

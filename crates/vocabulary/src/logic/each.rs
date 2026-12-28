@@ -180,8 +180,8 @@ mod tests {
             terms::EffectKind::Each(
                 logic::Filter::attacking(),
                 Box::new(terms::EffectKind::ModifyPowerToughness {
-                    power: 1,
-                    toughness: 0,
+                    power: terms::Amount::SignedFixed(1),
+                    toughness: terms::Amount::SignedFixed(0),
                 }),
             )
         );

@@ -105,7 +105,7 @@ impl PreventDamage {
     /// "if [source] would deal damage to [who], prevent that damage" (615.1, 614.1a).
     #[must_use]
     pub fn to(self, who: impl Into<terms::Subject>) -> terms::Continuous {
-        card_text::if_a(card_text::any_source())
+        card_text::if_(card_text::any_source())
             .would(DEAL_DAMAGE & self.source.of(events::DealDamage::SOURCE))
             .to(who)
             .prevent(self.amount)

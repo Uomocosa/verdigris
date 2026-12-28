@@ -130,11 +130,6 @@ pub fn if_(filter: impl Into<logic::Filter>) -> terms::If {
 }
 
 #[must_use]
-pub fn if_a(filter: impl Into<logic::Filter>) -> terms::If {
-    if_(filter)
-}
-
-#[must_use]
 pub fn if_you() -> terms::If {
     terms::If(you())
 }

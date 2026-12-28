@@ -160,9 +160,8 @@ impl Cost {
     pub fn self_cost(&self) -> Option<terms::SelfCost> {}
 
     /// Tap other creatures as part of this cost, when this cost carries one: a `TapOthers`
-    /// part (702.122a crew, 702.171a saddle, 702.184a station), or a tap of exactly one
-    /// other creature (702.184a station spells it `tap(one(another_creature()))`), which
-    /// reads as `TapOthers::OneOther`.
+    /// part (702.122a crew, 702.171a saddle, 702.184a station; the `tap` builder turns
+    /// exactly one other creature into `TapOthers::OneOther`).
     #[must_use]
     pub fn tap_others(&self) -> Option<terms::TapOthers> {}
 

@@ -75,7 +75,7 @@ impl EffectPerformer {
             | terms::EffectKind::CopySpell { count, .. }
             | terms::EffectKind::Sacrifice { count, .. }
             | terms::EffectKind::Choose { count, .. } => Self::amount_reads_total(count),
-            terms::EffectKind::ModifyVariablePowerToughness { power, toughness } => {
+            terms::EffectKind::ModifyPowerToughness { power, toughness } => {
                 Self::amount_reads_total(power) || Self::amount_reads_total(toughness)
             }
             terms::EffectKind::Pay(scaled) => Self::amount_reads_total(&scaled.times),

@@ -69,6 +69,7 @@ pub fn enter_battlefield(
     let fixed = |amount: &terms::CounterAmount| -> u32 {
         match &amount.count {
             terms::Amount::Fixed(count) => *count,
+            terms::Amount::SignedFixed(count) => u32::try_from(*count).unwrap_or_default(),
             terms::Amount::FromArg(_)
             | terms::Amount::Characteristic(_)
             | terms::Amount::Count(_)

@@ -12,5 +12,5 @@ use crate::prelude::*;
 /// 702.64c If an object has multiple instances of absorb, each applies separately.
 #[keyword("702.64/absorb")]
 pub fn absorb(n: i32) -> logic::Keyword {
-    if_a(any_source()).would(DEAL_DAMAGE).to(THIS).prevent(n)
+    if_(any_source()).would(DEAL_DAMAGE).to(THIS).prevent(n)
 }

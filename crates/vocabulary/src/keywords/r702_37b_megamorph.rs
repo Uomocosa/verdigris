@@ -1,3 +1,4 @@
+use crate::keywords;
 use crate::prelude::*;
 
 /// 702.37b
@@ -49,8 +50,7 @@ use crate::prelude::*;
 /// variable turn-up cost until the X choice exists, as for morph and disguise.
 #[keyword(ID)]
 pub fn megamorph(cost: logic::Mana) -> logic::Keyword {
-    THIS.may_be_cast_as(FACE_DOWN_2_2).by(pay(cost![3]).rather_than(MANA_COST));
-    THIS.may_be_turned_face_up().by(pay(cost));
+    keywords::r702_37a_morph::morph_abilities(cost);
     statics::as_turned_face_up(1 * PLUS_ONE_PLUS_ONE).if_(card_text::cost(ID).was_paid())
 }
 

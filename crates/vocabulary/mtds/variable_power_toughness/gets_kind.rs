@@ -1,7 +1,7 @@
 use crate::terms;
 
 pub fn gets_kind(power_toughness: terms::VariablePowerToughness) -> terms::EffectKind {
-    terms::EffectKind::ModifyVariablePowerToughness {
+    terms::EffectKind::ModifyPowerToughness {
         power: power_toughness.power,
         toughness: power_toughness.toughness,
     }
@@ -21,7 +21,7 @@ mod tests {
         };
         assert_eq!(
             gets_kind(boost),
-            terms::EffectKind::ModifyVariablePowerToughness {
+            terms::EffectKind::ModifyPowerToughness {
                 power: terms::Amount::Fixed(2),
                 toughness: terms::Amount::Fixed(2),
             }

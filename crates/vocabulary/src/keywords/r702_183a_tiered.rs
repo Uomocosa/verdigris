@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The cost is an ability of the spell
-/// (`additional_cost(ID).may(costs_of_chosen_modes()).for_chosen_modes()`). `may` is the
+/// (`additional_cost_of_chosen_modes(ID)`). `may` is the
 /// builder every additional cost uses (entwine, 702.42a; escalate, 702.120a), not an
 /// option: choosing the mode is itself the announcement (601.2b), so no `MAY` is asked,
 /// and 702.183a says “pay the cost associated with that mode”, as 700.2h says each such
@@ -35,7 +35,7 @@ use crate::prelude::*;
 #[keyword(ID)]
 pub fn tiered() -> logic::Keyword {
     choose_mode_count(terms::ModeCount::one());
-    additional_cost(ID).may(costs_of_chosen_modes()).for_chosen_modes()
+    additional_cost_of_chosen_modes(ID)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.183a/tiered");

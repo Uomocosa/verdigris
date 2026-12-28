@@ -35,7 +35,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let ability = prevent(
-            card_text::if_a(creature()).would(DEAL_DAMAGE),
+            card_text::if_(creature()).would(DEAL_DAMAGE),
             terms::KeywordAmount(1),
         );
         assert_eq!(ability.filter, creature());

@@ -20,21 +20,12 @@ pub fn perform_continuous_effects(
     match kind {
         terms::EffectKind::ModifyPowerToughness { power, toughness } => {
             if let Some(target) = permanent_target {
-                outputs.push(rules::EffectOutput::Event(
-                    rules::AnyEvent::ModifyPowerToughness(events::ModifyPowerToughness {
-                        target,
-                        power: *power,
-                        toughness: *toughness,
-                        duration,
-                        cause,
-                    }),
-                ));
-            }
-        }
-        terms::EffectKind::ModifyVariablePowerToughness { power, toughness } => {
-            if let Some(target) = permanent_target {
-                let power = i32::try_from(amount(power.clone())).unwrap_or(i32::MAX);
-                let toughness = i32::try_from(amount(toughness.clone())).unwrap_or(i32::MAX);
+                let signed = |value: &terms::Amount| match value {
+                    terms::Amount::SignedFixed(fixed) => *fixed,
+                    other => i32::try_from(amount(other.clone())).unwrap_or(i32::MAX),
+                };
+                let power = signed(power);
+                let toughness = signed(toughness);
                 outputs.push(rules::EffectOutput::Event(
                     rules::AnyEvent::ModifyPowerToughness(events::ModifyPowerToughness {
                         target,
@@ -218,13 +209,13 @@ mod tests {
                 let outputs = perform_continuous_effects(
                     &rules::EffectPerformer,
                     &terms::EffectKind::ModifyPowerToughness {
-                        power: 1,
-                        toughness: 1,
+                        power: terms::Amount::SignedFixed(1),
+                        toughness: terms::Amount::SignedFixed(1),
                     },
                     &vocabulary::logic::Effect {
                         kind: terms::EffectKind::ModifyPowerToughness {
-                            power: 1,
-                            toughness: 1,
+                            power: terms::Amount::SignedFixed(1),
+                            toughness: terms::Amount::SignedFixed(1),
                         },
                         follow_ups: [None, None, None, None],
                         then: None,

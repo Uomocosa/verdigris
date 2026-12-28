@@ -141,7 +141,7 @@ mod tests {
             events::DealDamage::HOLDER,
             terms::ArgRef::Arg(events::DealDamage::SOURCE)
         );
-        let ability = card_text::if_a(creature())
+        let ability = card_text::if_(creature())
             .would(DEAL_DAMAGE)
             .by(events::DealDamage::RECIPIENT)
             .instead(|dealt| card_text::gain_life(1).affected_by(dealt.recipient()));
@@ -197,7 +197,7 @@ mod tests {
 
     #[test]
     fn to_adds_the_recipient_conjunct() {
-        let pending = card_text::if_a(creature()).would(DEAL_DAMAGE);
+        let pending = card_text::if_(creature()).would(DEAL_DAMAGE);
         assert_eq!(
             pending.when,
             logic::Condition::from(DEAL_DAMAGE).of(events::DealDamage::HOLDER)

@@ -49,17 +49,17 @@ pub use during_resolution::DURING_RESOLUTION;
 pub use effects::{
     AsItBecomes, ChooseAnOpponent, ChooseEffect, CreateCopyEffect, CreateEffect,
     ExileFromTopEffect, ExileFromTopZone, LookAtTopEffect, RESULT_OBJECTS, RevealTopEffect,
-    additional_cost, additional_phase, any_time, as_, as_it_becomes, attach, attack_with,
-    become_color, becomes, begin_the_game_on_the_battlefield, cast_for, cast_prototyped,
-    cast_without_paying, choose, choose_an_opponent, convert, copy, copy_card, counter, create,
-    create_copy_of, delayed, destroy, destroy_all, detach, devoured, discard, double_power, draw,
-    exchange, exile, exile_from_top_of, face_down, gain, gain_control_of, gain_life, get, harness,
-    increase_speed, linked, look_at_top, lose_life, lose_the_game, mill, monstrosity,
-    open_attraction, pair, pay, phase_in, phase_in_all, phase_out, phase_out_all, put,
-    put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters, reveal,
-    reveal_top, sacrifice, search, set_life_total, shuffle, spell_ability, spell_ability_before,
-    state_based, take_an_extra_turn, tap, target, target_up_to, transform, turn_face_down,
-    win_the_game,
+    additional_cost, additional_cost_of_chosen_modes, additional_phase, any_time, as_,
+    as_it_becomes, attach, attack_with, become_color, becomes, begin_the_game_on_the_battlefield,
+    cast_for, cast_prototyped, cast_without_paying, choose, choose_an_opponent, convert, copy,
+    copy_card, counter, create, create_copy_of, delayed, destroy, destroy_all, detach, devoured,
+    discard, double_power, draw, exchange, exile, exile_from_top_of, face_down, gain,
+    gain_control_of, gain_life, get, harness, increase_speed, linked, look_at_top, lose_life,
+    lose_the_game, mill, monstrosity, open_attraction, pair, pay, phase_in, phase_in_all,
+    phase_out, phase_out_all, put, put_counters, regenerate, regeneration_applied,
+    remove_all_damage, remove_counters, reveal, reveal_top, sacrifice, search, set_life_total,
+    shuffle, spell_ability, spell_ability_before, state_based, take_an_extra_turn, tap, target,
+    target_up_to, transform, turn_face_down, win_the_game,
 };
 pub use filters::{
     another, another_creature, another_permanent, any_source, any_target, artifact, attacking,
@@ -98,7 +98,7 @@ pub use rules::may;
 pub use sharing_a::{SharingA, sharing_a};
 pub use statics::{
     all, as_turned_face_up, chosen_variable, chosen_variable_is, colors_of_mana_spent,
-    each_opponent, enter_tapped, entering_counters, enters_transformed, enters_with, if_, if_a,
+    each_opponent, enter_tapped, entering_counters, enters_transformed, enters_with, if_,
     if_a_player, if_an_opponent, if_you, instead_enters_with, phyrexian_life_paid, this, you,
 };
 pub use turns::{beginning_of, the_next};

@@ -40,7 +40,7 @@ use crate::prelude::*;
 /// indestructible creature it does nothing because it never has to.
 #[keyword("702.89/umbra-armor")]
 pub fn umbra_armor() -> logic::Keyword {
-    if_a(enchanted_permanent())
+    if_(enchanted_permanent())
         .would(DESTROY)
         .instead(|destroyed| remove_all_damage(destroyed.permanent()) & destroy(THIS))
 }

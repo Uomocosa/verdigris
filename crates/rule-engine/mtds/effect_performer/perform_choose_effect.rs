@@ -109,21 +109,7 @@ mod tests {
         game.app.update();
         let amount = |amount: terms::Amount| match amount {
             terms::Amount::Fixed(fixed) => fixed,
-            terms::Amount::FromArg(_)
-            | terms::Amount::Characteristic(_)
-            | terms::Amount::TappedCreaturePower
-            | terms::Amount::Count(_)
-            | terms::Amount::Minus(..)
-            | terms::Amount::Times(..)
-            | terms::Amount::PaidAdditionalCost { .. }
-            | terms::Amount::Counters { .. }
-            | terms::Amount::ColorsOfManaSpent
-            | terms::Amount::HappenedCount { .. }
-            | terms::Amount::ChosenAsEntersCount
-            | terms::Amount::ChosenVariable(_)
-            | terms::Amount::PhyrexianLifePaid
-            | terms::Amount::LifeLostByPreviousEffect
-            | terms::Amount::EnteringCounters(_) => 0,
+            _ => 0,
         };
         game.app
             .world_mut()

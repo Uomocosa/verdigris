@@ -5,7 +5,7 @@ pub const TEST_KALITAS: Card = Card {
     definition: || {
         card! {
             cards::creature("Test Kalitas", cost![2, B, B], pt!(3, 4));
-            if_a(creature() & !token() & controlled_by(OPPONENT))
+            if_(creature() & !token() & controlled_by(OPPONENT))
                 .would(PUT_INTO_GRAVEYARD)
                 .instead(MoveToZone::OBJECT.exile()),
         }

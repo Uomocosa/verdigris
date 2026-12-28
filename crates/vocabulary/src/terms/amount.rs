@@ -11,6 +11,11 @@ use derive_more::From;
 #[derive(Debug, Clone, PartialEq, Eq, Hash, From)]
 pub enum Amount {
     Fixed(u32),
+    /// A fixed quantity a power/toughness change may state negatively (“−1/−1”);
+    /// read as a plain quantity it counts as zero (107.1b), and only the
+    /// power/toughness performer reads the sign.
+    #[from(ignore)]
+    SignedFixed(i32),
     FromArg(terms::ArgId),
     Characteristic(terms::CharacteristicOf),
     /// The power of the creature tapped to pay this ability's tap-others cost, read as the

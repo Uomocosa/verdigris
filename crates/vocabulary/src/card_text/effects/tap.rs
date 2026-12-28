@@ -1,3 +1,4 @@
+use crate::YOU;
 use crate::card_text;
 use crate::logic;
 use crate::terms;
@@ -20,6 +21,14 @@ pub fn tap(what: impl Into<terms::Selection>) -> logic::CostOrEffect {
             effect,
             logic::Cost::from(terms::PermanentActivation::Tap),
         );
+    }
+    if what.fixed_count() == Some(1)
+        && what.fixed_minimum() == Some(1)
+        && what.total_power.is_none()
+        && (what.filter == card_text::another_creature()
+            || what.filter == card_text::another_creature() & card_text::controlled_by(YOU))
+    {
+        return logic::CostOrEffect::new(effect, logic::Cost::from(terms::TapOthers::OneOther));
     }
     if let Some(total) = what.total_power {
         return logic::CostOrEffect::new(

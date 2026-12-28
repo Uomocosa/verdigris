@@ -76,7 +76,7 @@ mod transform;
 mod turn_face_down;
 mod win_the_game;
 
-pub use additional_cost::additional_cost;
+pub use additional_cost::{additional_cost, additional_cost_of_chosen_modes};
 pub use additional_phase::additional_phase;
 pub use any_time::any_time;
 pub use as_it_attacks::as_;

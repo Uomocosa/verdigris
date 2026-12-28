@@ -2,8 +2,8 @@ use crate::terms;
 
 pub const fn gets_kind(power_toughness: terms::PowerToughness) -> terms::EffectKind {
     terms::EffectKind::ModifyPowerToughness {
-        power: power_toughness.power,
-        toughness: power_toughness.toughness,
+        power: terms::Amount::SignedFixed(power_toughness.power),
+        toughness: terms::Amount::SignedFixed(power_toughness.toughness),
     }
 }
 
@@ -22,8 +22,8 @@ mod tests {
         assert_eq!(
             gets_kind(boost),
             terms::EffectKind::ModifyPowerToughness {
-                power: 2,
-                toughness: 1
+                power: terms::Amount::SignedFixed(2),
+                toughness: terms::Amount::SignedFixed(1)
             }
         );
     }

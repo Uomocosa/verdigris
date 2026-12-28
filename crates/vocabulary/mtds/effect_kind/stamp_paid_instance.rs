@@ -36,7 +36,7 @@ pub fn stamp_paid_instance(kind: &mut terms::EffectKind, id: terms::KeywordId, i
             filter.stamp_paid_instance(id, instance);
         }
         terms::EffectKind::CreateDelayedTrigger(ability) => ability.stamp_paid_instance(id, instance),
-        terms::EffectKind::ModifyVariablePowerToughness { power, toughness } => {
+        terms::EffectKind::ModifyPowerToughness { power, toughness } => {
             power.stamp_paid_instance(id, instance);
             toughness.stamp_paid_instance(id, instance);
         }

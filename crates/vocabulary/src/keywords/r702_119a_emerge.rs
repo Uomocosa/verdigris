@@ -35,7 +35,11 @@ use crate::prelude::*;
 /// cast with emerge” back, so no such builder is offered yet.
 #[keyword("702.119a/emerge")]
 pub fn emerge(cost: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(cost) & sacrifice(one(creature()))).rather_than(MANA_COST)
+    emerge_cost(creature(), cost)
+}
+
+fn emerge_cost(quality: logic::Filter, cost: logic::Mana) -> logic::RatherThan {
+    YOU.may(pay(cost) & sacrifice(one(quality))).rather_than(MANA_COST)
 }
 
 const EMERGE_FROM_ID: terms::KeywordId = terms::KeywordId("702.119b/emerge-from");
@@ -46,5 +50,5 @@ const EMERGE_FROM_ID: terms::KeywordId = terms::KeywordId("702.119b/emerge-from"
 /// amount of generic mana equal to the sacrificed permanent’s mana value.”
 #[keyword(EMERGE_FROM_ID)]
 pub fn emerge_from(quality: logic::Filter, cost: logic::Mana) -> logic::Keyword {
-    YOU.may(pay(cost) & sacrifice(one(quality))).rather_than(MANA_COST)
+    emerge_cost(quality, cost)
 }

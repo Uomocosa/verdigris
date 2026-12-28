@@ -38,8 +38,16 @@ use crate::prelude::*;
 /// paying alternative costs”), so no other alternative cost can be paid with it (118.9a).
 #[keyword(ID)]
 pub fn morph(cost: logic::Mana) -> logic::Keyword {
-    THIS.may_be_cast_as(FACE_DOWN_2_2).by(pay(cost![3]).rather_than(MANA_COST));
-    THIS.may_be_turned_face_up().by(pay(cost))
+    morph_abilities(cost)
+}
+
+/// Morph's two halves (702.37a, 702.37e), shared with megamorph (702.37b): cast face
+/// down for {3}, turn face up for [cost]. The enclosing keyword stamps its own id.
+pub(crate) fn morph_abilities(cost: logic::Mana) -> Vec<terms::Modification> {
+    vec![
+        THIS.may_be_cast_as(FACE_DOWN_2_2).by(pay(cost![3]).rather_than(MANA_COST)),
+        THIS.may_be_turned_face_up().by(pay(cost)),
+    ]
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.37a/morph");

@@ -310,12 +310,10 @@ pub enum EffectKind {
         objects: terms::ArgRef,
         player: terms::ArgRef,
     },
+    /// A power/toughness change (“gets +1/+1”, “gets −1/−1”): fixed amounts are
+    /// `Amount::SignedFixed`, amounts counted when the effect resolves (608.2h)
+    /// ride the same variant as ordinary `Amount`s.
     ModifyPowerToughness {
-        power: i32,
-        toughness: i32,
-    },
-    /// A power/toughness change whose amounts are counted when the effect resolves (608.2h).
-    ModifyVariablePowerToughness {
         power: terms::Amount,
         toughness: terms::Amount,
     },

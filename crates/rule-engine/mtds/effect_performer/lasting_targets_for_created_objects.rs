@@ -19,7 +19,6 @@ pub fn lasting_targets_for_created_objects<E: Event>(
         terms::EffectKind::GainKeyword(_)
             | terms::EffectKind::ApplyModification(_)
             | terms::EffectKind::ModifyPowerToughness { .. }
-            | terms::EffectKind::ModifyVariablePowerToughness { .. }
             | terms::EffectKind::BecomeColor(_)
             | terms::EffectKind::GainControl
             | terms::EffectKind::Untap

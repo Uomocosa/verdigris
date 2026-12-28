@@ -33,9 +33,7 @@ mod tests {
     fn test_usage() {
         let keyword = logic::Keyword::from_plain(terms::KeywordId("test/umbra"), || {
             vec![terms::Modification::from(
-                card_text::if_a(creature())
-                    .would(DESTROY)
-                    .instead(terms::Then::Effects(Vec::new())),
+                card_text::if_(creature()).would(DESTROY).instead(terms::Then::Effects(Vec::new())),
             )]
         });
         let definition = card_text::cards::creature(
@@ -52,7 +50,7 @@ mod tests {
         )
         .keyword(keyword);
         let expected =
-            card_text::if_a(creature()).would(DESTROY).instead(terms::Then::Effects(Vec::new()));
+            card_text::if_(creature()).would(DESTROY).instead(terms::Then::Effects(Vec::new()));
         assert_eq!(keyword_continuous_abilities(&definition), vec![expected]);
     }
 }
