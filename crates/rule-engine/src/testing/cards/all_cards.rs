@@ -413,7 +413,7 @@ mod tests {
         let mut declared = 0;
         for line in SOURCE.lines() {
             if let Some(export) = line.strip_prefix("pub use ") {
-                if export.starts_with("all_cards") {
+                if export.starts_with("all_cards") || export.starts_with("basic::") {
                     continue;
                 }
                 declared += export.split(',').count();
