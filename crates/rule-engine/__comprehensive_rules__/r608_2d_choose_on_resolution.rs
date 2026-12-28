@@ -150,17 +150,20 @@ fn ask_which_objects(
             .collect();
         if candidates.len() == wanted {
             for chosen in &candidates {
-                if still_chosen(*chosen, &request.filter, &zones, request.source, &answers) {
-                    apply_then(
-                        request.then.as_deref(),
-                        *chosen,
-                        request.source,
-                        affected.id,
-                        request.cause,
-                        &answers,
-                        &mut commands,
-                        ability_pair(&answers, request.spell),
-                    );
+                if still_chosen(*chosen, &request.filter, &zones, request.source, &answers)
+                    && let Some(then) = request.then.as_deref()
+                {
+                    rules::FollowUp {
+                        source: request.source,
+                        player: affected.id,
+                        cause: request.cause,
+                        created: vec![*chosen],
+                        pair: ability_pair(&answers, request.spell),
+                        battlefield_target: None,
+                        is_agreed: false,
+                        replaces_controller_only_if_placeholder: true,
+                    }
+                    .perform(then, &answers, &mut commands);
                 }
             }
             release_choose(may, &mut resolutions, request.spell);
@@ -221,16 +224,17 @@ fn apply_chosen_objects(
         if let Some(then) = then {
             for object in chosen {
                 if still_chosen(*object, filter, zones, source, &rules) {
-                    apply_then(
-                        Some(then),
-                        *object,
+                    rules::FollowUp {
                         source,
-                        choice.player,
-                        *cause,
-                        &rules,
-                        &mut commands,
-                        *pair,
-                    );
+                        player: choice.player,
+                        cause: *cause,
+                        created: vec![*object],
+                        pair: *pair,
+                        battlefield_target: None,
+                        is_agreed: false,
+                        replaces_controller_only_if_placeholder: true,
+                    }
+                    .perform(then, &rules, &mut commands);
                 }
             }
         }
@@ -245,33 +249,6 @@ fn ability_pair(answers: &rules::Rules, spell: Entity) -> Option<vocabulary::ter
         .ok()
         .and_then(|found| found.get::<stack::AbilityOnStack>())
         .and_then(|ability| ability.pair)
-}
-
-fn apply_then(
-    then: Option<&logic::Effect>,
-    chosen: Entity,
-    source: Entity,
-    player: players::PlayerId,
-    cause: rules::EventId,
-    answers: &rules::Rules,
-    commands: &mut Commands,
-    pair: Option<vocabulary::terms::LinkPair>,
-) {
-    let Some(then) = then else {
-        return;
-    };
-    let event = events::AbilityContext {
-        spell_or_ability: source,
-    };
-    let mut context = rules::EffectContext::for_event(&event, answers, &[], &[]);
-    context.source = source;
-    context.pair = pair;
-    if context.controller == players::PlayerId(Entity::PLACEHOLDER) {
-        context.controller = player;
-    }
-    context.cause = cause;
-    let context = context.with_created(vec![chosen]);
-    rules::EffectPerformer.perform_and_write(then, &context, commands, &[]);
 }
 
 #[cfg(test)]

@@ -5,6 +5,7 @@ use crate::Attempt;
 use crate::comprehensive_rules;
 use crate::events;
 use crate::rules;
+use crate::stack;
 
 pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
     let reveal = (
@@ -49,9 +50,13 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
         Attempt::<events::Shuffle>::resolved_by(
             comprehensive_rules::r701_24a_r701_24b_r701_24e_r701_24g_shuffle::r701_24a_r701_24b_r701_24e_r701_24g_shuffle,
         ),
-        Attempt::<events::ExileFromTop>::resolved_by(
-            comprehensive_rules::r701_13a_exile_from_top::r701_13a_exile_from_top(),
-        ),
+        (
+            Attempt::<events::ExileFromTop>::resolved_by(
+                comprehensive_rules::r701_13a_exile_from_top::r701_13a_exile_from_top(),
+            ),
+            stack::bevy_systems::put_rest_after_cast::put_rest_after_cast,
+        )
+            .chain(),
         (
             Attempt::<events::LookAtTop>::resolved_by(
                 comprehensive_rules::r701_20e_look_at_top::r701_20e_look_at_top(),

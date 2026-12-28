@@ -10,7 +10,6 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
-use vocabulary::logic;
 
 /// 701.23a To search for a card in a zone, look at all cards in that zone (even if it’s a hidden
 /// zone) and find a card that matches the given description.
@@ -121,15 +120,17 @@ fn find_chosen_cards(
         if !found.is_empty()
             && let Some(then) = search.then.as_deref()
         {
-            apply_then(
-                then,
-                found.clone(),
+            rules::FollowUp {
                 source,
-                choice.player,
-                search.cause,
-                &rules,
-                &mut commands,
-            );
+                player: choice.player,
+                cause: search.cause,
+                created: found.clone(),
+                pair: None,
+                battlefield_target: None,
+                is_agreed: false,
+                replaces_controller_only_if_placeholder: false,
+            }
+            .perform(then, &rules, &mut commands);
         }
         did_searches.write(Did(events::Search {
             player: choice.player,
@@ -146,26 +147,6 @@ fn find_chosen_cards(
             resolutions.write(stack::Resolution(search.spell));
         }
     }
-}
-
-fn apply_then(
-    then: &logic::Effect,
-    found: Vec<Entity>,
-    source: Entity,
-    player: players::PlayerId,
-    cause: rules::EventId,
-    answers: &rules::Rules,
-    commands: &mut Commands,
-) {
-    let event = events::AbilityContext {
-        spell_or_ability: source,
-    };
-    let mut context = rules::EffectContext::for_event(&event, answers, &[], &[]);
-    context.source = source;
-    context.controller = player;
-    context.cause = cause;
-    let context = context.with_created(found);
-    rules::EffectPerformer.perform_and_write(then, &context, commands, &[]);
 }
 
 #[cfg(test)]

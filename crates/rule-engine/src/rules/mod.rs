@@ -46,6 +46,9 @@ pub use effect_context::EffectContext;
 mod effect_output;
 pub use effect_output::EffectOutput;
 
+mod follow_up;
+pub use follow_up::FollowUp;
+
 mod effect_performer;
 pub use effect_performer::EffectPerformer;
 

@@ -27,12 +27,11 @@ pub fn r401_4_put_on_bottom(
     mut rng: ResMut<rules::GameRng>,
     lookup: zones::ZoneLookup,
     in_zones: Query<&zones::InZone>,
-    left_zone: Query<&zones::LeftZone>,
+    left: zones::LeftZoneLookup,
 ) {
     for put in puts.read() {
         let put = (**put).clone();
-        let mut objects: Vec<Entity> =
-            put.objects.iter().map(|card| current(&left_zone, *card)).collect();
+        let mut objects: Vec<Entity> = put.objects.iter().map(|card| left.current(*card)).collect();
         if put.random_order {
             rng.shuffle(&mut objects);
         }
@@ -63,13 +62,6 @@ pub fn r401_4_put_on_bottom(
         }
         did_puts.write(Did(events::PutOnBottom { objects, ..put }));
     }
-}
-
-fn current(left_zone: &Query<&zones::LeftZone>, mut card: Entity) -> Entity {
-    while let Ok(next) = left_zone.get(card) {
-        card = **next;
-    }
-    card
 }
 
 #[cfg(test)]

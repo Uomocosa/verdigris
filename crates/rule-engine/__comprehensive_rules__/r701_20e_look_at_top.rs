@@ -4,7 +4,6 @@ use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMu
 
 use std::collections::BTreeSet;
 
-use vocabulary::logic;
 use vocabulary::terms;
 
 use crate::Did;
@@ -159,16 +158,17 @@ fn find_picked_card(
                 pair = ?pair,
                 "701.20e: applying the look follow-up with the resolving ability's pair"
             );
-            apply_then(
-                then,
-                found,
+            rules::FollowUp {
                 source,
-                choice.player,
-                look.cause,
+                player: choice.player,
+                cause: look.cause,
+                created: found,
                 pair,
-                &rules,
-                &mut commands,
-            );
+                battlefield_target: None,
+                is_agreed: false,
+                replaces_controller_only_if_placeholder: false,
+            }
+            .perform(then, &rules, &mut commands);
         }
         did_looks.write(Did(events::LookAtTop {
             player: choice.player,
@@ -185,28 +185,6 @@ fn find_picked_card(
             resolutions.write(stack::Resolution(look.spell));
         }
     }
-}
-
-fn apply_then(
-    then: &logic::Effect,
-    found: Vec<Entity>,
-    source: Entity,
-    player: terms::PlayerId,
-    cause: rules::EventId,
-    pair: Option<terms::LinkPair>,
-    answers: &rules::Rules,
-    commands: &mut Commands,
-) {
-    let event = events::AbilityContext {
-        spell_or_ability: source,
-    };
-    let mut context = rules::EffectContext::for_event(&event, answers, &[], &[]);
-    context.source = source;
-    context.pair = pair;
-    context.controller = player;
-    context.cause = cause;
-    let context = context.with_created(found);
-    rules::EffectPerformer.perform_and_write(then, &context, commands, &[]);
 }
 
 #[cfg(test)]

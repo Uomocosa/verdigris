@@ -44,12 +44,14 @@ use vocabulary::terms;
 /// (`ArgRef::RevealedNotCast`, 702.60a: “then put all revealed cards not cast this way on
 /// the bottom of your library in any order”). A reveal of an empty library applies nothing
 /// and releases the hold at once. The “you may reveal” (702.60a) is the may that announced
-/// this reveal, applied before the reveal happens.
+/// this reveal, applied before the reveal happens. The rest after the casts is performed
+/// once only, without going on with its `then`: a `then` chained after the put on the
+/// bottom is not applied (608.2c: “The controller of the spell or ability follows its
+/// instructions in the order written”).
 pub fn r701_20a_reveal_top() -> ScheduleConfigs<ScheduleSystem> {
     (
         reveal_the_cards,
         take_the_pick_answer,
-        put_rest_after_casts,
         reveal_the_named_cards,
     )
         .chain()
@@ -72,13 +74,6 @@ fn reveal_the_named_cards(
     }
 }
 
-fn current(left_zone: &Query<&zones::LeftZone>, mut card: Entity) -> Entity {
-    while let Ok(next) = left_zone.get(card) {
-        card = **next;
-    }
-    card
-}
-
 fn in_library(
     lookup: &zones::ZoneLookup,
     in_zones: &Query<&zones::InZone>,
@@ -92,100 +87,17 @@ fn in_library(
 }
 
 fn not_cast(
-    entry: &stack::PendingRevealTop,
+    entry: &stack::PendingTopCard,
     lookup: &zones::ZoneLookup,
     in_zones: &Query<&zones::InZone>,
-    left_zone: &Query<&zones::LeftZone>,
+    left: &zones::LeftZoneLookup,
 ) -> Vec<Entity> {
     entry
-        .revealed
+        .cards
         .iter()
-        .map(|card| current(left_zone, *card))
+        .map(|card| left.current(*card))
         .filter(|card| in_library(lookup, in_zones, entry.zone, entry.player, *card))
         .collect()
-}
-
-fn split_first(effect: &logic::Effect) -> (logic::Effect, Option<logic::Effect>) {
-    let Some(second) = effect.follow_ups.first().cloned().flatten() else {
-        return (effect.clone(), None);
-    };
-    let rest = logic::Effect {
-        kind: second,
-        follow_ups: [
-            effect.follow_ups.get(1).cloned().flatten(),
-            effect.follow_ups.get(2).cloned().flatten(),
-            effect.follow_ups.get(3).cloned().flatten(),
-            None,
-        ],
-        then: effect.then.clone(),
-        target: None,
-        affected: None,
-        duration: effect.duration,
-        may: None,
-        object: None,
-    };
-    let mut first = effect.clone();
-    first.follow_ups = [None, None, None, None];
-    first.then = None;
-    (first, Some(rest))
-}
-
-const fn nothing() -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::Nothing,
-        follow_ups: [None, None, None, None],
-        then: None,
-        target: None,
-        affected: None,
-        duration: terms::Duration::Instant,
-        may: None,
-        object: None,
-    }
-}
-
-struct FollowUp {
-    source: Entity,
-    player: terms::PlayerId,
-    cause: rules::EventId,
-    created: Vec<Entity>,
-    agreed: bool,
-}
-
-impl FollowUp {
-    fn perform(&self, effect: &logic::Effect, answers: &rules::Rules, commands: &mut Commands) {
-        let _ = self.perform_counting_casts(effect, answers, commands);
-    }
-
-    fn perform_counting_casts(
-        &self,
-        effect: &logic::Effect,
-        answers: &rules::Rules,
-        commands: &mut Commands,
-    ) -> u32 {
-        let event = events::AbilityContext {
-            spell_or_ability: self.source,
-        };
-        let mut context = rules::EffectContext::for_event(&event, answers, &[], &[]);
-        context.source = self.source;
-        context.controller = self.player;
-        context.cause = self.cause;
-        context.agreed = self.agreed;
-        let context = context.with_created(self.created.clone());
-        let outputs = rules::EffectPerformer.perform(effect, &context);
-        let casts = outputs
-            .iter()
-            .filter(|output| {
-                matches!(
-                    output,
-                    rules::EffectOutput::Event(rules::AnyEvent::CastDuringResolution(_))
-                )
-            })
-            .count();
-        for output in outputs {
-            let _ = output.write(commands, &[]);
-        }
-        u32::try_from(casts).unwrap_or(u32::MAX)
-    }
 }
 
 fn release(
@@ -199,28 +111,31 @@ fn release(
 }
 
 fn apply_follow_up(
-    entry: &stack::PendingRevealTop,
+    entry: &stack::PendingTopCard,
     chosen: Vec<Entity>,
     may: &mut stack::ResolutionMayState,
     resolutions: &mut MessageWriter<stack::Resolution>,
-    pending: &mut stack::PendingRevealsFromTop,
+    pending: &mut stack::PendingTopCards,
     commands: &mut Commands,
     lookup: &zones::ZoneLookup,
     in_zones: &Query<&zones::InZone>,
-    left_zone: &Query<&zones::LeftZone>,
+    left: &zones::LeftZoneLookup,
     answers: &rules::Rules,
 ) {
     let Some(then) = entry.then.clone() else {
         release(may, resolutions, entry.spell);
         return;
     };
-    let (first, rest) = split_first(&then);
-    let cast = FollowUp {
+    let (first, rest) = then.split_first();
+    let cast = rules::FollowUp {
         source: entry.source,
         player: entry.player,
         cause: entry.cause,
         created: chosen,
-        agreed: true,
+        pair: None,
+        battlefield_target: None,
+        is_agreed: true,
+        replaces_controller_only_if_placeholder: false,
     };
     let casts = cast.perform_counting_casts(&first, answers, commands);
     bevy::log::debug!(
@@ -233,24 +148,30 @@ fn apply_follow_up(
     );
     match (casts, &rest) {
         (0, Some(rest)) => {
-            let remaining = not_cast(entry, lookup, in_zones, left_zone);
-            FollowUp {
+            let remaining = not_cast(entry, lookup, in_zones, left);
+            let _ = rules::FollowUp {
                 source: entry.source,
                 player: entry.player,
                 cause: entry.cause,
                 created: remaining,
-                agreed: false,
+                pair: None,
+                battlefield_target: None,
+                is_agreed: false,
+                replaces_controller_only_if_placeholder: false,
             }
-            .perform(rest, answers, commands);
+            .perform_counting_casts(rest, answers, commands);
             release(may, resolutions, entry.spell);
         }
         (0, None) => release(may, resolutions, entry.spell),
         (outstanding, rest) => {
             may.choose_pending = Some(entry.spell);
             may.pending = Some(entry.spell);
-            may.choose_rest = Some(rest.clone().unwrap_or_else(nothing));
+            may.choose_rest = Some(
+                rest.clone()
+                    .unwrap_or_else(|| logic::Effect::from_kind(terms::EffectKind::Nothing)),
+            );
             may.choose_outstanding = outstanding;
-            pending.push(stack::PendingRevealTop {
+            pending.push(stack::PendingTopCard {
                 then: None,
                 rest: rest.clone(),
                 outstanding,
@@ -267,7 +188,7 @@ fn reveal_the_cards(
     mut did_reveals: MessageWriter<Did<events::RevealTop>>,
     mut resolutions: MessageWriter<stack::Resolution>,
     mut may: ResMut<stack::ResolutionMayState>,
-    mut pending: ResMut<stack::PendingRevealsFromTop>,
+    mut pending: ResMut<stack::PendingTopCards>,
     lookup: zones::ZoneLookup,
     contents: Query<&zones::ZoneContents>,
     answers: rules::Rules,
@@ -301,16 +222,18 @@ fn reveal_the_cards(
             release(may, &mut resolutions, reveal.spell);
             continue;
         }
-        let entry = stack::PendingRevealTop {
+        let entry = stack::PendingTopCard {
             spell: reveal.spell,
             source: reveal.source,
             player: reveal.player,
             cause: reveal.cause,
+            kind: stack::PendingTopKind::Reveal,
             zone: reveal.zone,
-            revealed: revealed.clone(),
+            cards: revealed.clone(),
             then: reveal.then.as_deref().cloned(),
             rest: None,
             outstanding: 0,
+            found: None,
         };
         let context = events::AbilityContext {
             spell_or_ability: reveal.source,
@@ -349,11 +272,11 @@ fn take_the_pick_answer(
     mut answers_read: MessageReader<actions::Answered>,
     mut resolutions: MessageWriter<stack::Resolution>,
     mut may: ResMut<stack::ResolutionMayState>,
-    mut pending: ResMut<stack::PendingRevealsFromTop>,
+    mut pending: ResMut<stack::PendingTopCards>,
     mut commands: Commands,
     lookup: zones::ZoneLookup,
     in_zones: Query<&zones::InZone>,
-    left_zone: Query<&zones::LeftZone>,
+    left: zones::LeftZoneLookup,
     answers: rules::Rules,
 ) {
     let may = may.as_mut();
@@ -365,7 +288,8 @@ fn take_the_pick_answer(
             continue;
         }
         let Some(position) = pending.iter().position(|entry| {
-            entry.rest.is_none()
+            entry.kind == stack::PendingTopKind::Reveal
+                && entry.rest.is_none()
                 && Some(entry.source) == choice.source
                 && entry.player == choice.player
         }) else {
@@ -385,82 +309,9 @@ fn take_the_pick_answer(
             &mut commands,
             &lookup,
             &in_zones,
-            &left_zone,
+            &left,
             &answers,
         );
-    }
-}
-
-fn chain_contains(left_zone: &Query<&zones::LeftZone>, mut card: Entity, target: Entity) -> bool {
-    loop {
-        if card == target {
-            return true;
-        }
-        match left_zone.get(card) {
-            Ok(previous) => card = **previous,
-            Err(_) => return false,
-        }
-    }
-}
-
-fn put_rest_after_casts(
-    mut casts: MessageReader<Did<events::CastDuringResolution>>,
-    mut resolutions: MessageWriter<stack::Resolution>,
-    mut may: ResMut<stack::ResolutionMayState>,
-    mut pending: ResMut<stack::PendingRevealsFromTop>,
-    mut commands: Commands,
-    lookup: zones::ZoneLookup,
-    in_zones: Query<&zones::InZone>,
-    left_zone: Query<&zones::LeftZone>,
-    answers: rules::Rules,
-) {
-    let may = may.as_mut();
-    for cast in casts.read() {
-        let cast = (**cast).clone();
-        let Some(position) = pending.iter().position(|entry| {
-            entry.outstanding > 0
-                && entry.source == cast.source
-                && entry.player == cast.player
-                && entry.revealed.iter().any(|card| chain_contains(&left_zone, cast.card, *card))
-        }) else {
-            continue;
-        };
-        let Some(entry) = pending.get_mut(position) else {
-            continue;
-        };
-        entry.outstanding = entry.outstanding.saturating_sub(1);
-        let finished = entry.outstanding == 0;
-        let spell = entry.spell;
-        if !finished {
-            let _ = may.answer_choose(spell);
-            continue;
-        }
-        let entry = pending.remove(position);
-        let remaining = not_cast(&entry, &lookup, &in_zones, &left_zone);
-        bevy::log::debug!(
-            target: "verdigris::701.20a",
-            source = ?entry.source,
-            spell = ?entry.spell,
-            cast = cast.cast,
-            not_cast = remaining.len(),
-            "701.20a: every cast is finished, putting the revealed cards that weren't cast on the bottom after them"
-        );
-        if let Some(rest) = &entry.rest {
-            FollowUp {
-                source: entry.source,
-                player: entry.player,
-                cause: entry.cause,
-                created: remaining,
-                agreed: false,
-            }
-            .perform(rest, &answers, &mut commands);
-        }
-        if may.choose_pending == Some(entry.spell) {
-            may.choose_rest = Some(nothing());
-        }
-        if may.answer_choose(entry.spell) {
-            resolutions.write(stack::Resolution(entry.spell));
-        }
     }
 }
 

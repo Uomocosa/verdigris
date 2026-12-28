@@ -23,6 +23,7 @@ pub mod entering_choices_made;
 pub mod evaluator;
 #[cfg(feature = "testing")]
 pub mod expected_targets;
+pub mod follow_up;
 #[cfg(feature = "testing")]
 pub mod game_builder;
 pub mod game_history;

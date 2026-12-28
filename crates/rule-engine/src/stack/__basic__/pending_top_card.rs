@@ -3,16 +3,19 @@ use vocabulary::logic;
 
 use crate::players;
 use crate::rules;
+use crate::stack;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PendingRevealTop {
+pub struct PendingTopCard {
     pub spell: Entity,
     pub source: Entity,
     pub player: players::PlayerId,
     pub cause: rules::EventId,
+    pub kind: stack::PendingTopKind,
     pub zone: vocabulary::terms::Zone,
-    pub revealed: Vec<Entity>,
+    pub cards: Vec<Entity>,
     pub then: Option<logic::Effect>,
     pub rest: Option<logic::Effect>,
     pub outstanding: u32,
+    pub found: Option<Entity>,
 }

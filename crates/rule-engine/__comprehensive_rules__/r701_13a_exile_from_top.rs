@@ -10,7 +10,6 @@ use crate::events;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::logic;
 use vocabulary::logic::event::Event as _;
 use vocabulary::terms;
 
@@ -39,14 +38,7 @@ use vocabulary::terms;
 /// this spell's. With no cast announced — no card turned up, or the cast's condition
 /// failed — the rest applies at once.
 pub fn r701_13a_exile_from_top() -> ScheduleConfigs<ScheduleSystem> {
-    (exile_until_found, offer_the_follow_up, put_rest_after_cast).chain()
-}
-
-fn current(left_zone: &Query<&zones::LeftZone>, mut card: Entity) -> Entity {
-    while let Ok(next) = left_zone.get(card) {
-        card = **next;
-    }
-    card
+    (exile_until_found, offer_the_follow_up).chain()
 }
 
 fn in_exile(lookup: &zones::ZoneLookup, in_zones: &Query<&zones::InZone>, card: Entity) -> bool {
@@ -59,7 +51,7 @@ fn exile_until_found(
     mut did_exiles: MessageWriter<Did<events::ExileFromTop>>,
     mut resolutions: MessageWriter<stack::Resolution>,
     mut may: ResMut<stack::ResolutionMayState>,
-    mut pending: ResMut<stack::PendingExilesFromTop>,
+    mut pending: ResMut<stack::PendingTopCards>,
     lookup: zones::ZoneLookup,
     contents: Query<&zones::ZoneContents>,
     answers: rules::Rules,
@@ -123,84 +115,29 @@ fn exile_until_found(
             }
             continue;
         }
-        pending.push(stack::PendingExileFromTop {
+        pending.push(stack::PendingTopCard {
             spell: exile.spell,
             source: exile.source,
             player: exile.player,
             cause: exile.cause,
-            exiled: exiled_cards,
+            kind: stack::PendingTopKind::Exile,
+            zone: exile.zone,
+            cards: exiled_cards,
             then: exile.then.as_deref().cloned(),
             rest: None,
+            outstanding: 0,
             found: None,
         });
     }
 }
 
-fn split_first(effect: &logic::Effect) -> (logic::Effect, Option<logic::Effect>) {
-    let Some(second) = effect.follow_ups.first().cloned().flatten() else {
-        return (effect.clone(), None);
-    };
-    let rest = logic::Effect {
-        kind: second,
-        follow_ups: [
-            effect.follow_ups.get(1).cloned().flatten(),
-            effect.follow_ups.get(2).cloned().flatten(),
-            effect.follow_ups.get(3).cloned().flatten(),
-            None,
-        ],
-        then: effect.then.clone(),
-        target: None,
-        affected: None,
-        duration: effect.duration,
-        may: None,
-        object: None,
-    };
-    let mut first = effect.clone();
-    first.follow_ups = [None, None, None, None];
-    first.then = None;
-    (first, Some(rest))
-}
-
-fn apply_effect(
-    effect: &logic::Effect,
-    source: Entity,
-    player: terms::PlayerId,
-    cause: rules::EventId,
-    created: Vec<Entity>,
-    answers: &rules::Rules,
-    commands: &mut Commands,
-) {
-    let event = events::AbilityContext {
-        spell_or_ability: source,
-    };
-    let mut context = rules::EffectContext::for_event(&event, answers, &[], &[]);
-    context.source = source;
-    context.controller = player;
-    context.cause = cause;
-    let context = context.with_created(created);
-    rules::EffectPerformer.perform_and_write(effect, &context, commands, &[]);
-}
-
-const fn nothing() -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::Nothing,
-        follow_ups: [None, None, None, None],
-        then: None,
-        target: None,
-        affected: None,
-        duration: terms::Duration::Instant,
-        may: None,
-        object: None,
-    }
-}
-
 fn offer_the_follow_up(
-    mut pending: ResMut<stack::PendingExilesFromTop>,
+    mut pending: ResMut<stack::PendingTopCards>,
     mut may: ResMut<stack::ResolutionMayState>,
     mut commands: Commands,
     lookup: zones::ZoneLookup,
     in_zones: Query<&zones::InZone>,
-    left_zone: Query<&zones::LeftZone>,
+    left: zones::LeftZoneLookup,
     answers: rules::Rules,
 ) {
     let mut index = 0;
@@ -208,12 +145,11 @@ fn offer_the_follow_up(
         let Some(entry) = pending.get(index).cloned() else {
             break;
         };
-        if entry.rest.is_some() {
+        if entry.kind != stack::PendingTopKind::Exile || entry.rest.is_some() {
             index = index.saturating_add(1);
             continue;
         }
-        let currents: Vec<Entity> =
-            entry.exiled.iter().map(|card| current(&left_zone, *card)).collect();
+        let currents: Vec<Entity> = entry.cards.iter().map(|card| left.current(*card)).collect();
         if !currents.iter().all(|card| in_exile(&lookup, &in_zones, *card)) {
             index = index.saturating_add(1);
             continue;
@@ -222,26 +158,19 @@ fn offer_the_follow_up(
         let Some(then) = entry.then.clone() else {
             continue;
         };
-        let (first, rest) = split_first(&then);
-        let event = events::AbilityContext {
-            spell_or_ability: entry.source,
-        };
-        let mut context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
-        context.source = entry.source;
-        context.controller = entry.player;
-        context.cause = entry.cause;
-        let context = context.with_created(currents.clone());
-        let context = rules::EffectContext {
+        let (first, rest) = then.split_first();
+        let follow_up = rules::FollowUp {
+            source: entry.source,
+            player: entry.player,
+            cause: entry.cause,
+            created: currents.clone(),
+            pair: None,
             battlefield_target: currents.last().copied(),
-            ..context
+            is_agreed: false,
+            replaces_controller_only_if_placeholder: false,
         };
-        let outputs = rules::EffectPerformer.perform(&first, &context);
-        let cast_announced = outputs.iter().any(|output| {
-            matches!(
-                output,
-                rules::EffectOutput::Event(rules::AnyEvent::CastDuringResolution(_))
-            )
-        });
+        let casts = follow_up.perform_counting_casts(&first, &answers, &mut commands);
+        let cast_announced = casts > 0;
         bevy::log::debug!(
             target: "verdigris::701.13a",
             source = ?entry.source,
@@ -250,9 +179,6 @@ fn offer_the_follow_up(
             held_rest = rest.is_some(),
             "701.13a: applying the follow-up once the cards are in exile"
         );
-        for output in outputs {
-            let _ = output.write(&mut commands, &[]);
-        }
         match (cast_announced, &rest) {
             (true, Some(rest)) => {
                 let may = may.as_mut();
@@ -260,95 +186,28 @@ fn offer_the_follow_up(
                 may.pending = Some(entry.spell);
                 may.choose_rest = Some(rest.clone());
                 may.choose_outstanding = 1;
-                pending.push(stack::PendingExileFromTop {
+                pending.push(stack::PendingTopCard {
                     then: None,
                     rest: Some(rest.clone()),
+                    outstanding: 1,
                     found: currents.last().copied(),
                     ..entry
                 });
             }
             (false, Some(rest)) => {
-                apply_effect(
-                    rest,
-                    entry.source,
-                    entry.player,
-                    entry.cause,
-                    currents,
-                    &answers,
-                    &mut commands,
-                );
+                rules::FollowUp {
+                    source: entry.source,
+                    player: entry.player,
+                    cause: entry.cause,
+                    created: currents,
+                    pair: None,
+                    battlefield_target: None,
+                    is_agreed: false,
+                    replaces_controller_only_if_placeholder: false,
+                }
+                .perform(rest, &answers, &mut commands);
             }
             _ => {}
-        }
-    }
-}
-
-fn chain_contains(left_zone: &Query<&zones::LeftZone>, mut card: Entity, target: Entity) -> bool {
-    loop {
-        if card == target {
-            return true;
-        }
-        match left_zone.get(card) {
-            Ok(previous) => card = **previous,
-            Err(_) => return false,
-        }
-    }
-}
-
-fn put_rest_after_cast(
-    mut casts: MessageReader<Did<events::CastDuringResolution>>,
-    mut resolutions: MessageWriter<stack::Resolution>,
-    mut may: ResMut<stack::ResolutionMayState>,
-    mut pending: ResMut<stack::PendingExilesFromTop>,
-    mut commands: Commands,
-    lookup: zones::ZoneLookup,
-    in_zones: Query<&zones::InZone>,
-    left_zone: Query<&zones::LeftZone>,
-    answers: rules::Rules,
-) {
-    for cast in casts.read() {
-        let cast = (**cast).clone();
-        let Some(position) = pending.iter().position(|entry| {
-            entry.rest.is_some()
-                && entry.source == cast.source
-                && entry.player == cast.player
-                && entry.found.is_some_and(|found| chain_contains(&left_zone, cast.card, found))
-        }) else {
-            continue;
-        };
-        let entry = pending.remove(position);
-        let Some(rest) = entry.rest.clone() else {
-            continue;
-        };
-        let not_cast: Vec<Entity> = entry
-            .exiled
-            .iter()
-            .map(|card| current(&left_zone, *card))
-            .filter(|card| in_exile(&lookup, &in_zones, *card))
-            .collect();
-        bevy::log::debug!(
-            target: "verdigris::701.13a",
-            source = ?entry.source,
-            spell = ?entry.spell,
-            cast = cast.cast,
-            not_cast = not_cast.len(),
-            "701.13a: the cast is finished, putting the cards that weren't cast on the bottom after it"
-        );
-        apply_effect(
-            &rest,
-            entry.source,
-            entry.player,
-            entry.cause,
-            not_cast,
-            &answers,
-            &mut commands,
-        );
-        let may = may.as_mut();
-        if may.choose_pending == Some(entry.spell) {
-            may.choose_rest = Some(nothing());
-        }
-        if may.answer_choose(entry.spell) {
-            resolutions.write(stack::Resolution(entry.spell));
         }
     }
 }

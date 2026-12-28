@@ -24,6 +24,9 @@ pub struct Effect {
 
 #[atomic_delegates]
 impl Effect {
+    #[must_use]
+    pub fn split_first(&self) -> (Self, Option<Self>) {}
+
     pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
 }
 
@@ -228,7 +231,9 @@ impl Effect {
 }
 
 impl Effect {
-    pub(crate) const fn from_kind(kind: terms::EffectKind) -> Self {
+    /// An effect of this kind alone, with no follow-up, target or subject.
+    #[must_use]
+    pub const fn from_kind(kind: terms::EffectKind) -> Self {
         Self {
             kind,
             follow_ups: [None, None, None, None],
