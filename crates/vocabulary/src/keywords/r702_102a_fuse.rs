@@ -10,6 +10,15 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
+/// The line below says it in the CR's words: `YOU.may(cast_both_halves(THIS)`
+/// `.functions_in(HAND))` — the player may choose to cast both halves rather than
+/// choose one half, before putting the card on the stack, and the ability applies
+/// while the card is in a player's hand (702.102a). It carries no cost: a fused
+/// split spell's total cost includes each half's mana cost (702.102c), paid as the
+/// combined definition's mana cost, so there is no alternative cost for
+/// `cast_form` to decode. The engine reads the written `CastBothHalves` carrier
+/// (`CardDefinition::has_fuse`), never this keyword's id.
+///
 /// Casting both halves is `CastForm::Fused`: its considered definition is the two halves
 /// combined (702.102b, 709.4d), so the total cost includes each half’s mana cost
 /// (702.102c) and, as the fused spell resolves, the left half’s instructions are followed
@@ -49,7 +58,7 @@ use crate::prelude::*;
 ///   unlocked designations and no unlock special action (709.5c–e). No Room card is in the pool
 ///   today. 709.3c (copies of split cards) is carried on spell copies (the split cast marker) but a
 ///   copy of a split permanent is not.
-#[keyword(ID)]
-pub fn fuse() -> logic::Keyword {}
-
-pub const ID: terms::KeywordId = terms::KeywordId("702.102a/fuse");
+#[keyword("702.102a/fuse")]
+pub fn fuse() -> logic::Keyword {
+    YOU.may(cast_both_halves(THIS).functions_in(HAND))
+}

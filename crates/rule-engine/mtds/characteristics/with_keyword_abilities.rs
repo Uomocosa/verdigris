@@ -56,6 +56,7 @@ pub fn with_keyword_abilities(
             | effects::Modification::TextChange(_)
             | effects::Modification::ModeCount(_)
             | effects::Modification::Targets(_)
+            | effects::Modification::CastBothHalves(_)
             | effects::Modification::SpecialAction(_)
             | effects::Modification::Cost(_) => {}
         }

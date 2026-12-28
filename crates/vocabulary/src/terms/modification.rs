@@ -62,6 +62,13 @@ pub enum Modification {
     /// ask for the target (115.1b, 601.2c), as they read a mutate cost's target. The
     /// attachment half of the same sentence is a `Rule` restriction beside it.
     Targets(logic::Filter),
+    /// “Cast both halves” (702.102a: fuse), written
+    /// `YOU.may(cast_both_halves(THIS)).functions_in(HAND)`. Carried as data, not a
+    /// rule change or a cost: casting both halves is a choice made before the card
+    /// goes on the stack, and the fused spell pays the combined halves' mana costs
+    /// (702.102c) like any mana cost. Read by `CardDefinition::has_fuse`, never by
+    /// keyword id.
+    CastBothHalves(Box<logic::CastBothHalves>),
 }
 
 /// What a line of a `#[keyword(..)]` body gives.
@@ -112,6 +119,13 @@ impl IntoModifications for logic::Additional {
 impl IntoModifications for logic::RatherThan {
     fn into_modifications(self) -> Vec<Modification> {
         vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for logic::CastBothHalves {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![self.into()]
     }
 }
 
@@ -234,9 +248,10 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         Modification::SpecialAction(action) => {
             action.cost.has_unpayable_part() || effect_has_unpayable_cost(&action.effect)
         }
-        Modification::TextChange(_) | Modification::ModeCount(_) | Modification::Targets(_) => {
-            false
-        }
+        Modification::TextChange(_)
+        | Modification::ModeCount(_)
+        | Modification::Targets(_)
+        | Modification::CastBothHalves(_) => false,
     }
 }
 

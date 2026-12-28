@@ -430,12 +430,22 @@ impl CardDefinition {
     }
 
     /// 702.102a: whether any half of this card has fuse. Fuse is printed in each
-    /// half’s text, so either half carrying it puts it on the card.
+    /// half’s text, so either half carrying it puts it on the card. Reads what the
+    /// keyword wrote (`CastBothHalves` functioning in hand), never its id.
     #[must_use]
     pub fn has_fuse(&self) -> bool {
         let has_fuse = |face: &logic::CardFace| {
             face.text.iter().any(|ability| {
-                matches!(ability, logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) if keyword.id == keywords::fuse::ID)
+                let logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) = ability else {
+                    return false;
+                };
+                keyword.abilities().iter().any(|modification| {
+                    matches!(
+                        modification,
+                        terms::Modification::CastBothHalves(both_halves)
+                            if both_halves.functions_in == Some(terms::ZoneName::Hand)
+                    )
+                })
             })
         };
         match self {
@@ -600,6 +610,17 @@ mod tests {
         assert!(
             printed.has_fuse(),
             "702.102a: fuse printed on either half is on the card"
+        );
+        let id_only = cards::split(
+            cards::sorcery("Alive", logic::Mana::default()),
+            cards::sorcery("Well", logic::Mana::default()).keyword(logic::Keyword::from_plain(
+                terms::KeywordId("702.102a/fuse"),
+                Vec::new,
+            )),
+        );
+        assert!(
+            !id_only.has_fuse(),
+            "702.102a: the engine reads what fuse wrote (cast both halves in hand), not its id"
         );
     }
 
