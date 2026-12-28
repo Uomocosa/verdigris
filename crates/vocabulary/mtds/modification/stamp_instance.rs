@@ -1,6 +1,9 @@
 use crate::terms;
 
 pub fn stamp_instance(modification: &mut terms::Modification, id: terms::KeywordId, instance: u32) {
+    if modification.is_left_alone_by_keyword_expansion() {
+        return;
+    }
     match modification {
         terms::Modification::Cost(cost) => {
             if cost.id == terms::KeywordId("") {
@@ -38,17 +41,7 @@ pub fn stamp_instance(modification: &mut terms::Modification, id: terms::Keyword
         }
         terms::Modification::TextChange(change) => change.stamp_paid_instance(id, instance),
         terms::Modification::SpecialAction(action) => action.stamp_paid_instance(id, instance),
-        terms::Modification::ModeCount(_)
-        | terms::Modification::Targets(_)
-        | terms::Modification::SectorChoice(_)
-        | terms::Modification::MayPayBy { .. }
-        | terms::Modification::CastBothHalves(_)
-        | terms::Modification::Banding(_)
-        | terms::Modification::Splice(_)
-        | terms::Modification::MayBeCommanderWith(_)
-        | terms::Modification::RevealCompanion(_)
-        | terms::Modification::SecretlyChosenNames(_)
-        | terms::Modification::Characteristic(_) => {}
+        _ => {}
     }
 }
 

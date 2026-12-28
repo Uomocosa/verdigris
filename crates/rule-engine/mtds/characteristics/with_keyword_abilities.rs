@@ -25,6 +25,9 @@ pub fn with_keyword_abilities(
     let mut before_own: Vec<vocabulary::logic::Effect> = Vec::new();
     let mut after_own: Vec<vocabulary::logic::Effect> = Vec::new();
     for (place, modification) in granted {
+        if modification.is_left_alone_by_keyword_expansion() {
+            continue;
+        }
         match modification {
             effects::Modification::Triggered(ability) => {
                 characteristics.triggered_abilities.push(*ability);
@@ -57,19 +60,7 @@ pub fn with_keyword_abilities(
                     after_own.push(*effect);
                 }
             }
-            effects::Modification::Characteristic(_)
-            | effects::Modification::Rule(_)
-            | effects::Modification::TextChange(_)
-            | effects::Modification::ModeCount(_)
-            | effects::Modification::Targets(_)
-            | effects::Modification::MayBeCommanderWith(_)
-            | effects::Modification::MayPayBy { .. }
-            | effects::Modification::CastBothHalves(_)
-            | effects::Modification::Splice(_)
-            | effects::Modification::RevealCompanion(_)
-            | effects::Modification::SecretlyChosenNames(_)
-            | effects::Modification::SpecialAction(_)
-            | effects::Modification::Cost(_) => {}
+            _ => {}
         }
     }
     let own = characteristics.spell_ability.take();

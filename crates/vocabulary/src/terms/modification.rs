@@ -311,8 +311,41 @@ impl Modification {
         let modification = self;
         modification_has_unpayable_cost(modification)
     }
+
+    /// True for the variants keyword expansion leaves alone at both steps: it neither
+    /// stamps them with the keyword instance nor collects them into characteristics.
+    /// They stay in the keyword's abilities and are read from there by their readers.
+    #[must_use]
+    pub const fn is_left_alone_by_keyword_expansion(&self) -> bool {
+        match self {
+            Self::ModeCount(_)
+            | Self::Targets(_)
+            | Self::MayPayBy { .. }
+            | Self::CastBothHalves(_)
+            | Self::Splice(_)
+            | Self::MayBeCommanderWith(_)
+            | Self::RevealCompanion(_)
+            | Self::SecretlyChosenNames(_) => true,
+            Self::Characteristic(_)
+            | Self::Rule(_)
+            | Self::Continuous(_)
+            | Self::Triggered(_)
+            | Self::Activated(_)
+            | Self::Spell(_)
+            | Self::AnyTime(_)
+            | Self::StateBased(_)
+            | Self::TurnBased(_)
+            | Self::Cost(_)
+            | Self::TextChange(_)
+            | Self::SpecialAction(_)
+            | Self::SectorChoice(_)
+            | Self::Banding(_) => false,
+        }
+    }
 }
 
+/// No `_` arm on purpose: a new variant must be classified here rather than silently
+/// skipping this check, so this match stays as the compiler's reminder.
 fn modification_has_unpayable_cost(modification: &Modification) -> bool {
     match modification {
         Modification::Characteristic(layered) => layered_has_unpayable_cost(layered),

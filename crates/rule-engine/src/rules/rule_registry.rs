@@ -233,32 +233,14 @@ mod tests {
         ]
         .into_iter()
         .flatten()
-        .filter_map(|modification| match modification {
-            effects::Modification::Rule(change) => match change.change {
-                rules::Change::Restrict { restriction, .. } => Some(restriction),
-                _ => None,
-            },
-            effects::Modification::Characteristic(_)
-            | effects::Modification::Continuous(_)
-            | effects::Modification::Triggered(_)
-            | effects::Modification::Activated(_)
-            | effects::Modification::Spell(_)
-            | effects::Modification::AnyTime(_)
-            | effects::Modification::StateBased(_)
-            | effects::Modification::TurnBased(_)
-            | effects::Modification::TextChange(_)
-            | effects::Modification::ModeCount(_)
-            | effects::Modification::Targets(_)
-            | effects::Modification::MayBeCommanderWith(_)
-            | effects::Modification::MayPayBy { .. }
-            | effects::Modification::CastBothHalves(_)
-            | effects::Modification::Splice(_)
-            | effects::Modification::RevealCompanion(_)
-            | effects::Modification::SecretlyChosenNames(_)
-            | effects::Modification::SectorChoice(_)
-            | effects::Modification::Banding(_)
-            | effects::Modification::SpecialAction(_)
-            | effects::Modification::Cost(_) => None,
+        .filter_map(|modification| {
+            let effects::Modification::Rule(change) = modification else {
+                return None;
+            };
+            let rules::Change::Restrict { restriction, .. } = change.change else {
+                return None;
+            };
+            Some(restriction)
         });
         for restriction in rules::Rules::base_restrictions::<events::DeclareBlocker>()
             .into_iter()
