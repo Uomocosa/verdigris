@@ -35,5 +35,4 @@ Keyword checklist: `.opencode/skills/propose-next-keywords/KEYWORDS.md` (generat
 
 ## Where things live
 
-- Datalog knowledge skill: `.opencode/skills/verdigris-datalog/SKILL.md` (placeholder)
 - Work dirs: `.local-run/orchestrator/<date>-datalog-<topic>/` (gitignored)

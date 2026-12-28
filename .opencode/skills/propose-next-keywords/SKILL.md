@@ -24,6 +24,16 @@ regenerate it (from the repo root):
 **No edits to the repo.** The only files you may write are the report (see "Output") and
 the regenerated `KEYWORDS.md`.
 
+## With Delta workers
+
+When the user wants workers to do the reading: load `delta-plan` and follow it; the goal is this proposal. The survey worker's
+brief says: follow this skill, except
+- work in your own Delta copy, not in the shared folder;
+- run `gen_keywords.py` first to see what is done; don't trust the saved `KEYWORDS.md`, and don't regenerate it;
+- decision page with only what is needed to decide: keywords grouped by building block, order, what can run in parallel, risks,
+  questions. Code previews and rule quotes go in the `-details` file;
+- final message: only the two file paths.
+
 ## 0. Load and read first
 
 1. Load `lele-rs`, then read `.opencode/skills/verdigris-vocabulary/SKILL.md` in full

@@ -273,23 +273,17 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
 | a `__comprehensive_rules__` system that names a card or a keyword | a rule change on the card / keyword |
 | a helper that returns "everything this rule needs" | `verdigris-rules-style` §14.3 |
 
-## 7. Status (update when it changes)
+## 7. Trigger words
 
-- Every trigger word is a definition: `ATTACK`, `ATTACK_ALONE`, `ENTER` (a definition on
-  `MoveToZone`: the new object in the destination zone, 400.6/603.6a), `CAST` (sugar
-  `YOU.cast(filter)`), `BLOCK`, `BLOCK_A_CREATURE`, `BECOME_BLOCKED`, `ATTACKING & ISNT_BLOCKED` (509.3g),
-  `GAIN_LIFE`, `DEAL_COMBAT_DAMAGE`, `DIE`. `TriggerEvent` is `Provided`, the step moments
-  (`BeginningOfStep`, `BeginningOfNext`; `the_next(STEP)` is any player's, `.of(YOU)` the controller's),
-  and `Immediately` (603.12 reflexive delayed triggers from an effect's `when_you_do`: checked immediately after
-  creation because their event already happened, so no definition can state them). A replacement's
-  `Continuous::when_you_do` is a different builder: it hangs a printed linked trigger (607.2b) off the
-  replacement, functions in the zone the replacement moved the object to, and adds `this_way()`
-  itself (702.35a madness). Never add a
-  `TriggerEvent` variant for a trigger word: add a definition.
-- A trigger rule for event `E` reads `Did<E>` and calls `TriggerQueue::push_provided(&event,
-  sources, &answers)`; a new trigger word on an event no rule reads yet needs that one call in the
-  rule that owns the event. Leaves-the-battlefield definitions also pass the leaving permanent as a
-  source (603.10a look back).
-- A trigger stores its whole event (`TriggerEventArgs`); any role of it is reachable through the
-  closure (`|block| block.attacker()`), resolved from that snapshot at resolution. Typed shared
-  definitions (`Definition<E>`) give the closure its accessors.
+- **Never add a `TriggerEvent` variant for a trigger word: add a definition** (`ATTACK`, `ENTER`, `DIE`, ... in the code).
+  `TriggerEvent` holds only what no definition can state: `Provided`, the step moments (`BeginningOfStep`, `BeginningOfNext`;
+  `the_next(STEP)` is any player's, `.of(YOU)` the controller's), and `Immediately` (603.12 reflexive delayed triggers from
+  an effect's `when_you_do`, checked right after creation because their event already happened).
+- A replacement's `Continuous::when_you_do` is a different builder: it hangs a printed linked trigger (607.2b) off the
+  replacement, functions in the zone the replacement moved the object to, and adds `this_way()` itself (702.35a madness).
+- A trigger rule for event `E` reads `Did<E>` and calls `TriggerQueue::push_provided(&event, sources, &answers)`; a new
+  trigger word on an event no rule reads yet needs that one call in the rule that owns the event.
+  Leaves-the-battlefield definitions also pass the leaving permanent as a source (603.10a look back).
+- A trigger stores its whole event (`TriggerEventArgs`); any role of it is reachable through the closure
+  (`|block| block.attacker()`), resolved from that snapshot at resolution. Typed shared definitions (`Definition<E>`)
+  give the closure its accessors.

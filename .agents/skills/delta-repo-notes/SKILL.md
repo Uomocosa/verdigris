@@ -11,8 +11,7 @@ disable-model-invocation: true
 - Build dir per job: `CARGO_TARGET_DIR=~/.cache/cargo-target/verdigris-<epic>-<job>`, seeded from `verdigris-push`. Never let two
   copies share one: Cargo then takes the other copy's build for its own and the tests check the wrong code (2026-12-20). `Cargo.lock` is tracked: without it nothing builds (verdigris + leyline pin the yanked `serde =1.0.229`).
 - Pin released tags in the committed `Cargo.toml` (Delta skips the `lele-pins` filter).
-- Workers follow `delta-worker` "Compile, don't test"; a bug fix and the test job also AGENTS.md "How to iterate". Compile check of everything:
-  `cargo check --workspace --all-targets --all-features`. Test builds queue, one at a time on the PC; check, clippy and lint don't.
+- A bug fix and the test job also follow AGENTS.md "How to iterate". Compile check of everything: `CHECK` below. Test builds queue, one at a time on the PC; check, clippy and lint don't.
 - The test job gives `just test` a time limit of one hour (3600): the queue counts too, and two runs were killed just before their end (2026-12-22).
 - `merge.env` (`delta-orchestrator` §4):
   ```bash
@@ -30,7 +29,7 @@ disable-model-invocation: true
 - Every build prints `allow-unwrap-in-tests` manifest errors from the linter's test crates: harmless. The engine's package is
   `verdigris-rule-engine` (`just tp verdigris-rule-engine <pattern>`). Copy this line into `worker-env.md`.
 - A filter that ends in "0 tests run" exits 0: treat it as a failure (wrong name, or a build of other code).
-- One task = one mechanism, one keyword or one fix. A job groups the tasks that touch the same files.
+- One task = one mechanism, one keyword or one fix.
 - Files a brief names to read in full (`delta-orchestrator` §5), by kind of job:
   | Job | Read in full |
   |---|---|
@@ -52,7 +51,5 @@ disable-model-invocation: true
   order, "at the time". (2026-12-18: layer order, the speed trigger and Mayhem's discard condition were all wrong
   while the suite was green and the reports silent.)
 - **Test cards**: the report shows each new or changed test card's Scryfall text next to its definition, line by line. A difference
-  is an unmet goal (AGENTS.md rule 9). Twice on 2026-12-21 a card was merged-ready with a changed target or number.
-- CR text: `grep` the rule number in `docs/MagicCompRules-20250919.txt`.
+  is an unmet goal (AGENTS.md rule 9).
 - Keep structured `bevy::log` lines.
-- Evidence: `.local-run/orchestrator/2026-12-17-delta-stress/` (`delta-report.md`, `run-k1-k3.md`).
