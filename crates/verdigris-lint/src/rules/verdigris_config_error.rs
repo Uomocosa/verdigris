@@ -19,7 +19,7 @@ pub enum VerdigrisConfigError {
     #[error("`{path}` has no `[verdigris.lint] {key}` key")]
     MissingKey { path: PathBuf, key: &'static str },
     #[error(
-        "`{path}` `[verdigris.lint] {key}` is `{dir}`; expected a relative path like `crates/rule-engine/__rules__`"
+        "`{path}` `[verdigris.lint] {key}` is `{dir}`; expected a relative path like `crates/rule-engine/__comprehensive_rules__`"
     )]
     InvalidDir {
         path: PathBuf,

@@ -126,7 +126,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -140,12 +140,12 @@ mod tests {
             ..Project::default()
         };
         project.entries.push(Entry {
-            relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
-            absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
+            relative_path: PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
+            absolute_path: PathBuf::from("/crate/__comprehensive_rules__/r117_4_priority.rs"),
             kind: EntryKind::File,
         });
         project.parsed_files.insert(
-            PathBuf::from("__rules__/r117_4_priority.rs"),
+            PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
             syn::parse_str("/// 117.4. If all players pass.\npub fn r117_4_priority() {}").unwrap(),
         );
         let violations = rule_check(&rules::rule_doc_text::RuleDocText, &project);
@@ -157,7 +157,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -171,12 +171,12 @@ mod tests {
             ..Project::default()
         };
         project.entries.push(Entry {
-            relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
-            absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
+            relative_path: PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
+            absolute_path: PathBuf::from("/crate/__comprehensive_rules__/r117_4_priority.rs"),
             kind: EntryKind::File,
         });
         project.parsed_files.insert(
-            PathBuf::from("__rules__/r117_4_priority.rs"),
+            PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
             syn::parse_str("/// 117.4 If all players pass.\npub fn r117_4_priority() {}").unwrap(),
         );
         let violations = rule_check(&rules::rule_doc_text::RuleDocText, &project);
@@ -203,7 +203,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -217,12 +217,12 @@ mod tests {
             ..Project::default()
         };
         project.entries.push(Entry {
-            relative_path: PathBuf::from("__rules__/helpers.rs"),
-            absolute_path: PathBuf::from("/crate/__rules__/helpers.rs"),
+            relative_path: PathBuf::from("__comprehensive_rules__/helpers.rs"),
+            absolute_path: PathBuf::from("/crate/__comprehensive_rules__/helpers.rs"),
             kind: EntryKind::File,
         });
         project.parsed_files.insert(
-            PathBuf::from("__rules__/helpers.rs"),
+            PathBuf::from("__comprehensive_rules__/helpers.rs"),
             syn::parse_str("/// 117.4. If all players pass.\npub fn helpers() {}").unwrap(),
         );
         let violations = rule_check(&rules::rule_doc_text::RuleDocText, &project);
@@ -234,7 +234,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -262,7 +262,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -291,7 +291,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -319,7 +319,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"terms\"]\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"terms\"]\n",
         )
         .unwrap();
         std::fs::write(
@@ -351,7 +351,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"logic\"]\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"logic\"]\n",
         )
         .unwrap();
         std::fs::write(
@@ -384,7 +384,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"terms\"]\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"terms\"]\n",
         )
         .unwrap();
         std::fs::write(
@@ -414,7 +414,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -428,12 +428,12 @@ mod tests {
             ..Project::default()
         };
         project.entries.push(Entry {
-            relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
-            absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
+            relative_path: PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
+            absolute_path: PathBuf::from("/crate/__comprehensive_rules__/r117_4_priority.rs"),
             kind: EntryKind::File,
         });
         project.parsed_files.insert(
-            PathBuf::from("__rules__/r117_4_priority.rs"),
+            PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
             syn::parse_str("pub fn wrong_name() {}").unwrap(),
         );
         let violations = rule_check(&rules::rule_doc_text::RuleDocText, &project);

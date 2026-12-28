@@ -14,7 +14,7 @@ pub struct RuleOneSystem;
     name = "rule_one_system",
     namespace = "verdigris",
     category = Layout,
-    summary = "Every `__rules__/` file holds exactly one `pub fn` Bevy system named after the file stem.",
+    summary = "Every `__comprehensive_rules__/` file holds exactly one `pub fn` Bevy system named after the file stem.",
     why = "One file maps to one Comprehensive Rules section, and the file name already says which one; a second system or a differently named fn breaks that mapping, and any other public item leaks a second entry point next to the system.",
     fix = "Keep exactly one `pub` fn and name it after the file (`r608_2b_illegal_targets.rs` holds `pub fn r608_2b_illegal_targets`); keep helpers private and move any other public item out of the rule file.",
 )]

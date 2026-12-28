@@ -13,7 +13,7 @@ Attempt<E> -> 1. Permission (may E happen?  restrictions + AsThough / Allow / Re
           -> 2. Replacement (614: does E become other events? Instead / Modify)
 Resolve<E>                  (nothing can stop E any more; only the pipeline writes it, plus the
                            unstoppable rules listed in ACTING.md §5)
-          -> 3. Perform     (the CR's default result, in the __rules__ system that owns E,
+          -> 3. Perform     (the CR's default result, in the __comprehensive_rules__ system that owns E,
                            which reads Resolve<E>; an event whose CR default is
                            "nothing" has no such system)
           -> Did<E>         (triggers: "whenever a player draws ...")    (written by the rule that performs E)
@@ -123,7 +123,7 @@ add an event, restriction or value rule, register it.
    A condition on the event's own numbers is a restriction too: `DealDamage::AMOUNT.is(..)`
    (120.8 `events::deal_damage::NONZERO_DAMAGE`). The same `if event.amount == 0` in several rules is
    such a restriction.
-3. The `__rules__` system that owns the action writes `Attempt<E>` instead of acting directly; the pipeline decides; the owning system reads `Resolve<E>` and performs only what comes out.
+3. The `__comprehensive_rules__` system that owns the action writes `Attempt<E>` instead of acting directly; the pipeline decides; the owning system reads `Resolve<E>` and performs only what comes out.
 4. Register the event (section 2).
 
 **A card that changes a rule**: pick the target (whole event, one restriction, or a value) and the
@@ -192,7 +192,7 @@ from the battlefield, that is a gap to close there, not a reason for a rule to l
   carrying entity is the event's entity of that argument. `Skip` / `Perform` fold
   in timestamp order over the changes on the event's entities for the event (latest wins, unlike `Restrict`).
 - Don't create an empty "rule" type only to hang a veto on: the event is the target.
-- Don't special-case a card in a `__rules__` system; express it as a `RuleChange`.
+- Don't special-case a card in a `__comprehensive_rules__` system; express it as a `RuleChange`.
 - Keep the CR numbers as IDs and the rule-number tests.
 
 ## 5. Writing a keyword or a rule change
@@ -274,7 +274,7 @@ rules::any(PLAYER, rules::life().is(rules::Value(40).or_more()))
 
 **Static "as long as".** A continuous ability holds only while its condition holds
 (`src/abilities/continuous.rs:10`); the layers re-check it against
-`events::AbilityContext { spell_or_ability }` (`__rules__/r611_3a_static_effects.rs:190`). Serra
+`events::AbilityContext { spell_or_ability }` (`__comprehensive_rules__/r611_3a_static_effects.rs:190`). Serra
 Ascendant (`src/testing/__fixtures__/cards/serra_ascendant.rs:16`):
 
 ```rust
@@ -284,8 +284,8 @@ statics::this().gain(keywords::flying()).as_long_as(rules::life().of(YOU).is(rul
 
 **Intervening "if".** A trigger written `Event.if_(<rules::Condition>)`
 (`src/abilities/trigger_event.rs:51`) stores `intervening_if` and is checked twice: at
-trigger time (603.4, `__rules__/r603_4_intervening_if.rs:66`) and on resolution (608.2a,
-`__rules__/r608_2a_intervening_if.rs:27`), both against
+trigger time (603.4, `__comprehensive_rules__/r603_4_intervening_if.rs:66`) and on resolution (608.2a,
+`__comprehensive_rules__/r608_2a_intervening_if.rs:27`), both against
 `events::AbilityContext { spell_or_ability }` (`__events__/ability_context.rs:8`). Felidar Sovereign
 (`src/testing/__fixtures__/cards/felidar_sovereign.rs:22`):
 
@@ -321,7 +321,7 @@ rules::Change::Restrict {
 
 **A named result is replaced with `Instead`, extended with `Hook`.** `ResultId` names one result of
 an event (`LOSES_LIFE`, `src/constants.rs`). The performing rule asks `Rules::replaced` and announces
-the winner's `Then` instead of its default (`__rules__/r120_3a_damage_to_a_player.rs`). Infect
+the winner's `Then` instead of its default (`__comprehensive_rules__/r120_3a_damage_to_a_player.rs`). Infect
 (`__keywords__/r702_90b_infect.rs`) replaces the result; lifelink
 (`__keywords__/r702_15b_lifelink.rs`) adds one with `Hook`:
 
@@ -373,8 +373,8 @@ The doc comment quotes the CR rule verbatim, wrapped to rustfmt's `comment_width
 one paragraph per
 rule. `# Restates` lists CR rules elsewhere that restate the keyword (702.17b for reach, 120.3b for
 infect, 120.3f for lifelink); `# Reminder text` quotes the card reminder text ("This creature can
-block creatures with flying."). Rules a keyword only conditions or repeats get no `__rules__` file:
-their text lives under the keyword's `# Restates`, and a `__rules__` file that performed them is
+block creatures with flying."). Rules a keyword only conditions or repeats get no `__comprehensive_rules__` file:
+their text lives under the keyword's `# Restates`, and a `__comprehensive_rules__` file that performed them is
 deleted (VRDG014).
 
 **Literal mapping.** Each keyword maps ITS OWN text; no shortcut folds one keyword's text into

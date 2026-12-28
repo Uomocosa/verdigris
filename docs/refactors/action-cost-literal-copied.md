@@ -1,7 +1,7 @@
 # The full `ActionCost` literal is copied
 
 Seen: 2026-12-27, kr5 fix1 (advisor milestone review 1)
-Where: `crates/vocabulary/mtds/may_cast_from/by.rs:11` and its test `:53`; `crates/vocabulary/mtds/rather_than/build.rs:5` and its tests `:42`, `:66`; `crates/vocabulary/mtds/additional/build.rs:5`; `crates/rule-engine/__rules__/r601_2a_cast.rs:315`; escape test `crates/vocabulary/src/keywords/r702_138a_escape.rs:69`; harmonize test `crates/vocabulary/src/keywords/r702_180a_harmonize.rs:59`
+Where: `crates/vocabulary/mtds/may_cast_from/by.rs:11` and its test `:53`; `crates/vocabulary/mtds/rather_than/build.rs:5` and its tests `:42`, `:66`; `crates/vocabulary/mtds/additional/build.rs:5`; `crates/rule-engine/__comprehensive_rules__/r601_2a_cast.rs:315`; escape test `crates/vocabulary/src/keywords/r702_138a_escape.rs:69`; harmonize test `crates/vocabulary/src/keywords/r702_180a_harmonize.rs:59`
 Why: each copy writes all 14 fields to say two or three of them, so adding a field to `ActionCost` means editing every copy, and the copies state the defaults (`instance: 0`, `listed: None`, `to_graveyard_if_not_cast: false`, …) a reader must decode each time.
 
 Before: `terms::ActionCost { form: Alternative, id: …, instance: 0, mana: …, parts: …, condition: None, from: Some(…), listed: None, turn_up_cost: None, target: None, to_graveyard_if_not_cast: false, rather_than: Some(MANA_COST), when: Announced, repeatable: false }`

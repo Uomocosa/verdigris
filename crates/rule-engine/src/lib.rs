@@ -7,7 +7,7 @@ mod attempt;
 #[path = "__basic__/mod.rs"]
 mod basic;
 pub mod cards;
-#[path = "../__rules__/mod.rs"]
+#[path = "../__comprehensive_rules__/mod.rs"]
 mod comprehensive_rules;
 pub mod counters;
 pub mod damage;

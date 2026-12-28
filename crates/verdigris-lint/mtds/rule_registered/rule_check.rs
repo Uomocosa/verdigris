@@ -79,7 +79,7 @@ pub fn rule_check(
             violations.push(RuleViolation::from_file(
                 absolute.clone(),
                 rules::rule_registered::RuleRegistered::CODE,
-                format!("rule file {stem} is not declared in __rules__/mod.rs"),
+                format!("rule file {stem} is not declared in __comprehensive_rules__/mod.rs"),
             ));
         }
         if !scan.registered.contains(stem) {
@@ -87,7 +87,7 @@ pub fn rule_check(
                 absolute.clone(),
                 rules::rule_registered::RuleRegistered::CODE,
                 format!(
-                    "system {stem}::{stem} is never registered outside __rules__ (add it to a RulesPlugin add_*_systems)"
+                    "system {stem}::{stem} is never registered outside __comprehensive_rules__ (add it to a RulesPlugin add_*_systems)"
                 ),
             ));
         }
@@ -111,21 +111,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
             root: dir.path().to_path_buf(),
             config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
-                relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
-                absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
+                relative_path: PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
+                absolute_path: PathBuf::from("/crate/__comprehensive_rules__/r117_4_priority.rs"),
                 kind: EntryKind::File,
             }],
             ..Project::default()
         };
         project.parsed_files.insert(
-            PathBuf::from("__rules__/mod.rs"),
+            PathBuf::from("__comprehensive_rules__/mod.rs"),
             syn::parse_str("pub mod r117_4_priority;").unwrap(),
         );
         project.methods_parsed_files.insert(
@@ -144,21 +144,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
             root: dir.path().to_path_buf(),
             config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
-                relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
-                absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
+                relative_path: PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
+                absolute_path: PathBuf::from("/crate/__comprehensive_rules__/r117_4_priority.rs"),
                 kind: EntryKind::File,
             }],
             ..Project::default()
         };
         project.parsed_files.insert(
-            PathBuf::from("__rules__/mod.rs"),
+            PathBuf::from("__comprehensive_rules__/mod.rs"),
             syn::parse_str("pub mod r117_4_priority;").unwrap(),
         );
         project.parsed_files.insert(
@@ -177,21 +177,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
             root: dir.path().to_path_buf(),
             config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
-                relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
-                absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
+                relative_path: PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
+                absolute_path: PathBuf::from("/crate/__comprehensive_rules__/r117_4_priority.rs"),
                 kind: EntryKind::File,
             }],
             ..Project::default()
         };
         project.parsed_files.insert(
-            PathBuf::from("__rules__/mod.rs"),
+            PathBuf::from("__comprehensive_rules__/mod.rs"),
             syn::parse_str("pub mod r608_2b_illegal_targets;").unwrap(),
         );
         project.methods_parsed_files.insert(
@@ -204,7 +204,7 @@ mod tests {
         let violations = rule_check(&rules::rule_registered::RuleRegistered, &project);
         assert_eq!(violations.len(), 1);
         assert!(violations[0].message.contains("r117_4_priority"));
-        assert!(violations[0].message.contains("not declared in __rules__/mod.rs"));
+        assert!(violations[0].message.contains("not declared in __comprehensive_rules__/mod.rs"));
     }
 
     #[test]
@@ -212,21 +212,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
             root: dir.path().to_path_buf(),
             config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
-                relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
-                absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
+                relative_path: PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
+                absolute_path: PathBuf::from("/crate/__comprehensive_rules__/r117_4_priority.rs"),
                 kind: EntryKind::File,
             }],
             ..Project::default()
         };
         project.parsed_files.insert(
-            PathBuf::from("__rules__/mod.rs"),
+            PathBuf::from("__comprehensive_rules__/mod.rs"),
             syn::parse_str("pub mod r117_4_priority;").unwrap(),
         );
         project.methods_parsed_files.insert(
@@ -244,21 +244,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
             root: dir.path().to_path_buf(),
             config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
-                relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
-                absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
+                relative_path: PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
+                absolute_path: PathBuf::from("/crate/__comprehensive_rules__/r117_4_priority.rs"),
                 kind: EntryKind::File,
             }],
             ..Project::default()
         };
         project.parsed_files.insert(
-            PathBuf::from("__rules__/mod.rs"),
+            PathBuf::from("__comprehensive_rules__/mod.rs"),
             syn::parse_str("pub mod r117_4_priority;").unwrap(),
         );
         project.methods_parsed_files.insert(
@@ -278,21 +278,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
             root: dir.path().to_path_buf(),
             config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
-                relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
-                absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
+                relative_path: PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
+                absolute_path: PathBuf::from("/crate/__comprehensive_rules__/r117_4_priority.rs"),
                 kind: EntryKind::File,
             }],
             ..Project::default()
         };
         project.parsed_files.insert(
-            PathBuf::from("__rules__/mod.rs"),
+            PathBuf::from("__comprehensive_rules__/mod.rs"),
             syn::parse_str(
                 "pub mod r117_4_priority;\npub mod helpers;\n#[path = \"__basic__/mod.rs\"] mod basic;",
             )
@@ -314,7 +314,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -322,20 +322,22 @@ mod tests {
             config_dir: dir.path().to_path_buf(),
             entries: vec![
                 Entry {
-                    relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
-                    absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
+                    relative_path: PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
+                    absolute_path: PathBuf::from(
+                        "/crate/__comprehensive_rules__/r117_4_priority.rs",
+                    ),
                     kind: EntryKind::File,
                 },
                 Entry {
-                    relative_path: PathBuf::from("__rules__/helpers.rs"),
-                    absolute_path: PathBuf::from("/crate/__rules__/helpers.rs"),
+                    relative_path: PathBuf::from("__comprehensive_rules__/helpers.rs"),
+                    absolute_path: PathBuf::from("/crate/__comprehensive_rules__/helpers.rs"),
                     kind: EntryKind::File,
                 },
             ],
             ..Project::default()
         };
         project.parsed_files.insert(
-            PathBuf::from("__rules__/mod.rs"),
+            PathBuf::from("__comprehensive_rules__/mod.rs"),
             syn::parse_str("pub mod r117_4_priority;").unwrap(),
         );
         project.methods_parsed_files.insert(

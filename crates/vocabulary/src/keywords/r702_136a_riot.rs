@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// follow-up. 611.2e: "gains [an ability]" applies after the permanent is on the battlefield.
 /// 702.136b: each instance asks once: equal instances on one permanent are counted per source
 /// (`mtds/rules/replacement_source.rs`) and the applied set uses one copy per option
-/// (`__rules__/r614_1a_r614_5_r616_1_replacement_effects.rs`).
+/// (`__comprehensive_rules__/r614_1a_r614_5_r616_1_replacement_effects.rs`).
 /// The haste lasts indefinitely (Gatherer ruling, Gruul Spellbreaker 2019-01-25): it is created
 /// with `UntilEndOfGame` and 400.7 ends it when the permanent changes zones.
 #[keyword("702.136/riot")]

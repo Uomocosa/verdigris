@@ -50,7 +50,7 @@ longer be skipped).
 
 ```rust
 // Good — the step never started, and r500_2 names no case
-// crates/rule-engine/__rules__/r103_8a_skip_first_draw_step.rs:14
+// crates/rule-engine/__comprehensive_rules__/r103_8a_skip_first_draw_step.rs:14
 for step in next_step.read() {
     if **step == turns::Step::Draw
         && game.turn().is_first_turn()

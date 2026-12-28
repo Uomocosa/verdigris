@@ -72,7 +72,7 @@ impl RulePlacementScan {
             self.violations.push(RuleViolation::from_file(
                 self.file.clone(),
                 rules::rule_placement::RulePlacement::CODE,
-                format!("rule system `{name}` must live in __rules__/{name}.rs"),
+                format!("rule system `{name}` must live in __comprehensive_rules__/{name}.rs"),
             ));
         }
     }

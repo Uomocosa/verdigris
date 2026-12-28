@@ -14,7 +14,7 @@ pub struct RuleComments;
     name = "rule_comments",
     namespace = "verdigris",
     category = Layout,
-    summary = "Every `__rules__/` file holds only its system fn's doc comment; every other comment is a violation.",
+    summary = "Every `__comprehensive_rules__/` file holds only its system fn's doc comment; every other comment is a violation.",
     why = "The doc comment is the rule file's specification next to its system, checked word-for-word by VRDG003; any other comment is a second prose channel that drifts from the code, and a reader can no longer tell which text is normative.",
     fix = "Delete every comment except the `///` doc comment on the `pub fn` system; move its meaning into names, types or the `test_usage` test.",
 )]

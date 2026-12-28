@@ -18,7 +18,7 @@ pub struct RuleDocText;
     name = "rule_doc_text",
     namespace = "verdigris",
     category = Layout,
-    summary = "Every `__rules__/` system fn's, every `__keywords__/` file's public item's and every configured `quoted_dirs` item's doc comment that starts with a rule number quotes the Comprehensive Rules text it names, exactly.",
+    summary = "Every `__comprehensive_rules__/` system fn's, every `__keywords__/` file's public item's and every configured `quoted_dirs` item's doc comment that starts with a rule number quotes the Comprehensive Rules text it names, exactly.",
     why = "The doc comment is the rule's specification next to its system, keyword or term; any drift between the quotation and the source text silently changes what the file claims to enforce.",
     fix = "Copy each rule's line from the Comprehensive Rules file into the doc comment verbatim (same number, same punctuation, same quotes), starting the comment with its rule number; list exactly the file name's rule ids in rule and keyword files, keep cross-references under `# See also` and restated rules under `# Restates`; docs without a rule number in `quoted_dirs` are not checked.",
 )]

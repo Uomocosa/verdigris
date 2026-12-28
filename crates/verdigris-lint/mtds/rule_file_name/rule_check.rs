@@ -74,7 +74,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -82,13 +82,15 @@ mod tests {
             config_dir: dir.path().to_path_buf(),
             entries: vec![
                 Entry {
-                    relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
-                    absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
+                    relative_path: PathBuf::from("__comprehensive_rules__/r117_4_priority.rs"),
+                    absolute_path: PathBuf::from(
+                        "/crate/__comprehensive_rules__/r117_4_priority.rs",
+                    ),
                     kind: EntryKind::File,
                 },
                 Entry {
-                    relative_path: PathBuf::from("__rules__/helpers.rs"),
-                    absolute_path: PathBuf::from("/crate/__rules__/helpers.rs"),
+                    relative_path: PathBuf::from("__comprehensive_rules__/helpers.rs"),
+                    absolute_path: PathBuf::from("/crate/__comprehensive_rules__/helpers.rs"),
                     kind: EntryKind::File,
                 },
             ],
@@ -111,15 +113,17 @@ mod tests {
             let dir = tempfile::tempdir().unwrap();
             std::fs::write(
                 dir.path().join("lele.toml"),
-                "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+                "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
             )
             .unwrap();
             let project = Project {
                 root: dir.path().to_path_buf(),
                 config_dir: dir.path().to_path_buf(),
                 entries: vec![Entry {
-                    relative_path: PathBuf::from(format!("__rules__/{stem}.rs")),
-                    absolute_path: PathBuf::from(format!("/crate/__rules__/{stem}.rs")),
+                    relative_path: PathBuf::from(format!("__comprehensive_rules__/{stem}.rs")),
+                    absolute_path: PathBuf::from(format!(
+                        "/crate/__comprehensive_rules__/{stem}.rs"
+                    )),
                     kind: EntryKind::File,
                 }],
                 ..Project::default()
@@ -144,15 +148,17 @@ mod tests {
             let dir = tempfile::tempdir().unwrap();
             std::fs::write(
                 dir.path().join("lele.toml"),
-                "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+                "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
             )
             .unwrap();
             let project = Project {
                 root: dir.path().to_path_buf(),
                 config_dir: dir.path().to_path_buf(),
                 entries: vec![Entry {
-                    relative_path: PathBuf::from(format!("__rules__/{stem}.rs")),
-                    absolute_path: PathBuf::from(format!("/crate/__rules__/{stem}.rs")),
+                    relative_path: PathBuf::from(format!("__comprehensive_rules__/{stem}.rs")),
+                    absolute_path: PathBuf::from(format!(
+                        "/crate/__comprehensive_rules__/{stem}.rs"
+                    )),
                     kind: EntryKind::File,
                 }],
                 ..Project::default()
@@ -171,7 +177,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::create_dir_all(root.path().join("__keywords__")).unwrap();
@@ -195,7 +201,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::create_dir_all(root.path().join("__keywords__")).unwrap();
@@ -218,7 +224,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -252,7 +258,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -260,18 +266,20 @@ mod tests {
             config_dir: dir.path().to_path_buf(),
             entries: vec![
                 Entry {
-                    relative_path: PathBuf::from("__rules__/mod.rs"),
-                    absolute_path: PathBuf::from("/crate/__rules__/mod.rs"),
+                    relative_path: PathBuf::from("__comprehensive_rules__/mod.rs"),
+                    absolute_path: PathBuf::from("/crate/__comprehensive_rules__/mod.rs"),
                     kind: EntryKind::File,
                 },
                 Entry {
-                    relative_path: PathBuf::from("__rules__/__basic__/kinds.rs"),
-                    absolute_path: PathBuf::from("/crate/__rules__/__basic__/kinds.rs"),
+                    relative_path: PathBuf::from("__comprehensive_rules__/__basic__/kinds.rs"),
+                    absolute_path: PathBuf::from(
+                        "/crate/__comprehensive_rules__/__basic__/kinds.rs",
+                    ),
                     kind: EntryKind::File,
                 },
                 Entry {
-                    relative_path: PathBuf::from("__rules__/notes.md"),
-                    absolute_path: PathBuf::from("/crate/__rules__/notes.md"),
+                    relative_path: PathBuf::from("__comprehensive_rules__/notes.md"),
+                    absolute_path: PathBuf::from("/crate/__comprehensive_rules__/notes.md"),
                     kind: EntryKind::File,
                 },
                 Entry {
@@ -297,7 +305,7 @@ mod tests {
         std::fs::create_dir_all(&unrelated).unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/src/keywords\"\n",
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"crates/vocabulary/src/keywords\"\n",
         )
         .unwrap();
         let project = Project {

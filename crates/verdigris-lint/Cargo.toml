@@ -3,7 +3,7 @@ name = "verdigris-lint"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "lele-lint plus lele-bevy-lint with verdigris __rules__ exemptions"
+description = "lele-lint plus lele-bevy-lint with verdigris __comprehensive_rules__ exemptions"
 
 [[bin]]
 name = "verdigris-lint"

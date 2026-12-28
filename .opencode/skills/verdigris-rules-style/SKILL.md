@@ -1,6 +1,6 @@
 ---
 name: verdigris-rules-style
-description: Use before adding, changing or reviewing ANY rule system, game action, card effect, static ability, replacement effect or rule-changing card in verdigris. Says how a __rules__ body reads (like the Comprehensive Rules sentence it quotes) and how it acts (Attempt / Resolve, one writer per outcome). Its references/CHANGEABLE_RULES.md (event pipeline) and references/ACTING.md (what a rule writes) MUST be read; references/TURNS.md for turn, priority and step rules. Read together with verdigris-style.
+description: Use before adding, changing or reviewing ANY rule system, game action, card effect, static ability, replacement effect or rule-changing card in verdigris. Says how a __comprehensive_rules__ body reads (like the Comprehensive Rules sentence it quotes) and how it acts (Attempt / Resolve, one writer per outcome). Its references/CHANGEABLE_RULES.md (event pipeline) and references/ACTING.md (what a rule writes) MUST be read; references/TURNS.md for turn, priority and step rules. Read together with verdigris-style.
 ---
 
 # verdigris-rules-style
@@ -33,7 +33,7 @@ in the rule file's `# Notes` and in your report. Never reorder systems to get gr
 
 Section numbers are the same in every file, so "rules-style §12" is in ACTING.md.
 
-The example all sections refer to is `crates/rule-engine/__rules__/r104_2a_wins_when_opponents_left.rs`:
+The example all sections refer to is `crates/rule-engine/__comprehensive_rules__/r104_2a_wins_when_opponents_left.rs`:
 
 ```rust
 /// 104.2a A player still in the game wins the game if that player’s opponents have all left the
@@ -152,7 +152,7 @@ compiles, it named a case.
 One file per CR rule. The `pub fn` named after the file is the rule's system or, if the sentence needs
 several, it returns them `.chain()`ed; those systems are private in the same file. A different CR rule
 is a different file: 502.3 announces the untap, 701.26b says what untapping does. An old combined `rA_rB_..` file is split when it is refactored; the file keeps the id that says what is performed. A sentence that says WHEN and one that says WHAT HAPPENS are two rules (500.4 announces that pools empty, 106.4 performs the loss); an id with no performer of its own (510.2 "dealt simultaneously") goes under `# See also` of the rule that performs it. A keyword sentence that only says "can't" (702.12b indestructible) is a card-side change in its keyword file's `abilities` (`__keywords__/r702_12b_indestructible.rs`), like haste and vigilance, and its text goes under `# See also` of the performing rule; an id whose sentence only conditions or repeats
-the other gets no file, its text moves under `# See also` (in a `__rules__` file) or `# Restates` (in
+the other gets no file, its text moves under `# See also` (in a `__comprehensive_rules__` file) or `# Restates` (in
 a `__keywords__` file) and the file is renamed. Text under `# See also` / `# Restates` is quoted word for word like the main quote, with no explanation added. Every id in the file name keeps
 its quote (the linter checks it); to drop an id, rename the file. Ids that quote the same sentence (510.4,
 702.4b, 702.7b) keep the one in the rule that performs it, the others go under `# See also`. Moving an existing test to the file that now owns its behaviour is not a new test. When a file is split, each

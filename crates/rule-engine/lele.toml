@@ -41,7 +41,7 @@ folders = ["src/rule_interpreters/rust", "mtds/evaluator"]
 cannot_use = ["crate::rule_interpreters::datalog", "crate::datalog", "crate::declarations"]
 
 [[flat_dir]]
-path = "__rules__"
+path = "__comprehensive_rules__"
 reason = "Holds only Comprehensive Rules Bevy systems, one file per rule; shared items live at the crate root."
 [[glob_import]]
 module = "testing::prelude"
@@ -74,14 +74,14 @@ workspace = true
 [rules.lint.helpers_are_methods]
 workspace = true
 [[rules.lint.helpers_are_methods.exempt]]
-path = "__rules__"
+path = "__comprehensive_rules__"
 reason = "A rule file keeps the small helpers its Bevy system needs as module-private fns; there is no owner type to turn them into methods, and a helper type or a mtds body would break the one-system-per-rule-file convention."
 
 # LELECORE006 · Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with…
 [rules.lint.test_usage]
 workspace = true
 [[rules.lint.test_usage.exempt]]
-path = "__rules__"
+path = "__comprehensive_rules__"
 reason = "Rule files have no test_usage by VRDG005; every rule test is named for the behaviour it checks."
 replaced_by = "rule_tests"
 [[rules.lint.test_usage.exempt]]
@@ -120,12 +120,12 @@ workspace = true
 [rules.lint.no_comments]
 workspace = true
 [[rules.lint.no_comments.exempt]]
-path = "__rules__"
+path = "__comprehensive_rules__"
 reason = "Every rule file starts with a doc comment quoting the Comprehensive Rules text it enforces; that quotation is the rule's specification next to its system, and VRDG007 enforces the stricter verdigris version (only the system fn's doc comment, checked word-for-word against the rule text), outside the single constants.rs comment exception."
 replaced_by = "rule_comments"
 [[rules.lint.no_comments.exempt]]
 path = "__restrictions__"
-reason = "Every restriction file starts with a doc comment quoting the Comprehensive Rules text it states, next to its pub fn returning Vec<rules::Restriction>; that quotation is the restriction's specification, as in __rules__/."
+reason = "Every restriction file starts with a doc comment quoting the Comprehensive Rules text it states, next to its pub fn returning Vec<rules::Restriction>; that quotation is the restriction's specification, as in __comprehensive_rules__/."
 
 # LELECORE016 · A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first…
 [rules.lint.no_free_functions]
@@ -134,11 +134,11 @@ workspace = true
 path = "src/zones/move_object.rs"
 reason = "CR 400.7 zone-move primitive called by every zone-change rule; neither the first argument (&mut Commands) nor the return (Entity) is a crate type, so there is no owner to attach a method to, and the brief fixes the zones::move_object path."
 [[rules.lint.no_free_functions.exempt]]
-path = "__rules__"
+path = "__comprehensive_rules__"
 reason = "A rule file holds exactly one pub fn Bevy system named after the CR rule; the system takes Bevy system parameters and has no owner type to become a method of, so it stays a free function by convention."
 [[rules.lint.no_free_functions.exempt]]
 path = "__restrictions__"
-reason = "A restriction file holds exactly one pub fn named after the CR rule, returning Vec<rules::Restriction> and taking no arguments; there is no owner type to become a method of (the return is a foreign Vec), so it stays a free function by the one-rule-per-file convention, as in __rules__/."
+reason = "A restriction file holds exactly one pub fn named after the CR rule, returning Vec<rules::Restriction> and taking no arguments; there is no owner type to become a method of (the return is a foreign Vec), so it stays a free function by the one-rule-per-file convention, as in __comprehensive_rules__/."
 
 # LELECORE018 · A dunder folder or file (`__basic__/`) is declared `#[path = "__basic__/mod.rs"] mod basic;` under…
 [rules.lint.dunder_module_name]
@@ -264,8 +264,8 @@ workspace = true
 [rules.bevy.bevy_folder]
 workspace = true
 [[rules.bevy.bevy_folder.exempt]]
-path = "__rules__"
-reason = "CR rule systems live in __rules__/ (one file per rule) instead of a domain's __bevy_systems__/ so the rule-to-file mapping stays complete; moving them would lose that mapping."
+path = "__comprehensive_rules__"
+reason = "CR rule systems live in __comprehensive_rules__/ (one file per rule) instead of a domain's __bevy_systems__/ so the rule-to-file mapping stays complete; moving them would lose that mapping."
 
 # LELEBEVY003 · A file whose visual spawn is reachable from production must ship a `*_ui_png_preview` test whose…
 [rules.bevy.bevy_ui]
@@ -299,31 +299,31 @@ workspace = true
 [rules.bevy.no_tests_in_systems]
 workspace = true
 
-# VRDG001 · Every `.rs` file directly inside `__rules__/` or `__keywords__/` or `__restrictions__/` (except…
+# VRDG001 · Every `.rs` file directly inside `__comprehensive_rules__/` or `__keywords__/` or…
 [rules.verdigris.rule_file_name]
 workspace = true
 
-# VRDG002 · Every `__rules__/` file holds exactly one `pub fn` Bevy system named after the file stem.
+# VRDG002 · Every `__comprehensive_rules__/` file holds exactly one `pub fn` Bevy system named after the file…
 [rules.verdigris.rule_one_system]
 workspace = true
 
-# VRDG003 · Every `__rules__/` system fn's, every `__keywords__/` file's public item's and every configured…
+# VRDG003 · Every `__comprehensive_rules__/` system fn's, every `__keywords__/` file's public item's and every…
 [rules.verdigris.rule_doc_text]
 workspace = true
 
-# VRDG004 · Every `__rules__/` system is declared in `__rules__/mod.rs` and registered on the app outside…
+# VRDG004 · Every `__comprehensive_rules__/` system is declared in `__comprehensive_rules__/mod.rs` and…
 [rules.verdigris.rule_registered]
 workspace = true
 
-# VRDG005 · Every `__rules__/` file keeps a `#[cfg(test)] mod tests` with at least one `#[test]` fn, named for…
+# VRDG005 · Every `__comprehensive_rules__/` file keeps a `#[cfg(test)] mod tests` with at least one `#[test]`…
 [rules.verdigris.rule_tests]
 workspace = true
 
-# VRDG006 · Every rule system lives in `__rules__/` or `__keywords__/`; no fn or file outside them is named…
+# VRDG006 · Every rule system lives in `__comprehensive_rules__/` or `__keywords__/`; no fn or file outside…
 [rules.verdigris.rule_placement]
 workspace = true
 
-# VRDG007 · Every `__rules__/` file holds only its system fn's doc comment; every other comment is a violation.
+# VRDG007 · Every `__comprehensive_rules__/` file holds only its system fn's doc comment; every other comment…
 [rules.verdigris.rule_comments]
 workspace = true
 

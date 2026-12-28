@@ -30,7 +30,7 @@ Datalog tests now pin literal CR-cited answers; `MockGame::assert_legal_actions_
 consistency check (a handful of tests) that `LegalActions` play/cast verdicts match the cached
 Datalog program. Card-text conditions the translator cannot express still fall back to the
 Rust evaluator (`pair_facts_for`, `untranslated_waiver`), and activation timing, priority and tap state
-are still checked in Rust (`__rules__/r602_2_activate_ability.rs`).
+are still checked in Rust (`__comprehensive_rules__/r602_2_activate_ability.rs`).
 
 Keyword checklist: `.opencode/skills/propose-next-keywords/KEYWORDS.md` (generated, see that skill).
 

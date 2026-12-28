@@ -13,9 +13,10 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// 301.6: “can be attached only to a land” is not checked. The attach system writes `Enchanting`
-/// without checking the target's type (`crates/rule-engine/__rules__/r701_3_attach.rs:39-52`), the
-/// same gap equip has for 301.5c. 702.67c: the activation check activates the first matching
-/// ability (`crates/rule-engine/__rules__/r602_2_activate_ability.rs:129`), so a second fortify
+/// without checking the target's type
+/// (`crates/rule-engine/__comprehensive_rules__/r701_3_attach.rs:39-52`), the same gap equip has
+/// for 301.5c. 702.67c: the activation check activates the first matching ability (`crates/
+/// rule-engine/__comprehensive_rules__/r602_2_activate_ability.rs:129`), so a second fortify
 /// instance is not reachable yet.
 #[keyword("702.67/fortify")]
 pub fn fortify(cost: logic::Mana) -> logic::Keyword {

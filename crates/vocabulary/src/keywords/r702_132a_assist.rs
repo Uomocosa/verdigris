@@ -13,8 +13,8 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// Assist is not a cost reduction: it is a payment option for generic mana only, read by
-/// `rule-engine/__rules__/r601_2h_pay.rs` from this keyword's presence on the spell once
-/// 601.2f has locked the total in, like
+/// `rule-engine/__comprehensive_rules__/r601_2h_pay.rs` from this keyword's presence on the spell
+/// once 601.2f has locked the total in, like
 /// delve (702.66a). The engine asks the amount the chosen player will pay when that player is
 /// asked, before the caster pays the rest; the chosen player may still activate mana abilities
 /// (605.3a, as extended by 702.132a's chance) before answering; 605.3a's Datalog activation

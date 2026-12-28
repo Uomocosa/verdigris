@@ -32,7 +32,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -41,8 +41,8 @@ mod tests {
             ..Project::default()
         };
         assert_eq!(
-            configured_dir(&project, std::path::Path::new("__rules__")),
-            Some(PathBuf::from("__rules__"))
+            configured_dir(&project, std::path::Path::new("__comprehensive_rules__")),
+            Some(PathBuf::from("__comprehensive_rules__"))
         );
     }
 
@@ -52,7 +52,7 @@ mod tests {
         let src = root.path().join("src");
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"src/keywords\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"src/keywords\"\n",
         )
         .unwrap();
         let project = Project {
@@ -72,7 +72,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/other/__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"crates/other/__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -81,7 +81,10 @@ mod tests {
             ..Project::default()
         };
         assert_eq!(
-            configured_dir(&project, std::path::Path::new("crates/other/__rules__")),
+            configured_dir(
+                &project,
+                std::path::Path::new("crates/other/__comprehensive_rules__")
+            ),
             None
         );
     }

@@ -78,7 +78,7 @@ Each scenario is tested at exactly one level (RATIONALE §21, SMELLS S12):
 | Level | Where | What it tests |
 |---|---|---|
 | Method | `mtds/…` `test_usage` | how to call it, one minimal case; honest corners as `#[rstest]` |
-| Rule | `__rules__/` with `MockGame`, no `test_usage` | one rule at a time, the smallest setup that shows it |
+| Rule | `__comprehensive_rules__/` with `MockGame`, no `test_usage` | one rule at a time, the smallest setup that shows it |
 | Scenario | `tests/` (planned, does not exist yet) | several rules interacting, an expected outcome, detailed asserts |
 
 A method test does not repeat what its rule test shows. A `tests/` scenario

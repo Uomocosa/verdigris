@@ -146,7 +146,7 @@ For every new card, keyword or rule:
    in its own file, quoting the CR, with its `test_usage`.
 5. **Engine last.** A new block only needs engine code when it is a new *kind* of thing (a new
    event the pipeline must announce, a new `Condition` atom `eval` must answer, a trigger moment no
-   trigger rule reads yet). Never special-case a card in a `__rules__` system.
+   trigger rule reads yet). Never special-case a card in a `__comprehensive_rules__` system.
 6. **Red first** (`verdigris-style` §6): extend an existing test with the new card, see it fail
    for the right reason, then make it pass.
 7. **Report** any new block (event, definition, filter atom, condition atom, builder) so the user
@@ -168,7 +168,7 @@ Ask in this order; stop at the first "yes".
 4. **Is it a new kind of question** about game state that no condition atom answers?
    → a new **Condition** variant (plus its `eval` arm and its Datalog translation or `unsupported`).
 5. **Is it a new thing a spell does** (a new verb on the stack)? → a new **Effect** that announces
-   the matching Event; the event's `__rules__` system performs it.
+   the matching Event; the event's `__comprehensive_rules__` system performs it.
 6. **Is it a new way a card changes a rule?** → first try an existing `Change`
    (`Restrict`, `AsThough`, `Allow`, `Instead`, `Hook`, `Skip`, `Perform`, values). A new `Change`
    variant needs the user's go.
@@ -236,7 +236,7 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
 | a `TriggerEvent` variant per trigger word (`Blocks`, `Dies`, `CreatureAttacks`) | `subject.provided(DEFINITION)` |
 | an event per case (`PlayLand`, `TapAttacker`) | the general event + a Filter / `cause` |
 | a `bool` parameter (`has_flying: bool`, `combat: bool`) | a Filter, a Condition or a `cause` |
-| a `__rules__` system that names a card or a keyword | a rule change on the card / keyword |
+| a `__comprehensive_rules__` system that names a card or a keyword | a rule change on the card / keyword |
 | a helper that returns "everything this rule needs" | `verdigris-rules-style` §14.3 |
 
 ## 7. Status (update when it changes)

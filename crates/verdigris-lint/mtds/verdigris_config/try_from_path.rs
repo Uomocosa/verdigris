@@ -102,13 +102,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\nrestrictions_dir = \"crates/rule-engine/__restrictions__\"\n",
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\nrestrictions_dir = \"crates/rule-engine/__restrictions__\"\n",
         )
         .unwrap();
         let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
         assert_eq!(
             config.rules_dir,
-            std::path::PathBuf::from("crates/rule-engine/__rules__")
+            std::path::PathBuf::from("crates/rule-engine/__comprehensive_rules__")
         );
         assert_eq!(
             config.keywords_dir,
@@ -127,7 +127,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\n",
         )
         .unwrap();
         let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
@@ -139,7 +139,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\nquoted_dirs = [\"crates/vocabulary/src/terms\", \"crates/vocabulary/src/logic\"]\n",
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\nquoted_dirs = [\"crates/vocabulary/src/terms\", \"crates/vocabulary/src/logic\"]\n",
         )
         .unwrap();
         let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
@@ -157,7 +157,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\n",
         )
         .unwrap();
         let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
@@ -169,7 +169,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\nquoted_dirs = [\"/terms\"]\n",
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\nquoted_dirs = [\"/terms\"]\n",
         )
         .unwrap();
         let error = try_from_path(dir.path().join("lele.toml").as_path()).unwrap_err();
@@ -193,7 +193,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\n",
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\n",
         )
         .unwrap();
         let error = try_from_path(dir.path().join("lele.toml").as_path()).unwrap_err();

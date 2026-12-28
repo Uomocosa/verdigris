@@ -57,7 +57,7 @@ A candidate is a CR rule (or group of rules) that is either:
 - **missing** — no system quotes it, or
 - **partial** — an ignored test needs it, a rule file's doc has a `# Notes` section (free prose
   about a shortcut, simplification or missing piece: list them with
-  `grep -l '^/// # Notes' crates/rule-engine/__rules__/*.rs`), or a system quotes the parent rule
+  `grep -l '^/// # Notes' crates/rule-engine/__comprehensive_rules__/*.rs`), or a system quotes the parent rule
   but leaves out a subrule that a real card can hit (e.g. `120.3` quoted but `120.3c` not handled).
 
 `# Notes` is allowed by verdigris-lint for now, but like an `#[ignore = "needs …"]` test it marks
@@ -77,7 +77,7 @@ same state and would otherwise be split for no reason (see `r117_3_priority`,
 its doc comment. Never group rules only to make a proposal look bigger.
 
 **Duplicates.** Before proposing a test, search for one of the same scenario
-(search the rule file `crates/rule-engine/__rules__/r<num>*` plus a search on the card and
+(search the rule file `crates/rule-engine/__comprehensive_rules__/r<num>*` plus a search on the card and
 the action). If one exists, the proposal extends or reuses it (AGENTS rule 8).
 
 ## 3. Write each proposal
@@ -91,7 +91,7 @@ headings:
 **Rules** — status `missing` | `partial`, then each rule number with its CR text quoted
 verbatim.
 
-**System** — file `crates/rule-engine/__rules__/r<num>[_<letter>]_<slug>.rs`, function name,
+**System** — file `crates/rule-engine/__comprehensive_rules__/r<num>[_<letter>]_<slug>.rs`, function name,
 `RuleSet` and where in its `.chain()` (before/after which system and why), messages/components
 it reads and writes, new message or component types. If it covers several rules: one line on
 why they share a system. If the rule is a restriction inside an existing system (e.g. a
@@ -129,7 +129,7 @@ Rules for the code: one system per file, it only reads world state and writes
 messages/choices/components, no time, no randomness except `GameRng`, no input; relative words
 (`YOU`, `OPPONENT`, `ANY`) resolved at rule time for 2+ players — a CR rule worded "in a
 two-player game" (e.g. 103.8a) must say what the system does with 3+ players (see 103.8b–c); `thiserror` errors, no
-`unwrap`/`expect`/`panic` in production code; a `__rules__/` file ends with a test named
+`unwrap`/`expect`/`panic` in production code; a `__comprehensive_rules__/` file ends with a test named
 for the behaviour it checks (no `test_usage` there — VRDG005 bans it).
 
 ## 4. Output

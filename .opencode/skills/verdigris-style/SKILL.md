@@ -104,7 +104,7 @@ own refactor commit, before the rule reads it: the struct in `cards/__basic__/co
 identity test. If reading the marker fixes a bug,
 switching the rule to it is the red-first fix commit (`r510_4`: markers, then first strike granted by an effect).
 
-A rule that grants an ability (§1, 305.6) supplies the data; the layers write the marker. No `__rules__`
+A rule that grants an ability (§1, 305.6) supplies the data; the layers write the marker. No `__comprehensive_rules__`
 system inserts a derived marker itself.
 
 ```rust

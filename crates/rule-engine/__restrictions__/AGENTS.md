@@ -12,4 +12,4 @@ Owned by branch `verdigris-datalog`, together with `src/rule_interpreters/datalo
 - Answers "may this player do this, and if not, why?". Ordering (stack, replacement
   effects, triggers, layers) stays in the rule engine.
 - Before fixing a bug, look for `#[ignore = "known bug: legality, ..."]` tests other branches left
-  in `__rules__/`; un-ignoring them is the proof of the fix.
+  in `__comprehensive_rules__/`; un-ignoring them is the proof of the fix.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Print what the rule engine already covers, so a proposal starts from facts:
-#   1. every __rules__ system with the CR rules its doc comment quotes and its RuleSet
+#   1. every __comprehensive_rules__ system with the CR rules its doc comment quotes and its RuleSet
 #   2. CR rules quoted by more than one system (possible duplicates)
 #   3. every #[ignore = "needs ..."] test (rules that are only partly done)
 #   4. the fixture cards tests can already use
@@ -9,7 +9,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-rules_dir="$root/crates/rule-engine/__rules__"
+rules_dir="$root/crates/rule-engine/__comprehensive_rules__"
 plugin_dir="$root/crates/rule-engine/mtds/rules_plugin"
 fixtures_dir="$root/crates/rule-engine/src/testing/__fixtures__"
 comp_rules="$root/docs/MagicCompRules-20250919.txt"

@@ -1,6 +1,6 @@
 ---
 name: verdigris-linter-rules
-description: Use before writing or reviewing a `__rules__` file or a rule test in verdigris; lists the verdigris lint rules, including the ones not enforced yet. Read together with verdigris-rules-style and verdigris-style.
+description: Use before writing or reviewing a `__comprehensive_rules__` file or a rule test in verdigris; lists the verdigris lint rules, including the ones not enforced yet. Read together with verdigris-rules-style and verdigris-style.
 ---
 
 # verdigris-linter-rules
@@ -9,41 +9,41 @@ description: Use before writing or reviewing a `__rules__` file or a rule test i
 
 ## VRDG001 rule_file_name · ENFORCED
 
-Every `.rs` file directly inside `__rules__/`, `__keywords__/` or the configured `__restrictions__/` (except `mod.rs`) is named `r<id>(_r<id>)*_<slug>.rs`. (AGENTS rule 1; rules-style §11.)
+Every `.rs` file directly inside `__comprehensive_rules__/`, `__keywords__/` or the configured `__restrictions__/` (except `mod.rs`) is named `r<id>(_r<id>)*_<slug>.rs`. (AGENTS rule 1; rules-style §11.)
 
 ## VRDG002 rule_one_system · ENFORCED
 
-Every `__rules__/` file holds exactly one `pub fn` named after the file stem: the system itself, or a fn returning the `.chain()` of private systems in that file (the linter accepts both). (AGENTS rule 1; rules-style §11.)
+Every `__comprehensive_rules__/` file holds exactly one `pub fn` named after the file stem: the system itself, or a fn returning the `.chain()` of private systems in that file (the linter accepts both). (AGENTS rule 1; rules-style §11.)
 
-WILL_BE_ENFORCED wording: one file per CR rule; the `pub fn` named after the file is the rule's system or returns the `.chain()` of the private systems in the same file (`crates/rule-engine/__rules__/r508_1f_tap_attackers.rs:12`). The linter's logic already accepts this; only its text changes.
+WILL_BE_ENFORCED wording: one file per CR rule; the `pub fn` named after the file is the rule's system or returns the `.chain()` of the private systems in the same file (`crates/rule-engine/__comprehensive_rules__/r508_1f_tap_attackers.rs:12`). The linter's logic already accepts this; only its text changes.
 
 How the linter will check it: require one `pub fn` named after the stem, whose body is the system or a `.chain()` of private systems in that file.
 
 ## VRDG003 rule_doc_text · ENFORCED
 
-Every `__rules__/` system fn's and every `__keywords__/` file's public item's doc comment quotes the Comprehensive Rules text it implements, exactly: each id in the file name keeps its quote, cross-references go under `# See also`, rules the keyword restates go under `# Restates`, card reminder text under `# Reminder text`. Also: in the `[verdigris.lint] quoted_dirs` folders (vocabulary `src/terms`, `src/logic`), every public item doc that starts with a CR rule number must quote that paragraph exactly (docs without a number are not checked). (rules-style §1; CHANGEABLE_RULES.md §5.)
+Every `__comprehensive_rules__/` system fn's and every `__keywords__/` file's public item's doc comment quotes the Comprehensive Rules text it implements, exactly: each id in the file name keeps its quote, cross-references go under `# See also`, rules the keyword restates go under `# Restates`, card reminder text under `# Reminder text`. Also: in the `[verdigris.lint] quoted_dirs` folders (vocabulary `src/terms`, `src/logic`), every public item doc that starts with a CR rule number must quote that paragraph exactly (docs without a number are not checked). (rules-style §1; CHANGEABLE_RULES.md §5.)
 
 ## VRDG004 rule_registered · ENFORCED
 
-Every `__rules__/` system is declared in `__rules__/mod.rs` and registered on the app outside `__rules__/` as `S::S`. (rules-style §11.)
+Every `__comprehensive_rules__/` system is declared in `__comprehensive_rules__/mod.rs` and registered on the app outside `__comprehensive_rules__/` as `S::S`. (rules-style §11.)
 
 ## VRDG005 rule_tests · ENFORCED
 
-Every `__rules__/` file keeps a `#[cfg(test)] mod tests` with at least one `#[test]` fn named for what it tests; `test_usage` is banned. (verdigris-testing §3.)
+Every `__comprehensive_rules__/` file keeps a `#[cfg(test)] mod tests` with at least one `#[test]` fn named for what it tests; `test_usage` is banned. (verdigris-testing §3.)
 
 ## VRDG006 rule_placement · ENFORCED
 
-Every rule system lives in `__rules__/` or `__keywords__/`; no fn or file outside them is named like a rule. (AGENTS rule 1; rules-style §11.)
+Every rule system lives in `__comprehensive_rules__/` or `__keywords__/`; no fn or file outside them is named like a rule. (AGENTS rule 1; rules-style §11.)
 
 ## VRDG007 rule_comments · ENFORCED
 
-Every `__rules__/` file holds only its system fn's doc comment; every other comment is a violation. (rules-style §1; lele-syntax-rs "no comments".)
+Every `__comprehensive_rules__/` file holds only its system fn's doc comment; every other comment is a violation. (rules-style §1; lele-syntax-rs "no comments".)
 
 ## VRDG008 rule_test_shape · WILL_BE_ENFORCED
 
 MockGame setup, then card lookups, then actions and asserts. A lookup after the first `game.play` / `game.act` of a card named in the setup is an error (an end-state check uses `.has(card)`); tokens may be looked up later; a test with no cards needs no lookup. (verdigris-testing §1; SMELLS S10.)
 
-Bad — `git show fb680a2:crates/rule-engine/__rules__/r608_2_r608_2c_resolve.rs`:
+Bad — `git show fb680a2:crates/rule-engine/__comprehensive_rules__/r608_2_r608_2c_resolve.rs`:
 
 ```rust
 game.play([p1.cast(bolt).targeting(bears).end_turn(), p2.end_turn()])?;
@@ -53,7 +53,7 @@ let [bolt] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(LIGHTNING_BOLT)?;
 assert!(game.player(p1).cards_in(GRAVEYARD).has(bolt));
 ```
 
-Good — `crates/rule-engine/__rules__/r608_2_r608_2c_resolve.rs:478`:
+Good — `crates/rule-engine/__comprehensive_rules__/r608_2_r608_2c_resolve.rs:478`:
 
 ```rust
 let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
@@ -68,7 +68,7 @@ How the linter will check it: flag `exactly::<N>(CARD)?` after the first `game.p
 
 No `_perform` rule file: the default of an action lives in the CR rule that defines it (502.3 announces, 701.26b untaps). (rules-style §11.)
 
-Bad — `git show fb680a2:crates/rule-engine/__rules__/r502_3_untap_perform.rs`:
+Bad — `git show fb680a2:crates/rule-engine/__comprehensive_rules__/r502_3_untap_perform.rs`:
 
 ```rust
 pub fn r502_3_untap_perform(
@@ -81,7 +81,7 @@ pub fn r502_3_untap_perform(
 }
 ```
 
-Good — `crates/rule-engine/__rules__/r701_26b_untap.rs:10`:
+Good — `crates/rule-engine/__comprehensive_rules__/r701_26b_untap.rs:10`:
 
 ```rust
 pub fn r701_26b_untap(
@@ -99,19 +99,19 @@ pub fn r701_26b_untap(
 }
 ```
 
-How the linter will check it: flag any `__rules__/*_perform.rs`; require the CR rule that names the action to own the system performing its default.
+How the linter will check it: flag any `__comprehensive_rules__/*_perform.rs`; require the CR rule that names the action to own the system performing its default.
 
 ## VRDG010 who_writes_resolve · WILL_BE_ENFORCED
 
 Only the pipeline (614.1a), 104.2a and 104.3a write `Resolve<E>`; every other rule writes `Attempt<E>` (or announces hooks). (rules-style §5–§6; CHANGEABLE_RULES.md §0.)
 
-Bad — a rule resolving its own event (the real line from `git show fb680a2:crates/rule-engine/__rules__/r608_3e_cannot_enter.rs`, with the wrapper changed):
+Bad — a rule resolving its own event (the real line from `git show fb680a2:crates/rule-engine/__comprehensive_rules__/r608_3e_cannot_enter.rs`, with the wrapper changed):
 
 ```rust
 graveyards.write(Resolve(events::PutIntoGraveyard { object: spell, owner: **owner }));
 ```
 
-Good — `crates/rule-engine/__rules__/r608_3e_cannot_enter.rs:41`:
+Good — `crates/rule-engine/__comprehensive_rules__/r608_3e_cannot_enter.rs:41`:
 
 ```rust
 graveyards.write(Attempt(events::PutIntoGraveyard {
@@ -120,13 +120,13 @@ graveyards.write(Attempt(events::PutIntoGraveyard {
 }));
 ```
 
-How the linter will check it: flag `MessageWriter<Resolve<…>>` in `__rules__/` except `r614_1a_r614_5_r616_1_replacement_effects.rs`, `r104_2a_wins_when_opponents_left.rs` and `r104_3a_concede.rs`.
+How the linter will check it: flag `MessageWriter<Resolve<…>>` in `__comprehensive_rules__/` except `r614_1a_r614_5_r616_1_replacement_effects.rs`, `r104_2a_wins_when_opponents_left.rs` and `r104_3a_concede.rs`.
 
 ## VRDG011 bare_event_stages · WILL_BE_ENFORCED
 
 `Attempt`, `Resolve`, `Did`, `May` are used bare, imported from the crate root (one `use crate::Attempt;` each), never behind a domain prefix; `events::Untap` keeps its domain. (rules-style §0/§5; CHANGEABLE_RULES.md §0.)
 
-Bad — `git show fb680a2:crates/rule-engine/__rules__/r502_3_untap.rs`:
+Bad — `git show fb680a2:crates/rule-engine/__comprehensive_rules__/r502_3_untap.rs`:
 
 ```rust
 use crate::rules;
@@ -137,7 +137,7 @@ untaps.write(rules::Would(rules::Untap {
 }));
 ```
 
-Good — `crates/rule-engine/__rules__/r502_3_untap.rs:29`:
+Good — `crates/rule-engine/__comprehensive_rules__/r502_3_untap.rs:29`:
 
 ```rust
 use crate::Attempt;
@@ -148,20 +148,20 @@ untaps.write(Attempt(events::Untap {
 }));
 ```
 
-How the linter will check it: flag `rules::Would` / `rules::Proceeds` (and any prefixed stage) in `__rules__/`; require `use crate::<Stage>;` wherever a stage is used.
+How the linter will check it: flag `rules::Would` / `rules::Proceeds` (and any prefixed stage) in `__comprehensive_rules__/`; require `use crate::<Stage>;` wherever a stage is used.
 
 ## VRDG012 no_choice_in_rules · WILL_BE_ENFORCED
 
 No `PendingChoice` / `Rejected` in a rule body (rules-style §12). The rules that still have them are exempt until refactored: `r117_3a_r117_3c_r117_3d_priority.rs`, `r117_5_r704_3_state_based_actions.rs`, `r119_4_r119_8_pay_life.rs`, `r305_1_r305_2_r305_3_play_land.rs`, `r305_6_basic_land_mana_ability.rs`, `r508_1a_declare_attackers.rs`, `r509_1a_declare_blockers.rs`, `r601_2a_cast.rs`, `r601_2c_targets.rs`, `r601_2g_mana_abilities.rs`, `r601_2h_pay.rs`, `r603_3_triggers_on_stack.rs`, `r605_3a_mana_abilities.rs`. `r500_3_..` and `r514_3a_..` read `PendingChoice` only to wait for an open choice.
 
-Bad — `git show 65f4217:crates/rule-engine/__rules__/r701_9a_r701_9b_discard.rs`:
+Bad — `git show 65f4217:crates/rule-engine/__comprehensive_rules__/r701_9a_r701_9b_discard.rs`:
 
 ```rust
 mut rejected: MessageWriter<actions::Rejected>,
 mut pending: ResMut<actions::PendingChoice>,
 ```
 
-Good — `crates/rule-engine/__rules__/r502_3_untap.rs:15-35` (the rule announces; the card or shared ask carries the choice):
+Good — `crates/rule-engine/__comprehensive_rules__/r502_3_untap.rs:15-35` (the rule announces; the card or shared ask carries the choice):
 
 ```rust
 pub fn r502_3_untap() -> ScheduleConfigs<ScheduleSystem> {
@@ -191,15 +191,15 @@ How the linter will check it: scan each rule body (before `#[cfg(test)]`) for `P
 
 ## VRDG013 who_reads_resolve · WILL_BE_ENFORCED
 
-Only the rule that performs an event (its default) reads `Resolve<E>`; triggers read `Did<E>`. (rules-style §6/§10; CHANGEABLE_RULES.md §0.) Exception today: `crates/rule-engine/__rules__/r702_15b_lifelink.rs:12` reads `Resolve<events::DealDamage>` though `r120_3` performs damage.
+Only the rule that performs an event (its default) reads `Resolve<E>`; triggers read `Did<E>`. (rules-style §6/§10; CHANGEABLE_RULES.md §0.) Exception today: `crates/rule-engine/__comprehensive_rules__/r702_15b_lifelink.rs:12` reads `Resolve<events::DealDamage>` though `r120_3` performs damage.
 
-Bad — `git show fb680a2:crates/rule-engine/__rules__/r510_3a_combat_damage_triggers.rs`:
+Bad — `git show fb680a2:crates/rule-engine/__comprehensive_rules__/r510_3a_combat_damage_triggers.rs`:
 
 ```rust
 mut dealt: MessageReader<rules::Proceeds<rules::DealDamage>>,
 ```
 
-Good — `crates/rule-engine/__rules__/r510_3a_combat_damage_triggers.rs:14`:
+Good — `crates/rule-engine/__comprehensive_rules__/r510_3a_combat_damage_triggers.rs:14`:
 
 ```rust
 mut dealt: MessageReader<Did<events::DealDamage>>,
@@ -209,18 +209,18 @@ How the linter will check it: flag `MessageReader<Resolve<…>>` in a rule that 
 
 ## VRDG014 rule_implemented_once · ENFORCED
 
-A Comprehensive Rules paragraph quoted by a `__keywords__/` file is implemented nowhere else: no `__rules__/` file name lists the same rule. A keyword file holds every rule that defines or restates its keyword (infect implements 120.3b under its `# Restates`; lifelink implements 120.3f); `__rules__/` holds only game rules and interactions. (CHANGEABLE_RULES.md §5.)
+A Comprehensive Rules paragraph quoted by a `__keywords__/` file is implemented nowhere else: no `__comprehensive_rules__/` file name lists the same rule. A keyword file holds every rule that defines or restates its keyword (infect implements 120.3b under its `# Restates`; lifelink implements 120.3f); `__comprehensive_rules__/` holds only game rules and interactions. (CHANGEABLE_RULES.md §5.)
 
-Bad — a `__rules__/` file named after a rule a keyword file quotes:
+Bad — a `__comprehensive_rules__/` file named after a rule a keyword file quotes:
 
 ```
-__rules__/r120_3b_...rs          (quotes 120.3b, the infect sentence)
+__comprehensive_rules__/r120_3b_...rs          (quotes 120.3b, the infect sentence)
 __keywords__/r702_90b_infect.rs  (quotes 120.3b under `# Restates`)
 ```
 
-Good — the keyword file implements it once; the `__rules__/` performer cites it without naming it (`__rules__/r120_3a_damage_to_a_player.rs` quotes 702.90b under `# See also`).
+Good — the keyword file implements it once; the `__comprehensive_rules__/` performer cites it without naming it (`__comprehensive_rules__/r120_3a_damage_to_a_player.rs` quotes 702.90b under `# See also`).
 
-How the linter checks it: collect the quoted implemented ids of every `__keywords__/` file and flag any `__rules__/` file name that lists one of them.
+How the linter checks it: collect the quoted implemented ids of every `__keywords__/` file and flag any `__comprehensive_rules__/` file name that lists one of them.
 
 ## VRDG015 definition_named · ENFORCED
 

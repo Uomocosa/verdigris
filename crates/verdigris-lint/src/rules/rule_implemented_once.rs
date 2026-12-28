@@ -14,9 +14,9 @@ pub struct RuleImplementedOnce;
     name = "rule_implemented_once",
     namespace = "verdigris",
     category = Layout,
-    summary = "A Comprehensive Rules paragraph quoted by a `__keywords__/` file is implemented nowhere else: no `__rules__/` file name lists the same rule.",
-    why = "A CR rule is implemented in exactly one place: a keyword file holds every rule that defines or restates its keyword, and `__rules__/` holds only game rules and interactions. A rule quoted by a keyword file and listed by a `__rules__/` file is enforced twice, and the two copies drift.",
-    fix = "Move the behaviour into the keyword file's abilities or delete the `__rules__/` file; drop the rule id from the `__rules__/` file name when the keyword file implements it.",
+    summary = "A Comprehensive Rules paragraph quoted by a `__keywords__/` file is implemented nowhere else: no `__comprehensive_rules__/` file name lists the same rule.",
+    why = "A CR rule is implemented in exactly one place: a keyword file holds every rule that defines or restates its keyword, and `__comprehensive_rules__/` holds only game rules and interactions. A rule quoted by a keyword file and listed by a `__comprehensive_rules__/` file is enforced twice, and the two copies drift.",
+    fix = "Move the behaviour into the keyword file's abilities or delete the `__comprehensive_rules__/` file; drop the rule id from the `__comprehensive_rules__/` file name when the keyword file implements it.",
 )]
 #[rustfmt::skip]
 impl Rule for RuleImplementedOnce {

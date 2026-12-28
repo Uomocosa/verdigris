@@ -9,13 +9,13 @@ Comprehensive Rules headlessly on Bevy ECS; the desktop UI is built with gpui. M
 | Crate | Path | Role |
 |---|---|---|
 | `vocabulary` | `crates/vocabulary/` | Bottom data layer: MTG vocabulary types, no game orchestration. |
-| `verdigris-rule-engine` | `crates/rule-engine/` | Headless CR enforcer: one Bevy system per rule in `__rules__/`, proven by `MockGame` tests. |
+| `verdigris-rule-engine` | `crates/rule-engine/` | Headless CR enforcer: one Bevy system per rule in `__comprehensive_rules__/`, proven by `MockGame` tests. |
 | `frogmyr`, `frogmyr-macros` | `crates/frogmyr*/` | Small stratified semi-naive Datalog engine (on datafrog) and its `rules!` macro; answers legality from `crates/rule-engine/__restrictions__/` (CR restrictions as values, read by both the Datalog and the Rust interpreter). |
 | `verdigris-parser` | `crates/parser/` | Oracle text (Scryfall cards) to `CardDefinition`; cards are data, not hand-written Rust. |
 | `verdigris-ui` | `crates/ui/` | gpui desktop UI: board, cards, choices, hosting the engine. |
 | `verdigris-game` | `crates/game/` | The app binary; starts `verdigris_ui::run()`. |
 | `vocabulary-macros` | `crates/vocabulary-macros/` | Derive macro for game event arguments. |
-| `verdigris-lint` | `crates/verdigris-lint/` | lele-lint plus lele-bevy-lint with verdigris `__rules__` exemptions. |
+| `verdigris-lint` | `crates/verdigris-lint/` | lele-lint plus lele-bevy-lint with verdigris `__comprehensive_rules__` exemptions. |
 
 ## Development
 
@@ -36,7 +36,7 @@ see [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
 
 ## Adding a rule
 
-1. Add one file `crates/rule-engine/__rules__/r<num>[_<letter>]_<slug>.rs` (e.g. `r704_5a_...`).
+1. Add one file `crates/rule-engine/__comprehensive_rules__/r<num>[_<letter>]_<slug>.rs` (e.g. `r704_5a_...`).
 2. Its doc comment quotes the rule text from `docs/MagicCompRules-20250919.txt`; the `pub fn`
    named after the file is the rule's system (or returns several `.chain()`ed).
 3. Register it in `RulesPlugin`.

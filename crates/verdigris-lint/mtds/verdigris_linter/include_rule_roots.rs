@@ -60,15 +60,15 @@ mod tests {
     #[test]
     fn test_usage() {
         let root = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(root.path().join("__rules__")).unwrap();
+        std::fs::create_dir_all(root.path().join("__comprehensive_rules__")).unwrap();
         std::fs::write(
-            root.path().join("__rules__").join("r100_1_probe.rs"),
+            root.path().join("__comprehensive_rules__").join("r100_1_probe.rs"),
             "pub fn r100_1_probe() {}\n",
         )
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -76,16 +76,20 @@ mod tests {
             ..Project::default()
         };
         include_rule_roots(&mut project, root.path()).unwrap();
-        assert!(project.parsed_files.contains_key(&PathBuf::from("__rules__/r100_1_probe.rs")));
+        assert!(
+            project
+                .parsed_files
+                .contains_key(&PathBuf::from("__comprehensive_rules__/r100_1_probe.rs"))
+        );
         assert_eq!(project.extra_src_dirs.len(), 1);
     }
 
     #[test]
     fn restrictions_dir_is_injected_like_rules_dir() {
         let root = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(root.path().join("__rules__")).unwrap();
+        std::fs::create_dir_all(root.path().join("__comprehensive_rules__")).unwrap();
         std::fs::write(
-            root.path().join("__rules__").join("r100_1_probe.rs"),
+            root.path().join("__comprehensive_rules__").join("r100_1_probe.rs"),
             "pub fn r100_1_probe() {}\n",
         )
         .unwrap();
@@ -97,7 +101,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -105,7 +109,11 @@ mod tests {
             ..Project::default()
         };
         include_rule_roots(&mut project, root.path()).unwrap();
-        assert!(project.parsed_files.contains_key(&PathBuf::from("__rules__/r100_1_probe.rs")));
+        assert!(
+            project
+                .parsed_files
+                .contains_key(&PathBuf::from("__comprehensive_rules__/r100_1_probe.rs"))
+        );
         assert!(
             project.parsed_files.contains_key(&PathBuf::from("__restrictions__/r100_1_probe.rs"))
         );
@@ -117,7 +125,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -180,15 +188,15 @@ mod tests {
     #[test]
     fn nested_rules_dir_is_used_by_full_path() {
         let root = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(root.path().join("outer").join("__rules__")).unwrap();
+        std::fs::create_dir_all(root.path().join("outer").join("__comprehensive_rules__")).unwrap();
         std::fs::write(
-            root.path().join("outer").join("__rules__").join("r100_1_probe.rs"),
+            root.path().join("outer").join("__comprehensive_rules__").join("r100_1_probe.rs"),
             "pub fn r100_1_probe() {}\n",
         )
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"outer/__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"outer/__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -196,11 +204,9 @@ mod tests {
             ..Project::default()
         };
         include_rule_roots(&mut project, root.path()).unwrap();
-        assert!(
-            project
-                .parsed_files
-                .contains_key(&std::path::PathBuf::from("outer/__rules__/r100_1_probe.rs"))
-        );
+        assert!(project.parsed_files.contains_key(&std::path::PathBuf::from(
+            "outer/__comprehensive_rules__/r100_1_probe.rs"
+        )));
         assert_eq!(project.extra_src_dirs.len(), 1);
     }
 
@@ -208,15 +214,15 @@ mod tests {
     fn workspace_config_resolves_rules_dir_relative_to_the_workspace() {
         let root = tempfile::tempdir().unwrap();
         let member = root.path().join("crates").join("demo");
-        std::fs::create_dir_all(member.join("__rules__")).unwrap();
+        std::fs::create_dir_all(member.join("__comprehensive_rules__")).unwrap();
         std::fs::write(
-            member.join("__rules__").join("r100_1_probe.rs"),
+            member.join("__comprehensive_rules__").join("r100_1_probe.rs"),
             "pub fn r100_1_probe() {}\n",
         )
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[workspace]\nmembers = [\"crates/demo\"]\n[verdigris.lint]\nrules_dir = \"crates/demo/__rules__\"\nkeywords_dir = \"crates/demo/__keywords__\"\n",
+            "[workspace]\nmembers = [\"crates/demo\"]\n[verdigris.lint]\nrules_dir = \"crates/demo/__comprehensive_rules__\"\nkeywords_dir = \"crates/demo/__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(member.join("lele.toml"), "[package]\n").unwrap();
@@ -226,7 +232,11 @@ mod tests {
             ..Project::default()
         };
         include_rule_roots(&mut project, root.path()).unwrap();
-        assert!(project.parsed_files.contains_key(&PathBuf::from("__rules__/r100_1_probe.rs")));
+        assert!(
+            project
+                .parsed_files
+                .contains_key(&PathBuf::from("__comprehensive_rules__/r100_1_probe.rs"))
+        );
         assert_eq!(project.extra_src_dirs.len(), 1);
     }
 }
