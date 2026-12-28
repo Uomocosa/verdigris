@@ -117,7 +117,7 @@ mod tests {
                 assert_eq!(count, ALL_CARDS.len(), "every ALL_CARDS card was in hand");
                 let missing: Vec<String> = ALL_CARDS
                     .iter()
-                    .filter(|card| !seen.contains(&(card.definition)()))
+                    .filter(|card| !seen.contains(&cards::CardDefinition::from(**card)))
                     .map(|card| format!("{}", card.name))
                     .collect();
                 assert!(
