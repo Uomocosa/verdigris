@@ -317,6 +317,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TEST_CANT_LOSE_LIFE,
     testing::TEST_COVER_OF_DUSK,
     testing::TEST_CRABOMINATION,
+    testing::TEST_DOUBLE_AGENDA,
     testing::TEST_DOUBLE_GIFT,
     testing::TEST_DOUBLE_TOXIC,
     testing::TEST_EAGER_WALL,
