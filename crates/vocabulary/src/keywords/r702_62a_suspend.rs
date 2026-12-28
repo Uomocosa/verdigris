@@ -27,15 +27,17 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The suspend cost and the time-counter count are the keyword's parameters, read back as
-/// `terms::SuspendAbility` by `CardDefinition::suspend_abilities`: the special
-/// action (`r116_2f_suspend_special_action`) pays the suspend cost and exiles the card with
-/// N time counters on it. The cast when the last counter is removed is the alternative
-/// cost carried here (mana {0}, from exile), announced by the trigger as an effect
-/// (`cast_without_paying`, 702.35a's handler shape: the cast-during-resolution handler asks the
-/// owner’s may, 608.2g, and a declined or impossible cast leaves the card exiled, 702.62a
-/// “If you don’t, it remains exiled”), rather than as a player-announced cast form, so it
-/// is not listed by `alternative_cast_costs_from`. Haste is granted on the casting effect
-/// itself, as its follow-up, for a creature spell only
+/// `terms::SuspendAbility` by `CardDefinition::suspend_abilities`. The first ability above
+/// is the special action (`special_action(pay(cost), put(THIS).into(EXILE).with(n * TIME))`),
+/// run by the generic 116.2 rule (`Rules::special_action_move`); its legality reads the written
+/// `functions_in(HAND)` and `only_if(could_begin_to_cast())` through the generic special-action
+/// legality, and `r116_2f_suspend_special_action` keeps only its `Did`/`Rejected`. The cast when
+/// the last counter is removed is the alternative cost carried here (mana {0}, from exile),
+/// announced by the trigger as an effect (`cast_without_paying`, 702.35a's handler shape: the
+/// cast-during-resolution handler asks the owner’s may, 608.2g, and a declined or impossible cast
+/// leaves the card exiled, 702.62a “If you don’t, it remains exiled”), rather than as a
+/// player-announced cast form, so it is not listed by `alternative_cast_costs_from`. Haste is
+/// granted on the casting effect itself, as its follow-up, for a creature spell only
 /// (`cast_without_paying(THIS).then(|_| it.gain(haste()).until_you_lose_control().if_(creature))`):
 /// 702.62a is not a triggered or static ability, so nothing can be countered and no paid
 /// marker is read back. It lasts as the stated duration reads: the ending rule
@@ -61,13 +63,21 @@ use crate::prelude::*;
 /// `StepStarted` and `Did<RemoveCounters>` for sources in exile: the general step detector
 /// (`r603_4`) and counter-removal detector (`r122_3`) read battlefield sources only.
 ///
-/// 702.62c’s “any effects that would prohibit that card from being cast” is judged by the
-/// special action’s legality (`Solver::suspend_legality`): priority plus the cast-timing
-/// rule for the card’s type (702.62a “could begin to cast this card by putting it onto the
-/// stack”), without targets or total-cost steps (Scryfall ruling 2024-02-02). A
-/// card-level “can’t cast” restriction that is not timing is not separately judged there.
+/// The timing 702.62a states (“could begin to cast this card by putting it onto the stack”)
+/// is the written `only_if(could_begin_to_cast())`: instant timing, or a waived
+/// sorcery-timing restriction (flash on the card, or a permission such as Leyline of
+/// Anticipation’s “you may cast spells as though they had flash”), or the sorcery window
+/// (own main phase, stack empty) — without targets or total-cost steps (Scryfall ruling
+/// 2024-02-02). 702.62c’s “any effects that would prohibit that card from being cast” is
+/// the part the written condition does not carry: `Solver::suspend_legality` still asks
+/// the cast restrictions on this card (its holder-changes loop), so Rule of Law stops
+/// suspending. A card-level “can’t cast” restriction that is not timing is not separately
+/// judged there.
 #[keyword("702.62a/suspend")]
 pub fn suspend(n: i32, cost: logic::Mana) -> logic::Keyword {
+    special_action(pay(cost), put(THIS).into(EXILE).with(n * TIME))
+        .only_if(could_begin_to_cast())
+        .functions_in(HAND);
     at(
         beginning_of(UPKEEP).of(YOU).if_(THIS.is(suspended())),
         |_| remove(1 * TIME).from(THIS),

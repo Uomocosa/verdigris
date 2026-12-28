@@ -272,6 +272,11 @@ pub const fn stack_empty() -> logic::Condition {
 }
 
 #[must_use]
+pub const fn could_begin_to_cast() -> logic::Condition {
+    logic::Condition::CouldBeginToCast
+}
+
+#[must_use]
 pub const fn life() -> terms::PlayerQuantity {
     terms::PlayerQuantity::Life
 }

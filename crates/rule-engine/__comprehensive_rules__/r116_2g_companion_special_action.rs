@@ -4,7 +4,6 @@ use vocabulary::logic::event::Event;
 
 use crate::Attempt;
 use crate::Did;
-use crate::HAND;
 use crate::actions;
 use crate::datalog;
 use crate::events;
@@ -18,12 +17,16 @@ use crate::stack;
 ///
 /// # Notes
 ///
-/// The legality asked here (`Solver::companion_legality`) is the same one the legal-action
-/// listing and the test oracle ask, as in `r116_2h_foretell_special_action`. The card is
-/// outside the game (400.11: outside the game is not a zone), so the move has no `from` zone;
-/// the revealed-companion designation is dropped by the zone change, which is also what makes
-/// the action once per game (702.139c: “Once you take the special action and put the card
-/// with companion into your hand, it remains in the game until the game ends”).
+/// The cost and effect are read from the keyword's written `special_action` by the generic
+/// 116.2 runner (`Rules::special_action_move`), and its written `only_if` (own main phase,
+/// empty stack, still the revealed companion) by the generic special-action legality;
+/// this file keeps only this rule's `Did`/`Rejected`. The legality asked here
+/// (`Solver::companion_legality`) is the same one the legal-action listing and the test oracle ask,
+/// as in `r116_2h_foretell_special_action`. The card is outside the game (400.11: outside the game
+/// is not a zone), so the move has no `from` zone; the revealed-companion designation is dropped by
+/// the zone change, which is also what makes the action once per game (702.139c: “Once you take the
+/// special action and put the card with companion into your hand, it remains in the game until the
+/// game ends”).
 pub fn r116_2g_companion_special_action(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -51,11 +54,19 @@ pub fn r116_2g_companion_special_action(
             rejected.write(actions::Rejected::CannotCompanion { card });
             continue;
         }
+        let planned = {
+            let rules = sets.p1();
+            rules.special_action_move(card, action.player, events::Companion::ID)
+        };
+        let Some(planned) = planned else {
+            rejected.write(actions::Rejected::CannotCompanion { card });
+            continue;
+        };
         let paid = sets.p0().pay_total_cost(
             &mut commands,
             card,
             &stack::UnpaidCost {
-                mana: vocabulary::cost![3],
+                mana: planned.cost,
                 permanent: None,
                 self_cost: None,
                 tap_others: None,
@@ -78,25 +89,11 @@ pub fn r116_2g_companion_special_action(
             rejected.write(actions::Rejected::CannotCompanion { card });
             continue;
         }
-        let Some(hand) = sets.p1().zones.find(HAND, Some(action.player)) else {
-            rejected.write(actions::Rejected::CannotCompanion { card });
-            continue;
-        };
         companions.write(Did(events::Companion {
             card,
             player: action.player,
         }));
-        sets.p0().announcer.zone_moves.write(Attempt(events::MoveToZone {
-            exiled_by: None,
-            object: card,
-            to: hand,
-            from: None,
-            cause: events::Companion::ID,
-            counters: Vec::new(),
-            is_entering_tapped: false,
-            enters_face: None,
-            then: None,
-        }));
+        sets.p0().announcer.zone_moves.write(Attempt(planned.movement));
     }
 }
 

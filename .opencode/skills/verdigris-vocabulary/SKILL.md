@@ -81,6 +81,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
 | **Static** | A continuous ability over a filter: `all(filter).<change>()`. | `terms::All`, `mtds/all/` | any Filter, `.as_long_as(condition)` |
 | **Rule change** | `RuleChange { target, change }`: a card changing a rule (can't, may, instead, also, skip, counts as, quantities). | `CHANGEABLE_RULES.md` §1 | targets: event, restriction, definition, result, value |
 | **Keyword** | A named bundle of the above, one file per CR keyword. | `crates/vocabulary/src/keywords/r702_*.rs` | `.keyword(flying())`, `has(flying())` |
+| **Special action** | 116.1: taken with priority, doesn’t use the stack (116.2f–k today). Written in the keyword: `special_action(cost, effect)`. | `terms::SpecialAction`, `card_text::special_action` | `.only_if(..)`, `.functions_in(..)`, `exile(THIS).becoming(..)` on its effect |
 
 ## 2. Oracle words → blocks
 
@@ -111,6 +112,7 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "target creature", "each opponent" | target / roles | `target(1, creature())`, `each_opponent()` |
 | "an opponent" (102.2, 102.3) | Filter (one of these players) | `OPPONENT`: `target(1, OPPONENT)`, `recipient().is_a(OPPONENT)`, `OPPONENT.provided(..)`. Never `player() & controlled_by(OPPONENT)` — players have no controller (109.4) |
 | "a player" | Filter (one of these players) | `PLAYER`: `target(1, PLAYER)`, `recipient().is_a(PLAYER)`, `PLAYER.provided(..)`, `PLAYER | planeswalker()` |
+| "you could begin to cast this card" (702.62a) | Condition (cast timing) | `could_begin_to_cast()` — 117.1a timing with waivers (flash, “cast as though it had flash”); 702.62c prohibitions are judged by the suspend legality, not by this atom |
 | "something that happened this turn / this combat" | Condition (history) | `happened(who.provided(EVENT)).within(THIS_TURN)`, `.within(THIS_COMBAT)` (sugar: `.this_turn()`, `.this_combat()` — same data); `.count()` after it for "how many" (`happened(permanent().provided(DIE)).within(THIS_TURN).count()`, 700.4) |
 | "you may [effect]" (603.5, 608.2d) | optional effect | `YOU.may(effect)` — Goblin Arsonist: "you may have it deal 1 damage to any target" |
 | "return .. to its owner's hand" (400.6; "return" is not a CR term) | CostOrEffect (`put`) | `put(x).into(HAND.of(OWNER))` as an effect and as a cost — ninjutsu's cost (702.49a), dash's delayed trigger (702.109a); the position decides (RATIONALE §18) |

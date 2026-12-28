@@ -1,10 +1,9 @@
 use bevy::prelude::Entity;
 
-use crate::cards;
+use crate::datalog;
 use crate::events;
 use crate::players;
 use crate::rules;
-use crate::zones;
 
 pub fn foretell_legality(
     answers: &rules::Rules,
@@ -12,50 +11,29 @@ pub fn foretell_legality(
     player: players::PlayerId,
 ) -> rules::Legality {
     let mut why: Vec<rules::Why> = Vec::new();
-    let state = answers.state.single().ok();
-    let holder = state.and_then(|state| state.priority.holder);
+    let holder = answers.state.single().ok().and_then(|state| state.priority.holder);
     if holder != Some(player) {
         why.push(rules::Why::Restriction(events::foretell::NO_PRIORITY));
     }
-    if state.is_none_or(|state| state.turn.active != player) {
-        why.push(rules::Why::Restriction(events::foretell::NOT_OWN_TURN));
-    }
-    let Ok(found) = answers.entities.get(card) else {
-        return rules::Legality::Illegal(
-            why.into_iter()
-                .chain([rules::Why::Restriction(events::foretell::NOT_IN_HAND)])
-                .collect(),
-        );
-    };
-    let in_hand = found.get::<zones::InZone>().is_some_and(|in_zone| {
-        answers.zones.find(zones::ZoneName::Hand, Some(player)) == Some(**in_zone)
-    });
-    if !in_hand {
-        why.push(rules::Why::Restriction(events::foretell::NOT_IN_HAND));
-    }
-    let owned = found.get::<cards::Owner>().is_some_and(|owner| **owner == player);
-    if !owned {
-        why.push(rules::Why::Restriction(events::foretell::NOT_OWNED));
-    }
-    let has_foretell_ability = answers
-        .definitions
-        .get(card)
-        .is_ok_and(|definition| !definition.foretell_abilities().is_empty());
-    if !has_foretell_ability {
-        why.push(rules::Why::Restriction(
-            events::foretell::NO_FORETELL_ABILITY,
-        ));
-        return rules::Legality::Illegal(why);
-    }
-    let mut pool = answers
-        .entities
-        .get(*player)
-        .ok()
-        .and_then(|found| found.get::<cards::ManaPool>().copied())
-        .unwrap_or_default();
-    if !pool.pay(vocabulary::cost![2]) {
-        why.push(rules::Why::Restriction(events::foretell::CANNOT_PAY));
-    }
+    let event = events::Foretell { card, player };
+    why.extend(datalog::Solver::special_action_whys(
+        answers,
+        card,
+        player,
+        &event,
+        events::Foretell::CARD,
+        &rules::SpecialActionRestrictions {
+            not_own_turn: Some(events::foretell::NOT_OWN_TURN),
+            not_main_phase: None,
+            stack_not_empty: None,
+            not_in_hand: Some(events::foretell::NOT_IN_HAND),
+            not_owned: Some(events::foretell::NOT_OWNED),
+            no_ability: events::foretell::NO_FORETELL_ABILITY,
+            cannot_pay: events::foretell::CANNOT_PAY,
+            designation: None,
+            cannot_begin_casting: None,
+        },
+    ));
     if why.is_empty() {
         rules::Legality::Legal
     } else {

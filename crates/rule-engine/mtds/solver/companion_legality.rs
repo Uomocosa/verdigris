@@ -1,11 +1,10 @@
 use bevy::prelude::Entity;
 
 use crate::REVEALED_COMPANION;
-use crate::cards;
+use crate::datalog;
 use crate::events;
 use crate::players;
 use crate::rules;
-use crate::turns;
 
 pub fn companion_legality(
     answers: &rules::Rules,
@@ -13,67 +12,32 @@ pub fn companion_legality(
     player: players::PlayerId,
 ) -> rules::Legality {
     let mut why: Vec<rules::Why> = Vec::new();
-    let state = answers.state.single().ok();
-    let holder = state.and_then(|state| state.priority.holder);
+    let holder = answers.state.single().ok().and_then(|state| state.priority.holder);
     if holder != Some(player) {
         why.push(rules::Why::Restriction(events::companion::NO_PRIORITY));
     }
-    if state.is_none_or(|state| state.turn.active != player) {
-        why.push(rules::Why::Restriction(events::companion::NOT_OWN_TURN));
-    }
-    let in_main_phase = state.is_some_and(|state| {
-        matches!(
-            state.turn.step,
-            turns::Step::PrecombatMain | turns::Step::PostcombatMain
-        )
-    });
-    if !in_main_phase {
-        why.push(rules::Why::Restriction(events::companion::NOT_MAIN_PHASE));
-    }
     let event = events::Companion { card, player };
-    if !answers.eval(&rules::stack_empty(), &event, Some(card)) {
-        why.push(rules::Why::Restriction(events::companion::STACK_NOT_EMPTY));
-    }
-    let Ok(found) = answers.entities.get(card) else {
-        return rules::Legality::Illegal(
-            why.into_iter()
-                .chain([
-                    rules::Why::Restriction(events::companion::NOT_REVEALED_COMPANION),
-                    rules::Why::Restriction(events::companion::NOT_OWNED),
-                ])
-                .collect(),
-        );
-    };
-    let revealed =
-        found.get::<cards::Designations>().is_some_and(|held| held.contains(REVEALED_COMPANION));
-    if !revealed {
-        why.push(rules::Why::Restriction(
-            events::companion::NOT_REVEALED_COMPANION,
-        ));
-    }
-    let owned = found.get::<cards::Owner>().is_some_and(|owner| **owner == player);
-    if !owned {
-        why.push(rules::Why::Restriction(events::companion::NOT_OWNED));
-    }
-    let has_companion_ability = answers
-        .definitions
-        .get(card)
-        .is_ok_and(|definition| !definition.companion_abilities().is_empty());
-    if !has_companion_ability {
-        why.push(rules::Why::Restriction(
-            events::companion::NO_COMPANION_ABILITY,
-        ));
-        return rules::Legality::Illegal(why);
-    }
-    let mut pool = answers
-        .entities
-        .get(*player)
-        .ok()
-        .and_then(|found| found.get::<cards::ManaPool>().copied())
-        .unwrap_or_default();
-    if !pool.pay(vocabulary::cost![3]) {
-        why.push(rules::Why::Restriction(events::companion::CANNOT_PAY));
-    }
+    why.extend(datalog::Solver::special_action_whys(
+        answers,
+        card,
+        player,
+        &event,
+        events::Companion::CARD,
+        &rules::SpecialActionRestrictions {
+            not_own_turn: Some(events::companion::NOT_OWN_TURN),
+            not_main_phase: Some(events::companion::NOT_MAIN_PHASE),
+            stack_not_empty: Some(events::companion::STACK_NOT_EMPTY),
+            not_in_hand: None,
+            not_owned: Some(events::companion::NOT_OWNED),
+            no_ability: events::companion::NO_COMPANION_ABILITY,
+            cannot_pay: events::companion::CANNOT_PAY,
+            designation: Some((
+                REVEALED_COMPANION,
+                events::companion::NOT_REVEALED_COMPANION,
+            )),
+            cannot_begin_casting: None,
+        },
+    ));
     if why.is_empty() {
         rules::Legality::Legal
     } else {

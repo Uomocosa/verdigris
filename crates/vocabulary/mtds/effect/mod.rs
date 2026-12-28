@@ -1,4 +1,5 @@
 mod affected_by;
+mod becoming;
 mod face_down;
 mod fill_cast_zone;
 mod in_random_order;
@@ -12,6 +13,7 @@ mod then;
 mod to;
 mod when_you_do;
 pub use affected_by::affected_by;
+pub use becoming::becoming;
 pub use face_down::face_down;
 pub use fill_cast_zone::fill_cast_zone;
 pub use in_random_order::in_random_order;

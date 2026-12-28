@@ -595,6 +595,14 @@ impl Rules<'_, '_> {
 
     pub(crate) fn eval_stack_empty(&self) -> bool {}
 
+    pub(crate) fn eval_could_begin_to_cast<E: vocabulary::logic::event::Event>(
+        &self,
+        event: &E,
+        viewpoint: Option<Entity>,
+        look_back: bool,
+    ) -> bool {
+    }
+
     pub(crate) fn eval_controlled_by<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         set: rules::Players,
@@ -844,6 +852,15 @@ impl Rules<'_, '_> {
     pub(crate) fn static_changes(&self, entity: Entity) -> Vec<rules::RuleChange> {}
 
     pub(crate) fn remaining_toughness(&self, subject: Entity, look_back: bool) -> u32 {}
+
+    #[must_use]
+    pub(crate) fn special_action_move(
+        &self,
+        card: Entity,
+        player: players::PlayerId,
+        cause: rules::EventId,
+    ) -> Option<rules::SpecialActionMove> {
+    }
 
     pub(crate) fn waived<E: vocabulary::logic::event::Event>(
         &self,

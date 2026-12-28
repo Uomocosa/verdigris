@@ -7,13 +7,11 @@ use vocabulary::logic::event::Event;
 
 use crate::Attempt;
 use crate::Did;
-use crate::EXILE;
 use crate::actions;
 use crate::datalog;
 use crate::events;
 use crate::rules;
 use crate::stack;
-use crate::zones;
 
 /// 116.2f A player who has a card with suspend in their hand may exile that card. This is
 /// a special action. A player can take this action any time they have priority, but only
@@ -22,7 +20,11 @@ use crate::zones;
 ///
 /// # Notes
 ///
-/// The legality asked here (`Solver::suspend_legality`) is the same one the legal-action
+/// The cost and effect are read from the keyword's written `special_action` by the generic
+/// 116.2 runner (`Rules::special_action_move`), and its written `functions_in`/`only_if`
+/// (in hand; “could begin to cast”) by the generic special-action legality; this file
+/// keeps only this rule's `Did`/`Rejected`. The legality asked here
+/// (`Solver::suspend_legality`) is the same one the legal-action
 /// listing and the test oracle ask, so the three agree, as in `r116_2b_turn_face_up` and
 /// `r116_2k_plot_special_action`. The exile move carries the time counters (702.62a
 /// “exile it with N time counters on it”); `r400_6_move_to_zone` puts a move’s counters
@@ -62,15 +64,11 @@ pub fn r116_2f_suspend_special_action(
             rejected.write(actions::Rejected::CannotSuspend { card });
             continue;
         }
-        let ability = {
+        let planned = {
             let rules = sets.p1();
-            rules
-                .definitions
-                .get(card)
-                .ok()
-                .and_then(|definition| definition.suspend_abilities().into_iter().next())
+            rules.special_action_move(card, action.player, events::Suspend::ID)
         };
-        let Some(ability) = ability else {
+        let Some(planned) = planned else {
             rejected.write(actions::Rejected::CannotSuspend { card });
             continue;
         };
@@ -78,7 +76,7 @@ pub fn r116_2f_suspend_special_action(
             &mut commands,
             card,
             &stack::UnpaidCost {
-                mana: ability.suspend_cost,
+                mana: planned.cost,
                 permanent: None,
                 self_cost: None,
                 tap_others: None,
@@ -101,40 +99,11 @@ pub fn r116_2f_suspend_special_action(
             rejected.write(actions::Rejected::CannotSuspend { card });
             continue;
         }
-        let Some(exile) = sets.p1().zones.find(EXILE, None) else {
-            rejected.write(actions::Rejected::CannotSuspend { card });
-            continue;
-        };
-        let Some(from) = sets
-            .p1()
-            .entities
-            .get(card)
-            .ok()
-            .and_then(|found| found.get::<zones::InZone>().copied())
-        else {
-            rejected.write(actions::Rejected::CannotSuspend { card });
-            continue;
-        };
         suspends.write(Did(events::Suspend {
             card,
             player: action.player,
         }));
-        sets.p0().announcer.zone_moves.write(Attempt(events::MoveToZone {
-            exiled_by: None,
-            object: card,
-            to: exile,
-            from: Some(*from),
-            cause: events::Suspend::ID,
-            counters: vec![vocabulary::terms::CounterAmount {
-                count: vocabulary::terms::Amount::Fixed(
-                    u32::try_from(ability.amount.0).unwrap_or(0),
-                ),
-                kind: vocabulary::TIME,
-            }],
-            is_entering_tapped: false,
-            enters_face: None,
-            then: None,
-        }));
+        sets.p0().announcer.zone_moves.write(Attempt(planned.movement));
     }
 }
 

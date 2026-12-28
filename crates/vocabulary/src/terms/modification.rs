@@ -39,6 +39,11 @@ pub enum Modification {
     /// held only while its cost was paid. Read by
     /// `terms::CastForm::considered_definition` (601.3e), never by keyword id.
     TextChange(Box<terms::TextChange>),
+    /// A special action (116.1): an action a player may take when they have priority that
+    /// doesn’t use the stack, written in a keyword (`special_action(..)`, 116.2f–k). The
+    /// generic rule for special actions pays its cost and performs its effect immediately;
+    /// it is never put on the stack like an activated ability (113.3b).
+    SpecialAction(Box<terms::SpecialAction>),
     /// How many modes the spell's controller chooses as the spell is cast (702.172a spree:
     /// “Choose one or more modes”; 702.183a tiered: “Choose one”; 601.2b, 700.2). A keyword
     /// or other ability says it with `choose_mode_count(..)`; the casting rule reads it from
@@ -127,6 +132,12 @@ impl IntoModifications for terms::ActivatedAbility {
 }
 
 #[rustfmt::skip]
+impl IntoModifications for terms::SpecialAction {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![Modification::from(self)]
+    }
+}
+
 impl IntoModifications for terms::Continuous {
     fn into_modifications(self) -> Vec<Modification> {
         vec![Modification::from(self)]
@@ -207,6 +218,9 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         Modification::AnyTime(any_time) => effect_has_unpayable_cost(&any_time.then),
         Modification::StateBased(state_based) => effect_has_unpayable_cost(&state_based.then),
         Modification::Cost(cost) => cost.pay.has_unpayable_part(),
+        Modification::SpecialAction(action) => {
+            action.cost.has_unpayable_part() || effect_has_unpayable_cost(&action.effect)
+        }
         Modification::TextChange(_) | Modification::ModeCount(_) => false,
     }
 }
@@ -353,8 +367,16 @@ impl From<terms::ActivatedAbility> for Modification {
 }
 
 #[rustfmt::skip]
+impl From<terms::SpecialAction> for Modification {
+    fn from(action: terms::SpecialAction) -> Self {
+        Self::SpecialAction(Box::new(action))
+    }
+}
+
 impl From<terms::Continuous> for Modification {
-    fn from(continuous: terms::Continuous) -> Self { Self::Continuous(Box::new(continuous)) }
+    fn from(continuous: terms::Continuous) -> Self {
+        Self::Continuous(Box::new(continuous))
+    }
 }
 
 impl From<terms::Replacement> for Modification {

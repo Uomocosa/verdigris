@@ -141,6 +141,11 @@ impl Effect {
     #[must_use]
     pub fn face_down(self) -> Self {}
 
+    /// The new object the move creates takes `designation` (“it becomes a plotted card”,
+    /// 702.170a; “exile that card face down” as a foretold card, 702.143a).
+    #[must_use]
+    pub fn becoming(self, designation: terms::Designation) -> Self {}
+
     /// 702.75a: the put goes in a random order (701.24a, through the seeded `GameRng`).
     #[must_use]
     pub const fn in_random_order(self) -> Self {}

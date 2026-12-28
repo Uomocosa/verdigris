@@ -285,6 +285,25 @@ impl Solver {
     ) {
     }
     #[must_use]
+    pub(crate) fn special_action_condition_whys<E: vocabulary::logic::event::Event>(
+        answers: &rules::Rules,
+        card: bevy::prelude::Entity,
+        event: &E,
+        condition: &rules::Condition,
+        restrictions: &rules::SpecialActionRestrictions,
+    ) -> Vec<rules::Why> {
+    }
+    #[must_use]
+    pub(crate) fn special_action_whys<E: vocabulary::logic::event::Event>(
+        answers: &rules::Rules,
+        card: bevy::prelude::Entity,
+        player: players::PlayerId,
+        event: &E,
+        subject: terms::ArgId,
+        restrictions: &rules::SpecialActionRestrictions,
+    ) -> Vec<rules::Why> {
+    }
+    #[must_use]
     pub(crate) fn suspend_legality(
         answers: &rules::Rules,
         card: bevy::prelude::Entity,

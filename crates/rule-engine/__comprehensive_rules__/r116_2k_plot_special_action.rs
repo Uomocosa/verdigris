@@ -7,13 +7,11 @@ use vocabulary::logic::event::Event;
 
 use crate::Attempt;
 use crate::Did;
-use crate::EXILE;
 use crate::actions;
 use crate::datalog;
 use crate::events;
 use crate::rules;
 use crate::stack;
-use crate::zones;
 
 /// 116.2k A player who has a card with plot in their hand may exile that card. This is a
 /// special action. A player can take this action any time they have priority during their
@@ -21,11 +19,14 @@ use crate::zones;
 ///
 /// # Notes
 ///
-/// The timing here is 116.2k's and 702.170a's together: 702.170a says “during your main
-/// phase”, which 116.2k does not repeat, so the intersection (own main phase, stack empty,
-/// priority held) is enforced. The legality asked here (`Solver::plot_legality`) is the same
-/// one the legal-action listing and the test oracle ask, so the three agree, as in
-/// `r116_2b_turn_face_up`.
+/// The cost and effect are read from the keyword's written `special_action` by the generic
+/// 116.2 runner (`Rules::special_action_move`), and its written `functions_in`/`only_if`
+/// by the generic special-action legality; this file keeps only this rule's `Did`/`Rejected`.
+/// The timing here is 116.2k's and 702.170a's together: 702.170a
+/// says “during your main phase”, which 116.2k does not repeat, so the intersection (own main
+/// phase, stack empty, priority held) is enforced. The legality asked here
+/// (`Solver::plot_legality`) is the same one the legal-action listing and the test oracle ask, so
+/// the three agree, as in `r116_2b_turn_face_up`.
 pub fn r116_2k_plot_special_action(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -53,15 +54,11 @@ pub fn r116_2k_plot_special_action(
             rejected.write(actions::Rejected::CannotPlot { card });
             continue;
         }
-        let ability = {
+        let planned = {
             let rules = sets.p1();
-            rules
-                .definitions
-                .get(card)
-                .ok()
-                .and_then(|definition| definition.plot_abilities().into_iter().next())
+            rules.special_action_move(card, action.player, events::Plot::ID)
         };
-        let Some(ability) = ability else {
+        let Some(planned) = planned else {
             rejected.write(actions::Rejected::CannotPlot { card });
             continue;
         };
@@ -69,7 +66,7 @@ pub fn r116_2k_plot_special_action(
             &mut commands,
             card,
             &stack::UnpaidCost {
-                mana: ability.plot_cost,
+                mana: planned.cost,
                 permanent: None,
                 self_cost: None,
                 tap_others: None,
@@ -92,42 +89,11 @@ pub fn r116_2k_plot_special_action(
             rejected.write(actions::Rejected::CannotPlot { card });
             continue;
         }
-        let Some(exile) = sets.p1().zones.find(EXILE, None) else {
-            rejected.write(actions::Rejected::CannotPlot { card });
-            continue;
-        };
-        let Some(from) = sets
-            .p1()
-            .entities
-            .get(card)
-            .ok()
-            .and_then(|found| found.get::<zones::InZone>().copied())
-        else {
-            rejected.write(actions::Rejected::CannotPlot { card });
-            continue;
-        };
         plots.write(Did(events::Plot {
             card,
             player: action.player,
         }));
-        sets.p0().announcer.zone_moves.write(Attempt(events::MoveToZone {
-            exiled_by: None,
-            object: card,
-            to: exile,
-            from: Some(*from),
-            cause: events::Plot::ID,
-            counters: Vec::new(),
-            is_entering_tapped: false,
-            enters_face: None,
-            then: Some(Box::new(
-                vocabulary::card_text::becomes(vocabulary::keywords::plot::PLOTTED).object_from(
-                    vocabulary::terms::ArgRef::NewObjectIn {
-                        object: events::MoveToZone::OBJECT,
-                        zone: events::MoveToZone::TO,
-                    },
-                ),
-            )),
-        }));
+        sets.p0().announcer.zone_moves.write(Attempt(planned.movement));
     }
 }
 

@@ -7,13 +7,11 @@ use vocabulary::logic::event::Event;
 
 use crate::Attempt;
 use crate::Did;
-use crate::EXILE;
 use crate::actions;
 use crate::datalog;
 use crate::events;
 use crate::rules;
 use crate::stack;
-use crate::zones;
 
 /// 116.2h A player who has a card with foretell in their hand may pay {2} and exile that card
 /// face down. This is a special action. A player may take this action any time they have
@@ -21,13 +19,16 @@ use crate::zones;
 ///
 /// # Notes
 ///
-/// The legality asked here (`Solver::foretell_legality`) is the same one the legal-action
-/// listing and the test oracle ask, so the three agree, as in `r116_2b_turn_face_up` and
-/// `r116_2k_plot_special_action`. Unlike plot, there is no main-phase or empty-stack condition:
-/// 116.2h says “any time they have priority during their turn” (702.143a), so foretelling is
-/// allowed in response to spells and abilities (Scryfall ruling 2021-02-05). The exiled card
-/// is face down (406.3); that status is the `FORETOLD` designation on the new object (see the
-/// keyword file’s `# Notes` for why it is not the battlefield `FaceDown` status).
+/// The cost and effect are read from the keyword's written `special_action` by the generic
+/// 116.2 runner (`Rules::special_action_move`), and its written `functions_in`/`only_if`
+/// (in hand, own turn) by the generic special-action legality; this file keeps only this
+/// rule's `Did`/`Rejected`. The legality asked here (`Solver::foretell_legality`)
+/// is the same one the legal-action listing and the test oracle ask, so the three agree, as in
+/// `r116_2b_turn_face_up` and `r116_2k_plot_special_action`. Unlike plot, there is no main-phase or
+/// empty-stack condition: 116.2h says “any time they have priority during their turn” (702.143a),
+/// so foretelling is allowed in response to spells and abilities (Scryfall ruling 2021-02-05). The
+/// exiled card is face down (406.3); that status is the `FORETOLD` designation on the new object
+/// (see the keyword file’s `# Notes` for why it is not the battlefield `FaceDown` status).
 pub fn r116_2h_foretell_special_action(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -55,11 +56,19 @@ pub fn r116_2h_foretell_special_action(
             rejected.write(actions::Rejected::CannotForetell { card });
             continue;
         }
+        let planned = {
+            let rules = sets.p1();
+            rules.special_action_move(card, action.player, events::Foretell::ID)
+        };
+        let Some(planned) = planned else {
+            rejected.write(actions::Rejected::CannotForetell { card });
+            continue;
+        };
         let paid = sets.p0().pay_total_cost(
             &mut commands,
             card,
             &stack::UnpaidCost {
-                mana: vocabulary::cost![2],
+                mana: planned.cost,
                 permanent: None,
                 self_cost: None,
                 tap_others: None,
@@ -82,47 +91,11 @@ pub fn r116_2h_foretell_special_action(
             rejected.write(actions::Rejected::CannotForetell { card });
             continue;
         }
-        let Some(exile) = sets.p1().zones.find(EXILE, None) else {
-            rejected.write(actions::Rejected::CannotForetell { card });
-            continue;
-        };
-        let Some(from) = sets
-            .p1()
-            .entities
-            .get(card)
-            .ok()
-            .and_then(|found| found.get::<zones::InZone>().copied())
-        else {
-            rejected.write(actions::Rejected::CannotForetell { card });
-            continue;
-        };
         foretells.write(Did(events::Foretell {
             card,
             player: action.player,
         }));
-        sets.p0().announcer.zone_moves.write(Attempt(events::MoveToZone {
-            exiled_by: None,
-            object: card,
-            to: exile,
-            from: Some(*from),
-            cause: events::Foretell::ID,
-            counters: Vec::new(),
-            is_entering_tapped: false,
-            enters_face: None,
-            then: Some(Box::new(
-                vocabulary::card_text::becomes(vocabulary::keywords::foretell::FORETOLD)
-                    .object_from(vocabulary::terms::ArgRef::NewObjectIn {
-                        object: events::MoveToZone::OBJECT,
-                        zone: events::MoveToZone::TO,
-                    })
-                    & vocabulary::card_text::becomes(vocabulary::FACE_DOWN).object_from(
-                        vocabulary::terms::ArgRef::NewObjectIn {
-                            object: events::MoveToZone::OBJECT,
-                            zone: events::MoveToZone::TO,
-                        },
-                    ),
-            )),
-        }));
+        sets.p0().announcer.zone_moves.write(Attempt(planned.movement));
     }
 }
 

@@ -236,6 +236,34 @@ fn a_sorcery_speed_card_cannot_be_suspended_on_an_opponents_turn() -> TestResult
 }
 
 #[test]
+fn a_sorcery_speed_card_can_be_suspended_on_an_opponents_turn_with_leyline_of_anticipation()
+-> TestResult {
+    let (mut game, [p1, p2]) = MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+        P1.battlefield([LEYLINE_OF_ANTICIPATION]).hand([ANCESTRAL_VISION]).mana_pool(mana![U]),
+        P2.active(),
+    ]);
+    let [vision] = game.player(p1).cards_in(HAND).exactly::<1>(ANCESTRAL_VISION)?;
+
+    game.play([p2.pass_priority()])?;
+    assert_eq!(game.priority_player(), Some(p1.id));
+    let rejections_before = game.rejection_count();
+    game.play([p1.suspend(vision)])?;
+
+    let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(ANCESTRAL_VISION)?;
+    assert_eq!(
+        game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(vocabulary::TIME)),
+        4,
+        "702.62a: exiled with four time counters"
+    );
+    assert_eq!(
+        game.rejection_count(),
+        rejections_before,
+        "116.2f/702.62a: Leyline of Anticipation lets its controller begin to cast a sorcery on an opponent’s turn, so suspending is allowed"
+    );
+    Ok(())
+}
+
+#[test]
 fn a_sorcery_speed_card_cannot_be_suspended_while_the_stack_is_not_empty() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([ANCESTRAL_VISION, LIGHTNING_BOLT]).mana_pool(mana![U, R]),

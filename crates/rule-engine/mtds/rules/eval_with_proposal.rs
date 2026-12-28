@@ -71,6 +71,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::DayNightIs(day_night) => answers.eval_day_night(*day_night),
         rules::Condition::FaceIs(face) => answers.eval_face_is(*face, viewpoint),
         rules::Condition::StackEmpty => answers.eval_stack_empty(),
+        rules::Condition::CouldBeginToCast => answers.eval_could_begin_to_cast(event, viewpoint, look_back),
         rules::Condition::ActivePlayer(reference) => {
             entity(reference).is_some_and(|holder| state.is_some_and(|s| *s.turn.active == holder))
         }

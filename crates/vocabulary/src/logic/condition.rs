@@ -82,6 +82,11 @@ pub enum Condition {
     /// 712.8d/e: the subject’s up face is this face (“front face up” / “back face up”).
     FaceIs(terms::Face),
     StackEmpty,
+    /// 702.62a: “you could begin to cast this card by putting it onto the stack” — the
+    /// timing part of that test (117.1a, with a waived sorcery-timing restriction
+    /// counting, as flash or “cast as though it had flash” waives it). Effects that
+    /// would prohibit casting (702.62c) are judged separately by the suspend legality.
+    CouldBeginToCast,
     ActivePlayer(terms::ArgRef),
     HasPriority(terms::ArgRef),
     ArgAmount(terms::ArgId, logic::Comparison),
@@ -301,7 +306,7 @@ impl Condition {
 
     /// Replace `THIS` (the ability's source) with the event's own role.
     #[must_use]
-    pub(crate) fn substitute_this(&self, subject: terms::ArgId) -> Self {}
+    pub fn substitute_this(&self, subject: terms::ArgId) -> Self {}
 
     pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
 

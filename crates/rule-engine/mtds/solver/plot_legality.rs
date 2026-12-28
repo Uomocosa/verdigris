@@ -1,11 +1,9 @@
 use bevy::prelude::Entity;
 
-use crate::cards;
+use crate::datalog;
 use crate::events;
 use crate::players;
 use crate::rules;
-use crate::turns;
-use crate::zones;
 
 pub fn plot_legality(
     answers: &rules::Rules,
@@ -13,65 +11,29 @@ pub fn plot_legality(
     player: players::PlayerId,
 ) -> rules::Legality {
     let mut why: Vec<rules::Why> = Vec::new();
-    let state = answers.state.single().ok();
-    let holder = state.and_then(|state| state.priority.holder);
+    let holder = answers.state.single().ok().and_then(|state| state.priority.holder);
     if holder != Some(player) {
         why.push(rules::Why::Restriction(events::plot::NO_PRIORITY));
     }
-    if state.is_none_or(|state| state.turn.active != player) {
-        why.push(rules::Why::Restriction(events::plot::NOT_OWN_TURN));
-    }
-    let in_main_phase = state.is_some_and(|state| {
-        matches!(
-            state.turn.step,
-            turns::Step::PrecombatMain | turns::Step::PostcombatMain
-        )
-    });
-    if !in_main_phase {
-        why.push(rules::Why::Restriction(events::plot::NOT_MAIN_PHASE));
-    }
     let event = events::Plot { card, player };
-    if !answers.eval(&rules::stack_empty(), &event, Some(card)) {
-        why.push(rules::Why::Restriction(events::plot::STACK_NOT_EMPTY));
-    }
-    let Ok(found) = answers.entities.get(card) else {
-        return rules::Legality::Illegal(
-            why.into_iter().chain([rules::Why::Restriction(events::plot::NOT_IN_HAND)]).collect(),
-        );
-    };
-    let in_hand = found.get::<zones::InZone>().is_some_and(|in_zone| {
-        answers.zones.find(zones::ZoneName::Hand, Some(player)) == Some(**in_zone)
-    });
-    if !in_hand {
-        why.push(rules::Why::Restriction(events::plot::NOT_IN_HAND));
-    }
-    let owned = found.get::<cards::Owner>().is_some_and(|owner| **owner == player);
-    if !owned {
-        why.push(rules::Why::Restriction(events::plot::NOT_OWNED));
-    }
-    let cost = answers
-        .definitions
-        .get(card)
-        .ok()
-        .and_then(|definition| definition.plot_abilities().into_iter().next())
-        .map(|ability| ability.plot_cost);
-    let Some(cost) = cost else {
-        why.push(rules::Why::Restriction(events::plot::NO_PLOT_ABILITY));
-        return rules::Legality::Illegal(why);
-    };
-    if cost.variable > 0 {
-        why.push(rules::Why::NotPerformable);
-        return rules::Legality::Illegal(why);
-    }
-    let mut pool = answers
-        .entities
-        .get(*player)
-        .ok()
-        .and_then(|found| found.get::<cards::ManaPool>().copied())
-        .unwrap_or_default();
-    if !pool.pay(cost) {
-        why.push(rules::Why::Restriction(events::plot::CANNOT_PAY));
-    }
+    why.extend(datalog::Solver::special_action_whys(
+        answers,
+        card,
+        player,
+        &event,
+        events::Plot::CARD,
+        &rules::SpecialActionRestrictions {
+            not_own_turn: Some(events::plot::NOT_OWN_TURN),
+            not_main_phase: Some(events::plot::NOT_MAIN_PHASE),
+            stack_not_empty: Some(events::plot::STACK_NOT_EMPTY),
+            not_in_hand: Some(events::plot::NOT_IN_HAND),
+            not_owned: Some(events::plot::NOT_OWNED),
+            no_ability: events::plot::NO_PLOT_ABILITY,
+            cannot_pay: events::plot::CANNOT_PAY,
+            designation: None,
+            cannot_begin_casting: None,
+        },
+    ));
     if why.is_empty() {
         rules::Legality::Legal
     } else {

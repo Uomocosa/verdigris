@@ -22,8 +22,17 @@ use crate::prelude::*;
 /// phase and no starting-deck object (a `MockGame` setup’s `.companion(..)` placement is the
 /// 103.2b reveal), so the condition is not evaluated against a deck here; fixtures state the
 /// printed condition over the library (see `Kaheera`’s fixture for the approximation and its
-/// gap). The in-game part — the 116.2g special action — is `r116_2g_companion_special_action`.
+/// gap). The in-game part is the special action written above
+/// (`special_action(pay {3}, put(THIS).into(HAND.of(YOU)))`, run by the generic 116.2 rule
+/// `Rules::special_action_move`); its legality reads the written `only_if` through the
+/// generic special-action legality — “once during the game” (702.139a) is written as
+/// `THIS.is(REVEALED_COMPANION)`, the designation the zone change drops (702.139c) — and
+/// `r116_2g_companion_special_action` keeps only its `Did`/`Rejected`. Outside the game
+/// is not a zone (400.11), so it names no `functions_in`.
 #[keyword(ID)]
-pub fn companion(condition: logic::Condition) -> logic::Keyword {}
+pub fn companion(condition: logic::Condition) -> logic::Keyword {
+    special_action(pay(cost![3]), put(THIS).into(HAND.of(YOU)))
+        .only_if(active_player(YOU) & main_phase() & stack_empty() & THIS.is(REVEALED_COMPANION))
+}
 
 const ID: terms::KeywordId = terms::KeywordId("702.139/companion");

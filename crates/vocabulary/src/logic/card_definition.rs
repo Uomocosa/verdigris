@@ -207,6 +207,11 @@ impl CardDefinition {
     #[must_use]
     pub fn suspend_abilities(&self) -> Vec<terms::SuspendAbility> {}
 
+    /// 116.2: every special action printed on this card (suspend, companion, foretell,
+    /// plot today), in printed order.
+    #[must_use]
+    pub fn special_actions(&self) -> Vec<terms::SpecialAction> {}
+
     /// 702.160a: every prototype ability printed on this card, in printed order.
     #[must_use]
     pub fn prototype_abilities(&self) -> Vec<terms::PrototypeAbility> {}

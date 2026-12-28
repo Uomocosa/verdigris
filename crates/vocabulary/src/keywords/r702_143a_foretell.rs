@@ -38,14 +38,17 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The special action (`r116_2h_foretell_special_action`) pays {2} and exiles the card face
-/// down, marking the new object [`FORETOLD`]; the cast from exile is the graveyard-shape
-/// permission with the foretell cost written on it (the escape shape, 702.138a):
+/// The special action written above (`special_action(pay {2}, exile(THIS).face_down()
+/// .becoming(FORETOLD))`) is run by the generic 116.2 rule (`Rules::special_action_move`);
+/// `r116_2h_foretell_special_action` keeps only its `Did`/`Rejected`; its legality reads the
+/// written `functions_in(HAND)` and `only_if(active_player(YOU))` through the generic
+/// special-action legality. The cast from exile is the
+/// graveyard-shape permission with the foretell cost written on it (the escape shape, 702.138a):
 /// `THIS.may_be_cast_from(EXILE).if_(..).by(pay(..).rather_than(MANA_COST))`, where the
 /// permission's condition is 702.143a's “after the current turn has ended” and reaches the
 /// cost, taken through the ordinary announced-alternative-cost
 /// path (601.2b, 601.2f–h). `CardDefinition::foretell_abilities` reads the cost back from the
-/// keyword's parameter and this ability, so the special-action legality keeps the shape it had. The
+/// keyword's parameter and this ability. The
 /// cast has no main-phase or empty-stack condition of its own: a foretold
 /// spell is cast under its own timing rules, so an instant may be cast on the next player's
 /// turn and a sorcery waits for its controller's main phase (702.143a; Scryfall ruling
@@ -69,6 +72,9 @@ use crate::prelude::*;
 /// cast never needs a variable payment.
 #[keyword("702.143a/foretell")]
 pub fn foretell(cost: logic::Mana) -> logic::Keyword {
+    special_action(pay(cost![2]), exile(THIS).face_down().becoming(FORETOLD))
+        .only_if(active_player(YOU))
+        .functions_in(HAND);
     THIS.may_be_cast_from(EXILE).if_(foretold_castable()).by(pay(cost).rather_than(MANA_COST))
 }
 

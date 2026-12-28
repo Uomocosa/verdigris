@@ -141,6 +141,10 @@ impl CostOrEffect {
     pub fn with(self, amount: impl Into<terms::CounterAmount>) -> logic::Effect { self.effect.with(amount) }
     #[must_use]
     pub fn face_down(self) -> logic::Effect { self.effect.face_down() }
+    #[must_use]
+    pub fn becoming(self, designation: terms::Designation) -> logic::Effect {
+        self.effect.becoming(designation)
+    }
 }
 
 impl logic::May for CostOrEffect {

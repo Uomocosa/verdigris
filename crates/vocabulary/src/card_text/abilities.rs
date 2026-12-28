@@ -97,6 +97,19 @@ pub fn activated(
 }
 
 #[must_use]
+pub fn special_action(
+    cost: impl Into<logic::Cost>,
+    effect: impl Into<logic::Effect>,
+) -> terms::SpecialAction {
+    terms::SpecialAction {
+        cost: cost.into(),
+        effect: effect.into(),
+        functions_in: None,
+        only_if: None,
+    }
+}
+
+#[must_use]
 pub fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
     terms::ActivatedAbility::Mana {
         cost: logic::Cost::from(card_text::tap(THIS)),

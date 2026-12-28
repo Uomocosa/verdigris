@@ -37,12 +37,12 @@ pub use crate::terms::{
     PermanentActivation, PhasedOut, PhasedOutIndirectly, Player, PlayerId, PlayerQuantity,
     PlayerQuantityOf, PowerToughness, PrototypeAbility, Prototyped, ReplacedAttempt, Replacement,
     ReplacementInstance, ReplacementOutcome, Restriction, ResultId, RuleChange, RuleId, ScaledCost,
-    SelfCost, Speed, SpliceAbility, Statement, StaticAbility, Status, StatusItem, StillInTheGame,
-    Subject, SubtypeId, SummoningSick, Supertype, Symbol, THIS_COMBAT, THIS_TURN, TapOthers,
-    Tapped, TargetWord, TextChange, TextChangeKind, Then, This, Timing, Token, TotalPower, Trigger,
-    TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn, TurnedUpModification,
-    UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness, Why, Window, Won,
-    WorldSince, X, Zone, ZoneContents, ZoneName,
+    SelfCost, SpecialAction, Speed, SpliceAbility, Statement, StaticAbility, Status, StatusItem,
+    StillInTheGame, Subject, SubtypeId, SummoningSick, Supertype, Symbol, THIS_COMBAT, THIS_TURN,
+    TapOthers, Tapped, TargetWord, TextChange, TextChangeKind, Then, This, Timing, Token,
+    TotalPower, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn,
+    TurnedUpModification, UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness, Why,
+    Window, Won, WorldSince, X, Zone, ZoneContents, ZoneName,
 };
 pub use crate::terms::{activate, cast};
 #[cfg(feature = "testing")]

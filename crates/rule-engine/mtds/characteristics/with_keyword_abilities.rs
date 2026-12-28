@@ -52,6 +52,7 @@ pub fn with_keyword_abilities(
             | effects::Modification::Rule(_)
             | effects::Modification::TextChange(_)
             | effects::Modification::ModeCount(_)
+            | effects::Modification::SpecialAction(_)
             | effects::Modification::Cost(_) => {}
         }
     }

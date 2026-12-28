@@ -29,16 +29,19 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The special action (`r116_2k_plot_special_action`) pays `plot_cost` and exiles the card,
-/// marking the new object [`PLOTTED`]; the cast from exile is the graveyard-shape permission
-/// with the cast written on it (the escape shape, 702.138a):
+/// The special action written above (`special_action(pay(cost), exile(THIS)
+/// .becoming(PLOTTED))`) is run by the generic 116.2 rule (`Rules::special_action_move`);
+/// `r116_2k_plot_special_action` keeps only its `Did`/`Rejected`; its legality reads the
+/// written `functions_in(HAND)` and `only_if` through the generic special-action legality.
+/// The cast from exile is the
+/// graveyard-shape permission with the cast written on it (the escape shape, 702.138a):
 /// `THIS.may_be_cast_from(EXILE).if_(..)`
 /// `.by(cast_without_paying(THIS).rather_than(MANA_COST))` — cast without paying its mana
 /// cost, mana {0}, 702.170d's timing as the permission's condition reaching the cost —
 /// taken through the ordinary
 /// announced-alternative-cost path (601.2b, 601.2f–h).
 /// `CardDefinition::plot_abilities` reads the plot cost back from the keyword's parameter and the
-/// cast from this ability, so the special-action legality keeps the shape it had.
+/// cast from this ability.
 ///
 /// Rule 116.2k states the special-action timing without “main phase” (“any time they have
 /// priority during their own turn while the stack is empty”); 702.170a's keyword text adds
@@ -52,6 +55,9 @@ use crate::prelude::*;
 /// also remove the cost here — no such card is modelled.
 #[keyword("702.170a/plot")]
 pub fn plot(cost: logic::Mana) -> logic::Keyword {
+    special_action(pay(cost), exile(THIS).becoming(PLOTTED))
+        .only_if(active_player(YOU) & main_phase() & stack_empty())
+        .functions_in(HAND);
     THIS.may_be_cast_from(EXILE)
         .if_(plotted_castable())
         .by(cast_without_paying(THIS).rather_than(MANA_COST))

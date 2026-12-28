@@ -1,12 +1,9 @@
 use bevy::prelude::Entity;
 
-use crate::cards;
 use crate::datalog;
 use crate::events;
 use crate::players;
 use crate::rules;
-use crate::turns;
-use crate::zones;
 
 pub fn suspend_legality(
     answers: &rules::Rules,
@@ -14,28 +11,29 @@ pub fn suspend_legality(
     player: players::PlayerId,
 ) -> rules::Legality {
     let mut why: Vec<rules::Why> = Vec::new();
-    let state = answers.state.single().ok();
-    let holder = state.and_then(|state| state.priority.holder);
+    let holder = answers.state.single().ok().and_then(|state| state.priority.holder);
     if holder != Some(player) {
         why.push(rules::Why::Restriction(events::suspend::NO_PRIORITY));
     }
-    let Ok(found) = answers.entities.get(card) else {
-        return rules::Legality::Illegal(
-            why.into_iter()
-                .chain([rules::Why::Restriction(events::suspend::NOT_IN_HAND)])
-                .collect(),
-        );
-    };
-    let in_hand = found.get::<zones::InZone>().is_some_and(|in_zone| {
-        answers.zones.find(zones::ZoneName::Hand, Some(player)) == Some(**in_zone)
-    });
-    if !in_hand {
-        why.push(rules::Why::Restriction(events::suspend::NOT_IN_HAND));
-    }
-    let owned = found.get::<cards::Owner>().is_some_and(|owner| **owner == player);
-    if !owned {
-        why.push(rules::Why::Restriction(events::suspend::NOT_OWNED));
-    }
+    let event = events::Suspend { card, player };
+    why.extend(datalog::Solver::special_action_whys(
+        answers,
+        card,
+        player,
+        &event,
+        events::Suspend::CARD,
+        &rules::SpecialActionRestrictions {
+            not_own_turn: None,
+            not_main_phase: None,
+            stack_not_empty: None,
+            not_in_hand: Some(events::suspend::NOT_IN_HAND),
+            not_owned: Some(events::suspend::NOT_OWNED),
+            no_ability: events::suspend::NO_SUSPEND_ABILITY,
+            cannot_pay: events::suspend::CANNOT_PAY,
+            designation: None,
+            cannot_begin_casting: Some(events::suspend::CANNOT_BEGIN_CASTING),
+        },
+    ));
     let cast_event = events::Cast {
         spell: card,
         caster: player,
@@ -50,48 +48,11 @@ pub fn suspend_legality(
         if let rules::Change::Restrict { restriction, .. } = change
             && !answers.eval(&restriction.condition, &cast_event, Some(card))
         {
-            why.push(rules::Why::Restriction(restriction.id));
+            let prohibition = rules::Why::Restriction(restriction.id);
+            if !why.contains(&prohibition) {
+                why.push(prohibition);
+            }
         }
-    }
-    let definition = answers.definitions.get(card).ok();
-    let Some(cost) = definition
-        .and_then(|definition| definition.suspend_abilities().into_iter().next())
-        .map(|ability| ability.suspend_cost)
-    else {
-        why.push(rules::Why::Restriction(events::suspend::NO_SUSPEND_ABILITY));
-        return rules::Legality::Illegal(why);
-    };
-    let instant_speed = definition.is_some_and(|definition| {
-        definition.type_line.types.contains(&vocabulary::terms::CardType::Instant)
-            || definition.keywords().any(|keyword| keyword.id == vocabulary::keywords::flash().id)
-    });
-    if !instant_speed {
-        let sorcery_timing = state.is_some_and(|state| {
-            state.turn.active == player
-                && matches!(
-                    state.turn.step,
-                    turns::Step::PrecombatMain | turns::Step::PostcombatMain
-                )
-        });
-        let event = events::Suspend { card, player };
-        if !sorcery_timing || !answers.eval(&rules::stack_empty(), &event, Some(card)) {
-            why.push(rules::Why::Restriction(
-                events::suspend::CANNOT_BEGIN_CASTING,
-            ));
-        }
-    }
-    if cost.variable > 0 {
-        why.push(rules::Why::NotPerformable);
-        return rules::Legality::Illegal(why);
-    }
-    let mut pool = answers
-        .entities
-        .get(*player)
-        .ok()
-        .and_then(|found| found.get::<cards::ManaPool>().copied())
-        .unwrap_or_default();
-    if !pool.pay(cost) {
-        why.push(rules::Why::Restriction(events::suspend::CANNOT_PAY));
     }
     if why.is_empty() {
         rules::Legality::Legal
