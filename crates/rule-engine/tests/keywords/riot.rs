@@ -214,8 +214,12 @@ fn riot_wurm_devouring_nothing_and_declining_riot_can_attack() -> TestResult {
         game.is_attacking(entered),
         "702.136a: riot declined, so it gains haste even though devour sacrificed nothing"
     );
+    let on_stack = game
+        .get::<crate::zones::LeftZone>(wurm)
+        .map(|left| *left)
+        .expect("the hand card's successor is the spell on the stack");
     assert_eq!(
-        game.get::<crate::stack::EnteringChoicesMade>(wurm)
+        game.get::<crate::stack::EnteringChoicesMade>(on_stack)
             .map(|made| made.count(vocabulary::terms::KeywordId("702.82/devour"), 0)),
         Some(0),
         "702.82b: nothing sacrificed, so it devoured 0 creatures"
@@ -275,8 +279,12 @@ fn riot_wurm_devouring_a_creature_and_declining_riot_can_attack() -> TestResult 
     game.play([p1.choose_replacement(declined)])?;
     let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RIOT_WURM)?;
     assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+    let on_stack = game
+        .get::<crate::zones::LeftZone>(wurm)
+        .map(|left| *left)
+        .expect("the hand card's successor is the spell on the stack");
     assert_eq!(
-        game.get::<crate::stack::EnteringChoicesMade>(wurm)
+        game.get::<crate::stack::EnteringChoicesMade>(on_stack)
             .map(|made| made.count(vocabulary::terms::KeywordId("702.82/devour"), 0)),
         Some(1),
         "702.82b: one creature sacrificed, recorded under the devour keyword id"

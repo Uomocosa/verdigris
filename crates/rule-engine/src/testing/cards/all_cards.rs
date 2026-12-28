@@ -296,6 +296,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::SWAMP,
     testing::SPORE_CRAWLER,
     testing::STEELING_STANCE,
+    testing::TEST_AMPLIFY_RED,
     testing::TEST_ATTACK_ALONE,
     testing::TEST_ATTACK_COST_PAYER,
     testing::TEST_ATTACK_COST_TAPPER,

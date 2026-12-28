@@ -50,8 +50,12 @@ fn devour_sacrificing_a_creature_enters_with_a_counter_per_creature() -> TestRes
     let mut expected = counters::Counters::default();
     expected.add(PLUS_ONE_PLUS_ONE, 1);
     assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+    let on_stack = game
+        .get::<crate::zones::LeftZone>(wurm)
+        .map(|left| *left)
+        .expect("the hand card's successor is the spell on the stack");
     assert_eq!(
-        game.get::<crate::stack::EnteringChoicesMade>(wurm)
+        game.get::<crate::stack::EnteringChoicesMade>(on_stack)
             .map(|made| made.count(vocabulary::terms::KeywordId("702.82/devour"), 0)),
         Some(1),
         "702.82b: the number sacrificed is recorded under the devour keyword id"

@@ -4,8 +4,21 @@ use bevy::ecs::system::ScheduleSystem;
 use crate::Attempt;
 use crate::comprehensive_rules;
 use crate::events;
+use crate::rules;
 
 pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
+    let reveal = (
+        rules::bevy_systems::trace_attempt::trace_attempt::<events::RevealTop>,
+        comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::
+            r614_1a_r614_5_r616_1_replacement_effects::<events::RevealTop>,
+        rules::bevy_systems::trace_resolve::trace_resolve::<events::RevealTop>,
+        rules::bevy_systems::trace_attempt::trace_attempt::<events::Reveal>,
+        comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::
+            r614_1a_r614_5_r616_1_replacement_effects::<events::Reveal>,
+        rules::bevy_systems::trace_resolve::trace_resolve::<events::Reveal>,
+        comprehensive_rules::r701_20a_reveal_top::r701_20a_reveal_top(),
+    )
+        .chain();
     (
         (
             Attempt::<events::AddPhase>::resolved_by(
@@ -48,15 +61,7 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             ),
         )
             .chain(),
-        (
-            Attempt::<events::RevealTop>::resolved_by(
-                comprehensive_rules::r701_20a_reveal_top::r701_20a_reveal_top(),
-            ),
-            Attempt::<events::Reveal>::resolved_by(
-                comprehensive_rules::r701_20a_reveal_top::r701_20a_reveal_top(),
-            ),
-        )
-            .chain(),
+        reveal,
         Attempt::<events::CastDuringResolution>::resolved_by(
             (
                 comprehensive_rules::r702_88a_rebound::r702_88a_rebound(),
