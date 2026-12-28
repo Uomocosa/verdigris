@@ -116,6 +116,7 @@ pub fn expect(
 
 #[cfg(test)]
 mod tests {
+    use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::cards;
     use crate::mana;
@@ -125,32 +126,39 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, p2]) =
-            MockGame::new([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2]);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LIGHTNING_BOLT, RAISE_THE_ALARM, ACT_OF_TREASON])
+                .battlefield([SOLDIER_TOKEN])
+                .mana_pool(mana![3, W, R, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
         let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [alarm] = game.player(p1).cards_in(HAND).exactly::<1>(RAISE_THE_ALARM)?;
+        let [act] = game.player(p1).cards_in(HAND).exactly::<1>(ACT_OF_TREASON)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
 
-        game.play([p1.cast(bolt).targeting(p2).end_turn(), p2.end_turn()])?;
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+            p1.cast(alarm).pass_priority(),
+            p2.pass_priority(),
+            p1.cast(act).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
 
         assert_eq!(
             expect(
                 &game,
                 [
-                    P1.graveyard([LIGHTNING_BOLT]).empty_hand().mana_pool(cards::ManaPool::EMPTY),
-                    P2.life(17),
+                    P1.graveyard([LIGHTNING_BOLT, RAISE_THE_ALARM, ACT_OF_TREASON])
+                        .empty_hand()
+                        .battlefield([GRIZZLY_BEARS, SOLDIER_TOKEN, SOLDIER_TOKEN, SOLDIER_TOKEN,])
+                        .mana_pool(cards::ManaPool::EMPTY),
+                    P2.life(17).empty_battlefield(),
                 ],
             ),
             Ok(())
         );
-        Ok(())
-    }
-
-    #[test]
-    fn expect_reports_every_difference_at_once() -> TestResult {
-        let (mut game, [p1, p2]) =
-            MockGame::new([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2]);
-        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
-
-        game.play([p1.cast(bolt).targeting(p2).end_turn(), p2.end_turn()])?;
 
         let error = expect(
             &game,
@@ -164,7 +172,7 @@ mod tests {
             error,
             TestError::Expect(ExpectError::Differences(
                 "- P1 hand: expected [Lightning Bolt], found []\n\
-                 - P1 graveyard: expected [], found [Lightning Bolt]\n\
+                 - P1 graveyard: expected [], found [Act of Treason, Lightning Bolt, Raise the Alarm]\n\
                  - P1 mana_pool: expected 1R, found empty\n\
                  - P2 life: expected 20, found 17"
                     .to_string()

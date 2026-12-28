@@ -13,16 +13,45 @@ pub fn zone_difference(
         .iter()
         .filter_map(|definition| definition.names().first().map(|name| name.as_str().to_owned()))
         .collect();
-    let mut found_names: Vec<String> = game
-        .cards_in_zone(player, zone)
-        .iter()
-        .filter_map(|object| match object {
-            testing::ZoneObject::Card { names, .. } => {
-                names.first().map(|name| name.as_str().to_owned())
-            }
-            testing::ZoneObject::Trigger { .. } => None,
-        })
-        .collect();
+    let mut found_names: Vec<String> = if zone == zones::ZoneName::Battlefield {
+        let world = game.app.world();
+        let battlefield_zones: Vec<_> = world
+            .iter_entities()
+            .filter(|entity| {
+                entity
+                    .get::<zones::ZoneName>()
+                    .is_some_and(|found| *found == zones::ZoneName::Battlefield)
+            })
+            .map(|entity| entity.id())
+            .collect();
+        let found: Vec<String> = world
+            .iter_entities()
+            .filter(|entity| {
+                entity
+                    .get::<zones::InZone>()
+                    .is_some_and(|in_zone| battlefield_zones.contains(&**in_zone))
+                    && entity
+                        .get::<cards::Controller>()
+                        .is_some_and(|controller| **controller == player)
+            })
+            .filter_map(|entity| entity.get::<cards::CardDefinition>())
+            .filter_map(|definition| {
+                definition.names().first().map(|name| name.as_str().to_owned())
+            })
+            .collect();
+        bevy::log::trace!(target: "verdigris::400.1", ?zone, queried_controller = ?player, cards = found.len(), counted_by = "controller", "zone_difference found cards");
+        found
+    } else {
+        game.cards_in_zone(player, zone)
+            .iter()
+            .filter_map(|object| match object {
+                testing::ZoneObject::Card { names, .. } => {
+                    names.first().map(|name| name.as_str().to_owned())
+                }
+                testing::ZoneObject::Trigger { .. } => None,
+            })
+            .collect()
+    };
     expected_names.sort();
     found_names.sort();
     if expected_names == found_names {

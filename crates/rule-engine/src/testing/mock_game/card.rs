@@ -34,7 +34,14 @@ impl Card {
 
 #[rustfmt::skip]
 impl From<Card> for cards::CardDefinition {
-    fn from(card: Card) -> Self { (card.definition)() }
+    fn from(card: Card) -> Self {
+        let mut definition = (card.definition)();
+        if definition.name.is_empty() {
+            bevy::log::trace!(fixture_name = %card.name, "naming unnamed definition from fixture");
+            definition.name = (*card.name).into();
+        }
+        definition
+    }
 }
 
 #[cfg(test)]
