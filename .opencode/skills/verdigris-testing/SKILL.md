@@ -58,7 +58,7 @@ a lookup after `play` silently depends on the card not having moved.
 
 Tests drive the game only through `MockGame` builder setup and player actions.
 A legal action has a verb (`p1.concede()`); if one is missing, add it in
-`crates/rule-engine/src/testing/__app__/` instead of using raw `game.act(..)`.
+`crates/rule-engine/src/testing/mock_game/` instead of using raw `game.act(..)`.
 Answering a hook (`ChooseMay`, 103.6) is a legal action too: it has no verb
 yet, so the next test that needs it adds `choose_may` there. Raw `game.act(..)`
 stays only in tests that check the engine rejects an action
@@ -101,7 +101,7 @@ fn trample_assigns_excess_damage_to_the_defending_player()
 Cards in tests come from `testing` fixtures (`testing::GRIZZLY_BEARS`, …; call
 `(FIXTURE.definition)()` where a `CardDefinition` is needed), never built by
 hand in a test (RATIONALE §20, SMELLS S11). A missing card gets a new fixture in
-`crates/rule-engine/src/testing/__fixtures__/`. A new fixture is a real card
+`crates/rule-engine/src/testing/cards/`. A new fixture is a real card
 whenever the engine can express its whole printed text; `TEST_*` cards are
 placeholders until enough rules exist for a real card, and never added when a
 real card fits. A static ability of a permanent reaches only the battlefield;

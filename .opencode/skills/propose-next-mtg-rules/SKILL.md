@@ -112,7 +112,7 @@ Then: the existing tests you searched, and why this one is not a duplicate.
 
 **Cards** (optional) — only if no fixture card exercises the rule. Real MTG name and real
 Oracle text, the `testing::Card` fixture (rust fence, like
-`src/testing/__fixtures__/typhoid_rats.rs`), and any card syntax that must grow to write it.
+`src/testing/cards/typhoid_rats.rs`), and any card syntax that must grow to write it.
 Card text is the syntax: the definition uses the card's own words.
 
 **Code previews** — `+`/`-`/`!` previews (diff fences) for: the new rule file (doc comment

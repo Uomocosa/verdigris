@@ -11,7 +11,7 @@ use crate::zones;
 use crate::{BATTLEFIELD, COMMAND_ZONE, GRAVEYARD, HAND, LIBRARY};
 
 pub fn spawn_game(
-    builder: &testing::MockGameBuilder,
+    builder: &testing::GameBuilder,
     players: &[testing::PlayerSetup],
 ) -> (testing::MockGame, Vec<players::PlayerId>) {
     for (index, setup) in players.iter().enumerate() {
@@ -36,7 +36,7 @@ pub fn spawn_game(
     if std::env::var("RUST_LOG").is_ok() {
         app.add_plugins(bevy::log::LogPlugin::default());
     }
-    let entities = testing::MockGameBuilder::spawn_players(&mut app, players);
+    let entities = testing::GameBuilder::spawn_players(&mut app, players);
 
     let zone_maps: Vec<BTreeMap<zones::ZoneName, Entity>> = entities
         .iter()
@@ -67,22 +67,16 @@ pub fn spawn_game(
         }
 
         let battlefield = player_zones.get(&*BATTLEFIELD).copied().unwrap_or(Entity::PLACEHOLDER);
-        testing::MockGameBuilder::spawn_battlefield(
-            &mut app,
-            *player,
-            setup,
-            battlefield,
-            &entities,
-        );
-        testing::MockGameBuilder::spawn_tapped_battlefield(&mut app, *player, setup, battlefield);
+        testing::GameBuilder::spawn_battlefield(&mut app, *player, setup, battlefield, &entities);
+        testing::GameBuilder::spawn_tapped_battlefield(&mut app, *player, setup, battlefield);
 
-        testing::MockGameBuilder::spawn_graveyard(&mut app, *player, setup, player_zones);
-        testing::MockGameBuilder::spawn_command_zone(&mut app, *player, setup, player_zones);
-        testing::MockGameBuilder::spawn_companion(&mut app, *player, setup);
-        testing::MockGameBuilder::spawn_exile(&mut app, *player, setup, exile);
+        testing::GameBuilder::spawn_graveyard(&mut app, *player, setup, player_zones);
+        testing::GameBuilder::spawn_command_zone(&mut app, *player, setup, player_zones);
+        testing::GameBuilder::spawn_companion(&mut app, *player, setup);
+        testing::GameBuilder::spawn_exile(&mut app, *player, setup, exile);
 
-        testing::MockGameBuilder::spawn_library(&mut app, *player, setup, player_zones);
-        testing::MockGameBuilder::spawn_attraction_deck(&mut app, *player, setup, player_zones);
+        testing::GameBuilder::spawn_library(&mut app, *player, setup, player_zones);
+        testing::GameBuilder::spawn_attraction_deck(&mut app, *player, setup, player_zones);
     }
 
     let active = entities
@@ -117,7 +111,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let builder = MockGameBuilder::default();
+        let builder = GameBuilder::default();
         let (game, entities) = spawn_game(&builder, &[P1, P2.active()]);
 
         assert_eq!(entities.len(), 2);

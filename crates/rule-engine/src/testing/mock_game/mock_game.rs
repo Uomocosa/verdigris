@@ -41,7 +41,7 @@ impl MockGame {
 #[rustfmt::skip]
 impl MockGame {
     #[must_use]
-    pub fn builder() -> testing::MockGameBuilder { testing::MockGameBuilder::default() }
+    pub fn builder() -> testing::GameBuilder { testing::GameBuilder::default() }
 
     #[must_use]
     pub const fn player(&self, player: testing::TestPlayer) -> testing::PlayerView<'_> { testing::PlayerView::from_game_and_player(self, player) }

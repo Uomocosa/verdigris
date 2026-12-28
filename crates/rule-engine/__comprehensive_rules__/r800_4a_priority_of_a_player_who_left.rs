@@ -29,7 +29,7 @@ const CAUSE: rules::EventId = rules::EventId("800.4a/player-left");
 /// objects or players end”; “Then, if that player controlled any objects on the stack not
 /// represented by cards, those objects cease to exist”.
 ///
-/// Zones are spawned in `mtds/mock_game_builder/spawn_game.rs`: exile is one ownerless zone shared
+/// Zones are spawned in `mtds/game_builder/spawn_game.rs`: exile is one ownerless zone shared
 /// by all players (400.1); the battlefield is still per-player (a 400.1 difference, queued).
 pub fn r800_4a_priority_of_a_player_who_left() -> ScheduleConfigs<ScheduleSystem> {
     (

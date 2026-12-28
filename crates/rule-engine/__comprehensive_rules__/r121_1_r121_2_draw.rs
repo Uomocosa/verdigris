@@ -40,7 +40,7 @@ use crate::zones;
 ///
 /// # Notes
 ///
-/// The top card of a library is the first card in its `ZoneContents`, and `MockGameBuilder` lists a
+/// The top card of a library is the first card in its `ZoneContents`, and `GameBuilder` lists a
 /// library top first.
 ///
 /// The choice and cost clauses of 121.2b are not yet expressible: no card offers a choice to draw

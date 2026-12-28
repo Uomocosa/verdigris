@@ -13,13 +13,13 @@ use crate::testing;
 use crate::turns;
 use crate::zones;
 
-pub struct MockGameBuilder {
+pub struct GameBuilder {
     pub(crate) turn_number: u32,
     pub(crate) step: turns::Step,
     pub(crate) seed: u64,
 }
 
-impl Default for MockGameBuilder {
+impl Default for GameBuilder {
     fn default() -> Self {
         Self {
             turn_number: 1,
@@ -29,7 +29,7 @@ impl Default for MockGameBuilder {
     }
 }
 
-impl MockGameBuilder {
+impl GameBuilder {
     #[must_use]
     pub const fn seed(mut self, seed: u64) -> Self {
         self.seed = seed;
@@ -63,7 +63,7 @@ impl MockGameBuilder {
 }
 
 #[atomic_delegates]
-impl MockGameBuilder {
+impl GameBuilder {
     pub(crate) fn spawn_game(
         &self,
         players: &[testing::PlayerSetup],
@@ -110,7 +110,7 @@ impl MockGameBuilder {
     }
 }
 
-impl MockGameBuilder {
+impl GameBuilder {
     pub(crate) fn spawn_exile(
         app: &mut App,
         player: players::PlayerId,
@@ -178,7 +178,7 @@ mod tests {
     use crate::turns;
     use crate::zones;
 
-    use super::MockGameBuilder;
+    use super::GameBuilder;
 
     #[test]
     fn test_usage() {
@@ -198,7 +198,7 @@ mod tests {
         let battlefield = app.world_mut().spawn_empty().id();
         let setup = P1.battlefield_tapped([GRIZZLY_BEARS]);
 
-        MockGameBuilder::spawn_tapped_battlefield(&mut app, player, &setup, battlefield);
+        GameBuilder::spawn_tapped_battlefield(&mut app, player, &setup, battlefield);
 
         let mut found = app
             .world_mut()
@@ -220,7 +220,7 @@ mod tests {
         let player_zones = BTreeMap::from([(zones::ZoneName::Graveyard, graveyard)]);
         let setup = P1.graveyard([DREG_MANGLER]);
 
-        MockGameBuilder::spawn_graveyard(&mut app, player, &setup, &player_zones);
+        GameBuilder::spawn_graveyard(&mut app, player, &setup, &player_zones);
 
         let mut found = app
             .world_mut()

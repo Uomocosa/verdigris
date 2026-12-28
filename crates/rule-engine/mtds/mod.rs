@@ -22,6 +22,8 @@ pub mod effect_performer;
 pub mod evaluator;
 #[cfg(feature = "testing")]
 pub mod expected_targets;
+#[cfg(feature = "testing")]
+pub mod game_builder;
 pub mod game_history;
 pub mod game_mut;
 pub mod game_rng;
@@ -30,8 +32,6 @@ pub mod hook_queue;
 pub mod mana_pool;
 #[cfg(feature = "testing")]
 pub mod mock_game;
-#[cfg(feature = "testing")]
-pub mod mock_game_builder;
 pub mod modifications_cache;
 pub mod move_announcer;
 #[cfg(feature = "testing")]

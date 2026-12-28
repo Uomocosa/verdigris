@@ -19,7 +19,7 @@ card! {
 **A line inside `card!` over 100 chars.**
 rustfmt does not format macro bodies, so long lines never get wrapped for you; split
 one argument per line with trailing commas (as in
-`crates/rule-engine/src/testing/__fixtures__/cards/felidar_sovereign.rs:20`).
+`crates/rule-engine/src/testing/cards/felidar_sovereign.rs:20`).
 
 ```rust
 // Bad: one 100+ char line rustfmt will not split.
@@ -69,9 +69,9 @@ timing::beginning_of(UPKEEP)
 turns::beginning_of(UPKEEP)
 ```
 
-**New test cards outside `src/testing/__fixtures__/cards/`.**
+**New test cards outside `src/testing/cards/`.**
 Stray fixture locations make cards undiscoverable; every test card lives in
-`crates/rule-engine/src/testing/__fixtures__/cards/`.
+`crates/rule-engine/src/testing/cards/`.
 
 **A test binding named for its role instead of the card it holds.**
 `kept`, `buried`, `attacking`, `blocker`, `dead` say what the scenario expects, not which
@@ -155,7 +155,7 @@ all(creature() & controlled_by(YOU) & !token()).gain(vigilance()),
 **A `let` that hides oracle wording.**
 Binding a repeated condition gives it a name the card never uses; repeat the condition
 the way the oracle text repeats it (as in
-`crates/rule-engine/src/testing/__fixtures__/cards/always_watching.rs:8-9`).
+`crates/rule-engine/src/testing/cards/always_watching.rs:8-9`).
 
 ```rust
 // Bad

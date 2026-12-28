@@ -19,6 +19,8 @@ mod awakening_of_vitu_ghazi;
 mod azusa_lost_but_seeking;
 mod barbed_batterfist;
 mod barbed_lightning;
+#[path = "__basic__/mod.rs"]
+mod basic;
 mod basilica_screecher;
 mod battlegrowth;
 mod bedhead_beastie;
@@ -772,6 +774,7 @@ pub use zoetic_cavern::ZOETIC_CAVERN;
 
 mod all_cards;
 pub use all_cards::ALL_CARDS;
+pub use basic::newtypes::TestCardName;
 pub use chief_engineer::CHIEF_ENGINEER;
 pub use inspiring_statuary::INSPIRING_STATUARY;
 pub use merrow_skyswimmer::MERROW_SKYSWIMMER;

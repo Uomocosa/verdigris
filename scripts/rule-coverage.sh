@@ -11,7 +11,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 rules_dir="$root/crates/rule-engine/__comprehensive_rules__"
 plugin_dir="$root/crates/rule-engine/mtds/rules_plugin"
-fixtures_dir="$root/crates/rule-engine/src/testing/__fixtures__"
+fixtures_dir="$root/crates/rule-engine/src/testing"
 comp_rules="$root/docs/MagicCompRules-20250919.txt"
 
 # A quoted rule is a doc line "/// 704.5g If ..." or "/// 121.1. A ..." (the CR

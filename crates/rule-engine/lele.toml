@@ -45,7 +45,7 @@ path = "__comprehensive_rules__"
 reason = "Holds only Comprehensive Rules Bevy systems, one file per rule; shared items live at the crate root."
 [[glob_import]]
 module = "testing::prelude"
-folders = ["src/testing/__fixtures__/cards"]
+folders = ["src/testing/cards"]
 reason = "Card fixtures read like oracle text; DSL names are used bare."
 [[glob_import]]
 module = "rules::prelude"
@@ -85,7 +85,7 @@ path = "__comprehensive_rules__"
 reason = "Rule files have no test_usage by VRDG005; every rule test is named for the behaviour it checks."
 replaced_by = "rule_tests"
 [[rules.lint.test_usage.exempt]]
-path = "src/testing/__fixtures__/cards"
+path = "src/testing/cards"
 reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every fixture card and the rule tests use them."
 
 # LELECORE007 · A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that…
@@ -234,10 +234,6 @@ workspace = true
 
 # LELETEST005 · A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and…
 [rules.lint.test_module_items]
-workspace = true
-
-# LELETEST006 · `src/testing/` holds only `mod.rs`, `__basic__/` and the four roles `__app__/`, `__queries__/`,…
-[rules.lint.testing_layout]
 workspace = true
 
 # LELEGPUI001 · A render type constructed in production must have a `*_ui_png_preview` test.

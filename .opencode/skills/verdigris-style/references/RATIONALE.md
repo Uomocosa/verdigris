@@ -69,7 +69,7 @@ rather than binding it with `let`. A name a fixture needs goes into
 `src/testing/prelude/mod.rs`. A name clash is decided by the user.
 
 ```rust
-// crates/rule-engine/src/testing/__fixtures__/cards/always_watching.rs:1-9
+// crates/rule-engine/src/testing/cards/always_watching.rs:1-9
 use crate::testing::prelude::*;
 
 card! {

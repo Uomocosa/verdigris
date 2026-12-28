@@ -260,7 +260,7 @@ rules::count(events::DeclareAttackers::ATTACKERS).is(rules::Value(1).or_less())
 (`rules::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY)`), so
 `rules::power().of(THIS).is(rules::Value(3).or_more())` asks about the source's own
 power — for a dies trigger, its last-known power (CR 603.10). Test Last Stand
-(`src/testing/__fixtures__/cards/test_last_stand.rs`) reads "when this dies, if its
+(`src/testing/cards/test_last_stand.rs`) reads "when this dies, if its
 power is 3 or more, draw a card."
 
 **Quantifiers.** `rules::each` / `rules::any` ask about several players at once
@@ -275,7 +275,7 @@ rules::any(PLAYER, rules::life().is(rules::Value(40).or_more()))
 **Static "as long as".** A continuous ability holds only while its condition holds
 (`src/abilities/continuous.rs:10`); the layers re-check it against
 `events::AbilityContext { spell_or_ability }` (`__comprehensive_rules__/r611_3a_static_effects.rs:190`). Serra
-Ascendant (`src/testing/__fixtures__/cards/serra_ascendant.rs:16`):
+Ascendant (`src/testing/cards/serra_ascendant.rs:16`):
 
 ```rust
 statics::this().get_pt(5, 5).as_long_as(rules::life().of(YOU).is(rules::Value(30).or_more()))
@@ -287,7 +287,7 @@ statics::this().gain(keywords::flying()).as_long_as(rules::life().of(YOU).is(rul
 trigger time (603.4, `__comprehensive_rules__/r603_4_intervening_if.rs:66`) and on resolution (608.2a,
 `__comprehensive_rules__/r608_2a_intervening_if.rs:27`), both against
 `events::AbilityContext { spell_or_ability }` (`__events__/ability_context.rs:8`). Felidar Sovereign
-(`src/testing/__fixtures__/cards/felidar_sovereign.rs:22`):
+(`src/testing/cards/felidar_sovereign.rs:22`):
 
 ```rust
 turns::beginning_of(UPKEEP).of(YOU)
@@ -438,7 +438,7 @@ Discard { player, amount } + DiscardCard { card }
 ```
 
 A list argument applies to each element (§1); `count(..)` / `AMOUNT` reads the batch, which replacements need:
-Painful Lessons (`src/testing/__fixtures__/cards/test_painful_lessons.rs`) "if a player would draw two or more cards".
+Painful Lessons (`src/testing/cards/test_painful_lessons.rs`) "if a player would draw two or more cards".
 
 **Why:** a singular and a plural event split restrictions and triggers between two places; the CR asks about the
 whole set (508.1c "can't attack alone") and about each element, and one list argument answers both.

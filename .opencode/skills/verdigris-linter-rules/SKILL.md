@@ -43,7 +43,7 @@ Every `__comprehensive_rules__/` file holds only its system fn's doc comment; ev
 
 MockGame setup, then card lookups, then actions and asserts. A lookup after the first `game.play` / `game.act` of a card named in the setup is an error (an end-state check uses `.has(card)`); tokens may be looked up later; a test with no cards needs no lookup. (verdigris-testing §1; SMELLS S10.)
 
-Bad — `git show fb680a2:crates/rule-engine/__comprehensive_rules__/r608_2_r608_2c_resolve.rs`:
+Bad — `git show fb680a2:crates/rule-engine/__rules__/r608_2_r608_2c_resolve.rs`:
 
 ```rust
 game.play([p1.cast(bolt).targeting(bears).end_turn(), p2.end_turn()])?;
@@ -68,7 +68,7 @@ How the linter will check it: flag `exactly::<N>(CARD)?` after the first `game.p
 
 No `_perform` rule file: the default of an action lives in the CR rule that defines it (502.3 announces, 701.26b untaps). (rules-style §11.)
 
-Bad — `git show fb680a2:crates/rule-engine/__comprehensive_rules__/r502_3_untap_perform.rs`:
+Bad — `git show fb680a2:crates/rule-engine/__rules__/r502_3_untap_perform.rs`:
 
 ```rust
 pub fn r502_3_untap_perform(
@@ -105,7 +105,7 @@ How the linter will check it: flag any `__comprehensive_rules__/*_perform.rs`; r
 
 Only the pipeline (614.1a), 104.2a and 104.3a write `Resolve<E>`; every other rule writes `Attempt<E>` (or announces hooks). (rules-style §5–§6; CHANGEABLE_RULES.md §0.)
 
-Bad — a rule resolving its own event (the real line from `git show fb680a2:crates/rule-engine/__comprehensive_rules__/r608_3e_cannot_enter.rs`, with the wrapper changed):
+Bad — a rule resolving its own event (the real line from `git show fb680a2:crates/rule-engine/__rules__/r608_3e_cannot_enter.rs`, with the wrapper changed):
 
 ```rust
 graveyards.write(Resolve(events::PutIntoGraveyard { object: spell, owner: **owner }));
@@ -126,7 +126,7 @@ How the linter will check it: flag `MessageWriter<Resolve<…>>` in `__comprehen
 
 `Attempt`, `Resolve`, `Did`, `May` are used bare, imported from the crate root (one `use crate::Attempt;` each), never behind a domain prefix; `events::Untap` keeps its domain. (rules-style §0/§5; CHANGEABLE_RULES.md §0.)
 
-Bad — `git show fb680a2:crates/rule-engine/__comprehensive_rules__/r502_3_untap.rs`:
+Bad — `git show fb680a2:crates/rule-engine/__rules__/r502_3_untap.rs`:
 
 ```rust
 use crate::rules;
@@ -154,7 +154,7 @@ How the linter will check it: flag `rules::Would` / `rules::Proceeds` (and any p
 
 No `PendingChoice` / `Rejected` in a rule body (rules-style §12). The rules that still have them are exempt until refactored: `r117_3a_r117_3c_r117_3d_priority.rs`, `r117_5_r704_3_state_based_actions.rs`, `r119_4_r119_8_pay_life.rs`, `r305_1_r305_2_r305_3_play_land.rs`, `r305_6_basic_land_mana_ability.rs`, `r508_1a_declare_attackers.rs`, `r509_1a_declare_blockers.rs`, `r601_2a_cast.rs`, `r601_2c_targets.rs`, `r601_2g_mana_abilities.rs`, `r601_2h_pay.rs`, `r603_3_triggers_on_stack.rs`, `r605_3a_mana_abilities.rs`. `r500_3_..` and `r514_3a_..` read `PendingChoice` only to wait for an open choice.
 
-Bad — `git show 65f4217:crates/rule-engine/__comprehensive_rules__/r701_9a_r701_9b_discard.rs`:
+Bad — `git show 65f4217:crates/rule-engine/__rules__/r701_9a_r701_9b_discard.rs`:
 
 ```rust
 mut rejected: MessageWriter<actions::Rejected>,
@@ -193,7 +193,7 @@ How the linter will check it: scan each rule body (before `#[cfg(test)]`) for `P
 
 Only the rule that performs an event (its default) reads `Resolve<E>`; triggers read `Did<E>`. (rules-style §6/§10; CHANGEABLE_RULES.md §0.) Exception today: `crates/rule-engine/__comprehensive_rules__/r702_15b_lifelink.rs:12` reads `Resolve<events::DealDamage>` though `r120_3` performs damage.
 
-Bad — `git show fb680a2:crates/rule-engine/__comprehensive_rules__/r510_3a_combat_damage_triggers.rs`:
+Bad — `git show fb680a2:crates/rule-engine/__rules__/r510_3a_combat_damage_triggers.rs`:
 
 ```rust
 mut dealt: MessageReader<rules::Proceeds<rules::DealDamage>>,
