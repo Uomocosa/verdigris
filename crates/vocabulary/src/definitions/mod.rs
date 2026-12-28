@@ -66,7 +66,6 @@ pub use lethal_damage::LETHAL_DAMAGE;
 pub use lore_counter_put::LORE_COUNTER_PUT;
 pub use lose_life::LOSE_LIFE;
 pub use move_to_zone::MOVE_TO_ZONE;
-pub use move_to_zone::moved_from;
 pub use move_to_zone::moved_object;
 pub use move_to_zone::moved_to;
 pub use mutate::MUTATE;

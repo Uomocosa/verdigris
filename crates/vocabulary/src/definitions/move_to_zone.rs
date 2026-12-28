@@ -21,12 +21,6 @@ pub const fn moved_object() -> terms::ArgId {
     events::MoveToZone::OBJECT
 }
 
-/// The zone a move moves the object from (400.6).
-#[must_use]
-pub const fn moved_from() -> terms::ArgId {
-    events::MoveToZone::FROM
-}
-
 /// The zone a move moves the object to (400.6).
 #[must_use]
 pub const fn moved_to() -> terms::ArgId {

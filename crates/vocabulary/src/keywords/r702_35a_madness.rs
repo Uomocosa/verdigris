@@ -25,10 +25,9 @@ use crate::prelude::*;
 /// the cast for the madness cost, declining puts the card into its owner's graveyard. The
 /// replacement opens a linked pair (607.2b) and the trigger joins it through `this_way()`, so
 /// only a card this replacement exiled triggers, not one another exile (for example Journey to
-/// Nowhere) put into exile. The replacement's discard test is `BY_DISCARD` (701.9a: “To
-/// discard a card, move it from its owner’s hand to that player’s graveyard”): the same
-/// caused-by condition the exile trigger’s linked pair already required, kept with the
-/// from-hand conjunct, because the caused-by test alone does not anchor to the move.
+/// Nowhere) put into exile. The replacement's discard test is `PUT_INTO_GRAVEYARD &
+/// BY_DISCARD` (701.9a: “To discard a card, move it from its owner’s hand to that player’s
+/// graveyard”): a discard is always hand to graveyard, so no from-hand conjunct is written.
 ///
 /// 702.35c is not implemented: “After resolving a madness triggered ability, if the exiled card
 /// wasn’t cast and was moved to a public zone, effects referencing the discarded card can find
@@ -37,11 +36,7 @@ use crate::prelude::*;
 /// find it.
 #[keyword("702.35a/madness")]
 pub fn madness(cost: logic::Mana) -> logic::Keyword {
-    if_(THIS)
-        .would(PUT_INTO_GRAVEYARD)
-        .if_(zone_is(HAND).of(moved_from()) & BY_DISCARD)
-        .instead(exile(THIS))
-        .functions_in(HAND);
+    if_(THIS).would(PUT_INTO_GRAVEYARD & BY_DISCARD).instead(exile(THIS)).functions_in(HAND);
     when(THIS.provided(put_into(EXILE) & this_way()), |moved| {
         YOU.may(moved.cast_for(cost).to_graveyard_if_not_cast())
             .otherwise(put(moved).into(GRAVEYARD.of(OWNER)))
