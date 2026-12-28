@@ -664,6 +664,13 @@ impl ReplacementStep {
     }
 }
 
+const fn is_follow_up_without_modification(outcome: &rules::ReplacementOutcome) -> bool {
+    matches!(
+        outcome,
+        rules::ReplacementOutcome::Modified(vocabulary::terms::EnteringModification::FollowUp(_))
+    )
+}
+
 fn choose<E: Event>(
     answers: &rules::Rules,
     event: &E,
@@ -737,8 +744,19 @@ fn choose<E: Event>(
         options = options.len(),
         "replacement step"
     );
-    let options: Vec<_> =
+    let mut options: Vec<_> =
         options.into_iter().filter(|(_, outcome)| ReplacementStep::of(outcome) == step).collect();
+    if let Some(index) =
+        options.iter().position(|(_, outcome)| is_follow_up_without_modification(outcome))
+    {
+        bevy::log::trace!(
+            target: "verdigris::616.1",
+            index,
+            options = options.len(),
+            "a follow-up modification changes nothing about how the object enters, so it applies without a choice (702.109a, 702.152a, 702.185a create their delayed triggered ability as the permanent enters); the other modifications still apply next"
+        );
+        return Some(options.swap_remove(index));
+    }
     match options.len() {
         0 => None,
         1 => options.into_iter().next(),

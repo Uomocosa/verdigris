@@ -58,6 +58,14 @@ use vocabulary::logic;
 /// (702.50a, “at the beginning of each of your upkeeps for the rest of the game”) has a
 /// stated duration, so it triggers at every matching step beginning (603.7b).
 ///
+/// Known bug: a dashed permanent that left the battlefield and returned is still
+/// affected at the next end step, against 603.7c: "if that object left that zone
+/// and then returned, it's a new object and thus won't be affected." The move
+/// performer follows the `LeftZone` chain to the newest object, so a zone check
+/// on the ability's object passes for the returned object; fix: check `from` on
+/// the object the ability names before following the zone chain
+/// (`mtds/effect_performer/move_to_zone.rs`).
+///
 /// A reflexive delayed triggered ability (`TriggerEvent::Immediately`, built by
 /// `when_you_do`) is checked immediately after being created (603.12): this system
 /// queues it on the stack the next time it runs, whatever step is current, and the
@@ -166,6 +174,7 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
     use crate::zones;
+    use vocabulary::card_text::put;
     use vocabulary::{HUMAN, OX, RED, SOLDIER, WARRIOR};
 
     #[test]
@@ -465,6 +474,103 @@ mod tests {
         game.pass_priority()?;
         assert!(game.moved(skirmisher).to(HAND).of(p1));
         game.player(p1).cards_in(HAND).exactly::<1>(KOLAGHAN_SKIRMISHER)?;
+        Ok(())
+    }
+
+    #[test]
+    fn a_dashed_creature_enters_tapped_without_a_replacement_choice_against_imposing_sovereign()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([KOLAGHAN_SKIRMISHER]).mana_pool(mana![2, B]),
+            P2.battlefield([IMPOSING_SOVEREIGN]),
+        ]);
+        let [skirmisher] = game.player(p1).cards_in(HAND).exactly::<1>(KOLAGHAN_SKIRMISHER)?;
+        game.play([p1.cast(skirmisher).accept()])?;
+        game.tick();
+        game.tick();
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.pending_choice(),
+            None,
+            "702.109a: dash creates its delayed trigger without changing how the permanent enters, so 616.1 asks nothing about ordering it against Imposing Sovereign"
+        );
+        let [skirmisher] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KOLAGHAN_SKIRMISHER)?;
+        assert!(
+            game.is_tapped(skirmisher),
+            "Imposing Sovereign: creatures your opponents control enter tapped"
+        );
+        assert_eq!(
+            game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count()),
+            1,
+            "702.109a: the delayed return trigger was still created"
+        );
+        Ok(())
+    }
+
+    const BLINKER: Card = Card {
+        name: TestCardName("Test Blinker"),
+        definition: || {
+            {
+                cards::instant("Test Blinker", cost![W]).spell(
+                    exile(vocabulary::card_text::target(
+                        1,
+                        vocabulary::card_text::creature(),
+                    ))
+                    .then(|gone| {
+                        put(gone).into(BATTLEFIELD.under(vocabulary::terms::arg_ref::OWNER)).into()
+                    }),
+                )
+            }
+        },
+    };
+
+    #[test]
+    #[ignore = "known bug: a dashed creature exiled and returned is still put into its owner's hand at the end step; expected: 603.7c 'if that object left that zone and then returned, it's a new object and thus won't be affected'; fix: check `from` on the object the ability names before following the zone chain (mtds/effect_performer/move_to_zone.rs)"]
+    fn a_dashed_creature_exiled_and_returned_stays_on_the_battlefield_at_the_next_end_step()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([KOLAGHAN_SKIRMISHER, BLINKER]).mana_pool(mana![2, B, W]),
+            P2,
+        ]);
+        let [skirmisher] = game.player(p1).cards_in(HAND).exactly::<1>(KOLAGHAN_SKIRMISHER)?;
+        let [blinker] = game.player(p1).cards_in(HAND).exactly::<1>(BLINKER)?;
+        game.play([p1.cast(skirmisher).accept()])?;
+        game.tick();
+        game.tick();
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        while game.stack().count() > 0 {
+            game.pass_priority()?;
+        }
+        game.tick();
+        assert_eq!(
+            game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count()),
+            1,
+            "702.109a: the delayed return trigger was created as the dashed permanent entered"
+        );
+        let [skirmisher] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KOLAGHAN_SKIRMISHER)?;
+        game.play([
+            p1.cast(blinker).targeting(skirmisher).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.tick();
+        let [returned] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KOLAGHAN_SKIRMISHER)?;
+        assert_ne!(
+            returned, skirmisher,
+            "400.7: the returned card is a new object"
+        );
+        game.play([p1.pass_to(turns::Step::End), p2.pass_to(turns::Step::End)])?;
+        for _ in 0..4 {
+            game.pass_priority()?;
+        }
+        assert!(
+            game.player(p1).cards_in(BATTLEFIELD).has(KOLAGHAN_SKIRMISHER),
+            "603.7c: if that object left that zone and then returned, it's a new object and thus won't be affected"
+        );
         Ok(())
     }
 

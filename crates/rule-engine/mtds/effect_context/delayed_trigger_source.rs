@@ -1,19 +1,34 @@
 use bevy::prelude::Entity;
 
+use crate::BATTLEFIELD;
+use crate::STACK;
+use crate::events;
 use crate::rules;
 use crate::zones;
 use vocabulary::logic::event::Event;
 
 pub fn delayed_trigger_source<E: Event>(context: &rules::EffectContext<'_, E>) -> Entity {
+    let from_stack_to_battlefield = E::ID == events::MoveToZone::ID
+        && context
+            .event
+            .arg(events::MoveToZone::FROM)
+            .and_then(|value| value.entity())
+            .is_some_and(|zone| context.answers.zones.contains(STACK, zone))
+        && context
+            .event
+            .arg(events::MoveToZone::TO)
+            .and_then(|value| value.entity())
+            .is_some_and(|zone| context.answers.zones.contains(BATTLEFIELD, zone));
     match context.created.as_slice() {
         [created]
-            if context
-                .answers
-                .entities
-                .get(context.source)
-                .ok()
-                .and_then(|found| found.get::<zones::LeftZone>())
-                .is_some_and(|left| **left == *created) =>
+            if from_stack_to_battlefield
+                && context
+                    .answers
+                    .entities
+                    .get(context.source)
+                    .ok()
+                    .and_then(|found| found.get::<zones::LeftZone>())
+                    .is_some_and(|left| **left == *created) =>
         {
             bevy::log::trace!(
                 target: "verdigris::603.7",

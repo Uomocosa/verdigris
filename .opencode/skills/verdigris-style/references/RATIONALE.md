@@ -97,7 +97,7 @@ if_you().would(DRAW_FROM_EMPTY_LIBRARY).instead(events::DrawFromEmptyLibrary::PL
 ```
 
 **8. Replacement effects ("If … would …, … instead") read `if … would … instead`.**
-The only form is `if_you()` / `if_a_player()` / `if_an_opponent()` / `if_a(filter)` / `if_(THIS)`
+The only form is `if_you()` / `if_a_player()` / `if_an_opponent()` / `if_(filter)` (a `THIS` filter is `if_(THIS)`)
 → `.would(DEFINITION)` → optional `.if_(..)` / `.to(..)` / `.by(..)` → `.instead(..)`.
 Replacements take a definition, like triggers' `provided(DEFINITION)`: one form for both, and a
 definition narrows with `&` (`DIE = LEAVE_THE_BATTLEFIELD & to a graveyard`, 700.4).
@@ -111,7 +111,7 @@ if_a_player().would(DRAW)
     .if_(Draw::AMOUNT.is(at_least(2)))
     .instead(Draw::PLAYER.lose_life(Draw::AMOUNT)),
 // Bad: the old four-argument form, removed in favour of the sentence above.
-all(player()).instead(Draw, Draw::PLAYER, Draw::AMOUNT.is(Value(2).or_more()), vec![..]),
+all(player()).instead(Draw, Draw::PLAYER, Draw::AMOUNT.is(at_least(2)), vec![..]),
 ```
 
 **9. `card()` is a card in any zone, never a token; ownership off the battlefield is `owned_by`.**
@@ -122,10 +122,10 @@ ownership questions use `owned_by`, never `controlled_by`.
 ```rust
 // Good: "If a card would be put into an opponent's graveyard from anywhere, exile
 // it instead" (Leyline of the Void) — the card goes to its owner's graveyard.
-if_a(card() & owned_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
+if_(card() & owned_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
     .instead(events::MoveToZone::OBJECT.exile()),
 // Bad: the graveyard owner is not whoever controls the card today.
-if_a(card() & controlled_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
+if_(card() & controlled_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
     .instead(events::MoveToZone::OBJECT.exile()),
 ```
 
@@ -145,6 +145,12 @@ all(creature() & controlled_by(YOU)).cant::<Destroy>(
 ),
 // Rule IDs stay hand-written: `RestrictionId::rule("509.1a/untapped")`.
 ```
+
+Inside `cant_be(targeted()).by(..)`, “your opponents control” is
+`spells_or_abilities().your_opponents_control()` (hexproof, 702.11b: “This permanent
+can't be the target of spells or abilities your opponents control”): it is anchored on
+this permanent, not `controlled_by(OPPONENT)` asked of the targeting spell, whose
+“opponent” would anchor on the spell's own controller.
 
 **11. A fixture's text matches the card's real oracle text.**
 Never add an ability the card lacks; each fixture line checks against the printed

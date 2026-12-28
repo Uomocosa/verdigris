@@ -23,10 +23,10 @@ one argument per line with trailing commas (as in
 
 ```rust
 // Bad: one 100+ char line rustfmt will not split.
-at(beginning_of(UPKEEP).of(YOU).if_(life().of(YOU).is(Value(40).or_more())), |_| win_the_game()),
+at(beginning_of(UPKEEP).of(YOU).if_(life().of(YOU).is(at_least(40))), |_| win_the_game()),
 // Good
 at(
-    beginning_of(UPKEEP).of(YOU).if_(life().of(YOU).is(Value(40).or_more())),
+    beginning_of(UPKEEP).of(YOU).if_(life().of(YOU).is(at_least(40))),
     |_| win_the_game(),
 ),
 ```
@@ -184,10 +184,10 @@ Outside the battlefield a card has an owner, not a controller (RATIONALE §9, CR
 
 ```rust
 // Bad
-if_a(card() & controlled_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
+if_(card() & controlled_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
     .instead(events::MoveToZone::OBJECT.exile()),
 // Good
-if_a(card() & owned_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
+if_(card() & owned_by(OPPONENT)).would(PUT_INTO_GRAVEYARD)
     .instead(events::MoveToZone::OBJECT.exile()),
 ```
 
@@ -429,14 +429,18 @@ pub fn warp(cost: logic::Mana) -> logic::Keyword
 ```
 
 **Engine words in card text.**
-`has::<Blocked>()`, `spell_being_cast()` for “this card”, `ArgRef::from(..)` for “it”:
-card text writes the Oracle words (`unblocked()`, `THIS`, the role itself, RATIONALE §7).
+`has::<Blocked>()`, `ArgRef::from(..)` for “it”: card text writes the Oracle words
+(`unblocked()`, `THIS`, the role itself, RATIONALE §7).
 
 ```rust
-// Bad: the component and the cast’s own name, not the printed words
+// Bad: the component, not the printed words
 creature() & controlled_by(YOU) & attacking() & !logic::Filter::from_condition(has::<Blocked>())
-spell_being_cast().is_a(instant() | sorcery())
 // Good
 creature() & controlled_by(YOU) & unblocked()
 THIS.is_a(instant() | sorcery())
 ```
+
+Inside a cast permission (`may_be_cast_from(..)`) `THIS` does not resolve today, so the
+spell being cast is the one place `spell_being_cast()` is the card's word (flashback,
+702.34a): `THIS.may_be_cast_from(GRAVEYARD).if_(spell_being_cast().is_a(instant() | sorcery()))`.
+Outside a cast permission, `THIS` is the word, as above.
