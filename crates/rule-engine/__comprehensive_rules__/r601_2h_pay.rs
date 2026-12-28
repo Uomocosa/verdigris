@@ -903,7 +903,7 @@ mod tests {
         let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
         game.play([p1.cast(bolt).targeting(p2)])?;
         assert!(game.last_rejection().is_none());
-        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        game.expect([P1.empty_hand().mana_pool(cards::ManaPool::EMPTY)])?;
         Ok(())
     }
     #[test]
@@ -918,7 +918,7 @@ mod tests {
                 spell: bolt_back.into()
             })
         );
-        assert!(game.moved(bolt).to(HAND).of(p1));
+        game.expect([P1.hand([LIGHTNING_BOLT])])?;
         Ok(())
     }
     #[test]

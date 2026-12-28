@@ -42,8 +42,7 @@ fn casting_goblin_freerunner_for_its_surge_cost_after_casting_another_spell() ->
         .expect("surge cast should be marked with its alternative cost");
     assert_eq!(alternative.id, terms::KeywordId("702.117a/surge"));
     game.play([p1.pass_priority(), p2.pass_priority()])?;
-    game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_FREERUNNER)?;
-    assert_eq!(game.mana_pool(p1), mana![]);
+    game.expect([P1.battlefield([GOBLIN_FREERUNNER]).mana_pool(mana![])])?;
     Ok(())
 }
 

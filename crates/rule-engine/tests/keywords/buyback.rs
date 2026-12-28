@@ -16,9 +16,10 @@ fn casting_capsize_with_buyback_returns_it_to_hand_as_it_resolves() -> TestResul
         TestPlayerActions::of(p1).targeting(bears).pass_priority(),
         p2.pass_priority(),
     ])?;
-    assert!(game.moved(bears).to(HAND).of(p2));
-    assert!(game.moved(capsize).to(HAND).of(p1));
-    assert!(!game.card(capsize).is_in(GRAVEYARD).of(p1));
+    game.expect([
+        P1.hand([CAPSIZE]).empty_graveyard(),
+        P2.hand([GRIZZLY_BEARS]).empty_battlefield(),
+    ])?;
     Ok(())
 }
 
@@ -35,9 +36,10 @@ fn casting_capsize_without_buyback_goes_to_the_graveyard() -> TestResult {
         TestPlayerActions::of(p1).targeting(bears).pass_priority(),
         p2.pass_priority(),
     ])?;
-    assert!(game.moved(bears).to(HAND).of(p2));
-    assert!(game.moved(capsize).to(GRAVEYARD).of(p1));
-    assert_eq!(game.mana_pool(p1), mana![3]);
+    game.expect([
+        P1.empty_hand().graveyard([CAPSIZE]).mana_pool(mana![3]),
+        P2.hand([GRIZZLY_BEARS]).empty_battlefield(),
+    ])?;
     Ok(())
 }
 

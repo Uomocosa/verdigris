@@ -1,5 +1,6 @@
 use crate::HAND;
 use crate::actions;
+use crate::cards;
 use crate::mana;
 use crate::testing::*;
 use crate::{BATTLEFIELD, GRAVEYARD};
@@ -19,7 +20,10 @@ fn casting_join_the_maestros_with_casualty_copies_the_spell() -> TestResult {
     for _ in 0..8 {
         game.pass_priority_all()?;
     }
-    let [_one, _two] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(OGRE_WARRIOR_TOKEN)?;
+    game.expect([P1
+        .battlefield([OGRE_WARRIOR_TOKEN, OGRE_WARRIOR_TOKEN])
+        .graveyard([GRIZZLY_BEARS, JOIN_THE_MAESTROS])
+        .mana_pool(cards::ManaPool::EMPTY)])?;
     Ok(())
 }
 
@@ -30,13 +34,12 @@ fn casting_join_the_maestros_without_casualty_is_not_copied() -> TestResult {
         P2,
     ]);
     let [join] = game.player(p1).cards_in(HAND).exactly::<1>(JOIN_THE_MAESTROS)?;
-    let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+    let [_bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
     game.play([p1.cast(join).decline()])?;
     for _ in 0..8 {
         game.pass_priority_all()?;
     }
-    let [_one] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OGRE_WARRIOR_TOKEN)?;
-    assert!(game.card(bears).is_in(BATTLEFIELD).of(p1));
+    game.expect([P1.battlefield([GRIZZLY_BEARS, OGRE_WARRIOR_TOKEN])])?;
     Ok(())
 }
 

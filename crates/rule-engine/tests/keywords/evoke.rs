@@ -2,7 +2,7 @@ use crate::HAND;
 use crate::actions;
 use crate::mana;
 use crate::testing::*;
-use crate::{BATTLEFIELD, GRAVEYARD, ORDER_TRIGGERS};
+use crate::{BATTLEFIELD, ORDER_TRIGGERS};
 
 #[test]
 fn casting_mulldrifter_for_its_evoke_cost_sacrifices_it_when_it_enters() -> TestResult {
@@ -25,9 +25,10 @@ fn casting_mulldrifter_for_its_evoke_cost_sacrifices_it_when_it_enters() -> Test
     game.play([p1.order_triggers([instances[0], instances[1]])])?;
     game.play([p1.pass_priority(), p2.pass_priority()])?;
     game.play([p1.pass_priority(), p2.pass_priority()])?;
-    game.player(p1).cards_in(HAND).exactly::<2>(GRIZZLY_BEARS)?;
-    assert!(game.moved(mulldrifter).to(GRAVEYARD).of(p1));
-    game.player(p1).cards_in(BATTLEFIELD).exactly::<0>(MULLDRIFTER)?;
+    game.expect([P1
+        .hand([GRIZZLY_BEARS, GRIZZLY_BEARS])
+        .graveyard([MULLDRIFTER])
+        .empty_battlefield()])?;
     Ok(())
 }
 
@@ -49,7 +50,6 @@ fn casting_mulldrifter_for_its_mana_cost_keeps_it_on_the_battlefield() -> TestRe
         }
         game.pass_priority()?;
     }
-    game.player(p1).cards_in(HAND).exactly::<2>(GRIZZLY_BEARS)?;
-    game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MULLDRIFTER)?;
+    game.expect([P1.hand([GRIZZLY_BEARS, GRIZZLY_BEARS]).battlefield([MULLDRIFTER])])?;
     Ok(())
 }

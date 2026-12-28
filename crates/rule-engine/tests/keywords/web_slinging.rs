@@ -47,7 +47,7 @@ fn casting_spider_man_web_slinger_with_web_slinging_returns_a_tapped_creature_to
         .expect("web-slinging cast should be marked with its alternative cost");
     assert_eq!(alternative.id, terms::KeywordId("702.188a/web-slinging"));
     game.play([p1.pass_priority(), p2.pass_priority()])?;
-    game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPIDER_MAN_WEB_SLINGER)?;
+    game.expect([P1.hand([GRIZZLY_BEARS]).battlefield([SPIDER_MAN_WEB_SLINGER])])?;
     Ok(())
 }
 

@@ -34,8 +34,10 @@ fn casting_wretched_gryff_with_emerge_sacrificing_grizzly_bears_reduces_the_gene
     for _ in 0..4 {
         game.pass_priority_all()?;
     }
-    assert!(game.moved(gryff).to(BATTLEFIELD).of(p1));
-    let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+    game.expect([P1
+        .hand([GRIZZLY_BEARS])
+        .battlefield([WRETCHED_GRYFF])
+        .graveyard([GRIZZLY_BEARS])])?;
     Ok(())
 }
 

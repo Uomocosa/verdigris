@@ -13,8 +13,7 @@ fn casting_burst_lightning_kicked_deals_four_damage() -> TestResult {
         TestPlayerActions::of(p1).targeting(p2).pass_priority(),
         p2.pass_priority(),
     ])?;
-    assert_eq!(game.life(p2), 16);
-    assert_eq!(game.mana_pool(p1), mana![]);
+    game.expect([P1.mana_pool(mana![]), P2.life(16)])?;
     Ok(())
 }
 
@@ -28,8 +27,7 @@ fn casting_burst_lightning_without_kicker_deals_two_damage() -> TestResult {
         TestPlayerActions::of(p1).targeting(p2).pass_priority(),
         p2.pass_priority(),
     ])?;
-    assert_eq!(game.life(p2), 18);
-    assert_eq!(game.mana_pool(p1), mana![4]);
+    game.expect([P1.mana_pool(mana![4]), P2.life(18)])?;
     Ok(())
 }
 

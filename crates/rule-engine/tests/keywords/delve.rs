@@ -31,7 +31,11 @@ fn casting_treasure_cruise_exiling_seven_cards_pays_only_its_blue_mana() -> Test
     game.player(p1).cards_in(GRAVEYARD).exactly::<0>(GRIZZLY_BEARS)?;
     assert!(game.stack().has(TREASURE_CRUISE));
     game.play([p1.pass_priority(), p2.pass_priority()])?;
-    game.player(p1).cards_in(HAND).exactly::<3>(GRIZZLY_BEARS)?;
+    game.expect([P1
+        .hand([GRIZZLY_BEARS, GRIZZLY_BEARS, GRIZZLY_BEARS])
+        .exile([GRIZZLY_BEARS; 7])
+        .graveyard([TREASURE_CRUISE])
+        .mana_pool(cards::ManaPool::EMPTY)])?;
     Ok(())
 }
 

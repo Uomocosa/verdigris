@@ -69,7 +69,6 @@ fn casting_skewer_the_critics_for_its_mana_cost_when_no_opponent_lost_life() -> 
         p1.cast(skewer).targeting(p2).pass_priority(),
         p2.pass_priority(),
     ])?;
-    assert_eq!(game.life(p2), 17);
-    assert_eq!(game.mana_pool(p1), mana![]);
+    game.expect([P1.mana_pool(mana![]), P2.life(17)])?;
     Ok(())
 }

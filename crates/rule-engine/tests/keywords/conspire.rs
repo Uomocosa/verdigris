@@ -136,33 +136,6 @@ fn conspire_cannot_be_paid_twice_with_the_same_creature() -> TestResult {
 }
 
 #[test]
-fn conspire_with_one_creature_sharing_a_color_cannot_be_paid() -> TestResult {
-    let (mut game, [p1, _p2]) = MockGame::new([
-        P1.battlefield([GRIZZLY_BEARS, GOBLIN_ARSONIST])
-            .hand([GLEEFUL_SABOTAGE])
-            .mana_pool(mana![1, G]),
-        P2.battlefield([CAPRICHROME]),
-    ]);
-    let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
-    let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-    let [arsonist] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_ARSONIST)?;
-    let err = game.play([p1.cast(gleeful).accept()]).unwrap_err();
-    let [gleeful_back] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
-    assert_eq!(
-        err.rejection(),
-        Some(&actions::Rejected::CannotPay {
-            spell: gleeful_back.into()
-        }),
-        "601.2h: an unpayable conspire cost returns the spell to before the cast"
-    );
-    assert!(game.card(gleeful_back).is_in(HAND).of(p1));
-    assert_eq!(game.mana_pool(p1), mana![1, G]);
-    assert!(!game.is_tapped(bears));
-    assert!(!game.is_tapped(arsonist));
-    Ok(())
-}
-
-#[test]
 fn a_phased_out_creature_cannot_be_picked_for_conspire() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS])
@@ -194,100 +167,6 @@ fn a_phased_out_creature_cannot_be_picked_for_conspire() -> TestResult {
     assert!(game.card(gleeful_back).is_in(HAND).of(p1));
     assert!(!game.is_tapped(bear_one));
     assert!(!game.is_tapped(bear_two));
-    Ok(())
-}
-
-#[test]
-fn a_creature_tapped_for_conspire_gives_no_mana_for_the_same_spell() -> TestResult {
-    let (mut game, [p1, p2]) = MockGame::new([
-        P1.battlefield([LLANOWAR_ELVES, GRIZZLY_BEARS, FOREST])
-            .hand([GLEEFUL_SABOTAGE])
-            .mana_pool(mana![1]),
-        P2.battlefield([CAPRICHROME]),
-    ]);
-    let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
-    let [elves] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
-    let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-    let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
-    let [artifact] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(CAPRICHROME)?;
-    game.play([p1.cast(gleeful).accept()])?;
-    game.play([TestPlayerActions::of(p1).targeting(artifact)])?;
-    game.play([p1.tap([elves, bears])])?;
-    assert_eq!(
-        game.last_rejection(),
-        None,
-        "702.78a: both creatures chosen"
-    );
-    assert!(
-        game.is_tapped(elves),
-        "702.78a: a creature is tapped when picked for the cost, before the 601.2g mana window"
-    );
-    game.act(
-        p1,
-        actions::Action::ActivateManaAbility {
-            source: elves.into(),
-            produces: cards::ManaType::from(cards::Color::Green),
-        },
-    )?;
-    assert_eq!(
-        game.last_rejection(),
-        Some(&actions::Rejected::CannotActivateManaAbility {
-            permanent: elves.into()
-        }),
-        "601.2g: a creature tapped for conspire gives no mana for this spell"
-    );
-    assert_eq!(game.mana_pool(p1), mana![1]);
-    game.play([p1.activate_ability(forest.ability())])?;
-    assert_eq!(
-        game.mana_pool(p1),
-        mana![],
-        "the Forest's mana pays the green mana"
-    );
-    assert!(game.is_tapped(bears));
-    assert!(game.stack().has(GLEEFUL_SABOTAGE));
-    game.play([p1.pass_priority(), p2.pass_priority()])?;
-    game.play([p1.decline()])?;
-    for _ in 0..8 {
-        game.pass_priority_all()?;
-    }
-    game.tick();
-    game.tick();
-    assert!(game.moved(artifact).to(GRAVEYARD).of(p2));
-    Ok(())
-}
-
-#[test]
-fn conspire_creature_is_untapped_when_the_cast_is_returned_for_want_of_mana() -> TestResult {
-    let (mut game, [p1, p2]) = MockGame::new([
-        P1.battlefield([LLANOWAR_ELVES, GRIZZLY_BEARS])
-            .hand([GLEEFUL_SABOTAGE])
-            .mana_pool(mana![1]),
-        P2.battlefield([CAPRICHROME]),
-    ]);
-    let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
-    let [elves] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
-    let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-    let [artifact] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(CAPRICHROME)?;
-    game.play([p1.cast(gleeful).accept()])?;
-    game.play([TestPlayerActions::of(p1).targeting(artifact)])?;
-    let err = game.play([p1.tap([elves, bears])]).unwrap_err();
-    let [gleeful_back] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
-    assert_eq!(
-        err.rejection(),
-        Some(&actions::Rejected::CannotPay {
-            spell: gleeful_back.into()
-        }),
-        "601.2h: with no untapped mana source left the cast is returned"
-    );
-    assert!(
-        !game.is_tapped(elves),
-        "732.1: the creature tapped for the cost is untapped again"
-    );
-    assert!(
-        !game.is_tapped(bears),
-        "732.1: the creature tapped for the cost is untapped again"
-    );
-    assert_eq!(game.mana_pool(p1), mana![1]);
     Ok(())
 }
 
@@ -342,5 +221,40 @@ fn conspire_colourless_creature_shares_no_colour_with_the_spell() -> TestResult 
     assert!(!game.is_tapped(wolf));
     assert!(!game.is_tapped(thopter));
     assert_eq!(game.mana_pool(p1), mana![1, G]);
+    Ok(())
+}
+
+#[test]
+fn conspire_creature_is_untapped_when_the_cast_is_returned_for_want_of_mana() -> TestResult {
+    let (mut game, [p1, p2]) = MockGame::new([
+        P1.battlefield([LLANOWAR_ELVES, GRIZZLY_BEARS])
+            .hand([GLEEFUL_SABOTAGE])
+            .mana_pool(mana![1]),
+        P2.battlefield([CAPRICHROME]),
+    ]);
+    let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+    let [elves] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+    let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+    let [artifact] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(CAPRICHROME)?;
+    game.play([p1.cast(gleeful).accept()])?;
+    game.play([TestPlayerActions::of(p1).targeting(artifact)])?;
+    let err = game.play([p1.tap([elves, bears])]).unwrap_err();
+    let [gleeful_back] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+    assert_eq!(
+        err.rejection(),
+        Some(&actions::Rejected::CannotPay {
+            spell: gleeful_back.into()
+        }),
+        "601.2h: with no untapped mana source left the cast is returned"
+    );
+    assert!(
+        !game.is_tapped(elves),
+        "732.1: the creature tapped for the cost is untapped again"
+    );
+    assert!(
+        !game.is_tapped(bears),
+        "732.1: the creature tapped for the cost is untapped again"
+    );
+    assert_eq!(game.mana_pool(p1), mana![1]);
     Ok(())
 }

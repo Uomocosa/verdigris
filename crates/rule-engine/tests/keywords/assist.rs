@@ -20,8 +20,10 @@ fn another_player_pays_part_of_the_generic_cost_with_assist() -> TestResult {
     game.play([TestPlayerActions::of(p2).choose_number(1)])?;
 
     assert!(game.stack().has(CHARGING_BINOX), "the spell is cast");
-    assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
-    assert_eq!(game.mana_pool(p2), cards::ManaPool::EMPTY);
+    game.expect([
+        P1.empty_hand().mana_pool(cards::ManaPool::EMPTY),
+        P2.battlefield([FOREST]).mana_pool(cards::ManaPool::EMPTY),
+    ])?;
     assert!(game.is_tapped(forest));
     Ok(())
 }
@@ -36,6 +38,6 @@ fn declining_an_assisting_player_casts_the_spell_at_full_price() -> TestResult {
     game.act(p1, actions::Action::Choose(vec![]))?;
 
     assert!(game.stack().has(CHARGING_BINOX), "the spell is cast");
-    assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+    game.expect([P1.empty_hand().mana_pool(cards::ManaPool::EMPTY)])?;
     Ok(())
 }

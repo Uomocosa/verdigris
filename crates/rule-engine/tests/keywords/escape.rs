@@ -60,7 +60,11 @@ fn casting_ox_of_agonas_with_escape_exiles_eight_chosen_cards_and_enters_with_a_
 
     game.play([p1.pass_priority(), p2.pass_priority()])?;
     game.play([p1.discard([forest])])?;
-    game.player(p1).cards_in(HAND).exactly::<3>(GRIZZLY_BEARS)?;
+    game.expect([P1
+        .hand([GRIZZLY_BEARS, GRIZZLY_BEARS, GRIZZLY_BEARS])
+        .battlefield([MOUNTAIN, OX_OF_AGONAS])
+        .exile([GRIZZLY_BEARS; 8])
+        .graveyard([FOREST])])?;
     Ok(())
 }
 

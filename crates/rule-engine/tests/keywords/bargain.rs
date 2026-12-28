@@ -33,7 +33,10 @@ fn casting_candy_grapple_bargained_by_sacrificing_an_artifact_gives_minus_five_m
     assert!(game.moved(frost_giant).to(GRAVEYARD).of(p2));
     game.tick();
     game.tick();
-    assert!(game.player(p2).cards_in(GRAVEYARD).has(FROST_GIANT));
+    game.expect([
+        P1.battlefield([GRIZZLY_BEARS]).graveyard([ORNITHOPTER, CANDY_GRAPPLE]),
+        P2.empty_battlefield().graveyard([FROST_GIANT]),
+    ])?;
     Ok(())
 }
 

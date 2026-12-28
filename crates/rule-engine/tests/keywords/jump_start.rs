@@ -1,9 +1,9 @@
+use crate::GRAVEYARD;
 use crate::HAND;
 use crate::cards;
 use crate::mana;
 use crate::stack;
 use crate::testing::*;
-use crate::{EXILE, GRAVEYARD};
 use vocabulary::terms;
 
 #[test]
@@ -34,9 +34,7 @@ fn casting_radical_idea_with_jump_start_discards_a_card_draws_and_exiles_it() ->
         "702.133a: the jump-start additional cost was paid"
     );
     game.play([p1.pass_priority(), p2.pass_priority()])?;
-    let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
-    assert!(game.moved(radical_idea).to(EXILE).of(p1));
-    assert!(!game.card(radical_idea).is_in(GRAVEYARD).of(p1));
+    game.expect([P1.hand([GRIZZLY_BEARS]).exile([RADICAL_IDEA]).graveyard([FOREST])])?;
     Ok(())
 }
 
@@ -49,8 +47,6 @@ fn casting_radical_idea_from_hand_puts_it_into_graveyard() -> TestResult {
         p1.pass_priority(),
         p2.pass_priority(),
     ])?;
-    let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
-    assert!(game.moved(radical_idea).to(GRAVEYARD).of(p1));
-    assert!(!game.card(radical_idea).is_in(EXILE).of(p1));
+    game.expect([P1.hand([GRIZZLY_BEARS]).graveyard([RADICAL_IDEA]).empty_exile()])?;
     Ok(())
 }
