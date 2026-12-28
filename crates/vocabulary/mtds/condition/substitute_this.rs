@@ -22,6 +22,9 @@ pub fn substitute_this(condition: &logic::Condition, subject: terms::ArgId) -> l
             logic::Condition::LinkedTo(*designation, reference(role))
         }
         logic::Condition::Is(role) => logic::Condition::Is(reference(role)),
+        logic::Condition::ArgLitUpOn(id, role) => {
+            logic::Condition::ArgLitUpOn(*id, reference(role))
+        }
         logic::Condition::Characteristic(characteristic, comparison) => {
             logic::Condition::Characteristic(*characteristic, comparison.substitute_this(subject))
         }

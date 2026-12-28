@@ -428,6 +428,7 @@ mod tests {
                 type_line: logic::TypeLine::default(),
                 power_toughness: None,
                 loyalty: None,
+                lit_up: Vec::new(),
                 text: vec![logic::Ability::from(card_text::activated(
                     card_text::exile(one(creature())),
                     card_text::draw(1),

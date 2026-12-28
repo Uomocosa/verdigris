@@ -66,6 +66,12 @@ impl ArgId {
     pub const fn is_counter(self, kind: terms::CounterId) -> logic::Condition {
         logic::Condition::ArgCounter(self, kind)
     }
+
+    /// 702.159a: this amount is equal to a number lit up on `on` (717.1).
+    #[must_use]
+    pub fn is_lit_up_on(self, on: impl Into<terms::ArgRef>) -> logic::Condition {
+        logic::Condition::ArgLitUpOn(self, on.into())
+    }
 }
 
 #[atomic_delegates]
@@ -141,6 +147,10 @@ mod tests {
         assert_eq!(
             id.is_amount(terms::Value(2).or_more()),
             logic::Condition::ArgAmount(id, logic::Comparison::OrMore(2)),
+        );
+        assert_eq!(
+            id.is_lit_up_on(crate::THIS),
+            logic::Condition::ArgLitUpOn(id, terms::ArgRef::from(crate::THIS))
         );
     }
     #[test]

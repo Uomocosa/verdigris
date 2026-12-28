@@ -456,6 +456,7 @@ fn combined_face(
         }),
         power_toughness: left.power_toughness.or(right.power_toughness),
         loyalty: left.loyalty.or(right.loyalty),
+        lit_up: union(&left.lit_up, &right.lit_up),
         text,
         added_keywords: union(&left.added_keywords, &right.added_keywords),
     }

@@ -10,8 +10,9 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// Being visited (701.52a) needs the Attraction's controller to be the rolling player; the
-/// lit-up numbers themselves are each visit ability's own intervening-if (702.159a), printed
-/// per printing (717.1), so `VISIT` alone does not say which numbers light this Attraction.
+/// lit-up numbers belong to the card (717.1), and each visit ability's intervening-if
+/// (702.159a) asks whether the result is lit up on this Attraction, so `VISIT` alone does
+/// not say which numbers light it.
 pub const VISIT: logic::Definition<events::RollToVisit> = logic::Definition::new(ID, default);
 
 /// The result rolled to visit Attractions (701.52a): “if the result is equal to a number

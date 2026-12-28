@@ -14,11 +14,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
     proposal: Option<&HashMap<Entity, u32>>,
     look_back: bool,
 ) -> bool {
-    let entity = |reference: &rules::ArgRef| {
-        answers.resolve(*reference, event).and_then(|value| {
-            value.entity().or_else(|| value.player().map(|player| *player))
-        })
-    };
+    let entity = |reference: &rules::ArgRef| answers.resolve(*reference, event).and_then(|value| value.entity().or_else(|| value.player().map(|player| *player)));
     let state = answers.state.single().ok();
     let eval = |inner: &rules::Condition| {
         answers.eval_with_proposal(inner, event, viewpoint, proposal, look_back)
@@ -33,6 +29,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::NameIs(name) => answers.eval_name_is(name, viewpoint),
         rules::Condition::ChosenNameOf(reference) => answers.eval_chosen_name_of(*reference, event, viewpoint),
         rules::Condition::SameNameAs(reference) => answers.eval_same_name_as(*reference, event, viewpoint),
+        rules::Condition::ArgLitUpOn(amount, reference) => answers.eval_is_lit_up_on(*amount, *reference, event),
         rules::Condition::PointsTo(component, reference) => answers.eval_points_to(component, *reference, event, viewpoint),
         rules::Condition::LinkedTo(d, r) => answers.eval_linked_to(*d, *r, event, viewpoint),
         rules::Condition::Is(reference) => match answers.resolve(*reference, event) {

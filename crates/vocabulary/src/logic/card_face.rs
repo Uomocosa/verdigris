@@ -16,6 +16,15 @@ pub struct CardFace {
     /// 306.5a The loyalty of a planeswalker card not on the battlefield is equal to the number
     /// printed in its lower right corner.
     pub loyalty: Option<u32>,
+    /// Empty on every non-Attraction card.
+    ///
+    /// 717.1. Attraction is an artifact subtype seen only on nontraditional Magic cards.
+    /// Each Attraction has an “Astrotorium” card back rather than a traditional
+    /// Magic card back and has a column of circled numbers on the right side of its text
+    /// box. Numbers in white text on a brightly colored background are said to be “lit up”
+    /// on those cards. Note that multiple Attraction cards with the same English name may
+    /// have different numbers lit up.
+    pub lit_up: Vec<u32>,
     pub text: Vec<logic::Ability>,
     /// Keywords a copy effect adds to this face (707.2: the copy acquires the copiable
     /// values of the original, as modified by other copy effects). They are characteristics

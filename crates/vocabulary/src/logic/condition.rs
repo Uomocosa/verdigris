@@ -85,6 +85,10 @@ pub enum Condition {
     ActivePlayer(terms::ArgRef),
     HasPriority(terms::ArgRef),
     ArgAmount(terms::ArgId, logic::Comparison),
+    /// 717.1/701.52a/702.159a: the event's named amount argument is equal to a number
+    /// lit up on the referenced object (“if the result is equal to a number that is lit
+    /// up on this Attraction”).
+    ArgLitUpOn(terms::ArgId, terms::ArgRef),
     /// The event's named argument is this kind of counter (702.63a, "last time counter").
     ArgCounter(terms::ArgId, terms::CounterId),
     ArgAtLeastRemainingToughness(terms::ArgId),

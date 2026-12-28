@@ -64,6 +64,7 @@ mod tests {
                 type_line: logic::TypeLine::default(),
                 power_toughness: None,
                 loyalty: None,
+                lit_up: Vec::new(),
                 text: vec![logic::Ability::from(logic::Effect::from(
                     crate::card_text::create(1, recursive_token),
                 ))],
@@ -79,6 +80,7 @@ mod tests {
                 type_line: logic::TypeLine::default(),
                 power_toughness: None,
                 loyalty: None,
+                lit_up: Vec::new(),
                 text: Vec::new(),
                 added_keywords: Vec::new(),
             })
@@ -95,6 +97,7 @@ mod tests {
                 type_line: logic::TypeLine::default(),
                 power_toughness: None,
                 loyalty: None,
+                lit_up: Vec::new(),
                 text: Vec::new(),
                 added_keywords: Vec::new(),
             })

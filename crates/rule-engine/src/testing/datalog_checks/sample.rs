@@ -106,6 +106,7 @@ pub fn sample(template: &rules::Condition) -> testing::Sample {
         rules::Condition::NameIs(_) => gap_sample(testing::EventKind::Play, "NameIs", rules::Condition::NameIs(cards::CardName("Grizzly Bears".to_owned())).of(events::Play::CARD)),
         rules::Condition::ChosenNameOf(_) => gap_sample(testing::EventKind::Play, "ChosenNameOf", rules::Condition::ChosenNameOf(rules::ArgRef::Arg(events::Play::CARD)).of(events::Play::CARD)),
         rules::Condition::SameNameAs(_) => gap_sample(testing::EventKind::Play, "SameNameAs", rules::Condition::SameNameAs(rules::ArgRef::Arg(events::Play::CARD)).of(events::Play::CARD)),
+        rules::Condition::ArgLitUpOn(..) => gap_sample(testing::EventKind::Play, "ArgLitUpOn", rules::Condition::ArgLitUpOn(rules::ArgId("amount"), rules::ArgRef::Arg(events::Play::CARD))),
     }
 }
 

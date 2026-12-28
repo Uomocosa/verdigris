@@ -78,6 +78,7 @@ pub fn copied_definition<E: Event>(
             },
             power_toughness: Some(listed.listed_pt()),
             loyalty: None,
+            lit_up: Vec::new(),
             text: listed.keywords.iter().cloned().map(logic::Ability::from).collect(),
             added_keywords: Vec::new(),
         });

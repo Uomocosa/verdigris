@@ -509,6 +509,14 @@ impl Rules<'_, '_> {
 
     pub(crate) fn eval_name_is(&self, name: &terms::CardName, viewpoint: Option<Entity>) -> bool {}
 
+    pub(crate) fn eval_is_lit_up_on<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        amount: terms::ArgId,
+        reference: rules::ArgRef,
+        event: &E,
+    ) -> bool {
+    }
+
     pub(crate) fn eval_same_name_as<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         reference: rules::ArgRef,

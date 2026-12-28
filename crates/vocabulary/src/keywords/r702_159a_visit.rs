@@ -16,19 +16,15 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The lit-up numbers are printed per Attraction printing (717.1: “multiple Attraction cards
-/// with the same English name may have different numbers lit up”), so the card passes its own
-/// printing's numbers: `visit(vec![2, 6], draw(1))` is Information Booth 218a. “Claim the prize”
-/// (702.159b) is part of the visit ability's own effect text on the card, not a second
-/// ability here; no fixture claims a prize yet.
+/// The lit-up numbers belong to the card, not to this keyword (717.1: “multiple Attraction
+/// cards with the same English name may have different numbers lit up”): the card writes
+/// them with `.lit_up([2, 6])`, and this ability's intervening-if asks whether the result is
+/// lit up on this Attraction. “Claim the prize” (702.159b) is part of the visit ability's own
+/// effect text on the card, not a second ability here; no fixture claims a prize yet.
 #[keyword("702.159/visit")]
-pub fn visit(lit_numbers: Vec<u32>, effect: logic::Effect) -> logic::Keyword {
-    let result_is =
-        |number: &u32| result().is_amount(exactly(i32::try_from(*number).unwrap_or(i32::MAX)));
-    let lit_up = lit_numbers.first().map_or_else(never, |first| {
-        lit_numbers.iter().skip(1).fold(result_is(first), |lit_up, number| {
-            lit_up | result_is(number)
-        })
-    });
-    whenever(THIS.provided(VISIT).if_(lit_up), |_| effect)
+pub fn visit(effect: logic::Effect) -> logic::Keyword {
+    whenever(
+        THIS.provided(VISIT).if_(result().is_lit_up_on(THIS)),
+        |_| effect,
+    )
 }

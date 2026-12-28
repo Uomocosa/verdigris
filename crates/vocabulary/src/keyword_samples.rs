@@ -220,7 +220,7 @@ macro_rules! for_each_keyword_sample {
                 $crate::keywords::flying(),
             )),
             space_sculptor => $crate::keywords::space_sculptor(),
-            visit => $crate::keywords::visit(vec![2, 6], $crate::card_text::draw(1)),
+            visit => $crate::keywords::visit($crate::card_text::draw(1)),
             solved => $crate::keywords::solved($crate::logic::Ability::from(
             $crate::keywords::flying(),
             )),

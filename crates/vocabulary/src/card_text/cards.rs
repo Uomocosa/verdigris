@@ -17,6 +17,7 @@ pub fn creature(
         },
         power_toughness: Some(power_toughness),
         loyalty: None,
+        lit_up: Vec::new(),
         text: Vec::new(),
         added_keywords: Vec::new(),
     })
@@ -31,6 +32,7 @@ pub fn token(colors: impl IntoIterator<Item = terms::Color>) -> logic::CardDefin
         type_line: logic::TypeLine::default(),
         power_toughness: None,
         loyalty: None,
+        lit_up: Vec::new(),
         text: Vec::new(),
         added_keywords: Vec::new(),
     })
@@ -52,6 +54,7 @@ pub fn artifact_creature(
         },
         power_toughness: Some(power_toughness),
         loyalty: None,
+        lit_up: Vec::new(),
         text: Vec::new(),
         added_keywords: Vec::new(),
     })
@@ -73,6 +76,7 @@ pub fn planeswalker(
         },
         power_toughness: None,
         loyalty: Some(loyalty),
+        lit_up: Vec::new(),
         text: vec![logic::Ability::from(
             crate::card_text::statics::enters_with(
                 crate::terms::Amount::from(loyalty) * crate::LOYALTY,
@@ -94,6 +98,7 @@ pub fn instant(name: impl Into<terms::CardName>, cost: logic::Mana) -> logic::Ca
         },
         power_toughness: None,
         loyalty: None,
+        lit_up: Vec::new(),
         text: Vec::new(),
         added_keywords: Vec::new(),
     })
@@ -111,6 +116,7 @@ pub fn conspiracy(name: impl Into<terms::CardName>) -> logic::CardDefinition {
         },
         power_toughness: None,
         loyalty: None,
+        lit_up: Vec::new(),
         text: Vec::new(),
         added_keywords: Vec::new(),
     })
@@ -128,6 +134,7 @@ pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Mana) -> logic::Ca
         },
         power_toughness: None,
         loyalty: None,
+        lit_up: Vec::new(),
         text: Vec::new(),
         added_keywords: Vec::new(),
     })
@@ -190,6 +197,7 @@ pub fn land(
         },
         power_toughness: None,
         loyalty: None,
+        lit_up: Vec::new(),
         text: Vec::new(),
         added_keywords: Vec::new(),
     })

@@ -25,6 +25,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         logic::Condition::DayNightIs(_) => error("Condition::DayNightIs"),
         logic::Condition::FaceIs(_) => error("Condition::FaceIs"),
         logic::Condition::ArgCounter(_, _) => error("Condition::ArgCounter"),
+        logic::Condition::ArgLitUpOn(_, _) => error("Condition::ArgLitUpOn"),
         logic::Condition::ArgAtLeastRemainingToughness(_) => {
             error("Condition::ArgAtLeastRemainingToughness")
         }

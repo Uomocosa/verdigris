@@ -86,6 +86,7 @@ impl CardDefinition {
             },
             power_toughness: None,
             loyalty: None,
+            lit_up: Vec::new(),
             text: Vec::new(),
             added_keywords: Vec::new(),
         })
@@ -104,6 +105,7 @@ impl CardDefinition {
             },
             power_toughness: None,
             loyalty: None,
+            lit_up: Vec::new(),
             text: Vec::new(),
             added_keywords: Vec::new(),
         })
@@ -138,6 +140,7 @@ impl CardDefinition {
             },
             power_toughness: None,
             loyalty: Some(loyalty),
+            lit_up: Vec::new(),
             text: vec![logic::Ability::from(card_text::statics::enters_with(
                 crate::terms::Amount::from(loyalty) * crate::LOYALTY,
             ))],
@@ -370,6 +373,16 @@ impl CardDefinition {
     #[must_use]
     pub fn subtype(mut self, subtype: terms::SubtypeId) -> Self {
         self.type_line.subtypes.push(subtype);
+        self
+    }
+
+    /// 717.1: the circled numbers lit up on this Attraction printing, printed on the
+    /// card itself (`multiple Attraction cards with the same English name may have
+    /// different numbers lit up`), so 702.159a's visit ability reads them off the card
+    /// it is on rather than carrying them as its own parameter.
+    #[must_use]
+    pub fn lit_up(mut self, lit_up: impl IntoIterator<Item = u32>) -> Self {
+        self.lit_up = lit_up.into_iter().collect();
         self
     }
 
