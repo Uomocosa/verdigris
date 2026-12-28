@@ -250,6 +250,13 @@ impl CardDefinition {
     #[must_use]
     pub fn enchant(&self) -> Option<logic::Filter> {}
 
+    /// The players who may pay this spell’s generic mana, chosen by its caster as it is cast
+    /// (702.132a assist: “you may choose another player. … the player you chose may pay for
+    /// any amount of the generic mana”). Read from the `MayPayBy` modifications its keywords
+    /// write, never from a keyword id.
+    #[must_use]
+    pub fn may_pay_generic_by(&self) -> Option<logic::Filter> {}
+
     /// Turn the card over so its other face is up (701.27a, 701.28a), returning whether
     /// anything happened. Nothing happens for a single-faced card (701.27c, 701.28c,
     /// 712.9), for a meld card (712.4c, 712.9), or when the face it would turn to is an

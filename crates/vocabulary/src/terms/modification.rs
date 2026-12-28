@@ -62,6 +62,17 @@ pub enum Modification {
     /// ask for the target (115.1b, 601.2c), as they read a mutate cost's target. The
     /// attachment half of the same sentence is a `Rule` restriction beside it.
     Targets(logic::Filter),
+    /// One mana symbol of a spell’s total cost may be paid by a player matching `payer`,
+    /// chosen as the spell is cast (702.132a: “the player you chose may pay for any amount of
+    /// the generic mana in the spell’s total cost”). Unlike `Change::MayPay`, where the caster
+    /// pays each such mana with a non-mana part (`..may_pay(symbol).with(part)`), the payer
+    /// here pays with mana itself, so there is no part to choose. Carried as data, not a rule
+    /// change: the casting rules read it to ask the caster for the payer and that payer for
+    /// the amount (601.2f, 601.2h), never a keyword id.
+    MayPayBy {
+        symbol: terms::PaidSymbol,
+        payer: logic::Filter,
+    },
     /// “Cast both halves” (702.102a: fuse), written
     /// `YOU.may(cast_both_halves(THIS)).functions_in(HAND)`. Carried as data, not a
     /// rule change or a cost: casting both halves is a choice made before the card
@@ -251,7 +262,8 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         Modification::TextChange(_)
         | Modification::ModeCount(_)
         | Modification::Targets(_)
-        | Modification::CastBothHalves(_) => false,
+        | Modification::CastBothHalves(_)
+        | Modification::MayPayBy { .. } => false,
     }
 }
 

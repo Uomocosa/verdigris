@@ -12,7 +12,6 @@ use crate::cards;
 use crate::datalog;
 use crate::effects;
 use crate::events;
-use crate::keywords;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -743,7 +742,7 @@ fn assist_payment_pending(
 ) -> bool {
     resolved.is_none()
         && generic > 0
-        && definition.is_some_and(|definition| definition.has_keyword(&keywords::assist()))
+        && definition.is_some_and(|definition| definition.may_pay_generic_by().is_some())
 }
 
 const fn awaiting_a_cost_choice(stage: Option<&stack::CastingStage>) -> bool {

@@ -19,4 +19,10 @@ impl MayPay {
     /// `CostPart`); mana or several actions joined with `&` cannot pay a symbol, so
     /// they become a part no game can pay, never a free symbol.
     pub fn with(self, part: impl Into<logic::Cost>) -> terms::Modification {}
+
+    /// The change that lets a player matching `payer`, chosen by the caster as the spell is
+    /// cast, pay mana of the symbol themselves (702.132a: “you may choose another player. …
+    /// the player you chose may pay for any amount of the generic mana”). There is no `.with`
+    /// part: the payer pays with mana, not with a non-mana action.
+    pub fn by(self, payer: impl Into<logic::Filter>) -> terms::Modification {}
 }

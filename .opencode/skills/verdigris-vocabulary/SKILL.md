@@ -184,9 +184,13 @@ Ask in this order; stop at the first "yes".
    `logic::Keyword::from_data` is for a keyword with data only (backup, morph, ..). A keyword whose
    parameter is a filter it restricts to (enchant, 702.5a) writes that filter as data
    (`THIS.targets(quality)`, a `Modification::Targets`) beside its rule change, and the reader
-   reads the written data, never the keyword's id. A cast-form choice with no cost at all
-   (fuse, 702.102a) likewise writes data: `YOU.may(cast_both_halves(THIS).functions_in(HAND))`
-   is a `Modification::CastBothHalves` carrier the casting readers read, never the id.
+   reads the written data, never the keyword's id. The same shape carries a payment option
+   whose payer is another player chosen as the spell is cast (assist, 702.132a):
+   `THIS.may_pay(GENERIC).by(another_player())` is a `Modification::MayPayBy` (symbol +
+   payer filter, no `.with` part), and `CardDefinition::may_pay_generic_by` reads it. A
+   cast-form choice with no cost at all (fuse, 702.102a) likewise writes data:
+   `YOU.may(cast_both_halves(THIS).functions_in(HAND))` is a `Modification::CastBothHalves`
+   carrier the casting readers read, never the id.
 
 A **builder method** (`THIS.x()`, `all(..).x()`, `filter.x()`) is only sugar that reads like the
 Oracle text and returns a block. It may name a CR verb ("gain_life", "counts_as", "provided"),

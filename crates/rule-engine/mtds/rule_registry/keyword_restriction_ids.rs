@@ -24,6 +24,7 @@ pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
             | effects::Modification::TextChange(_)
             | effects::Modification::ModeCount(_)
             | effects::Modification::Targets(_)
+            | effects::Modification::MayPayBy { .. }
             | effects::Modification::CastBothHalves(_)
             | effects::Modification::SpecialAction(_)
             | effects::Modification::Cost(_) => None,

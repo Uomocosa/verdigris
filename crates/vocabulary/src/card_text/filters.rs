@@ -192,6 +192,16 @@ pub fn another_permanent() -> logic::Filter {
     another(permanent())
 }
 
+/// “Another player” (702.132a: “you may choose another player”).
+///
+/// Every player still in the game but you: `Players::Opponents` resolves to exactly that
+/// set (`logic::players`); 102.3’s team meaning of “opponent” is narrower, which is why
+/// this is not spelled `OPPONENT` at its call sites.
+#[must_use]
+pub fn another_player() -> logic::Filter {
+    logic::Filter::from(constants::OPPONENT)
+}
+
 /// 115.5. A spell or ability on the stack is an illegal target for itself.
 ///
 /// 115.2. Only permanents are legal targets for spells and abilities, unless a spell or ability (a)

@@ -5,7 +5,6 @@ use crate::cards;
 use crate::datalog;
 use crate::effects;
 use crate::events;
-use crate::keywords;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -117,8 +116,9 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// tapped when its answer is taken, so it cannot also activate a mana ability for this spell;
 /// declining a pick leaves the creature free at 601.2g.
 ///
-/// A spell with assist (702.132a) whose locked-in total includes generic mana is asked its
-/// assist choice here instead of its payment picks: “before you activate mana abilities while
+/// A spell with assist (702.132a, read from the written `MayPayBy` payer filter,
+/// `CardDefinition::may_pay_generic_by`) whose locked-in total includes generic mana is asked
+/// its assist choice here instead of its payment picks: “before you activate mana abilities while
 /// casting it, you may choose another player.” The answer is taken at 601.2h
 /// (`r601_2h_pay`), where the chosen player's payment lowers the generic total before the
 /// rest is paid; no payment picks are asked for such a spell, and no assist card in the
@@ -151,13 +151,16 @@ pub fn r601_2f_total_cost(
             },
             stack::TotalCostLockedIn,
         ));
-        if total.generic > 0 && definition.has_keyword(&keywords::assist()) {
+        if total.generic > 0
+            && let Some(payer) = definition.may_pay_generic_by()
+        {
             ask_for_an_assisting_player(
                 &mut asks,
                 &mut commands,
                 spell,
                 **controller,
                 total.generic,
+                payer,
             );
             continue;
         }
@@ -285,6 +288,7 @@ fn ask_for_an_assisting_player(
     spell: Entity,
     controller: players::PlayerId,
     generic: u32,
+    payer: effects::Filter,
 ) {
     bevy::log::trace!(
         target: "verdigris::702.132a",
@@ -297,7 +301,7 @@ fn ask_for_an_assisting_player(
         player: controller,
         source: Some(spell),
         among: actions::Candidates::Matching {
-            filter: effects::Filter::from(rules::Players::Opponents),
+            filter: payer,
             context: events::AbilityContext {
                 spell_or_ability: spell,
             },
