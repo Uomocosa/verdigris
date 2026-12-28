@@ -17,11 +17,10 @@ use crate::prelude::*;
 /// entering at the same time are not in hand either, so the simultaneous-entry case needs no
 /// extra exclusion today. 702.38b: a second instance on one permanent applies separately
 /// (`replacements` lets a source apply a change once per matching instance). Riot (702.136b) is not
-/// marked yet. Revealing changes no game state today (no revealed marker). The filter written in
-/// `abilities` is not read by the engine yet: the reveal candidates are still `amplify_candidates`
-/// (`r614_1a_r614_5_r616_1`), the same set. A `Matching` pick does not add the entering object's
-/// facts, so `sharing_a(CREATURE_TYPE).with(THIS)` cannot be solved there (`mtds/solver/
-/// pick_candidate_facts.rs:37`); reading the filter waits for that.
+/// marked yet. Revealing changes no game state today (no revealed marker). The filter written
+/// below is the one the engine reads: the reveal is a `Matching` pick carrying that filter,
+/// with the entering object as its context (`r614_1a_r614_5_r616_1`), so
+/// `sharing_a(CREATURE_TYPE).with(THIS)` is solved against the entering object.
 #[keyword("702.38/amplify")]
 pub fn amplify(n: i32) -> logic::Keyword {
     let reveal_from_hand =

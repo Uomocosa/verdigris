@@ -34,11 +34,11 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
     listed.extend(answers.players_in_game(rules::Players::All, None).iter().map(|player| **player));
     listed.sort();
     listed.dedup();
+    for source in [pick.source, Some(context.spell_or_ability)].into_iter().flatten() {
+        datalog::Solver::entity_facts(answers, facts, source);
+    }
     if let actions::CandidateCheck::Search(search) = check {
         let extra = datalog::Solver::searched_zone_cards(answers, facts, search.zone, pick.player);
-        for source in [pick.source, Some(context.spell_or_ability)].into_iter().flatten() {
-            datalog::Solver::entity_facts(answers, facts, source);
-        }
         listed.extend(extra);
         listed.sort();
         listed.dedup();

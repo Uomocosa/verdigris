@@ -266,25 +266,6 @@ fn devour_creature_candidates(
     actions::Candidates::Fixed(candidates)
 }
 
-fn amplify_candidates(
-    answers_rules: &rules::Rules,
-    controller: players::PlayerId,
-    object: Entity,
-) -> actions::Candidates {
-    let subtypes: Vec<_> =
-        answers_rules.characteristics(object, false).subtypes.iter_known().collect();
-    let candidates = fixed_entering_candidates(
-        answers_rules,
-        vocabulary::terms::ZoneName::Hand,
-        controller,
-        object,
-        |_, characteristics| {
-            subtypes.iter().any(|subtype| characteristics.subtypes.contains(*subtype))
-        },
-    );
-    actions::Candidates::Fixed(candidates)
-}
-
 fn as_enters_candidates(
     choice: &vocabulary::terms::EnteringChoice,
     answers_rules: &rules::Rules,
@@ -293,9 +274,13 @@ fn as_enters_candidates(
     context: events::AbilityContext,
 ) -> Option<actions::Candidates> {
     match choice {
-        vocabulary::terms::EnteringChoice::Reveal(_) => {
-            Some(amplify_candidates(answers_rules, controller, object))
-        }
+        vocabulary::terms::EnteringChoice::Reveal(cards) => Some(actions::Candidates::Matching {
+            filter: cards.filter.clone(),
+            context: events::AbilityContext {
+                spell_or_ability: object,
+            },
+            check: actions::CandidateCheck::None,
+        }),
         vocabulary::terms::EnteringChoice::Sacrifice(cards)
             if cards.filter == effects::creature() =>
         {
