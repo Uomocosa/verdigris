@@ -48,6 +48,13 @@ fn transmute_discards_itself_searches_for_the_same_mana_value_and_shuffles() -> 
     game.tick();
 
     assert!(game.moved(bears).to(HAND).of(p1));
+    assert!(
+        game.did_rows::<events::Reveal>().iter().any(|row| {
+            row.arg == *events::Reveal::CARDS
+                && row.value == frogmyr::Value::Entity(bears.to_bits())
+        }),
+        "702.53a: 'search your library …, reveal that card, and put it into your hand'"
+    );
     assert!(game.card(mountain_a).is_in(LIBRARY).of(p1));
     assert!(game.card(mountain_b).is_in(LIBRARY).of(p1));
     assert!(game.moved(infiltrator).to(GRAVEYARD).of(p1));

@@ -60,6 +60,7 @@ pub enum AnyEvent {
     ExileFromTop(events::ExileFromTop),
     CastDuringResolution(events::CastDuringResolution),
     RevealTop(events::RevealTop),
+    Reveal(events::Reveal),
     LookAtTop(events::LookAtTop),
     PutOnBottom(events::PutOnBottom),
     IncreaseSpeed(events::IncreaseSpeed),
@@ -165,6 +166,7 @@ impl AnyEvent {
                 Self::announce_event(commands, &happened, applied);
             }
             Self::RevealTop(happened) => Self::announce_attempt(commands, happened),
+            Self::Reveal(happened) => Self::announce_attempt(commands, happened),
             Self::LookAtTop(happened) => Self::announce_attempt(commands, happened),
             Self::PutOnBottom(happened) => Self::announce_attempt(commands, happened),
             Self::IncreaseSpeed(happened) => Self::announce_attempt(commands, happened),

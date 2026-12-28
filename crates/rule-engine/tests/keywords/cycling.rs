@@ -92,6 +92,13 @@ fn mountaincycling_discards_itself_and_puts_a_mountain_from_the_library_into_han
     game.tick();
 
     assert!(game.moved(chosen).to(HAND).of(p1));
+    assert!(
+        game.did_rows::<events::Reveal>().iter().any(|row| {
+            row.arg == *events::Reveal::CARDS
+                && row.value == frogmyr::Value::Entity(chosen.to_bits())
+        }),
+        "702.29e: 'search your library for a mountain card, reveal it, and put it into your hand'"
+    );
     assert!(game.card(other_mountain).is_in(LIBRARY).of(p1));
     assert!(game.card(bears).is_in(LIBRARY).of(p1));
     assert!(game.moved(beastie).to(GRAVEYARD).of(p1));

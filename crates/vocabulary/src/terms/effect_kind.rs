@@ -183,6 +183,10 @@ pub enum EffectKind {
         filter: Option<logic::Filter>,
         then: Option<Box<logic::Effect>>,
     },
+    /// 701.20a: reveal the named cards (“reveal it”, 702.29e; “reveal that card”,
+    /// 702.53a). The reference names the cards shown (a search's found cards are
+    /// `ArgRef::Created`).
+    Reveal(terms::ArgRef),
     /// 701.20e: look at the top `count` cards of `zone` (“look at the top N cards of your
     /// library”). The follow-up is applied once, after the player picks one of them, with
     /// `logic::Looked` naming that card and the rest.

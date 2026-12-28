@@ -24,8 +24,9 @@ use vocabulary::logic;
 ///
 /// # Notes
 ///
-/// Typecycling (702.29e) says “reveal it”, but the found card is not revealed yet: no revealed
-/// marker exists for a card moving to a hidden zone.
+/// An effect that says “reveal it” after finding (typecycling, 702.29e; transmute, 702.53a)
+/// reveals in its `then`, before the found card moves (701.20a, `events::Reveal`); the search
+/// itself reveals nothing (701.23e above), and no revealed marker is kept.
 ///
 /// Candidates are built in the context of the resolving spell or ability (`search.spell`), so a
 /// zone written for the searching player as that ability's target player (`LIBRARY.of(player)`,
@@ -39,7 +40,7 @@ use vocabulary::logic;
 /// the pick.
 ///
 /// The found cards are handed to the search's `then` once, all together, as `Created` (a `put`
-/// of them moves them); nothing found applies nothing. The 701.20a reveal is not modelled yet.
+/// of them moves them); nothing found applies nothing.
 /// The follow-up runs with the searching player as its controller, and a zone it names for that
 /// player (702.124i's `HAND.of(player)`) resolves from the ability that searched.
 pub fn r701_23a_r701_23b_r701_23e_search() -> ScheduleConfigs<ScheduleSystem> {

@@ -14,15 +14,16 @@ use crate::prelude::*;
 /// objects with transmute will be affected by effects that depend on objects having one or more
 /// activated abilities.
 ///
-/// “Reveal that card” (702.53a) is not modelled yet: no revealed marker exists for a card moving
-/// to a hidden zone (see `r701_23a_r701_23b_r701_23e_search`).
+/// “Reveal that card” (702.53a) is the found card's reveal before it goes to hand: the search's
+/// `then` reveals it (701.20a, `events::Reveal`) and then puts it into hand; no revealed marker
+/// is kept for a card moving to a hidden zone.
 #[keyword("702.53/transmute")]
 pub fn transmute(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost & discard(THIS),
         search(LIBRARY.of(YOU))
             .for_(one(mana_value().is(exactly(mana_value().of(THIS)))))
-            .then(|found| put(found).into(HAND.of(YOU)))
+            .then(|found| reveal(found) & put(found).into(HAND.of(YOU)))
             & shuffle(LIBRARY.of(YOU)),
     )
     .functions_in(HAND)

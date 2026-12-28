@@ -48,9 +48,15 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             ),
         )
             .chain(),
-        Attempt::<events::RevealTop>::resolved_by(
-            comprehensive_rules::r701_20a_reveal_top::r701_20a_reveal_top(),
-        ),
+        (
+            Attempt::<events::RevealTop>::resolved_by(
+                comprehensive_rules::r701_20a_reveal_top::r701_20a_reveal_top(),
+            ),
+            Attempt::<events::Reveal>::resolved_by(
+                comprehensive_rules::r701_20a_reveal_top::r701_20a_reveal_top(),
+            ),
+        )
+            .chain(),
         Attempt::<events::CastDuringResolution>::resolved_by(
             (
                 comprehensive_rules::r702_88a_rebound::r702_88a_rebound(),

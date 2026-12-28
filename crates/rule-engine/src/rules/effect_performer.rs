@@ -316,6 +316,15 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn reveal_objects<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        reference: &terms::ArgRef,
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn other_opponents<E: Event>(
         &self,
         context: &rules::EffectContext<'_, E>,

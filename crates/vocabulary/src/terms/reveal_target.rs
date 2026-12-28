@@ -29,6 +29,12 @@ impl From<terms::ArgRef> for RevealTarget {
     }
 }
 
+impl From<logic::Found> for RevealTarget {
+    fn from(found: logic::Found) -> Self {
+        Self::Object(logic::EffectSubject::from(found.objects()))
+    }
+}
+
 impl From<logic::EffectSubject> for RevealTarget {
     fn from(subject: logic::EffectSubject) -> Self {
         Self::Object(subject)

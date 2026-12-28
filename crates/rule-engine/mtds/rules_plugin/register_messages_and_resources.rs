@@ -45,6 +45,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::PutOnBottom::register(app);
     events::CastDuringResolution::register(app);
     events::RevealTop::register(app);
+    events::Reveal::register(app);
     events::Shuffle::register(app);
     events::GainLife::register(app);
     events::PutCounters::register(app);

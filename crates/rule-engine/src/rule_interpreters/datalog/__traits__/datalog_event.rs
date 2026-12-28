@@ -257,6 +257,11 @@ impl DatalogEvent for events::PutOnBottom {
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::SOURCE));
 }
 
+impl DatalogEvent for events::Reveal {
+    const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CARDS));
+    const Y: datalog::Column = datalog::Column::player(rules::ArgRef::Arg(Self::PLAYER));
+}
+
 impl DatalogEvent for events::RevealTop {
     const X: datalog::Column = datalog::Column::player(rules::ArgRef::Arg(Self::PLAYER));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::SOURCE));

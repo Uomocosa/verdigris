@@ -25,6 +25,10 @@ use vocabulary::terms;
 ///
 /// # Notes
 ///
+/// Revealing named cards (`events::Reveal`: a search's found cards, 702.29e, 702.53a) writes
+/// the corresponding `Did<Reveal>` here and keeps no marker either: the card is shown and
+/// then moves on as its effect says.
+///
 /// Revealing from the top of a library (400.1, 401.5) shows the top N cards; the cards stay
 /// in the library (701.20b: “Revealing a card doesn't cause it to leave the zone it's in”)
 /// and no revealed marker is kept (as in `r701_23a_r701_23b_r701_23e_search`): the revealed
@@ -42,7 +46,30 @@ use vocabulary::terms;
 /// and releases the hold at once. The “you may reveal” (702.60a) is the may that announced
 /// this reveal, applied before the reveal happens.
 pub fn r701_20a_reveal_top() -> ScheduleConfigs<ScheduleSystem> {
-    (reveal_the_cards, take_the_pick_answer, put_rest_after_casts).chain()
+    (
+        reveal_the_cards,
+        take_the_pick_answer,
+        put_rest_after_casts,
+        reveal_the_named_cards,
+    )
+        .chain()
+}
+
+fn reveal_the_named_cards(
+    mut reveals: MessageReader<Resolve<events::Reveal>>,
+    mut did_reveals: MessageWriter<Did<events::Reveal>>,
+) {
+    for reveal in reveals.read() {
+        let reveal = (**reveal).clone();
+        bevy::log::debug!(
+            target: "verdigris::701.20a",
+            player = ?reveal.player,
+            source = ?reveal.source,
+            cards = reveal.cards.len(),
+            "701.20a: revealing the named cards"
+        );
+        did_reveals.write(Did(reveal));
+    }
 }
 
 fn current(left_zone: &Query<&zones::LeftZone>, mut card: Entity) -> Entity {

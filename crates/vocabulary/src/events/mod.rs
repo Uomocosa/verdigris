@@ -221,5 +221,8 @@ pub use open_attraction::OpenAttraction;
 mod roll_to_visit;
 pub use roll_to_visit::RollToVisit;
 
+mod reveal;
+pub use reveal::Reveal;
+
 mod reveal_top;
 pub use reveal_top::{REVEAL_CAST, RevealTop};

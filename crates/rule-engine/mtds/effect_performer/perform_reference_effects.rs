@@ -97,6 +97,9 @@ pub fn perform_reference_effects<E: Event>(
                 outputs.push(rules::EffectOutput::BecomeAttacking { tokens, player });
             }
         }
+        terms::EffectKind::Reveal(reference) => {
+            outputs.extend(performer.reveal_objects(context, reference, cause));
+        }
         _ => {}
     }
     outputs
