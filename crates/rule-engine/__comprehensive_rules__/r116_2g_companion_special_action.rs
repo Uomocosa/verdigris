@@ -56,7 +56,12 @@ pub fn r116_2g_companion_special_action(
         }
         let planned = {
             let rules = sets.p1();
-            rules.special_action_move(card, action.player, events::Companion::ID)
+            rules.special_action_move(
+                card,
+                action.player,
+                events::Companion::ID,
+                vocabulary::terms::KeywordId("702.139/companion"),
+            )
         };
         let Some(planned) = planned else {
             rejected.write(actions::Rejected::CannotCompanion { card });

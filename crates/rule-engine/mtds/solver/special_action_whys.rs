@@ -15,6 +15,7 @@ pub fn special_action_whys<E: Event>(
     event: &E,
     subject: vocabulary::terms::ArgId,
     restrictions: &rules::SpecialActionRestrictions,
+    keyword: vocabulary::terms::KeywordId,
 ) -> Vec<rules::Why> {
     let mut why: Vec<rules::Why> = Vec::new();
     let push = |why: &mut Vec<rules::Why>, id: Option<vocabulary::logic::RestrictionId>| {
@@ -36,7 +37,7 @@ pub fn special_action_whys<E: Event>(
         .definitions
         .get(card)
         .ok()
-        .and_then(|definition| definition.special_actions().into_iter().next());
+        .and_then(|definition| definition.special_action_for(keyword));
     let Some(action) = action else {
         let id = Some(restrictions.no_ability);
         push(&mut why, id);
@@ -125,6 +126,7 @@ mod tests {
                     },
                     events::Foretell::CARD,
                     &restrictions,
+                    vocabulary::terms::KeywordId("702.143a/foretell"),
                 ),
                 Vec::<rules::Why>::new(),
                 "702.143a: the written foretell action reads legal in hand on own turn, paid"
@@ -140,6 +142,7 @@ mod tests {
                     },
                     events::Foretell::CARD,
                     &restrictions,
+                    vocabulary::terms::KeywordId("702.143a/foretell"),
                 ),
                 vec![rules::Why::Restriction(
                     events::foretell::NO_FORETELL_ABILITY

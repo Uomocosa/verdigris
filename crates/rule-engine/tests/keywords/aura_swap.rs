@@ -156,7 +156,7 @@ fn aura_swap_cannot_exchange_with_an_aura_that_cannot_enchant_that_permanent() -
 }
 
 #[test]
-#[ignore = "needs a fixture that grants control of an Aura: Act of Treason targets a creature, and MockGame setup cannot attach an Aura its controller does not own"]
+#[ignore = "known bug: passes for the wrong reason — the Aura is not attached, so the exchange fails whether or not its controller owns it; expected: the exchange is refused only because the controller does not own the Aura; fix: set up an attached Aura owned by the opponent"]
 fn aura_swap_cannot_exchange_an_aura_its_controller_does_not_own() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield_owned_by(&P2, [ARCANUM_WINGS]).hand([HOLY_STRENGTH]).mana_pool(mana![2, U]),

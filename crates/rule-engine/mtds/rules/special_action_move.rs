@@ -11,9 +11,10 @@ pub fn special_action_move(
     card: Entity,
     player: players::PlayerId,
     cause: rules::EventId,
+    keyword: vocabulary::terms::KeywordId,
 ) -> Option<rules::SpecialActionMove> {
     let definition = answers.definitions.get(card).ok()?;
-    let action = definition.special_actions().into_iter().next()?;
+    let action = definition.special_action_for(keyword)?;
     if !action.cost.parts.is_empty() {
         bevy::log::trace!(
             target: "verdigris::116.2",
@@ -128,6 +129,7 @@ mod tests {
                 *saw,
                 p1.id,
                 vocabulary::terms::EventId("702.143a/foretell"),
+                vocabulary::terms::KeywordId("702.143a/foretell"),
             )
             .expect("702.143a: the foretell special action plans its exile move");
             assert_eq!(planned.cost, vocabulary::cost![2], "116.2h: pay {{2}}");

@@ -294,6 +294,9 @@ fn a_card_with_awaken_impending_or_reinforce_cannot_be_suspended() -> TestResult
             COASTAL_DISCOVERY,
             OVERLORD_OF_THE_BOILERBILGES,
             BURRENTON_BOMBARDIER,
+            ANCESTRAL_VISION,
+            SAW_IT_COMING,
+            DJINN_OF_FOOLS_FALL,
         ])
         .mana_pool(pool),
         P2,
@@ -301,6 +304,9 @@ fn a_card_with_awaken_impending_or_reinforce_cannot_be_suspended() -> TestResult
     let [discovery] = game.player(p1).cards_in(HAND).exactly::<1>(COASTAL_DISCOVERY)?;
     let [overlord] = game.player(p1).cards_in(HAND).exactly::<1>(OVERLORD_OF_THE_BOILERBILGES)?;
     let [bombardier] = game.player(p1).cards_in(HAND).exactly::<1>(BURRENTON_BOMBARDIER)?;
+    let [vision] = game.player(p1).cards_in(HAND).exactly::<1>(ANCESTRAL_VISION)?;
+    let [saw] = game.player(p1).cards_in(HAND).exactly::<1>(SAW_IT_COMING)?;
+    let [djinn] = game.player(p1).cards_in(HAND).exactly::<1>(DJINN_OF_FOOLS_FALL)?;
 
     game.app.update();
     let legal = game.app.world().resource::<actions::LegalActions>().clone();
@@ -313,6 +319,31 @@ fn a_card_with_awaken_impending_or_reinforce_cannot_be_suspended() -> TestResult
     }
     game.assert_legal_actions_agree()?;
 
+    for (action, words) in [
+        (
+            actions::Action::Plot(*vision),
+            "702.170a: suspend is not plot",
+        ),
+        (
+            actions::Action::Foretell(*vision),
+            "702.143a: suspend is not foretell",
+        ),
+        (
+            actions::Action::Suspend(*saw),
+            "702.62a: foretell is not suspend",
+        ),
+        (
+            actions::Action::Foretell(*djinn),
+            "702.143a: plot is not foretell",
+        ),
+    ] {
+        assert!(
+            !legal.actions.iter().any(|(listed, _)| listed == &action),
+            "{words}, got {:?}",
+            legal.actions
+        );
+    }
+
     for card in [discovery, overlord, bombardier] {
         game.act(p1, actions::Action::Suspend(*card))?;
         assert_eq!(
@@ -321,6 +352,36 @@ fn a_card_with_awaken_impending_or_reinforce_cannot_be_suspended() -> TestResult
             "702.62a: awaken, impending and reinforce are not suspend"
         );
         assert!(game.card(card).is_in(HAND).of(p1), "still in hand");
+    }
+    for (action, card, rejection, words) in [
+        (
+            actions::Action::Plot(*vision),
+            vision,
+            actions::Rejected::CannotPlot { card: *vision },
+            "702.170a: a card with suspend has no plot ability",
+        ),
+        (
+            actions::Action::Foretell(*vision),
+            vision,
+            actions::Rejected::CannotForetell { card: *vision },
+            "702.143a: a card with suspend has no foretell ability",
+        ),
+        (
+            actions::Action::Suspend(*saw),
+            saw,
+            actions::Rejected::CannotSuspend { card: *saw },
+            "702.62a: a card with foretell has no suspend ability",
+        ),
+        (
+            actions::Action::Foretell(*djinn),
+            djinn,
+            actions::Rejected::CannotForetell { card: *djinn },
+            "702.143a: a card with plot has no foretell ability",
+        ),
+    ] {
+        game.act(p1, action)?;
+        assert_eq!(game.last_rejection(), Some(&rejection), "{words}");
+        assert!(game.card(card).is_in(HAND).of(p1), "{words}: still in hand");
     }
     assert_eq!(game.mana_pool(p1), pool, "nothing was paid");
     Ok(())

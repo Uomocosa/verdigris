@@ -301,6 +301,7 @@ impl Solver {
         event: &E,
         subject: terms::ArgId,
         restrictions: &rules::SpecialActionRestrictions,
+        keyword: vocabulary::terms::KeywordId,
     ) -> Vec<rules::Why> {
     }
     #[must_use]

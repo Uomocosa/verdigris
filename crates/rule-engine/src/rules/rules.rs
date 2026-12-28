@@ -863,6 +863,7 @@ impl Rules<'_, '_> {
         card: Entity,
         player: players::PlayerId,
         cause: rules::EventId,
+        keyword: vocabulary::terms::KeywordId,
     ) -> Option<rules::SpecialActionMove> {
     }
 

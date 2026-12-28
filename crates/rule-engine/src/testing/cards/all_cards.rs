@@ -336,6 +336,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TEST_OPENING_PURGE,
     testing::TEST_OPENING_TOLL,
     testing::TEST_PAINFUL_LESSONS,
+    testing::TEST_PHASING_TWICE,
     testing::TEST_PLAYER_RESTRICTION,
     testing::TEST_PLAYER_WAIVER,
     testing::TEST_RESTLESS_WATCHER,

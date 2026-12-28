@@ -33,6 +33,7 @@ pub fn foretell_legality(
             designation: None,
             cannot_begin_casting: None,
         },
+        vocabulary::terms::KeywordId("702.143a/foretell"),
     ));
     if why.is_empty() {
         rules::Legality::Legal

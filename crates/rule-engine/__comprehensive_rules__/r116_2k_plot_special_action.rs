@@ -56,7 +56,12 @@ pub fn r116_2k_plot_special_action(
         }
         let planned = {
             let rules = sets.p1();
-            rules.special_action_move(card, action.player, events::Plot::ID)
+            rules.special_action_move(
+                card,
+                action.player,
+                events::Plot::ID,
+                vocabulary::terms::KeywordId("702.170a/plot"),
+            )
         };
         let Some(planned) = planned else {
             rejected.write(actions::Rejected::CannotPlot { card });

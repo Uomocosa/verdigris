@@ -66,7 +66,12 @@ pub fn r116_2f_suspend_special_action(
         }
         let planned = {
             let rules = sets.p1();
-            rules.special_action_move(card, action.player, events::Suspend::ID)
+            rules.special_action_move(
+                card,
+                action.player,
+                events::Suspend::ID,
+                vocabulary::terms::KeywordId("702.62a/suspend"),
+            )
         };
         let Some(planned) = planned else {
             rejected.write(actions::Rejected::CannotSuspend { card });

@@ -33,6 +33,7 @@ pub fn plot_legality(
             designation: None,
             cannot_begin_casting: None,
         },
+        vocabulary::terms::KeywordId("702.170a/plot"),
     ));
     if why.is_empty() {
         rules::Legality::Legal

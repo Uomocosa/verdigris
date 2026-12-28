@@ -569,3 +569,43 @@ fn a_phased_out_stolen_creature_phases_in_at_its_thiefs_untap_step() -> TestResu
     );
     Ok(())
 }
+
+#[test]
+fn a_permanent_with_phasing_twice_phases_out_once() -> TestResult {
+    let (mut game, [p1, p2]) = MockGame::new([P1.battlefield_tapped([TEST_PHASING_TWICE]), P2]);
+    let [twice] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_PHASING_TWICE)?;
+    let before = game
+        .did_rows::<events::PhaseOut>()
+        .iter()
+        .filter(|row| {
+            row.arg == *events::PhaseOut::PERMANENT
+                && row.value == frogmyr::Value::Entity((*twice).to_bits())
+        })
+        .count();
+    game.play([p1.end_turn(), p2.end_turn()])?;
+    game.play([p2.pass_to(turns::Step::Upkeep)])?;
+    assert!(
+        !game.has::<cards::PhasedOut>(twice),
+        "702.26a: the opponent's untap step does not phase it out"
+    );
+    game.play([p1.end_turn(), p2.end_turn()])?;
+    game.play([p1.pass_to(turns::Step::Upkeep)])?;
+    assert!(
+        game.has::<cards::PhasedOut>(twice),
+        "702.26a: phases out at its controller's untap step"
+    );
+    let phases_out = game
+        .did_rows::<events::PhaseOut>()
+        .iter()
+        .filter(|row| {
+            row.arg == *events::PhaseOut::PERMANENT
+                && row.value == frogmyr::Value::Entity((*twice).to_bits())
+        })
+        .count();
+    assert_eq!(
+        phases_out - before,
+        1,
+        "702.26p: multiple instances of phasing on the same permanent are redundant"
+    );
+    Ok(())
+}

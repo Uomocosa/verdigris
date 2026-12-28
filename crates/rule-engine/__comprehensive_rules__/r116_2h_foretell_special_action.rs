@@ -58,7 +58,12 @@ pub fn r116_2h_foretell_special_action(
         }
         let planned = {
             let rules = sets.p1();
-            rules.special_action_move(card, action.player, events::Foretell::ID)
+            rules.special_action_move(
+                card,
+                action.player,
+                events::Foretell::ID,
+                vocabulary::terms::KeywordId("702.143a/foretell"),
+            )
         };
         let Some(planned) = planned else {
             rejected.write(actions::Rejected::CannotForetell { card });

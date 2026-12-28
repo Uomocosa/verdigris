@@ -37,6 +37,7 @@ pub fn companion_legality(
             )),
             cannot_begin_casting: None,
         },
+        vocabulary::terms::KeywordId("702.139/companion"),
     ));
     if why.is_empty() {
         rules::Legality::Legal

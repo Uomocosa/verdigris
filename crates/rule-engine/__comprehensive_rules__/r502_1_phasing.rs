@@ -29,6 +29,8 @@ const CAUSE: rules::EventId = rules::EventId("502.1/phasing");
 /// moment of phasing out. A permanent phases out here when a turn-based ability it carries
 /// (`turn_based(beginning_of(UNTAP).of(YOU), phase_out(THIS))`, 702.26a) names this moment for
 /// its controller; the effect is performed as written, never by matching the keyword's ID.
+/// Equal turn-based abilities of one permanent are performed once: 702.26p “Multiple
+/// instances of phasing on the same permanent are redundant.”
 /// A control-changing effect can end while the permanent is phased out
 /// (702.26f), so its current controller then is not the player whose untap step phases it in,
 /// and the layer pass’s transient revert of `Controller` to the entered-under player while
@@ -72,7 +74,11 @@ fn phase_at_untap(
             }
         } else {
             for ability in answers.characteristics(entity, false).turn_based_abilities {
-                if at_this_untap(&ability.moment, **controller, active_player.id) {
+                if at_this_untap(&ability.moment, **controller, active_player.id)
+                    && !to_phase_out
+                        .iter()
+                        .any(|(permanent, held)| *permanent == entity && *held == ability)
+                {
                     to_phase_out.push((entity, ability));
                 }
             }

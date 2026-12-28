@@ -212,6 +212,11 @@ impl CardDefinition {
     #[must_use]
     pub fn special_actions(&self) -> Vec<terms::SpecialAction> {}
 
+    /// 116.2: the special action written by the keyword with this id (702.170a plot's
+    /// action is not 702.143a foretell's), if this card has that keyword.
+    #[must_use]
+    pub fn special_action_for(&self, id: terms::KeywordId) -> Option<terms::SpecialAction> {}
+
     /// 702.160a: every prototype ability printed on this card, in printed order.
     #[must_use]
     pub fn prototype_abilities(&self) -> Vec<terms::PrototypeAbility> {}
