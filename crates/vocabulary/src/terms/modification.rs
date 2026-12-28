@@ -55,6 +55,13 @@ pub enum Modification {
     /// whatever ability says it, never from a keyword id, and a spell with no such ability
     /// keeps the count its own text prints (`choose_modes(modes, count)`).
     ModeCount(terms::ModeCount),
+    /// The one object or player this spell or permanent targets or enchants, written
+    /// `THIS.targets(quality)` (702.5a: the enchant ability restricts what an Aura spell can
+    /// target and what an Aura can enchant). Carried as data, not a rule change: casting an
+    /// Aura spell has no printed target to read, so the casting rules read this filter to
+    /// ask for the target (115.1b, 601.2c), as they read a mutate cost's target. The
+    /// attachment half of the same sentence is a `Rule` restriction beside it.
+    Targets(logic::Filter),
 }
 
 /// What a line of a `#[keyword(..)]` body gives.
@@ -227,7 +234,9 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         Modification::SpecialAction(action) => {
             action.cost.has_unpayable_part() || effect_has_unpayable_cost(&action.effect)
         }
-        Modification::TextChange(_) | Modification::ModeCount(_) => false,
+        Modification::TextChange(_) | Modification::ModeCount(_) | Modification::Targets(_) => {
+            false
+        }
     }
 }
 

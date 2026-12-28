@@ -89,6 +89,14 @@ pub const fn attached() -> logic::CantRestriction<events::Attach> {
 }
 
 #[must_use]
+pub const fn attached_to() -> logic::CantRestriction<events::Attach> {
+    logic::CantRestriction::<events::Attach>::from_roles(
+        events::Attach::OBJECT,
+        events::Attach::TARGET,
+    )
+}
+
+#[must_use]
 pub fn enter_the_battlefield() -> logic::CantRestriction<events::MoveToZone> {
     logic::CantRestriction::<events::MoveToZone>::from_roles(
         events::MoveToZone::OBJECT,

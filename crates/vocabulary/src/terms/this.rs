@@ -95,6 +95,11 @@ impl This {
     pub fn is_attached_to(self, filter: logic::Filter) -> logic::Condition {
         card_text::count(filter & logic::Filter::equipped()).is(card_text::at_least(1))
     }
+    /// "This targets [quality]" (702.5a: enchant restricts what an Aura spell can target):
+    /// this spell or permanent's target is one matching `quality`, read back by
+    /// `CardDefinition::enchant` to ask for that target as the spell is cast.
+    #[must_use]
+    pub const fn targets(self, quality: logic::Filter) -> terms::Modification { terms::Modification::Targets(quality) }
     /// "This permanent becomes ...": a designation marks it (`becomes(SOLVED)`), a type
     /// line changes its types until a duration is stated (205.1b).
     #[must_use]
@@ -202,6 +207,7 @@ mod tests {
     use crate::TIME;
     use crate::card_text;
     use crate::logic;
+    use crate::terms;
 
     #[test]
     fn test_usage() {
@@ -213,6 +219,11 @@ mod tests {
             THIS.is_also(crate::ARTIFACT & crate::CREATURE),
             card_text::all(logic::Filter::source()).becomes(crate::ARTIFACT & crate::CREATURE),
             "702.161a: an artifact creature in addition to its other types"
+        );
+        assert_eq!(
+            THIS.targets(card_text::creature()),
+            terms::Modification::Targets(card_text::creature()),
+            "702.5a: this targets a creature"
         );
         assert_eq!(
             THIS.is_attached_to(card_text::creature()),

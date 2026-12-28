@@ -72,7 +72,7 @@ impl Keyword {
         }
     }
 
-    /// A keyword whose data is all it says, with no abilities of its own (enchant, backup, morph).
+    /// A keyword whose data is all it says, with no abilities of its own (backup, morph).
     #[must_use]
     pub fn from_data<P>(id: terms::KeywordId, params: P) -> Self
     where

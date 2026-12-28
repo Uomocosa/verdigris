@@ -181,7 +181,10 @@ Ask in this order; stop at the first "yes".
    abilities is written as one `pub fn` under `#[keyword("CR id")]` (`crates/vocabulary/src/keywords/r702_67a_fortify.rs`):
    the body is its abilities, separated by `;`, with `let` lines allowed before them; the macro stores the
    parameters as the keyword's data and writes the `ID` const. `#[keyword(ID)]` uses a const written by hand.
-   `logic::Keyword::from_data` is for a keyword with data only (enchant, backup, ..).
+   `logic::Keyword::from_data` is for a keyword with data only (backup, morph, ..). A keyword whose
+   parameter is a filter it restricts to (enchant, 702.5a) writes that filter as data
+   (`THIS.targets(quality)`, a `Modification::Targets`) beside its rule change, and the reader
+   reads the written data, never the keyword's id.
 
 A **builder method** (`THIS.x()`, `all(..).x()`, `filter.x()`) is only sugar that reads like the
 Oracle text and returns a block. It may name a CR verb ("gain_life", "counts_as", "provided"),

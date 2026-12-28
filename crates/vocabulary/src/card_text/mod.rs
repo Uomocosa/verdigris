@@ -91,8 +91,8 @@ pub use replacements::{
     TAP, all_damage, damage_amount, its_controller, prevent, recipient, spell_or_ability,
 };
 pub use restrictions::{
-    SpellsOrAbilities, activating, activating_player, attached, attack, block, blocked,
-    cast_spells, converted, destroyed, spells_or_abilities, targeted, transformed,
+    SpellsOrAbilities, activating, activating_player, attached, attached_to, attack, block,
+    blocked, cast_spells, converted, destroyed, spells_or_abilities, targeted, transformed,
 };
 pub use rules::may;
 pub use sharing_a::{SharingA, sharing_a};

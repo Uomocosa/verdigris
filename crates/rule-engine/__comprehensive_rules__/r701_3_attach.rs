@@ -43,9 +43,10 @@ use crate::rust;
 ///
 /// 701.3a forbids an attachment the object couldn't enchant, equip or fortify; the engine asks
 /// `rust::Evaluator::legal` on the `Attach` event, which reads the protection restrictions on the
-/// target. The new timestamp is not modelled because timestamps are not tracked for attachments
-/// today. Becoming unattached without a `Detach` event (for example the host leaving the
-/// battlefield, 704.5n) removes `Enchanting` there; the `Detach` event above is the deliberate
+/// target and the enchant restriction on the Aura itself (702.5a: “can’t be attached to” anything
+/// but its quality). The new timestamp is not modelled because timestamps are not tracked for
+/// attachments today. Becoming unattached without a `Detach` event (for example the host leaving
+/// the battlefield, 704.5n) removes `Enchanting` there; the `Detach` event above is the deliberate
 /// unattach an effect performs, and both end a reconfigure effect (702.151b).
 pub fn r701_3_attach() -> ScheduleConfigs<ScheduleSystem> {
     (
