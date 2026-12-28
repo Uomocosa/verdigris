@@ -35,7 +35,7 @@ command the longest timeout you have and don't start it twice.
 
 ### How to iterate
 
-In a job of a milestone (`definition-work-terms`) you only write and compile, tests included; they run once per milestone. The steps below are for a bug fix, for the
+In a job of a milestone (`definition-work-terms`) you write and compile, tests included; if it changes behaviour, you then run its own tests once, at the end (step 3). The whole suite runs once per milestone. The steps below are for a bug fix, for the
 milestone's test job, and for work outside a plan.
 
 Repeat per behaviour; a job with several separate behaviours doesn't write them all before the first test run.
@@ -47,9 +47,9 @@ Repeat per behaviour; a job with several separate behaviours doesn't write them 
 3. **Conclude**: `just tp <pkg> 'a|b|c' --no-fail-fast`, all the tests you need in one call, and again only after an edit. Red → read every failure, fix them together, check, then run again. "0 tests run" is a failure.
    The same test still red after a fix you expected to work → stop and report (what you expected, what happened, likely causes).
 
-Once at the end: `just fmt`, `just lint`, `just clippy` until clean, then `just test` (not in a job of a milestone).
+Once at the end: `just fmt`, `just lint`, `just clippy` until clean (in a Delta worker copy the commit hooks do this), then `just test` (not in a job of a milestone).
 
-If a git hook fails, stop and report the root cause; never use `--no-verify`.
+If a git hook fails on your own change, fix it; for any other cause, stop and report it. Never use `--no-verify`.
 
 ## Code style
 

@@ -1,6 +1,6 @@
 ---
 name: land
-description: Push one milestone of verdigris - take a fixed commit of the shared folder into the push clone, check it, push it to delta through the full-suite hook, then clean up the landed jobs. Run by a land worker the orchestrator starts, after the milestone's jobs are merged and committed.
+description: Push one milestone of verdigris - take a fixed commit of the shared folder into the push clone, check it, push it to delta through the full-suite hook, then clean up the landed jobs. Run by a land worker the orchestrator starts, after the milestone's jobs have landed in the shared folder.
 disable-model-invocation: true
 metadata:
   delta-action: land
@@ -8,7 +8,7 @@ metadata:
 
 # land (verdigris)
 
-Orchestrators merge and commit in the **shared folder** (`/home/uomocosa/Syncthing/[R] Rust/verdigris-delta`, branch
+Workers land their jobs in the **shared folder** (`/home/uomocosa/Syncthing/[R] Rust/verdigris-delta`, branch
 `delta`). You push from the **push clone** (`/home/uomocosa/Syncthing/[R] Rust/verdigris-push`), so the shared folder can
 move on while the suite runs. Never edit, build or commit in the shared folder, except step 4.
 
@@ -27,16 +27,17 @@ never force-push. Run builds and the push at low priority:
 2. **Checks**, all against `origin/delta`:
    - `git log --oneline HEAD..origin/delta` is empty; otherwise step 4;
    - every commit belongs to a job of the milestone;
-   - `git diff origin/delta -- Cargo.toml` is empty unless a job is about dependencies;
+   - `git diff --stat origin/delta -- ':(glob)**/Cargo.toml' ':(glob)**/lele.toml' justfile prek.toml` is empty, unless a job is about exactly that;
    - no conflict markers (`grep -rlE '^(<<<<<<<|>>>>>>>)' crates`), no `Co-Authored-By` in the commit messages;
    - CR quotes: `python3 scripts/check-quotes.py docs/MagicCompRules-20250919.txt $(git diff --name-only --diff-filter=d origin/delta | grep '\.rs$')`
      prints `mismatches: 0`. A mismatch → report it; never reword the CR.
 3. **Push**: `git push origin HEAD:delta`. The pre-push hook runs `just test-all`; don't run it beforehand too. A push that
    returns in seconds had no hook: run `just test-all` at once and report it. Red → nothing was pushed: `delta blame <file>`
    in the shared folder names the job responsible; report it, the fix is a new job. Never weaken a test or a rule.
-4. **`origin/delta` has commits the shared folder lacks** (pushed from another PC): in the shared folder, under the lock
-   (`delta-orchestrator`, "Merge and commit"), with a clean folder: `git fetch origin delta && git rebase origin/delta`. Conflict →
+4. **`origin/delta` has commits the shared folder lacks** (pushed from another PC): in the shared folder, when it is clean:
+   `git fetch origin delta && flock .git/orchestrator.lock git rebase origin/delta`. Conflict →
    `git rebase --abort` and report. Then start again at step 1 with the new HEAD.
 5. **Clean up the landed jobs only**: none of their units is active (`systemctl --user list-units '<epic>-*'`), then delete each
    one's build folder `~/.cache/cargo-target/verdigris-<epic>-<job>`. Their Delta threads stay.
-6. **Report**: pushed hashes, result and time of each step, tests over 60 s, deviations, follow-ups.
+6. **Report**: pushed hashes, result and time of each step, the suite's summary line, tests over 60 s, deviations, follow-ups. The hook's `Passed` line proves previews
+   and `_slow`. After the push, build and run nothing: the numbers come from the saved suite file only.
