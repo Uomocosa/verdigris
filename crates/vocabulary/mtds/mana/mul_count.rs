@@ -5,6 +5,7 @@ pub const fn mul_count(cost: logic::Mana, per: terms::Count) -> terms::CostAmoun
     terms::CostAmount {
         mana: cost,
         per: Some(per),
+        paid_with: None,
     }
 }
 
@@ -23,6 +24,7 @@ mod tests {
             terms::CostAmount {
                 mana: cost![1],
                 per: Some(terms::Count::Matching(card_text::artifact())),
+                paid_with: None,
             }
         );
     }

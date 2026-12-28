@@ -1,10 +1,13 @@
 use crate::HAND;
 use crate::actions;
 use crate::cards;
+use crate::cost;
 use crate::mana;
 use crate::stack;
 use crate::testing::*;
 use crate::{BATTLEFIELD, EXILE, GRAVEYARD};
+use vocabulary::card;
+use vocabulary::prelude::{MANA_COST, YOU, creature, one, pay, tap};
 use vocabulary::terms;
 
 #[test]
@@ -44,6 +47,46 @@ fn casting_channeled_dragonfire_with_harmonize_tapping_a_two_power_creature_redu
     assert_eq!(game.life(p2), 18);
     assert!(game.moved(dragonfire).to(EXILE).of(p1));
     assert!(!game.card(dragonfire).is_in(GRAVEYARD).of(p1));
+    Ok(())
+}
+
+const TEST_TAP_ALTERNATIVE: Card = Card {
+    name: TestCardName("Test Tap Alternative"),
+    definition: || {
+        card! {
+            cards::sorcery("Test Tap Alternative", cost![5, R, R]);
+            vocabulary::logic::Keyword::from_plain(terms::KeywordId("test/tap-alternative"), || {
+                vec![YOU.may(pay(cost![3]) & tap(one(creature()))).rather_than(MANA_COST).into()]
+            }),
+        }
+    },
+};
+
+#[test]
+fn tapping_a_creature_for_a_non_harmonize_alternative_cost_reduces_nothing() -> TestResult {
+    let (mut game, [p1, _p2]) = MockGame::new([
+        P1.battlefield([GRIZZLY_BEARS]).hand([TEST_TAP_ALTERNATIVE]).mana_pool(mana![3]),
+        P2,
+    ]);
+    let [spell] = game.player(p1).cards_in(HAND).exactly::<1>(TEST_TAP_ALTERNATIVE)?;
+    let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+    game.play([p1.cast_in_form(
+        spell,
+        terms::CastForm::Alternative(terms::KeywordId("test/tap-alternative"), 0),
+    )])?;
+    game.play([p1.tap([bears])])?;
+    assert_eq!(
+        game.last_rejection(),
+        None,
+        "paying the tap alternative cost"
+    );
+    assert_eq!(
+        game.mana_pool(p1),
+        mana![],
+        "702.180a: only harmonize's tapped creature reduces; this cost is {{3}} in full"
+    );
+    assert!(game.is_tapped(bears));
+    assert!(game.stack().has(TEST_TAP_ALTERNATIVE));
     Ok(())
 }
 

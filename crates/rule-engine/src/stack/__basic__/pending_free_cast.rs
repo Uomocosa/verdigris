@@ -65,6 +65,7 @@ impl PendingFreeCast {
                     .map(|part| stack::UnpaidCastCostPart {
                         part,
                         origin: stack::CastCostOrigin::Alternative,
+                        cost: Some((alternative.id, alternative.instance)),
                     })
                     .collect(),
                 chosen: Vec::new(),

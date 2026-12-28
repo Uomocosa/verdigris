@@ -104,7 +104,7 @@ fn casting_test_crabomination_with_emerge_from_artifact_sacrificing_an_artifact_
 }
 
 #[test]
-#[ignore = "known bug: sacrificing a token that copies a card reduces the emerge cost by nothing, because the token's CardDefinition cost is read as {0}; expected: 707.2 (a copy acquires the copied mana cost) with 202.3 (mana value is the total mana in its mana cost), so the reduction is the copied card's mana value; fix: give a copy token the copied definition's cost, or read the copied mana value in sacrificed_cost_of"]
+#[ignore = "known bug: sacrificing a token that copies a card reduces the emerge cost by nothing, because the token's CardDefinition cost is read as {0}; expected: 707.2 (a copy acquires the copied mana cost) with 202.3 (mana value is the total mana in its mana cost), so the reduction is the copied card's mana value; fix: give a copy token the copied definition's cost, or read the copied mana value in mana_cost_of"]
 fn casting_wretched_gryff_with_emerge_sacrificing_a_token_copy_reduces_by_the_copied_mana_value()
 -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([

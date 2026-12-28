@@ -12,6 +12,11 @@ pub fn stamp_paid_instance(change: &mut terms::RuleChange, id: terms::KeywordId,
             if let Some(terms::Count::Matching(filter)) = &mut amount.per {
                 filter.stamp_paid_instance(id, instance);
             }
+            if let Some(paid_with) = &mut amount.paid_with
+                && paid_with.paid_with.id == id
+            {
+                paid_with.paid_with.instance = instance;
+            }
         }
         terms::Change::Instead { when, then, .. } | terms::Change::Hook { when, then, .. } => {
             when.stamp_paid_instance(id, instance);

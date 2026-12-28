@@ -103,11 +103,12 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// generic mana by the variable announcement in `r601_2c` (601.2b, 107.4b), so the
 /// `variable` count locked in here adds nothing to pay.
 ///
-/// Emerge (702.119a) and offering (702.48a) reductions are not cost changes answered here:
-/// they read the permanent the caster chose for the sacrifice part, whose answer is taken in
-/// `r601_2h_pay` (`take_the_chosen_cost_cards`, the harmonize shape) and folded into
-/// `UnpaidCost.mana` before payment, so the total locked in here carries them into 601.2h
-/// unchanged.
+/// Reductions read from the object paid with a named cost (`paid_with(ID)`: emerge
+/// 702.119a, offering 702.48a, harmonize 702.180a) are not cost changes answered here:
+/// they read the permanent the caster chose for that cost's part, whose answer is taken in
+/// `r601_2h_pay` (`take_the_chosen_cost_cards`) and folded into `UnpaidCost.mana` before
+/// payment, so the total locked in here carries them into 601.2h unchanged; the Datalog
+/// cost-change compiler skips them (`compile_cost_change_entry`).
 ///
 /// The picks are asked here, before 601.2g's chance ("If the total cost includes a mana
 /// payment, the player then has a chance to activate mana abilities") and payment (601.2h:

@@ -10,6 +10,7 @@ use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
+use crate::effects;
 use crate::events;
 use crate::keywords;
 use crate::players;
@@ -63,6 +64,7 @@ fn apply_payment_choice(
             parts.push(stack::UnpaidCastCostPart {
                 part: vocabulary::terms::CostPart::exile_from_graveyard(exiled),
                 origin: stack::CastCostOrigin::Base,
+                cost: None,
             });
             chosen.extend(chosen_delve.iter().copied());
         }
@@ -239,120 +241,97 @@ type AskedSpell<'w, 's> = Query<
     ),
 >;
 
-fn harmonize_tapped_creature(
+fn paid_with_object(
     parts: &[stack::UnpaidCastCostPart],
     chosen: &[Entity],
+    paid_with: terms::PaidWith,
 ) -> Option<Entity> {
     let mut segments = chosen.iter();
     for entry in parts {
         let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
         let segment: Vec<Entity> = segments.by_ref().take(count).copied().collect();
-        if entry.origin == stack::CastCostOrigin::Alternative
-            && matches!(entry.part, terms::CostPart::Tap { .. })
-        {
+        if entry.cost == Some((paid_with.id, paid_with.instance)) {
             return segment.first().copied();
         }
     }
     None
 }
 
-fn sacrificed_cost(
+fn cost_reduced_by_paid_with(
     spell: Entity,
     mana: cards::Mana,
-    alternative: Option<&stack::CastWithAlternativeCost>,
-    additional: Option<&stack::CastWithAdditionalCosts>,
     parts: &[stack::UnpaidCastCostPart],
     chosen: &[Entity],
+    mods: &[effects::Modification],
     permanents: &Query<Option<&cards::EffectivePT>>,
     definitions: &Query<Option<&cards::CardDefinition>>,
 ) -> cards::Mana {
     let mut mana = mana;
-    if let Some(tapped) = harmonize_tapped_creature(parts, chosen)
-        && let Ok(effective) = permanents.get(tapped)
-    {
-        let power = effective.map_or(0, |effective| effective.power).max(0);
-        mana.generic = mana.generic.saturating_sub(u32::try_from(power).unwrap_or(u32::MAX));
-    }
-    let emerge = alternative.is_some_and(|alternative| {
-        alternative.id == terms::KeywordId("702.119a/emerge")
-            || alternative.id == terms::KeywordId("702.119b/emerge-from")
-    });
-    let offering = additional.is_some_and(|additional| {
-        additional.paid.contains(&(terms::KeywordId("702.48a/offering"), 0))
-    });
-    if emerge
-        && let Some((sacrificed, cost)) = sacrificed_cost_of(
-            parts,
-            chosen,
-            stack::CastCostOrigin::Alternative,
-            definitions,
-        )
-    {
+    for modification in mods {
+        let effects::Modification::Rule(rule) = modification else {
+            continue;
+        };
+        let rules::Change::CostReduction { amount } = &rule.change else {
+            continue;
+        };
+        let Some(paid_with) = amount.paid_with else {
+            continue;
+        };
+        let Some(object) = paid_with_object(parts, chosen, paid_with.paid_with) else {
+            bevy::log::trace!(
+                target: "verdigris::601.2h",
+                ?spell,
+                ?paid_with,
+                "no object was chosen for this cost, so its reduction is zero"
+            );
+            continue;
+        };
+        let reduction = match paid_with.kind {
+            terms::PaidWithKind::Power => {
+                let power = permanents
+                    .get(object)
+                    .map_or(0, |effective| {
+                        effective.map_or(0, |effective| effective.power)
+                    })
+                    .max(0);
+                cards::Mana {
+                    generic: u32::try_from(power).unwrap_or(u32::MAX),
+                    ..cards::Mana::default()
+                }
+            }
+            terms::PaidWithKind::ManaValue => cards::Mana {
+                generic: mana_cost_of(definitions, object).mana_value(),
+                ..cards::Mana::default()
+            },
+            terms::PaidWithKind::ManaCost => mana_cost_of(definitions, object),
+        };
         bevy::log::trace!(
-            target: "verdigris::702.119a",
+            target: "verdigris::601.2h",
             ?spell,
-            ?sacrificed,
-            mana_value = cost.mana_value(),
-            "emerge: total cost reduced by the sacrificed permanent's mana value"
+            ?object,
+            ?paid_with,
+            ?reduction,
+            "total cost reduced by the object paid with this cost"
         );
-        mana = mana.reduced_by(cards::Mana {
-            generic: cost.mana_value(),
-            ..cards::Mana::default()
-        });
-    }
-    if offering
-        && let Some((sacrificed, cost)) = sacrificed_cost_of(
-            parts,
-            chosen,
-            stack::CastCostOrigin::Additional,
-            definitions,
-        )
-    {
-        bevy::log::trace!(
-            target: "verdigris::702.48a",
-            ?spell,
-            ?sacrificed,
-            ?cost,
-            "offering: total cost reduced by the sacrificed permanent's mana cost"
-        );
-        mana = mana.reduced_by(cost);
+        mana = mana.reduced_by(reduction);
     }
     mana
 }
 
-fn sacrificed_cost_of(
-    parts: &[stack::UnpaidCastCostPart],
-    chosen: &[Entity],
-    origin: stack::CastCostOrigin,
+fn mana_cost_of(
     definitions: &Query<Option<&cards::CardDefinition>>,
-) -> Option<(Entity, cards::Mana)> {
-    let sacrificed = sacrificed_permanent(parts, chosen, origin)?;
-    let cost = match definitions.get(sacrificed) {
+    object: Entity,
+) -> cards::Mana {
+    match definitions.get(object) {
         Ok(Some(definition)) => definition.cost,
         _ => cards::Mana::default(),
-    };
-    Some((sacrificed, cost))
-}
-
-fn sacrificed_permanent(
-    parts: &[stack::UnpaidCastCostPart],
-    chosen: &[Entity],
-    origin: stack::CastCostOrigin,
-) -> Option<Entity> {
-    let mut segments = chosen.iter();
-    for entry in parts {
-        let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
-        let segment: Vec<Entity> = segments.by_ref().take(count).copied().collect();
-        if entry.origin == origin && matches!(entry.part, terms::CostPart::Sacrifice { .. }) {
-            return segment.first().copied();
-        }
     }
-    None
 }
 
 fn take_the_chosen_cost_cards(
-    mut answers: MessageReader<actions::Answered>,
+    mut answered: MessageReader<actions::Answered>,
     mut commands: Commands,
+    datalog_answers: datalog::Answers,
     cards: AskedSpell<'_, '_>,
     extras: Query<(
         Option<&stack::UnpaidCastCostParts>,
@@ -362,7 +341,7 @@ fn take_the_chosen_cost_cards(
     permanents: Query<Option<&cards::EffectivePT>>,
     sacrificed_definitions: Query<Option<&cards::CardDefinition>>,
 ) {
-    for answered in answers.read() {
+    for answered in answered.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
@@ -441,13 +420,13 @@ fn take_the_chosen_cost_cards(
         let mut mana = base_mana.increased_by(
             additional.map_or_else(cards::Mana::default, |additional| additional.mana),
         );
-        mana = sacrificed_cost(
+        let mods = datalog_answers.rules.mods(spell);
+        mana = cost_reduced_by_paid_with(
             spell,
             mana,
-            alternative,
-            additional,
             &parts,
             &chosen,
+            &mods,
             &permanents,
             &sacrificed_definitions,
         );
@@ -500,13 +479,15 @@ type MaterialsChosen<'w, 's> = Query<'w, 's, &'static stack::ExiledMaterialsChos
 /// are announced as one `Discard` (701.9a), and a tap part taps the chosen creatures when
 /// the answer is taken. The
 /// generic-mana reduction by the tapped creature's current power (`cards::EffectivePT`) is
-/// harmonize's own sentence (702.180a), applied only to the alternative cost's tap part when
-/// the answer is taken here, before 601.2f locks the total in; an additional cost's tap part
+/// harmonize's own sentence (702.180a), written in its keyword as
+/// `THIS.costs_less(paid_with(ID).power())` and applied here, before 601.2f locks the total
+/// in, to the object chosen for that named cost only; another cost's tap part
 /// (conspire, 702.78a) reduces nothing. Emerge's reduction (702.119a: generic mana equal to the
 /// sacrificed creature's mana value) and offering's (702.48a/c: the sacrificed permanent's mana
-/// cost, read through rule 118.7) are applied the same way when the sacrifice answer is taken:
-/// emerge only when the announced alternative cost is emerge's, offering only when its
-/// additional cost was paid; a bargain sacrifice (702.166a) reduces nothing. Known bug:
+/// cost, read through rule 118.7) are written the same way in their keywords
+/// (`paid_with(ID).mana_value()`, `paid_with(ID).mana_cost()`) and applied here when the
+/// sacrifice answer is taken, for the instance that was paid; a bargain sacrifice
+/// (702.166a) reduces nothing. Known bug:
 /// these reductions are subtracted here, from the base cost plus additional costs, before
 /// 601.2f adds its cost increases, although 601.2f orders the total as “plus all additional
 /// costs and cost increases, and minus all cost reductions” and only then floors the mana
@@ -518,9 +499,10 @@ type MaterialsChosen<'w, 's> = Query<'w, 's, &'static stack::ExiledMaterialsChos
 /// emerge/offering reduction into 601.2f's reductions, read from the chosen sacrifice.
 /// Which cost a part
 /// came from is recorded on the part
-/// itself (`UnpaidCastCostPart.origin`: `Alternative`, `Additional` or `Base`) when the parts
-/// are flattened, and the record goes with an answered-empty part when it is removed, so a
-/// later additional tap part cannot slide into the removed part's place and reduce by its power.
+/// itself (`UnpaidCastCostPart.cost`, with its `origin`: `Alternative`, `Additional` or
+/// `Base`) when the parts are flattened, and the record goes with an answered-empty part
+/// when it is removed, so a later additional tap part cannot slide into the removed part's
+/// place and reduce by its power.
 ///
 /// Tap parts are taken when picked, the way convoke's creatures are taken below: each
 /// creature chosen for a tap part is tapped here, before the 601.2g mana window, so it cannot
@@ -886,7 +868,7 @@ fn pay_the_total_cost(
 
 #[cfg(test)]
 mod tests {
-    use super::harmonize_tapped_creature;
+    use super::paid_with_object;
     use crate::HAND;
     use crate::actions;
     use crate::cards;
@@ -990,43 +972,82 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn harmonize_reduction_comes_from_the_alternative_costs_tapped_creature_only() {
-        let entry = |part, origin| stack::UnpaidCastCostPart { part, origin };
+    fn paid_with_reads_only_the_named_costs_chosen_object() {
+        let entry = |part, origin, cost| stack::UnpaidCastCostPart { part, origin, cost };
+        let harmonize_id = terms::KeywordId("702.180a/harmonize");
+        let offering_id = terms::KeywordId("702.48a/offering");
         let harmonize = entry(
             terms::CostPart::tap_up_to(1, vocabulary::card_text::creature()),
             stack::CastCostOrigin::Alternative,
+            Some((harmonize_id, 0)),
         );
         let bears = bevy::prelude::Entity::from_bits(1);
         let creature_a = bevy::prelude::Entity::from_bits(2);
         let creature_b = bevy::prelude::Entity::from_bits(3);
         assert_eq!(
-            harmonize_tapped_creature(std::slice::from_ref(&harmonize), &[bears]),
+            paid_with_object(
+                std::slice::from_ref(&harmonize),
+                &[bears],
+                terms::PaidWith {
+                    id: harmonize_id,
+                    instance: 0
+                },
+            ),
             Some(bears),
-            "702.180a: the alternative tap creature reduces"
+            "702.180a: harmonize's tapped creature is the object paid with"
         );
         assert_eq!(
-            harmonize_tapped_creature(
+            paid_with_object(
                 &[entry(
                     terms::CostPart::tap_exactly(2, vocabulary::card_text::creature()),
                     stack::CastCostOrigin::Additional,
+                    Some((terms::KeywordId("702.78a/conspire"), 0)),
                 )],
                 &[creature_a, creature_b],
+                terms::PaidWith {
+                    id: harmonize_id,
+                    instance: 0
+                },
             ),
             None,
-            "702.78a: an additional tap part reduces nothing, even after the alternative part was removed"
+            "702.78a: another cost's tap part is not harmonize's paid-with object"
         );
         assert_eq!(
-            harmonize_tapped_creature(
+            paid_with_object(
                 &[
                     harmonize,
                     entry(
                         terms::CostPart::tap_exactly(2, vocabulary::card_text::creature()),
                         stack::CastCostOrigin::Additional,
+                        Some((terms::KeywordId("702.78a/conspire"), 0)),
                     )
                 ],
                 &[bears, creature_a, creature_b],
+                terms::PaidWith {
+                    id: harmonize_id,
+                    instance: 0
+                },
             ),
             Some(bears)
+        );
+        let offering = |instance| {
+            entry(
+                terms::CostPart::tap_exactly(1, vocabulary::card_text::permanent()),
+                stack::CastCostOrigin::Additional,
+                Some((offering_id, instance)),
+            )
+        };
+        assert_eq!(
+            paid_with_object(
+                &[offering(0), offering(1)],
+                &[creature_a, creature_b],
+                terms::PaidWith {
+                    id: offering_id,
+                    instance: 1
+                },
+            ),
+            Some(creature_b),
+            "702.48a: the second offering instance reads its own sacrificed permanent"
         );
     }
 }

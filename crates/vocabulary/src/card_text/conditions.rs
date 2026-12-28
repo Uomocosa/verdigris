@@ -296,6 +296,11 @@ pub fn cost_of(id: terms::KeywordId) -> terms::PaidCost {
 }
 
 #[must_use]
+pub const fn paid_with(id: terms::KeywordId) -> terms::PaidWith {
+    terms::PaidWith { id, instance: 0 }
+}
+
+#[must_use]
 pub fn entering_choice(id: terms::KeywordId) -> terms::EnteringChoiceMade {
     terms::EnteringChoiceMade {
         id,

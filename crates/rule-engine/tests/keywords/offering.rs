@@ -1,9 +1,13 @@
 use crate::HAND;
 use crate::actions;
+use crate::cards;
+use crate::cost;
 use crate::mana;
+use crate::pt;
 use crate::testing::*;
 use crate::turns;
 use crate::{BATTLEFIELD, GRAVEYARD};
+use vocabulary::card;
 
 #[test]
 fn casting_patron_of_the_moon_with_offering_during_combat_sacrificing_a_moonfolk_reduces_its_cost()
@@ -29,6 +33,49 @@ fn casting_patron_of_the_moon_with_offering_during_combat_sacrificing_a_moonfolk
     );
     assert!(game.moved(disruptor).to(GRAVEYARD).of(p1));
     assert!(game.stack().has(PATRON_OF_THE_MOON));
+    Ok(())
+}
+
+const TEST_OFFERING_TWICE: Card = Card {
+    name: TestCardName("Test Offering Twice"),
+    definition: || {
+        card! {
+            cards::creature("Test Offering Twice", cost![5, U, U], pt!(5, 4));
+            vocabulary::keywords::offering(vocabulary::card_text::filters::subtype(
+                vocabulary::MOONFOLK,
+            )),
+            vocabulary::keywords::offering(vocabulary::card_text::filters::subtype(
+                vocabulary::MOONFOLK,
+            )),
+        }
+    },
+};
+
+#[test]
+fn declining_the_first_offering_and_paying_the_second_reduces_by_the_sacrificed_permanent()
+-> TestResult {
+    let (mut game, [p1, _p2]) =
+        MockGame::builder().turn(1, turns::Step::DeclareAttackers).players([
+            P1.battlefield([NETWORK_DISRUPTOR]).hand([TEST_OFFERING_TWICE]).mana_pool(mana![5, U]),
+            P2,
+        ]);
+    let [spell] = game.player(p1).cards_in(HAND).exactly::<1>(TEST_OFFERING_TWICE)?;
+    let [disruptor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NETWORK_DISRUPTOR)?;
+    game.play([p1.cast(spell).decline()])?;
+    game.play([p1.accept()])?;
+    game.play([p1.sacrifice([disruptor])])?;
+    assert_eq!(
+        game.last_rejection(),
+        None,
+        "702.48a: paying the second offering instance allows the instant-speed cast"
+    );
+    assert_eq!(
+        game.mana_pool(p1),
+        mana![],
+        "{{5}}{{U}}{{U}} reduced by the sacrificed disruptor's {{U}} (second offering instance)"
+    );
+    assert!(game.moved(disruptor).to(GRAVEYARD).of(p1));
+    assert!(game.stack().has(TEST_OFFERING_TWICE));
     Ok(())
 }
 

@@ -1,5 +1,3 @@
-use crate::YOU;
-use crate::card_text;
 use crate::logic;
 use crate::terms;
 
@@ -14,15 +12,6 @@ pub fn activation_parts_payable(cost: &logic::Cost) -> bool {
             terms::CostPart::Permanent(_) => permanent = permanent.saturating_add(1),
             terms::CostPart::SelfCost(_) => self_cost = self_cost.saturating_add(1),
             terms::CostPart::TapOthers(_) => tap_others = tap_others.saturating_add(1),
-            terms::CostPart::Tap {
-                count: 1,
-                minimum: 1,
-                filter,
-            } if *filter == card_text::another_creature()
-                || *filter == card_text::another_creature() & card_text::controlled_by(YOU) =>
-            {
-                tap_others = tap_others.saturating_add(1);
-            }
             terms::CostPart::ReturnToHand { count: 1, .. } => {
                 return_to_hand = return_to_hand.saturating_add(1);
             }

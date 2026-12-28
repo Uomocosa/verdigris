@@ -56,6 +56,7 @@ mod tests {
                 amount: terms::CostAmount {
                     mana: cost![1],
                     per: Some(terms::Count::Matching(card_text::artifact())),
+                    paid_with: None,
                 },
             }
         );

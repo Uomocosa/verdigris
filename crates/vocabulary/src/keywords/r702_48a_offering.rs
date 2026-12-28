@@ -23,9 +23,11 @@ use crate::prelude::*;
 ///
 /// The cost is an ability of the spell (`additional_cost(ID).may(sacrifice(one(..)))`, one
 /// `CostPart::Sacrifice` part, chosen at 601.2e and paid at 601.2h as a `Sacrifice` attempt
-/// (701.21a). Taking the chosen permanent reduces the spell's total cost by that permanent's
-/// mana cost (702.48c, rule 118.7's `reduced_by` shape) when the answer is taken, in
-/// `r601_2h_pay`.
+/// (701.21a). The reduction is written in this keyword
+/// (`THIS.costs_less(paid_with(ID).mana_cost())`): when the sacrifice answer is taken
+/// (`r601_2h_pay`) the engine reads it back, resolves `paid_with(ID)` to the sacrificed
+/// permanent and reduces the spell's total cost by that permanent's mana cost (702.48c,
+/// rule 118.7's `reduced_by` shape), for whichever offering instance was paid.
 ///
 /// The instant-speed permission is flash's waiver (702.8a) on the sorcery-timing restriction:
 /// the engine checks that restriction at 601.2a, before the 601.2b announcement that chooses
@@ -36,5 +38,6 @@ use crate::prelude::*;
 #[keyword("702.48a/offering")]
 pub fn offering(quality: logic::Filter) -> logic::Keyword {
     additional_cost(ID).may(sacrifice(one(quality)));
+    THIS.costs_less(paid_with(ID).mana_cost());
     THIS.ignores(events::cast::SORCERY_TIMING).if_(&casting())
 }

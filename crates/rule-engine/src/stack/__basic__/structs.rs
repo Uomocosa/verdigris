@@ -100,4 +100,5 @@ pub struct AfterAdditionalCosts<'a> {
 pub struct UnpaidCastCostPart {
     pub part: terms::CostPart,
     pub origin: stack::CastCostOrigin,
+    pub cost: Option<(terms::KeywordId, u32)>,
 }

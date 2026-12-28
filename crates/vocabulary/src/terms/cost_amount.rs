@@ -9,9 +9,13 @@ use crate::terms;
 pub struct CostAmount {
     pub mana: logic::Mana,
     pub per: Option<terms::Count>,
+    /// The reduction is read from the object paid with a named cost instead of
+    /// `mana` (702.119a, 702.48a, 702.180a): `paid_with(ID).power()` and kin.
+    /// `mana` and `per` are unused then.
+    pub paid_with: Option<terms::PaidWithAmount>,
 }
 
 #[rustfmt::skip]
 impl From<logic::Mana> for CostAmount {
-    fn from(mana: logic::Mana) -> Self { Self { mana, per: None } }
+    fn from(mana: logic::Mana) -> Self { Self { mana, per: None, paid_with: None } }
 }

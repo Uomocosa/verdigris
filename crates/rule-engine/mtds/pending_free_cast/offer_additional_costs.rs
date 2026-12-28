@@ -24,6 +24,7 @@ pub fn offer_additional_costs(
             paid: Vec::new(),
             mana: cards::Mana::default(),
             parts: Vec::new(),
+            part_costs: Vec::new(),
             pending: additional,
         },
         stack::CastingStage::AwaitingAdditionalCostChoice,

@@ -22,8 +22,10 @@ use crate::prelude::*;
 /// `THIS.may_be_cast_from(GRAVEYARD).by((pay(cost) & tap(up_to(1, creature())))
 /// .rather_than(MANA_COST))`:
 /// the creature is chosen and tapped at 601.2e,
-/// before the 601.2g mana window, and taking the chosen creature lowers the spell's generic mana
-/// by its current power when the cost is taken at 601.2h. The third static ability is the
+/// before the 601.2g mana window. The reduction is written in this keyword
+/// (`THIS.costs_less(paid_with(ID).power())`): when the cost answer is taken at 601.2h the
+/// engine reads it back, resolves `paid_with(ID)` to the tapped creature and lowers the
+/// spell's generic mana by its current power. The third static ability is the
 /// stack replacement written out in the keyword body (the flashback shape, 702.34a): if the
 /// harmonize cost was paid, the spell is exiled instead of being put anywhere else when it
 /// would leave the stack. A spell already going to exile is not replaced: exiling it instead
@@ -37,5 +39,6 @@ use crate::prelude::*;
 pub fn harmonize(cost: logic::Mana) -> logic::Keyword {
     THIS.may_be_cast_from(GRAVEYARD)
         .by((pay(cost) & tap(up_to(1, creature() & controlled_by(YOU)))).rather_than(MANA_COST));
+    THIS.costs_less(paid_with(ID).power());
     if_(THIS).would(leave(STACK)).if_(cost_of(ID).was_paid()).instead(exile(THIS))
 }

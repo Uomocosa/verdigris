@@ -103,6 +103,7 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "enter tapped and attacking [player]" (702.181a, 702.116a, 702.49a, 508.4) | Effect modifier on the entry verb | `create(n, token).tapped().attacking(player)`, `put(THIS).from(HAND).tapped().attacking(DEFENDING_PLAYER).into(BATTLEFIELD.under(OWNER))` |
 | "for each [players], [effect]" (702.116a, 702.141a) | Effect | `for_each(OPPONENT, \|player\| ..)`; inside, the round's player is the closure argument; a `then` after it sees every object created in all rounds |
 | "[Objects] enter tapped" | 614.1d `Modify` | `all(filter).enter_tapped()` |
+| "its total cost is reduced by the sacrificed/tapped permanent's power / mana value / mana cost" (702.119a, 702.48a, 702.180a) | Reduction | `THIS.costs_less(paid_with(ID).power())`, `.mana_value()`, `.mana_cost()`: the object chosen for that cost's part, read when the cost answer is taken (601.2h) |
 | "can't enter the battlefield" | rule change `Restrict` | `all(filter).cant::<MoveToZone>(enter_the_battlefield())` |
 | "..., and also / additionally" | `Hook` | `THIS.provided(DEAL_DAMAGE).also(|damage| ..)` |
 | "doesn't [verb]", "you don't lose ..." | `Skip` | `THIS.doesnt(tap()).when_caused_by(attack())` |

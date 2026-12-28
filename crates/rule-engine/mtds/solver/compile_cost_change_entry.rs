@@ -39,6 +39,11 @@ pub fn compile_cost_change_entry(
         target if *target != cast_target => return Ok(Vec::new()),
         _ => None,
     };
+    if let rules::Change::CostReduction { amount } = &rule_change.change
+        && amount.paid_with.is_some()
+    {
+        return Ok(Vec::new());
+    }
     let source_value = Value::Entity(source.to_bits());
     let ordinal_value = Value::Int(i64::try_from(ordinal).unwrap_or(i64::MAX));
     let prefix = datalog::Solver::cost_change_prefix(source_value, filter.is_some());

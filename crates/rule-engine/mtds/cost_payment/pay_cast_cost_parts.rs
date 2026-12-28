@@ -127,6 +127,7 @@ mod tests {
             parts: vec![stack::UnpaidCastCostPart {
                 part: terms::CostPart::tap_up_to(1, vocabulary::card_text::creature()),
                 origin: stack::CastCostOrigin::Alternative,
+                cost: Some((terms::KeywordId("702.180a/harmonize"), 0)),
             }],
             chosen: vec![object],
         };

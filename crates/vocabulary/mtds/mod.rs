@@ -39,6 +39,7 @@ pub mod may_pay;
 pub mod modification;
 pub mod move_to_zone;
 pub mod owned_zone_name;
+pub mod paid_with;
 pub mod player_quantity;
 pub mod power_toughness;
 pub mod prototype_ability;

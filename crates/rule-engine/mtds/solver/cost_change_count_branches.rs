@@ -149,6 +149,7 @@ mod tests {
                         vocabulary::card_text::artifact()
                             & vocabulary::card_text::controlled_by(vocabulary::logic::Players::You),
                     )),
+                    paid_with: None,
                 },
             };
             let increase_branches =
