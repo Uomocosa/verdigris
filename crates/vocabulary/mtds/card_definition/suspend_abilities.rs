@@ -4,6 +4,7 @@ use crate::terms;
 pub fn suspend_abilities(definition: &logic::CardDefinition) -> Vec<terms::SuspendAbility> {
     definition
         .keywords()
+        .filter(|keyword| keyword.id == terms::KeywordId("702.62a/suspend"))
         .filter_map(|keyword| {
             let (amount, suspend_cost) = *keyword.params::<(i32, logic::Mana)>()?;
             Some(terms::SuspendAbility {

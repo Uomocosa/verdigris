@@ -257,3 +257,43 @@ fn a_sorcery_speed_card_cannot_be_suspended_while_the_stack_is_not_empty() -> Te
     assert_eq!(game.mana_pool(p1), mana![U], "only the bolt was paid for");
     Ok(())
 }
+
+#[test]
+fn a_card_with_awaken_impending_or_reinforce_cannot_be_suspended() -> TestResult {
+    let pool = mana![10, U, U, U, U, U, U, R, R, R, R, W, W, W, W];
+    let (mut game, [p1, _p2]) = MockGame::new([
+        P1.hand([
+            COASTAL_DISCOVERY,
+            OVERLORD_OF_THE_BOILERBILGES,
+            BURRENTON_BOMBARDIER,
+        ])
+        .mana_pool(pool),
+        P2,
+    ]);
+    let [discovery] = game.player(p1).cards_in(HAND).exactly::<1>(COASTAL_DISCOVERY)?;
+    let [overlord] = game.player(p1).cards_in(HAND).exactly::<1>(OVERLORD_OF_THE_BOILERBILGES)?;
+    let [bombardier] = game.player(p1).cards_in(HAND).exactly::<1>(BURRENTON_BOMBARDIER)?;
+
+    game.app.update();
+    let legal = game.app.world().resource::<actions::LegalActions>().clone();
+    for card in [discovery, overlord, bombardier] {
+        assert!(
+            !legal.actions.iter().any(|(action, _)| action == &actions::Action::Suspend(*card)),
+            "702.62a: only a card with suspend has this ability, got {:?}",
+            legal.actions
+        );
+    }
+    game.assert_legal_actions_agree()?;
+
+    for card in [discovery, overlord, bombardier] {
+        game.act(p1, actions::Action::Suspend(*card))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotSuspend { card: *card }),
+            "702.62a: awaken, impending and reinforce are not suspend"
+        );
+        assert!(game.card(card).is_in(HAND).of(p1), "still in hand");
+    }
+    assert_eq!(game.mana_pool(p1), pool, "nothing was paid");
+    Ok(())
+}
