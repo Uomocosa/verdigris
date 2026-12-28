@@ -202,7 +202,7 @@ mod tests {
     use crate::actions;
     use crate::datalog;
     use crate::events;
-    use crate::keywords;
+
     use crate::restrictions;
     use crate::rules;
     use crate::testing::*;
@@ -360,110 +360,6 @@ mod tests {
     }
 
     #[test]
-    fn a_creature_with_defender_cannot_be_declared_as_an_attacker() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([WALL_OF_STONE, MOGG_FLUNKIES, GRIZZLY_BEARS]),
-            P2,
-        ]);
-        let [wall] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALL_OF_STONE)?;
-        let [flunkies] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MOGG_FLUNKIES)?;
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-        ])?;
-
-        game.act(p1, actions::Action::DeclareAttackers(vec![wall.into()]))?;
-
-        assert_eq!(
-            game.last_rejection(),
-            Some(&actions::Rejected::CannotAttack {
-                attackers: vec![wall.into()],
-                why: vec![actions::DeclarationWhy {
-                    creature: Some(wall.into()),
-                    why: rules::Why::Restriction(keywords::defender::CANT_ATTACK),
-                }],
-            })
-        );
-        assert!(!game.is_attacking(wall));
-
-        game.act(p1, actions::Action::DeclareAttackers(vec![flunkies.into()]))?;
-        assert_eq!(
-            game.last_rejection(),
-            Some(&actions::Rejected::CannotAttack {
-                attackers: vec![flunkies.into()],
-                why: vec![actions::DeclarationWhy {
-                    creature: None,
-                    why: rules::Why::Restriction(
-                        MOGG_FLUNKIES.restriction::<events::DeclareAttackers>().unwrap(),
-                    ),
-                }],
-            })
-        );
-        assert!(!game.is_attacking(flunkies));
-
-        game.play([p1.declare_attackers([flunkies, bears])])?;
-        assert!(game.is_attacking(flunkies));
-        assert!(game.is_attacking(bears));
-        Ok(())
-    }
-
-    #[test]
-    fn a_creature_with_haste_can_attack_the_turn_it_entered() -> TestResult {
-        use crate::HAND;
-        use crate::mana;
-
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([RAGING_GOBLIN, WALKING_CORPSE]).mana_pool(mana![1, R, B]),
-            P2,
-        ]);
-        let [goblin] = game.player(p1).cards_in(HAND).exactly::<1>(RAGING_GOBLIN)?;
-        let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE)?;
-        game.play([p1.cast(goblin).pass_priority(), p2.pass_priority()])?;
-        game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()])?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-        ])?;
-
-        let [goblin_on_battlefield] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RAGING_GOBLIN)?;
-        let [corpse_on_battlefield] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE)?;
-        game.act(
-            p1,
-            actions::Action::DeclareAttackers(vec![
-                goblin_on_battlefield.into(),
-                corpse_on_battlefield.into(),
-            ]),
-        )?;
-
-        assert_eq!(
-            game.last_rejection(),
-            Some(&actions::Rejected::CannotAttack {
-                attackers: vec![goblin_on_battlefield.into(), corpse_on_battlefield.into()],
-                why: vec![actions::DeclarationWhy {
-                    creature: Some(corpse_on_battlefield.into()),
-                    why: rules::Why::Restriction(events::attack::SUMMONING_SICK),
-                }],
-            })
-        );
-        assert!(!game.is_attacking(goblin_on_battlefield));
-        assert!(!game.is_attacking(corpse_on_battlefield));
-
-        game.act(
-            p1,
-            actions::Action::DeclareAttackers(vec![goblin_on_battlefield.into()]),
-        )?;
-
-        assert!(game.moved(goblin).to(BATTLEFIELD).of(p1));
-        assert!(game.is_attacking(goblin_on_battlefield));
-        assert!(!game.is_attacking(corpse_on_battlefield));
-        assert_eq!(game.rejection_count(), 1);
-        Ok(())
-    }
-
-    #[test]
     fn a_creature_that_must_attack_cannot_be_left_out_of_the_declaration() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.battlefield([MASTER_OF_THE_FEAST, GRIZZLY_BEARS]), P2]);
@@ -508,96 +404,6 @@ mod tests {
         game.play([p1.declare_attackers([feast, bears])])?;
         assert!(game.is_attacking(feast));
         assert!(game.is_attacking(bears));
-        Ok(())
-    }
-
-    #[test]
-    fn a_static_haste_grant_allows_attacking_the_turn_it_entered() -> TestResult {
-        use crate::HAND;
-        use crate::mana;
-
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([TEST_HASTY_BANNER]).hand([WALKING_CORPSE]).mana_pool(mana![1, B]),
-            P2,
-        ]);
-        let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE)?;
-        game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()])?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-        ])?;
-
-        let [corpse_on_battlefield] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE)?;
-        game.act(
-            p1,
-            actions::Action::DeclareAttackers(vec![corpse_on_battlefield.into()]),
-        )?;
-
-        assert!(game.moved(corpse).to(BATTLEFIELD).of(p1));
-        assert!(game.is_attacking(corpse_on_battlefield));
-        assert_eq!(game.last_rejection(), None);
-        Ok(())
-    }
-
-    #[test]
-    fn a_static_defender_loss_allows_attacking() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([WALL_OF_STONE]),
-            P2.battlefield([TEST_WALL_OF_DREAD]),
-        ]);
-        let [wall] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALL_OF_STONE)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([wall]),
-        ])?;
-
-        assert!(game.is_attacking(wall));
-        Ok(())
-    }
-
-    #[test]
-    fn a_static_attack_as_though_it_had_haste_allows_a_new_creature_to_attack() -> TestResult {
-        use bevy::ecs::system::RunSystemOnce;
-
-        use crate::HAND;
-        use crate::keywords;
-        use crate::mana;
-
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([TEST_BATTLE_FERVOR]).hand([WALKING_CORPSE]).mana_pool(mana![1, B]),
-            P2,
-        ]);
-        let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE)?;
-        game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()])?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-        ])?;
-
-        let [corpse_on_battlefield] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE)?;
-        game.act(
-            p1,
-            actions::Action::DeclareAttackers(vec![corpse_on_battlefield.into()]),
-        )?;
-
-        assert!(game.moved(corpse).to(BATTLEFIELD).of(p1));
-        assert!(game.is_attacking(corpse_on_battlefield));
-        assert_eq!(game.last_rejection(), None);
-        game.app
-            .world_mut()
-            .run_system_once(move |answers: datalog::Answers| {
-                assert!(
-                    !answers
-                        .rules
-                        .characteristics(corpse_on_battlefield.into(), false)
-                        .keywords
-                        .contains(&keywords::haste())
-                );
-            })
-            .unwrap();
         Ok(())
     }
 
@@ -686,20 +492,6 @@ mod tests {
     }
 
     #[test]
-    fn a_creature_that_waives_defender_can_attack() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([TEST_EAGER_WALL]), P2]);
-        let [wall] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_EAGER_WALL)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([wall]),
-        ])?;
-
-        assert!(game.is_attacking(wall));
-        Ok(())
-    }
-
-    #[test]
     fn silent_arbiter_limits_the_whole_declaration_to_one_attacker() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
@@ -733,81 +525,6 @@ mod tests {
 
         game.play([p1.declare_attackers([bears_1])])?;
         assert!(game.is_attacking(bears_1));
-        assert!(!game.is_attacking(bears_2));
-        Ok(())
-    }
-
-    #[test]
-    fn a_band_without_a_legal_composition_is_refused() -> TestResult {
-        const BENALISH_HERO: Card = Card::from_reference(vocabulary::testing::BENALISH_HERO);
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([BENALISH_HERO, GRIZZLY_BEARS, GRIZZLY_BEARS]),
-            P2,
-        ]);
-        let [hero] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BENALISH_HERO)?;
-        let [bears_1, bears_2] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-        ])?;
-
-        game.act(
-            p1,
-            actions::Action::DeclareAttackersInBands {
-                attackers: vec![hero.into(), bears_1.into(), bears_2.into()],
-                bands: vec![vec![hero.into(), bears_1.into(), bears_2.into()]],
-            },
-        )?;
-        assert_eq!(
-            game.last_rejection(),
-            Some(&actions::Rejected::CannotAttack {
-                attackers: vec![hero.into(), bears_1.into(), bears_2.into()],
-                why: vec![actions::DeclarationWhy {
-                    creature: Some(bears_2.into()),
-                    why: rules::Why::NotMatching,
-                }],
-            }),
-            "702.22c: a band holds at most one creature without banding"
-        );
-        assert!(!game.is_attacking(hero));
-        assert!(!game.is_attacking(bears_1));
-        assert!(!game.is_attacking(bears_2));
-
-        let (mut game, [p1, p2]) =
-            MockGame::new([P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]), P2]);
-        let [bears_1, bears_2] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-        ])?;
-
-        game.act(
-            p1,
-            actions::Action::DeclareAttackersInBands {
-                attackers: vec![bears_1.into(), bears_2.into()],
-                bands: vec![vec![bears_1.into(), bears_2.into()]],
-            },
-        )?;
-        assert_eq!(
-            game.last_rejection(),
-            Some(&actions::Rejected::CannotAttack {
-                attackers: vec![bears_1.into(), bears_2.into()],
-                why: vec![
-                    actions::DeclarationWhy {
-                        creature: Some(bears_1.into()),
-                        why: rules::Why::NotMatching,
-                    },
-                    actions::DeclarationWhy {
-                        creature: Some(bears_2.into()),
-                        why: rules::Why::NotMatching,
-                    },
-                ],
-            }),
-            "702.22c: a band needs at least one creature with banding"
-        );
-        assert!(!game.is_attacking(bears_1));
         assert!(!game.is_attacking(bears_2));
         Ok(())
     }

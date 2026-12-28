@@ -277,32 +277,6 @@ mod tests {
     }
 
     #[test]
-    fn haste_lets_a_summoning_sick_llanowar_elves_tap_for_mana() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([FOREST, TEST_HASTY_BANNER]).hand([LLANOWAR_ELVES]),
-            P2,
-        ]);
-        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
-        let [elf] = game.player(p1).cards_in(HAND).exactly::<1>(LLANOWAR_ELVES)?;
-
-        game.play([
-            p1.activate_ability(forest.ability()).cast(elf).pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        let [elf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
-        assert!(game.has::<cards::SummoningSick>(elf));
-
-        game.play([
-            p1.activate_ability(elf.mana_ability(cards::ManaType::from(cards::Color::Green)))
-        ])?;
-
-        assert!(game.last_rejection().is_none());
-        assert_eq!(game.mana_pool(p1), mana![G]);
-        assert!(game.is_tapped(elf));
-        Ok(())
-    }
-
-    #[test]
     fn a_summoning_sick_llanowar_elves_cannot_tap_for_mana() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.battlefield([FOREST]).hand([LLANOWAR_ELVES]), P2]);

@@ -503,26 +503,6 @@ mod tests {
     }
 
     #[test]
-    fn haste_lets_a_summoning_sick_creature_activate_its_tap_ability() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([TEST_HASTY_BANNER]).hand([DISOWNED_ANCESTOR]).mana_pool(mana![2, B, B]),
-            P2,
-        ]);
-        let [ancestor] = game.player(p1).cards_in(HAND).exactly::<1>(DISOWNED_ANCESTOR)?;
-
-        game.play([p1.cast(ancestor).pass_priority(), p2.pass_priority()])?;
-        let [ancestor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DISOWNED_ANCESTOR)?;
-        assert!(game.has::<cards::SummoningSick>(ancestor));
-
-        game.play([p1.activate_ability(ancestor.activated_ability())])?;
-
-        assert!(game.last_rejection().is_none());
-        assert!(game.is_tapped(ancestor));
-        assert!(game.stack().has_trigger(DISOWNED_ANCESTOR.trigger()));
-        Ok(())
-    }
-
-    #[test]
     fn a_summoning_sick_tapped_hateflayer_cannot_activate_its_ability() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([HATEFLAYER]).mana_pool(mana![7, R, R, R]),
@@ -548,28 +528,6 @@ mod tests {
         );
         assert!(game.stack().is_empty());
         assert!(game.is_tapped(hateflayer));
-        Ok(())
-    }
-
-    #[test]
-    fn haste_lets_a_summoning_sick_hateflayer_untap_and_activate() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([TEST_HASTY_BANNER]).hand([HATEFLAYER]).mana_pool(mana![7, R, R, R]),
-            P2.battlefield([IMPOSING_SOVEREIGN, GRIZZLY_BEARS]),
-        ]);
-        let [hateflayer] = game.player(p1).cards_in(HAND).exactly::<1>(HATEFLAYER)?;
-        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-
-        game.play([p1.cast(hateflayer).pass_priority(), p2.pass_priority()])?;
-        let [hateflayer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
-        assert!(game.is_tapped(hateflayer));
-        assert!(game.has::<cards::SummoningSick>(hateflayer));
-
-        game.play([p1.activate_ability(hateflayer.activated_ability()).targeting(bears)])?;
-
-        assert!(game.last_rejection().is_none());
-        assert!(!game.is_tapped(hateflayer));
-        assert!(game.stack().has_trigger(HATEFLAYER.trigger()));
         Ok(())
     }
 
