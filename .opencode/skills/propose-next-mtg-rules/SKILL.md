@@ -28,7 +28,7 @@ stage, commit or run anything that changes files outside `.local-run/`.
 ## 0b. Out of scope: legality
 
 Legality rules ("may this player do this, and if not, why?": play, cast, attack and block
-restrictions) belong to the `verdigris-datalog` branch (`docs/WORKFLOW.md`). Do not propose them.
+restrictions) belong to the Datalog layer (`crates/rule-engine/__restrictions__/`). Do not propose them.
 
 ## 1. Lane
 

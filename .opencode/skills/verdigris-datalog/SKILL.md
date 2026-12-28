@@ -12,4 +12,4 @@ To be written after the design discussion. Will cover:
   -> extra derivations; `.unwaivable()` -> not overridable; list args -> per-element facts.
 - Queries: `can_<event>(...)`, `why_not_<event>(..., restriction_id)`, candidates for choices.
 - Engine choice (Level 2: `ascent` crate; Level 3: runtime engine) — undecided.
-- Oracle: compare with `rules::Rules::legality` and `actions::LegalActions` from `../verdigris`.
+- Oracle: compare with `rules::Rules::legality` and `actions::LegalActions` in the rule engine.

@@ -11,11 +11,10 @@ engine seam), not a single keyword: each block lists the keywords it unlocks now
 
 Request: $ARGUMENTS
 
-**Where to work:** always the `verdigris-datalog` branch in
-`/home/uomocosa/Syncthing/[R] Rust/verdigris-datalog` (keyword work lands there first; `main`
-and the other clones lag behind). `cd` there first, check `git branch --show-current` prints
-`verdigris-datalog`, and run every read, `ls`, `git log` and the output below from that dir,
-whatever the session's starting directory is.
+**Where to work:** always the shared folder `/home/uomocosa/Syncthing/[R] Rust/verdigris-delta`,
+branch `delta`. `cd` there first, check `git branch --show-current` prints `delta`, and run every
+read, `ls`, `git log` and the output below from that dir, whatever the session's starting
+directory is.
 
 **Checklist:** `KEYWORDS.md` next to this file lists every CR 702 keyword with its rules text,
 `[x]` done / `[ ]` to do. Read it first instead of re-deriving the list. After your report,

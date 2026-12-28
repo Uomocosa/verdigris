@@ -1,6 +1,6 @@
 # Keyword abilities (CR 702) — implementation checklist
 
-Generated from `docs/MagicCompRules-20250919.txt` and `crates/vocabulary/src/keywords/` (verdigris-datalog). Done: 127 / 187.
+Generated from `docs/MagicCompRules-20250919.txt` and `crates/vocabulary/src/keywords/`. Done: 127 / 187.
 
 Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` from the repo root, redirect into this file.
 

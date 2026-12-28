@@ -31,7 +31,7 @@ The committed Scryfall symbol SVGs in `crates/ui/assets/symbols/` are refreshed 
 `python3 scripts/fetch_symbols.py`; no build, test or hook runs it.
 
 `just lint` reads the root `lele.toml` and runs lele-lint, lele-bevy-lint and the verdigris
-rules; boundaries are workspace-relative. Work happens on parallel branches, one clone each;
+rules; boundaries are workspace-relative. Work happens on the branch `delta`;
 see [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
 
 ## Adding a rule

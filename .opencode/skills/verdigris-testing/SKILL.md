@@ -149,6 +149,8 @@ Every test, by reuse, in this order:
 One behaviour, one test: search for a test of the same scenario (same card,
 action or rule) and extend it. Keep only one, named for the behaviour it
 checks.
+Same line coverage doesn't prove a duplicate. Before deleting a test, name the wrong engine that
+only it would catch; if there is one, keep the test or move its check into the other.
 
 Red first applies only to a bug fix: write the test by the reuse order above,
 run it red on the old code, then fix. Any other test (new behaviour, or a

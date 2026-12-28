@@ -5,11 +5,10 @@
 verdigris enforces the MTG Comprehensive Rules in Bevy, headlessly and with multiplayer.
 The rules text lives in `docs/MagicCompRules-20250919.txt`.
 
-## Parallel branches
+## Branches
 
-Several branches work on verdigris at once, one per domain, each in its own clone. Read
-`docs/WORKFLOW.md` before changing anything: it lists each branch's home area
-(`git branch --show-current`) and how merges to `main` work.
+All work happens on the branch `delta`. Read `docs/WORKFLOW.md` before changing anything: it says
+which folder is for what and how work reaches GitHub.
 Every commit-sized job adds its own file `docs/branch-notes/<branch>/<YYYY-MM-DD>-<job>.md` (sections in `docs/branch-notes/README.md`).
 Crate folders may have their own `AGENTS.md` with extra rules for that crate.
 

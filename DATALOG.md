@@ -1,4 +1,4 @@
-# verdigris-datalog — experiment branch
+# Datalog in verdigris
 
 Status: Level 3 Ruleset cache (2026-11-29) — card text (`Restrict`/`Allow`/`AsThough`
 changes) is compiled once per game into a cached `Ruleset` of source-bound Datalog
@@ -14,9 +14,9 @@ History (`GameHistory`, `did_cast`, `did_put_into_graveyard`, `was` last-known
 zone) feeds `Condition::Happened`: Rule of Law counts casts this turn through the
 compiled program, and Tragic Slip's morbid conditional resolves in the Rust evaluator.
 
-## What this branch is for
+## What it is for
 
-Try "rules as data" (Datalog) for the verdigris rule engine and decide what to keep.
+Started as the experiment branch `verdigris-datalog`, now part of `delta`: try "rules as data" (Datalog) for the verdigris rule engine and decide what to keep.
 
 - Level 2: a Datalog layer answers legality only (can cast / play / attack / block, legal targets,
   restrictions, "as though", why-not), fed with facts from the ECS. Bevy systems still do everything.
@@ -25,19 +25,13 @@ Try "rules as data" (Datalog) for the verdigris rule engine and decide what to k
 
 ## Reference
 
-`../verdigris` (branch `refactor/keywords-as-abilities`) was the reference implementation. Most
-Datalog tests now pin literal CR-cited answers; `MockGame::assert_legal_actions_agree` remains as a
+The Rust evaluator was the reference implementation. Most Datalog tests now pin literal CR-cited answers; `MockGame::assert_legal_actions_agree` remains as a
 consistency check (a handful of tests) that `LegalActions` play/cast verdicts match the cached
 Datalog program. Card-text conditions the translator cannot express still fall back to the
 Rust evaluator (`pair_facts_for`, `untranslated_waiver`), and activation timing, priority and tap state
 are still checked in Rust (`__comprehensive_rules__/r602_2_activate_ability.rs`).
 
 Keyword checklist: `.opencode/skills/propose-next-keywords/KEYWORDS.md` (generated, see that skill).
-
-## Branch policy
-
-The user keeps this branch up to date with the reference branch and decides what gets kept.
-Work here never touches `../verdigris`.
 
 ## Where things live
 

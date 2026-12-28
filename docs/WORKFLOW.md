@@ -1,37 +1,18 @@
-# Parallel branches
+# How work reaches GitHub
 
-verdigris is developed on several branches at once, one per domain. Each branch lives in its
-own clone under `/home/uomocosa/Syncthing/[R] Rust/` and has its own build cache
-(`~/.cache/cargo-target/<folder>`, set by the justfile from the folder name).
-
-Find your branch with `git branch --show-current` before you change anything.
-
-## Home areas
-
-| Branch | Folder | Home area (guidance, not a limit) |
+| Branch | Folder under `/home/uomocosa/Syncthing/[R] Rust/` | Role |
 |---|---|---|
-| `main` | `verdigris/` | only the user merges here |
-| `verdigris-rule-engine` | `verdigris-rule-engine/` | rule systems |
-| `verdigris-datalog` | `verdigris-datalog/` | datalog legality — `crates/frogmyr/`, `__restrictions__/` (CR restrictions as values, read by both the Datalog and the Rust interpreter), `src/rule_interpreters/datalog/`, `mtds/solver/` |
-| `verdigris-parser` | `verdigris-parser/` | `crates/parser/` |
-| `verdigris-ui` | `verdigris-ui/` | `crates/ui/` |
-| `verdigris-p2p` | `verdigris-p2p/` | `crates/p2p/` (peer-to-peer play, uses ../freenet-libp2p-bevy-plugin) |
-| `verdigris-casebook` | `verdigris-casebook/` | `crates/casebook/`, `crates/rule-engine/tests/casebook/` |
+| `delta` | `verdigris-delta/` | the shared folder: all work is merged and committed here |
+| `delta` | `verdigris-push/` | the push clone: takes a fixed commit of the shared folder, runs the full suite, pushes. Never edited |
+| `main` | none | the same history as `delta`; moved forward to it when the user says so |
 
-## Rules
+1. A job is written in its own Delta copy, then merged and committed in the shared folder, one job at a time
+   (`delta-orchestrator`).
+2. A finished milestone goes to GitHub from the push clone, through the pre-push hook (`land`). Nothing else pushes.
+3. `main` only moves by fast-forward to `origin/delta`, from the push clone. No force-push.
+4. No other branches or clones. Only the user creates one.
 
-1. Any branch may edit any path. Every edit outside its home area, and every change to a type
-   another crate reads, goes in the branch notes under "Touched outside the home area".
-2. Branches never merge into each other; only the user merges into `main`, normally once a day
-   with `/merge`.
-3. After `/merge` every branch is fast-forwarded to `main` (no rebase, no force push).
+Any job may edit any path. The branch notes list, under "Touched outside the home area", every edit outside the job's
+own subject and every change to a type another crate reads.
 
-## Lock cycle
-
-1. `/merge` is briefed.
-2. The user gives the go.
-3. The user merges into `main`.
-4. One gate runs.
-5. The user pushes.
-6. Every branch is fast-forwarded to `main`.
-7. Branch notes are archived.
+Until 2026-12-28 each domain had its own branch and clone; `docs/branch-notes/` keeps their history.
