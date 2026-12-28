@@ -1821,7 +1821,10 @@ mod tests {
 
         game.play([p1.pass_to(turns::Step::End), p2.pass_to(turns::Step::End)])?;
         game.pass_priority()?;
-        assert!(game.trigger_sources().contains(&zombie.into()));
+        assert!(
+            game.trigger_sources().contains(&returned.into()),
+            "400.7j: the delayed trigger's source is the new object the graveyard card became"
+        );
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert!(game.moved(returned).to(EXILE).of(p1));
         Ok(())

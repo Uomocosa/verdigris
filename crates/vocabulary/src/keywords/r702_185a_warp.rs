@@ -61,7 +61,10 @@ pub fn warp(cost: logic::Mana) -> logic::Keyword {
 pub const WARPED: terms::Designation = terms::Designation("702.185b/warped");
 
 /// 702.185a: “may cast this card after the current turn has ended for as long as it remains
-/// exiled”, resolved against the cast.
+/// exiled”, resolved against the cast. The spell is named by `spell_being_cast()` (601.2a),
+/// not `THIS`: a cast permission's `THIS` does not resolve on the Cast event in either
+/// interpreter.
 fn warped_castable() -> logic::Condition {
-    THIS.is(WARPED) & !exiled_this_turn().of(THIS)
+    logic::Condition::HasDesignation(WARPED).of(spell_being_cast())
+        & !exiled_this_turn().of(spell_being_cast())
 }

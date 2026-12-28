@@ -106,6 +106,11 @@ pub struct SpellsOrAbilities;
 
 impl SpellsOrAbilities {
     #[must_use]
+    pub const fn your_opponents_control(self) -> logic::RestrictionFilter {
+        logic::RestrictionFilter::OpponentControls
+    }
+
+    #[must_use]
     pub fn with(self, quality: impl Into<logic::Filter>) -> logic::RestrictionFilter {
         logic::RestrictionFilter::Quality(quality.into())
     }

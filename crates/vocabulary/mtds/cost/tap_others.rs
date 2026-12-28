@@ -27,7 +27,8 @@ mod tests {
             tap(one(another_creature() & controlled_by(YOU))).into();
         assert_eq!(
             tap_others(&station_spelling),
-            Some(terms::TapOthers::OneOther)
+            Some(terms::TapOthers::OneOther),
+            "702.184a: “another untapped creature you control”"
         );
         assert_eq!(tap_others(&logic::Cost::from(crate::cost![1])), None);
     }

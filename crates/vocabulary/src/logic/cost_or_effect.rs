@@ -307,8 +307,8 @@ mod tests {
         assert_eq!(
             one_other.parts,
             vec![
-                terms::CostPart::tap_exactly(1, another_creature()),
-                terms::CostPart::tap_exactly(1, another_creature()),
+                terms::CostPart::TapOthers(terms::TapOthers::OneOther),
+                terms::CostPart::TapOthers(terms::TapOthers::OneOther),
             ]
         );
         let same_power: logic::Cost =

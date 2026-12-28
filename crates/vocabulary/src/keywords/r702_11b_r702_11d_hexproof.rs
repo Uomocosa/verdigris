@@ -31,6 +31,11 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
+/// “Your opponents control” is anchored on this permanent, not written as
+/// `controlled_by(OPPONENT)` asked of the targeting spell: asked of the spell, “opponent”
+/// anchors on the spell's own controller, so the restriction would forbid every target and
+/// never translate to datalog. See `RestrictionFilter::OpponentControls`.
+///
 /// 702.11e says “Any effect that causes an object to lose hexproof will cause an object to lose all
 /// “hexproof from [quality]” abilities.” That half is not modelled: effects remove keywords by full
 /// equality, so losing hexproof keeps hexproof from black. Removal by `KeywordId` instead would
@@ -39,13 +44,17 @@ use crate::prelude::*;
 /// this keyword's `ID` and `CANT_BE_TARGETED`.
 #[keyword(ID, redundant)]
 pub fn hexproof_from(quality: logic::Filter) -> logic::Keyword {
-    THIS.cant_be(targeted()).by(controlled_by(OPPONENT)).with(quality).per(CANT_BE_TARGETED)
+    THIS.cant_be(targeted())
+        .by(spells_or_abilities().your_opponents_control().with(quality))
+        .per(CANT_BE_TARGETED)
 }
 
 /// The plain hexproof ability, quoted above with its 702.11d variant.
 #[keyword(ID, redundant)]
 pub fn hexproof() -> logic::Keyword {
-    THIS.cant_be(targeted()).by(controlled_by(OPPONENT)).per(CANT_BE_TARGETED)
+    THIS.cant_be(targeted())
+        .by(spells_or_abilities().your_opponents_control())
+        .per(CANT_BE_TARGETED)
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.11/hexproof");

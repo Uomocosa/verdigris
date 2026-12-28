@@ -77,7 +77,11 @@ pub fn foretell(cost: logic::Mana) -> logic::Keyword {
 pub const FORETOLD: terms::Designation = terms::Designation("702.143c/foretold");
 
 /// 702.143a: “cast that card after the current turn has ended”, resolved against the cast; the
-/// card must be in the caster’s exile (406.3b: only its owner may look at it there).
+/// card must be in the caster’s exile (406.3b: only its owner may look at it there). The spell
+/// is named by `spell_being_cast()` (601.2a), not `THIS`: a cast permission's `THIS` does not
+/// resolve on the Cast event in either interpreter.
 fn foretold_castable() -> logic::Condition {
-    THIS.is_in(EXILE.of(caster())) & THIS.is(FORETOLD) & !exiled_this_turn().of(THIS)
+    spell_being_cast().is_in(EXILE.of(caster()))
+        & logic::Condition::HasDesignation(FORETOLD).of(spell_being_cast())
+        & !exiled_this_turn().of(spell_being_cast())
 }

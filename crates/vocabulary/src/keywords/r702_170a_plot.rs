@@ -62,12 +62,14 @@ pub fn plot(cost: logic::Mana) -> logic::Keyword {
 pub const PLOTTED: terms::Designation = terms::Designation("702.170d/plotted");
 
 /// 702.170d: “cast it from exile … during their main phase while the stack is empty during any
-/// turn after the turn in which it became plotted”, resolved against the cast.
+/// turn after the turn in which it became plotted”, resolved against the cast. The spell is
+/// named by `spell_being_cast()` (601.2a), not `THIS`: a cast permission's `THIS` does not
+/// resolve on the Cast event in either interpreter.
 fn plotted_castable() -> logic::Condition {
-    THIS.is_in(EXILE.of(caster()))
-        & THIS.is(PLOTTED)
-        & !exiled_this_turn().of(THIS)
+    spell_being_cast().is_in(EXILE.of(caster()))
+        & logic::Condition::HasDesignation(PLOTTED).of(spell_being_cast())
+        & !exiled_this_turn().of(spell_being_cast())
         & main_phase()
         & stack_empty()
-        & during_your_turn()
+        & caster().is_active()
 }

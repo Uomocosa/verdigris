@@ -19,7 +19,7 @@ use crate::prelude::*;
 /// `.by(pay(cost).rather_than(MANA_COST))`; the permission's condition reaches the cost, so it
 /// must hold for the cost to be offered at all, and says this card was discarded this
 /// turn: a `Discard` event in this turn's history (`happened(DISCARD).at(CARDS).within(THIS_TURN)`)
-/// whose discarded cards include the spell being cast (`THIS`). “You may cast” is
+/// whose discarded cards include the spell being cast (`spell_being_cast()`). “You may cast” is
 /// the caster's yes/no pick while casting, asked by `r601_2c_targets`.
 ///
 /// Deviation: 702.187c (““Mayhem” without a cost means “You may play this card from your
@@ -36,7 +36,9 @@ pub fn mayhem(cost: logic::Mana) -> logic::Keyword {
 }
 
 /// "you discarded this card this turn" (702.187b), asked of the casting event: a `Discard` in
-/// this turn's history (701.9a) whose discarded cards include the spell (`THIS`).
+/// this turn's history (701.9a) whose discarded cards include the spell. The spell is named
+/// by `spell_being_cast()` (601.2a), not `THIS`: a cast permission's `THIS` does not resolve
+/// on the Cast event in either interpreter.
 fn discarded_this_turn() -> logic::Condition {
-    happened(DISCARD).at(discarded_cards()).within(THIS_TURN).of(THIS)
+    happened(DISCARD).at(discarded_cards()).within(THIS_TURN).of(spell_being_cast())
 }

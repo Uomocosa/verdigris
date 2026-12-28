@@ -9,7 +9,7 @@ use crate::datalog;
 
 pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     if let Ok(found) = answers.entities.get(entity) {
-        let present: [(bool, &str); 9] = [
+        let present: [(bool, &str); 10] = [
             (
                 found.get::<cards::Creature>().is_some(),
                 datalog::Solver::CREATURE,
@@ -45,6 +45,10 @@ pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             (
                 found.get::<cards::Token>().is_some(),
                 vocabulary::datalog::constants::TOKEN,
+            ),
+            (
+                found.get::<cards::CardDefinition>().is_some(),
+                vocabulary::datalog::constants::CARD_DEFINITION,
             ),
         ];
         for (is_present, symbol) in present {

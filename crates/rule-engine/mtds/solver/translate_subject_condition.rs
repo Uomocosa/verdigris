@@ -75,6 +75,8 @@ pub fn translate_subject_condition(
                 datalog::Solver::SUMMONING_SICK
             } else if *component == rules::ComponentRef::of::<cards::Commander>() {
                 vocabulary::datalog::constants::COMMANDER
+            } else if *component == rules::ComponentRef::of::<cards::CardDefinition>() {
+                vocabulary::datalog::constants::CARD_DEFINITION
             } else if *component == rules::ComponentRef::of::<cards::Token>() {
                 "token"
             } else if *component == rules::ComponentRef::of::<cards::Attacking>() {

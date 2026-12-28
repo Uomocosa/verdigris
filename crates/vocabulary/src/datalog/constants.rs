@@ -37,6 +37,7 @@ pub const ON_BATTLEFIELD: &str = "on_battlefield";
 pub const TAPPED: &str = "tapped";
 pub const SUMMONING_SICK: &str = "summoning_sick";
 pub const TOKEN: &str = "token";
+pub const CARD_DEFINITION: &str = "card_definition";
 pub const COMMANDER: &str = "commander";
 pub const ATTACKING: &str = "attacking";
 pub const BLOCKED: &str = "blocked";

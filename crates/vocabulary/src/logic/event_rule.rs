@@ -55,11 +55,10 @@ impl ForbiddenEventRule {
 
 #[cfg(test)]
 mod tests {
-    use crate::OPPONENT;
     use crate::THIS;
     use crate::card_text;
     use crate::card_text::{
-        attack, block, blocked, controlled_by, creature, destroyed, targeted, with,
+        attack, block, blocked, creature, destroyed, spells_or_abilities, targeted, with,
     };
     use crate::events;
     use crate::keywords;
@@ -123,15 +122,15 @@ mod tests {
 
         let built = THIS
             .cant_be(targeted())
-            .by(controlled_by(OPPONENT))
+            .by(spells_or_abilities().your_opponents_control())
             .per(keywords::hexproof::CANT_BE_TARGETED);
         let written = THIS
             .as_::<events::BecomeTarget>(events::BecomeTarget::TARGET)
             .forbid(
-                logic::RestrictionFilter::from(card_text::controlled_by(OPPONENT)).condition(
-                    events::BecomeTarget::TARGET,
-                    events::BecomeTarget::TARGETED_BY,
-                ),
+                !(card_text::points_to::<terms::Controller>(
+                    events::BecomeTarget::TARGETED_BY.controller(),
+                ) | card_text::is(events::BecomeTarget::TARGETED_BY.controller()))
+                .of(events::BecomeTarget::TARGET),
             )
             .citing(keywords::hexproof::CANT_BE_TARGETED);
         assert_eq!(built, written);

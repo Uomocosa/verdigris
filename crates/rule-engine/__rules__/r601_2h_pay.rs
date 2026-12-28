@@ -1908,13 +1908,16 @@ mod tests {
                 terms::CastForm::Alternative(terms::KeywordId("702.188a/web-slinging"), 0),
             )])
             .unwrap_err();
+        let [spider_back] = game.player(p1).cards_in(HAND).exactly::<1>(SPIDER_MAN_WEB_SLINGER)?;
         assert_eq!(
             err.rejection(),
-            Some(&actions::Rejected::CannotCast {
-                spell: spider.into()
-            })
+            Some(&actions::Rejected::CannotPay {
+                spell: spider_back.into()
+            }),
+            "702.188a: no offering condition is written; the engine refuses the unpayable \
+             alternative cost at 601.2h instead"
         );
-        assert!(game.card(spider).is_in(HAND).of(p1));
+        assert!(game.card(spider_back).is_in(HAND).of(p1));
         assert!(game.card(bears).is_in(BATTLEFIELD).of(p1));
         assert!(!game.is_tapped(bears));
         assert_eq!(game.mana_pool(p1), mana![2, W]);
