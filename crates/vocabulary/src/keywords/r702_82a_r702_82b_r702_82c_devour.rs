@@ -17,10 +17,10 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// 614.12a: the sacrifice choice is made before the permanent enters (`r614_1a_r614_5_r616_1`),
-/// through the same `as_enters` choice as amplify. The number sacrificed is recorded as
-/// `logic::Devoured` on the permanent after it enters (`devoured(..)`, 400.7j), so "for each
-/// creature it devoured" can read it. Multiple instances of devour on one permanent are not
-/// distinguished yet, as with riot (702.136b): each one would record its own count.
+/// through the same `as_enters` choice as amplify. The number sacrificed is recorded under
+/// this keyword's id as paid costs are (702.33d) and read back with `creatures_devoured()`
+/// (702.82b), following the permanent that enters (400.7). Multiple instances of devour on
+/// one permanent are distinguished by instance (702.157b), as with riot (702.136b).
 #[keyword(ID)]
 pub fn devour(n: i32) -> logic::Keyword {
     devouring(n, creature())
@@ -32,11 +32,15 @@ pub fn devour_quality(n: i32, quality: logic::Filter) -> logic::Keyword {
     devouring(n, quality)
 }
 
+/// 702.82b: “the number of creatures it devoured”.
+#[must_use]
+pub fn creatures_devoured() -> terms::Amount {
+    entering_choice(ID).count()
+}
+
 fn devouring(n: i32, quality: logic::Filter) -> terms::Replacement {
-    as_enters(YOU.may(sacrifice(any_number_of(quality)))).then(|sacrificed| {
-        enters_with(n * sacrificed.count() * PLUS_ONE_PLUS_ONE)
-            .with_follow_up(card_text::devoured(sacrificed.count()))
-    })
+    as_enters(YOU.may(sacrifice(any_number_of(quality))))
+        .then(|sacrificed| enters_with(n * sacrificed.count() * PLUS_ONE_PLUS_ONE))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.82/devour");

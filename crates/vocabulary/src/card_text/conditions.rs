@@ -296,6 +296,15 @@ pub fn cost_of(id: terms::KeywordId) -> terms::PaidCost {
 }
 
 #[must_use]
+pub fn entering_choice(id: terms::KeywordId) -> terms::EnteringChoiceMade {
+    terms::EnteringChoiceMade {
+        id,
+        instance: 0,
+        object: THIS.into(),
+    }
+}
+
+#[must_use]
 pub fn damage(amount: impl Into<terms::Amount>) -> terms::rule_damage::Damage {
     terms::rule_damage::Damage(amount.into())
 }

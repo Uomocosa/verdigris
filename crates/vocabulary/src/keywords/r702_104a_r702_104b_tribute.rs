@@ -16,17 +16,18 @@ use crate::prelude::*;
 /// 614.12a: the opponent is chosen, and that player decides, before the creature enters
 /// (`r614_1a_r614_5_r616_1`), through the same `as_enters` choice as devour and read ahead:
 /// `opponent.may_have(..)` scales the counters by what that player chose (1 if that player
-/// put them on it, 0 if they declined). 702.104b's "tribute wasn't paid" condition is tracked with
-/// the internal `TRIBUTE_PAID` designation, which the follow-up writes on the new object when the
-/// chosen opponent puts the counters on it; the CR defines no designation for it, so cards
-/// write `!THIS.is(TRIBUTE_PAID)`. Multiple instances of tribute on one permanent are not
-/// distinguished yet, as with riot (702.136b).
-pub const TRIBUTE_PAID: terms::Designation = terms::Designation("702.104/tribute-paid");
-
+/// put them on it, 0 if they declined). Whether tribute was paid is recorded under this
+/// keyword's id as paid costs are (702.33d) and read back with `tribute_was_paid()`
+/// (702.104b), following the permanent that enters (400.7). Multiple instances of tribute on
+/// one permanent are distinguished by instance (702.157b), as with riot (702.136b).
 #[keyword("702.104/tribute")]
 pub fn tribute(n: i32) -> logic::Keyword {
-    as_enters(choose_an_opponent()).then(|opponent| {
-        opponent
-            .may_have(enters_with(n * PLUS_ONE_PLUS_ONE).with_follow_up(THIS.becomes(TRIBUTE_PAID)))
-    })
+    as_enters(choose_an_opponent())
+        .then(|opponent| opponent.may_have(enters_with(n * PLUS_ONE_PLUS_ONE)))
+}
+
+/// 702.104b: “if tribute wasn’t paid” — the chosen opponent put the counters on it.
+#[must_use]
+pub fn tribute_was_paid() -> logic::Condition {
+    entering_choice(ID).was_made()
 }

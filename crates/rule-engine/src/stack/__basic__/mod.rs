@@ -2,6 +2,7 @@ pub mod cast_with_additional_costs;
 pub mod chosen_x;
 pub mod colors_of_mana_spent;
 pub mod components;
+pub mod entering_choices_made;
 pub mod enums;
 pub mod free_cast;
 pub mod messages;

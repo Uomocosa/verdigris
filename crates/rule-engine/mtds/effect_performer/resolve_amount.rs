@@ -100,6 +100,9 @@ pub fn resolve_amount<E: Event>(
             terms::Amount::PaidAdditionalCost { id, instance, of } => {
                 rules::EffectPerformer.paid_additional_count(context, *id, *instance, *of)
             }
+            terms::Amount::EnteringChoiceCount { id, instance, of } => {
+                rules::EffectPerformer.entering_choice_amount(context, *id, *instance, *of)
+            }
             terms::Amount::ColorsOfManaSpent
             | terms::Amount::ChosenAsEntersCount
             | terms::Amount::PhyrexianLifePaid

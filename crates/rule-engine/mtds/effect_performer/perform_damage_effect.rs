@@ -76,6 +76,7 @@ mod tests {
                         | terms::Amount::Minus(..)
                         | terms::Amount::Times(..)
                         | terms::Amount::PaidAdditionalCost { .. }
+                        | terms::Amount::EnteringChoiceCount { .. }
                         | terms::Amount::Counters { .. }
                         | terms::Amount::ColorsOfManaSpent
                         | terms::Amount::HappenedCount { .. }

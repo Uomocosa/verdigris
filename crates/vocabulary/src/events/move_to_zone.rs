@@ -107,8 +107,7 @@ impl Event for MoveToZone {
             terms::EnteringModification::Optional { modification, .. } => {
                 self.modified(modification)
             }
-            terms::EnteringModification::AsEnters { .. }
-            | terms::EnteringModification::WithFollowUp { .. } => None,
+            terms::EnteringModification::AsEnters { .. } => None,
             terms::EnteringModification::Declined(otherwise) => {
                 Some(self.with_follow_up_after_move(otherwise.clone()))
             }

@@ -59,27 +59,20 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
 fn finish_entering<E: Event>(
     pending: rules::PendingEntering<E>,
     counters: Option<vocabulary::terms::CounterAmount>,
-    follow: Option<vocabulary::logic::Effect>,
+    count: u32,
     commands: &mut Commands,
 ) {
     bevy::log::trace!(
         target: "verdigris::614.12a",
         ?counters,
-        ?follow,
+        count,
         "entering choice applied"
     );
+    record_entering_choice(&pending, count, commands);
     let mut modified_event = pending.event.clone();
     if let Some(amount) = counters {
         modified_event = modified_event
             .modified(&vocabulary::terms::EnteringModification::EntersWithCounters(amount))
-            .unwrap_or(modified_event);
-    }
-    if let Some(effect) = follow {
-        let effect = effect.object_from(vocabulary::events::MoveToZoneRoles);
-        modified_event = modified_event
-            .modified(&vocabulary::terms::EnteringModification::Declined(Some(
-                Box::new(effect),
-            )))
             .unwrap_or(modified_event);
     }
     let mut applied = pending.applied;
@@ -87,6 +80,42 @@ fn finish_entering<E: Event>(
     commands.write_message(rules::ReplacedAttempt {
         event: modified_event,
         applied,
+    });
+}
+
+fn record_entering_choice<E: Event>(
+    pending: &rules::PendingEntering<E>,
+    count: u32,
+    commands: &mut Commands,
+) {
+    let vocabulary::terms::EnteringModification::AsEnters {
+        record_id: Some(id),
+        record_instance,
+        ..
+    } = &pending.modification
+    else {
+        return;
+    };
+    let Some(object) = entering_object(&pending.event) else {
+        return;
+    };
+    let (id, instance) = (*id, *record_instance);
+    bevy::log::trace!(
+        target: "verdigris::614.12a",
+        ?id,
+        instance,
+        count,
+        ?object,
+        "record entering choice"
+    );
+    commands.queue(move |world: &mut bevy::prelude::World| {
+        if let Ok(mut entity) = world.get_entity_mut(object) {
+            entity
+                .entry::<stack::EnteringChoicesMade>()
+                .or_default()
+                .into_mut()
+                .record(id, instance, count);
+        }
     });
 }
 
@@ -193,7 +222,7 @@ fn ask_choose_number_choice<E: Event>(
                 modification,
             },
             None,
-            None,
+            0,
             commands,
         );
         return;
@@ -404,13 +433,13 @@ fn apply_choose_number_answer<E: Event>(
     };
     let pending = entering.remove(index);
     let count = u32::try_from(mode.saturating_add(1)).unwrap_or(u32::MAX);
-    let (counters, follow) = match &pending.modification {
+    let counters = match &pending.modification {
         vocabulary::terms::EnteringModification::AsEnters { then, .. } => {
-            (chosen_counters(then, count), chosen_follow_up(then, count))
+            chosen_counters(then, count)
         }
-        _ => (None, None),
+        _ => None,
     };
-    finish_entering(pending, counters, follow, commands);
+    finish_entering(pending, counters, count, commands);
     true
 }
 
@@ -440,7 +469,7 @@ fn apply_entering_answers<E: Event>(
             continue;
         };
         let pending = entering.remove(index);
-        if let vocabulary::terms::EnteringModification::AsEnters { choice, then } =
+        if let vocabulary::terms::EnteringModification::AsEnters { choice, then, .. } =
             &pending.modification.clone()
         {
             let is_opponent_choice = matches!(
@@ -492,51 +521,16 @@ fn apply_entering_answers<E: Event>(
                     }
                 }
                 let count = u32::try_from(chosen.len()).unwrap_or(u32::MAX);
-                finish_entering(
-                    pending,
-                    chosen_counters(then, count),
-                    chosen_follow_up(then, count),
-                    commands,
-                );
+                finish_entering(pending, chosen_counters(then, count), count, commands);
             }
         }
     }
-}
-
-fn chosen_follow_up(
-    then: &vocabulary::terms::EnteringModification,
-    chosen: u32,
-) -> Option<vocabulary::logic::Effect> {
-    let vocabulary::terms::EnteringModification::WithFollowUp { effect, .. } = then else {
-        return None;
-    };
-    let mut effect = (**effect).clone();
-    if let vocabulary::terms::EffectKind::Devour(count) = &effect.kind {
-        effect.kind = vocabulary::terms::EffectKind::Devour(chosen_amount(count, chosen));
-        if chosen == 0 {
-            return effect.then.map(|then| *then);
-        }
-    }
-    if matches!(
-        effect.kind,
-        vocabulary::terms::EffectKind::BecomeDesignation(_)
-    ) && chosen == 0
-    {
-        return None;
-    }
-    Some(effect)
 }
 
 fn chosen_counters(
     then: &vocabulary::terms::EnteringModification,
     revealed: u32,
 ) -> Option<vocabulary::terms::CounterAmount> {
-    let then = match then {
-        vocabulary::terms::EnteringModification::WithFollowUp { modification, .. } => {
-            &**modification
-        }
-        other => other,
-    };
     let vocabulary::terms::EnteringModification::EntersWithCounters(amount) = then else {
         return None;
     };
@@ -808,6 +802,26 @@ fn resolve_entering_amount<E: Event>(
     }
 }
 
+fn recorded_entering_choice<E: Event>(
+    event: &E,
+    answers_rules: &rules::Rules,
+    id: vocabulary::terms::KeywordId,
+    instance: u32,
+) -> u32 {
+    let count = entering_object(event)
+        .and_then(|found| answers_rules.entities.get(found).ok())
+        .and_then(|entity| entity.get::<stack::EnteringChoicesMade>())
+        .map_or(0, |made| made.count(id, instance));
+    bevy::log::trace!(
+        target: "verdigris::614.12a",
+        ?id,
+        instance,
+        count,
+        "entering choice recorded for cards that refer to it"
+    );
+    count
+}
+
 fn resolve_entering_count<E: Event>(
     amount: &vocabulary::terms::Amount,
     event: &E,
@@ -839,6 +853,14 @@ fn resolve_entering_count<E: Event>(
             vocabulary::terms::Amount::Fixed(count)
         }
         vocabulary::terms::Amount::ChosenVariable(_) => vocabulary::terms::Amount::Fixed(0),
+        vocabulary::terms::Amount::EnteringChoiceCount { id, instance, .. } => {
+            vocabulary::terms::Amount::Fixed(recorded_entering_choice(
+                event,
+                answers_rules,
+                *id,
+                *instance,
+            ))
+        }
         vocabulary::terms::Amount::PhyrexianLifePaid => {
             let count = entering_object(event)
                 .and_then(|found| answers_rules.entities.get(found).ok())
@@ -1296,12 +1318,12 @@ fn process_attempt<E: Event>(
 /// announced, the counters added to the move (614.1c, 122.6a), a choose-a-number
 /// as-enters choice (read ahead, 702.155b) asks its controller for one Modes index from
 /// 0 to its final chapter number minus one (read from its characteristics) and enters
-/// with that chosen number of the follow-up's counters, and the new object is marked
-/// through the move's 400.7j follow-up (`Devoured` records its count, but at zero no
-/// follow-up is added at all — as `chosen_counters` adds no counters for a fixed 0, an
-/// absent `Devoured` reads as 0, and a 0-count devour must not swallow the follow-up
-/// chained after it, e.g. riot's haste (702.136a);
-/// tribute's `TRIBUTE_PAID` is written by its keyword only when the counters went on).
+/// with that chosen number of the follow-up's counters. The number the choice put is
+/// recorded on the entering object under the keyword instance that supplied the choice
+/// (`stack::EnteringChoicesMade`, 702.33d's paid-cost shape), so cards that refer back
+/// to it (702.82b devoured, 702.104b tribute paid) read it on the permanent that enters
+/// (400.7) with `entering_choice(ID)`; a 0-count choice records 0 and reads as 0, and
+/// never swallows a follow-up chained after it, e.g. riot's haste (702.136a).
 ///
 /// 702.44a sunburst needs no pick: the pipeline reads the entering spell's
 /// `stack::ColorsOfManaSpent` record (601.2h) and the printed type line of the face that

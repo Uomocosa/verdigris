@@ -6,7 +6,7 @@ pub fn stamp_paid_instance(kind: &mut terms::EffectKind, id: terms::KeywordId, i
         terms::EffectKind::Damage(amount) | terms::EffectKind::Draw(amount)
         | terms::EffectKind::Mill(amount) | terms::EffectKind::LoseLife(amount)
         | terms::EffectKind::GainLife(amount) | terms::EffectKind::IncreaseSpeed(amount)
-        | terms::EffectKind::Discard(amount) | terms::EffectKind::Devour(amount)
+        | terms::EffectKind::Discard(amount)
         | terms::EffectKind::PutCounters { amount, .. } | terms::EffectKind::RemoveCounters { amount, .. }
         | terms::EffectKind::MoveCounters { amount, .. } => amount.stamp_paid_instance(id, instance),
         terms::EffectKind::PutIntoZone { counters, .. } => {

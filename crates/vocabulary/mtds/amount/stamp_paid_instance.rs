@@ -9,6 +9,13 @@ pub fn stamp_paid_instance(amount: &mut terms::Amount, id: terms::KeywordId, ins
         } if *paid == id && *stamped != terms::ANY_INSTANCE => {
             *stamped = instance;
         }
+        terms::Amount::EnteringChoiceCount {
+            id: recorded,
+            instance: stamped,
+            ..
+        } if *recorded == id && *stamped != terms::ANY_INSTANCE => {
+            *stamped = instance;
+        }
         terms::Amount::Count(filter) => filter.stamp_paid_instance(id, instance),
         terms::Amount::Minus(amount, other) => {
             amount.stamp_paid_instance(id, instance);

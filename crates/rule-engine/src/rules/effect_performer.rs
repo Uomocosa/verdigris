@@ -66,7 +66,6 @@ impl EffectPerformer {
             | terms::EffectKind::GainLife(amount)
             | terms::EffectKind::IncreaseSpeed(amount)
             | terms::EffectKind::Discard(amount)
-            | terms::EffectKind::Devour(amount)
             | terms::EffectKind::PutCounters { amount, .. }
             | terms::EffectKind::RemoveCounters { amount, .. }
             | terms::EffectKind::MoveCounters { amount, .. } => Self::amount_reads_total(amount),
@@ -428,6 +427,16 @@ impl EffectPerformer {
 
     #[must_use]
     pub(crate) fn paid_additional_count<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        id: terms::KeywordId,
+        instance: u32,
+        of: terms::ArgRef,
+    ) -> u32 {
+    }
+
+    #[must_use]
+    pub(crate) fn entering_choice_amount<E: Event>(
         &self,
         context: &rules::EffectContext<'_, E>,
         id: terms::KeywordId,

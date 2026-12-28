@@ -89,6 +89,8 @@ impl terms::AsEntering {
                 modification: terms::EnteringModification::AsEnters {
                     choice: Box::new(choice),
                     then: Box::new(then),
+                    record_id: None,
+                    record_instance: 0,
                 },
             },
         }))

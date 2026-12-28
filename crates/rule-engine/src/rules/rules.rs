@@ -427,6 +427,15 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
+    pub(crate) fn entering_choice_count(
+        &self,
+        id: terms::KeywordId,
+        instance: u32,
+        viewpoint: Option<Entity>,
+    ) -> u32 {
+    }
+
+    #[must_use]
     pub(crate) fn is_on_stack(&self, entity: Entity) -> bool {}
 
     #[must_use]

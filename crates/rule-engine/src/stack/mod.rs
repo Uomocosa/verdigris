@@ -11,6 +11,7 @@ pub use basic::components::{
     ResolvingModes, ResolvingSplit, ReturnedChosen, SpellCopy, SplicedCards, TapOthersChosen,
     TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,
 };
+pub use basic::entering_choices_made::{EnteringChoicesMade, EnteringChoicesMadeItem};
 pub use basic::enums::{CastCostOrigin, PaymentChoice};
 pub use basic::free_cast::FreeCast;
 pub use basic::messages::Resolution;

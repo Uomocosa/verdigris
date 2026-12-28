@@ -96,7 +96,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         }
         rules::Condition::PaidAlternativeCost(id, instance) => answers.paid_alternative_cost(*id, *instance, viewpoint),
         rules::Condition::CastFromZone(zone) => answers.was_cast_from(*zone, viewpoint),
-        rules::Condition::PaidAdditionalCost(id, instance) => answers.paid_additional_cost(*id, *instance, viewpoint),
+        rules::Condition::PaidAdditionalCost(id, instance) => answers.paid_additional_cost(*id, *instance, viewpoint), rules::Condition::EnteringChoiceMade(id, instance) => answers.entering_choice_count(*id, *instance, viewpoint) > 0,
         rules::Condition::ChosenVariable(variable, comparison) => answers.chosen_variable(*variable, comparison, viewpoint),
         rules::Condition::Bracketed(inner) => {
             let removed = entity(&rules::ArgRef::from(vocabulary::THIS))

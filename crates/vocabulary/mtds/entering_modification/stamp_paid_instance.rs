@@ -12,8 +12,15 @@ pub fn stamp_paid_instance(
         terms::EnteringModification::InsteadEntersWithCounters(counters) => {
             counters.count.stamp_paid_instance(id, instance);
         }
-        terms::EnteringModification::AsEnters { then, .. } => {
+        terms::EnteringModification::AsEnters {
+            then,
+            record_id,
+            record_instance,
+            ..
+        } => {
             then.stamp_paid_instance(id, instance);
+            *record_id = Some(id);
+            *record_instance = instance;
         }
         terms::EnteringModification::Optional {
             modification,
@@ -23,13 +30,6 @@ pub fn stamp_paid_instance(
             if let Some(effect) = otherwise {
                 effect.stamp_paid_instance(id, instance);
             }
-        }
-        terms::EnteringModification::WithFollowUp {
-            modification,
-            effect,
-        } => {
-            modification.stamp_paid_instance(id, instance);
-            effect.stamp_paid_instance(id, instance);
         }
         terms::EnteringModification::Declined(Some(effect))
         | terms::EnteringModification::FollowUp(effect) => {

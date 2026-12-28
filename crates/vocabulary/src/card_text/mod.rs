@@ -39,11 +39,11 @@ pub use by_discard::BY_DISCARD;
 pub use conditions::{
     BACK_FACE_UP, FRONT_FACE_UP, a, active_player, always, an, at_least, at_most, attacked_by,
     cards_in_hand, cards_in_library, cost_of, count, counters, damage, day_night_is,
-    during_your_turn, each, enchanted, equipped, exactly, exiled_this_turn, forbid, greater_than,
-    happened, has, has_keyword, has_priority, haunted_by, in_zone, is, land_play_available,
-    less_than, life, linked_to, main_phase, mana_value, never, points_to, power, related_to,
-    represented_by_card, same_name_as, speed, stack_empty, step_is, tapped_creature_power,
-    toughness, was_cast_from, zone_is,
+    during_your_turn, each, enchanted, entering_choice, equipped, exactly, exiled_this_turn,
+    forbid, greater_than, happened, has, has_keyword, has_priority, haunted_by, in_zone, is,
+    land_play_available, less_than, life, linked_to, main_phase, mana_value, never, points_to,
+    power, related_to, represented_by_card, same_name_as, speed, stack_empty, step_is,
+    tapped_creature_power, toughness, was_cast_from, zone_is,
 };
 pub use during_resolution::DURING_RESOLUTION;
 pub use effects::{
@@ -53,7 +53,7 @@ pub use effects::{
     as_, as_it_becomes, attach, attack_with, become_color, becomes,
     begin_the_game_on_the_battlefield, cast_for, cast_prototyped, cast_without_paying, choose,
     choose_an_opponent, convert, copy, copy_card, copy_of, counter, create, delayed, destroy,
-    destroy_all, detach, devoured, discard, double_power, draw, exchange, exile, exile_from_top_of,
+    destroy_all, detach, discard, double_power, draw, exchange, exile, exile_from_top_of,
     face_down, gain, gain_control_of, gain_life, get, harness, increase_speed, linked, look_at_top,
     lose_life, lose_the_game, mill, monstrosity, open_attraction, pair, pay, phase_in,
     phase_in_all, phase_out, phase_out_all, put, put_counters, regenerate, regeneration_applied,

@@ -277,10 +277,6 @@ fn entering_has_unpayable_cost(modification: &terms::EnteringModification) -> bo
             entering_has_unpayable_cost(modification)
                 || otherwise.as_deref().is_some_and(effect_has_unpayable_cost)
         }
-        terms::EnteringModification::WithFollowUp {
-            modification,
-            effect,
-        } => entering_has_unpayable_cost(modification) || effect_has_unpayable_cost(effect),
         terms::EnteringModification::Declined(effect) => {
             effect.as_deref().is_some_and(effect_has_unpayable_cost)
         }
@@ -395,19 +391,17 @@ mod tests {
             Modification::Spell(Box::new(unpayable_effect.clone())).has_unpayable_cost(),
             "an alternative cost holding an unpayable part is seen"
         );
-        let with_follow_up: Modification = card_text::statics::enter_tapped().into();
-        let mut with_follow_up = with_follow_up;
-        if let Modification::Rule(rule) = &mut with_follow_up
+        let follow_up: Modification = card_text::statics::enter_tapped().into();
+        let mut follow_up = follow_up;
+        if let Modification::Rule(rule) = &mut follow_up
             && let terms::Change::Modify { modification, .. } = &mut rule.change
         {
-            *modification = terms::EnteringModification::WithFollowUp {
-                modification: Box::new(terms::EnteringModification::EntersTapped),
-                effect: Box::new(unpayable_effect.clone()),
-            };
+            *modification =
+                terms::EnteringModification::FollowUp(Box::new(unpayable_effect.clone()));
         }
         assert!(
-            with_follow_up.has_unpayable_cost(),
-            "EnteringModification::WithFollowUp walks its effect"
+            follow_up.has_unpayable_cost(),
+            "EnteringModification::FollowUp walks its effect"
         );
         let declined: Modification = card_text::statics::enter_tapped().into();
         let mut declined = declined;

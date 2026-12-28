@@ -68,6 +68,17 @@ pub enum Amount {
     /// (614.12a) chose, read when the choice is answered. The 614 pipeline turns it into `Fixed`
     /// before the move performs, like `ColorsOfManaSpent`.
     ChosenAsEntersCount,
+    /// The number recorded for the entering choice made under the named keyword id and
+    /// instance (702.82b “the number of creatures it devoured”, read with
+    /// `entering_choice(ID).count()`): the record is written on the entering object when
+    /// the choice is answered and read on the permanent it becomes (400.7), as paid
+    /// additional costs are (702.33d). Zero when no such choice was made.
+    #[from(ignore)]
+    EnteringChoiceCount {
+        id: terms::KeywordId,
+        instance: u32,
+        of: terms::ArgRef,
+    },
     /// The value announced for the named variable as the spell that became the entering
     /// permanent was cast (107.3a, 107.3m). Zero when no value was announced, as for a
     /// permanent put onto the battlefield without being cast (107.3m: “although the value

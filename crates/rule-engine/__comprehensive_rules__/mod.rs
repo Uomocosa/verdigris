@@ -143,7 +143,6 @@ pub mod r702_26b_phase_out;
 pub mod r702_26c_phase_in;
 pub mod r702_35a_madness;
 pub mod r702_62a_suspend;
-pub mod r702_82b_devoured;
 pub mod r702_88a_rebound;
 pub mod r702_94a_miracle;
 pub mod r702_95a_soulbond;

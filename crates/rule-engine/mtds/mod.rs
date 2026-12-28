@@ -19,6 +19,7 @@ pub mod declarations;
 pub mod effect_context;
 pub mod effect_output;
 pub mod effect_performer;
+pub mod entering_choices_made;
 pub mod evaluator;
 #[cfg(feature = "testing")]
 pub mod expected_targets;

@@ -6,7 +6,7 @@ pub const SNAKE_OF_THE_GOLDEN_GROVE: testing::ReferenceCard = testing::Reference
             cards::creature("Snake of the Golden Grove", cost![4, G], pt!(4, 4)).subtype(SNAKE);
             tribute(3),
             when(
-                THIS.provided(ENTER).if_(!THIS.is(crate::keywords::tribute::TRIBUTE_PAID)),
+                THIS.provided(ENTER).if_(!crate::keywords::tribute::tribute_was_paid()),
                 |_| YOU.gain_life(4),
             ),
         }

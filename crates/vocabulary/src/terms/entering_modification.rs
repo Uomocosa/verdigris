@@ -22,9 +22,18 @@ pub enum EnteringModification {
     /// sacrifice, 702.104a choose an opponent, 702.155b choose a number); `then` is the follow-up
     /// that reads the number chosen (`Amount::ChosenAsEntersCount`) once it is answered. The
     /// chosen permanents leave as part of a sacrifice choice.
+    ///
+    /// The number chosen is recorded under the keyword instance that supplies this
+    /// modification (`record_id`/`record_instance`, stamped by
+    /// `Keyword::abilities_with_instance`), as paid costs are recorded under their keyword
+    /// (702.33d): a later ability reads it back with `entering_choice(ID)` (702.82b “it
+    /// devoured”, 702.104b “if tribute wasn’t paid”), following the permanent that enters
+    /// (400.7). `record_id` is `None` until the enclosing keyword stamps it.
     AsEnters {
         choice: Box<terms::EnteringChoice>,
         then: Box<Self>,
+        record_id: Option<terms::KeywordId>,
+        record_instance: u32,
     },
     /// 614.12a: a modification the entering permanent's controller may choose before it enters.
     Optional {
@@ -32,16 +41,10 @@ pub enum EnteringModification {
         /// "If you don't, ...": a follow-up on the new object (400.7j, 611.2e).
         otherwise: Option<Box<logic::Effect>>,
     },
-    /// `modification`, and also `effect` on the new object after the move (400.7j).
-    WithFollowUp {
-        modification: Box<Self>,
-        effect: Box<logic::Effect>,
-    },
     /// Only `effect` on the new object after the move (400.7j), with no other
     /// modification: dash, blitz and warp create their delayed triggered ability as the
     /// permanent enters (702.109a, 702.152a, 702.185a; 603.7a), so nothing goes on the
-    /// stack at that time. `WithFollowUp` cannot carry this alone: it always wraps
-    /// another modification.
+    /// stack at that time.
     FollowUp(Box<logic::Effect>),
     /// The declined branch, expanded by the pipeline; `otherwise` follows the move (400.7j).
     Declined(Option<Box<logic::Effect>>),
