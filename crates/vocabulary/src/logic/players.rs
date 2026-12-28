@@ -10,6 +10,11 @@ pub enum Players {
     You,
     Opponents,
     All,
+    /// The opponents other than one named player (702.116a: “for each opponent other than
+    /// defending player”). Resolving it needs the named player, so only a resolver that
+    /// can resolve references (an effect context) excludes them; `resolve` alone falls
+    /// back to all opponents.
+    OtherThan(terms::ArgRef),
 }
 
 #[rustfmt::skip]
@@ -60,6 +65,16 @@ impl Players {
 }
 
 impl Players {
+    /// “[These players] other than [that player]” (702.116a): the opponents except the
+    /// named one. Made on `OPPONENT`: `OPPONENT.other_than(DEFENDING_PLAYER)`.
+    #[must_use]
+    pub const fn other_than(self, excluded: terms::ArgRef) -> Self {
+        match self {
+            Self::Opponents => Self::OtherThan(excluded),
+            _ => self,
+        }
+    }
+
     /// # Notes
     ///
     /// 102.3: “In a multiplayer game between teams, a player’s teammates are the other
@@ -73,10 +88,10 @@ impl Players {
     ) -> Vec<terms::PlayerId> {
         match (self, you) {
             (Self::You, Some(player)) => vec![player],
-            (Self::Opponents, Some(player)) => {
+            (Self::Opponents | Self::OtherThan(_), Some(player)) => {
                 in_game.iter().copied().filter(|candidate| *candidate != player).collect()
             }
-            (Self::You | Self::Opponents, None) => Vec::new(),
+            (Self::You | Self::Opponents | Self::OtherThan(_), None) => Vec::new(),
             (Self::All, _) => in_game.to_vec(),
         }
     }
@@ -101,6 +116,13 @@ mod tests {
             vec![second]
         );
         assert_eq!(Players::All.resolve(Some(first), &in_game), in_game);
+        assert_eq!(
+            Players::Opponents
+                .other_than(terms::ArgRef::Entity(*second))
+                .resolve(Some(first), &in_game),
+            vec![second],
+            "without a resolver for the excluded player, other_than falls back to all opponents"
+        );
         assert_eq!(Players::You.resolve(None, &in_game), Vec::new());
         assert_eq!(Players::Opponents.resolve(None, &in_game), Vec::new());
     }

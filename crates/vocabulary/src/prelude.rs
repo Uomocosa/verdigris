@@ -19,7 +19,7 @@ pub use crate::logic::{
 pub use crate::terms;
 pub use crate::terms::arg_ref::{
     ATTACKED_PLAYER, BLOCKED_CREATURE, BLOCKING_CREATURE, DEFENDING_PLAYER, GIFT_RECIPIENT,
-    HOOKED_PLAYER, OTHER_OPPONENTS, OWNER,
+    HOOKED_PLAYER, OWNER,
 };
 pub use crate::terms::{
     ALL, ActionCost, ActivatedAbility, All, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,

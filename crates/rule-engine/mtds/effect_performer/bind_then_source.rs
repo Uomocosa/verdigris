@@ -21,16 +21,24 @@ pub fn bind_then_source(
         Condition(logic::Condition),
     }
 
-    fn recursion(target: &Target, bind: &dyn Fn(terms::ArgRef) -> terms::ArgRef) -> Bound {
-        let bound_kind = |kind: &terms::EffectKind| match recursion(&Target::Kind(kind), bind) {
-            Bound::Kind(bound) => bound,
-            Bound::Condition(_) => terms::EffectKind::Nothing,
-        };
-        let bound_condition =
-            |condition: &logic::Condition| match recursion(&Target::Condition(condition), bind) {
-                Bound::Condition(bound) => bound,
-                Bound::Kind(_) => logic::Condition::True,
+    fn recursion(
+        target: &Target,
+        bind: &dyn Fn(terms::ArgRef) -> terms::ArgRef,
+        bound_effect: &dyn Fn(&logic::Effect) -> logic::Effect,
+    ) -> Bound {
+        let bound_kind =
+            |kind: &terms::EffectKind| match recursion(&Target::Kind(kind), bind, bound_effect) {
+                Bound::Kind(bound) => bound,
+                Bound::Condition(_) => terms::EffectKind::Nothing,
             };
+        let bound_condition = |condition: &logic::Condition| match recursion(
+            &Target::Condition(condition),
+            bind,
+            bound_effect,
+        ) {
+            Bound::Condition(bound) => bound,
+            Bound::Kind(_) => logic::Condition::True,
+        };
         match target {
             Target::Kind(kind) => match kind {
                 terms::EffectKind::LinkObjects { to, designation } => {
@@ -51,6 +59,12 @@ pub fn bind_then_source(
                     then: Box::new(bound_kind(then)),
                     otherwise: Box::new(bound_kind(otherwise)),
                 }),
+                terms::EffectKind::ForEachPlayers { players, effect } => {
+                    Bound::Kind(terms::EffectKind::ForEachPlayers {
+                        players: *players,
+                        effect: Box::new(bound_effect(effect)),
+                    })
+                }
                 kind => Bound::Kind((*kind).clone()),
             },
             Target::Condition(condition) => match condition {
@@ -72,34 +86,24 @@ pub fn bind_then_source(
             },
         }
     }
-
     let this = terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY);
-    let bind = |reference: terms::ArgRef| {
-        if reference == this {
-            terms::ArgRef::Entity(source)
-        } else if reference == terms::ArgRef::Chosen {
-            chosen.map_or(reference, terms::ArgRef::Entity)
-        } else {
-            reference
-        }
+    let bind = |reference: terms::ArgRef| match reference {
+        r if r == this => terms::ArgRef::Entity(source),
+        terms::ArgRef::Chosen => chosen.map_or(reference, terms::ArgRef::Entity),
+        _ => reference,
     };
-    let bound_kind = |kind: &terms::EffectKind| match recursion(&Target::Kind(kind), &bind) {
-        Bound::Kind(bound) => bound,
-        Bound::Condition(_) => terms::EffectKind::Nothing,
-    };
-    let [first, second, third, fourth] = &then.follow_ups;
+    let bound_effect = |effect: &logic::Effect| performer.bind_then_source(effect, source, chosen);
+    let bound_kind =
+        |kind: &terms::EffectKind| match recursion(&Target::Kind(kind), &bind, &bound_effect) {
+            Bound::Kind(bound) => bound,
+            Bound::Condition(_) => terms::EffectKind::Nothing,
+        };
     logic::Effect {
         kind: bound_kind(&then.kind),
-        follow_ups: [
-            first.as_ref().map(&bound_kind),
-            second.as_ref().map(&bound_kind),
-            third.as_ref().map(&bound_kind),
-            fourth.as_ref().map(bound_kind),
-        ],
-        then: then
-            .then
-            .as_deref()
-            .map(|next| Box::new(performer.bind_then_source(next, source, chosen))),
+        follow_ups: std::array::from_fn(|i| {
+            then.follow_ups.get(i).and_then(|kind| kind.as_ref()).map(&bound_kind)
+        }),
+        then: then.then.as_deref().map(|next| Box::new(bound_effect(next))),
         target: then.target.clone(),
         affected: then.affected,
         duration: then.duration,

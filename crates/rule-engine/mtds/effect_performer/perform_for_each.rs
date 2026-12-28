@@ -1,3 +1,4 @@
+use crate::players;
 use crate::rules;
 use vocabulary::logic;
 use vocabulary::logic::event::Event;
@@ -17,13 +18,14 @@ pub fn perform_for_each<E: Event>(
         "for_each: applying the effect once per named player"
     );
     let mut outputs = Vec::new();
+    let no_players: &[players::PlayerId] = &[];
     for player in rounds {
-        let one = [player];
         let round_context = rules::EffectContext {
-            players: &one,
+            players: no_players,
             ..context.clone()
         };
-        outputs.extend(performer.perform(effect, &round_context));
+        let bound = performer.bind_each_player(effect, player);
+        outputs.extend(performer.perform(&bound, &round_context));
     }
     outputs
 }

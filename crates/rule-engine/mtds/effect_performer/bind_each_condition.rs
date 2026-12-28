@@ -1,0 +1,57 @@
+use crate::players;
+use crate::rules;
+use vocabulary::logic;
+use vocabulary::terms;
+
+pub fn bind_each_condition(
+    performer: &rules::EffectPerformer,
+    condition: &logic::Condition,
+    player: players::PlayerId,
+) -> logic::Condition {
+    let bind = |reference: terms::ArgRef| {
+        if reference == terms::ArgRef::EachPlayer {
+            terms::ArgRef::Entity(*player)
+        } else {
+            reference
+        }
+    };
+    match condition {
+        logic::Condition::Of(role, inner) => logic::Condition::Of(
+            bind(*role),
+            Box::new(performer.bind_each_condition(inner, player)),
+        ),
+        logic::Condition::Is(role) => logic::Condition::Is(bind(*role)),
+        logic::Condition::All(conditions) => logic::Condition::All(
+            conditions.iter().map(|inner| performer.bind_each_condition(inner, player)).collect(),
+        ),
+        logic::Condition::Any(conditions) => logic::Condition::Any(
+            conditions.iter().map(|inner| performer.bind_each_condition(inner, player)).collect(),
+        ),
+        logic::Condition::Not(inner) => {
+            logic::Condition::Not(Box::new(performer.bind_each_condition(inner, player)))
+        }
+        other => (*other).clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::rules;
+    use crate::testing::*;
+    use vocabulary::logic;
+    use vocabulary::terms;
+
+    use super::bind_each_condition;
+
+    #[test]
+    fn test_usage() {
+        let (_game, [_, p2, _]) = MockGame::new([P1, P2, P3]);
+        let performer = rules::EffectPerformer;
+        let condition = logic::Condition::Is(terms::ArgRef::EachPlayer);
+        assert_eq!(
+            bind_each_condition(&performer, &condition, p2.id),
+            logic::Condition::Is(terms::ArgRef::Entity(*p2.id)),
+            "the round's player replaces EachPlayer"
+        );
+    }
+}

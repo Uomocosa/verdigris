@@ -76,15 +76,7 @@ pub fn perform_reference_effects<E: Event>(
         }
         terms::EffectKind::BecomeAttacking { objects, player } => {
             let tokens = performer.referenced_objects(context, objects);
-            if *player == rules::ArgRef::OtherOpponents {
-                for (token, opponent) in tokens.into_iter().zip(performer.other_opponents(context))
-                {
-                    outputs.push(rules::EffectOutput::BecomeAttacking {
-                        tokens: vec![token],
-                        player: opponent,
-                    });
-                }
-            } else if let Some(player) = context
+            if let Some(player) = context
                 .answers
                 .resolve(*player, context.event)
                 .and_then(|value| value.player())

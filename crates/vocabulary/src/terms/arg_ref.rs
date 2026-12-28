@@ -50,11 +50,6 @@ pub enum ArgRef {
     /// 702.60a). Resolves to every object the follow-up that puts them on the bottom is
     /// applied with.
     RevealedNotCast,
-    /// Each opponent of the ability's controller other than the defending player (702.116a:
-    /// “for each opponent other than defending player”). A set of players, not one: only an
-    /// effect that applies per opponent (702.116a's tapped-and-attacking token copies) reads
-    /// it, pairing objects with those opponents in turn order.
-    OtherOpponents,
     /// The player of the current `for_each` round (702.116a: “for each opponent other
     /// than defending player, … attacking that player”). Resolves only while a
     /// `for_each` effect is applied, to that round's player.
@@ -80,9 +75,6 @@ pub enum ArgRef {
 
 /// The controller of the spell or ability being written.
 pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controller();
-
-/// Each opponent of the ability's controller other than the defending player (702.116a).
-pub const OTHER_OPPONENTS: terms::ArgRef = terms::ArgRef::OtherOpponents;
 
 /// 110.2a If an effect instructs a player to put an object onto the battlefield, that object enters
 /// the battlefield under that player’s control unless the effect states otherwise.
@@ -167,6 +159,9 @@ impl ArgRef {
 
     /// This object attacks this turn if able (508.1d).
     pub fn must_attack(self) -> logic::Lasting {}
+
+    /// This object attacks the named player this turn if able (508.1d, 702.141a).
+    pub fn must_attack_player(self, defender: Self) -> logic::Lasting {}
 }
 
 #[rustfmt::skip]
@@ -281,8 +276,7 @@ impl ArgRef {
             | Self::GiftRecipient
             | Self::ExiledByPair
             | Self::ChosenTargetPlayer(_)
-            | Self::EachPlayer
-            | Self::OtherOpponents => self,
+            | Self::EachPlayer => self,
         }
     }
 

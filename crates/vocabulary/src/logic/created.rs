@@ -27,6 +27,11 @@ impl Created {
         self.tokens().must_attack()
     }
 
+    /// The created objects attack the named player this turn if able (508.1d, 702.141a).
+    pub fn must_attack_player(self, defender: terms::ArgRef) -> logic::Lasting {
+        self.tokens().must_attack_player(defender)
+    }
+
     /// The created objects become the designation (702.185a: the exiled permanent
     /// becomes “warped”).
     pub fn becomes<B: logic::Becomes<Self>>(self, what: B) -> B::Output {

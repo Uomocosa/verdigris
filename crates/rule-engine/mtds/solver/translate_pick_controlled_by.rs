@@ -37,7 +37,9 @@ pub fn translate_pick_controlled_by(
             rel: datalog::Solver::CONTROLLER,
             terms: vec![Term::Var(datalog::Solver::X_VAR), you],
         })]]),
-        rules::Players::Opponents => Ok(vec![vec![controlled, opposing(Term::Var("W"))]]),
+        rules::Players::Opponents | rules::Players::OtherThan(_) => {
+            Ok(vec![vec![controlled, opposing(Term::Var("W"))]])
+        }
         rules::Players::All => Ok(vec![vec![
             controlled,
             Literal::Pos(Atom {

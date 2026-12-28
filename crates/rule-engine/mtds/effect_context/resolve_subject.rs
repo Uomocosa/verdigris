@@ -1,6 +1,7 @@
 use crate::events;
 use crate::players;
 use crate::rules;
+use vocabulary::logic;
 use vocabulary::logic::ArgValue;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
@@ -37,7 +38,7 @@ pub fn resolve_subject<E: Event>(
             _ => None,
         }
     };
-    let in_game: Vec<players::PlayerId> = context
+    let mut in_game: Vec<players::PlayerId> = context
         .answers
         .entities
         .iter()
@@ -45,8 +46,21 @@ pub fn resolve_subject<E: Event>(
             entity.get::<players::Player>().map(|_| players::PlayerId(entity.id()))
         })
         .collect();
+    if let Some(order) = context.answers.turn_order.iter().next() {
+        in_game.sort_by_key(|player| {
+            order.iter().position(|candidate| candidate == player).unwrap_or(usize::MAX)
+        });
+    }
     match subject {
         terms::Subject::One(reference) => as_player(resolve(*reference)).into_iter().collect(),
+        terms::Subject::Each(logic::Players::OtherThan(excluded)) => {
+            let excluded = as_player(resolve(*excluded));
+            logic::Players::Opponents
+                .resolve(Some(context.controller), &in_game)
+                .into_iter()
+                .filter(|candidate| Some(*candidate) != excluded)
+                .collect()
+        }
         terms::Subject::Each(set) => set.resolve(Some(context.controller), &in_game),
         terms::Subject::An(set) if context.hooked.is_some() => set.resolve(None, &in_game),
         terms::Subject::An(_) => Vec::new(),

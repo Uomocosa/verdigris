@@ -270,6 +270,7 @@ mod wear_tear;
 mod wei_elite_companions;
 mod white_knight;
 mod wings_of_the_guard;
+mod wyrms_crossing_patrol;
 mod young_wolf;
 mod zhur_taa_goblin;
 mod zoetic_cavern;
@@ -546,6 +547,7 @@ pub use wei_elite_companions::WEI_ELITE_COMPANIONS;
 pub use white_knight::WHITE_KNIGHT;
 pub use wings_of_the_guard::WINGS_OF_THE_GUARD;
 pub use wolfir_silverheart::WOLFIR_SILVERHEART;
+pub use wyrms_crossing_patrol::WYRMS_CROSSING_PATROL;
 pub use young_wolf::YOUNG_WOLF;
 pub use zhur_taa_goblin::ZHUR_TAA_GOBLIN;
 

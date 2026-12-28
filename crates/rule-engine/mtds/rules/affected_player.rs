@@ -43,8 +43,7 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
             | rules::ArgRef::ExiledNotCast
             | rules::ArgRef::RevealedChosen
             | rules::ArgRef::RevealedNotCast
-            | rules::ArgRef::EachPlayer
-            | rules::ArgRef::OtherOpponents => return None,
+            | rules::ArgRef::EachPlayer => return None,
         },
     };
     answers.resolve(rules::ArgRef::ControllerOf(arg), event)?.player()

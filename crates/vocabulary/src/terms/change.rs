@@ -19,6 +19,11 @@ pub enum Change {
         restriction: Restriction,
     },
     Must,
+    /// The carrying creature must attack the named player this turn if able (508.1d,
+    /// 702.141a: “that opponent”; a requirement naming one player, unlike `Must`).
+    MustAttack {
+        defender: ArgRef,
+    },
     /// The carrying creature must block the named attacker this combat if able
     /// (509.1c, 702.39a; a requirement naming one creature, unlike `Must`).
     MustBlock {

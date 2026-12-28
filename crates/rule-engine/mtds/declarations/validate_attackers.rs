@@ -73,7 +73,7 @@ pub fn validate_attackers(
     for candidate in answers.rules.entities.iter() {
         if candidate.get::<cards::Creature>().is_some()
             && candidate.get::<cards::Controller>().is_some_and(|controller| **controller == player)
-            && answers.rules.required::<events::Attack>(candidate.id())
+            && answers.rules.required_attack(candidate.id())
             && datalog::Solver::legality_or_illegal(
                 answers,
                 &events::Attack {

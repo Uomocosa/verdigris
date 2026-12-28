@@ -52,6 +52,9 @@ pub fn to_datalog(
         terms::Change::MustBlock { .. } => Err(EngineError::Untranslatable {
             what: "Change::MustBlock",
         }),
+        terms::Change::MustAttack { .. } => Err(EngineError::Untranslatable {
+            what: "Change::MustAttack",
+        }),
         terms::Change::Must => Err(EngineError::Untranslatable {
             what: "Change::Must",
         }),

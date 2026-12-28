@@ -39,7 +39,9 @@ pub fn translate_pick_is_one_of_these_players(
             player,
             Literal::Cmp(Term::Var(datalog::Solver::X_VAR), CmpOp::Eq, you),
         ]]),
-        rules::Players::Opponents => Ok(vec![vec![player, opposing]]),
+        rules::Players::Opponents | rules::Players::OtherThan(_) => {
+            Ok(vec![vec![player, opposing]])
+        }
         rules::Players::All => Ok(vec![vec![player]]),
     }
 }

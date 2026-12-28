@@ -48,8 +48,7 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
         | rules::ArgRef::RevealedChosen
         | rules::ArgRef::RevealedNotCast
         | rules::ArgRef::ChosenTargetPlayer(_)
-        | rules::ArgRef::EachPlayer
-        | rules::ArgRef::OtherOpponents => return None,
+        | rules::ArgRef::EachPlayer => return None,
     };
     match event.arg(id) {
         Some(vocabulary::logic::ArgValue::Entity(entity)) => Some(entity),

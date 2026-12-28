@@ -55,8 +55,7 @@ pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
         | terms::ArgRef::GiftRecipient
         | terms::ArgRef::ExiledByPair
         | terms::ArgRef::ChosenTargetPlayer(_)
-        | terms::ArgRef::EachPlayer
-        | terms::ArgRef::OtherOpponents => return terms::ArgRef::Created,
+        | terms::ArgRef::EachPlayer => return terms::ArgRef::Created,
     };
     terms::ArgRef::TopCardOfLibrary { player }
 }

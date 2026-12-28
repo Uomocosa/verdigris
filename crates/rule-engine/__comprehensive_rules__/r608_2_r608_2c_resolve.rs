@@ -48,7 +48,10 @@ use vocabulary::terms;
 /// current mode's own follow-ups, so every chosen mode runs in printed order, and the Modes
 /// effect's own `then` (instructions after every mode) runs when no chosen entry is left.
 /// Objects produced by several outputs of one instruction (a `for_each` creating in
-/// several rounds) accumulate, so the follow-up sees every one of them.
+/// several rounds) accumulate, so the follow-up sees every one of them. A `may` inside
+/// a `for_each` round splits the rounds into chained instructions instead
+/// (`expand_for_each_may`): one choice per round (608.2d), each round's player bound
+/// for `EachPlayer`, the rest after it in both branches of the choice.
 ///
 /// A target requirement after the head instruction takes its slice of the chosen targets
 /// in instruction order, like a fused half's: a keyword's contributed spell ability
@@ -208,12 +211,14 @@ fn ask_for_may(
             bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: not on stack");
             continue;
         }
+        let fresh = may.pending_effect.is_none();
         let Some(effect) =
             may.pending_effect.clone().or_else(|| effect_of(&lookups, &answers, spell))
         else {
             bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: no effect");
             continue;
         };
+        let effect = expand_for_each_may(effect, &lookups, &answers, spell, true, fresh);
         let split = may.pending_effect.is_none().then(|| effect.split_at_may()).flatten();
         let is_bare = split
             .as_ref()
@@ -755,6 +760,14 @@ fn instruction_effect(
         .or_else(|| held.clone())
         .or(next)
         .or_else(|| effect_of(lookups, answers, spell))?;
+    let effect = expand_for_each_may(
+        effect,
+        lookups,
+        answers,
+        spell,
+        is_first,
+        decision.is_none() && held.is_none(),
+    );
     let (effect, holds_may) = match split_held_may(&effect, decision.is_some(), held.is_some()) {
         Some((before, may_effect)) => {
             may.pending_effect = Some(may_effect);
@@ -801,6 +814,96 @@ fn instruction_effect(
         chosen_target,
         chosen_targets,
     ))
+}
+
+fn expand_for_each_may(
+    effect: logic::Effect,
+    lookups: &stack::ResolutionLookups<'_, '_>,
+    answers: &rules::Rules<'_, '_>,
+    spell: Entity,
+    is_first: bool,
+    may_expand: bool,
+) -> logic::Effect {
+    if !may_expand || effect.may.is_some() || effect.follow_ups.iter().any(Option::is_some) {
+        return effect;
+    }
+    let terms::EffectKind::ForEachPlayers {
+        players,
+        effect: nested,
+    } = &effect.kind
+    else {
+        return effect;
+    };
+    if nested.may.is_none() && nested.then.is_none() {
+        return effect;
+    }
+    let Ok(controller) = lookups.controllers.get(spell) else {
+        return effect;
+    };
+    let controller = **controller;
+    let context_event = events::AbilityContext {
+        spell_or_ability: spell,
+    };
+    let no_players: &[players::PlayerId] = &[];
+    let context = effect_context(
+        lookups,
+        answers,
+        &context_event,
+        spell,
+        &effect,
+        controller,
+        Vec::new(),
+        no_players,
+        Vec::new(),
+        is_first,
+    );
+    let rounds = context.resolve_subject(&terms::Subject::Each(*players));
+    bevy::log::trace!(
+        target: "verdigris::608.2d",
+        ?spell,
+        ?rounds,
+        "for_each: expanding one may per round"
+    );
+    let mut rest = effect.then.clone();
+    for player in rounds.iter().rev() {
+        let round = rules::EffectPerformer.bind_each_player(nested, *player);
+        let both = match &rest {
+            Some(rest) if round.may.is_some() => {
+                let mut yes = round.clone();
+                yes.may = None;
+                let yes = chain_after(yes, (**rest).clone());
+                logic::Effect {
+                    kind: terms::EffectKind::MayOrElse {
+                        then: Box::new(yes),
+                        otherwise: Box::new((**rest).clone()),
+                    },
+                    follow_ups: [None, None, None, None],
+                    then: None,
+                    target: round.target.clone(),
+                    affected: round.affected,
+                    duration: round.duration,
+                    may: round.may,
+                    object: round.object,
+                }
+            }
+            Some(rest) => chain_after(round, (**rest).clone()),
+            None => round,
+        };
+        rest = Some(Box::new(both));
+    }
+    rest.map_or_else(
+        || logic::Effect {
+            kind: terms::EffectKind::Nothing,
+            follow_ups: [None, None, None, None],
+            then: None,
+            target: None,
+            affected: None,
+            duration: terms::Duration::Instant,
+            may: None,
+            object: None,
+        },
+        |effect| *effect,
+    )
 }
 
 fn expanded_effect_and_target(

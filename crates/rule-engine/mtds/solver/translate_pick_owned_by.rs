@@ -48,7 +48,7 @@ pub fn translate_pick_owned_by(
                 terms: vec![Term::Var(datalog::Solver::X_VAR), you],
             })],
         ]),
-        rules::Players::Opponents => Ok(vec![
+        rules::Players::Opponents | rules::Players::OtherThan(_) => Ok(vec![
             vec![player, opposing(Term::Var(datalog::Solver::X_VAR))],
             vec![owned, opposing(Term::Var("W"))],
         ]),

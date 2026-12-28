@@ -22,8 +22,17 @@ pub fn assigned_damage(
     let mut attributed: Vec<(Entity, Entity, u32)> = Vec::new();
     let mut proposal: HashMap<Entity, u32> = HashMap::new();
     for assignment in assignments {
-        let required =
-            choice.needed.iter().find(|required| required.legal.contains(&assignment.target))?;
+        let Some(required) =
+            choice.needed.iter().find(|required| required.legal.contains(&assignment.target))
+        else {
+            bevy::log::trace!(
+                target: "verdigris::510.1",
+                target = ?assignment.target,
+                needed = ?choice.needed.iter().map(|required| (required.source, required.amount, &required.legal)).collect::<Vec<_>>(),
+                "assignment target is legal for no attacker"
+            );
+            return None;
+        };
         if assignment.amount == 0 || !seen.insert(assignment.target) {
             return None;
         }
@@ -40,6 +49,12 @@ pub fn assigned_damage(
             .iter()
             .all(|required| totals.get(&required.source) == Some(&required.amount));
     if !covers_all {
+        bevy::log::trace!(
+            target: "verdigris::510.1",
+            ?totals,
+            needed = ?choice.needed.iter().map(|required| (required.source, required.amount)).collect::<Vec<_>>(),
+            "assignments do not cover every attacker's power"
+        );
         return None;
     }
     for assignment in assignments {
@@ -60,6 +75,13 @@ pub fn assigned_damage(
                 &proposal,
             )
         {
+            bevy::log::trace!(
+                target: "verdigris::510.1",
+                target = ?assignment.target,
+                source = ?required.source,
+                amount = assignment.amount,
+                "assignment is illegal with the proposal"
+            );
             return None;
         }
     }

@@ -14,22 +14,31 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The token count is the opponents minus the one defending player (506.2, 507.1 name exactly
-/// one defending player in this engine): 802.2’s several defending players are not modelled,
-/// so “other than defending player” is a count of `opponents - 1` and the tokens pair with
-/// those opponents in turn order (`ArgRef::OtherOpponents`). “or a planeswalker they control”
-/// is not modelled: `cards::Attacking` holds only a player (506.2’s note in `r508_1a`), so a
-/// token always attacks the player itself. The “you may” is one choice for all the tokens
-/// together (603.5, 608.2d), not one per opponent. 702.116b: two identical instances on one
+/// One “you may” per opponent other than the defending player (608.2d: the choices are made
+/// while the effect is applied, one per round of the `for_each`), each creating that round's
+/// token tapped and attacking that round's player (508.4). The delayed exile is created with
+/// its token, inside that round's “may”, as one delayed triggered ability per token instead
+/// of the one for all the tokens the quoted sentence describes; the same tokens are exiled
+/// at end of combat either way.
+///
+/// “or a planeswalker they control” is not modelled: attacking names a player only
+/// (`cards::Attacking` holds a player), so the choice 508.4 offers — “its controller chooses
+/// which defending player, planeswalker a defending player controls, or battle a defending
+/// player protects it’s attacking” — is missing for these tokens. 802.2’s several defending
+/// players are not modelled either (506.2, 507.1 name exactly one defending player in this
+/// engine), so “other than defending player” excludes that one player
+/// (`OPPONENT.other_than(DEFENDING_PLAYER)`). 702.116b: two identical instances on one
 /// creature are indistinguishable here, as with melee (702.121a).
 #[keyword("702.116/myriad")]
 pub fn myriad() -> logic::Keyword {
     whenever(THIS.provided(ATTACK), |_| {
-        YOU.may(
-            create(count(OPPONENT) - 1, copy_of(THIS)).tapped().then(|tokens| {
-                attack_with(tokens, OTHER_OPPONENTS)
-                    & delayed(at(the_next(END_OF_COMBAT), |_| exile(tokens)))
-            }),
-        )
+        for_each(OPPONENT.other_than(DEFENDING_PLAYER), |opponent| {
+            YOU.may(
+                create(1, copy_of(THIS))
+                    .tapped()
+                    .attacking(opponent)
+                    .then(|tokens| delayed(at(the_next(END_OF_COMBAT), |_| exile(tokens)))),
+            )
+        })
     })
 }

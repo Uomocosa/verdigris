@@ -24,6 +24,7 @@ pub struct Rules<'w, 's> {
     pub definitions: Query<'w, 's, &'static cards::CardDefinition>,
     pub effects: Query<'w, 's, &'static effects::ContinuousEffect>,
     pub entities: Query<'w, 's, EntityRef<'static>, Without<IsResource>>,
+    pub turn_order: Query<'w, 's, &'static turns::TurnOrder>,
     pub state: Query<'w, 's, &'static turns::TurnState>,
     pub day_night: Query<'w, 's, &'static turns::DayNight>,
     pub zones: zones::ZoneLookup<'w, 's>,
@@ -406,6 +407,9 @@ impl Rules<'_, '_> {
 
 #[atomic_delegates]
 impl Rules<'_, '_> {
+    #[must_use]
+    pub(crate) fn required_attack(&self, entity: Entity) -> bool {}
+
     #[must_use]
     pub(crate) fn granted_keywords(&self, spell: Entity) -> Vec<vocabulary::logic::Keyword> {}
 

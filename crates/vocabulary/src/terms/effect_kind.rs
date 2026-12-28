@@ -419,9 +419,11 @@ pub enum EffectKind {
     ///
     /// # Notes
     ///
-    /// A `may` inside the nested effect is not asked per round yet: resolution holds a
-    /// `may` only on the whole instruction (608.2d), so [the nested effect's `may`] is
-    /// applied as written. Myriad's one choice per opponent waits for that hold.
+    /// A `may` inside the nested effect is asked once per round (608.2d): resolution
+    /// expands the rounds into chained instructions before applying the first one
+    /// (`expand_for_each_may` in `r608_2_r608_2c_resolve`), each round a choice of its
+    /// own. Without a `may` the rounds stay one instruction, and a `then` after it
+    /// sees every object created in every round.
     ForEachPlayers {
         players: logic::Players,
         effect: Box<logic::Effect>,

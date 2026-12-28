@@ -269,6 +269,30 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn bind_each_player(
+        &self,
+        effect: &logic::Effect,
+        player: players::PlayerId,
+    ) -> logic::Effect {
+    }
+
+    #[must_use]
+    pub(crate) fn bind_each_kind(
+        &self,
+        kind: &terms::EffectKind,
+        player: players::PlayerId,
+    ) -> terms::EffectKind {
+    }
+
+    #[must_use]
+    pub(crate) fn bind_each_condition(
+        &self,
+        condition: &logic::Condition,
+        player: players::PlayerId,
+    ) -> logic::Condition {
+    }
+
+    #[must_use]
     pub(crate) fn bind_then_source(
         &self,
         then: &logic::Effect,
@@ -322,13 +346,6 @@ impl EffectPerformer {
         reference: &terms::ArgRef,
         cause: rules::EventId,
     ) -> Vec<rules::EffectOutput> {
-    }
-
-    #[must_use]
-    pub(crate) fn other_opponents<E: Event>(
-        &self,
-        context: &rules::EffectContext<'_, E>,
-    ) -> Vec<players::PlayerId> {
     }
 
     #[must_use]
