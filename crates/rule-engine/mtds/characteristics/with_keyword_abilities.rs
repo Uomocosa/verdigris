@@ -44,6 +44,9 @@ pub fn with_keyword_abilities(
             effects::Modification::SectorChoice(sector_choice) => {
                 characteristics.sector_choices.push(*sector_choice);
             }
+            effects::Modification::Banding(banding) => {
+                characteristics.bandings.push(*banding);
+            }
             effects::Modification::Continuous(continuous) => {
                 characteristics.continuous_abilities.push(*continuous);
             }

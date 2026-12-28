@@ -62,10 +62,12 @@ use crate::rules;
 ///
 /// The announcement (508.1e) is recorded as a `cards::Band` on each member by `announce_bands`
 /// below; its composition is refused by `validate_attackers_in_bands` with `Why::NotMatching`
-/// (a declaration rule, not an event restriction). “Bands with other [quality]” bands
-/// (702.22c second sentence) are not covered — no test card has one (grep `bands with other`
-/// in `crates/vocabulary/src/testing/cards/` finds none) — and 702.22d holds trivially while
-/// every attacker attacks the one defending player.
+/// (a declaration rule, not an event restriction): either the plain-banding shape (one or
+/// more creatures with banding and up to one without, 702.22c first sentence) or the
+/// “bands with other [quality]” shape (702.22c second sentence), read from the written
+/// banding abilities in each creature's characteristics. 702.22d (“All creatures in an
+/// attacking band must attack the same player, planeswalker, or battle.”) holds trivially
+/// while every attacker attacks the one defending player.
 ///
 /// 508.1c The active player checks each creature they control to see whether it’s affected by
 /// any restrictions (effects that say a creature can’t attack, or that it can’t attack unless

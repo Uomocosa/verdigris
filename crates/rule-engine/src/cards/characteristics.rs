@@ -27,6 +27,7 @@ pub struct Characteristics {
     pub state_based_abilities: Vec<effects::StateBased>,
     pub turn_based_abilities: Vec<effects::TurnBased>,
     pub sector_choices: Vec<effects::SectorChoice>,
+    pub bandings: Vec<effects::Banding>,
     pub replacement_abilities: Vec<abilities::Replacement>,
     pub spell_ability: Option<logic::Effect>,
     pub keywords_before_spell_ability: usize,
@@ -137,6 +138,7 @@ mod tests {
         assert_eq!(characteristics.continuous_abilities, Vec::new());
         assert_eq!(characteristics.replacement_abilities, Vec::new());
         assert_eq!(characteristics.sector_choices, Vec::new());
+        assert_eq!(characteristics.bandings, Vec::new());
         assert_eq!(characteristics.spell_ability, None);
         assert_eq!(characteristics.controller, None);
     }

@@ -4,7 +4,7 @@ use crate::Game;
 use crate::actions;
 use crate::datalog;
 use crate::declarations;
-use crate::keywords;
+use crate::events;
 use crate::players;
 use crate::rules;
 
@@ -21,8 +21,34 @@ pub fn validate_attackers_in_bands(
     {
         whys.extend(plain);
     }
-    let has_banding = |creature: Entity| {
-        answers.rules.characteristics(creature, false).keywords.contains(&keywords::banding())
+    let plain_banding = |creature: Entity| {
+        answers
+            .rules
+            .characteristics(creature, false)
+            .bandings
+            .iter()
+            .any(|banding| banding.quality.is_none())
+    };
+    let matches_quality =
+        |quality: &vocabulary::logic::Filter, holder: Entity, candidate: Entity| {
+            let context = events::AbilityContext {
+                spell_or_ability: holder,
+            };
+            answers.rules.eval(quality, &context, Some(candidate))
+        };
+    let is_quality_band = |band: &[Entity]| {
+        band.iter().any(|holder| {
+            answers
+                .rules
+                .characteristics(*holder, false)
+                .bandings
+                .iter()
+                .filter_map(|banding| banding.quality.as_ref())
+                .any(|quality| {
+                    matches_quality(quality, *holder, *holder)
+                        && band.iter().all(|member| matches_quality(quality, *holder, *member))
+                })
+        })
     };
     let push = |creature: Entity, whys: &mut Vec<actions::DeclarationWhy>| {
         let why = actions::DeclarationWhy {
@@ -47,13 +73,18 @@ pub fn validate_attackers_in_bands(
             }
             seen.push(*member);
         }
-        if band.iter().all(|member| !has_banding(*member)) {
+        let plain_band = band.iter().any(|member| plain_banding(*member))
+            && band.iter().filter(|member| !plain_banding(**member)).count() <= 1;
+        if plain_band || is_quality_band(band) {
+            continue;
+        }
+        if band.iter().all(|member| !plain_banding(*member)) {
             for member in band {
                 push(*member, &mut whys);
             }
         } else {
             let mut nonbanding_seen = false;
-            for member in band.iter().filter(|member| !has_banding(**member)) {
+            for member in band.iter().filter(|member| !plain_banding(**member)) {
                 if nonbanding_seen {
                     push(*member, &mut whys);
                 }

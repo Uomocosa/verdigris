@@ -11,7 +11,6 @@ use crate::actions;
 use crate::cards;
 use crate::cards::traits::blocked_damage_ext::BlockedDamageExt;
 use crate::damage;
-use crate::keywords;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -70,11 +69,15 @@ use crate::turns::traits::step_begins_ext::StepBeginsExt;
 /// damage as they choose among any creatures it’s blocking. This is an exception to the
 /// procedure described in rule 510.1d.
 ///
-/// Only the plain-banding clauses of 702.22j/k route the choice here; the “bands with other
-/// [quality]” clauses are not covered (no `bands with other` card in
-/// `crates/vocabulary/src/testing/cards/`). Banding is read from current characteristics, so
-/// a creature that lost banding after bands were announced (702.22e keeps the band) does not
-/// reroute the choice.
+/// Both clauses of 702.22j/k route the choice here, read from the written banding
+/// abilities in the creatures' current characteristics (`attack_in_a_band()` and
+/// `attack_in_a_band_with(quality)`, 702.22a/b): a group containing a creature with
+/// plain banding, or both a [quality] creature with “bands with other [quality]” and
+/// another [quality] creature, divides as the other player chooses. Banding is read
+/// from current characteristics, so a creature that lost banding after bands were
+/// announced (702.22e keeps the band) does not reroute the choice. Losing plain
+/// banding does not strip “bands with other” abilities (702.22b’s second sentence),
+/// recorded in the banding keyword file’s `# Notes`.
 pub fn r510_1_r510_1a_r510_1b_r510_1c_r510_1d_r510_2_combat_damage()
 -> ScheduleConfigs<ScheduleSystem> {
     (
@@ -84,6 +87,47 @@ pub fn r510_1_r510_1a_r510_1b_r510_1c_r510_1d_r510_2_combat_damage()
         deal_assigned_combat_damage,
     )
         .chain()
+}
+
+fn has_plain_banding(answers: rules::Rules, creature: Entity) -> bool {
+    answers
+        .characteristics(creature, false)
+        .bandings
+        .iter()
+        .any(|banding| banding.quality.is_none())
+}
+
+fn matches_quality(
+    answers: rules::Rules,
+    quality: &vocabulary::logic::Filter,
+    holder: Entity,
+    candidate: Entity,
+) -> bool {
+    let context = events::AbilityContext {
+        spell_or_ability: holder,
+    };
+    answers.eval(quality, &context, Some(candidate))
+}
+
+fn divides_for_band(answers: rules::Rules, group: &[Entity]) -> bool {
+    if group.iter().any(|creature| has_plain_banding(answers, *creature)) {
+        return true;
+    }
+    group.iter().any(|holder| {
+        answers
+            .characteristics(*holder, false)
+            .bandings
+            .iter()
+            .filter_map(|banding| banding.quality.as_ref())
+            .any(|quality| {
+                matches_quality(answers, quality, *holder, *holder)
+                    && group
+                        .iter()
+                        .filter(|creature| matches_quality(answers, quality, *holder, **creature))
+                        .count()
+                        >= 2
+            })
+    })
 }
 
 fn announce_combat_damage(
@@ -142,16 +186,16 @@ fn announce_combat_damage(
             }
         }
     }
-    let has_banding = |creature: Entity| {
-        answers.characteristics(creature, false).keywords.contains(&keywords::banding())
-    };
     let mut defending_needed: Vec<actions::RequiredCombatDamage> = Vec::new();
     let mut active_needed: Vec<actions::RequiredCombatDamage> = Vec::new();
     for required in needed {
-        let blocked_by_banding = lookups.iter().any(|(blocker, blocking, ..)| {
-            blocking.attackers().contains(&required.source) && has_banding(blocker)
-        });
-        if blocked_by_banding {
+        let blockers: Vec<Entity> = lookups
+            .iter()
+            .filter_map(|(blocker, blocking, ..)| {
+                blocking.attackers().contains(&required.source).then_some(blocker)
+            })
+            .collect();
+        if divides_for_band(answers, &blockers) {
             bevy::log::trace!(target: "verdigris::702.22j", source = ?required.source, "defending player chooses this attacker's damage");
             defending_needed.push(required);
         } else {
@@ -182,7 +226,8 @@ fn announce_combat_damage(
         let Ok(controller) = controllers.get(needed.source) else {
             continue;
         };
-        let chooser = if needed.legal.iter().any(|attacker| has_banding(*attacker)) {
+        let blocked: Vec<Entity> = needed.legal.iter().copied().collect();
+        let chooser = if divides_for_band(answers, &blocked) {
             bevy::log::trace!(target: "verdigris::702.22k", source = ?needed.source, "active player chooses this blocker's damage");
             state.turn.active
         } else {

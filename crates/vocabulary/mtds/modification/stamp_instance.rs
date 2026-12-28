@@ -43,6 +43,7 @@ pub fn stamp_instance(modification: &mut terms::Modification, id: terms::Keyword
         | terms::Modification::SectorChoice(_)
         | terms::Modification::MayPayBy { .. }
         | terms::Modification::CastBothHalves(_)
+        | terms::Modification::Banding(_)
         | terms::Modification::Splice(_)
         | terms::Modification::MayBeCommanderWith(_)
         | terms::Modification::RevealCompanion(_)

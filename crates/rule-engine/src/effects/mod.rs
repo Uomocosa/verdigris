@@ -15,7 +15,8 @@ pub use vocabulary::card_text::{
 pub use vocabulary::logic::{Effect, Filter, Target};
 pub use vocabulary::terms::effect_deals_damage::DealsDamage;
 pub use vocabulary::terms::{
-    AnyTime, Duration, EffectKind, Layered, Modification, SectorChoice, StateBased, TurnBased, Zone,
+    AnyTime, Banding, Duration, EffectKind, Layered, Modification, SectorChoice, StateBased,
+    TurnBased, Zone,
 };
 
 mod layer_changed;

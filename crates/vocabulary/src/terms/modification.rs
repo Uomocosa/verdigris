@@ -114,6 +114,13 @@ pub enum Modification {
     /// the state-based action of 704.5u, which reads this written list from
     /// the sculptor's characteristics, never the keyword's id.
     SectorChoice(Box<terms::SectorChoice>),
+    /// How a permanent may attack in a band (702.22a banding, 702.22b “bands with
+    /// other [quality]”), written `attack_in_a_band()` or
+    /// `attack_in_a_band_with(quality)`. Carried as data, not a rule change:
+    /// declaring attackers (508.1e, 702.22c) and assigning combat damage
+    /// (702.22j, 702.22k) read this written ability from the permanent's
+    /// characteristics, never the keyword's id.
+    Banding(Box<terms::Banding>),
     /// “Splice onto [quality] [cost]” (702.47a), written
     /// `YOU.may(THIS.splice_onto(quality, cost).functions_in(HAND))`: reveal this
     /// card from your hand as you cast a [quality] spell, that spell gains this
@@ -329,6 +336,7 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         | Modification::SecretlyChosenNames(_)
         | Modification::SectorChoice(_)
         | Modification::CastBothHalves(_)
+        | Modification::Banding(_)
         | Modification::Splice(_)
         | Modification::MayBeCommanderWith(_)
         | Modification::RevealCompanion(_)

@@ -202,10 +202,14 @@ Ask in this order; stop at the first "yes".
    choice made as a card is put into a zone (hidden agenda / double agenda, 702.106a/f)
    likewise writes data: `secretly_choose_names(1).when_put_into(COMMAND).face_down()` is a
    `Modification::SecretlyChosenNames` carrier the placement that puts the card into
-   the command zone reads (`CardDefinition::secretly_chosen_names`), never the id. A splice
-   choice made as a spell is cast (splice, 702.47a) likewise writes data:
-   `YOU.may(THIS.splice_onto(quality, cost).functions_in(HAND))` is a `Modification::Splice`
-   carrier (quality, cost, zone) the casting readers read
+   the command zone reads (`CardDefinition::secretly_chosen_names`), never the id. How a
+   permanent may attack in a band (banding / “bands with other”, 702.22a/b) likewise writes
+   data: `attack_in_a_band()` and `attack_in_a_band_with(quality)` are
+   `Modification::Banding` carriers (`terms::Banding`, plain or with a quality) that the
+   declare-attackers and combat-damage rules read from the permanent's characteristics,
+   never the id. A splice choice made as a spell is cast (splice, 702.47a) likewise writes
+   data: `YOU.may(THIS.splice_onto(quality, cost).functions_in(HAND))` is a
+   `Modification::Splice` carrier (quality, cost, zone) the casting readers read
    (`CardDefinition::splice_abilities`), never the id.
 
 A **builder method** (`THIS.x()`, `all(..).x()`, `filter.x()`) is only sugar that reads like the

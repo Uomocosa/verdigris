@@ -41,6 +41,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::CANCEL,
     testing::CLEARWATER_GOBLET,
     testing::CARESS_OF_PHYREXIA,
+    testing::CATHEDRAL_OF_SERRA,
     testing::CHANNELED_DRAGONFIRE,
     testing::CHANGELING_HERO,
     testing::CHOMPING_KAVU,

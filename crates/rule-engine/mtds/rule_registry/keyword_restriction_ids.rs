@@ -31,6 +31,7 @@ pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
             | effects::Modification::RevealCompanion(_)
             | effects::Modification::SecretlyChosenNames(_)
             | effects::Modification::SectorChoice(_)
+            | effects::Modification::Banding(_)
             | effects::Modification::SpecialAction(_)
             | effects::Modification::Cost(_) => None,
         })
