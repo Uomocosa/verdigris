@@ -17,17 +17,11 @@ use crate::prelude::*;
 /// combat, applied to the chosen creature; the effect performer substitutes `THIS` with
 /// the attacking creature, and `validate_blockers` rejects any declaration that does not
 /// have the chosen creature block it while it could. “if you do, untap that creature” is
-/// its follow-up in the same optional effect. The target filter is
-/// `controlled_by(OPPONENT)`: the
-/// filter grammar has no datalog-translatable "controlled by the attack event's player"
-/// atom yet (`points_to::<Controller>(attack.player())` finds no candidates), so in a
-/// multiplayer game creatures controlled by opponents other than the defending player
-/// can be chosen too, which 702.39a's “target creature defending player controls”
-/// does not allow. Recorded deviation; two-player games are exact.
+/// its follow-up in the same optional effect.
 #[keyword("702.39/provoke")]
 pub fn provoke() -> logic::Keyword {
     whenever(THIS.provided(ATTACK), |_| {
-        let victim = target(1, creature() & controlled_by(OPPONENT));
+        let victim = target(1, creature() & controlled_by(DEFENDING_PLAYER));
         YOU.may(victim.clone().must_block_this(THIS).until_end_of_combat() & victim.untap())
     })
 }

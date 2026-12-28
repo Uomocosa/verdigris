@@ -99,6 +99,11 @@ pub fn translate_pick_condition(
             answers, *reference, inner, context,
         )?]),
         rules::Condition::PointsTo(component, reference)
+            if *component == rules::ComponentRef::relation::<cards::Controller>() =>
+        {
+            datalog::Solver::translate_pick_controller_points_to(answers, *reference, context)
+        }
+        rules::Condition::PointsTo(component, reference)
             if *component == rules::ComponentRef::relation::<cards::Owner>() =>
         {
             datalog::Solver::translate_pick_owner_points_to(answers, *reference, context)
