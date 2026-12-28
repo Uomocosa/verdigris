@@ -65,6 +65,10 @@ impl Game<'_, '_> {
 }
 
 #[cfg(test)]
+#[path = "../tests/keywords/mod.rs"]
+mod keyword_tests;
+
+#[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 

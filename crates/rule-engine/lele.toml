@@ -2,6 +2,8 @@
 # conversation. A lint error is fixed in the code, not here.
 # A rule runs only if its table is listed; `lele-lint --check` validates this file.
 
+e2e_test_dirs = ["tests"]
+
 [package]
 
 

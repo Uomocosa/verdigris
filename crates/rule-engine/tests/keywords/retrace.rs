@@ -1,0 +1,84 @@
+use crate::HAND;
+use crate::actions;
+use crate::cards;
+use crate::mana;
+use crate::stack;
+use crate::testing::*;
+use crate::{BATTLEFIELD, EXILE, GRAVEYARD};
+use vocabulary::terms;
+
+#[test]
+fn casting_ravens_crime_with_retrace_discards_a_land_makes_the_target_discard_and_returns_to_graveyard()
+-> TestResult {
+    const MONASTERY_SWIFTSPEAR: Card =
+        Card::from_reference(vocabulary::testing::MONASTERY_SWIFTSPEAR);
+    let (mut game, [p1, p2]) = MockGame::new([
+        P1.battlefield([SWAMP, MONASTERY_SWIFTSPEAR]).hand([FOREST]).graveyard([RAVENS_CRIME]),
+        P2.hand([GRIZZLY_BEARS]),
+    ]);
+    let [swamp] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SWAMP)?;
+    let [ravens_crime] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RAVENS_CRIME)?;
+    let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
+    let [bears] = game.player(p2).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+    game.play([p1.activate_ability(swamp.ability())])?;
+    game.play([p1.cast(ravens_crime).accept()])?;
+    game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+    assert_eq!(
+        game.trigger_sources().len(),
+        0,
+        "601.2i: not cast yet, the retrace discard is still to pay"
+    );
+    game.play([p1.discard([forest])])?;
+    assert_eq!(
+        game.trigger_sources().len(),
+        1,
+        "601.2i: cast once all costs are paid, prowesses trigger once"
+    );
+    assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+    assert!(game.moved(forest).to(GRAVEYARD).of(p1));
+    let [on_stack] = game.stack().exactly::<1>(RAVENS_CRIME)?;
+    assert!(
+        game.app.world().get::<stack::CastWithAlternativeCost>(*on_stack).is_none(),
+        "702.81a: retrace is an additional cost, not an alternative cost"
+    );
+    let additional = game
+        .app
+        .world()
+        .get::<stack::CastWithAdditionalCosts>(*on_stack)
+        .cloned()
+        .expect("retrace cast should be marked with its additional cost");
+    assert!(
+        additional.paid.contains(&(terms::KeywordId("702.81a/retrace"), 0)),
+        "702.81a: the retrace additional cost was paid"
+    );
+    game.play([p1.pass_priority(), p2.pass_priority()])?;
+    game.play([p1.pass_priority(), p2.pass_priority()])?;
+    assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+    assert!(!game.card(bears).is_in(HAND).of(p2));
+    assert!(game.moved(ravens_crime).to(GRAVEYARD).of(p1));
+    assert!(game.player(p1).cards_in(GRAVEYARD).has(RAVENS_CRIME));
+    game.player(p1).cards_in(EXILE).exactly::<0>(RAVENS_CRIME)?;
+    Ok(())
+}
+
+#[test]
+fn declining_retrace_on_a_graveyard_cast_returns_the_ravens_crime_to_the_graveyard() -> TestResult {
+    let (mut game, [p1, _p2]) = MockGame::new([
+        P1.hand([FOREST]).graveyard([RAVENS_CRIME]).mana_pool(mana![B]),
+        P2,
+    ]);
+    let [ravens_crime] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RAVENS_CRIME)?;
+    let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
+    let err = game.play([p1.cast(ravens_crime).decline()]).unwrap_err();
+    let [ravens_crime_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RAVENS_CRIME)?;
+    assert_eq!(
+        err.rejection(),
+        Some(&actions::Rejected::CannotCast {
+            spell: ravens_crime_back.into()
+        }),
+        "601.3: declining the retrace additional cost leaves no permission to cast from the graveyard"
+    );
+    assert!(game.card(forest).is_in(HAND).of(p1));
+    assert_eq!(game.mana_pool(p1), mana![B]);
+    Ok(())
+}

@@ -1,0 +1,59 @@
+use crate::HAND;
+use crate::actions;
+use crate::mana;
+use crate::testing::*;
+use crate::turns;
+use crate::{BATTLEFIELD, GRAVEYARD};
+
+#[test]
+fn casting_patron_of_the_moon_with_offering_during_combat_sacrificing_a_moonfolk_reduces_its_cost()
+-> TestResult {
+    let (mut game, [p1, _p2]) =
+        MockGame::builder().turn(1, turns::Step::DeclareAttackers).players([
+            P1.battlefield([NETWORK_DISRUPTOR]).hand([PATRON_OF_THE_MOON]).mana_pool(mana![5, U]),
+            P2,
+        ]);
+    let [patron] = game.player(p1).cards_in(HAND).exactly::<1>(PATRON_OF_THE_MOON)?;
+    let [disruptor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NETWORK_DISRUPTOR)?;
+    game.play([p1.cast(patron).accept()])?;
+    game.play([p1.sacrifice([disruptor])])?;
+    assert_eq!(
+        game.last_rejection(),
+        None,
+        "702.48a: offering lets the patron cast at instant speed, paying the difference"
+    );
+    assert_eq!(
+        game.mana_pool(p1),
+        mana![],
+        "{{5}}{{U}}{{U}} reduced by the sacrificed disruptor's {{U}}"
+    );
+    assert!(game.moved(disruptor).to(GRAVEYARD).of(p1));
+    assert!(game.stack().has(PATRON_OF_THE_MOON));
+    Ok(())
+}
+
+#[test]
+fn declining_offering_at_instant_speed_returns_the_patron_to_hand() -> TestResult {
+    let (mut game, [p1, _p2]) =
+        MockGame::builder().turn(1, turns::Step::DeclareAttackers).players([
+            P1.battlefield([NETWORK_DISRUPTOR])
+                .hand([PATRON_OF_THE_MOON])
+                .mana_pool(mana![5, U, U]),
+            P2,
+        ]);
+    let [patron] = game.player(p1).cards_in(HAND).exactly::<1>(PATRON_OF_THE_MOON)?;
+    let [disruptor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NETWORK_DISRUPTOR)?;
+    let err = game.play([p1.cast(patron).decline()]).unwrap_err();
+    let [patron_back] = game.player(p1).cards_in(HAND).exactly::<1>(PATRON_OF_THE_MOON)?;
+    assert_eq!(
+        err.rejection(),
+        Some(&actions::Rejected::CannotCast {
+            spell: patron_back.into()
+        }),
+        "702.48a: the instant-speed permission applies only if the offering cost is paid"
+    );
+    assert!(game.card(disruptor).is_in(BATTLEFIELD).of(p1));
+    assert_eq!(game.mana_pool(p1), mana![5, U, U]);
+    assert!(!game.card(patron_back).is_on_the_stack());
+    Ok(())
+}

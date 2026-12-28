@@ -86,13 +86,26 @@ Each scenario is tested at exactly one level (RATIONALE §21, SMELLS S12):
 |---|---|---|
 | Method | `mtds/…` `test_usage` | how to call it, one minimal case; honest corners as `#[rstest]` |
 | Rule | `__comprehensive_rules__/` with `MockGame`, no `test_usage` | one rule at a time, the smallest setup that shows it |
+| Keyword | `crates/rule-engine/tests/keywords/<keyword>.rs` with `MockGame` | a keyword's behaviour, wherever its cost or effect is paid or lands |
 | Scenario | `tests/` (planned, does not exist yet) | several rules interacting, an expected outcome, detailed asserts |
 
 A method test does not repeat what its rule test shows. A `tests/` scenario
 exists only when several rules interact.
 
 A keyword file has no tests; a game test covers it, meaning the game test
-fails when that part of the keyword is removed.
+fails when that part of the keyword is removed. That game test lives in the
+keyword level above, in the file named after the keyword without its CR
+number, not in the file of a general rule that happens to pay its cost. When
+a test exercises two keywords, it lives in the file of the keyword whose
+behaviour it checks. The mount that includes those files is a test-only
+module declaration; where the linter allows that declaration decides its
+home, which is a lint question, not a test-placement question.
+
+A test about a rule itself stays in the rule's file: the normal case, the
+refused case, what only that rule decides, and a test that can only reach a
+private helper of that file. Everything else about a keyword that the rule
+merely pays, announces or applies moves to the keyword file, unchanged
+apart from its imports.
 
 Name a rule test for the behaviour it checks, not for the rule id: the file
 name already carries the ids.
