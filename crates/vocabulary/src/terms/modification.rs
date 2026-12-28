@@ -114,6 +114,15 @@ pub enum Modification {
     /// the state-based action of 704.5u, which reads this written list from
     /// the sculptor's characteristics, never the keyword's id.
     SectorChoice(Box<terms::SectorChoice>),
+    /// “Splice onto [quality] [cost]” (702.47a), written
+    /// `YOU.may(THIS.splice_onto(quality, cost).functions_in(HAND))`: reveal this
+    /// card from your hand as you cast a [quality] spell, that spell gains this
+    /// card's rules text, and [cost] is paid as an additional cost (601.2b,
+    /// 601.2f–h). Carried as data, not a rule change or an alternative cost: the
+    /// casting rules read it to offer the splice and charge its cost, and append
+    /// the spliced card's own spell effect to the spell's (702.47c/d). Read by
+    /// `CardDefinition::splice_abilities`, never by keyword id.
+    Splice(Box<logic::Splice>),
 }
 
 /// What a line of a `#[keyword(..)]` body gives.
@@ -164,6 +173,13 @@ impl IntoModifications for logic::Additional {
 impl IntoModifications for logic::RatherThan {
     fn into_modifications(self) -> Vec<Modification> {
         vec![Modification::from(self)]
+    }
+}
+
+#[rustfmt::skip]
+impl IntoModifications for logic::Splice {
+    fn into_modifications(self) -> Vec<Modification> {
+        vec![self.into()]
     }
 }
 
@@ -313,6 +329,7 @@ fn modification_has_unpayable_cost(modification: &Modification) -> bool {
         | Modification::SecretlyChosenNames(_)
         | Modification::SectorChoice(_)
         | Modification::CastBothHalves(_)
+        | Modification::Splice(_)
         | Modification::MayBeCommanderWith(_)
         | Modification::RevealCompanion(_)
         | Modification::MayPayBy { .. } => false,

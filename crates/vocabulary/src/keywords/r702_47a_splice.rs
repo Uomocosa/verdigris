@@ -30,8 +30,15 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The splice is carried as this keyword's parameters (the quality and the cost), which
-/// `CardDefinition::splice_abilities` reads back as a `terms::SpliceAbility` (702.47a).
+/// The line below says it in the CR's words: `YOU.may(THIS.splice_onto(quality, cost)`
+/// `.functions_in(HAND))` — you may reveal this card from your hand as you cast a
+/// [quality] spell, that spell gains this card's rules text, and [cost] is paid as an
+/// additional cost to cast that spell (702.47a). The engine reads the written `Splice`
+/// carrier (`CardDefinition::splice_abilities`, read back as a `terms::SpliceAbility`
+/// stamped with the enclosing keyword's id for the paid-cost record), never this
+/// keyword's id; the quality and cost above stay this keyword's parameters, which
+/// spell out the printed "Splice onto [quality] [cost]" and are written into the
+/// carrier by the line below.
 /// At 601.2b the caster is offered the
 /// cards in their hand with splice onto that spell (`r601_2c`); choosing one reveals it
 /// (it stays in hand), pays its cost as an additional cost (601.2f–h), and appends its
@@ -42,7 +49,7 @@ use crate::prelude::*;
 /// the spell that refers to a card by name refers to the spell on the stack (702.47c):
 /// the appended effect is read as the spell’s own, so a self-reference in it resolves to
 /// the spell, not to the card in hand.
-#[keyword(ID)]
-pub fn splice_onto(quality: logic::Filter, cost: logic::Mana) -> logic::Keyword {}
-
-pub const ID: terms::KeywordId = terms::KeywordId("702.47a/splice");
+#[keyword("702.47a/splice")]
+pub fn splice_onto(quality: logic::Filter, cost: logic::Mana) -> logic::Keyword {
+    YOU.may(THIS.splice_onto(quality, cost).functions_in(HAND))
+}

@@ -10,7 +10,9 @@ use crate::terms;
 /// for paying additional costs in rules 601.2b and 601.2f–h.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SpliceAbility {
-    /// The keyword granting this splice (702.47a).
+    /// The keyword granting this splice (702.47a): the id `splice_abilities`
+    /// stamps from the keyword that wrote the `Splice` carrier, under which the
+    /// splice cost is recorded as paid.
     pub id: terms::KeywordId,
     /// 702.47a: the quality of spell this card may be spliced onto.
     pub quality: logic::Filter,

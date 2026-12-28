@@ -204,6 +204,13 @@ impl This {
         verb: &logic::CantRestriction<E>,
     ) -> logic::MayPermission {
     }
+    /// "Splice onto [quality] [cost]" (702.47a): this card may be revealed from
+    /// your hand as you cast a [quality] spell, that spell gains this card's
+    /// rules text, and [cost] is paid as an additional cost to cast that spell.
+    /// Ends in `.functions_in(HAND)` (702.47a: it functions while a card is in
+    /// your hand), under `YOU.may(..)`.
+    #[must_use]
+    pub fn splice_onto(self, quality: logic::Filter, cost: logic::Mana) -> logic::Splice {}
 }
 
 #[cfg(test)]

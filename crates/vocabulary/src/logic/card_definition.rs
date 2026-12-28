@@ -216,7 +216,11 @@ impl CardDefinition {
     #[must_use]
     pub fn prototype_abilities(&self) -> Vec<terms::PrototypeAbility> {}
 
-    /// 702.47a: every splice ability printed on this card, in printed order.
+    /// 702.47a: every splice ability printed on this card, in printed order, read
+    /// from the written `Modification::Splice` carriers its keywords wrote
+    /// (`THIS.splice_onto(quality, cost).functions_in(HAND)`), never from a
+    /// keyword id. Each ability carries the enclosing keyword's id, the record
+    /// the splice cost is paid under at 601.2f–h.
     #[must_use]
     pub fn splice_abilities(&self) -> Vec<terms::SpliceAbility> {}
 

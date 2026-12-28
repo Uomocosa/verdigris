@@ -27,6 +27,7 @@ pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
             | effects::Modification::MayBeCommanderWith(_)
             | effects::Modification::MayPayBy { .. }
             | effects::Modification::CastBothHalves(_)
+            | effects::Modification::Splice(_)
             | effects::Modification::RevealCompanion(_)
             | effects::Modification::SecretlyChosenNames(_)
             | effects::Modification::SectorChoice(_)
