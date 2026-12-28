@@ -81,6 +81,10 @@ pub enum EffectKind {
         /// “Those tokens enter tapped” (614.1d): each token enters tapped. The token's own
         /// definition does not say so, so a copy of it does not enter tapped.
         enters_tapped: bool,
+        /// “Those tokens enter … attacking [player]” (702.181a, 508.4): each token enters
+        /// attacking that player, without being declared, so “attacks” abilities do not
+        /// trigger for it (508.4). Resolved when the effect resolves (608.2h).
+        attacking: Option<terms::ArgRef>,
     },
     /// 707.2. When copying an object, the copy acquires the copiable values of the original
     /// object’s characteristics and, for an object on the stack, choices made when casting or
@@ -123,6 +127,9 @@ pub enum EffectKind {
         /// The tokens enter tapped (702.116a copy tokens are “tapped”): the copied
         /// definition gains the enters-tapped static (614.1c) as it is copied.
         enters_tapped: bool,
+        /// “created … tapped and attacking that player” (702.116a, 508.4): each token
+        /// enters attacking that player. Resolved when the effect resolves (608.2h).
+        attacking: Option<terms::ArgRef>,
     },
     /// 707.10. To copy a spell, activated ability, or triggered ability means to put a copy
     /// of it onto the stack; a copy of a spell isn’t cast and a copy of an activated ability
@@ -402,6 +409,19 @@ pub enum EffectKind {
     /// Each object matching the filter is affected by the nested effect. The matched set is fixed
     /// when the effect resolves, so each object gets its own copy of the nested effect.
     Each(logic::Filter, Box<Self>),
+    /// “For each [player], [effect]” (702.116a, 702.141a): the nested effect is applied
+    /// once per named player, in turn order, with that player as `EachPlayer` inside it.
+    /// A `then` after a `for_each` sees every object created in every round.
+    ///
+    /// # Notes
+    ///
+    /// A `may` inside the nested effect is not asked per round yet: resolution holds a
+    /// `may` only on the whole instruction (608.2d), so [the nested effect's `may`] is
+    /// applied as written. Myriad's one choice per opponent waits for that hold.
+    ForEachPlayers {
+        players: logic::Players,
+        effect: Box<logic::Effect>,
+    },
     Conditional {
         when: logic::Condition,
         then: Box<Self>,

@@ -8,6 +8,7 @@ pub const fn create(count: u32, definition: effects::TokenDefinition) -> effects
             count: terms::Amount::Fixed(count),
             definition,
             enters_tapped: false,
+            attacking: None,
         },
         follow_ups: [None, None, None, None],
         then: None,

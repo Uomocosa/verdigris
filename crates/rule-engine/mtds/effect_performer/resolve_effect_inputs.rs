@@ -43,6 +43,9 @@ pub fn resolve_effect_inputs<E: Event>(
             _ if reference == terms::arg_ref::HOOKED_PLAYER => {
                 Some(ArgValue::Player(context.controller))
             }
+            terms::ArgRef::EachPlayer => {
+                context.players.first().map(|player| ArgValue::Player(*player))
+            }
             _ => None,
         })
     };

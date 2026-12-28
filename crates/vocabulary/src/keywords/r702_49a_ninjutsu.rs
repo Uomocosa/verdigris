@@ -40,11 +40,7 @@ pub fn ninjutsu(cost: logic::Mana) -> logic::Keyword {
         pay(cost)
             & reveal(THIS)
             & put(one(creature() & controlled_by(YOU) & unblocked())).into(HAND.of(OWNER)),
-        put(THIS)
-            .from(HAND)
-            .tapped()
-            .into(BATTLEFIELD.under(OWNER))
-            .then(|returned| attack_with(returned, DEFENDING_PLAYER)),
+        put(THIS).from(HAND).tapped().attacking(DEFENDING_PLAYER).into(BATTLEFIELD.under(OWNER)),
     )
     .functions_in(HAND)
     .only_if(unblocked_attacker_this_combat())

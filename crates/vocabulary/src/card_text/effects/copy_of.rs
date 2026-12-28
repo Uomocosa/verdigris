@@ -47,6 +47,7 @@ impl card_text::TokenToCreate for CopyOfToken {
             no_mana_cost: self.no_mana_cost,
             keyword_grants: Vec::new(),
             enters_tapped: false,
+            attacking: None,
         }
     }
 }

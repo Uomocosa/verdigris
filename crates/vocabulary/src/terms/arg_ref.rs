@@ -55,6 +55,10 @@ pub enum ArgRef {
     /// effect that applies per opponent (702.116a's tapped-and-attacking token copies) reads
     /// it, pairing objects with those opponents in turn order.
     OtherOpponents,
+    /// The player of the current `for_each` round (702.116a: “for each opponent other
+    /// than defending player, … attacking that player”). Resolves only while a
+    /// `for_each` effect is applied, to that round's player.
+    EachPlayer,
     /// One concrete object, substituted by the effect performer when a symbolic
     /// reference (the applying ability's source) becomes a lasting requirement
     /// naming that object (702.39a: block _this_ creature).
@@ -277,6 +281,7 @@ impl ArgRef {
             | Self::GiftRecipient
             | Self::ExiledByPair
             | Self::ChosenTargetPlayer(_)
+            | Self::EachPlayer
             | Self::OtherOpponents => self,
         }
     }

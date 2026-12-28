@@ -43,10 +43,8 @@ pub fn perform_and_write<E: Event>(
             let (objects, follow_up) = output.write(commands, applied);
             if follow_up.is_some() {
                 then = follow_up;
-                created = objects;
-            } else if !objects.is_empty() {
-                created = objects;
             }
+            created.extend(objects);
         }
         let pending = (!embedded_in_event).then(|| effect.then.clone()).flatten();
         let Some(next) = then.or_else(|| pending.map(|next| *next)) else {

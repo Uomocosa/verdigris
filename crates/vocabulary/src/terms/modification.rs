@@ -322,7 +322,8 @@ fn kind_has_unpayable_cost(kind: &terms::EffectKind) -> bool {
         }
         | terms::EffectKind::LookAtTop {
             then: Some(effect), ..
-        } => effect_has_unpayable_cost(effect),
+        }
+        | terms::EffectKind::ForEachPlayers { effect, .. } => effect_has_unpayable_cost(effect),
         terms::EffectKind::GainKeyword(keyword) => {
             keyword.abilities().iter().any(modification_has_unpayable_cost)
         }
@@ -434,6 +435,7 @@ mod tests {
             count: terms::Amount::Fixed(1),
             definition: logic::TokenDefinition::from(token),
             enters_tapped: false,
+            attacking: None,
         });
         assert!(
             Modification::Spell(Box::new(create_tokens)).has_unpayable_cost(),
@@ -455,6 +457,7 @@ mod tests {
             no_mana_cost: false,
             keyword_grants: vec![keyword],
             enters_tapped: false,
+            attacking: None,
         });
         assert!(
             Modification::Spell(Box::new(create_copies)).has_unpayable_cost(),

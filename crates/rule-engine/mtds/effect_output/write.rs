@@ -23,6 +23,7 @@ pub fn write(
             definition,
             owner,
             enters_tapped,
+            attacking,
             then,
         } => {
             let mut created = Vec::new();
@@ -36,6 +37,7 @@ pub fn write(
                     enters_tapped,
                 ));
             }
+            rules::EffectOutput::mark_attacking(commands, &created, attacking);
             (created, then.map(|effect| *effect))
         }
         rules::EffectOutput::CreateCopyTokens {
@@ -43,6 +45,7 @@ pub fn write(
             definition,
             owner,
             enters_tapped,
+            attacking,
             then,
         } => {
             let mut created = Vec::new();
@@ -56,6 +59,7 @@ pub fn write(
                     enters_tapped,
                 ));
             }
+            rules::EffectOutput::mark_attacking(commands, &created, attacking);
             (created, then.map(|effect| *effect))
         }
         rules::EffectOutput::CreateCardCopy {
@@ -157,6 +161,7 @@ mod tests {
                     definition: definition.into(),
                     owner: p1.id,
                     enters_tapped: false,
+                    attacking: None,
                     then: None,
                 }
                 .write(&mut commands, &[]);

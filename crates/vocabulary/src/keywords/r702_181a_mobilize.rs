@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// battlefield specifies what it’s attacking). … Such creatures are “attacking” but, for the
 /// purposes of trigger events and effects, they never “attacked.”
 /// The engine has one defending player per combat (506.2/507.1), so the attack event's player is
-/// the defending player and `attack_with(.., attack.player())` names it (508.4). With several
+/// the defending player and `.attacking(attack.player())` names it (508.4). With several
 /// defending players the controller's choice is not modelled:
 ///
 /// 802.2. As the combat phase starts, the attacking player doesn’t choose an opponent to become the
@@ -25,9 +25,9 @@ use crate::prelude::*;
 #[keyword("702.181/mobilize")]
 pub fn mobilize(n: i32) -> logic::Keyword {
     whenever(THIS.provided(ATTACK), |attack| {
-        let defender = attack.player();
-        create(n, warrior_token).tapped().then(|tokens| {
-            attack_with(tokens, defender) & delayed(at(the_next(END_STEP), |_| sacrifice(tokens)))
-        })
+        create(n, warrior_token)
+            .tapped()
+            .attacking(attack.player())
+            .then(|tokens| delayed(at(the_next(END_STEP), |_| sacrifice(tokens))))
     })
 }

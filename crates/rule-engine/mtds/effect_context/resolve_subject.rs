@@ -17,6 +17,9 @@ pub fn resolve_subject<E: Event>(
             terms::ArgRef::SourceOf(id) if id == events::AbilityContext::SPELL_OR_ABILITY => {
                 Some(ArgValue::Entity(context.source))
             }
+            terms::ArgRef::EachPlayer => {
+                context.players.first().map(|player| ArgValue::Player(*player))
+            }
             _ if reference == terms::arg_ref::HOOKED_PLAYER => {
                 Some(ArgValue::Player(context.controller))
             }

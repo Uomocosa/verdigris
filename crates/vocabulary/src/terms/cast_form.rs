@@ -573,6 +573,12 @@ fn overload_kind(kind: terms::EffectKind) -> terms::EffectKind {
         terms::EffectKind::Each(filter, inner) => {
             terms::EffectKind::Each(filter, Box::new(overload_kind(*inner)))
         }
+        terms::EffectKind::ForEachPlayers { players, effect } => {
+            terms::EffectKind::ForEachPlayers {
+                players,
+                effect: Box::new(overload_effect(*effect)),
+            }
+        }
         terms::EffectKind::Conditional {
             when,
             then,
@@ -663,6 +669,12 @@ fn cleave_kind(
             cleave_filter(&filter, paid),
             Box::new(cleave_kind(*inner, paid, was_paid)),
         ),
+        terms::EffectKind::ForEachPlayers { players, effect } => {
+            terms::EffectKind::ForEachPlayers {
+                players,
+                effect: Box::new(cleave_effect(*effect, paid, was_paid)),
+            }
+        }
         terms::EffectKind::DestroyAll(filter) => {
             terms::EffectKind::DestroyAll(cleave_filter(&filter, paid))
         }

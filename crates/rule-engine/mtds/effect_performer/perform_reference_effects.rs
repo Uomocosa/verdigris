@@ -84,8 +84,15 @@ pub fn perform_reference_effects<E: Event>(
                         player: opponent,
                     });
                 }
-            } else if let Some(player) =
-                context.answers.resolve(*player, context.event).and_then(|value| value.player())
+            } else if let Some(player) = context
+                .answers
+                .resolve(*player, context.event)
+                .and_then(|value| value.player())
+                .or_else(|| {
+                    (*player == terms::ArgRef::EachPlayer)
+                        .then(|| context.players.first().copied())
+                        .flatten()
+                })
             {
                 outputs.push(rules::EffectOutput::BecomeAttacking { tokens, player });
             }

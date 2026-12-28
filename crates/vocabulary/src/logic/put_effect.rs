@@ -10,6 +10,7 @@ pub struct PutEffect {
     pub from: Option<terms::ZoneName>,
     pub tapped: bool,
     pub enters_face: Option<terms::Face>,
+    pub attacking: Option<terms::ArgRef>,
 }
 
 impl PutEffect {
@@ -24,6 +25,14 @@ impl PutEffect {
     #[must_use]
     pub const fn tapped(mut self) -> Self {
         self.tapped = true;
+        self
+    }
+
+    /// 508.4: “put … tapped and attacking [that player]” (702.49a): the object enters
+    /// attacking that player, without being declared as an attacker.
+    #[must_use]
+    pub fn attacking(mut self, player: impl Into<terms::ArgRef>) -> Self {
+        self.attacking = Some(player.into());
         self
     }
 
@@ -97,6 +106,7 @@ impl PutEffect {
             let from = self.from;
             let tapped = self.tapped;
             let enters_face = self.enters_face;
+            let attacking = self.attacking;
             return card_text::choose(selection.count.clone(), selection.filter.clone()).then(
                 |chosen| {
                     Self {
@@ -104,6 +114,7 @@ impl PutEffect {
                         from,
                         tapped,
                         enters_face,
+                        attacking,
                     }
                     .into_effect_inner(zone)
                 },
@@ -118,7 +129,7 @@ impl PutEffect {
             logic::PutObject::Arg(reference) => (None, Some(reference)),
             logic::PutObject::Selection(_) => (None, None),
         };
-        logic::Effect {
+        let effect = logic::Effect {
             kind: terms::EffectKind::PutIntoZone {
                 zone,
                 counters: Vec::new(),
@@ -133,6 +144,10 @@ impl PutEffect {
             affected: None,
             may: None,
             object,
+        };
+        match self.attacking {
+            Some(player) => effect.then(|moved| card_text::attack_with(moved, player)),
+            None => effect,
         }
     }
 }
@@ -150,6 +165,7 @@ fn selection_on_bottom_of(
             from,
             tapped,
             enters_face,
+            attacking: None,
         }
         .on_bottom_of(library)
     })
@@ -186,7 +202,7 @@ mod tests {
     use crate::creature;
     use crate::logic;
     use crate::terms;
-    use crate::terms::arg_ref::OWNER;
+    use crate::terms::arg_ref::{DEFENDING_PLAYER, OWNER};
 
     use crate::card_text::one;
 
@@ -199,6 +215,7 @@ mod tests {
             from: None,
             tapped: false,
             enters_face: None,
+            attacking: None,
         }
         .into(HAND.of(OWNER));
         assert_eq!(
@@ -220,6 +237,7 @@ mod tests {
             from: None,
             tapped: false,
             enters_face: None,
+            attacking: None,
         }
         .into(HAND.of(OWNER));
         assert!(from_role.target.is_none());
@@ -229,6 +247,7 @@ mod tests {
             from: None,
             tapped: false,
             enters_face: None,
+            attacking: None,
         }
         .from(GRAVEYARD)
         .into(HAND.of(OWNER));
@@ -241,6 +260,7 @@ mod tests {
             from: None,
             tapped: false,
             enters_face: None,
+            attacking: None,
         }
         .tapped()
         .into(HAND.of(OWNER));
@@ -248,6 +268,23 @@ mod tests {
             tapped.kind,
             terms::EffectKind::PutIntoZone { tapped: true, .. }
         ));
+        let attacking = PutEffect {
+            object: logic::PutObject::Target(card_text::target(1, creature())),
+            from: None,
+            tapped: true,
+            enters_face: None,
+            attacking: None,
+        }
+        .attacking(DEFENDING_PLAYER)
+        .into(HAND.of(OWNER));
+        assert_eq!(
+            attacking.then.as_deref().map(|follow_up| &follow_up.kind),
+            Some(&terms::EffectKind::BecomeAttacking {
+                objects: terms::ArgRef::Created,
+                player: DEFENDING_PLAYER,
+            }),
+            "attacking expands to becoming attacking after the put"
+        );
         let target_cost: logic::Cost =
             card_text::put(card_text::target(1, creature())).into(HAND.of(OWNER)).into();
         assert_eq!(

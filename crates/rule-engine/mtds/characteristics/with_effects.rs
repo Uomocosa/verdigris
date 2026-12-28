@@ -73,6 +73,9 @@ pub fn with_effects(
                                             kind_stack.push(then);
                                             kind_stack.push(otherwise);
                                         }
+                                        terms::EffectKind::ForEachPlayers { effect, .. } => {
+                                            effect_stack.push(effect);
+                                        }
                                         _ => {}
                                     }
                                 }

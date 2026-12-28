@@ -210,6 +210,13 @@ OPPONENT.was_dealt_damage().this_turn()
 happened(cast_by(YOU).count().is(at_least(2))).this_turn()
 ```
 
+Entering attacking is one modifier on both entry verbs (702.181a, 702.116a, 702.49a;
+508.4): `create(n, token).tapped().attacking(player)` and
+`put(THIS).from(HAND).tapped().attacking(DEFENDING_PLAYER).into(BATTLEFIELD.under(OWNER))`
+say the same thing in the same words. “For each opponent …” (702.116a, 702.141a) is
+`for_each(OPPONENT, |player| ..)`; the round's player is the closure argument, and a
+`then` after a `for_each` sees every object created in all rounds.
+
 **18. An action's position says whether it is a cost or an effect; the words are the same.**
 One verb per action (`sacrifice(..)`, `exile(..)`, `put(..).into(HAND.of(OWNER))` for
 "return .. to its owner's hand") returns `logic::CostOrEffect`: where a cost is wanted it

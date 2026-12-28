@@ -83,6 +83,7 @@ impl EffectPerformer {
                     || then.as_deref().is_some_and(|effect| self.reads_total_lost(effect))
             }
             terms::EffectKind::Each(_, inner) => self.kind_reads_total(inner),
+            terms::EffectKind::ForEachPlayers { effect, .. } => self.reads_total_lost(effect),
             terms::EffectKind::Conditional {
                 then, otherwise, ..
             } => self.kind_reads_total(then) || self.kind_reads_total(otherwise),
@@ -102,6 +103,33 @@ impl EffectPerformer {
         effect: &logic::Effect,
         context: &rules::EffectContext<'_, E>,
     ) -> (Vec<players::PlayerId>, Option<Entity>, Option<Entity>) {
+    }
+
+    #[must_use]
+    pub(crate) fn modification_outputs(
+        &self,
+        modification: &terms::Modification,
+        duration: terms::Duration,
+        affected: &[players::PlayerId],
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn attacking_player<E: Event>(
+        &self,
+        reference: &terms::ArgRef,
+        context: &rules::EffectContext<'_, E>,
+    ) -> Option<players::PlayerId> {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_for_each<E: Event>(
+        &self,
+        players: logic::Players,
+        effect: &logic::Effect,
+        context: &rules::EffectContext<'_, E>,
+    ) -> Vec<rules::EffectOutput> {
     }
 
     #[must_use]

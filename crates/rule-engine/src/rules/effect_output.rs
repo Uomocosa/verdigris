@@ -14,6 +14,7 @@ pub enum EffectOutput {
         definition: effects::TokenDefinition,
         owner: players::PlayerId,
         enters_tapped: bool,
+        attacking: Option<players::PlayerId>,
         then: Option<Box<logic::Effect>>,
     },
     CreateCopyTokens {
@@ -21,6 +22,7 @@ pub enum EffectOutput {
         definition: logic::CardDefinition,
         owner: players::PlayerId,
         enters_tapped: bool,
+        attacking: Option<players::PlayerId>,
         then: Option<Box<logic::Effect>>,
     },
     CreateCardCopy {
@@ -53,6 +55,13 @@ impl EffectOutput {
 
 #[atomic_delegates]
 impl EffectOutput {
+    pub(crate) fn mark_attacking(
+        commands: &mut Commands,
+        created: &[Entity],
+        attacking: Option<players::PlayerId>,
+    ) {
+    }
+
     pub(crate) fn spawn_token(
         commands: &mut Commands,
         token_definition: logic::CardDefinition,

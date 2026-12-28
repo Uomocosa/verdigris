@@ -12,6 +12,7 @@ impl<F: Fn() -> logic::CardDefinition + Send + Sync + 'static> TokenToCreate for
             count,
             definition: logic::TokenDefinition::from(self),
             enters_tapped: false,
+            attacking: None,
         }
     }
 }
@@ -27,6 +28,7 @@ impl CreateEffect {
                 count,
                 definition,
                 enters_tapped: false,
+                attacking: None,
             },
             follow_ups: [None, None, None, None],
             then: None,
@@ -45,6 +47,19 @@ impl CreateEffect {
             terms::EffectKind::CreateTokens { enters_tapped, .. }
             | terms::EffectKind::CreateCopyTokens { enters_tapped, .. } => {
                 *enters_tapped = true;
+            }
+            _ => {}
+        }
+        self
+    }
+
+    #[must_use]
+    pub fn attacking(mut self, player: impl Into<terms::ArgRef>) -> Self {
+        let Self(effect) = &mut self;
+        match &mut effect.kind {
+            terms::EffectKind::CreateTokens { attacking, .. }
+            | terms::EffectKind::CreateCopyTokens { attacking, .. } => {
+                *attacking = Some(player.into());
             }
             _ => {}
         }

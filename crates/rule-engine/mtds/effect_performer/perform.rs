@@ -1,4 +1,3 @@
-use crate::events;
 use crate::rules;
 use vocabulary::logic;
 use vocabulary::logic::event::Event;
@@ -38,6 +37,14 @@ pub fn perform<E: Event>(
             kinds.insert(index, *chosen);
             continue;
         }
+        if let terms::EffectKind::ForEachPlayers {
+            players,
+            effect: inner,
+        } = &kind
+        {
+            outputs.extend(performer.perform_for_each(*players, inner, context));
+            continue;
+        }
         let Some((kind, targets)) =
             performer.kind_and_targets(kind, effect, context, permanent_target)
         else {
@@ -49,16 +56,12 @@ pub fn perform<E: Event>(
                 && effect.object.is_none()
                 && !affected.is_empty()
             {
-                for player in &affected {
-                    outputs.push(rules::EffectOutput::Event(
-                        rules::AnyEvent::ApplyModification(events::ApplyModification {
-                            target: terms::ObjectOrPlayer::Player(*player),
-                            modification: modification.clone(),
-                            duration: effect.duration,
-                            cause,
-                        }),
-                    ));
-                }
+                outputs.extend(performer.modification_outputs(
+                    modification,
+                    effect.duration,
+                    &affected,
+                    cause,
+                ));
                 continue;
             }
             let object = target.or(context.chosen_target);

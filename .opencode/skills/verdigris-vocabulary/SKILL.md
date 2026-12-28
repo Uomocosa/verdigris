@@ -100,6 +100,8 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).if_(..)`, `all(filter).counts_as(ATTACK_ALONE)` |
 | "If ... would ..., ... instead" | `Instead` | `if_you().would(DRAW).instead(..)` (Thought Reflection) |
 | "enters tapped", "enters with N counters" | 614.1c `Modify` | `statics::enter_tapped()`, `statics::enters_with(amount)` |
+| "enter tapped and attacking [player]" (702.181a, 702.116a, 702.49a, 508.4) | Effect modifier on the entry verb | `create(n, token).tapped().attacking(player)`, `put(THIS).from(HAND).tapped().attacking(DEFENDING_PLAYER).into(BATTLEFIELD.under(OWNER))` |
+| "for each [players], [effect]" (702.116a, 702.141a) | Effect | `for_each(OPPONENT, \|player\| ..)`; inside, the round's player is the closure argument; a `then` after it sees every object created in all rounds |
 | "[Objects] enter tapped" | 614.1d `Modify` | `all(filter).enter_tapped()` |
 | "can't enter the battlefield" | rule change `Restrict` | `all(filter).cant::<MoveToZone>(enter_the_battlefield())` |
 | "..., and also / additionally" | `Hook` | `THIS.provided(DEAL_DAMAGE).also(|damage| ..)` |

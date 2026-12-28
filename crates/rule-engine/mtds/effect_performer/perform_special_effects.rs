@@ -22,12 +22,16 @@ pub fn perform_special_effects<E: Event>(
             count,
             definition,
             enters_tapped,
+            attacking,
         } => {
             outputs.push(rules::EffectOutput::CreateTokens {
                 count: performer.resolve_amount(count, context),
                 definition: definition.clone(),
                 owner: creator,
                 enters_tapped: *enters_tapped,
+                attacking: attacking
+                    .as_ref()
+                    .and_then(|reference| performer.attacking_player(reference, context)),
                 then: then.map(|effect| Box::new(effect.clone())),
             });
         }
@@ -40,6 +44,7 @@ pub fn perform_special_effects<E: Event>(
             no_mana_cost,
             keyword_grants,
             enters_tapped,
+            attacking,
         } => {
             if let Some(definition) = performer.copied_definition(
                 context,
@@ -55,6 +60,9 @@ pub fn perform_special_effects<E: Event>(
                     definition,
                     owner: creator,
                     enters_tapped: *enters_tapped,
+                    attacking: attacking
+                        .as_ref()
+                        .and_then(|reference| performer.attacking_player(reference, context)),
                     then: then.map(|effect| Box::new(effect.clone())),
                 });
             }

@@ -47,6 +47,9 @@ use vocabulary::terms;
 /// A modal spell's modes are chained the same way: `expand_mode` puts the Modes effect after the
 /// current mode's own follow-ups, so every chosen mode runs in printed order, and the Modes
 /// effect's own `then` (instructions after every mode) runs when no chosen entry is left.
+/// Objects produced by several outputs of one instruction (a `for_each` creating in
+/// several rounds) accumulate, so the follow-up sees every one of them.
+///
 /// A target requirement after the head instruction takes its slice of the chosen targets
 /// in instruction order, like a fused half's: a keyword's contributed spell ability
 /// appended after the card's own instructions carries awaken's land target (702.113a).
@@ -562,8 +565,8 @@ fn write_outputs<E: Event>(
         let (produced, next_follow_up) = output.write(commands, &[]);
         if next_follow_up.is_some() {
             then = next_follow_up;
-            objects = produced;
         }
+        objects.extend(produced);
     }
     let then = then.or_else(|| {
         let follow_up =
