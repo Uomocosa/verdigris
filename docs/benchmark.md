@@ -30,6 +30,9 @@ Engine tests, wall and CPU time, beside a browser and Discord; equal runs differ
 | 2026-12-29 | one list of functioning static changes for all entities | 74 s | 881 s |
 | 2026-12-29 | loops over several entities share one modifications cache | 68 s | 800 s |
 | 2026-12-29 | `stratify` stops when no level changes any more | 65 s | 770 s |
+| 2026-12-30 | `bevy_ecs` at `opt-level = 2` | 55 s | 646 s |
+
+Fast suite (`just test`, tests only): 97 s at first, 70 s after the three code changes, 59 s with `bevy_ecs` optimised (one run each).
 
 Memory (168 MB for one test process) and disk (nothing written by the tests) are the same as before.
 
@@ -49,17 +52,16 @@ Share of the CPU time of all engine tests, after the first two changes above:
 
 | Idea | Expected gain | State |
 |---|---|---|
-| `[profile.dev.package.bevy_ecs] opt-level = 2` | engine tests 65 -> 55 s, CPU -16 %; builds after an edit unchanged; about 75 s once per build folder | measured, waits for the user; level 3 is not better |
 | `docs/refactors/two-systems-per-event-type.md` | at most 25 of 79 ms at the first action of a game, about 8 % of the CPU | needs a design: the order of history rows must stay |
 | `compiles_card_pool_part_*`: several cards in one game | up to 7 % of the CPU | changes tests: the cards of one game influence each other |
 | `performs`, `value` and `normal_zone_permission` use the cache of `legal_actions` everywhere | under 4 % | not tried |
 | `CardDefinition::text_changes` without building every keyword ability | under 3 % | not tried |
-| `panic = "abort"` for test builds | test build after a job 46 -> 41 s | the user allows it; still to check with the full suite |
-| suite build without the `legality` bench | 34 -> 28 s | decided; the justfile diff needs the user's yes |
 | similar tests (step 7 of the skill) | unknown | not started |
 
 ## Tried without enough gain
 
+- `panic = "abort"` for dev and test builds (5 s per test build after a job): with it the unit tests of the macro crate `frogmyr-macros` don't compile
+  ("the linked panic runtime `panic_unwind` is not compiled with this crate's panic strategy"), and Cargo can't set it per package. Not applied, 2026-12-30.
 - `ambiguous_with_all()` on the per-event systems: 6 ms per game, but it hides them from Bevy's ambiguity check. Undone.
 - `bevy_ecs` without debug assertions: 3 ms per game more than opt-level 3 alone.
 - Compiler and Cargo settings (Cranelift, codegen units, no debug info, no incremental cache, more jobs): see the experiments log.

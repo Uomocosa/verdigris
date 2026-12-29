@@ -100,3 +100,8 @@ opt-level = 0
 # (measured 2026-12-05, user-approved exception to the early-phase profile).
 [profile.dev.package.frogmyr]
 opt-level = 3
+
+# Every test game runs its systems through bevy_ecs: engine tests 65 s to 55 s, rebuilds after an
+# edit unchanged, 75 s once per build folder. Level 3 gains nothing more (measured 2026-12-29).
+[profile.dev.package.bevy_ecs]
+opt-level = 2
