@@ -186,3 +186,119 @@ fn gift_spell_with_a_gift_only_second_target_asks_both_targets() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn gift_spell_without_a_legal_gift_only_target_is_returned() -> TestResult {
+    let (mut game, [p1, p2]) = MockGame::new([
+        P1.hand([GIFT_TWO]).mana_pool(mana![B]),
+        P2.battlefield([GRIZZLY_BEARS]),
+    ]);
+    let [gift_two] = game.player(p1).cards_in(HAND).exactly::<1>(GIFT_TWO)?;
+    let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+    let err = game.play([p1.cast(gift_two).accept()]).unwrap_err();
+    let [gift_two_back] = game.player(p1).cards_in(HAND).exactly::<1>(GIFT_TWO)?;
+    assert_eq!(
+        err.rejection(),
+        Some(&actions::Rejected::NoLegalTargets {
+            spell: gift_two_back.into()
+        }),
+        "601.2e/732.1: the gift-only land target has no legal candidate, so the cast is returned"
+    );
+    assert!(
+        game.pending_choice().is_none(),
+        "601.2e/732.1: the cast is returned, so no target choice stays pending"
+    );
+    assert!(
+        game.moved(gift_two).to(HAND).of(p1),
+        "732.1: the spell returns to the zone it came from"
+    );
+    assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
+    Ok(())
+}
+
+#[test]
+fn gift_spell_without_a_land_still_casts_without_promising_gift() -> TestResult {
+    let (mut game, [p1, p2]) = MockGame::new([
+        P1.hand([GIFT_TWO]).mana_pool(mana![B]),
+        P2.battlefield([GRIZZLY_BEARS]),
+    ]);
+    let [gift_two] = game.player(p1).cards_in(HAND).exactly::<1>(GIFT_TWO)?;
+    let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+    game.play([p1.cast(gift_two).decline()])?;
+    for _ in 0..10 {
+        for _ in 0..12 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        let Some(choice) = game.pending_choice() else {
+            break;
+        };
+        if format!("{choice:?}").contains("CardType(Creature)") {
+            game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        } else {
+            game.act(p1, actions::Action::Choose(Vec::new()))?;
+        }
+    }
+    game.play([p1.pass_priority(), p2.pass_priority()])?;
+    for _ in 0..12 {
+        game.tick();
+    }
+    assert!(
+        game.moved(bears).to(GRAVEYARD).of(p2),
+        "702.174m: without the gift, the spell is cast as though it did not require the land target"
+    );
+    assert!(game.moved(gift_two).to(GRAVEYARD).of(p1));
+    Ok(())
+}
+
+const GIFT_UP_TO: Card = Card {
+    name: TestCardName("Gift Up To"),
+    definition: || {
+        cards::sorcery("Gift Up To", cost![B])
+            .keyword(vocabulary::keywords::gift(vocabulary::keywords::a_card()))
+            .spell(vocabulary::card_text::destroy(
+                vocabulary::card_text::target_up_to(1, vocabulary::card_text::creature()),
+            ))
+    },
+};
+
+#[test]
+#[ignore = "known bug: choosing no target for an \"up to one\" target re-asks forever, because an empty answer leaves ChosenTarget absent; expected: 601.2c, the cast goes on with no target; fix: read ChosenTargets (present, even if empty) for whether the target was asked"]
+fn gift_spell_with_up_to_one_target_and_none_chosen_still_casts() -> TestResult {
+    let (mut game, [p1, p2]) = MockGame::new([
+        P1.hand([GIFT_UP_TO]).mana_pool(mana![B]),
+        P2.battlefield([GRIZZLY_BEARS]),
+    ]);
+    let [gift_up_to] = game.player(p1).cards_in(HAND).exactly::<1>(GIFT_UP_TO)?;
+    let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+    game.play([p1.cast(gift_up_to).accept()])?;
+    for _ in 0..12 {
+        for _ in 0..12 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        let Some(choice) = game.pending_choice() else {
+            break;
+        };
+        if format!("{choice:?}").contains("Opponents") {
+            game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        } else {
+            game.act(p1, actions::Action::Choose(Vec::new()))?;
+        }
+    }
+    assert!(
+        game.pending_choice().is_none(),
+        "601.2c: choosing no \"up to one\" target still finishes choosing targets"
+    );
+    game.play([p1.pass_priority(), p2.pass_priority()])?;
+    for _ in 0..12 {
+        game.tick();
+    }
+    assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
+    assert!(game.moved(gift_up_to).to(GRAVEYARD).of(p1));
+    Ok(())
+}

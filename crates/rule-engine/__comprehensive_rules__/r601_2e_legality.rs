@@ -372,6 +372,28 @@ fn adjusted_cost_choice(
     }
 }
 
+fn a_required_target_has_no_legal_candidate(
+    answers: &datalog::Answers,
+    failures: &mut datalog::TranslationFailures,
+    spell: Entity,
+    controller: players::PlayerId,
+    considered: &cards::CardDefinition,
+    target: &effects::Target,
+    targets_to_ask: &actions::PickChoice,
+) -> bool {
+    let every_required_has_a_legal_target = datalog::Solver::fused_targets_legal(
+        answers,
+        spell,
+        controller,
+        considered,
+        stack::PaidAlternative::InWorld,
+        stack::PaidAdditional::InWorld,
+        failures,
+    );
+    (target.min > 0 && !has_a_legal_target(answers, failures, targets_to_ask))
+        || !every_required_has_a_legal_target
+}
+
 /// 601.2e The game checks to see if the proposed spell can legally be cast. If the proposed
 /// spell is illegal, the game returns to the moment before the casting of that spell was
 /// proposed (see rule 732, “Handling Illegal Actions”).
@@ -384,7 +406,12 @@ fn adjusted_cost_choice(
 /// (fewer legal cards than the part needs) makes the cast illegal and returns the spell to where
 /// it was proposed from, with no choice of that cast left pending. Once the part can be paid,
 /// the spell's targets (if it has not chosen them yet) and then the part's cards are asked
-/// here; the chosen cards are taken and paid at 601.2h. A card already chosen for an earlier
+/// here; the chosen cards are taken and paid at 601.2h. Before that first target ask, every
+/// target the spell requires now must have a legal candidate, as 601.2c checks on its own
+/// first-ask path (`fused_half_without_a_legal_target`): a later required target with none
+/// returns the cast here with `NoLegalTargets` and no target is asked (601.2c, 601.2e,
+/// 732.1); a target required only if a cost was promised (702.174m) counts only while the
+/// promise stands. A card already chosen for an earlier
 /// part of the same spell is no candidate for a later part (601.2h: “Partial payments are not
 /// allowed”): it stays where it was until 601.2h pays it, so without the exclusion one card
 /// could be chosen for two parts. The same exclusion applies within a part answered in
@@ -472,7 +499,15 @@ pub fn r601_2e_legality(
             unpaid_parts.chosen.is_empty(),
         ) {
             let targets_to_ask = target_choice(spell, **controller, &target);
-            if target.min > 0 && !has_a_legal_target(&answers, &mut failures, &targets_to_ask) {
+            if a_required_target_has_no_legal_candidate(
+                &answers,
+                &mut failures,
+                spell,
+                **controller,
+                &considered,
+                &target,
+                &targets_to_ask,
+            ) {
                 refuse_cast(
                     &mut commands,
                     &mut rejected,

@@ -292,6 +292,10 @@ mod tests {
                 game.play([p1.order_triggers([instances[0], instances[1]])])?;
             } else if choice.id == MAY {
                 game.play([p1.accept()])?;
+                assert!(
+                    game.stack().has(FAITHLESS_SALVAGING) || game.stack().has(PREYS_VENGEANCE),
+                    "702.88a: each accepted rebound cast is on the stack at once"
+                );
                 saw_free_cast =
                     game.stack().has(FAITHLESS_SALVAGING) || game.stack().has(PREYS_VENGEANCE);
             } else if choice.id == actions::ChoiceId("701.9b/discard") {

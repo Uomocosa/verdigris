@@ -622,7 +622,9 @@ fn record_mode_target(
 /// printed definition does not have them yet.
 /// Before the first ask, every half’s required target must have a legal candidate
 /// (`fused_half_without_a_legal_target`): a fused spell with no legal target for a
-/// later half is refused with `NoLegalTargets` and never asks the earlier halves.
+/// later half is refused with `NoLegalTargets` and never asks the earlier halves. A
+/// cast whose cost parts are asked by 601.2e gets the same check there, over every
+/// required target, before its first target ask.
 /// Outside modes every picked
 /// target is kept in `ChosenTargets`, and “up to” targets (`Target.min` 0) accept zero
 /// choices; a modal “up to” target still needs an asked-marker on its mode entry. A later mode's

@@ -3,24 +3,17 @@ use crate::terms;
 
 pub fn split_at_choose(effect: &logic::Effect) -> Option<(logic::Effect, logic::Effect)> {
     const fn is_choice(kind: &terms::EffectKind) -> bool {
-        matches!(
-            kind,
-            terms::EffectKind::Choose { .. }
-                | terms::EffectKind::Search { .. }
-                | terms::EffectKind::LookAtTop { .. }
-                | terms::EffectKind::ExileFromTop { .. }
-        )
+        matches!(kind, terms::EffectKind::Choose { .. }) || is_held(kind)
     }
-
     const fn is_held(kind: &terms::EffectKind) -> bool {
         matches!(
             kind,
             terms::EffectKind::Search { .. }
                 | terms::EffectKind::LookAtTop { .. }
                 | terms::EffectKind::ExileFromTop { .. }
+                | terms::EffectKind::RevealTop { .. }
         )
     }
-
     fn split_in_then(effect: &logic::Effect) -> Option<(logic::Effect, logic::Effect)> {
         let next = effect.then.as_deref()?;
         if is_held(&next.kind) {
@@ -46,7 +39,6 @@ pub fn split_at_choose(effect: &logic::Effect) -> Option<(logic::Effect, logic::
         before.then = Some(Box::new(before_next));
         Some((before, rest))
     }
-
     fn copied_up_to(effect: &logic::Effect, upto: usize) -> logic::Effect {
         let mut before = effect.clone();
         before.follow_ups = [None, None, None, None];
@@ -56,7 +48,6 @@ pub fn split_at_choose(effect: &logic::Effect) -> Option<(logic::Effect, logic::
         }
         before
     }
-
     fn rest_from(base: &logic::Effect, following: &[terms::EffectKind]) -> Option<logic::Effect> {
         let mut rest = base.clone();
         rest.kind = following.first()?.clone();
@@ -111,6 +102,7 @@ pub fn split_at_choose(effect: &logic::Effect) -> Option<(logic::Effect, logic::
 
 #[cfg(test)]
 mod tests {
+    use crate::CREATURE;
     use crate::HAND;
     use crate::LIBRARY;
     use crate::YOU;
@@ -152,6 +144,53 @@ mod tests {
         ));
         assert!(split_at_choose(&card_text::choose(1, card_text::permanent())).is_none());
         assert!(split_at_choose(&card_text::draw(1)).is_none());
+        let revealed = card_text::reveal_top(2, LIBRARY.of(YOU))
+            .matching(card_text::card_type(CREATURE))
+            .then(|revealed| card_text::put(revealed.not_cast()).on_bottom_of(LIBRARY.of(YOU)))
+            .then(|_| card_text::gain_life(3));
+        let (before, rest) =
+            split_at_choose(&revealed).expect("a second follow-up after a reveal splits");
+        assert!(
+            matches!(
+                before.kind,
+                terms::EffectKind::RevealTop { then: Some(_), .. }
+            ),
+            "the put on the bottom stays with the reveal"
+        );
+        assert!(matches!(rest.kind, terms::EffectKind::GainLife(_)));
+        let looked = card_text::look_at_top(1, LIBRARY.of(YOU))
+            .then(|_| card_text::gain_life(1))
+            .then(|_| card_text::gain_life(3));
+        let (before, rest) =
+            split_at_choose(&looked).expect("a second follow-up after a look splits");
+        assert!(matches!(
+            before.kind,
+            terms::EffectKind::LookAtTop { then: Some(_), .. }
+        ));
+        assert!(matches!(rest.kind, terms::EffectKind::GainLife(_)));
+        let exiled = card_text::exile_from_top_of(LIBRARY.of(YOU))
+            .until(card_text::creature())
+            .then(|_| card_text::gain_life(1))
+            .then(|_| card_text::gain_life(3));
+        let (before, rest) =
+            split_at_choose(&exiled).expect("a second follow-up after an exile splits");
+        assert!(matches!(
+            before.kind,
+            terms::EffectKind::ExileFromTop { then: Some(_), .. }
+        ));
+        assert!(matches!(rest.kind, terms::EffectKind::GainLife(_)));
+        let searched_then_then = YOU
+            .search(LIBRARY.of(YOU))
+            .for_(card_text::one(card_text::permanent()))
+            .then(|_| card_text::gain_life(1))
+            .then(|_| card_text::gain_life(3));
+        let (before, rest) =
+            split_at_choose(&searched_then_then).expect("a second follow-up after a search splits");
+        assert!(matches!(
+            before.kind,
+            terms::EffectKind::Search { then: Some(_), .. }
+        ));
+        assert!(matches!(rest.kind, terms::EffectKind::GainLife(_)));
         let searched = card_text::gain_life(1)
             & YOU
                 .search(LIBRARY.of(YOU))
