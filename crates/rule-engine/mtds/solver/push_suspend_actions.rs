@@ -20,11 +20,9 @@ pub fn push_suspend_actions(
         if !in_hand {
             continue;
         }
-        let has_suspend_ability = answers
-            .rules
-            .definitions
-            .get(card)
-            .is_ok_and(|definition| !definition.suspend_abilities().is_empty());
+        let has_suspend_ability = answers.rules.definitions.get(card).is_ok_and(|definition| {
+            definition.special_action_for(vocabulary::terms::KeywordId("702.62a/suspend")).is_some()
+        });
         if !has_suspend_ability {
             continue;
         }

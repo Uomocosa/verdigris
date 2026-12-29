@@ -22,11 +22,11 @@ pub fn push_companion_actions(
         if !revealed {
             continue;
         }
-        let has_companion_ability = answers
-            .rules
-            .definitions
-            .get(card)
-            .is_ok_and(|definition| definition.companion_condition().is_some());
+        let has_companion_ability = answers.rules.definitions.get(card).is_ok_and(|definition| {
+            definition
+                .special_action_for(vocabulary::terms::KeywordId("702.139/companion"))
+                .is_some()
+        });
         if !has_companion_ability {
             continue;
         }

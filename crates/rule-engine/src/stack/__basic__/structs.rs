@@ -1,13 +1,17 @@
 use bevy::ecs::system::SystemParam;
-use bevy::prelude::{Entity, MessageWriter, Query};
+use bevy::prelude::{Commands, Entity, MessageWriter, ParamSet, Query};
 
 use crate::Attempt;
+use crate::Did;
+use crate::actions;
 use crate::cards;
 use crate::effects;
 use crate::events;
 use crate::players;
+use crate::rules;
 use crate::stack;
 use crate::zones;
+use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 #[derive(SystemParam, Clone, Copy)]
@@ -94,6 +98,36 @@ pub struct AfterAdditionalCosts<'a> {
     pub additional: stack::CastWithAdditionalCosts,
     pub chosen_modes: Option<&'a stack::ChosenModes>,
     pub chosen_x: Option<u32>,
+}
+
+pub struct SpecialActionRun<
+    'sets_run,
+    'commands_run,
+    'rejected_run,
+    'did_run,
+    'sets_world,
+    'sets_system,
+    'cost_payment_world,
+    'cost_payment_system,
+    'rules_world,
+    'rules_system,
+    'commands_world,
+    'commands_system,
+    'rejected_world,
+    'did_world,
+    E: Event,
+> {
+    pub sets: &'sets_run mut ParamSet<
+        'sets_world,
+        'sets_system,
+        (
+            stack::CostPayment<'cost_payment_world, 'cost_payment_system>,
+            rules::Rules<'rules_world, 'rules_system>,
+        ),
+    >,
+    pub commands: &'commands_run mut Commands<'commands_world, 'commands_system>,
+    pub rejected: &'rejected_run mut MessageWriter<'rejected_world, actions::Rejected>,
+    pub did: &'did_run mut MessageWriter<'did_world, Did<E>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -20,11 +20,11 @@ pub fn push_foretell_actions(
         if !in_hand {
             continue;
         }
-        let has_foretell_ability = answers
-            .rules
-            .definitions
-            .get(card)
-            .is_ok_and(|definition| !definition.foretell_abilities().is_empty());
+        let has_foretell_ability = answers.rules.definitions.get(card).is_ok_and(|definition| {
+            definition
+                .special_action_for(vocabulary::terms::KeywordId("702.143a/foretell"))
+                .is_some()
+        });
         if !has_foretell_ability {
             continue;
         }

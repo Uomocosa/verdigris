@@ -3,9 +3,6 @@ use bevy::prelude::MessageReader;
 use bevy::prelude::MessageWriter;
 use bevy::prelude::ParamSet;
 
-use vocabulary::logic::event::Event;
-
-use crate::Attempt;
 use crate::Did;
 use crate::actions;
 use crate::datalog;
@@ -21,8 +18,10 @@ use crate::stack;
 ///
 /// The cost and effect are read from the keyword's written `special_action` by the generic
 /// 116.2 runner (`Rules::special_action_move`), and its written `functions_in`/`only_if`
-/// by the generic special-action legality; this file keeps only this rule's `Did`/`Rejected`.
-/// The timing here is 116.2k's and 702.170a's together: 702.170a
+/// by the generic special-action legality; this file keeps only the match on its action and the
+/// values it passes to the shared runner (`CostPayment::run_special_action`
+/// (`mtds/cost_payment/run_special_action.rs`)): its `Did` event, keyword id, legality, `Rejected`
+/// and log lines. The timing here is 116.2k's and 702.170a's together: 702.170a
 /// says “during your main phase”, which 116.2k does not repeat, so the intersection (own main
 /// phase, stack empty, priority held) is enforced. The legality asked here
 /// (`Solver::plot_legality`) is the same one the legal-action listing and the test oracle ask, so
@@ -39,66 +38,25 @@ pub fn r116_2k_plot_special_action(
             continue;
         };
         let card = *card;
-        let legality = {
-            let rules = sets.p1();
-            datalog::Solver::plot_legality(&rules, card, action.player)
-        };
-        if legality != rules::Legality::Legal {
-            bevy::log::trace!(
-                target: "verdigris::116.2k",
-                ?card,
-                player = ?action.player,
-                ?legality,
-                "702.170a: cannot plot"
-            );
-            rejected.write(actions::Rejected::CannotPlot { card });
-            continue;
-        }
-        let planned = {
-            let rules = sets.p1();
-            rules.special_action_move(
-                card,
-                action.player,
-                events::Plot::ID,
-                vocabulary::terms::KeywordId("702.170a/plot"),
-            )
-        };
-        let Some(planned) = planned else {
-            rejected.write(actions::Rejected::CannotPlot { card });
-            continue;
-        };
-        let paid = sets.p0().pay_total_cost(
-            &mut commands,
-            card,
-            &stack::UnpaidCost {
-                mana: planned.cost,
-                permanent: None,
-                self_cost: None,
-                tap_others: None,
-                exile_materials: None,
+        stack::CostPayment::run_special_action(
+            &mut stack::SpecialActionRun {
+                sets: &mut sets,
+                commands: &mut commands,
+                rejected: &mut rejected,
+                did: &mut plots,
             },
-            action.player,
-            None,
-            None,
-            None,
-            None,
-            None,
-        );
-        if !paid {
-            bevy::log::trace!(
-                target: "verdigris::116.2k",
-                ?card,
-                player = ?action.player,
-                "702.170a: the plot cost could not be paid"
-            );
-            rejected.write(actions::Rejected::CannotPlot { card });
-            continue;
-        }
-        plots.write(Did(events::Plot {
             card,
-            player: action.player,
-        }));
-        sets.p0().announcer.zone_moves.write(Attempt(planned.movement));
+            action.player,
+            events::Plot {
+                card,
+                player: action.player,
+            },
+            vocabulary::terms::KeywordId("702.170a/plot"),
+            datalog::Solver::plot_legality,
+            |card| actions::Rejected::CannotPlot { card },
+            "702.170a: cannot plot",
+            "702.170a: the plot cost could not be paid",
+        );
     }
 }
 

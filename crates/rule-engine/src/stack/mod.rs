@@ -26,7 +26,7 @@ pub use basic::phyrexian_life_paid::PhyrexianLifePaid;
 pub use basic::resources::{PendingFreeCasts, PendingTopCards, ResolutionPayment};
 pub use basic::structs::{
     AfterAdditionalCosts, CastLookup, ChosenMode, ContinuingCast, CostAnnouncer, FirstTargetAsk,
-    ResolutionLookups, UnpaidCastCostPart,
+    ResolutionLookups, SpecialActionRun, UnpaidCastCostPart,
 };
 
 mod cost_payment;

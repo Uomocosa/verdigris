@@ -3,9 +3,6 @@ use bevy::prelude::MessageReader;
 use bevy::prelude::MessageWriter;
 use bevy::prelude::ParamSet;
 
-use vocabulary::logic::event::Event;
-
-use crate::Attempt;
 use crate::Did;
 use crate::actions;
 use crate::datalog;
@@ -22,8 +19,10 @@ use crate::stack;
 ///
 /// The cost and effect are read from the keyword's written `special_action` by the generic
 /// 116.2 runner (`Rules::special_action_move`), and its written `functions_in`/`only_if`
-/// (in hand; “could begin to cast”) by the generic special-action legality; this file
-/// keeps only this rule's `Did`/`Rejected`. The legality asked here
+/// (in hand; “could begin to cast”) by the generic special-action legality; this file keeps only
+/// the match on its action and the values it passes to the shared runner
+/// (`CostPayment::run_special_action` (`mtds/cost_payment/run_special_action.rs`)): its `Did`
+/// event, keyword id, legality, `Rejected` and log lines. The legality asked here
 /// (`Solver::suspend_legality`) is the same one the legal-action
 /// listing and the test oracle ask, so the three agree, as in `r116_2b_turn_face_up` and
 /// `r116_2k_plot_special_action`. The exile move carries the time counters (702.62a
@@ -49,66 +48,25 @@ pub fn r116_2f_suspend_special_action(
             continue;
         };
         let card = *card;
-        let legality = {
-            let rules = sets.p1();
-            datalog::Solver::suspend_legality(&rules, card, action.player)
-        };
-        if legality != rules::Legality::Legal {
-            bevy::log::trace!(
-                target: "verdigris::116.2f",
-                ?card,
-                player = ?action.player,
-                ?legality,
-                "702.62a: cannot suspend"
-            );
-            rejected.write(actions::Rejected::CannotSuspend { card });
-            continue;
-        }
-        let planned = {
-            let rules = sets.p1();
-            rules.special_action_move(
-                card,
-                action.player,
-                events::Suspend::ID,
-                vocabulary::terms::KeywordId("702.62a/suspend"),
-            )
-        };
-        let Some(planned) = planned else {
-            rejected.write(actions::Rejected::CannotSuspend { card });
-            continue;
-        };
-        let paid = sets.p0().pay_total_cost(
-            &mut commands,
-            card,
-            &stack::UnpaidCost {
-                mana: planned.cost,
-                permanent: None,
-                self_cost: None,
-                tap_others: None,
-                exile_materials: None,
+        stack::CostPayment::run_special_action(
+            &mut stack::SpecialActionRun {
+                sets: &mut sets,
+                commands: &mut commands,
+                rejected: &mut rejected,
+                did: &mut suspends,
             },
-            action.player,
-            None,
-            None,
-            None,
-            None,
-            None,
-        );
-        if !paid {
-            bevy::log::trace!(
-                target: "verdigris::116.2f",
-                ?card,
-                player = ?action.player,
-                "702.62a: the suspend cost could not be paid"
-            );
-            rejected.write(actions::Rejected::CannotSuspend { card });
-            continue;
-        }
-        suspends.write(Did(events::Suspend {
             card,
-            player: action.player,
-        }));
-        sets.p0().announcer.zone_moves.write(Attempt(planned.movement));
+            action.player,
+            events::Suspend {
+                card,
+                player: action.player,
+            },
+            vocabulary::terms::KeywordId("702.62a/suspend"),
+            datalog::Solver::suspend_legality,
+            |card| actions::Rejected::CannotSuspend { card },
+            "702.62a: cannot suspend",
+            "702.62a: the suspend cost could not be paid",
+        );
     }
 }
 

@@ -3,6 +3,7 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::{Commands, Entity, Has, MessageWriter, Query};
 
 use crate::Did;
+use crate::actions;
 use crate::cards;
 use crate::events;
 use crate::players;
@@ -55,6 +56,34 @@ impl CostPayment<'_, '_> {
         returned: Option<&stack::ReturnedChosen>,
         materials: Option<&stack::ExiledMaterialsChosen>,
     ) -> bool {
+    }
+    pub fn run_special_action<E: vocabulary::logic::event::Event>(
+        run: &mut stack::SpecialActionRun<
+            '_,
+            '_,
+            '_,
+            '_,
+            '_,
+            '_,
+            '_,
+            '_,
+            '_,
+            '_,
+            '_,
+            '_,
+            '_,
+            '_,
+            E,
+        >,
+        card: Entity,
+        player: players::PlayerId,
+        event: E,
+        keyword: vocabulary::terms::KeywordId,
+        legality_of: fn(&rules::Rules, Entity, players::PlayerId) -> rules::Legality,
+        rejection: fn(Entity) -> actions::Rejected,
+        cannot_log: &'static str,
+        cannot_pay_log: &'static str,
+    ) {
     }
     pub fn colors_spent(
         &mut self,

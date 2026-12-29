@@ -20,11 +20,9 @@ pub fn push_plot_actions(
         if !in_hand {
             continue;
         }
-        let has_plot_ability = answers
-            .rules
-            .definitions
-            .get(card)
-            .is_ok_and(|definition| !definition.plot_abilities().is_empty());
+        let has_plot_ability = answers.rules.definitions.get(card).is_ok_and(|definition| {
+            definition.special_action_for(vocabulary::terms::KeywordId("702.170a/plot")).is_some()
+        });
         if !has_plot_ability {
             continue;
         }
