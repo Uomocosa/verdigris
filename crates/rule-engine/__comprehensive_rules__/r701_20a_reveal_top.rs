@@ -48,6 +48,15 @@ use vocabulary::terms;
 /// finish; the instructions held after the reveal itself (`ResolutionMayState::choose_rest`,
 /// 608.2c: “The controller of the spell or ability follows its instructions in the order
 /// written”) are not overwritten here, so they resume after that rest.
+///
+/// A cast from the library (ripple, 702.60a) gets no verdict from the solver, which
+/// does not project a library card as a cast candidate, so `prohibited_reasons`
+/// returns no reasons for it and such a cast is not checked against “can't cast”
+/// effects (601.3: “A player can begin to cast a spell only if a rule or effect
+/// allows that player to cast it and no rule or effect prohibits that player from
+/// casting it”; 702.50b epic: “A player can’t cast spells once a spell with epic
+/// they control resolves”). Epic itself cannot get there in ordinary play: it is
+/// on sorceries, so it cannot resolve while a ripple trigger waits.
 pub fn r701_20a_reveal_top() -> ScheduleConfigs<ScheduleSystem> {
     (
         reveal_the_cards,

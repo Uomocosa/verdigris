@@ -99,11 +99,24 @@ use vocabulary::terms;
 /// unanswered, where cipher's exile at 702.99a would find it gone. When the held object
 /// has itself left the stack, the whole hold is dropped instead of run, or priority
 /// would never resume. The same drop and resume happen when the player who was to answer
-/// a held discard or untargeted choice leaves the game (800.4a, so the game goes on;
-/// 800.4g is left to the controller only where a choice remains to be made for somebody:
-/// a player who left has no hand to discard from, and a spell that left the stack with
-/// its caster has no rest to run). A held spell still on the stack resumes its rest;
-/// a held spell no longer on the stack loses the whole hold.
+/// a held discard or untargeted choice leaves the game (800.4a, so the game goes on).
+/// What the engine does then is only this: a held spell still on the stack has its
+/// request counted as answered and resumes its rest, and a held spell no longer on
+/// the stack loses the whole hold. No other player is asked to make the choice.
+/// Difference from 800.4g: “the controller of the object chooses another player to
+/// make that choice” (and, if the original choice was to be made by an opponent of
+/// the controller, that player chooses another opponent if possible) is not done;
+/// the controller is not asked to pick another player. All four pool cards with
+/// `choose(..)` let the controller choose, so none reaches that case.
+///
+/// Known bug: the same release is missing for a held may question and for a held
+/// library search: if the player who was to answer leaves the game (800.4a; 800.4f
+/// for whether to pay a cost, “that cost is not paid”), nobody gets priority again.
+/// The ignored tests `a_player_who_leaves_during_a_may_question_does_not_stop_the_game`
+/// (here, Bloodbraid Elf's cascade) and
+/// `a_player_who_leaves_during_a_search_does_not_stop_the_game`
+/// (`r701_23a_r701_23b_r701_23e_search`) record it. Fix: one general release for
+/// every held request, instead of one sweep per rule file.
 ///
 /// `settle_rest` drops a follow-up: a `create(..).then(..)` follow-up written before a held
 /// `Choose` in the same effect is discarded (`(None, true)` with the follow-up), and a held rest
@@ -1504,7 +1517,7 @@ mod tests {
     use crate::pt;
     use crate::testing::*;
     use crate::turns;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
 
     #[test]
     fn each_opponent_draws_at_the_beginning_of_master_of_the_feasts_upkeep() -> TestResult {
@@ -1816,6 +1829,57 @@ mod tests {
             "bears must survive"
         );
         assert!(game.moved(forest).to(GRAVEYARD).of(p2), "forest destroyed");
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a player who leaves during a may question (Bloodbraid Elf's cascade) leaves the game stuck with nobody getting priority again; expected: 800.4a, the game continues without them and priority passes on (800.4f for whether to pay a cost: that cost is not paid); fix: one general release for every held request when its player has left, instead of one sweep per rule file"]
+    fn a_player_who_leaves_during_a_may_question_does_not_stop_the_game() -> TestResult {
+        let (mut game, [p1, p2, p3]) = MockGame::builder().seed(7).players([
+            P1.hand([BLOODBRAID_ELF]).mana_pool(mana![2, R, G]).library([GRIZZLY_BEARS]),
+            P2,
+            P3,
+        ]);
+        let [elf] = game.player(p1).cards_in(HAND).exactly::<1>(BLOODBRAID_ELF)?;
+        let [_bears] = game.player(p1).cards_in(LIBRARY).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(elf).pass_priority(),
+            p2.pass_priority(),
+            p3.pass_priority(),
+        ])?;
+        for _ in 0..20 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        assert!(
+            game.pending_choice().is_some(),
+            "the may question is pending"
+        );
+
+        game.play([p1.concede()])?;
+        for _ in 0..300 {
+            if game.turn().number > 1 {
+                break;
+            }
+            if game.priority().holder.is_some() {
+                game.pass_priority_all()?;
+            } else {
+                game.tick();
+            }
+        }
+
+        assert_eq!(
+            game.turn().number,
+            2,
+            "800.4a: the game goes on after the player who was asked leaves"
+        );
+        assert_eq!(
+            game.stack().count(),
+            0,
+            "800.4a: the caster's spell left the game with them"
+        );
         Ok(())
     }
 }

@@ -42,7 +42,7 @@ pub fn prohibited_reasons(
         caster = ?pending.player,
         ?permission,
         prohibited = ?prohibited,
-        "601.3/608.2g: a cast during resolution follows 601.2a-i except priority, so the timing, priority, zone and ownership restrictions of an ordinary cast do not apply, but a rule prohibiting the cast (702.50b epic) still does; permission None (no solver row, e.g. a card revealed from a library, which the solver does not project as a cast candidate) is not a prohibition"
+        "601.3/608.2g: a cast during resolution follows 601.2a-i except priority, so the timing, priority, zone and ownership restrictions of an ordinary cast do not apply, but a rule prohibiting the cast (702.50b epic) still does; permission None (no solver row, e.g. a card revealed from a library, which the solver does not project as a cast candidate) means this cast is not checked against \"can't cast\" effects such as epic at all, even though a player can begin to cast a spell only if no rule or effect prohibits that player from casting it (601.3)"
     );
     prohibited
 }

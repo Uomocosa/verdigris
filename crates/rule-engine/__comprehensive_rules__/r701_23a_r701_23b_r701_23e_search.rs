@@ -38,6 +38,12 @@ use crate::stack;
 /// releases it once the found cards have moved. Brave the Wilds' shuffle therefore runs after
 /// the pick.
 ///
+/// Known bug: if the searching player leaves the game while the search pick is pending
+/// (800.4a), nothing releases the held rest, so nobody ever gets priority again.
+/// Expected: 800.4a, the player's objects leave and priority passes on in the game that
+/// continues without them; the ignored test
+/// `a_player_who_leaves_during_a_search_does_not_stop_the_game` below records it.
+///
 /// The found cards are handed to the search's `then` once, all together, as `Created` (a `put`
 /// of them moves them); nothing found applies nothing.
 /// The follow-up runs with the searching player as its controller, and a zone it names for that
@@ -153,6 +159,7 @@ mod tests {
     use crate::datalog;
     use crate::effects;
     use crate::events;
+    use crate::mana;
     use crate::rules;
     use crate::testing::*;
     use crate::{HAND, LIBRARY};
@@ -218,6 +225,53 @@ mod tests {
                 );
             })
             .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a player who leaves during a library search leaves the game stuck with nobody getting priority again; expected: 800.4a, the game continues without them and priority passes on; fix: one general release for every held request when its player has left, instead of one sweep per rule file"]
+    fn a_player_who_leaves_during_a_search_does_not_stop_the_game() -> TestResult {
+        let (mut game, [p1, p2, p3]) = MockGame::new([
+            P1.battlefield([FOREST]).hand([BRAVE_THE_WILDS]).library([FOREST]).mana_pool(mana![G]),
+            P2,
+            P3,
+        ]);
+        let [brave] = game.player(p1).cards_in(HAND).exactly::<1>(BRAVE_THE_WILDS)?;
+        game.play([p1.cast(brave).decline()])?;
+        game.play([p1.pass_priority(), p2.pass_priority(), p3.pass_priority()])?;
+        for _ in 0..20 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        assert!(
+            game.pending_choice().is_some(),
+            "the search choice is pending"
+        );
+
+        game.play([p1.concede()])?;
+        for _ in 0..300 {
+            if game.turn().number > 1 {
+                break;
+            }
+            if game.priority().holder.is_some() {
+                game.pass_priority_all()?;
+            } else {
+                game.tick();
+            }
+        }
+
+        assert_eq!(
+            game.turn().number,
+            2,
+            "800.4a: the game goes on after the searching player leaves"
+        );
+        assert_eq!(
+            game.stack().count(),
+            0,
+            "800.4a: the caster's spell left the game with them"
+        );
         Ok(())
     }
 }
