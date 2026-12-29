@@ -35,6 +35,8 @@ Every `__comprehensive_rules__/` file keeps a `#[cfg(test)] mod tests` with at l
 
 Every rule system lives in `__comprehensive_rules__/` or `__keywords__/`; no fn or file outside them is named like a rule. (AGENTS rule 1; rules-style §11.)
 
+A system performed for several rules lives in the rule file named by the CR rule that says WHEN it happens (608.2g, “the currently resolving spell or ability continues to resolve” — `r608_2g_put_rest_after_cast.rs`); the rules it serves for (701.13a, 701.20a) cite it there. It does not sit in a domain's `__bevy_systems__/`.
+
 ## VRDG007 rule_comments · ENFORCED
 
 Every `__comprehensive_rules__/` file holds only its system fn's doc comment; every other comment is a violation. (rules-style §1; lele-syntax-rs "no comments".)

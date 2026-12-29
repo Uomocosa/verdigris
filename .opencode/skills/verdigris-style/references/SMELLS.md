@@ -437,7 +437,7 @@ pub fn warp(cost: logic::Mana) -> logic::Keyword
 creature() & controlled_by(YOU) & attacking() & !logic::Filter::from_condition(has::<Blocked>())
 // Good
 creature() & controlled_by(YOU) & unblocked()
-THIS.is_a(instant() | sorcery())
+(instant() | sorcery()).of(THIS)
 ```
 
 Inside a cast permission (`may_be_cast_from(..)`) `THIS` does not resolve today, so the

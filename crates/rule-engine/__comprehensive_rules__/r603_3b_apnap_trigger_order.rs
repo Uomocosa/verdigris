@@ -25,6 +25,21 @@ use crate::zones;
 /// followed by the remaining nonactive players in turn order. Then the actions happen
 /// simultaneously. This rule is often referred to as the “Active Player, Nonactive Player (APNAP)
 /// order” rule.
+///
+/// # Notes
+///
+/// Known bug: the respawn loop below resolves a queued trigger's controller from its
+/// `Controller` component only, where `r603_3` (`r603_3_triggers_on_stack.rs:69`) falls back to
+/// the source's `Owner`. 603.3a: “A triggered ability is controlled by the player who
+/// controlled its source at the time it triggered, unless it's a delayed triggered ability”
+/// (delayed controllers: 603.7d–f), and 108.4a: “If anything asks for the controller of a
+/// card that doesn't have one (because it's not a permanent or spell), use its owner
+/// instead.” A trigger queued while triggers are being ordered, whose source functions
+/// outside the battlefield and has no `Controller`, is dropped here instead of being
+/// respawned. No test reaches it: no `MockGame` action or event can queue a trigger while the
+/// `ORDER_TRIGGERS` choice is pending (the choice blocks play), and no test card has a
+/// triggered ability functioning outside the battlefield. Fix: resolve controller-or-owner
+/// here as `r603_3` does, ideally through one shared helper.
 pub fn r603_3b_apnap_trigger_order(
     mut answers: MessageReader<actions::Answered>,
     mut queue: ResMut<stack::TriggerQueue>,

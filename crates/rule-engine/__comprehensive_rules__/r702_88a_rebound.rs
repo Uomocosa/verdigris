@@ -216,18 +216,25 @@ fn take_the_cast_answer(
 
 #[cfg(test)]
 mod tests {
+    use bevy::prelude::Entity;
+
     use crate::mana;
     use crate::testing::*;
-    use crate::{EXILE, GRAVEYARD, HAND};
+    use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, MAY, ORDER_TRIGGERS, actions};
 
     #[test]
-    fn faithless_salvaging_cast_from_hand_may_be_cast_free_from_exile_at_the_next_upkeep()
+    fn faithless_salvaging_and_preys_vengeance_cast_from_hand_may_be_cast_free_from_exile_at_the_next_upkeep()
     -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([FAITHLESS_SALVAGING, GRIZZLY_BEARS]).mana_pool(mana![1, R]),
+            P1.battlefield([GRIZZLY_BEARS])
+                .hand([FAITHLESS_SALVAGING, PREYS_VENGEANCE, GRIZZLY_BEARS])
+                .mana_pool(mana![1, R, G]),
             P2,
         ]);
         let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;
+        let [prey] = game.player(p1).cards_in(HAND).exactly::<1>(PREYS_VENGEANCE)?;
+        let [battlefield_bears] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [discarded] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.cast(salvaging).pass_priority(), p2.pass_priority()])?;
         for _ in 0..10 {
@@ -244,38 +251,69 @@ mod tests {
             "702.88a rebound exiles it"
         );
         let [drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
-        assert_eq!(game.mana_pool(p1), mana![], "the {{1}}{{R}} salvaging cost");
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![G],
+            "the {{1}}{{R}} salvaging cost"
+        );
 
-        for _ in 0..40 {
-            if game.pending_choice().is_some() {
-                break;
-            }
-            game.pass_priority_all()?;
-        }
-        assert!(
-            game.pending_choice().is_some(),
-            "the rebound trigger asks at the upkeep"
-        );
-        game.play([p1.accept()])?;
+        game.play([
+            p1.cast(prey).targeting(battlefield_bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
         game.tick();
         game.tick();
         assert!(
-            game.stack().has(FAITHLESS_SALVAGING),
-            "702.88a: cast for free at the upkeep"
+            game.moved(prey).to(EXILE).of(p1),
+            "702.88a: the targeted rebound spell is exiled too"
         );
-        assert_eq!(game.mana_pool(p1), mana![], "no mana cost is paid");
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-        for _ in 0..10 {
-            if game.pending_choice().is_some() {
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "the {{G}} Prey's Vengeance cost"
+        );
+
+        let mut saw_free_cast = false;
+        for _ in 0..200 {
+            if game.moved(salvaging).to(GRAVEYARD).of(p1)
+                && game.moved(prey).to(GRAVEYARD).of(p1)
+                && game.pending_choice().is_none()
+                && game.stack().count() == 0
+            {
                 break;
             }
-            game.tick();
+            let Some(actions::Choice::Pick(choice)) = game.pending_choice() else {
+                game.pass_priority_all()?;
+                continue;
+            };
+            if choice.id == ORDER_TRIGGERS {
+                let instances: Vec<Entity> = choice.fixed().unwrap().iter().copied().collect();
+                assert_eq!(instances.len(), 2, "both rebound triggers are ordered");
+                game.play([p1.order_triggers([instances[0], instances[1]])])?;
+            } else if choice.id == MAY {
+                game.play([p1.accept()])?;
+                saw_free_cast =
+                    game.stack().has(FAITHLESS_SALVAGING) || game.stack().has(PREYS_VENGEANCE);
+            } else if choice.id == actions::ChoiceId("701.9b/discard") {
+                game.play([p1.discard([drawn])])?;
+            } else {
+                game.play([p1.choose([battlefield_bears])])?;
+            }
         }
-        game.play([p1.discard([drawn])])?;
-        game.tick();
-        game.tick();
+        assert!(saw_free_cast, "702.88a: cast for free at the upkeep");
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "no mana cost is paid for a rebound cast"
+        );
         assert!(game.moved(salvaging).to(GRAVEYARD).of(p1));
+        assert!(game.moved(prey).to(GRAVEYARD).of(p1));
         assert!(game.moved(drawn).to(GRAVEYARD).of(p1));
+        assert_eq!(
+            game.pt(battlefield_bears),
+            Some(crate::pt!(4, 4)),
+            "702.88a: the rebound cast of Prey's Vengeance targets the creature again"
+        );
         game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         Ok(())
     }

@@ -170,6 +170,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::PATH_OF_PERIL,
     testing::PERILOUS_MYR,
     testing::PRESSURE_POINT,
+    testing::PREYS_VENGEANCE,
     testing::POUNCING_JAGUAR,
     testing::PULL_FROM_ETERNITY,
     testing::PYROMATICS,
