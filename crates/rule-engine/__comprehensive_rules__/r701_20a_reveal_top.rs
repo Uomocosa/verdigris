@@ -102,7 +102,12 @@ fn apply_follow_up(
     };
     let (first, rest) = then.split_first();
     let cast = rules::FollowUp::new(entry.source, entry.player, entry.cause, chosen);
-    let casts = cast.perform_counting_casts_agreed(&first, answers, commands);
+    let event = events::AbilityContext {
+        spell_or_ability: entry.source,
+    };
+    let mut context = cast.context(&event, answers);
+    context.agreed = true;
+    let casts = cast.perform_counting_casts_with_context(&first, &context, commands);
     bevy::log::debug!(
         target: "verdigris::701.20a",
         source = ?entry.source,

@@ -161,12 +161,12 @@ fn offer_the_follow_up(
         let (first, rest) = then.split_first();
         let follow_up =
             rules::FollowUp::new(entry.source, entry.player, entry.cause, currents.clone());
-        let casts = follow_up.perform_counting_casts_with_battlefield_target(
-            &first,
-            &answers,
-            &mut commands,
-            currents.last().copied(),
-        );
+        let event = events::AbilityContext {
+            spell_or_ability: entry.source,
+        };
+        let mut context = follow_up.context(&event, &answers);
+        context.battlefield_target = currents.last().copied();
+        let casts = follow_up.perform_counting_casts_with_context(&first, &context, &mut commands);
         let cast_announced = casts > 0;
         bevy::log::debug!(
             target: "verdigris::701.13a",

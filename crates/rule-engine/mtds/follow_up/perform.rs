@@ -14,7 +14,7 @@ pub fn perform(
         spell_or_ability: follow_up.source,
     };
     let context = follow_up.context(&event, answers);
-    rules::EffectPerformer.perform_and_write(effect, &context, commands, &[]);
+    follow_up.perform_with_context(effect, &context, commands);
 }
 
 #[cfg(test)]

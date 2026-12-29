@@ -110,14 +110,13 @@ fn apply_followed_losses(
             lost = held.lost,
             "applying the follow-up after the losses it followed are lost"
         );
-        rules::FollowUp::new(held.source, held.controller, held.cause, Vec::new())
-            .perform_with_life_lost_by_previous_effect(
-                &held.then,
-                &answers,
-                &mut commands,
-                held.spell,
-                held.lost,
-            );
+        let follow_up = rules::FollowUp::new(held.source, held.controller, held.cause, Vec::new());
+        let event = events::AbilityContext {
+            spell_or_ability: held.spell,
+        };
+        let mut context = follow_up.context(&event, &answers);
+        context.life_lost_by_previous_effect = held.lost;
+        follow_up.perform_with_context(&held.then, &context, &mut commands);
     }
 }
 

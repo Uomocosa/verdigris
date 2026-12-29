@@ -14,20 +14,7 @@ pub fn perform_counting_casts(
         spell_or_ability: follow_up.source,
     };
     let context = follow_up.context(&event, answers);
-    let outputs = rules::EffectPerformer.perform(effect, &context);
-    let casts = outputs
-        .iter()
-        .filter(|output| {
-            matches!(
-                output,
-                rules::EffectOutput::Event(rules::AnyEvent::CastDuringResolution(_))
-            )
-        })
-        .count();
-    for output in outputs {
-        let _ = output.write(commands, &[]);
-    }
-    u32::try_from(casts).unwrap_or(u32::MAX)
+    follow_up.perform_counting_casts_with_context(effect, &context, commands)
 }
 
 #[cfg(test)]

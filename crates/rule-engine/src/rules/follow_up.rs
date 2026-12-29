@@ -42,16 +42,6 @@ impl FollowUp {
     pub fn perform(&self, effect: &logic::Effect, answers: &rules::Rules, commands: &mut Commands) {
     }
 
-    pub fn perform_with_life_lost_by_previous_effect(
-        &self,
-        effect: &logic::Effect,
-        answers: &rules::Rules,
-        commands: &mut Commands,
-        spell_or_ability: Entity,
-        life_lost_by_previous_effect: u32,
-    ) {
-    }
-
     #[must_use]
     pub fn perform_counting_casts(
         &self,
@@ -62,23 +52,18 @@ impl FollowUp {
     }
 
     #[must_use]
-    pub fn perform_counting_casts_agreed(
+    pub fn perform_counting_casts_with_context<E: Event>(
         &self,
         effect: &logic::Effect,
-        answers: &rules::Rules,
+        context: &rules::EffectContext<'_, E>,
         commands: &mut Commands,
     ) -> u32 {
     }
+}
 
-    #[must_use]
-    pub fn perform_counting_casts_with_battlefield_target(
-        &self,
-        effect: &logic::Effect,
-        answers: &rules::Rules,
-        commands: &mut Commands,
-        battlefield_target: Option<Entity>,
-    ) -> u32 {
-    }
+#[rustfmt::skip]
+impl FollowUp {
+    pub fn perform_with_context<E: Event>(&self, effect: &logic::Effect, context: &rules::EffectContext<'_, E>, commands: &mut Commands) { rules::EffectPerformer.perform_and_write(effect, context, commands, &[]) }
 }
 
 #[atomic_delegates]

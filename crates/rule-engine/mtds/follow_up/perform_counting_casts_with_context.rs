@@ -1,21 +1,16 @@
 use bevy::prelude::Commands;
 
-use crate::events;
 use crate::rules;
 use vocabulary::logic;
+use vocabulary::logic::event::Event;
 
-pub fn perform_counting_casts_agreed(
-    follow_up: &rules::FollowUp,
+pub fn perform_counting_casts_with_context<E: Event>(
+    _follow_up: &rules::FollowUp,
     effect: &logic::Effect,
-    answers: &rules::Rules,
+    context: &rules::EffectContext<'_, E>,
     commands: &mut Commands,
 ) -> u32 {
-    let event = events::AbilityContext {
-        spell_or_ability: follow_up.source,
-    };
-    let mut context = follow_up.context(&event, answers);
-    context.agreed = true;
-    let outputs = rules::EffectPerformer.perform(effect, &context);
+    let outputs = rules::EffectPerformer.perform(effect, context);
     let casts = outputs
         .iter()
         .filter(|output| {
@@ -42,19 +37,24 @@ mod tests {
     use crate::{effects, rules};
     use vocabulary::logic::event::Event as _;
 
-    use super::perform_counting_casts_agreed;
+    use super::perform_counting_casts_with_context;
 
     #[test]
     fn test_usage() {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
         let follow_up = rules::FollowUp::new(*p1, p1.id, events::Draw::ID, Vec::new());
+        let event = events::AbilityContext {
+            spell_or_ability: *p1,
+        };
         game.app
             .world_mut()
             .run_system_once(move |mut commands: Commands, answers: rules::Rules| {
-                let casts = perform_counting_casts_agreed(
+                let mut context = follow_up.context(&event, &answers);
+                context.battlefield_target = Some(*p1);
+                let casts = perform_counting_casts_with_context(
                     &follow_up,
                     &effects::draw(1),
-                    &answers,
+                    &context,
                     &mut commands,
                 );
                 assert_eq!(casts, 0);
