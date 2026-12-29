@@ -1,7 +1,11 @@
 use crate::rules;
 use vocabulary::logic::event::Event;
 
-pub fn performs<E: Event>(answers: &rules::Rules, event: &E) -> bool {
+pub fn performs_with_modifications<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
+) -> bool {
     let mut performs = true;
     for id in E::args() {
         let Some(entity) = event.arg(*id).and_then(|value| match value {
@@ -12,7 +16,11 @@ pub fn performs<E: Event>(answers: &rules::Rules, event: &E) -> bool {
         }) else {
             continue;
         };
-        for change in answers.changes(entity, rules::Target::event::<E>()) {
+        for change in answers.changes_among(
+            entity,
+            &modifications.of(entity),
+            rules::Target::event::<E>(),
+        ) {
             match change {
                 rules::Change::Skip { when } if answers.eval(&when.bind(event), event, None) => {
                     performs = false;
@@ -35,7 +43,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
 
-    use super::performs;
+    use super::performs_with_modifications;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -47,19 +55,21 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(!performs(
+                assert!(!performs_with_modifications(
                     &answers,
                     &TestStep {
                         permanent: *waiver,
                         controller: p1.id,
-                    }
+                    },
+                    &rules::ModificationsCache::new(&answers),
                 ));
-                assert!(performs(
+                assert!(performs_with_modifications(
                     &answers,
                     &TestStep {
                         permanent: *bears,
                         controller: p1.id,
-                    }
+                    },
+                    &rules::ModificationsCache::new(&answers),
                 ));
             })
             .unwrap();

@@ -75,7 +75,7 @@ pub fn card_restriction_rules<E: Event>(
                 },
             }));
             datalog::Solver::waiver_rules(
-                answers,
+                modifications,
                 event,
                 restriction.id,
                 candidate,

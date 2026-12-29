@@ -11,13 +11,11 @@ pub fn event_reasons<E: Event>(
     source: u64,
     event: &E,
 ) -> Vec<rules::Why> {
+    let modifications = rules::ModificationsCache::new(answers);
     let mut reasons = Vec::new();
-    for change in datalog::Solver::holder_changes(
-        answers,
-        &rules::ModificationsCache::new(answers),
-        event,
-        rules::Target::event::<E>(),
-    ) {
+    for change in
+        datalog::Solver::holder_changes(answers, &modifications, event, rules::Target::event::<E>())
+    {
         if let rules::Change::Restrict { restriction, .. } = change
             && derived.contains(
                 &datalog::Solver::VIOLATES,
@@ -32,7 +30,7 @@ pub fn event_reasons<E: Event>(
             reasons.push(rules::Why::Restriction(restriction.id));
         }
     }
-    if !answers.performs(event) {
+    if !answers.performs_with_modifications(event, &modifications) {
         reasons.push(rules::Why::NotPerformable);
     }
     reasons

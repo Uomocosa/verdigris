@@ -613,7 +613,7 @@ impl Solver {
     }
     pub(crate) fn holds_ceiling(rules: &[frogmyr::Rule]) -> usize {}
     pub(crate) fn registry_rules<E: datalog::traits::datalog_event::DatalogEvent>(
-        answers: &rules::Rules,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
         event: &E,
         candidate: &frogmyr::Atom,
         card: &rules::ArgRef,
@@ -768,7 +768,7 @@ impl Solver {
     ) -> bool {
     }
     pub(crate) fn waiver_rules<E: vocabulary::logic::event::Event>(
-        answers: &rules::Rules,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
         event: &E,
         id: rules::RestrictionId,
         candidate: &frogmyr::Atom,

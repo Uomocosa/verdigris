@@ -116,9 +116,6 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn performs<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool {}
-
-    #[must_use]
     pub fn replacements<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,
@@ -329,6 +326,9 @@ impl Rules<'_, '_> {
 
     #[must_use]
     pub fn changes(&self, entity: Entity, target: rules::Target) -> Vec<rules::Change> { self.changes_among(entity, &self.mods(entity), target) }
+
+    #[must_use]
+    pub fn performs<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.performs_with_modifications(event, &rules::ModificationsCache::new(self)) }
 
     #[must_use]
     pub fn eval<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, false) }
@@ -886,6 +886,14 @@ impl Rules<'_, '_> {
         target: rules::Target,
         affected: Entity,
     ) -> Option<Entity> {
+    }
+
+    #[must_use]
+    pub(crate) fn performs_with_modifications<E: vocabulary::logic::event::Event>(
+        &self,
+        event: &E,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
+    ) -> bool {
     }
 
     pub(crate) fn functioning_static_changes(&self) -> Vec<rules::FunctioningStaticChange> {}

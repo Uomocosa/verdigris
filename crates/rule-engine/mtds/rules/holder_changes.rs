@@ -6,9 +6,10 @@ pub fn holder_changes<E: Event>(
     event: &E,
     target: rules::Target,
 ) -> Vec<rules::Change> {
+    let modifications = rules::ModificationsCache::new(answers);
     let mut kept = Vec::new();
     for (reference, entity) in answers.consulted_entities(event) {
-        for change in answers.changes(entity, target) {
+        for change in answers.changes_among(entity, &modifications.of(entity), target) {
             if answers.skips_split_cast_restriction(target, &change, reference, entity) {
                 continue;
             }

@@ -24,7 +24,7 @@ pub fn assert_new_translation_matches_old<E: DatalogEvent>(
     let mut next_hold = 0;
     assert!(
         datalog::Solver::registry_rules(
-            &answers.rules,
+            &rules::ModificationsCache::new(&answers.rules),
             event,
             &candidate,
             &card,

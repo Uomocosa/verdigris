@@ -25,7 +25,10 @@ pub fn candidate_restriction_ids<E: Event>(
             }),
         )
         .collect();
-    (ids, answers.performs(event))
+    (
+        ids,
+        answers.performs_with_modifications(event, modifications),
+    )
 }
 
 // no test_usage necessary

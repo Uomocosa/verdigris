@@ -10,7 +10,7 @@ use crate::datalog;
 use crate::events;
 
 pub fn waiver_rules<E: Event>(
-    answers: &rules::Rules,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
     event: &E,
     id: rules::RestrictionId,
     candidate: &Atom,
@@ -20,6 +20,7 @@ pub fn waiver_rules<E: Event>(
     rules: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<(), datalog::TranslationError> {
+    let answers = modifications.rules;
     let is_activation = E::ID == events::Activate::ID;
     let waiver_head = |id: rules::RestrictionId| Atom {
         rel: if is_activation {
@@ -60,7 +61,11 @@ pub fn waiver_rules<E: Event>(
             }) else {
                 continue;
             };
-            for change in answers.changes(source, rules::Target::Restriction(id)) {
+            for change in answers.changes_among(
+                source,
+                &modifications.of(source),
+                rules::Target::Restriction(id),
+            ) {
                 let (change_holder, when) = match &change {
                     rules::Change::AsThough { holder } => (*holder, None),
                     rules::Change::Allow { holder, when } => (*holder, Some(when)),
@@ -143,7 +148,7 @@ mod tests {
             let mut added = Vec::new();
             let mut next_hold = 0;
             waiver_rules(
-                &answers.rules,
+                &rules::ModificationsCache::new(&answers.rules),
                 &event,
                 events::attack::SUMMONING_SICK,
                 &testing::attack_candidate(),

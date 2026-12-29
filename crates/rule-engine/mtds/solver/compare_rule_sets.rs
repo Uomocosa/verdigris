@@ -29,7 +29,7 @@ pub fn compare_rule_sets<E: DatalogEvent>(
     for restriction in rules::Rules::base_restrictions::<E>() {
         if !restriction.unwaivable {
             datalog::Solver::waiver_rules(
-                &answers.rules,
+                &rules::ModificationsCache::new(&answers.rules),
                 event,
                 restriction.id,
                 &candidate.head,
@@ -270,7 +270,7 @@ mod tests {
                 let mut first = Vec::new();
                 let mut first_hold = 0;
                 assert!(
-                    datalog::Solver::registry_rules(&answers.rules,
+                    datalog::Solver::registry_rules(&rules::ModificationsCache::new(&answers.rules),
                         &event,
                         &candidate,
                         &card,
@@ -283,7 +283,7 @@ mod tests {
                 let mut second = Vec::new();
                 let mut second_hold = 0;
                 assert!(
-                    datalog::Solver::registry_rules(&answers.rules,
+                    datalog::Solver::registry_rules(&rules::ModificationsCache::new(&answers.rules),
                         &event,
                         &candidate,
                         &card,

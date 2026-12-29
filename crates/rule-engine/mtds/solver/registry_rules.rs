@@ -10,7 +10,7 @@ use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
 pub fn registry_rules<E: DatalogEvent>(
-    answers: &rules::Rules,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
     event: &E,
     candidate: &Atom,
     card: &rules::ArgRef,
@@ -61,7 +61,7 @@ pub fn registry_rules<E: DatalogEvent>(
                     },
                 }));
                 datalog::Solver::waiver_rules(
-                    answers,
+                    modifications,
                     event,
                     restriction.id,
                     candidate,
@@ -101,7 +101,7 @@ pub fn registry_rules<E: DatalogEvent>(
     for restriction in rules::Rules::base_restrictions::<E>() {
         if !restriction.unwaivable {
             datalog::Solver::waiver_rules(
-                answers,
+                modifications,
                 event,
                 restriction.id,
                 candidate,
@@ -153,7 +153,7 @@ mod tests {
             let mut next_hold = 0;
             assert!(
                 registry_rules(
-                    &answers.rules,
+                    &rules::ModificationsCache::new(&answers.rules),
                     &event,
                     &candidate,
                     &rules::ArgRef::Arg(events::Play::CARD),

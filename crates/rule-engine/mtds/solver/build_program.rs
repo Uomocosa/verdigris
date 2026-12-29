@@ -30,8 +30,9 @@ pub fn build_program<E: DatalogEvent>(
     }
     let mut program_rules = datalog::Ruleset::base_rules::<E>();
     let mut next_hold = 0;
+    let modifications = rules::ModificationsCache::new(&answers.rules);
     let _known = datalog::Solver::registry_rules(
-        &answers.rules,
+        &modifications,
         event,
         &candidate,
         &card,
@@ -41,7 +42,7 @@ pub fn build_program<E: DatalogEvent>(
     )?;
     datalog::Solver::card_restriction_rules(
         &answers.rules,
-        &rules::ModificationsCache::new(&answers.rules),
+        &modifications,
         event,
         &candidate,
         &card,

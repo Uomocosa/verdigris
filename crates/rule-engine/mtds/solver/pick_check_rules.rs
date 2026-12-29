@@ -39,7 +39,7 @@ pub fn pick_check_rules<E: DatalogEvent>(
                 continue;
             };
             datalog::Solver::waiver_rules(
-                answers,
+                &modifications,
                 &event,
                 restriction.id,
                 &candidate,
