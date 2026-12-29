@@ -130,6 +130,8 @@ mod tests {
             p2.pass_priority(),
         ])?;
         game.play([p2.discard([temper, bears])])?;
+        game.tick();
+        game.tick();
 
         assert!(
             game.did_rows::<events::Discard>().iter().any(|row| row.arg == *events::Discard::CARDS),

@@ -96,6 +96,8 @@ fn in_a_three_player_game_the_madness_trigger_is_under_the_owners_control() -> T
         p3.pass_priority(),
     ])?;
     game.play([p3.discard([temper, bears])])?;
+    game.tick();
+    game.tick();
 
     assert!(
         game.moved(temper).to(EXILE).of(p3),
@@ -134,6 +136,8 @@ fn a_discarded_madness_card_may_be_cast_for_its_madness_cost_paid_from_lands() -
         p2.pass_priority(),
     ])?;
     game.play([p2.discard([temper, bears])])?;
+    game.tick();
+    game.tick();
     game.play([p1.pass_priority(), p2.pass_priority()])?;
 
     assert!(
@@ -176,6 +180,8 @@ fn a_discarded_madness_card_the_owner_cannot_pay_for_goes_to_the_graveyard() -> 
         p2.pass_priority(),
     ])?;
     game.play([p2.discard([temper, bears])])?;
+    game.tick();
+    game.tick();
     game.play([p1.pass_priority(), p2.pass_priority()])?;
     game.play([p2.accept()])?;
     game.act(p2, actions::Action::Choose(vec![p1.into()]))?;
@@ -210,6 +216,8 @@ fn a_discarded_madness_creature_cast_for_its_madness_cost_stays_on_the_battlefie
         p2.pass_priority(),
     ])?;
     game.play([p2.discard([wurm, bears])])?;
+    game.tick();
+    game.tick();
     game.play([p1.pass_priority(), p2.pass_priority()])?;
     game.play([p2.accept()])?;
     game.tick();
@@ -289,6 +297,8 @@ fn pull_from_eternity_in_response_to_the_madness_trigger_puts_the_card_into_the_
         p2.pass_priority(),
     ])?;
     game.play([p2.discard([temper, bears])])?;
+    game.tick();
+    game.tick();
     assert!(
         game.moved(temper).to(EXILE).of(p2),
         "702.35a: exiled this way"

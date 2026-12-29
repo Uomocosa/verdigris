@@ -25,8 +25,10 @@ use crate::prelude::*;
 /// `r701_13a_exile_from_top`): it exiles until a nonland card whose mana value is less than
 /// this spell’s turns up. This spell is on the stack when the ability resolves, so its mana
 /// value includes the chosen X (202.3e: "X is treated as the number chosen for it while the
-/// object is on the stack"). The follow-up may cast the last card exiled without paying its
-/// mana cost (118.9, through the general cast during resolution, 608.2g), only if the
+/// object is on the stack"). If the cascade spell was countered, it is no longer on the
+/// stack when the ability resolves and the comparison reads its last known information
+/// (608.2h), which still includes the chosen X. The follow-up may cast the last card exiled without
+/// paying its mana cost (118.9, through the general cast during resolution, 608.2g), only if the
 /// resulting spell’s mana value is less: cast without paying, X is 0 (107.3b: "the only legal
 /// choice for X is 0"), so the comparison reads the card's mana value as it is in exile. The
 /// condition also carries the stop condition's nonland half, so no cast is offered when no

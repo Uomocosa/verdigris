@@ -86,6 +86,10 @@ use vocabulary::terms;
 /// the setup pipeline once the held rest has run and nothing else is held, so 608.2n removes the
 /// object that frame. Without the re-write the one released `Resolution` is consumed by 608.2n
 /// while the hold is still pending and the object stays on the stack and resolves again.
+/// `resolve_effects` drains every queued `Resolution` (one entry per object): reading only
+/// the next message per frame lets a re-queued message for the previous object lag the
+/// cursor behind the next object's, and 608.2n (later in the frame) then removes that next
+/// object before its instructions ever run.
 /// 608.2n: "As the final part of an ability's resolution, the ability is removed from the stack
 /// and ceases to exist."
 ///
@@ -309,8 +313,12 @@ fn resolve_effects(world: &mut World) {
         let messages = world.resource::<Messages<stack::Resolution>>();
         let may = world.resource::<stack::ResolutionMayState>();
         let mut cursor = may.resolutions_read.clone();
-        let spells: Vec<Entity> =
-            cursor.read(messages).next().map(|resolution| **resolution).into_iter().collect();
+        let mut seen = std::collections::HashSet::new();
+        let spells: Vec<Entity> = cursor
+            .read(messages)
+            .map(|resolution| **resolution)
+            .filter(|spell| seen.insert(*spell))
+            .collect();
         (spells, cursor)
     };
     world.resource_mut::<stack::ResolutionMayState>().resolutions_read = cursor;
@@ -598,6 +606,15 @@ fn hold_choose_rest(
     true
 }
 
+fn drop_held_nothing_rest(may: &mut stack::ResolutionMayState, spell: Entity) {
+    bevy::log::trace!(target: "verdigris::608.2c", ?spell, "resolve_instruction: object not on the stack");
+    if may.choose_pending == Some(spell) {
+        let _ = take_choose_rest(may, spell);
+        may.choose_pending = None;
+        may.choose_outstanding = 0;
+    }
+}
+
 fn resolve_instruction(
     world: &mut World,
     spell: Entity,
@@ -616,16 +633,13 @@ fn resolve_instruction(
         return None;
     };
     if !lookups.in_zone.get(spell).is_ok_and(|zone| answers.zones.contains(STACK, **zone)) {
-        if may.choose_pending == Some(spell) {
-            let _ = take_choose_rest(&mut may, spell);
-            may.choose_pending = None;
-            may.choose_outstanding = 0;
-        }
+        drop_held_nothing_rest(&mut may, spell);
         state.apply(world);
         return None;
     }
     let is_first = next.is_none();
     if may_waiting(&may, spell, is_first) {
+        bevy::log::trace!(target: "verdigris::608.2c", ?spell, pending = ?may.pending, decision_is_some = may.decision.is_some(), choose_rest_is_some = may.choose_rest.is_some(), "resolve_instruction: may waiting");
         state.apply(world);
         return None;
     }
@@ -641,10 +655,12 @@ fn resolve_instruction(
             created,
         )
     else {
+        bevy::log::trace!(target: "verdigris::608.2c", ?spell, has_ability = lookups.abilities.get(spell).is_ok(), has_characteristics_spell_ability = answers.characteristics(spell, false).spell_ability.is_some(), decision_is_some = may.decision.is_some(), pending = ?may.pending, "resolve_instruction: instruction_effect none");
         state.apply(world);
         return None;
     };
     let Ok(controller) = lookups.controllers.get(spell) else {
+        bevy::log::trace!(target: "verdigris::608.2c", ?spell, "resolve_instruction: no controller");
         state.apply(world);
         return None;
     };

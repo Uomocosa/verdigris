@@ -29,7 +29,7 @@ fn casting_ox_of_agonas_with_escape_exiles_eight_chosen_cards_and_enters_with_a_
     ]);
     let [ox] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(OX_OF_AGONAS)?;
     let [mountain] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MOUNTAIN)?;
-    let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
+    let [_forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
     let bears = game.player(p1).cards_in(GRAVEYARD).exactly::<8>(GRIZZLY_BEARS)?;
 
     game.play([p1.cast_in_form(
@@ -59,7 +59,8 @@ fn casting_ox_of_agonas_with_escape_exiles_eight_chosen_cards_and_enters_with_a_
     assert_eq!(game.pt(entered), Some(crate::pt!(5, 3)));
 
     game.play([p1.pass_priority(), p2.pass_priority()])?;
-    game.play([p1.discard([forest])])?;
+    game.tick();
+    game.tick();
     game.expect([P1
         .hand([GRIZZLY_BEARS; 3])
         .battlefield([MOUNTAIN, OX_OF_AGONAS])

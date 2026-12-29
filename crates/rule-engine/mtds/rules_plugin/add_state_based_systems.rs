@@ -64,7 +64,11 @@ mod tests {
         let mut app = App::new();
         add_state_based_systems(&mut app);
 
-        assert_eq!(app.get_schedule(Update).map(Schedule::systems_len), Some(8));
+        assert_eq!(
+            app.get_schedule(Update).map(Schedule::systems_len),
+            Some(9),
+            "8 + r104_1_game_ends is a chain of two (mark_the_game_ended, reveal_face_down_conspiracies)"
+        );
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
             Some(27)

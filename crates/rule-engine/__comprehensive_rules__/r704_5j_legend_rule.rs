@@ -112,6 +112,37 @@ mod tests {
     }
 
     #[test]
+    fn two_players_choosing_legends_at_the_same_time_each_keep_the_chosen_one() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([ISAMARU_HOUND_OF_KONDA, ISAMARU_HOUND_OF_KONDA]),
+            P2.battlefield([ISAMARU_HOUND_OF_KONDA, ISAMARU_HOUND_OF_KONDA]),
+        ]);
+        let [p1_keep, p1_bury] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(ISAMARU_HOUND_OF_KONDA)?;
+        let [p2_keep, p2_bury] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(ISAMARU_HOUND_OF_KONDA)?;
+
+        game.play([p1.pass_priority()])?;
+        for _ in 0..4 {
+            let Some(actions::Choice::Pick(choice)) = game.pending_choice() else {
+                break;
+            };
+            if choice.player == p1.id {
+                game.play([p1.keep_legendary(p1_keep)])?;
+            } else {
+                game.play([p2.keep_legendary(p2_keep)])?;
+            }
+        }
+
+        assert!(game.card(p1_keep).is_in(BATTLEFIELD).of(p1));
+        assert!(game.moved(p1_bury).to(GRAVEYARD).of(p1));
+        assert!(game.card(p2_keep).is_in(BATTLEFIELD).of(p2));
+        assert!(game.moved(p2_bury).to(GRAVEYARD).of(p2));
+        assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
+        Ok(())
+    }
+
+    #[test]
     fn a_face_down_legendary_permanent_has_no_name_and_is_not_legendary() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([ISAMARU_HOUND_OF_KONDA])

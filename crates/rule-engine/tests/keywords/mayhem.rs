@@ -25,6 +25,8 @@ fn casting_electros_bolt_with_mayhem_after_discarding_it_this_turn_deals_four_da
         game.tick();
     }
     game.play([p1.discard([bolt])])?;
+    game.tick();
+    game.tick();
     assert!(game.moved(bolt).to(GRAVEYARD).of(p1));
     let [bolt_in_graveyard] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
     game.play([p1.cast_in_form(
@@ -109,7 +111,7 @@ fn electros_bolt_in_the_graveyard_not_discarded_this_turn_cannot_be_cast() -> Te
 #[test]
 fn electros_bolt_cannot_be_cast_after_discarding_a_different_card_this_turn() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
-        P1.hand([FAITHLESS_SALVAGING, GRIZZLY_BEARS])
+        P1.hand([FAITHLESS_SALVAGING, GRIZZLY_BEARS, FOREST])
             .graveyard([ELECTROS_BOLT])
             .mana_pool(mana![3, R, R]),
         P2.battlefield([GRIZZLY_BEARS]),
@@ -143,7 +145,7 @@ fn electros_bolt_cannot_be_cast_after_discarding_a_different_card_this_turn() ->
 fn declining_mayhem_from_the_graveyard_aborts_the_cast_instead_of_paying_the_mana_cost()
 -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
-        P1.hand([FAITHLESS_SALVAGING, ELECTROS_BOLT]).mana_pool(mana![3, R, R]),
+        P1.hand([FAITHLESS_SALVAGING, ELECTROS_BOLT, FOREST]).mana_pool(mana![3, R, R]),
         P2.battlefield([GRIZZLY_BEARS]),
     ]);
     let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;

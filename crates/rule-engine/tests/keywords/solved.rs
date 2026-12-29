@@ -27,6 +27,8 @@ fn solved_triggered_ability_triggers_at_your_upkeep() -> TestResult {
         "702.169c: the solved ability triggers at your upkeep"
     );
     game.pass_priority_all()?;
+    game.tick();
+    game.tick();
     assert_eq!(
         game.player(p1).cards_in(HAND).count(),
         2,

@@ -800,7 +800,7 @@ mod tests {
     fn discarded_this_turn_agrees_after_the_spell_resolves_to_the_graveyard() -> TestResult {
         use vocabulary::prelude::*;
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([FAITHLESS_SALVAGING, ELECTROS_BOLT]).mana_pool(mana![2, R, R]),
+            P1.hand([FAITHLESS_SALVAGING, ELECTROS_BOLT, GRIZZLY_BEARS]).mana_pool(mana![2, R, R]),
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
         let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;
@@ -814,6 +814,8 @@ mod tests {
             game.tick();
         }
         game.play([p1.discard([bolt])])?;
+        game.tick();
+        game.tick();
         let [bolt_in_graveyard] =
             game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
         game.play([p1.cast_in_form(

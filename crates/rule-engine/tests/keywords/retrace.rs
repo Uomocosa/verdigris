@@ -53,6 +53,8 @@ fn casting_ravens_crime_with_retrace_discards_a_land_makes_the_target_discard_an
     );
     game.play([p1.pass_priority(), p2.pass_priority()])?;
     game.play([p1.pass_priority(), p2.pass_priority()])?;
+    game.tick();
+    game.tick();
     game.expect([
         P1.battlefield([SWAMP, MONASTERY_SWIFTSPEAR])
             .graveyard([FOREST, RAVENS_CRIME])

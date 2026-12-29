@@ -87,6 +87,8 @@ mod tests {
             p2.pass_priority(),
         ])?;
         game.play([p2.discard([discarded_bears])])?;
+        game.tick();
+        game.tick();
         assert!(game.moved(discarded_bears).to(GRAVEYARD).of(p2));
         game.play([TestPlayerActions::of(p1).targeting(bears)])?;
         game.play([p1.pass_priority(), p2.pass_priority()])?;

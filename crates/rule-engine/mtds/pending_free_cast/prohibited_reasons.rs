@@ -26,7 +26,7 @@ pub fn prohibited_reasons(
         events::cast::NOT_OWNED,
     ];
     let prohibited: Vec<rules::Why> = match &permission {
-        Some(rules::Legality::Legal) => Vec::new(),
+        Some(rules::Legality::Legal) | None => Vec::new(),
         Some(rules::Legality::Illegal(reasons)) => reasons
             .iter()
             .filter(|reason| match reason {
@@ -35,7 +35,6 @@ pub fn prohibited_reasons(
             })
             .copied()
             .collect(),
-        None => vec![rules::Why::NotPerformable],
     };
     bevy::log::debug!(
         target: "verdigris::608.2g",
@@ -43,7 +42,7 @@ pub fn prohibited_reasons(
         caster = ?pending.player,
         ?permission,
         prohibited = ?prohibited,
-        "601.3/608.2g: a cast during resolution follows 601.2a-i except priority, so the timing, priority, zone and ownership restrictions of an ordinary cast do not apply, but a rule prohibiting the cast (702.50b epic) still does"
+        "601.3/608.2g: a cast during resolution follows 601.2a-i except priority, so the timing, priority, zone and ownership restrictions of an ordinary cast do not apply, but a rule prohibiting the cast (702.50b epic) still does; permission None (no solver row, e.g. a card revealed from a library, which the solver does not project as a cast candidate) is not a prohibition"
     );
     prohibited
 }

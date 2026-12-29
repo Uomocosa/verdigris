@@ -7,7 +7,7 @@ use crate::{EXILE, GRAVEYARD, HAND};
 fn faithless_salvaging_cast_on_its_controllers_turn_is_offered_at_that_players_next_upkeep_not_the_opponents()
 -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
-        P1.hand([FAITHLESS_SALVAGING, GRIZZLY_BEARS]).mana_pool(mana![1, R]),
+        P1.hand([FAITHLESS_SALVAGING, GRIZZLY_BEARS, FOREST]).mana_pool(mana![1, R]),
         P2,
     ]);
     let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;
@@ -64,7 +64,7 @@ fn faithless_salvaging_cast_on_its_controllers_turn_is_offered_at_that_players_n
 fn faithless_salvaging_cast_from_hand_exiles_and_declining_rebound_at_the_next_upkeep_leaves_it_exiled()
 -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
-        P1.hand([FAITHLESS_SALVAGING, GRIZZLY_BEARS]).mana_pool(mana![1, R]),
+        P1.hand([FAITHLESS_SALVAGING, GRIZZLY_BEARS, FOREST]).mana_pool(mana![1, R]),
         P2,
     ]);
     let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;

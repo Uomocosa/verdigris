@@ -150,16 +150,16 @@ mod tests {
     #[test]
     fn a_commander_put_into_the_library_may_go_to_the_command_zone_instead() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.commanders([GRIZZLY_BEARS]).hand([TIME_EBB]).mana_pool(mana![3, G, U]),
+            P1.commanders([GRIZZLY_BEARS]).hand([BANISHING_STROKE]).mana_pool(mana![6, G, W]),
             P2,
         ]);
         let [commander] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(GRIZZLY_BEARS)?;
-        let [time_ebb] = game.player(p1).cards_in(HAND).exactly::<1>(TIME_EBB)?;
+        let [banishing_stroke] = game.player(p1).cards_in(HAND).exactly::<1>(BANISHING_STROKE)?;
 
         game.play([p1.cast(commander).pass_priority(), p2.pass_priority()])?;
         let [commander] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([
-            p1.cast(time_ebb).targeting(commander).pass_priority(),
+            p1.cast(banishing_stroke).targeting(commander).pass_priority(),
             p2.pass_priority(),
         ])?;
 

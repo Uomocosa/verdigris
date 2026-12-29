@@ -282,9 +282,10 @@ mod tests {
             p1.cast(mind_rot).targeting(p1).pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.tick();
+        game.tick();
         let [forest_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(FOREST)?;
-        let [mind_rot_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(MIND_ROT)?;
-        game.play([p1.arrange_graveyard([forest_buried, mind_rot_buried])])?;
+        let [_mind_rot_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(MIND_ROT)?;
         game.play([p1.play_land(forest_buried)])?;
 
         assert!(game.moved(forest_buried).to(BATTLEFIELD).of(p1));
@@ -360,9 +361,10 @@ mod tests {
             p1.cast(mind_rot).targeting(p1).pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.tick();
+        game.tick();
         let [forest_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(FOREST)?;
-        let [mind_rot_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(MIND_ROT)?;
-        game.play([p1.arrange_graveyard([forest_buried, mind_rot_buried])])?;
+        let [_mind_rot_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(MIND_ROT)?;
         game.play([p1.end_turn(), p2.end_turn()])?;
         assert!(game.moved(forest).to(GRAVEYARD).of(p1));
 

@@ -35,6 +35,8 @@ fn consign_from_hand_then_oblivion_from_the_graveyard_exiles_the_card() -> TestR
         p2.pass_priority(),
     ])?;
     game.play([p2.discard([discard_1, discard_2])])?;
+    game.tick();
+    game.tick();
     assert!(
         game.moved(discard_1).to(GRAVEYARD).of(p2),
         "Oblivion resolved"

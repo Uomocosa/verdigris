@@ -481,10 +481,11 @@ mod tests {
             p2.pass_priority(),
         ])
         .unwrap();
+        game.tick();
+        game.tick();
         assert!(game.moved(forest).to(GRAVEYARD).of(p1));
         let [forest_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(FOREST).unwrap();
         let [mind_rot_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(MIND_ROT).unwrap();
-        game.play([p1.arrange_graveyard([forest_buried, mind_rot_buried])]).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
@@ -561,10 +562,11 @@ mod tests {
             p2.pass_priority(),
         ])
         .unwrap();
+        game.tick();
+        game.tick();
         assert!(game.moved(forest).to(GRAVEYARD).of(p1));
         let [forest_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(FOREST).unwrap();
         let [mind_rot_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(MIND_ROT).unwrap();
-        game.play([p1.arrange_graveyard([forest_buried, mind_rot_buried])]).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
@@ -631,6 +633,8 @@ mod tests {
             p2.pass_priority(),
         ])
         .unwrap();
+        game.tick();
+        game.tick();
         assert!(game.moved(forest).to(GRAVEYARD).of(p2));
         let [crucible] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CRUCIBLE_OF_WORLDS).unwrap();
@@ -717,9 +721,10 @@ mod tests {
             p2.pass_priority(),
         ])
         .unwrap();
+        game.tick();
+        game.tick();
         let [forest_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(FOREST).unwrap();
         let [mind_rot_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(MIND_ROT).unwrap();
-        game.play([p1.arrange_graveyard([forest_buried, mind_rot_buried])]).unwrap();
         game.play([p1.end_turn(), p2.end_turn()]).unwrap();
         assert!(game.moved(forest).to(GRAVEYARD).of(p1));
         let [crucible] =
