@@ -6,8 +6,8 @@ pub use basic::cast_with_additional_costs::CastWithAdditionalCosts;
 pub use basic::chosen_x::ChosenX;
 pub use basic::colors_of_mana_spent::ColorsOfManaSpent;
 pub use basic::components::{
-    AssistChosen, AssistResolved, CardCopy, CastDuringResolutionOutcome, CastFromZone,
-    CastWithAlternativeCost, CastingStage, ChosenModes, ChosenTarget, ChosenTargets,
+    AssistChosen, AssistResolved, AwaitingHybridColor, CardCopy, CastDuringResolutionOutcome,
+    CastFromZone, CastWithAlternativeCost, CastingStage, ChosenModes, ChosenTarget, ChosenTargets,
     DelayedTrigger, ExiledMaterialsChosen, GiftPromisedTo, NormalZonePermission, PendingTrigger,
     ResolvingModes, ResolvingSplit, ReturnedChosen, SpellCopy, SplicedCards, TapOthersChosen,
     TargetsChecked, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,

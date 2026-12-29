@@ -11,8 +11,8 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// 107.4e: “Each one represents a cost that can be paid in one of two ways” — when both
-/// colours are in the pool the payer cannot yet choose which one pays {W/B};
-/// `assign_hybrid` takes the first colour that works.
+/// colours are in the pool the payer chooses which one pays {W/B} (`wait_for_payment` asks,
+/// `r608_2c`); with only one of the colours in the pool, that colour pays.
 #[keyword("702.101/extort")]
 pub fn extort() -> logic::Keyword {
     whenever(YOU.cast(spell()), |_| {

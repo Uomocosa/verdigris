@@ -59,8 +59,9 @@ type PayingSpell<'w, 's> = Query<
 /// 601.2b asks the caster to announce, for each Phyrexian symbol, whether they intend to pay 2
 /// life or a corresponding colored mana cost. This engine takes that announcement at payment
 /// (601.2h), as a number: how many of the spell's Phyrexian symbols are paid with life. It is
-/// asked only when the pool (after the 601.2g window) can pay every symbol with mana and the
-/// caster could pay 2 life, so a cast that can only be paid one way needs no announcement.
+/// asked only when the pool can pay every symbol with mana, or the caster has a mana source,
+/// and the caster could pay 2 life, so a cast that can only be paid one way needs no announcement.
+/// The announcement is taken before the 601.2g mana window, as 601.2b orders it.
 /// When the pool cannot pay the whole cost, the smallest set of Phyrexian symbols paid with
 /// life that leaves the rest payable is taken, following the printed order of
 /// `Mana::phyrexian_symbols`; the per-symbol identity of an announced count is not asked
@@ -70,15 +71,6 @@ type PayingSpell<'w, 's> = Query<
 /// (`stack::PhyrexianLifePaid`, for 702.150a through 400.7d), and 601.2h then pays the
 /// remainder from the pool. An activated ability's Phyrexian cost is not taken here (no
 /// fixture reaches it); it still pays only from the pool.
-///
-/// Known difference (601.2b, 107.4f): `ask_or_pay_for_phyrexian_symbols` skips a spell while
-/// the caster `has_mana_source` (an untapped land or mana ability) and the pool can't pay yet.
-/// So with an empty pool and one untapped Forest, Gut Shot gets no life announcement, the
-/// caster is never asked, and passing priority cancels the cast (`Rejected::CannotPay`). 601.2b
-/// has the caster announce life or mana for each Phyrexian symbol before the mana is paid
-/// (601.2g comes after 601.2b), so the cast should go through with 2 life paid. Test:
-/// `a_player_with_only_an_untapped_land_pays_life_for_gut_shot` (ignored). Fix proposal: ask the
-/// life number before the mana window whenever the caster has at least 2 life.
 pub fn r119_4_r119_8_pay_life() -> ScheduleConfigs<ScheduleSystem> {
     (
         take_the_phyrexian_announcement,
@@ -250,30 +242,32 @@ fn ask_or_pay_for_phyrexian_symbols(
         let Ok(life) = lives.get(***controller) else {
             continue;
         };
+        let maximum = u32::try_from((**life / 2).max(0))
+            .unwrap_or(0)
+            .min(u32::try_from(symbols.len()).unwrap_or(u32::MAX));
         let mut pool_copy = *pool;
         if pool_copy.pay(mana) {
             if **life >= 2 {
-                let maximum = u32::try_from((**life / 2).max(0))
-                    .unwrap_or(0)
-                    .min(u32::try_from(symbols.len()).unwrap_or(u32::MAX));
                 bevy::log::trace!(
                     target: "verdigris::601.2b",
                     ?spell,
                     maximum,
                     "601.2b: the pool can pay the Phyrexian symbols with mana, so the caster announces how many to pay with life"
                 );
-                asks.write(actions::Ask(actions::Choice::Number(
-                    actions::NumberChoice {
-                        player: **controller,
-                        source: spell,
-                        maximum,
-                    },
-                )));
-                commands.entity(spell).insert(stack::CastingStage::AwaitingPhyrexianChoice);
+                announce_phyrexian_life(&mut asks, &mut commands, spell, **controller, maximum);
             }
             continue;
         }
         if answers.has_mana_source(**controller) {
+            if **life >= 2 {
+                bevy::log::trace!(
+                    target: "verdigris::601.2b",
+                    ?spell,
+                    maximum,
+                    "601.2b: the caster has a mana source, so the choice between life and mana is announced before the mana is paid"
+                );
+                announce_phyrexian_life(&mut asks, &mut commands, spell, **controller, maximum);
+            }
             continue;
         }
         let Some(subset) = smallest_payable_subset(&symbols, mana, *pool) else {
@@ -304,6 +298,23 @@ fn ask_or_pay_for_phyrexian_symbols(
             count,
         );
     }
+}
+
+fn announce_phyrexian_life(
+    asks: &mut MessageWriter<actions::Ask>,
+    commands: &mut Commands,
+    spell: Entity,
+    caster: players::PlayerId,
+    maximum: u32,
+) {
+    asks.write(actions::Ask(actions::Choice::Number(
+        actions::NumberChoice {
+            player: caster,
+            source: spell,
+            maximum,
+        },
+    )));
+    commands.entity(spell).insert(stack::CastingStage::AwaitingPhyrexianChoice);
 }
 
 fn pay_symbols_with_life(
@@ -459,14 +470,13 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: with an empty pool and one untapped Forest, Gut Shot is rejected as CannotPay instead of paying 2 life; expected: 107.4f, 601.2b (announce life for the Phyrexian symbol before the mana is paid); fix: ask the life-or-mana number before the mana window whenever the caster has 2 life, also when the pool can't pay yet"]
     fn a_player_with_only_an_untapped_land_pays_life_for_gut_shot() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.hand([GUT_SHOT]).battlefield([FOREST]).life(20), P2]);
         let [gut_shot] = game.player(p1).cards_in(HAND).exactly::<1>(GUT_SHOT)?;
 
         game.play([
-            p1.cast(gut_shot).targeting(p2).pass_priority(),
+            p1.cast(gut_shot).targeting(p2).choose_number(1).pass_priority(),
             p2.pass_priority(),
         ])?;
 

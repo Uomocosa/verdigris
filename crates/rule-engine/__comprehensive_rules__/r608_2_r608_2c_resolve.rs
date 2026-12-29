@@ -167,6 +167,7 @@ pub fn r608_2_r608_2c_resolve() -> ScheduleConfigs<ScheduleSystem> {
     (
         take_the_may_answer,
         ask_for_may,
+        take_the_hybrid_color_answer,
         wait_for_payment,
         resolve_effects,
     )
@@ -1140,39 +1141,150 @@ fn hold_payment<E: Event>(
     true
 }
 
+fn take_the_hybrid_color_answer(
+    mut answers: MessageReader<actions::Answered>,
+    mut commands: Commands,
+    mut payment: ResMut<stack::ResolutionPayment>,
+    awaiting: Query<&stack::AwaitingHybridColor>,
+) {
+    for answered in answers.read() {
+        let actions::Choice::Modes(choice) = &answered.choice else {
+            continue;
+        };
+        let actions::Action::ChooseModes(modes) = &answered.answer else {
+            continue;
+        };
+        let spell = choice.source;
+        let Ok(slot) = awaiting.get(spell) else {
+            continue;
+        };
+        let Some(mode) = modes.first().copied() else {
+            continue;
+        };
+        let Some((first, second)) = logic::hybrid_pair(**slot) else {
+            continue;
+        };
+        let color = if mode == 0 { first } else { second };
+        let Some((held_spell, payer, cost)) = **payment else {
+            continue;
+        };
+        if held_spell != spell {
+            continue;
+        }
+        let Some(count) = cost.hybrid.get(**slot).copied() else {
+            continue;
+        };
+        bevy::log::trace!(
+            target: "verdigris::107.4e",
+            ?spell,
+            ?payer,
+            slot = **slot,
+            ?color,
+            count,
+            "107.4e: the payer chose the colour paid for the hybrid symbol"
+        );
+        let mut announced = cost;
+        if let Some(symbol) = announced.hybrid.get_mut(**slot) {
+            *symbol = 0;
+        }
+        match color {
+            terms::Color::White => announced.white = announced.white.saturating_add(count),
+            terms::Color::Blue => announced.blue = announced.blue.saturating_add(count),
+            terms::Color::Black => announced.black = announced.black.saturating_add(count),
+            terms::Color::Red => announced.red = announced.red.saturating_add(count),
+            terms::Color::Green => announced.green = announced.green.saturating_add(count),
+        }
+        **payment = Some((spell, payer, announced));
+        commands.entity(spell).remove::<stack::AwaitingHybridColor>();
+    }
+}
+
 fn wait_for_payment(
     mut payment: ResMut<stack::ResolutionPayment>,
     mut may: ResMut<stack::ResolutionMayState>,
     mut resolutions: MessageWriter<stack::Resolution>,
+    mut asks: MessageWriter<actions::Ask>,
+    mut commands: Commands,
     mut sets: ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
+    awaiting: Query<&stack::AwaitingHybridColor>,
 ) {
     let Some((spell, payer, cost)) = **payment else {
         return;
     };
+    let snapshot = sets.p1().get_mut(*payer).map(|pool| *pool).ok();
+    let payable = snapshot.is_some_and(|pool| {
+        let mut trial = pool;
+        trial.pay(cost)
+    });
+    if !payable {
+        if sets.p0().has_mana_source(payer) {
+            return;
+        }
+        bevy::log::debug!(
+            target: "verdigris::118.12",
+            ?spell,
+            ?payer,
+            ?cost,
+            "cannot pay (118.3): taking the otherwise branch"
+        );
+        commands.entity(spell).remove::<stack::AwaitingHybridColor>();
+        may.pending = None;
+        may.decision = Some(false);
+        resolutions.write(stack::Resolution(spell));
+        **payment = None;
+        return;
+    }
+    let Some(pool) = snapshot else {
+        return;
+    };
+    if awaiting.get(spell).is_ok() {
+        return;
+    }
+    let count_of = |color: terms::Color| match color {
+        terms::Color::White => pool.white,
+        terms::Color::Blue => pool.blue,
+        terms::Color::Black => pool.black,
+        terms::Color::Red => pool.red,
+        terms::Color::Green => pool.green,
+    };
+    for (slot, count) in cost.hybrid.iter().enumerate() {
+        if *count == 0 {
+            continue;
+        }
+        let Some((first, second)) = logic::hybrid_pair(slot) else {
+            continue;
+        };
+        if count_of(first) > 0 && count_of(second) > 0 {
+            bevy::log::trace!(
+                target: "verdigris::107.4e",
+                ?spell,
+                ?payer,
+                slot,
+                first = ?first,
+                second = ?second,
+                "107.4e: both colours are in the pool, so the payer chooses which colour pays the hybrid symbol"
+            );
+            asks.write(actions::Ask(actions::Choice::Modes(actions::ModeChoice {
+                player: payer,
+                source: spell,
+                legal: [0, 1].into_iter().collect(),
+                total: 2,
+                count: actions::Count::exactly(1),
+            })));
+            commands.entity(spell).insert(stack::AwaitingHybridColor(slot));
+            return;
+        }
+    }
     let paid = sets.p1().get_mut(*payer).is_ok_and(|mut pool| pool.pay(cost));
     if paid {
         bevy::log::debug!(target: "verdigris::118.12", ?spell, ?payer, ?cost, "cost paid");
+        commands.entity(spell).remove::<stack::AwaitingHybridColor>();
         may.pending_effect = may.pending_effect.take().map(the_branch_for_yes);
         may.pending = None;
         may.decision = Some(true);
         resolutions.write(stack::Resolution(spell));
         **payment = None;
-        return;
     }
-    if sets.p0().has_mana_source(payer) {
-        return;
-    }
-    bevy::log::debug!(
-        target: "verdigris::118.12",
-        ?spell,
-        ?payer,
-        ?cost,
-        "cannot pay (118.3): taking the otherwise branch"
-    );
-    may.pending = None;
-    may.decision = Some(false);
-    resolutions.write(stack::Resolution(spell));
-    **payment = None;
 }
 
 fn effect_context<'a, E: Event>(

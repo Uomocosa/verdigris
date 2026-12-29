@@ -70,7 +70,6 @@ fn extort_paid_with_black_makes_each_opponent_lose_and_you_gain() -> TestResult 
     Ok(())
 }
 #[test]
-#[ignore = "known bug: the payer can't choose the hybrid color; expected: 107.4e; fix: ask when both colors are available"]
 fn extort_paid_with_black_leaves_white_in_the_pool() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([BASILICA_SCREECHER]).hand([GRIZZLY_BEARS]).mana_pool(mana![1, G, W, B]),
@@ -79,6 +78,13 @@ fn extort_paid_with_black_leaves_white_in_the_pool() -> TestResult {
     let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
     game.play([p1.cast(bears), p1.pass_priority(), p2.pass_priority()])?;
     game.play([p1.accept()])?;
+    game.tick();
+    game.tick();
+    assert!(
+        game.pending_choice().is_some(),
+        "107.4e: both colours are in the pool, so the payer chooses which colour pays {{W/B}}"
+    );
+    game.play([TestPlayerActions::of(p1).choose_modes(&[1])])?;
     game.tick();
     game.tick();
     game.tick();

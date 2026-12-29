@@ -29,10 +29,9 @@ use crate::prelude::*;
 /// The reduction is written in this keyword (`THIS.costs_less(paid_with(ID).mana_value())`):
 /// when the sacrifice answer is taken (`r601_2h_pay`) the engine reads it back, resolves
 /// `paid_with(ID)` to the sacrificed permanent and lowers the spell's generic mana
-/// by its mana value (202.3). A token that copies a card acquires the copied mana cost (707.2), so
-/// sacrificing it reduces by the copied card's mana value; that case is recorded as a known bug in
-/// `r601_2h_pay` (the token's definition cost is read as {0} there). No card here reads “was
-/// cast with emerge” back, so no such builder is offered yet.
+/// by its mana value (202.3). A token that copies a card acquires the copied mana cost (707.2) in
+/// its characteristics, so sacrificing it reduces by the copied card's mana value. No card here
+/// reads “was cast with emerge” back, so no such builder is offered yet.
 #[keyword("702.119a/emerge")]
 pub fn emerge(cost: logic::Mana) -> logic::Keyword {
     emerge_cost(creature(), cost);
