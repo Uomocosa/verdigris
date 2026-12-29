@@ -217,6 +217,19 @@ mod tests {
     use crate::testing::*;
     use crate::zones;
 
+    const EXILE_CAST_AND_GAIN: Card = Card {
+        name: TestCardName("Exile Cast And Gain"),
+        definition: || {
+            use vocabulary::prelude::*;
+            cards::sorcery("Exile Cast And Gain", cost![W]).spell(
+                exile_from_top_of(LIBRARY.of(YOU)).until(card_type(CREATURE)).then(|exiled| {
+                    YOU.may(cast_without_paying(exiled.last()))
+                        & put(exiled.not_cast()).on_bottom_of(LIBRARY.of(YOU))
+                }) & gain_life(3),
+            )
+        },
+    };
+
     #[test]
     fn cascade_casts_the_found_spell_without_paying_and_puts_the_rest_on_the_bottom() -> TestResult
     {
@@ -271,6 +284,38 @@ mod tests {
 
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert!(game.player(p1).cards_in(BATTLEFIELD).has(BLOODBRAID_ELF));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: an instruction after an exile-from-the-top follow-up that casts the exiled card is lost, so gain 3 life never happens (20 life); expected: 608.2c, \"The controller of the spell or ability follows its instructions in the order written\"; fix: keep the held instructions in r701_13a_exile_from_top, r701_20a_reveal_top and r608_2g_put_rest_after_cast instead of overwriting them, then hold RevealTop in split_at_choose too"]
+    fn gain_after_a_cast_exiled_card_still_applies() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([EXILE_CAST_AND_GAIN]).mana_pool(mana![W]).library([GRIZZLY_BEARS, FOREST]),
+            P2,
+        ]);
+        let [spell] = game.player(p1).cards_in(HAND).exactly::<1>(EXILE_CAST_AND_GAIN)?;
+        game.play([p1.cast(spell).pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.play([p1.accept()])?;
+        for _ in 0..40 {
+            game.tick();
+        }
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        for _ in 0..12 {
+            game.tick();
+        }
+        assert!(
+            game.player(p1).cards_in(BATTLEFIELD).has(GRIZZLY_BEARS),
+            "701.13a: the exiled Grizzly Bears was cast"
+        );
+        assert_eq!(
+            game.life(p1),
+            23,
+            "608.2c: the instruction after the exile, gain 3 life, still applies"
+        );
         Ok(())
     }
 }
