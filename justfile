@@ -30,18 +30,11 @@ default:
 build:
     cargo build --workspace --all-targets --all-features
 
-# PATTERN filters on the full test path; empty matches everything.
 [group('dev')]
-[doc('Run workspace tests matching PATTERN (nextest; empty matches all).')]
-t PATTERN="" *FLAGS:
-    {{ _queue }} cargo nextest run --workspace --all-targets --all-features --no-run
-    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
-
-[group('dev')]
-[doc('Filtered tests of ONE package: builds only its test binaries.')]
-tp PACKAGE PATTERN *FLAGS:
+[doc('All tests of ONE package, without stopping at the first failure: once, when a job is written.')]
+tp PACKAGE:
     {{ _queue }} cargo nextest run -p {{ PACKAGE }} --tests --all-features --no-run
-    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run -p {{ PACKAGE }} --tests --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
+    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run -p {{ PACKAGE }} --tests --all-features --no-tests=pass --no-fail-fast
 
 [group('dev')]
 [doc('Run the Criterion benches (by hand; not part of test or the hooks).')]

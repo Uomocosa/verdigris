@@ -22,7 +22,7 @@ Comprehensive Rules headlessly on Bevy ECS; the desktop UI is built with gpui. M
 ```bash
 just setup      # install the prek git hooks (one-time per clone)
 just build      # build the workspace
-just t          # run the tests (nextest, optional name pattern)
+just test       # run the fast test suite (nextest)
 just previews   # render the UI preview tests (optional name pattern, --resend)
 just ci         # build, then the full prek gate (fmt, clippy, lint, test)
 ```

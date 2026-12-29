@@ -154,13 +154,13 @@ checks.
 Same line coverage doesn't prove a duplicate. Before deleting a test, name the wrong engine that
 only it would catch; if there is one, keep the test or move its check into the other.
 
-Red first applies only to a bug fix: write the test by the reuse order above,
-run it red on the old code, then fix. Any other test (new behaviour, or a
+A known bug's test was seen red when it was recorded: its fix only removes the
+`#[ignore]`. Any other test (a new bug, new behaviour, or a
 refactor's changed assert) is written together with the code, by the same
-reuse order, and runs in the milestone's test job; it is not run red first.
+reuse order, and runs in the job's one test run; it is not run red first.
 A refactor adds no test: players see the same game, and an assert on internal
 bookkeeping becomes one on what players see. A refactor that uncovers a CR bug
-becomes a fix: red first, as bug fixes are.
+becomes a fix with its own test.
 
 A new test's report line says which behaviour it shows, and which existing
 tests were checked and why they cannot show it. No such line, no test. Reports

@@ -23,31 +23,25 @@ Run tasks through the justfile; never pipe `just` into `tail`/`head`/`grep` (app
 just fmt        # cargo fmt --all -- --check
 just clippy     # clippy, warnings deny
 just lint       # lele-lint, lele-bevy-lint and the verdigris rules on every crate
-just t <pat>    # nextest, only tests whose path matches <pat> (~1-2s warm)
-just tp <pkg> <pat>  # filtered tests of one package (builds only its test binaries)
-just test       # fast suite, excludes tagged previews/_slow (~30s warm): once, before committing
+just tp <pkg>   # all tests of one package: once, when everything is written
+just test       # fast suite, excludes tagged previews/_slow; the pre-push hook runs it
 just test-all   # fast suite + previews + slow (pre-push hook)
 just ci         # build + full prek gate
 ```
 
-`t`, `tp` and `test` wait in a queue: one test build at a time on this PC. No output for a while means waiting, not hanging: give the
+`tp` and `test` wait in a queue: one test build at a time on this PC. No output for a while means waiting, not hanging: give the
 command the longest timeout you have and don't start it twice.
 
 ### How to iterate
 
-In a job of a milestone (`definition-work-terms`) you write and compile, tests included; if it changes behaviour, you then run its own tests once, at the end (step 3). The whole suite runs once per milestone. The steps below are for a bug fix, for the
-milestone's test job, and for work outside a plan.
-
-Repeat per behaviour; a job with several separate behaviours doesn't write them all before the first test run.
-
-1. **Start**: write the test (rule 6) and run it once with `just tp <pkg> <pat>`: it fails, for the reason you expect.
-2. **Iterate**: write the code with only `just clippy 2>&1` until it compiles without warnings. It also checks the test code, and the commit hook reuses
+1. **Write** all the code and its tests (rule 6) with only `just clippy 2>&1` until it compiles without warnings. It also checks the test code, and the commit hook reuses
    its result; `cargo check` would do the same work a second time. At most three run at once on this PC, so it may wait. It runs no test: never report it as one. `CARGO_TARGET_DIR` must be set (it is in a Delta
    worker copy); otherwise prefix `CARGO_TARGET_DIR="$(just --evaluate CARGO_TARGET_DIR)"`.
-3. **Conclude**: `just tp <pkg> 'a|b|c' --no-fail-fast`, all the tests you need in one call, and again only after an edit. Red → read every failure, fix them together, check, then run again. "0 tests run" is a failure.
+2. **Test once**: `just tp <pkg> 2>&1` for each package you changed. Red → read every failure, fix them together, compile, then run again. "0 tests run" is a failure.
    The same test still red after a fix you expected to work → stop and report (what you expected, what happened, likely causes).
+3. The whole suite runs only in the pre-push hook: don't run it beforehand.
 
-Once at the end, before the commit: `cargo fmt`, then `just lint` and `just clippy`, each until clean; it shows all its errors at once, so fix them together. Then `just test` (not in a job of a milestone).
+Once at the end, before the commit: `cargo fmt`, then `just lint` and `just clippy`, each until clean; it shows all its errors at once, so fix them together.
 The commit hooks run the same three, one after the other, and stop after the first that fails.
 
 If a git hook fails on your own change, fix it; for any other cause, stop and report it. Never use `--no-verify`.
@@ -89,7 +83,7 @@ After: <code or one sentence>
 ## Working with AI assistants
 
 1. Read the relevant files and existing patterns before changing anything.
-2. Follow "How to iterate". Skip the final `just test` only if you push right after: the pre-push hook runs it.
+2. Follow "How to iterate".
 3. Keep the change behaviour-preserving unless the task says otherwise.
 
 ## Verdigris rules

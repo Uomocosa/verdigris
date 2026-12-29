@@ -1,6 +1,6 @@
 ---
 name: land
-description: Push one milestone of verdigris - take a fixed commit of the shared folder into the push clone, check it, push it to delta through the full-suite hook, then clean up the landed jobs. Run by a land worker the orchestrator starts, after the milestone's jobs have landed in the shared folder.
+description: Push one milestone of verdigris - take a fixed commit of the shared folder into the push clone, check it and push it to main through the full-suite hook. Run by a land worker the orchestrator starts, after the milestone's jobs have landed in the shared folder.
 disable-model-invocation: true
 metadata:
   delta-action: land
@@ -32,8 +32,8 @@ never force-push. Run builds and the push at low priority:
    - CR quotes: `python3 scripts/check-quotes.py docs/MagicCompRules-20250919.txt $(git diff --name-only --diff-filter=d origin/main | grep '\.rs$')`
      prints `mismatches: 0`. A mismatch → report it; never reword the CR.
 3. **Push**: `git push origin HEAD:main`. The pre-push hook runs `just test-all`; don't run it beforehand too. A push that
-   returns in seconds had no hook: run `just test-all` at once and report it. Red → nothing was pushed: `delta blame <file>`
-   in the shared folder names the job responsible; report it, the fix is a new job. Never weaken a test or a rule.
+   returns in seconds had no hook: run `just test-all` at once and report it. Red → nothing was pushed: report EVERY failed test with its
+   message, grouped by cause, and the job responsible (`delta blame <file>` in the shared folder). Fix nothing. Never weaken a test or a rule.
 4. **`origin/main` has commits the shared folder lacks** (pushed from another PC): in the shared folder, when it is clean:
    `git fetch origin main && flock .git/orchestrator.lock git rebase origin/main`. Conflict →
    `git rebase --abort` and report. Then start again at step 1 with the new HEAD.

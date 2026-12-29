@@ -15,14 +15,14 @@ Do the job yourself in this turn. Never start subagents. Don't end your turn unt
 - Quote only CR sentences found in `docs/MagicCompRules-20250919.txt` (`grep -nE "^<number>"`). Keyword or rule job: sources as `verdigris-vocabulary` §3 step 1 says.
 - A plan's "after" snippets were never compiled, and its line numbers move: grep for the names.
 - Code goes in the owning rule file; a helper that several rule files need goes in a normal `mtds/` module (VRDG002: one pub fn per rule file). Keep structured `bevy::log` lines.
-- A builder, constant or type goes away or gets a new name: grep the old name in code, docs, `.opencode/skills` and `.agents`. The code is yours; the documents are `Shared documents:` lines.
+- A builder, constant or type goes away or gets a new name: grep the old name in code, docs, `.opencode/skills` and `.agents`. Both are yours.
 - Before changing production code on a red test, check the test's own setup (unanswered prompt, missing mana, wrong step).
 - A red test surprises you → load `definition-logging`.
 
 ## Running things
-- `just tp` takes the PACKAGE name: `verdigris-rule-engine`, `vocabulary`, `verdigris-lint`, `verdigris-parser`. "cannot specify features for packages outside of workspace" = wrong name. "0 tests run" exits 0 but is a failure.
+- `just tp <package>` runs all tests of one package: `verdigris-rule-engine`, `vocabulary`, `verdigris-lint`, `verdigris-parser`. "cannot specify features for packages outside of workspace" = wrong name. "0 tests run" exits 0 but is a failure.
 - Every cargo run prints ``invalid type: boolean `true` .. allow-unwrap-in-tests`` from a dependency's test crate: ignore it. Only the exit code and the last error count.
-- `just test` (test job only): time limit of one hour, the queue counts too.
+- Never `just test`: the push runs it. Give `just tp` the longest time limit you have: the queue counts too.
 
 ## Before you commit
 `cargo fmt`, then `just lint 2>&1` and `just clippy 2>&1` until both are clean. Then
