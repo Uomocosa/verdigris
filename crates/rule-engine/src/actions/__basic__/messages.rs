@@ -19,6 +19,7 @@ pub struct DiscardRequest {
     pub player: players::PlayerId,
     pub count: u32,
     pub cause: rules::EventId,
+    pub spell: Entity,
 }
 
 #[derive(Message, Debug, Clone, PartialEq, Eq)]

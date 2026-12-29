@@ -10,7 +10,7 @@ pub use basic::components::{
     CastWithAlternativeCost, CastingStage, ChosenModes, ChosenTarget, ChosenTargets,
     DelayedTrigger, ExiledMaterialsChosen, GiftPromisedTo, NormalZonePermission, PendingTrigger,
     ResolvingModes, ResolvingSplit, ReturnedChosen, SpellCopy, SplicedCards, TapOthersChosen,
-    TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,
+    TargetsChecked, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,
 };
 pub use basic::entering_choices_made::{EnteringChoicesMade, EnteringChoicesMadeItem};
 pub use basic::enums::{CastCostOrigin, PendingTopKind};

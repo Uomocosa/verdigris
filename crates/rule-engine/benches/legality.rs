@@ -314,6 +314,7 @@ fn bench_board(criterion: &mut Criterion, label: &str, board: Board) {
             bears_1,
             actions::CandidateCheck::Discard {
                 cause: events::Discard::ID,
+                spell: *bears_1,
             },
             "pick_discard",
         );

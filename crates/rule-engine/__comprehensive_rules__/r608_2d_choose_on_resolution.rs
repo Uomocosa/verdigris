@@ -35,10 +35,10 @@ use vocabulary::logic;
 /// its instructions in the order written"): `r608_2_r608_2c_resolve` holds the instructions
 /// after the choice and resumes them only after the answer is applied here. A `Choose`
 /// nested inside another kind (a conditional branch, `Each`) is not split that way, so
-/// instructions after it can still settle first. A search (701.23a) waits the same way
-/// (`r701_23a`). The older request kinds (sacrifice, discard, exchange) still do not: their
-/// siblings settle before the answer, differing from 608.2c's "follows its instructions in the
-/// order written".
+/// instructions after it can still settle first. A search (701.23a) and a discard
+/// (701.9b) wait the same way (`r701_23a`, `r701_9b_choose_discards`). The older request
+/// kinds (sacrifice, exchange) still do not: their siblings settle before the answer,
+/// differing from 608.2c's "follows its instructions in the order written".
 ///
 /// "If an effect divides or distributes something, such as damage or counters, as a player
 /// chooses among any number of untargeted players and/or objects, the player chooses the

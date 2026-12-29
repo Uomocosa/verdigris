@@ -27,7 +27,10 @@ use crate::zones;
 /// controlled that spell as it resolved.
 ///
 /// The follow-up runs with the moved object’s controller when it has one (a spell on the stack
-/// carries its caster as its controller), falling back to its owner.
+/// carries its caster as its controller), falling back to its owner. A `Modes` follow-up is
+/// not performed here (the performer does nothing for `Modes`, `kind_and_targets`):
+/// `r608_2_r608_2c_resolve` returns it as the resolving spell's next instruction, where
+/// `expand_mode` follows the next chosen mode (700.2).
 pub fn r400_7j_perform_follow_up_on_moved_object(
     mut moves: MessageReader<Did<events::MoveToZone>>,
     mut commands: Commands,
@@ -40,6 +43,13 @@ pub fn r400_7j_perform_follow_up_on_moved_object(
         let Some(follow_up) = &moved.then else {
             continue;
         };
+        if follow_up.modes().is_some() {
+            bevy::log::debug!(
+                target: "verdigris::700.2",
+                "a modal follow-up on a moved object: resolution resumes the modes itself"
+            );
+            continue;
+        }
         let public_zone = answers.zones.contains(BATTLEFIELD, moved.to)
             || answers.zones.contains(EXILE, moved.to)
             || answers.zones.contains(GRAVEYARD, moved.to)

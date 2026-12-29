@@ -46,6 +46,10 @@ use vocabulary::terms;
 /// A modal spell's modes are chained the same way: `expand_mode` puts the Modes effect after the
 /// current mode's own follow-ups, so every chosen mode runs in printed order, and the Modes
 /// effect's own `then` (instructions after every mode) runs when no chosen entry is left.
+/// A mode whose instruction moves an object carries the `Modes` effect on the move
+/// (`r400_7j_perform_follow_up_on_moved_object` performs a moved object's follow-up, but
+/// the performer does nothing for `Modes`): `write_outputs` therefore also returns that
+/// follow-up as the next instruction, so `expand_mode` follows the next chosen mode here.
 /// Objects produced by several outputs of one instruction (a `for_each` creating in
 /// several rounds) accumulate, so the follow-up sees every one of them. A `may` inside
 /// a `for_each` round splits the rounds into chained instructions instead
@@ -104,14 +108,6 @@ use vocabulary::terms;
 /// own target illegal): a `then` may after a target-moving instruction is never offered (below),
 /// and `&` makes the may cover the whole spell (a `may` flag on the chain), so no card writes it.
 /// No red test is possible, so the one-line guard is recorded here only.
-///
-/// Known bug: 608.2b's "If all its targets are illegal, the spell or ability doesn't resolve"
-/// is applied again when a `then` follow-up is re-queued: a spell whose first instruction moves
-/// its own target (Broken Bond, “Destroy target artifact or enchantment. You may put a land card
-/// from your hand onto the battlefield.”) never offers its later may, while 608.2c says the
-/// instructions are followed “in the order written”. Test:
-/// `broken_bond_destroying_its_own_target_offers_its_later_may`. Fix: check targets only when
-/// resolution starts.
 ///
 /// Known bug: the fallback in `write_outputs` runs an effect's `then` also when the performer
 /// produced no output at all, e.g. a choose with too few legal objects or a failed move.
@@ -515,12 +511,14 @@ fn write_outputs<E: Event>(
     let mut choose_requests = 0u32;
     let outputs = rules::EffectPerformer.perform(effect, context);
     let carried_on_an_event = outputs.iter().any(rules::EffectOutput::carries_then);
+    let mut mode_follow_up = None;
     for output in outputs {
         output_count = output_count.saturating_add(1);
         if matches!(
             output,
             rules::EffectOutput::Event(
                 rules::AnyEvent::RequestChoose(_)
+                    | rules::AnyEvent::RequestDiscard(_)
                     | rules::AnyEvent::Search(_)
                     | rules::AnyEvent::ExileFromTop(_)
                     | rules::AnyEvent::RevealTop(_)
@@ -529,13 +527,19 @@ fn write_outputs<E: Event>(
         ) {
             choose_requests = choose_requests.saturating_add(1);
         }
+        if let rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(moved)) = &output
+            && let Some(follow_up) = moved.then.as_deref()
+            && follow_up.modes().is_some()
+        {
+            mode_follow_up = Some(follow_up.clone());
+        }
         let (produced, next_follow_up) = output.write(commands, &[]);
         if next_follow_up.is_some() {
             then = next_follow_up;
         }
         objects.extend(produced);
     }
-    let then = then.or_else(|| {
+    let then = then.or(mode_follow_up).or_else(|| {
         let follow_up =
             (!carried_on_an_event).then(|| effect.then.as_deref().cloned()).flatten()?;
         bevy::log::trace!(
@@ -1591,10 +1595,11 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a spell whose first instruction destroys its own target never offers its later may; expected: 608.2c (the spell resolves, its later instruction is performed) and 608.2b (targets checked as resolution starts); fix: check targets only when resolution starts, not again on the re-queue"]
     fn broken_bond_destroying_its_own_target_offers_its_later_may() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([BROKEN_BOND, FOREST]).battlefield([CLEARWATER_GOBLET]).mana_pool(mana![1, G]),
+            P1.hand([BROKEN_BOND, FOREST, MOUNTAIN])
+                .battlefield([CLEARWATER_GOBLET])
+                .mana_pool(mana![1, G]),
             P2,
         ]);
         let [bond] = game.player(p1).cards_in(HAND).exactly::<1>(BROKEN_BOND)?;
@@ -1626,7 +1631,7 @@ mod tests {
         );
         game.player(p1).cards_in(GRAVEYARD).exactly::<1>(BROKEN_BOND)?;
         assert!(
-            game.card(forest).is_in(BATTLEFIELD).of(p1),
+            game.player(p1).cards_in(BATTLEFIELD).has(FOREST),
             "608.2c: the may's land enters the battlefield"
         );
         Ok(())

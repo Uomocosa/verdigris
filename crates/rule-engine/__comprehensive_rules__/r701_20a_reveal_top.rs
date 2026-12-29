@@ -10,7 +10,6 @@ use crate::events;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::logic;
 use vocabulary::terms;
 
 /// 701.20a To reveal a card, show that card to all players for a brief time. If an effect
@@ -44,10 +43,11 @@ use vocabulary::terms;
 /// (`ArgRef::Created`, 702.60a: “then put all revealed cards not cast this way on
 /// the bottom of your library in any order”). A reveal of an empty library applies nothing
 /// and releases the hold at once. The “you may reveal” (702.60a) is the may that announced
-/// this reveal, applied before the reveal happens. The rest after the casts is performed
-/// once only, without going on with its `then`: a `then` chained after the put on the
-/// bottom is not applied (608.2c: “The controller of the spell or ability follows its
-/// instructions in the order written”).
+/// this reveal, applied before the reveal happens. The rest after the casts is kept in
+/// the pending record and applied by `r608_2g_put_rest_after_cast` when the casts
+/// finish; the instructions held after the reveal itself (`ResolutionMayState::choose_rest`,
+/// 608.2c: “The controller of the spell or ability follows its instructions in the order
+/// written”) are not overwritten here, so they resume after that rest.
 pub fn r701_20a_reveal_top() -> ScheduleConfigs<ScheduleSystem> {
     (
         reveal_the_cards,
@@ -127,10 +127,6 @@ fn apply_follow_up(
         (outstanding, rest) => {
             may.choose_pending = Some(entry.spell);
             may.pending = Some(entry.spell);
-            may.choose_rest = Some(
-                rest.clone()
-                    .unwrap_or_else(|| logic::Effect::from_kind(terms::EffectKind::Nothing)),
-            );
             may.choose_outstanding = outstanding;
             pending.push(stack::PendingTopCard {
                 then: None,
@@ -320,7 +316,6 @@ mod tests {
     };
 
     #[test]
-    #[ignore = "known bug: a then chained after a reveal's cast-and-put follow-up is lost when a revealed card is cast, so gain 3 life never happens (20 life); expected: 608.2c, \"The controller of the spell or ability follows its instructions in the order written\"; fix: keep the held instructions in r701_20a_reveal_top, r701_13a_exile_from_top and r608_2g_put_rest_after_cast instead of overwriting them, then hold RevealTop in split_at_choose too"]
     fn a_second_follow_up_after_a_reveal_still_applies() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([REVEAL_THEN_GAIN]).mana_pool(mana![W]).library([

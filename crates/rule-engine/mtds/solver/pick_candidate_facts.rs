@@ -45,7 +45,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
     }
     for candidate in &listed {
         #[rustfmt::skip]
-        let source = if let actions::CandidateCheck::Discard { cause } = check { answers.resolve(events::Discard::Y.arg, &events::Discard { cards: vec![*candidate], cause: *cause }).and_then(|value| value.player()).map_or(context.spell_or_ability, |owner| *owner) } else { context.spell_or_ability };
+        let source = if let actions::CandidateCheck::Discard { cause, .. } = check { answers.resolve(events::Discard::Y.arg, &events::Discard { cards: vec![*candidate], cause: *cause }).and_then(|value| value.player()).map_or(context.spell_or_ability, |owner| *owner) } else { context.spell_or_ability };
         let _ = facts.add(
             Rel("pick_candidate"),
             vec![

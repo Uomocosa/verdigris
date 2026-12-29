@@ -11,6 +11,8 @@ pub fn split_at_choose(effect: &logic::Effect) -> Option<(logic::Effect, logic::
             terms::EffectKind::Search { .. }
                 | terms::EffectKind::LookAtTop { .. }
                 | terms::EffectKind::ExileFromTop { .. }
+                | terms::EffectKind::RevealTop { .. }
+                | terms::EffectKind::Discard(_)
         )
     }
     fn split_in_then(effect: &logic::Effect) -> Option<(logic::Effect, logic::Effect)> {
@@ -142,6 +144,17 @@ mod tests {
         ));
         assert!(split_at_choose(&card_text::choose(1, card_text::permanent())).is_none());
         assert!(split_at_choose(&card_text::draw(1)).is_none());
+        let revealed = card_text::reveal_top(2, LIBRARY.of(YOU))
+            .matching(card_text::creature())
+            .then(|r| card_text::put(r.not_cast()).on_bottom_of(LIBRARY.of(YOU)))
+            .then(|_| card_text::gain_life(3));
+        let (before, rest) =
+            split_at_choose(&revealed).expect("a second follow-up after a reveal splits");
+        assert!(matches!(
+            before.kind,
+            terms::EffectKind::RevealTop { then: Some(_), .. }
+        ));
+        assert!(matches!(rest.kind, terms::EffectKind::GainLife(_)));
         let looked = card_text::look_at_top(1, LIBRARY.of(YOU))
             .then(|_| card_text::gain_life(1))
             .then(|_| card_text::gain_life(3));

@@ -47,6 +47,7 @@ fn cost_part_choice(
         },
         terms::CostPart::Discard { .. } => actions::CandidateCheck::Discard {
             cause: rules::EventId("601.2h/pay-cost"),
+            spell,
         },
     };
     let count = match part {

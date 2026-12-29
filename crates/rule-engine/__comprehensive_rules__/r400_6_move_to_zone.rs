@@ -208,7 +208,8 @@ pub fn r400_6_move_to_zone(
             .entity(event.object)
             .remove::<(cards::FaceDown, cards::Bestowed, cards::Prototyped)>()
             .remove::<cards::SplitCast>()
-            .remove::<stack::SplicedCards>();
+            .remove::<stack::SplicedCards>()
+            .remove::<stack::TargetsChecked>();
         if zones.contains(BATTLEFIELD, event.to) {
             bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = true, ?event.object, to = ?event.to, counters = ?event.counters, is_entering_tapped = event.is_entering_tapped, "move");
             let entered = zones.enter_battlefield(

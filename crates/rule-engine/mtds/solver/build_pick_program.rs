@@ -63,7 +63,7 @@ pub fn build_pick_program(
             &mut rules,
             &mut next_hold,
         )?;
-    } else if let actions::CandidateCheck::Discard { cause } = check {
+    } else if let actions::CandidateCheck::Discard { cause, .. } = check {
         rules.extend(datalog::Ruleset::base_rules::<events::Discard>());
         let (card, holder) = (events::Discard::X.arg, events::Discard::Y.arg);
         datalog::Solver::pick_check_rules(

@@ -22,6 +22,7 @@ type FizzlingSpell<'w, 's> = Query<
         Option<&'static stack::ChosenTargets>,
         Option<&'static cards::SplitCast>,
         Option<&'static stack::SplicedCards>,
+        Has<stack::TargetsChecked>,
     ),
 >;
 
@@ -33,6 +34,7 @@ type FizzlingAbility<'w, 's> = Query<
         &'static zones::InZone,
         Option<&'static stack::ChosenTarget>,
         Option<&'static stack::ChosenTargets>,
+        Has<stack::TargetsChecked>,
     ),
 >;
 
@@ -63,16 +65,14 @@ type FizzlingAbility<'w, 's> = Query<
 /// chosen it resolves normally, and with one legal target the untargeted modes happen. Two
 /// modes that chose the same target are two entries, so that target gone makes both illegal.
 ///
-/// Known bug: Ojutai's Command with modes 0 (“Return target creature card with mana value 2 or
-/// less from your graveyard to the battlefield”) and 1 (“You gain 4 life”): after mode 0 puts the
-/// card, mode 1 does not happen. 608.2c: “The controller of the spell or ability follows its
-/// instructions in the order written.” Test:
-/// `ojutais_command_return_mode_then_gain_life_both_happen`.
-/// Cause: the put's `then` (the whole `Modes` effect) is performed by
-/// `r400_7j_perform_follow_up_on_moved_object.rs:58-61` straight to the performer, which does
-/// nothing for `Modes` (`mtds/effect_performer/kind_and_targets.rs:34-40`); `expand_mode`
-/// (`r608_2_r608_2c_resolve.rs:781`) never sees it. Fix: route the moved object's follow-up
-/// through `expand_mode`.
+/// The targets are checked once, as the spell or ability starts to resolve (608.2: "The steps
+/// described in rules 608.2a and 608.2b are followed first"): `stack::TargetsChecked` marks the
+/// object, and a `Resolution` re-queued while resolution continues (a held may, choice or
+/// payment, `r608_2_r608_2c_resolve`) does not check again — a first instruction that destroys
+/// its own target does not stop the later instructions (608.2c, Broken Bond). The marker is
+/// removed when the object moves (`r400_6_move_to_zone`), so a later cast of the same card
+/// checks again. A part whose own target became illegal by the time it runs still does
+/// nothing, as 608.2b says above.
 ///
 /// A fused split spell (702.102) checks each half’s target against its own half’s
 /// requirement, in order (`count` chosen targets per half, as asked at 601.2c): if every
@@ -119,9 +119,10 @@ pub fn r608_2b_illegal_targets(
             all_chosen,
             split_cast,
             spliced,
+            targets_checked,
         )) = cards.get(object)
         {
-            if !is_on_stack(&zones, *in_zone) {
+            if !is_on_stack(&zones, *in_zone) || targets_checked {
                 continue;
             }
             let characteristics = targeting.characteristics(object, false);
@@ -129,6 +130,7 @@ pub fn r608_2b_illegal_targets(
                 continue;
             };
             if let Some(modes) = effect.modes() {
+                commands.entity(object).insert(stack::TargetsChecked);
                 modal_still_resolves(
                     &mut commands,
                     &mut burials,
@@ -145,12 +147,14 @@ pub fn r608_2b_illegal_targets(
                 || spliced.is_some()
                 || distinct.len() > 1
             {
+                commands.entity(object).insert(stack::TargetsChecked);
                 fused_still_resolves(&mut burials, &targeting, object, effect, chosen, all_chosen);
                 continue;
             }
             let Some(requirement) = requirements.first() else {
                 continue;
             };
+            commands.entity(object).insert(stack::TargetsChecked);
             let chosen_targets = chosen_targets_of(chosen, all_chosen);
             if chosen_targets.is_empty() {
                 if requirement.min > 0
@@ -175,15 +179,17 @@ pub fn r608_2b_illegal_targets(
             strip_illegal_targets(&mut commands, object, legal_targets, chosen_targets.len());
             continue;
         }
-        let Ok((ability, in_zone, chosen, all_chosen)) = abilities.get(object) else {
+        let Ok((ability, in_zone, chosen, all_chosen, targets_checked)) = abilities.get(object)
+        else {
             continue;
         };
-        if !is_on_stack(&zones, *in_zone) {
+        if !is_on_stack(&zones, *in_zone) || targets_checked {
             continue;
         }
         let Some(requirement) = ability.effect.target.as_ref() else {
             continue;
         };
+        commands.entity(object).insert(stack::TargetsChecked);
         let chosen_targets = chosen_targets_of(chosen, all_chosen);
         if chosen_targets.is_empty() {
             continue;
@@ -627,7 +633,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: after the return mode puts a creature card from the graveyard, a later chosen mode (gain 4 life) is skipped; expected: 608.2c \"The controller of the spell or ability follows its instructions in the order written\"; fix: the moved object's follow-up (r400_7j_perform_follow_up_on_moved_object.rs:58-61) goes through expand_mode (r608_2_r608_2c_resolve.rs:781), not straight to the performer"]
     fn ojutais_command_return_mode_then_gain_life_both_happen() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),

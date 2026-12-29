@@ -32,6 +32,7 @@ fn discard_to_maximum_hand_size(
             player: active_player.id,
             count: u32::try_from(excess).unwrap_or(u32::MAX),
             cause: CAUSE,
+            spell: *active_player.id,
         });
     }
 }

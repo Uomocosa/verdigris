@@ -38,6 +38,7 @@ pub enum CandidateCheck {
     BecomeTarget,
     Discard {
         cause: rules::EventId,
+        spell: Entity,
     },
     Exchange {
         cause: rules::EventId,

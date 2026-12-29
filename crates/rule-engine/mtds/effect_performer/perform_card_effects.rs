@@ -51,6 +51,7 @@ pub fn perform_card_effects<E: Event>(
                         player: *player,
                         count: amount(count.clone()),
                         cause,
+                        spell: performer.spell_of(context),
                     },
                 )));
             }

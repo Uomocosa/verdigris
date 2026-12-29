@@ -1,6 +1,6 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Entity, MessageReader, MessageWriter};
+use bevy::prelude::{Entity, MessageReader, MessageWriter, ResMut};
 
 use crate::Attempt;
 use crate::HAND;
@@ -10,6 +10,7 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::rust;
+use crate::stack;
 use vocabulary::logic::event::Event;
 
 /// 701.9b By default, effects that cause a player to discard a card allow the affected player to
@@ -18,26 +19,43 @@ use vocabulary::logic::event::Event;
 ///
 /// # Notes
 ///
-/// The instructions after a discard choice in the same effect settle before the answer:
-/// the performer writes the `DiscardRequest` and the following kinds in one pass, so a
-/// following instruction runs before the chosen card is discarded. That differs from
-/// 608.2c, "follows its instructions in the order written". The untargeted `Choose` waits
-/// for its answer (608.2d, `r608_2d_choose_on_resolution`); discarding does not yet.
+/// The instructions after a discard in the same effect wait for the discard, as the
+/// untargeted `Choose` waits for its answer (608.2d, `r608_2d_choose_on_resolution`):
+/// `split_at_choose` holds them and `r608_2_r608_2c_resolve` keeps them in the same hold
+/// (`ResolutionMayState::answer_choose`), released here once the discard is written (or
+/// no discard can happen), so a following instruction runs only after the chosen card
+/// is discarded (608.2c, "follows its instructions in the order written"). A discard
+/// nested inside another kind (a conditional branch, `Each`) is not split that way, so
+/// instructions after it can still settle first.
 pub fn r701_9b_choose_discards() -> ScheduleConfigs<ScheduleSystem> {
     (ask_which_cards, discard_chosen_cards).chain()
+}
+
+fn release(
+    may: &mut stack::ResolutionMayState,
+    resolutions: &mut MessageWriter<stack::Resolution>,
+    spell: Entity,
+) {
+    if may.answer_choose(spell) {
+        resolutions.write(stack::Resolution(spell));
+    }
 }
 
 fn ask_which_cards(
     mut requests: MessageReader<actions::DiscardRequest>,
     mut asks: MessageWriter<actions::Ask>,
     mut discards: MessageWriter<Attempt<events::Discard>>,
+    mut resolutions: MessageWriter<stack::Resolution>,
+    mut may: ResMut<stack::ResolutionMayState>,
     players: players::Players,
     answers: rules::Rules,
 ) {
+    let may = may.as_mut();
     for request in requests.read() {
         let Some(affected) =
             players.still_in_the_game().into_iter().find(|player| player.id == request.player)
         else {
+            release(may, &mut resolutions, request.spell);
             continue;
         };
         let hand: Vec<Entity> = affected.hand().into_iter().map(|card| *card).collect();
@@ -48,6 +66,7 @@ fn ask_which_cards(
                 cause: request.cause,
             },
         ) {
+            release(may, &mut resolutions, request.spell);
             continue;
         }
         if hand.len() <= usize::try_from(request.count).unwrap_or(usize::MAX) {
@@ -55,6 +74,7 @@ fn ask_which_cards(
                 cards: hand,
                 cause: request.cause,
             }));
+            release(may, &mut resolutions, request.spell);
             continue;
         }
         asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
@@ -68,6 +88,7 @@ fn ask_which_cards(
                 },
                 check: actions::CandidateCheck::Discard {
                     cause: request.cause,
+                    spell: request.spell,
                 },
             },
             count: actions::Count::exactly(request.count),
@@ -79,7 +100,10 @@ fn ask_which_cards(
 fn discard_chosen_cards(
     mut answers: MessageReader<actions::Answered>,
     mut discards: MessageWriter<Attempt<events::Discard>>,
+    mut resolutions: MessageWriter<stack::Resolution>,
+    mut may: ResMut<stack::ResolutionMayState>,
 ) {
+    let may = may.as_mut();
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
@@ -94,6 +118,14 @@ fn discard_chosen_cards(
             cards: chosen.clone(),
             cause: events::Discard::ID,
         }));
+        let actions::Candidates::Matching {
+            check: actions::CandidateCheck::Discard { spell, .. },
+            ..
+        } = &choice.among
+        else {
+            continue;
+        };
+        release(may, &mut resolutions, *spell);
     }
 }
 
@@ -194,6 +226,7 @@ mod tests {
                 },
                 check: actions::CandidateCheck::Discard {
                     cause: events::Discard::ID,
+                    spell: *p2,
                 },
             },
             count: actions::Count::exactly(2),
@@ -225,6 +258,7 @@ mod tests {
                 },
                 check: actions::CandidateCheck::Discard {
                     cause: events::Discard::ID,
+                    spell: *p1,
                 },
             },
             count: actions::Count::exactly(2),
@@ -263,7 +297,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: instructions after a discard choice settle before the choice is answered; expected: 608.2c follows its instructions in the order written, so the draw follows the discard; fix: hold resolution like the 608.2d choose hold until the discard answer is applied"]
     fn faithless_salvagings_draw_waits_for_the_discard_choice() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([FAITHLESS_SALVAGING, GRIZZLY_BEARS, WATCHWOLF, FOREST]).mana_pool(mana![1, R]),
@@ -286,6 +319,8 @@ mod tests {
             "608.2c: the draw instruction follows the discard in the text, so nothing is drawn before the discard is chosen"
         );
         game.play([p1.discard([bears])])?;
+        game.tick();
+        game.tick();
         assert_eq!(game.player(p1).cards_in(HAND).count(), 3);
         Ok(())
     }

@@ -36,7 +36,10 @@ use vocabulary::terms;
 /// random order”). The follow-up's first instruction is read with the last card exiled as
 /// its viewpoint (“that card”), so a conditional cast reads that card's mana value against
 /// this spell's. With no cast announced — no card turned up, or the cast's condition
-/// failed — the rest applies at once.
+/// failed — the rest applies at once. The held rest after the cast is kept only in the
+/// pending record, never written over the instructions held after the exile itself
+/// (`ResolutionMayState::choose_rest`): `r608_2g_put_rest_after_cast` applies the former
+/// and leaves the latter to resume (608.2c).
 pub fn r701_13a_exile_from_top() -> ScheduleConfigs<ScheduleSystem> {
     (exile_until_found, offer_the_follow_up).chain()
 }
@@ -181,7 +184,6 @@ fn offer_the_follow_up(
                 let may = may.as_mut();
                 may.choose_pending = Some(entry.spell);
                 may.pending = Some(entry.spell);
-                may.choose_rest = Some(rest.clone());
                 may.choose_outstanding = 1;
                 pending.push(stack::PendingTopCard {
                     then: None,
@@ -288,7 +290,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: an instruction after an exile-from-the-top follow-up that casts the exiled card is lost, so gain 3 life never happens (20 life); expected: 608.2c, \"The controller of the spell or ability follows its instructions in the order written\"; fix: keep the held instructions in r701_13a_exile_from_top, r701_20a_reveal_top and r608_2g_put_rest_after_cast instead of overwriting them, then hold RevealTop in split_at_choose too"]
     fn gain_after_a_cast_exiled_card_still_applies() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([EXILE_CAST_AND_GAIN]).mana_pool(mana![W]).library([GRIZZLY_BEARS, FOREST]),

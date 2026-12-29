@@ -24,7 +24,10 @@ use crate::zones;
 /// that rest when `Did<CastDuringResolution>` reports the last cast has finished, with the cards
 /// that weren’t cast as its created objects. A cast announced by the follow-up’s first instruction
 /// is counted by the rule that owns the follow-up; this system only releases the hold and applies
-/// the rest through `rules::FollowUp`.
+/// the rest through `rules::FollowUp`. The rest applied here is the pending record's, so a
+/// `choose_rest` already held for the instructions after the reveal or exile is kept (only
+/// a synthesized nothing rest is written when none is held): releasing the hold resumes
+/// those instructions after this rest (608.2c).
 pub fn r608_2g_put_rest_after_cast(
     mut casts: MessageReader<Did<events::CastDuringResolution>>,
     mut resolutions: MessageWriter<stack::Resolution>,
@@ -98,7 +101,7 @@ pub fn r608_2g_put_rest_after_cast(
                 }
             }
         }
-        if may.choose_pending == Some(entry.spell) {
+        if may.choose_pending == Some(entry.spell) && may.choose_rest.is_none() {
             may.choose_rest = Some(Effect::from_kind(terms::EffectKind::Nothing));
         }
         if may.answer_choose(entry.spell) {

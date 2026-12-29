@@ -67,7 +67,7 @@ pub fn pick_candidates(
                     targeted_by: Entity::from_bits(*source),
                 },
             ));
-        } else if let Some(actions::CandidateCheck::Discard { cause }) = check {
+        } else if let Some(actions::CandidateCheck::Discard { cause, .. }) = check {
             reasons.extend(datalog::Solver::event_reasons(
                 &answers.rules,
                 &derived,

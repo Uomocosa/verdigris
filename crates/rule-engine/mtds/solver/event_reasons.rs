@@ -70,6 +70,7 @@ mod tests {
                         },
                         check: actions::CandidateCheck::Discard {
                             cause: events::Discard::ID,
+                            spell: *bears,
                         },
                     },
                     count: actions::Count::up_to(2),
