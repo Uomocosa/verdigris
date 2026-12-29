@@ -1,8 +1,8 @@
-# "Distinct requirements" is written three times
+# Casting and resolution count target requirements differently (targets2)
 
-Seen: 2026-12-25, advisor report 3 (Refactor 1), recorded by the m3fix job
-Where: crates/rule-engine/__comprehensive_rules__/r601_2c_targets.rs:291 (`distinct_requirements`); crates/rule-engine/__comprehensive_rules__/r608_2_r608_2c_resolve.rs:842; crates/rule-engine/__comprehensive_rules__/r608_2b_illegal_targets.rs:145
-Why: the same deduplicate-by-equality loop over `fused_target_requirements` is written in casting (`r601_2c`) and in both resolution readers (`r608_2`, `r608_2b`). They have already drifted in effect: casting counts distinct requirements while resolution counts one per instruction, which is the ignored known-bug test `same_target_in_two_instructions_then_a_land_pumps_and_destroys_the_land` (608.2c).
+Seen: 2026-12-25, advisor report 3 (Refactor 1), recorded by the m3fix job; narrowed 2026-12-29 by the c6 `targets0` job
+Where: `crates/rule-engine/__comprehensive_rules__/r601_2c_targets.rs` (`spell_requirements`, casting), `crates/rule-engine/__comprehensive_rules__/r608_2_r608_2c_resolve.rs` (`fused_targets_for`, resolution), `crates/rule-engine/__comprehensive_rules__/r608_2b_illegal_targets.rs` (`fused_still_resolves`, resolution)
+Why: the deduplicate-by-equality loop is one shared helper now (`vocabulary::terms::distinct_target_requirements`, beside `fused_target_requirements`), but what the two sides count still differs, and each side has its own ignored known-bug test. Casting asks each distinct requirement once for a non-fused, non-spliced spell (`spell_requirements`); resolution slices the chosen targets one requirement per instruction in the `then` chain (`fused_targets_for`, `fused_still_resolves`). So a spell that uses the same target in two chained instructions and a different target in a third loses the third instruction's target (608.2c, ignored test `same_target_in_two_instructions_then_a_land_pumps_and_destroys_the_land` in `r608_2_r608_2c_resolve.rs`). And two instances of the word “target” with the same filter are asked once, although 601.2c/115.3 give one choice for each instance of the word (ignored test `spell_with_the_same_target_word_twice_asks_a_target_for_each_instance` in `r601_2c_targets.rs`). Fused and spliced spells already take the raw per-instruction requirements at casting.
 
-Before: three hand loops building a `Vec<effects::Target>` with `contains` checks.
-After: one `distinct_requirements` beside `fused_target_requirements` (crates/vocabulary/src/terms/fused_target_requirements.rs), used by all three, also fixing that known bug.
+Before: casting deduplicates by equal requirement (`distinct_target_requirements`); resolution counts one entry per instruction.
+After (targets2): each printed “target” has its own identity in both casting and resolution, so neither side deduplicates by equality; the shared helper above is then replaced there.

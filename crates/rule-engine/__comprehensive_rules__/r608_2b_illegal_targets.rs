@@ -140,12 +140,7 @@ pub fn r608_2b_illegal_targets(
                 continue;
             }
             let requirements = vocabulary::terms::fused_target_requirements(effect);
-            let mut distinct: Vec<effects::Target> = Vec::new();
-            for requirement in &requirements {
-                if !distinct.contains(requirement) {
-                    distinct.push(requirement.clone());
-                }
-            }
+            let distinct = vocabulary::terms::distinct_target_requirements(&requirements);
             if split_cast.is_some_and(|split| **split == vocabulary::terms::CastForm::Fused)
                 || spliced.is_some()
                 || distinct.len() > 1

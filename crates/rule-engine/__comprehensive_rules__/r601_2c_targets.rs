@@ -81,7 +81,6 @@ fn unpaid_cast_cost_parts_with_costs(
 
 fn alternative_cast_costs(
     answers: &datalog::Answers,
-    _definition: &cards::CardDefinition,
     spell: Entity,
     controller: players::PlayerId,
     origin: Option<Entity>,
@@ -300,18 +299,8 @@ fn spell_requirements(
     if form == terms::CastForm::Fused || spliced {
         requirements
     } else {
-        distinct_requirements(&requirements)
+        terms::distinct_target_requirements(&requirements)
     }
-}
-
-fn distinct_requirements(requirements: &[effects::Target]) -> Vec<effects::Target> {
-    let mut distinct: Vec<effects::Target> = Vec::new();
-    for requirement in requirements {
-        if !distinct.contains(requirement) {
-            distinct.push(requirement.clone());
-        }
-    }
-    distinct
 }
 
 fn targets_beyond_head(
@@ -324,7 +313,7 @@ fn targets_beyond_head(
         return false;
     };
     let head = usize::from(effect.target.is_some());
-    distinct_requirements(&terms::fused_target_requirements(&effect)).len() > head
+    terms::distinct_target_requirements(&terms::fused_target_requirements(&effect)).len() > head
 }
 
 fn fused_requirements(considered: &cards::CardDefinition) -> Vec<effects::Target> {
@@ -660,7 +649,7 @@ fn record_mode_target(
 /// the next target before the cost choice.
 ///
 /// Known bug: two instances of the word “target” with the same filter in one spell are asked
-/// once, because `distinct_requirements` deduplicates equal requirements. That misses
+/// once, because `distinct_target_requirements` deduplicates equal requirements. That misses
 /// 115.3's “the same object or player can be chosen once for each instance of the word
 /// “target””. The ignored test
 /// `spell_with_the_same_target_word_twice_asks_a_target_for_each_instance` records it. Fix:
@@ -1012,7 +1001,6 @@ fn handle_declined_alternative_cost(
     if let Some(next) = marker.and_then(|stack::CastWithAlternativeCost(current)| {
         next_alternative_cost(
             answers,
-            definition,
             spell,
             controller,
             current,
@@ -1063,7 +1051,6 @@ fn may_pick(answered: &actions::Answered) -> Option<(Entity, &Vec<Entity>)> {
 
 fn next_alternative_cost(
     answers: &datalog::Answers,
-    definition: &cards::CardDefinition,
     spell: Entity,
     controller: players::PlayerId,
     current: &terms::ActionCost,
@@ -1074,7 +1061,6 @@ fn next_alternative_cost(
     let origin = cast_from.get(spell).ok().map(|zone| **zone);
     let alternatives = alternative_cast_costs(
         answers,
-        definition,
         spell,
         controller,
         origin,
@@ -1798,8 +1784,7 @@ fn continue_after_additional_costs(
     } = cast;
     let paid_alternative = alternative.as_ref().map(|a| (a.id, a.instance));
     let paid_additional = additional.paid.clone();
-    let form_id = paid_alternative;
-    let form = form_for_cast(answers, spell, definition, form_id);
+    let form = form_for_cast(answers, spell, definition, paid_alternative);
     let considered = form.considered_definition(definition);
     let (mana, parts) = cast_costs(&considered, alternative, Some(&additional), chosen_x);
     commands.entity(spell).insert(additional);
@@ -2368,7 +2353,6 @@ fn offer_variable_or_splice_choice(
 
 fn alternatives_for_cast(
     answers: &datalog::Answers,
-    definition: &cards::CardDefinition,
     spell: Entity,
     controller: players::PlayerId,
     owner: players::PlayerId,
@@ -2378,7 +2362,6 @@ fn alternatives_for_cast(
     let origin = lookups.cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
     let mut alternatives = alternative_cast_costs(
         answers,
-        definition,
         spell,
         controller,
         origin,
@@ -2451,9 +2434,7 @@ fn continue_casting(
         splice_settled: _,
         additional,
     } = cast;
-    let alternatives = alternatives_for_cast(
-        answers, definition, spell, controller, *owner, lookups, zones,
-    );
+    let alternatives = alternatives_for_cast(answers, spell, controller, *owner, lookups, zones);
     let announced_alternative =
         announced.map(|stack::CastWithAlternativeCost(alternative)| alternative);
     let mode_marker = mode_marker_for(answers, spell, definition, additional, chosen_modes);
@@ -2467,8 +2448,7 @@ fn continue_casting(
     }
     let alternative = announced_alternative.or_else(|| alternatives.into_iter().next());
     let paid_alternative = alternative.as_ref().map(|a| (a.id, a.instance));
-    let form_id = paid_alternative;
-    let form = form_for_cast(answers, spell, definition, form_id);
+    let form = form_for_cast(answers, spell, definition, paid_alternative);
     let considered = form.considered_definition(definition);
     let mana = with_announced_x(
         alternative.as_ref().map_or(considered.cost, |alternative| alternative.pay.mana),
@@ -3454,7 +3434,7 @@ mod tests {
     };
 
     #[test]
-    #[ignore = "known bug: two instances of the word 'target' with the same filter in one spell are asked once, because distinct_requirements deduplicates equal requirements; expected: 115.3 \"the same object or player can be chosen once for each instance of the word “target”\", with 601.2c; fix: give each printed 'target' its own identity instead of deduplicating by filter"]
+    #[ignore = "known bug: two instances of the word 'target' with the same filter in one spell are asked once, because distinct_target_requirements deduplicates equal requirements; expected: 115.3 \"the same object or player can be chosen once for each instance of the word “target”\", with 601.2c; fix: give each printed 'target' its own identity instead of deduplicating by filter"]
     fn spell_with_the_same_target_word_twice_asks_a_target_for_each_instance() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([SAME_TWICE]).mana_pool(mana![B]),

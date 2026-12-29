@@ -957,13 +957,8 @@ fn fused_targets_for(
     let beyond_head = lookups.abilities.get(spell).is_err()
         && answers.characteristics(spell, false).spell_ability.is_some_and(|full| {
             let head = usize::from(full.target.is_some());
-            let mut distinct: Vec<effects::Target> = Vec::new();
-            for requirement in terms::fused_target_requirements(&full) {
-                if !distinct.contains(&requirement) {
-                    distinct.push(requirement);
-                }
-            }
-            distinct.len() > head
+            terms::distinct_target_requirements(&terms::fused_target_requirements(&full)).len()
+                > head
         });
     if !fused && !beyond_head && lookups.spliced_cards.get(spell).is_err() {
         return None;

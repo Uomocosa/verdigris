@@ -6,8 +6,6 @@ pub fn alternative_cost(keyword: &logic::Keyword) -> Option<terms::ActionCost> {
         .params::<terms::ActionCost>()
         .cloned()
         .filter(|cost| cost.rather_than.is_some())
-        .or_else(|| keyword.params::<terms::PlotAbility>().map(|ability| ability.cast.clone()))
-        .or_else(|| keyword.params::<terms::ForetellAbility>().map(|ability| ability.cast.clone()))
         .or_else(|| {
             keyword.abilities().into_iter().find_map(|modification| match modification {
                 terms::Modification::Cost(cost) if cost.rather_than.is_some() => Some(*cost),
