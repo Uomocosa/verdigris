@@ -4,10 +4,9 @@ use bevy::ecs::message::{MessageMutator, Messages};
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::{ScheduleSystem, SystemState};
 use bevy::prelude::{
-    Commands, Entity, MessageReader, MessageWriter, ParamSet, Query, Res, ResMut, With, World,
+    Commands, Entity, MessageReader, MessageWriter, ParamSet, Query, Res, ResMut, World,
 };
 
-use crate::Attempt;
 use crate::MAY;
 use crate::RESOLUTION_CAUSE;
 use crate::actions;
@@ -383,44 +382,18 @@ fn enter_created_tokens(world: &mut World, created: &[Entity]) -> bool {
     if created.is_empty() {
         return false;
     }
-    let mut state = SystemState::<(
-        Commands,
-        MessageWriter<Attempt<events::MoveToZone>>,
-        Query<&cards::Owner>,
-        Query<&zones::InZone>,
-        Query<(), With<cards::EnteringTapped>>,
-        zones::ZoneLookup,
-    )>::new(world);
-    let Ok((mut commands, mut entering, owners, in_zones, enters_tapped, zones)) =
-        state.get_mut(world)
-    else {
+    let mut state = SystemState::<(Commands, zones::MoveAnnouncer)>::new(world);
+    let Ok((mut commands, mut entering)) = state.get_mut(world) else {
         state.apply(world);
         return false;
     };
     let mut wrote = false;
     for token in created {
-        if in_zones.get(*token).is_ok() {
-            continue;
+        if entering.enter_created_token(&mut commands, *token)
+            == zones::CreatedTokenEntering::Entered
+        {
+            wrote = true;
         }
-        let Ok(owner) = owners.get(*token) else {
-            continue;
-        };
-        let Some(battlefield) = zones.find(BATTLEFIELD, Some(**owner)) else {
-            continue;
-        };
-        entering.write(Attempt(events::MoveToZone {
-            exiled_by: None,
-            object: *token,
-            to: battlefield,
-            from: None,
-            cause: events::Create::ID,
-            counters: Vec::new(),
-            is_entering_tapped: enters_tapped.contains(*token),
-            enters_face: None,
-            then: None,
-        }));
-        commands.entity(*token).remove::<cards::EnteringTapped>();
-        wrote = true;
     }
     state.apply(world);
     wrote
@@ -531,17 +504,6 @@ fn may_waiting(may: &stack::ResolutionMayState, spell: Entity, is_first: bool) -
     is_first && may.pending == Some(spell) && may.decision.is_none() && may.choose_rest.is_none()
 }
 
-const fn carries_then(output: &rules::EffectOutput) -> bool {
-    match output {
-        rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(moved)) => moved.then.is_some(),
-        rules::EffectOutput::Event(rules::AnyEvent::RequestChoose(request)) => {
-            request.then.is_some()
-        }
-        rules::EffectOutput::Event(rules::AnyEvent::LoseLife(loss)) => loss.then.is_some(),
-        _ => false,
-    }
-}
-
 fn write_outputs<E: Event>(
     effect: &logic::Effect,
     context: &rules::EffectContext<'_, E>,
@@ -552,7 +514,7 @@ fn write_outputs<E: Event>(
     let mut output_count = 0usize;
     let mut choose_requests = 0u32;
     let outputs = rules::EffectPerformer.perform(effect, context);
-    let carried_on_an_event = outputs.iter().any(carries_then);
+    let carried_on_an_event = outputs.iter().any(rules::EffectOutput::carries_then);
     for output in outputs {
         output_count = output_count.saturating_add(1);
         if matches!(

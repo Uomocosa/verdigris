@@ -298,7 +298,7 @@ mod tests {
         let revealed_cast: logic::Effect = cast_without_paying(logic::Revealed.chosen()).into();
         assert_eq!(
             revealed_cast.kind,
-            terms::EffectKind::CastObjects(terms::ArgRef::RevealedChosen)
+            terms::EffectKind::CastObjects(terms::ArgRef::Created)
         );
     }
 

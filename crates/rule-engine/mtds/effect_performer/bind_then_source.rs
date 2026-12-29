@@ -11,79 +11,52 @@ pub fn bind_then_source(
     source: Entity,
     chosen: Option<Entity>,
 ) -> logic::Effect {
-    enum Target<'a> {
-        Kind(&'a terms::EffectKind),
-        Condition(&'a logic::Condition),
-    }
-
-    enum Bound {
-        Kind(terms::EffectKind),
-        Condition(logic::Condition),
-    }
-
     fn recursion(
-        target: &Target,
+        kind: &terms::EffectKind,
+        performer: &rules::EffectPerformer,
+        source: Entity,
+        chosen: Option<Entity>,
         bind: &dyn Fn(terms::ArgRef) -> terms::ArgRef,
         bound_effect: &dyn Fn(&logic::Effect) -> logic::Effect,
-    ) -> Bound {
-        let bound_kind =
-            |kind: &terms::EffectKind| match recursion(&Target::Kind(kind), bind, bound_effect) {
-                Bound::Kind(bound) => bound,
-                Bound::Condition(_) => terms::EffectKind::Nothing,
-            };
-        let bound_condition = |condition: &logic::Condition| match recursion(
-            &Target::Condition(condition),
-            bind,
-            bound_effect,
-        ) {
-            Bound::Condition(bound) => bound,
-            Bound::Kind(_) => logic::Condition::True,
-        };
-        match target {
-            Target::Kind(kind) => match kind {
-                terms::EffectKind::LinkObjects { to, designation } => {
-                    Bound::Kind(terms::EffectKind::LinkObjects {
-                        to: bind(*to),
-                        designation: *designation,
-                    })
-                }
-                terms::EffectKind::Pair { partner } => Bound::Kind(terms::EffectKind::Pair {
-                    partner: bind(*partner),
-                }),
-                terms::EffectKind::Conditional {
-                    when,
+    ) -> terms::EffectKind {
+        match kind {
+            terms::EffectKind::LinkObjects { to, designation } => terms::EffectKind::LinkObjects {
+                to: bind(*to),
+                designation: *designation,
+            },
+            terms::EffectKind::Pair { partner } => terms::EffectKind::Pair {
+                partner: bind(*partner),
+            },
+            terms::EffectKind::Conditional {
+                when,
+                then,
+                otherwise,
+            } => terms::EffectKind::Conditional {
+                when: performer.bind_then_condition(when, source, chosen),
+                then: Box::new(recursion(
                     then,
+                    performer,
+                    source,
+                    chosen,
+                    bind,
+                    bound_effect,
+                )),
+                otherwise: Box::new(recursion(
                     otherwise,
-                } => Bound::Kind(terms::EffectKind::Conditional {
-                    when: bound_condition(when),
-                    then: Box::new(bound_kind(then)),
-                    otherwise: Box::new(bound_kind(otherwise)),
-                }),
-                terms::EffectKind::ForEachPlayers { players, effect } => {
-                    Bound::Kind(terms::EffectKind::ForEachPlayers {
-                        players: *players,
-                        effect: Box::new(bound_effect(effect)),
-                    })
-                }
-                kind => Bound::Kind((*kind).clone()),
+                    performer,
+                    source,
+                    chosen,
+                    bind,
+                    bound_effect,
+                )),
             },
-            Target::Condition(condition) => match condition {
-                logic::Condition::Of(role, inner) => Bound::Condition(logic::Condition::Of(
-                    bind(*role),
-                    Box::new(bound_condition(inner)),
-                )),
-                logic::Condition::Is(role) => Bound::Condition(logic::Condition::Is(bind(*role))),
-                logic::Condition::All(conditions) => Bound::Condition(logic::Condition::All(
-                    conditions.iter().map(&bound_condition).collect(),
-                )),
-                logic::Condition::Any(conditions) => Bound::Condition(logic::Condition::Any(
-                    conditions.iter().map(&bound_condition).collect(),
-                )),
-                logic::Condition::Not(inner) => {
-                    Bound::Condition(logic::Condition::Not(Box::new(bound_condition(inner))))
+            terms::EffectKind::ForEachPlayers { players, effect } => {
+                terms::EffectKind::ForEachPlayers {
+                    players: *players,
+                    effect: Box::new(bound_effect(effect)),
                 }
-                other => Bound::Condition((*other).clone()),
-            },
+            }
+            other => (*other).clone(),
         }
     }
     let this = terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY);
@@ -94,10 +67,7 @@ pub fn bind_then_source(
     };
     let bound_effect = |effect: &logic::Effect| performer.bind_then_source(effect, source, chosen);
     let bound_kind =
-        |kind: &terms::EffectKind| match recursion(&Target::Kind(kind), &bind, &bound_effect) {
-            Bound::Kind(bound) => bound,
-            Bound::Condition(_) => terms::EffectKind::Nothing,
-        };
+        |kind: &terms::EffectKind| recursion(kind, performer, source, chosen, &bind, &bound_effect);
     logic::Effect {
         kind: bound_kind(&then.kind),
         follow_ups: std::array::from_fn(|i| {

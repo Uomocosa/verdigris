@@ -24,7 +24,7 @@ use vocabulary::terms;
 /// in library order and the matching card stops the exile. The follow-up is applied once the
 /// cards are in exile, with every exiled card, so its “that card” is the last of them
 /// (`ArgRef::ExiledLast`) and the ones still in exile when the part that puts them on the
-/// bottom is applied are the ones that weren't cast (`ArgRef::ExiledNotCast`).
+/// bottom is applied are the ones that weren't cast (`ArgRef::Created`).
 ///
 /// What follows a cast in the follow-up waits for it: when the first instruction of the
 /// follow-up announces a cast during resolution (608.2g), the instructions after it are held

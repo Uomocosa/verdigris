@@ -12,11 +12,11 @@ pub struct Revealed;
 impl Revealed {
     /// The revealed cards the player picked (“any of those cards” the player casts).
     #[must_use]
-    pub const fn chosen(self) -> terms::ArgRef { terms::ArgRef::RevealedChosen }
+    pub const fn chosen(self) -> terms::ArgRef { terms::ArgRef::Created }
 
     /// The revealed cards that were not cast, in the order they were revealed.
     #[must_use]
-    pub const fn not_cast(self) -> terms::ArgRef { terms::ArgRef::RevealedNotCast }
+    pub const fn not_cast(self) -> terms::ArgRef { terms::ArgRef::Created }
 }
 
 #[cfg(test)]
@@ -26,7 +26,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert_eq!(logic::Revealed.chosen(), terms::ArgRef::RevealedChosen);
-        assert_eq!(logic::Revealed.not_cast(), terms::ArgRef::RevealedNotCast);
+        assert_eq!(logic::Revealed.chosen(), terms::ArgRef::Created);
+        assert_eq!(logic::Revealed.not_cast(), terms::ArgRef::Created);
     }
 }

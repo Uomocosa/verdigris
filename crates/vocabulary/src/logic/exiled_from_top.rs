@@ -15,7 +15,7 @@ impl ExiledFromTop {
 
     /// The exiled cards that were not cast, in the order they were exiled.
     #[must_use]
-    pub const fn not_cast(self) -> terms::ArgRef { terms::ArgRef::ExiledNotCast }
+    pub const fn not_cast(self) -> terms::ArgRef { terms::ArgRef::Created }
 }
 
 #[cfg(test)]
@@ -26,9 +26,6 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(logic::ExiledFromTop.last(), terms::ArgRef::ExiledLast);
-        assert_eq!(
-            logic::ExiledFromTop.not_cast(),
-            terms::ArgRef::ExiledNotCast
-        );
+        assert_eq!(logic::ExiledFromTop.not_cast(), terms::ArgRef::Created);
     }
 }

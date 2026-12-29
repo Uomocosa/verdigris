@@ -18,28 +18,7 @@ pub fn perform_and_write<E: Event>(
         let mut created = Vec::new();
         let mut embedded_in_event = false;
         for output in performer.perform(&effect, &context) {
-            embedded_in_event |= match &output {
-                rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(event)) => {
-                    event.then.is_some()
-                }
-                rules::EffectOutput::Event(rules::AnyEvent::LoseLife(event)) => {
-                    event.then.is_some()
-                }
-                rules::EffectOutput::Event(rules::AnyEvent::Search(event)) => event.then.is_some(),
-                rules::EffectOutput::Event(rules::AnyEvent::LookAtTop(event)) => {
-                    event.then.is_some()
-                }
-                rules::EffectOutput::Event(rules::AnyEvent::ExileFromTop(event)) => {
-                    event.then.is_some()
-                }
-                rules::EffectOutput::Event(rules::AnyEvent::RevealTop(event)) => {
-                    event.then.is_some()
-                }
-                rules::EffectOutput::Event(rules::AnyEvent::RequestChoose(event)) => {
-                    event.then.is_some()
-                }
-                _ => false,
-            };
+            embedded_in_event |= output.carries_then();
             let (objects, follow_up) = output.write(commands, applied);
             if follow_up.is_some() {
                 then = follow_up;

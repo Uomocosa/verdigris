@@ -76,16 +76,7 @@ pub fn perform_reference_effects<E: Event>(
         }
         terms::EffectKind::BecomeAttacking { objects, player } => {
             let tokens = performer.referenced_objects(context, objects);
-            if let Some(player) = context
-                .answers
-                .resolve(*player, context.event)
-                .and_then(|value| value.player())
-                .or_else(|| {
-                    (*player == terms::ArgRef::EachPlayer)
-                        .then(|| context.players.first().copied())
-                        .flatten()
-                })
-            {
+            if let Some(player) = performer.attacking_player(player, context) {
                 outputs.push(rules::EffectOutput::BecomeAttacking { tokens, player });
             }
         }

@@ -44,9 +44,6 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
         | rules::ArgRef::LookedOne
         | rules::ArgRef::LookedRest
         | rules::ArgRef::ExiledLast
-        | rules::ArgRef::ExiledNotCast
-        | rules::ArgRef::RevealedChosen
-        | rules::ArgRef::RevealedNotCast
         | rules::ArgRef::ChosenTargetPlayer(_)
         | rules::ArgRef::EachPlayer => return None,
     };

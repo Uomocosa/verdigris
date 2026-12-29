@@ -1,15 +1,17 @@
 use bevy::prelude::Entity;
 
 use crate::events;
+use crate::players;
 use crate::rules;
 use vocabulary::logic;
 use vocabulary::terms;
 
 pub fn perform_continuous_effects(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
     effect: &logic::Effect,
     permanent_target: Option<Entity>,
+    affected: &[players::PlayerId],
     cause: rules::EventId,
     amount: impl Fn(terms::Amount) -> u32,
     controller: terms::PlayerId,
@@ -50,7 +52,14 @@ pub fn perform_continuous_effects(
             }
         }
         terms::EffectKind::ApplyModification(modification) => {
-            if let Some(target) = permanent_target {
+            if effect.target.is_none() && effect.object.is_none() && !affected.is_empty() {
+                outputs.extend(performer.modification_outputs(
+                    modification,
+                    effect.duration,
+                    affected,
+                    cause,
+                ));
+            } else if let Some(target) = permanent_target {
                 let mut modification = modification.clone();
                 if let terms::Modification::Rule(terms::RuleChange {
                     change: terms::Change::MustBlock { attacker },
@@ -112,6 +121,7 @@ pub fn perform_continuous_effects(
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
+    use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::testing::*;
@@ -151,6 +161,7 @@ mod tests {
                     &terms::EffectKind::GainControl,
                     &gain,
                     Some(permanent),
+                    &[],
                     cause,
                     |amount| match amount {
                         terms::Amount::Fixed(fixed) => fixed,
@@ -173,6 +184,7 @@ mod tests {
                     &terms::EffectKind::Untap,
                     &gain,
                     Some(permanent),
+                    &[],
                     cause,
                     |amount| match amount {
                         terms::Amount::Fixed(fixed) => fixed,
@@ -226,6 +238,7 @@ mod tests {
                         object: None,
                     },
                     None,
+                    &[],
                     rules::EventId("608.2/resolve"),
                     |amount| match amount {
                         terms::Amount::Fixed(fixed) => fixed,
@@ -235,6 +248,38 @@ mod tests {
                     bevy::prelude::Entity::PLACEHOLDER,
                 );
                 assert!(outputs.is_empty());
+                let outputs = perform_continuous_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::ApplyModification(terms::Modification::Spell(Box::new(
+                        effects::draw(1),
+                    ))),
+                    &vocabulary::logic::Effect {
+                        kind: terms::EffectKind::Nothing,
+                        follow_ups: [None, None, None, None],
+                        then: None,
+                        duration: terms::Duration::UntilEndOfTurn,
+                        target: None,
+                        affected: None,
+                        may: None,
+                        object: None,
+                    },
+                    None,
+                    &[player],
+                    rules::EventId("608.2/resolve"),
+                    |amount| match amount {
+                        terms::Amount::Fixed(fixed) => fixed,
+                        _ => 0,
+                    },
+                    player,
+                    bevy::prelude::Entity::PLACEHOLDER,
+                );
+                assert_eq!(outputs.len(), 1);
+                let rules::EffectOutput::Event(rules::AnyEvent::ApplyModification(applied)) =
+                    &outputs[0]
+                else {
+                    panic!("expected a player modification output");
+                };
+                assert_eq!(applied.target, terms::ObjectOrPlayer::Player(player));
             })
             .unwrap();
     }

@@ -43,6 +43,22 @@ pub enum EffectOutput {
     },
 }
 
+impl EffectOutput {
+    #[must_use]
+    pub const fn carries_then(&self) -> bool {
+        match self {
+            Self::Event(rules::AnyEvent::MoveToZone(event)) => event.then.is_some(),
+            Self::Event(rules::AnyEvent::LoseLife(event)) => event.then.is_some(),
+            Self::Event(rules::AnyEvent::Search(event)) => event.then.is_some(),
+            Self::Event(rules::AnyEvent::LookAtTop(event)) => event.then.is_some(),
+            Self::Event(rules::AnyEvent::ExileFromTop(event)) => event.then.is_some(),
+            Self::Event(rules::AnyEvent::RevealTop(event)) => event.then.is_some(),
+            Self::Event(rules::AnyEvent::RequestChoose(event)) => event.then.is_some(),
+            _ => false,
+        }
+    }
+}
+
 #[atomic_delegates]
 impl EffectOutput {
     pub fn write(
@@ -97,6 +113,24 @@ mod tests {
                         .write(&mut commands, &[]);
                 assert_eq!(created, Vec::<bevy::prelude::Entity>::new());
                 assert!(then.is_none());
+                assert!(
+                    !EffectOutput::Event(rules::AnyEvent::WinGame(events::WinGame { player }))
+                        .carries_then()
+                );
+                assert!(
+                    EffectOutput::Event(rules::AnyEvent::Search(events::Search {
+                        player,
+                        cause: rules::EventId("608.2/resolve"),
+                        source: bevy::prelude::Entity::PLACEHOLDER,
+                        spell: bevy::prelude::Entity::PLACEHOLDER,
+                        count: 1,
+                        filter: vocabulary::card_text::card(),
+                        zone: crate::LIBRARY.of(vocabulary::terms::arg_ref::YOU),
+                        then: Some(Box::new(crate::effects::draw(1))),
+                        found: Vec::new(),
+                    }))
+                    .carries_then()
+                );
             })
             .unwrap();
         game.app

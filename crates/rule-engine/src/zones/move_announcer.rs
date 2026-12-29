@@ -1,6 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::system::SystemParam;
-use bevy::prelude::{Entity, MessageWriter, Query};
+use bevy::prelude::{Commands, Entity, MessageWriter, Query, With};
 
 use crate::Attempt;
 use crate::cards;
@@ -13,11 +13,20 @@ pub struct MoveAnnouncer<'w, 's> {
     pub(crate) moves: MessageWriter<'w, Attempt<events::MoveToZone>>,
     pub(crate) in_zones: Query<'w, 's, &'static zones::InZone>,
     pub(crate) owners: Query<'w, 's, &'static cards::Owner>,
+    pub(crate) enters_tapped: Query<'w, 's, (), With<cards::EnteringTapped>>,
     pub(crate) zones: zones::ZoneLookup<'w, 's>,
 }
 
 #[atomic_delegates]
 impl MoveAnnouncer<'_, '_> {
+    #[must_use]
+    pub fn enter_created_token(
+        &mut self,
+        commands: &mut Commands,
+        token: Entity,
+    ) -> zones::CreatedTokenEntering {
+    }
+
     pub fn to_graveyard(&mut self, object: Entity, cause: rules::EventId) {}
 
     pub fn to_command_zone(&mut self, object: Entity, cause: rules::EventId) {}

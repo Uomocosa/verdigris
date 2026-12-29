@@ -51,19 +51,6 @@ pub fn perform<E: Event>(
             continue;
         };
         for (target, cause) in targets.into_iter().map(|target| (target, context.cause)) {
-            if let terms::EffectKind::ApplyModification(modification) = &kind
-                && effect.target.is_none()
-                && effect.object.is_none()
-                && !affected.is_empty()
-            {
-                outputs.extend(performer.modification_outputs(
-                    modification,
-                    effect.duration,
-                    &affected,
-                    cause,
-                ));
-                continue;
-            }
             let object = target.or(context.chosen_target);
             outputs.extend(performer.perform_attach_effect(&kind, context, object, cause));
             outputs.extend(performer.perform_detach_effect(&kind, context, object, cause));
@@ -98,6 +85,7 @@ pub fn perform<E: Event>(
                 &kind,
                 effect,
                 target,
+                &affected,
                 cause,
                 amount,
                 context.controller,

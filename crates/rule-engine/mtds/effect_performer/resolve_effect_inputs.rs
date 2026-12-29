@@ -28,11 +28,6 @@ pub fn resolve_effect_inputs<E: Event>(
             terms::ArgRef::ExiledLast => {
                 context.created.last().map(|last| ArgValue::Entities(vec![*last]))
             }
-            terms::ArgRef::ExiledNotCast
-            | terms::ArgRef::RevealedChosen
-            | terms::ArgRef::RevealedNotCast => {
-                (!context.created.is_empty()).then(|| ArgValue::Entities(context.created.clone()))
-            }
             terms::ArgRef::TopCardOfLibrary { .. } => None,
             terms::ArgRef::ControllerOf(id) if id == events::AbilityContext::SPELL_OR_ABILITY => {
                 Some(ArgValue::Player(context.controller))

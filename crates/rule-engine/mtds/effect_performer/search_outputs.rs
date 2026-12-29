@@ -5,7 +5,7 @@ use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn search_outputs<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     context: &rules::EffectContext<'_, E>,
     affected: &[players::PlayerId],
     kind: &terms::EffectKind,
@@ -28,11 +28,7 @@ pub fn search_outputs<E: Event>(
         affected
     };
     let source = context.source;
-    let spell = context
-        .event
-        .arg(events::AbilityContext::SPELL_OR_ABILITY)
-        .and_then(|value| value.entity())
-        .unwrap_or(source);
+    let spell = performer.spell_of(context);
     affected
         .iter()
         .map(|player| {

@@ -6,9 +6,7 @@ pub fn cast_without_paying(subject: impl Into<logic::EffectSubject>) -> logic::C
     let subject = subject.into();
     let effect = match &subject {
         logic::EffectSubject::Object(
-            reference @ (terms::ArgRef::RevealedChosen
-            | terms::ArgRef::RevealedNotCast
-            | terms::ArgRef::ExiledNotCast
+            reference @ (terms::ArgRef::Created
             | terms::ArgRef::LookedRest
             | terms::ArgRef::ExiledByPair),
         ) => logic::Effect::from_kind(terms::EffectKind::CastObjects(*reference)),

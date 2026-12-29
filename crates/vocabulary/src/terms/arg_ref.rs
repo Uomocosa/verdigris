@@ -39,17 +39,6 @@ pub enum ArgRef {
     /// 701.13a: the last card exiled from the top of a library (“that card”). Resolves to the
     /// last of the objects the follow-up is applied with.
     ExiledLast,
-    /// 701.13a: the cards exiled from the top of a library that were not cast (“all cards exiled
-    /// this way that weren't cast”, 702.85a). Resolves to every object the follow-up that puts
-    /// them on the bottom is applied with.
-    ExiledNotCast,
-    /// 701.20a: the revealed cards the player picked to cast (“you may cast any of those
-    /// cards”, 702.60a). Resolves to every object the follow-up that casts them is applied with.
-    RevealedChosen,
-    /// 701.20a: the revealed cards that were not cast (“all revealed cards not cast this way”,
-    /// 702.60a). Resolves to every object the follow-up that puts them on the bottom is
-    /// applied with.
-    RevealedNotCast,
     /// The player of the current `for_each` round (702.116a: “for each opponent other
     /// than defending player, … attacking that player”). Resolves only while a
     /// `for_each` effect is applied, to that round's player.
@@ -270,9 +259,6 @@ impl ArgRef {
             | Self::LookedOne
             | Self::LookedRest
             | Self::ExiledLast
-            | Self::ExiledNotCast
-            | Self::RevealedChosen
-            | Self::RevealedNotCast
             | Self::GiftRecipient
             | Self::ExiledByPair
             | Self::ChosenTargetPlayer(_)

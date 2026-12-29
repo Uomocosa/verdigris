@@ -1,13 +1,9 @@
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, With};
+use bevy::prelude::{Commands, MessageReader, MessageWriter};
 
-use crate::Attempt;
-use crate::BATTLEFIELD;
 use crate::Did;
 use crate::Resolve;
-use crate::cards;
 use crate::events;
 use crate::zones;
-use vocabulary::logic::event::Event;
 
 /// 701.7a To create one or more tokens with certain characteristics, put the specified number of
 /// tokens with the specified characteristics onto the battlefield.
@@ -22,39 +18,16 @@ use vocabulary::logic::event::Event;
 pub fn r701_7a_create_tokens(
     mut commands: Commands,
     mut requested: MessageReader<Resolve<events::Create>>,
-    mut entering: MessageWriter<Attempt<events::MoveToZone>>,
     mut did_creations: MessageWriter<Did<events::Create>>,
-    owners: Query<&cards::Owner>,
-    enters_tapped: Query<(), With<cards::EnteringTapped>>,
-    in_zones: Query<&zones::InZone>,
-    zones: zones::ZoneLookup,
+    mut entering: zones::MoveAnnouncer,
 ) {
     for request in requested.read() {
-        let Ok(owner) = owners.get(request.token) else {
-            continue;
-        };
-        if in_zones.get(request.token).is_ok() {
-            did_creations.write(Did(**request));
-            continue;
+        match entering.enter_created_token(&mut commands, request.token) {
+            zones::CreatedTokenEntering::Entered | zones::CreatedTokenEntering::AlreadyInZone => {
+                did_creations.write(Did(**request));
+            }
+            zones::CreatedTokenEntering::CouldNotEnter => {}
         }
-        let Some(battlefield) = zones.find(BATTLEFIELD, Some(**owner)) else {
-            continue;
-        };
-        let is_entering_tapped = enters_tapped.contains(request.token);
-        bevy::log::trace!(target: "verdigris::701.7a", token = ?request.token, is_entering_tapped, "a created token is put onto the battlefield");
-        entering.write(Attempt(events::MoveToZone {
-            exiled_by: None,
-            object: request.token,
-            to: battlefield,
-            from: None,
-            cause: events::Create::ID,
-            counters: Vec::new(),
-            is_entering_tapped,
-            enters_face: None,
-            then: None,
-        }));
-        commands.entity(request.token).remove::<cards::EnteringTapped>();
-        did_creations.write(Did(**request));
     }
 }
 

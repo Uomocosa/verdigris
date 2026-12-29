@@ -302,6 +302,15 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn bind_then_condition(
+        &self,
+        condition: &logic::Condition,
+        source: Entity,
+        chosen: Option<Entity>,
+    ) -> logic::Condition {
+    }
+
+    #[must_use]
     pub(crate) fn referenced_objects<E: Event>(
         &self,
         context: &rules::EffectContext<'_, E>,
@@ -515,6 +524,7 @@ impl EffectPerformer {
         kind: &terms::EffectKind,
         effect: &logic::Effect,
         permanent_target: Option<Entity>,
+        affected: &[players::PlayerId],
         cause: rules::EventId,
         amount: impl Fn(terms::Amount) -> u32,
         controller: terms::PlayerId,

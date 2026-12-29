@@ -190,14 +190,7 @@ mod tests {
                     0
                 );
                 assert_eq!(
-                    resolve_amount(
-                        &performer,
-                        &terms::Amount::Times(
-                            terms::KeywordAmount(2),
-                            Box::new(terms::Amount::Fixed(3)),
-                        ),
-                        &context
-                    ),
+                    resolve_amount(&performer, &(2 * terms::Amount::Fixed(3)), &context),
                     6
                 );
             })

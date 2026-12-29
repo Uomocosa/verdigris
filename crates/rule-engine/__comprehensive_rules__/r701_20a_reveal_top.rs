@@ -35,13 +35,13 @@ use vocabulary::terms;
 /// set is the pending record below until the follow-up is applied. The follow-up's pick is
 /// asked here, among the revealed cards matching the reveal's filter (702.60a: “with the
 /// same name as this spell”), up to all of them; the follow-up is then applied with the
-/// picked cards as its chosen objects (`ArgRef::RevealedChosen`), so a cast instruction in
+/// picked cards as its created objects (`ArgRef::Created`), so a cast instruction in
 /// it casts exactly those. What follows a cast in the follow-up waits for every cast the
 /// pick announced: it is held in the same hold the untargeted choice and search use
 /// (`ResolutionMayState::answer_choose`, 608.2c) and applied when each
 /// `Did<CastDuringResolution>` has reported the cast's end (601.2i, or 732.1's returned
 /// cast), with the revealed cards still in the library then as the ones that weren't cast
-/// (`ArgRef::RevealedNotCast`, 702.60a: “then put all revealed cards not cast this way on
+/// (`ArgRef::Created`, 702.60a: “then put all revealed cards not cast this way on
 /// the bottom of your library in any order”). A reveal of an empty library applies nothing
 /// and releases the hold at once. The “you may reveal” (702.60a) is the may that announced
 /// this reveal, applied before the reveal happens. The rest after the casts is performed
