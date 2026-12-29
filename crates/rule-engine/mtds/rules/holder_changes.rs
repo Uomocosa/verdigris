@@ -1,4 +1,3 @@
-use crate::events;
 use crate::rules;
 use vocabulary::logic::event::Event;
 
@@ -10,14 +9,7 @@ pub fn holder_changes<E: Event>(
     let mut kept = Vec::new();
     for (reference, entity) in answers.consulted_entities(event) {
         for change in answers.changes(entity, target) {
-            if target == rules::Target::event::<events::Cast>()
-                && matches!(change, rules::Change::Restrict { .. })
-                && reference == events::Cast::SPELL.into()
-                && answers
-                    .definitions
-                    .get(entity)
-                    .is_ok_and(vocabulary::logic::CardDefinition::is_split)
-            {
+            if answers.skips_split_cast_restriction(target, &change, reference, entity) {
                 continue;
             }
             let held = match &change {

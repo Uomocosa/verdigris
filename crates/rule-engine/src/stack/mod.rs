@@ -13,7 +13,7 @@ pub use basic::components::{
     TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,
 };
 pub use basic::entering_choices_made::{EnteringChoicesMade, EnteringChoicesMadeItem};
-pub use basic::enums::{CastCostOrigin, PaymentChoice, PendingTopKind};
+pub use basic::enums::{CastCostOrigin, PendingTopKind};
 pub use basic::free_cast::FreeCast;
 pub use basic::messages::Resolution;
 pub use basic::paid::Paid;
@@ -26,7 +26,7 @@ pub use basic::phyrexian_life_paid::PhyrexianLifePaid;
 pub use basic::resources::{PendingFreeCasts, PendingTopCards, ResolutionPayment};
 pub use basic::structs::{
     AfterAdditionalCosts, CastLookup, ChosenMode, ContinuingCast, CostAnnouncer, FirstTargetAsk,
-    ResolutionLookups, SpecialActionRun, UnpaidCastCostPart,
+    PaymentChoice, ResolutionLookups, SpecialActionRun, UnpaidCastCostPart,
 };
 
 mod cost_payment;

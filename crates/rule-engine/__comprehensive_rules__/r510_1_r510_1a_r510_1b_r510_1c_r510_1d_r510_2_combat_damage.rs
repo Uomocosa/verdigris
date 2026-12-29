@@ -89,28 +89,8 @@ pub fn r510_1_r510_1a_r510_1b_r510_1c_r510_1d_r510_2_combat_damage()
         .chain()
 }
 
-fn has_plain_banding(answers: rules::Rules, creature: Entity) -> bool {
-    answers
-        .characteristics(creature, false)
-        .bandings
-        .iter()
-        .any(|banding| banding.quality.is_none())
-}
-
-fn matches_quality(
-    answers: rules::Rules,
-    quality: &vocabulary::logic::Filter,
-    holder: Entity,
-    candidate: Entity,
-) -> bool {
-    let context = events::AbilityContext {
-        spell_or_ability: holder,
-    };
-    answers.eval(quality, &context, Some(candidate))
-}
-
 fn divides_for_band(answers: rules::Rules, group: &[Entity]) -> bool {
-    if group.iter().any(|creature| has_plain_banding(answers, *creature)) {
+    if group.iter().any(|creature| answers.has_plain_banding(*creature)) {
         return true;
     }
     group.iter().any(|holder| {
@@ -120,10 +100,12 @@ fn divides_for_band(answers: rules::Rules, group: &[Entity]) -> bool {
             .iter()
             .filter_map(|banding| banding.quality.as_ref())
             .any(|quality| {
-                matches_quality(answers, quality, *holder, *holder)
+                answers.matches_banding_quality(quality, *holder, *holder)
                     && group
                         .iter()
-                        .filter(|creature| matches_quality(answers, quality, *holder, **creature))
+                        .filter(|creature| {
+                            answers.matches_banding_quality(quality, *holder, **creature)
+                        })
                         .count()
                         >= 2
             })

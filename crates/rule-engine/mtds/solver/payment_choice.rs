@@ -68,7 +68,7 @@ mod tests {
                 &mut failures,
                 *guardian,
                 p1.id,
-                &stack::PaymentChoice::MayPay {
+                &stack::PaymentChoice {
                     colors: vec![terms::Color::White],
                     with: terms::CostPart::tap_exactly(1, vocabulary::card_text::creature()),
                 },

@@ -14,6 +14,12 @@ use crate::zones;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaymentChoice {
+    pub colors: Vec<terms::Color>,
+    pub with: terms::CostPart,
+}
+
 #[derive(SystemParam, Clone, Copy)]
 pub struct ResolutionLookups<'w, 's> {
     pub in_zone: Query<'w, 's, &'static zones::InZone>,

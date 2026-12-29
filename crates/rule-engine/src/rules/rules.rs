@@ -449,6 +449,27 @@ impl Rules<'_, '_> {
     pub(crate) fn is_on_stack(&self, entity: Entity) -> bool {}
 
     #[must_use]
+    pub(crate) fn has_plain_banding(&self, creature: Entity) -> bool {}
+
+    pub(crate) fn matches_banding_quality(
+        &self,
+        quality: &vocabulary::logic::Filter,
+        holder: Entity,
+        candidate: Entity,
+    ) -> bool {
+    }
+
+    #[must_use]
+    pub(crate) fn skips_split_cast_restriction(
+        &self,
+        target: rules::Target,
+        change: &rules::Change,
+        holder: rules::ArgRef,
+        entity: Entity,
+    ) -> bool {
+    }
+
+    #[must_use]
     pub(crate) fn bracketed_text_removed(&self, source: Entity) -> bool {}
 
     #[must_use]

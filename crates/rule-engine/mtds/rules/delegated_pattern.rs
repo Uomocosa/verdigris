@@ -8,21 +8,7 @@ pub fn delegated_pattern(
     )
     .named();
     if named.is_some_and(|named| Some(named.id) == vocabulary::DIE.named().map(|die| die.id)) {
-        let battlefield = rules::Condition::Has(vocabulary::logic::ComponentRef::of::<
-            vocabulary::terms::OnBattlefield,
-        >());
-        let stripped = match (*provided.subject).clone() {
-            rules::Condition::All(children) => {
-                let kept: Vec<rules::Condition> =
-                    children.into_iter().filter(|child| *child != battlefield).collect();
-                if kept.is_empty() {
-                    rules::Condition::True
-                } else {
-                    rules::Condition::All(kept)
-                }
-            }
-            other => other,
-        };
+        let stripped = (*provided.subject).clone().without_battlefield();
         return Some(rules::EventPattern::Died {
             subject: Box::new(vocabulary::logic::Filter::from(stripped)),
         });

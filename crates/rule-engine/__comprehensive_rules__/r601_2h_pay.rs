@@ -41,7 +41,7 @@ fn apply_payment_choice(
     chosen: &mut Vec<Entity>,
     tapped: &mut Vec<Entity>,
 ) {
-    let stack::PaymentChoice::MayPay { colors, with } = kind;
+    let stack::PaymentChoice { colors, with } = kind;
     let is_exile = matches!(with, terms::CostPart::Exile { .. });
     let mut eligible: Vec<Entity> = Vec::new();
     for card in chosen_cards.iter().copied() {
@@ -163,7 +163,7 @@ fn take_the_chosen_payment_cards(
         let mut tapped: Vec<Entity> =
             existing_choices.map_or_else(Vec::new, |choices| choices.tapped.clone());
         let kind = remaining.first().cloned().or_else(|| {
-            (choice.id == datalog::Solver::DELVE_CARDS).then(|| stack::PaymentChoice::MayPay {
+            (choice.id == datalog::Solver::DELVE_CARDS).then(|| stack::PaymentChoice {
                 colors: Vec::new(),
                 with: terms::CostPart::exile_from_graveyard(1),
             })

@@ -228,6 +228,27 @@ impl Condition {
 }
 
 impl Condition {
+    /// This condition without "on the battlefield": a stated zone (109.2) or a died subject
+    /// replaces the battlefield a type word carries instead of adding to it, and a bare
+    /// `Has(OnBattlefield)` becomes `True`.
+    #[must_use]
+    pub fn without_battlefield(self) -> Self {
+        let battlefield = Self::Has(logic::ComponentRef::of::<terms::OnBattlefield>());
+        match self {
+            Self::All(children) => {
+                let kept: Vec<Self> =
+                    children.into_iter().filter(|child| *child != battlefield).collect();
+                if kept.is_empty() {
+                    Self::True
+                } else {
+                    Self::All(kept)
+                }
+            }
+            condition if condition == battlefield => Self::True,
+            condition => condition,
+        }
+    }
+
     /// 607.2b: whether this condition says “this way” (`this_way()`).
     #[must_use]
     pub fn has_this_way(&self) -> bool {
@@ -334,7 +355,16 @@ mod tests {
             logic::Condition::Has(logic::ComponentRef::of::<terms::Tapped>())
         );
         let combined = tapped.clone() & Condition::True;
-        assert_eq!(combined, Condition::All(vec![tapped, Condition::True]));
+        assert_eq!(
+            combined,
+            Condition::All(vec![tapped.clone(), Condition::True])
+        );
+        let battlefield = card_text::has::<terms::OnBattlefield>();
+        assert_eq!(battlefield.clone().without_battlefield(), Condition::True);
+        assert_eq!(
+            (battlefield & tapped.clone()).without_battlefield(),
+            Condition::All(vec![tapped])
+        );
         let assigned = logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACK);
         assert_eq!(
             assigned,

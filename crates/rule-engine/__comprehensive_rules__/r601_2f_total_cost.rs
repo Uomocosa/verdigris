@@ -362,7 +362,7 @@ fn payment_queue(
     let mut remaining: Vec<stack::PaymentChoice> = Vec::new();
     for colors in mana_units {
         for with in &colored {
-            remaining.push(stack::PaymentChoice::MayPay {
+            remaining.push(stack::PaymentChoice {
                 colors: colors.clone(),
                 with: with.clone(),
             });
@@ -370,7 +370,7 @@ fn payment_queue(
     }
     if total.generic > 0 {
         for with in generic {
-            remaining.push(stack::PaymentChoice::MayPay {
+            remaining.push(stack::PaymentChoice {
                 colors: Vec::new(),
                 with,
             });

@@ -1441,7 +1441,7 @@ impl Solver {
         kind: &stack::PaymentChoice,
         unpaid: &cards::Mana,
     ) -> Option<actions::PickChoice> {
-        let stack::PaymentChoice::MayPay { colors, with } = kind;
+        let stack::PaymentChoice { colors, with } = kind;
         let (id, filter, maximum) = if matches!(with, terms::CostPart::Exile { .. }) {
             Self::exile_pick(with, unpaid)?
         } else {

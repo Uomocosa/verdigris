@@ -133,20 +133,7 @@ impl Filter {
     /// zone.
     #[must_use]
     pub fn in_zone(self, zone: terms::Zone) -> Self {
-        let battlefield = card_text::has::<terms::OnBattlefield>();
-        let stripped = match (*self).clone() {
-            logic::Condition::All(children) => {
-                let kept: Vec<logic::Condition> =
-                    children.into_iter().filter(|child| *child != battlefield).collect();
-                if kept.is_empty() {
-                    logic::Condition::True
-                } else {
-                    logic::Condition::All(kept)
-                }
-            }
-            condition if condition == battlefield => logic::Condition::True,
-            condition => condition,
-        };
+        let stripped = (*self).clone().without_battlefield();
         if stripped == logic::Condition::True {
             Self::from_in_zone(zone)
         } else {

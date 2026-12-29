@@ -10,6 +10,27 @@ use crate::rules;
 use crate::testing::*;
 use bevy::ecs::system::RunSystemOnce;
 
+fn advance_to_p1s_next_main(game: &mut MockGame, p1: TestPlayer, p2: TestPlayer) -> TestResult {
+    game.play([p1.end_turn(), p2.end_turn()])?;
+    for _ in 0..3 {
+        if game.turn().active == p1.id && game.priority_player() == Some(p1.id) {
+            break;
+        }
+        game.play([p1.pass_to(MAIN_1), p2.pass_to(MAIN_1)])?;
+        for _ in 0..4 {
+            if game.priority_player() == Some(p1.id) {
+                break;
+            }
+            if game.pending_choice().is_none() {
+                game.pass_priority()?;
+            } else {
+                game.tick();
+            }
+        }
+    }
+    Ok(())
+}
+
 #[test]
 #[ignore = "needs countering a triggered ability: every counter fixture targets spell() only, so casting Cancel at the speed trigger is rejected NoLegalTargets"]
 fn a_countered_speed_trigger_still_consumes_the_once_each_turn_triggering() -> TestResult {
@@ -95,23 +116,7 @@ fn max_speed_grants_double_strike_at_speed_four() -> TestResult {
             Some(expected_speed),
             "bolted with {mountain:?}"
         );
-        game.play([p1.end_turn(), p2.end_turn()])?;
-        for _ in 0..3 {
-            if game.turn().active == p1.id && game.priority_player() == Some(p1.id) {
-                break;
-            }
-            game.play([p1.pass_to(MAIN_1), p2.pass_to(MAIN_1)])?;
-            for _ in 0..4 {
-                if game.priority_player() == Some(p1.id) {
-                    break;
-                }
-                if game.pending_choice().is_none() {
-                    game.pass_priority()?;
-                } else {
-                    game.tick();
-                }
-            }
-        }
+        advance_to_p1s_next_main(&mut game, p1, p2)?;
     }
     assert_eq!(
         game.get::<players::Speed>(*p1).map(|speed| speed.value),
@@ -178,23 +183,7 @@ fn max_speed_grants_its_ability_to_a_noncreature_permanent() -> TestResult {
             game.get::<players::Speed>(*p1).map(|speed| speed.value),
             Some(expected_speed)
         );
-        game.play([p1.end_turn(), p2.end_turn()])?;
-        for _ in 0..3 {
-            if game.turn().active == p1.id && game.priority_player() == Some(p1.id) {
-                break;
-            }
-            game.play([p1.pass_to(MAIN_1), p2.pass_to(MAIN_1)])?;
-            for _ in 0..4 {
-                if game.priority_player() == Some(p1.id) {
-                    break;
-                }
-                if game.pending_choice().is_none() {
-                    game.pass_priority()?;
-                } else {
-                    game.tick();
-                }
-            }
-        }
+        advance_to_p1s_next_main(&mut game, p1, p2)?;
     }
     assert_eq!(
         game.get::<players::Speed>(*p1).map(|speed| speed.value),
@@ -267,23 +256,7 @@ fn max_speed_granted_activated_ability_works_from_the_graveyard_at_speed_four() 
             game.get::<players::Speed>(*p1).map(|speed| speed.value),
             Some(expected_speed)
         );
-        game.play([p1.end_turn(), p2.end_turn()])?;
-        for _ in 0..3 {
-            if game.turn().active == p1.id && game.priority_player() == Some(p1.id) {
-                break;
-            }
-            game.play([p1.pass_to(MAIN_1), p2.pass_to(MAIN_1)])?;
-            for _ in 0..4 {
-                if game.priority_player() == Some(p1.id) {
-                    break;
-                }
-                if game.pending_choice().is_none() {
-                    game.pass_priority()?;
-                } else {
-                    game.tick();
-                }
-            }
-        }
+        advance_to_p1s_next_main(&mut game, p1, p2)?;
     }
     assert_eq!(
         game.get::<players::Speed>(*p1).map(|speed| speed.value),
