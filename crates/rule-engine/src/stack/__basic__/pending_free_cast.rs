@@ -38,6 +38,22 @@ impl PendingFreeCast {
         additional: Vec<vocabulary::terms::ActionCost>,
     ) -> bool {
     }
+
+    pub fn prohibited_reasons(
+        &self,
+        failures: &mut datalog::TranslationFailures,
+        answers: &datalog::Answers,
+        cast: &stack::FreeCast,
+    ) -> Vec<rules::Why> {
+    }
+
+    pub fn move_to_stack(
+        &self,
+        commands: &mut bevy::prelude::Commands,
+        answers: &datalog::Answers,
+        cast: &stack::FreeCast,
+    ) -> bevy::prelude::Entity {
+    }
 }
 
 impl PendingFreeCast {

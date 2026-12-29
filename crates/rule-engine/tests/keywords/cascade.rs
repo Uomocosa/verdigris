@@ -162,7 +162,6 @@ fn cascade_with_no_matching_card_puts_all_exiled_cards_on_the_bottom() -> TestRe
 }
 
 #[test]
-#[ignore = "known bug: cascade compares with Let the Galaxy Burn's mana value after it left the stack (X counts 0), so it casts Grizzly Bears instead of Endless Swarm; expected: 608.2h (the object's last known information, here mana value 9 with X 3); fix: read the last known mana value of the cascading spell"]
 fn cascade_after_its_x_spell_was_countered() -> TestResult {
     use crate::HAND;
     let (mut game, [p1, p2]) = MockGame::builder().seed(7).players([

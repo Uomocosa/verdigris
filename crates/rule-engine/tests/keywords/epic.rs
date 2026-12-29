@@ -83,7 +83,6 @@ fn a_resolved_epic_spell_prevents_its_controller_from_casting_spells() -> TestRe
 }
 
 #[test]
-#[ignore = "known bug: a rebound cast from exile is still offered at the upkeep after the controller's epic spell resolved; expected: 702.50b (\"A player can’t cast spells once a spell with epic they control resolves\"), 702.88a (rebound's cast at the upkeep); fix: the cast-during-resolution path asks the same legality check as 601.2a"]
 fn a_rebound_spell_is_not_cast_at_upkeep_once_epic_locks_its_controller() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([FAITHLESS_SALVAGING, ENDLESS_SWARM, GRIZZLY_BEARS])

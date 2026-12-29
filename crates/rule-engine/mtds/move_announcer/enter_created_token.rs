@@ -18,6 +18,14 @@ pub fn enter_created_token(
     if announcer.in_zones.get(token).is_ok() {
         return zones::CreatedTokenEntering::AlreadyInZone;
     }
+    if announcer.left_zones.get(token).is_ok() {
+        bevy::log::trace!(
+            target: "verdigris::701.7a",
+            ?token,
+            "111.1/701.7a: a created token that already entered and left (exiled in the same resolution that created it) is not put onto the battlefield again; its new object in the zone it moved to is left to 704.5d"
+        );
+        return zones::CreatedTokenEntering::AlreadyInZone;
+    }
     let Some(battlefield) = announcer.zones.find(BATTLEFIELD, Some(**owner)) else {
         return zones::CreatedTokenEntering::CouldNotEnter;
     };

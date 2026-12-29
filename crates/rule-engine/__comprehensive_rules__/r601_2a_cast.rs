@@ -43,11 +43,6 @@ use crate::zones;
 /// which the legality verdict reads; this system does not check split second itself. Mana
 /// abilities and special actions (702.61b) are not casts and are unaffected.
 ///
-/// Known bug (702.50b, “A player can’t cast spells once a spell with epic they control
-/// resolves”): the cast that 702.88a offers at the upkeep (rebound) takes a path other than
-/// this 601.2a check, so it is still offered while the controller is epic-locked. The red test
-/// is `a_rebound_spell_is_not_cast_at_upkeep_once_epic_locks_its_controller`.
-///
 /// The form announced on `Action::Cast` (601.2b) is checked here, before the move to the
 /// stack, and an announced `Alternative` is kept on the spell: its alternative cost is
 /// recorded as `stack::CastWithAlternativeCost` when the card goes to the stack, and

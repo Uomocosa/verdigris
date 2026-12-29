@@ -12,6 +12,7 @@ use crate::zones;
 pub struct MoveAnnouncer<'w, 's> {
     pub(crate) moves: MessageWriter<'w, Attempt<events::MoveToZone>>,
     pub(crate) in_zones: Query<'w, 's, &'static zones::InZone>,
+    pub(crate) left_zones: Query<'w, 's, &'static zones::LeftZone>,
     pub(crate) owners: Query<'w, 's, &'static cards::Owner>,
     pub(crate) enters_tapped: Query<'w, 's, (), With<cards::EnteringTapped>>,
     pub(crate) zones: zones::ZoneLookup<'w, 's>,

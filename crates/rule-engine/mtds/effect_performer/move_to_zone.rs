@@ -21,6 +21,22 @@ pub fn move_to_zone<E: Event>(
     then: Option<&logic::Effect>,
 ) -> Option<rules::EffectOutput> {
     let mut object = context.chosen_target.or(permanent_target)?;
+    if let Some(name) = from {
+        let named_in_from = context
+            .answers
+            .in_zone
+            .get(object)
+            .is_ok_and(|in_zone| context.answers.zones.contains(*name, **in_zone));
+        if !named_in_from {
+            bevy::log::trace!(
+                target: "verdigris::603.7c",
+                named = ?object,
+                from = ?name,
+                "400.7/603.7c: the object the effect names is no longer in the zone it is expected to be in (it left and returned as a new object, or left), so a put stating .from(..) does not follow it to its new existence; effects with no .from(..) may still find the new object (400.7j)"
+            );
+            return None;
+        }
+    }
     while let Some(next) = context
         .answers
         .entities

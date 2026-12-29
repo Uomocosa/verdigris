@@ -17,16 +17,6 @@ type ZonelessToken<'w, 's> = Query<
 >;
 
 /// 704.5d If a token is in a zone other than the battlefield, it ceases to exist.
-///
-/// # Notes
-///
-/// Tokens exiled in the same resolution that created them are not covered yet:
-/// 701.13a says “To exile an object, move it to the exile zone from wherever it
-/// is”, and 704.5d then applies, but such a token keeps `InZone(battlefield)`
-/// (with a `LeftZone` record) after the exile, so this rule never sees a token
-/// outside the battlefield and the token stays on the battlefield. The ignored
-/// test below is the real scenario; a token exiled by a later trigger is a
-/// different path and works.
 pub fn r704_5d_token_outside_battlefield(
     mut commands: Commands,
     mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
@@ -96,7 +86,6 @@ mod tests {
     };
 
     #[test]
-    #[ignore = "known bug: tokens exiled in the resolution that created them stay on the battlefield; expected: 701.13a moves them to exile, then 704.5d makes them cease to exist; fix: update the created token's zone/LeftZone handling so 704.5d sees it outside the battlefield (see # Notes)"]
     fn tokens_exiled_as_they_are_created_cease_to_exist() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([TEST_CREATE_AND_EXILE]).mana_pool(mana![1]),

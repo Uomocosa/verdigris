@@ -108,7 +108,6 @@ const BLINKER: Card = Card {
 };
 
 #[test]
-#[ignore = "known bug: a dashed creature exiled and returned is still put into its owner's hand at the end step; expected: 603.7c 'if that object left that zone and then returned, it's a new object and thus won't be affected'; fix: check `from` on the object the ability names before following the zone chain (mtds/effect_performer/move_to_zone.rs)"]
 fn a_dashed_creature_exiled_and_returned_stays_on_the_battlefield_at_the_next_end_step()
 -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([

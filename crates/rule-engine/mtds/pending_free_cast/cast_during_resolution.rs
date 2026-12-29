@@ -2,13 +2,11 @@ use bevy::prelude::{Commands, MessageWriter};
 
 use crate::TARGET;
 use crate::actions;
-use crate::cards;
 use crate::datalog;
 use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::stack;
-use crate::zones;
 
 pub fn cast_during_resolution(
     pending: &stack::PendingFreeCast,
@@ -18,6 +16,9 @@ pub fn cast_during_resolution(
     answers: &datalog::Answers,
     cast: &stack::FreeCast,
 ) -> bool {
+    if !pending.prohibited_reasons(failures, answers, cast).is_empty() {
+        return false;
+    }
     let paid_alternative = (cast.alternative.id, cast.alternative.instance);
     let target = cast
         .definition
@@ -66,39 +67,7 @@ pub fn cast_during_resolution(
             return false;
         }
     }
-    let moved = zones::move_object(
-        commands,
-        cast.card,
-        cast.definition.clone(),
-        cast.owner,
-        cast.has_token.then_some(cards::Token),
-        cast.stack_zone,
-    );
-    commands.entity(moved).insert((
-        cards::Controller(pending.player),
-        stack::CastFromZone(cast.from_zone),
-        stack::CastWithAlternativeCost(cast.alternative.clone()),
-    ));
-    if answers
-        .rules
-        .entities
-        .get(cast.card)
-        .is_ok_and(|entity| entity.get::<stack::CardCopy>().is_some())
-    {
-        commands.entity(moved).insert(stack::CardCopy);
-    }
-    if let Some(outcome) = &cast.outcome {
-        commands.entity(moved).insert(outcome.clone());
-    }
-    bevy::log::debug!(
-        target: "verdigris::118.9",
-        card = ?cast.card,
-        ?moved,
-        caster = ?pending.player,
-        from = ?cast.from,
-        alternative_id = ?cast.alternative.id,
-        "cast during resolution for an alternative cost"
-    );
+    let moved = pending.move_to_stack(commands, answers, cast);
     if pending.offer_additional_costs(
         commands,
         asks,

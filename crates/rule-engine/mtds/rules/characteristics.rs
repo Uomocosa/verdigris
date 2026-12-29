@@ -3,6 +3,7 @@ use bevy::prelude::Entity;
 use crate::cards;
 use crate::rules;
 use crate::stack;
+use crate::zones;
 
 pub fn characteristics(
     answers: &rules::Rules,
@@ -18,7 +19,15 @@ pub fn characteristics(
         "characteristics in the prototyped or bestowed state if so, else the announced form on the stack, Normal elsewhere"
     );
     let mut characteristics = answers.characteristics_in_form(entity, look_back, form);
-    if answers.is_on_stack(entity)
+    let from_last_known = look_back
+        && answers
+            .entities
+            .get(entity)
+            .is_ok_and(|found| found.get::<zones::LastKnown>().is_some());
+    let was_on_stack =
+        answers.entities.get(entity).is_ok_and(|found| found.get::<zones::LeftZone>().is_some());
+    if !from_last_known
+        && (answers.is_on_stack(entity) || was_on_stack)
         && let Some(chosen) = answers
             .entities
             .get(entity)
@@ -26,6 +35,13 @@ pub fn characteristics(
             .and_then(|found| found.get::<stack::ChosenX>().copied())
         && let Some(definition) = answers.definitions.get(entity).ok()
     {
+        bevy::log::trace!(
+            target: "verdigris::608.2h",
+            ?entity,
+            chosen_x = *chosen,
+            was_on_stack,
+            "202.3e/608.2h: mana value includes the chosen X while the spell is on the stack, and as last known information once it has left the stack (a former spell object); a card elsewhere is a new object with no ChosenX, so X is 0 there"
+        );
         characteristics.mana_value = characteristics
             .mana_value
             .saturating_add((*chosen).saturating_mul(definition.cost.variable));

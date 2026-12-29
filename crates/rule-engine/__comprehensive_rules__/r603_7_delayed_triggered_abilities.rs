@@ -58,14 +58,6 @@ use vocabulary::logic;
 /// (702.50a, “at the beginning of each of your upkeeps for the rest of the game”) has a
 /// stated duration, so it triggers at every matching step beginning (603.7b).
 ///
-/// Known bug: a dashed permanent that left the battlefield and returned is still
-/// affected at the next end step, against 603.7c: "if that object left that zone
-/// and then returned, it's a new object and thus won't be affected." The move
-/// performer follows the `LeftZone` chain to the newest object, so a zone check
-/// on the ability's object passes for the returned object; fix: check `from` on
-/// the object the ability names before following the zone chain
-/// (`mtds/effect_performer/move_to_zone.rs`).
-///
 /// A reflexive delayed triggered ability (`TriggerEvent::Immediately`, built by
 /// `when_you_do`) is checked immediately after being created (603.12): this system
 /// queues it on the stack the next time it runs, whatever step is current, and the
