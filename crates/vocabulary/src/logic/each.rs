@@ -39,7 +39,7 @@ impl Each {
     #[must_use]
     pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
-    pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect { self.do_(card_text::sacrifice(what).into()) }
+    pub fn sacrifice(self, what: impl card_text::SacrificeArg<Output = logic::CostOrEffect>) -> logic::Effect { self.do_(card_text::sacrifice(what).into()) }
     #[must_use]
     pub fn tap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Tap)) }
     #[must_use]

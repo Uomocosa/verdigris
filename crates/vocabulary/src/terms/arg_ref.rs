@@ -180,7 +180,7 @@ impl ArgRef {
 
     /// Sacrifice the named object, or the chosen number of permanents (CR 701.21a).
     #[must_use]
-    pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect {
+    pub fn sacrifice(self, what: impl card_text::SacrificeArg<Output = logic::CostOrEffect>) -> logic::Effect {
         card_text::sacrifice(what).affected_by(self)
     }
 

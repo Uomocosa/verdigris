@@ -1,10 +1,11 @@
+use crate::keywords;
 use crate::logic;
 use crate::terms;
 
 pub fn prototype_abilities(definition: &logic::CardDefinition) -> Vec<terms::PrototypeAbility> {
     definition
         .keywords()
-        .filter(|keyword| keyword.id == terms::KeywordId("702.160a/prototype"))
+        .filter(|keyword| keyword.id == keywords::r702_160a_prototype::ID)
         .filter_map(|keyword| {
             let (cost, power_toughness) =
                 *keyword.params::<(logic::Mana, terms::PowerToughness)>()?;

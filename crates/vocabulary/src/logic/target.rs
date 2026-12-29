@@ -57,7 +57,7 @@ impl Target {
     #[must_use]
     pub fn discard(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::discard(terms::Discarded::Count(count.into())).into()) }
     #[must_use]
-    pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect {
+    pub fn sacrifice(self, what: impl card_text::SacrificeArg<Output = logic::CostOrEffect>) -> logic::Effect {
         self.do_(card_text::sacrifice(what).into())
     }
     #[must_use]

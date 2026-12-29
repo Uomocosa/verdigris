@@ -24,14 +24,18 @@ pub enum EnteringChoice {
     ChooseOpponent,
 }
 
-/// `reveal(any_number_of(..))` and `sacrifice(any_number_of(..))` read as
-/// entering choices (702.38a amplify, 702.82a/c devour). A reveal naming one
+impl From<terms::EnteringSacrifice> for EnteringChoice {
+    fn from(sacrifice: terms::EnteringSacrifice) -> Self {
+        Self::Sacrifice(sacrifice.cards)
+    }
+}
+
+/// `reveal(any_number_of(..))` reads as an entering choice (702.38a amplify);
+/// `sacrifice(any_number_of(..))` reads as one through its
+/// `EnteringSacrifice` (702.82a/c devour, above). A reveal naming one
 /// object (`reveal(THIS)`) read this way names every card.
 impl From<logic::CostOrEffect> for EnteringChoice {
     fn from(choice: logic::CostOrEffect) -> Self {
-        if let Some(cards) = choice.entering_sacrifice {
-            return Self::Sacrifice(cards);
-        }
         choice.entering_reveal.map_or_else(
             || {
                 Self::Reveal(terms::AnyNumberOf {

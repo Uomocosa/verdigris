@@ -1,9 +1,6 @@
 use crate::terms;
 
 pub fn stamp_instance(modification: &mut terms::Modification, id: terms::KeywordId, instance: u32) {
-    if modification.is_left_alone_by_keyword_expansion() {
-        return;
-    }
     match modification {
         terms::Modification::Cost(cost) => {
             if cost.id == terms::KeywordId("") {

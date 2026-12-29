@@ -24,9 +24,6 @@ pub fn with_keyword_abilities(
     let mut before_own: Vec<vocabulary::logic::Effect> = Vec::new();
     let mut after_own: Vec<vocabulary::logic::Effect> = Vec::new();
     for (place, modification) in granted {
-        if modification.is_left_alone_by_keyword_expansion() {
-            continue;
-        }
         match modification {
             effects::Modification::Triggered(ability) => {
                 characteristics.triggered_abilities.push(*ability);

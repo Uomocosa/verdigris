@@ -35,7 +35,7 @@ impl You {
     #[must_use]
     pub fn pay(self, cost: impl Into<terms::ScaledCost>) -> logic::Effect { self.do_(card_text::pay(cost).into()) }
     #[must_use]
-    pub fn sacrifice(self, what: impl Into<terms::Sacrificed>) -> logic::Effect { self.do_(card_text::sacrifice(what).into()) }
+    pub fn sacrifice(self, what: impl card_text::SacrificeArg<Output = logic::CostOrEffect>) -> logic::Effect { self.do_(card_text::sacrifice(what).into()) }
     #[must_use]
     pub fn exile(self, what: impl Into<terms::Exiled>) -> logic::Effect { self.do_(card_text::exile(what).into()) }
     #[must_use]

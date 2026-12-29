@@ -8,7 +8,6 @@ pub fn bit_and_bitand(
         effect: left.effect & right.effect,
         cost: left.cost & right.cost,
         entering_reveal: left.entering_reveal.or(right.entering_reveal),
-        entering_sacrifice: left.entering_sacrifice.or(right.entering_sacrifice),
     }
 }
 

@@ -40,7 +40,7 @@ impl TriggeredAbility {
     /// 603.7: a delayed triggered ability for the rest of the game (702.50a); a `BeginningOfStep`
     /// one is not consumed when it first triggers (603.7b, the stated duration).
     #[must_use]
-    pub fn for_the_rest_of_the_game(self) -> logic::Effect { card_text::delayed(self) }
+    pub fn for_the_rest_of_the_game(self) -> logic::Effect { logic::Effect::from(card_text::delayed(self)) }
 }
 
 #[atomic_delegates]

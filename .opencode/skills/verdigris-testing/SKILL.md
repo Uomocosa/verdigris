@@ -121,7 +121,9 @@ fn trample_assigns_excess_damage_to_the_defending_player()
 Cards in tests come from `testing` fixtures (`testing::GRIZZLY_BEARS`, …; call
 `(FIXTURE.definition)()` where a `CardDefinition` is needed), never built by
 hand in a test (RATIONALE §20, SMELLS S11). A missing card gets a new fixture in
-`crates/rule-engine/src/testing/cards/`. A new fixture is a real card
+`crates/rule-engine/src/testing/cards/`, registered in three places: the module and
+`pub use` in `crates/rule-engine/src/testing/cards/mod.rs` and its `ALL_CARDS` line in
+`crates/rule-engine/src/testing/cards/all_cards.rs`. A new fixture is a real card
 whenever the engine can express its whole printed text; `TEST_*` cards are
 placeholders until enough rules exist for a real card, and never added when a
 real card fits. A static ability of a permanent reaches only the battlefield;

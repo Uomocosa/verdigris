@@ -3,20 +3,11 @@ use crate::terms;
 
 pub fn build(cost: logic::Additional) -> terms::Modification {
     terms::Modification::Cost(Box::new(terms::ActionCost {
-        id: cost.id,
-        instance: 0,
         pay: cost.pay,
         from: cost.from,
         when: cost.when,
         repeatable: cost.repeatable,
-
-        rather_than: None,
-        condition: None,
-        form: terms::CastFormKind::Alternative,
-        listed: None,
-        turn_up_cost: None,
-        target: None,
-        otherwise: None,
+        ..terms::ActionCost::optional(cost.id, logic::Mana::default())
     }))
 }
 

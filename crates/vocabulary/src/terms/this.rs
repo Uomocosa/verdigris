@@ -59,8 +59,8 @@ impl This {
     pub fn provided<E: logic::RoleSet>(
         self,
         definition: logic::Definition<E>,
-    ) -> card_text::abilities::typed_trigger::TypedTrigger<E> {
-        logic::Filter::source().provided(definition)
+    ) -> terms::ThisProvided<E> {
+        terms::ThisProvided(logic::Filter::source().provided(definition))
     }
     /// The owner of this spell or ability: the owner of the card it came from (110.2, 108.3).
     #[must_use]

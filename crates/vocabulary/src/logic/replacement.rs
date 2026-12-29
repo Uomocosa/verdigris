@@ -112,18 +112,29 @@ impl PreventDamage {
     }
 }
 
-impl card_text::abilities::typed_trigger::TypedTrigger<events::DealDamage> {
+impl terms::ThisProvided<events::DealDamage> {
     /// Add an event that happens alongside the damage, as part of the damage event itself
     /// (120.3f), not as a triggered ability. The damage's source is the subject; a damage
     /// definition that names it is the hook's condition. A damage trigger is always built by
-    /// `provided`, so its trigger event is always `Provided`.
+    /// `provided`, so its trigger event is always `Provided`. Offered on `THIS` only: any
+    /// other subject's `provided(..)` has no `also(..)`, instead of silently reading as `THIS`
+    /// and losing its filter. An intervening `if_` narrows the hook the same way.
     #[must_use]
     pub fn also(self, then: impl FnOnce(DamageRoles) -> logic::Effect) -> terms::Modification {
-        let definition = match self.trigger.event {
+        let Self(trigger) = self;
+        let definition = match trigger.trigger.event {
             terms::TriggerEvent::Provided { definition, .. } => definition,
             _ => logic::Definition::from(!logic::Condition::True),
         };
-        DamageHook(logic::Condition::True).provided(definition).also(then(DamageRoles))
+        let hook = DamageHook(logic::Condition::True).provided(definition);
+        let hook = match trigger.trigger.intervening_if {
+            Some(condition) => {
+                let DamageHook(when) = hook;
+                DamageHook(when & condition)
+            }
+            None => hook,
+        };
+        hook.also(then(DamageRoles))
     }
 }
 

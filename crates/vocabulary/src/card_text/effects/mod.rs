@@ -146,7 +146,7 @@ pub use result_objects::RESULT_OBJECTS;
 pub use reveal::reveal;
 pub use reveal_companion::reveal_companion;
 pub use reveal_top::{RevealTopEffect, reveal_top};
-pub use sacrifice::sacrifice;
+pub use sacrifice::{SacrificeArg, sacrifice};
 pub use search::{SearchEffect, SearchZone, search};
 pub use secretly_choose_names::secretly_choose_names;
 pub use sector_choice::choose_sector_designation;

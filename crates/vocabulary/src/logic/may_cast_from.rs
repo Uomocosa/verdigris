@@ -118,22 +118,12 @@ mod tests {
         assert_eq!(
             with_cost[1],
             terms::Modification::Cost(Box::new(terms::ActionCost {
-                id: terms::KeywordId(""),
-                instance: 0,
                 pay: logic::Cost {
                     mana: logic::Mana::default(),
                     parts: vec![terms::CostPart::discard_land_from_hand(1)],
                 },
                 from: Some(terms::ZoneName::Graveyard),
-                when: terms::AdditionalCostWhen::Announced,
-                repeatable: false,
-                rather_than: None,
-                condition: None,
-                form: terms::CastFormKind::Alternative,
-                listed: None,
-                turn_up_cost: None,
-                target: None,
-                otherwise: None,
+                ..terms::ActionCost::optional(terms::KeywordId(""), logic::Mana::default())
             }))
         );
         let by_cost = THIS

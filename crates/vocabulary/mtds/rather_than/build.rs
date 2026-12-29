@@ -3,20 +3,11 @@ use crate::terms;
 
 pub fn build(cost: logic::RatherThan, condition: Option<logic::Condition>) -> terms::Modification {
     terms::Modification::Cost(Box::new(terms::ActionCost {
-        id: terms::KeywordId(""),
-        instance: 0,
         pay: cost.pay,
         condition: condition.or(cost.condition),
-        from: Some(cost.from),
         form: cost.form,
-        listed: None,
-        turn_up_cost: None,
         target: cost.target,
-        otherwise: None,
-
-        rather_than: Some(terms::MANA_COST),
-        when: terms::AdditionalCostWhen::Announced,
-        repeatable: false,
+        ..terms::ActionCost::mana_only(terms::KeywordId(""), logic::Mana::default(), cost.from)
     }))
 }
 
@@ -39,20 +30,13 @@ mod tests {
         assert_eq!(
             conditional,
             terms::Modification::Cost(Box::new(terms::ActionCost {
-                form: terms::CastFormKind::Alternative,
-                id: terms::KeywordId(""),
-                instance: 0,
                 pay: logic::Cost::from(cost![2, U]),
                 condition: Some(logic::Condition::True),
-                from: Some(terms::ZoneName::Hand),
-                listed: None,
-                turn_up_cost: None,
-                target: None,
-                otherwise: None,
-
-                rather_than: Some(terms::MANA_COST),
-                when: terms::AdditionalCostWhen::Announced,
-                repeatable: false,
+                ..terms::ActionCost::mana_only(
+                    terms::KeywordId(""),
+                    logic::Mana::default(),
+                    terms::ZoneName::Hand
+                )
             }))
         );
         let from_graveyard = pay(cost![2, U])
@@ -62,20 +46,13 @@ mod tests {
         assert_eq!(
             from_graveyard,
             terms::Modification::Cost(Box::new(terms::ActionCost {
-                form: terms::CastFormKind::Alternative,
-                id: terms::KeywordId(""),
-                instance: 0,
                 pay: logic::Cost::from(cost![2, U]),
                 condition: Some(logic::Condition::True),
-                from: Some(terms::ZoneName::Graveyard),
-                listed: None,
-                turn_up_cost: None,
-                target: None,
-                otherwise: None,
-
-                rather_than: Some(terms::MANA_COST),
-                when: terms::AdditionalCostWhen::Announced,
-                repeatable: false,
+                ..terms::ActionCost::mana_only(
+                    terms::KeywordId(""),
+                    logic::Mana::default(),
+                    terms::ZoneName::Graveyard
+                )
             }))
         );
         let plain: terms::Modification = pay(cost![2, U]).rather_than(MANA_COST).into();

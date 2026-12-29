@@ -155,114 +155,41 @@ impl IntoModifications for Vec<Modification> {
     }
 }
 
-#[rustfmt::skip]
-impl IntoModifications for logic::Effect {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![Modification::from(self)]
-    }
+macro_rules! impl_into_modifications {
+    ($($kind:ty),+ $(,)?) => {
+        $(
+            #[rustfmt::skip]
+            impl IntoModifications for $kind {
+                fn into_modifications(self) -> Vec<Modification> {
+                    vec![Modification::from(self)]
+                }
+            }
+        )+
+    };
 }
 
-#[rustfmt::skip]
-impl IntoModifications for logic::CostOrEffect {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![Modification::from(self)]
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for logic::Additional {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![Modification::from(self)]
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for logic::RatherThan {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![Modification::from(self)]
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for logic::Splice {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![self.into()]
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for logic::RevealCompanion {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![self.into()]
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for logic::CastBothHalves {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![self.into()]
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for logic::SecretlyChosenNames {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![self.into()]
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for logic::CastPrototyped {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![self.into()]
-    }
-}
+impl_into_modifications!(
+    logic::Effect,
+    logic::CostOrEffect,
+    logic::Additional,
+    logic::RatherThan,
+    logic::Splice,
+    logic::RevealCompanion,
+    logic::CastBothHalves,
+    logic::SecretlyChosenNames,
+    logic::CastPrototyped,
+    terms::TriggeredAbility,
+    terms::ActivatedAbility,
+    terms::SpecialAction,
+    terms::Continuous,
+    terms::Replacement,
+    terms::OptionalEntering
+);
 
 #[rustfmt::skip]
 impl IntoModifications for logic::MayCastFrom {
     fn into_modifications(self) -> Vec<Modification> {
         self.build().into_iter().collect()
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for terms::TriggeredAbility {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![Modification::from(self)]
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for terms::ActivatedAbility {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![Modification::from(self)]
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for terms::SpecialAction {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![Modification::from(self)]
-    }
-}
-
-impl IntoModifications for terms::Continuous {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![Modification::from(self)]
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for terms::Replacement {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![Modification::from(self)]
-    }
-}
-
-#[rustfmt::skip]
-impl IntoModifications for terms::OptionalEntering {
-    fn into_modifications(self) -> Vec<Modification> {
-        vec![Modification::from(self)]
     }
 }
 
@@ -310,37 +237,6 @@ impl Modification {
     pub fn has_unpayable_cost(&self) -> bool {
         let modification = self;
         modification_has_unpayable_cost(modification)
-    }
-
-    /// True for the variants keyword expansion leaves alone at both steps: it neither
-    /// stamps them with the keyword instance nor collects them into characteristics.
-    /// They stay in the keyword's abilities and are read from there by their readers.
-    #[must_use]
-    pub const fn is_left_alone_by_keyword_expansion(&self) -> bool {
-        match self {
-            Self::ModeCount(_)
-            | Self::Targets(_)
-            | Self::MayPayBy { .. }
-            | Self::CastBothHalves(_)
-            | Self::Splice(_)
-            | Self::MayBeCommanderWith(_)
-            | Self::RevealCompanion(_)
-            | Self::SecretlyChosenNames(_) => true,
-            Self::Characteristic(_)
-            | Self::Rule(_)
-            | Self::Continuous(_)
-            | Self::Triggered(_)
-            | Self::Activated(_)
-            | Self::Spell(_)
-            | Self::AnyTime(_)
-            | Self::StateBased(_)
-            | Self::TurnBased(_)
-            | Self::Cost(_)
-            | Self::TextChange(_)
-            | Self::SpecialAction(_)
-            | Self::SectorChoice(_)
-            | Self::Banding(_) => false,
-        }
     }
 }
 

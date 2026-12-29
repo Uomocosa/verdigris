@@ -9,24 +9,20 @@ pub fn by(permission: logic::MayCastFrom, cost: logic::RatherThan) -> terms::Mod
         (None, None) => None,
     };
     terms::Modification::Cost(Box::new(terms::ActionCost {
-        id: terms::KeywordId(""),
-        instance: 0,
         pay: cost.pay,
         condition,
-        from: Some(permission.zone.map_or(cost.from, terms::ZoneName::from)),
         form: if permission.form == terms::CastFormKind::Alternative {
             cost.form
         } else {
             permission.form
         },
         listed: permission.listed,
-        turn_up_cost: None,
         target: cost.target,
-        otherwise: None,
-
-        rather_than: Some(terms::MANA_COST),
-        when: terms::AdditionalCostWhen::Announced,
-        repeatable: false,
+        ..terms::ActionCost::mana_only(
+            terms::KeywordId(""),
+            logic::Mana::default(),
+            permission.zone.map_or(cost.from, terms::ZoneName::from),
+        )
     }))
 }
 
@@ -50,20 +46,12 @@ mod tests {
         assert_eq!(
             plain,
             terms::Modification::Cost(Box::new(terms::ActionCost {
-                form: terms::CastFormKind::Alternative,
-                id: terms::KeywordId(""),
-                instance: 0,
                 pay: logic::Cost::from(cost![2, U]),
-                condition: None,
-                from: Some(terms::ZoneName::Graveyard),
-                listed: None,
-                turn_up_cost: None,
-                target: None,
-                otherwise: None,
-
-                rather_than: Some(terms::MANA_COST),
-                when: terms::AdditionalCostWhen::Announced,
-                repeatable: false,
+                ..terms::ActionCost::mana_only(
+                    terms::KeywordId(""),
+                    logic::Mana::default(),
+                    terms::ZoneName::Graveyard
+                )
             }))
         );
         let conditional = by(

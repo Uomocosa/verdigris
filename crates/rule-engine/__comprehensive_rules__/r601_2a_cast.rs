@@ -343,24 +343,8 @@ fn announced_alternative_cost(
     if let vocabulary::terms::CastForm::FaceDown(keyword) = form {
         return spells.get(spell).ok().and_then(|(definition, _, in_zone, _)| {
             zone_lookup.get(**in_zone).ok().and_then(|(_, zone_name, _)| {
-                definition.face_down_ability(keyword).map(|ability| vocabulary::terms::ActionCost {
-                    form: vocabulary::terms::CastFormKind::Alternative,
-                    id: keyword,
-                    instance: 0,
-                    pay: vocabulary::logic::Cost {
-                        mana: ability.cast_cost,
-                        parts: Vec::new(),
-                    },
-                    condition: None,
-                    from: Some(*zone_name),
-                    listed: None,
-                    turn_up_cost: None,
-                    target: None,
-                    otherwise: None,
-
-                    rather_than: Some(vocabulary::terms::MANA_COST),
-                    when: vocabulary::terms::AdditionalCostWhen::Announced,
-                    repeatable: false,
+                definition.face_down_ability(keyword).map(|ability| {
+                    vocabulary::terms::ActionCost::mana_only(keyword, ability.cast_cost, *zone_name)
                 })
             })
         });

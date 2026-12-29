@@ -32,9 +32,6 @@ pub struct CostOrEffect {
     /// `reveal(any_number_of(..))` as an entering choice (702.38a amplify):
     /// reading it as an `EnteringChoice` gives `EnteringChoice::Reveal`.
     pub(crate) entering_reveal: Option<terms::AnyNumberOf>,
-    /// `sacrifice(any_number_of(..))` as an entering choice (702.82a/c devour):
-    /// reading it as an `EnteringChoice` gives `EnteringChoice::Sacrifice`.
-    pub(crate) entering_sacrifice: Option<terms::AnyNumberOf>,
 }
 
 impl std::fmt::Debug for CostOrEffect {
@@ -49,7 +46,6 @@ impl CostOrEffect {
             effect,
             cost,
             entering_reveal: None,
-            entering_sacrifice: None,
         }
     }
 
@@ -59,7 +55,6 @@ impl CostOrEffect {
             effect,
             cost: logic::Cost::not_a_cost(),
             entering_reveal: None,
-            entering_sacrifice: None,
         }
     }
 }
