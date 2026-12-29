@@ -5,16 +5,21 @@ pub fn is_legal_commander_pair(
     first: &cards::CardDefinition,
     second: &cards::CardDefinition,
 ) -> bool {
-    let first_qualities = first.may_be_commander_with();
-    let second_qualities = second.may_be_commander_with();
-    let second_matches_first = first_qualities
-        .iter()
-        .any(|quality| testing::GameBuilder::condition_matches(quality, second));
-    let first_matches_second = second_qualities
-        .iter()
-        .any(|quality| testing::GameBuilder::condition_matches(quality, first));
-    (second_matches_first && (second_qualities.is_empty() || first_matches_second))
-        || (first_matches_second && (first_qualities.is_empty() || second_matches_first))
+    let first_written = first.may_be_commander_with();
+    let second_written = second.may_be_commander_with();
+    first_written.iter().any(|wanted| {
+        testing::GameBuilder::condition_matches(&wanted.quality, second)
+            && (!wanted.the_other_commander_must_match_too
+                || second_written
+                    .iter()
+                    .any(|back| testing::GameBuilder::condition_matches(&back.quality, first)))
+    }) || second_written.iter().any(|wanted| {
+        testing::GameBuilder::condition_matches(&wanted.quality, first)
+            && (!wanted.the_other_commander_must_match_too
+                || first_written
+                    .iter()
+                    .any(|back| testing::GameBuilder::condition_matches(&back.quality, second)))
+    })
 }
 
 #[cfg(test)]
@@ -47,6 +52,22 @@ mod tests {
         assert!(
             !is_legal_commander_pair(&leader, &bears),
             "702.124k: a Background without choose a Background"
+        );
+
+        let barbara = (BARBARA_WRIGHT.definition)();
+        let doctor_with_partner = (TEST_DOCTOR_WITH_PARTNER.definition)();
+        assert!(
+            is_legal_commander_pair(&barbara, &doctor_with_partner),
+            "702.124m: one of them is Doctor's companion; the Doctor's own partner \
+             ability asks nothing more and is simply not the ability used"
+        );
+
+        let one_sided = (TEST_PARTNER_WITHOUT_RECIPROCAL.definition)();
+        let thalia = (THALIA_GUARDIAN_OF_THRABEN.definition)();
+        assert!(
+            !is_legal_commander_pair(&one_sided, &thalia),
+            "702.124i: each has a 'partner with [name]' ability with the other's \
+             name — Thalia has none naming Test Partner Without Reciprocal back"
         );
     }
 }

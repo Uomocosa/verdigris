@@ -108,6 +108,17 @@ impl GameBuilder {
     ) -> bool {
     }
 
+    #[must_use]
+    pub(crate) fn starting_deck(setup: &testing::PlayerSetup) -> Vec<cards::CardDefinition> {}
+
+    #[must_use]
+    pub(crate) fn deck_condition_matches(
+        condition: &vocabulary::logic::Condition,
+        subject: Option<&cards::CardDefinition>,
+        deck: &[cards::CardDefinition],
+    ) -> bool {
+    }
+
     pub(crate) fn spawn_tapped_battlefield(
         app: &mut App,
         player: players::PlayerId,
@@ -172,10 +183,7 @@ impl GameBuilder {
         player_zones: &BTreeMap<zones::ZoneName, Entity>,
     ) {
         let library = player_zones.get(&*LIBRARY).copied().unwrap_or(Entity::PLACEHOLDER);
-        let library_cards = setup
-            .library
-            .clone()
-            .unwrap_or_else(|| vec![cards::CardDefinition::from(testing::GRIZZLY_BEARS); 12]);
+        let library_cards = Self::starting_deck(setup);
         for definition in library_cards {
             let _ =
                 app.world_mut().spawn((definition, zones::InZone(library), cards::Owner(player)));
@@ -207,6 +215,11 @@ impl GameBuilder {
                 app.world_mut().spawn((definition, zones::InZone(graveyard), cards::Owner(player)));
         }
     }
+}
+
+#[rustfmt::skip]
+impl GameBuilder {
+    pub(crate) fn starting_deck_fulfils(condition: &vocabulary::logic::Condition, deck: &[cards::CardDefinition]) -> bool { Self::deck_condition_matches(condition, None, deck) }
 }
 
 #[cfg(test)]

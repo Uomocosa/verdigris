@@ -8,10 +8,21 @@ use crate::testing;
 pub fn spawn_companion(app: &mut App, player: players::PlayerId, setup: &testing::PlayerSetup) {
     if let Some(definition) = setup.companion.clone() {
         let mut designations = cards::Designations::default();
-        if definition.companion_condition().is_some() {
-            designations.insert(REVEALED_COMPANION);
-        } else {
-            bevy::log::trace!(target: "verdigris::103.2b", ?player, card = ?definition.name, "no companion reveal written on the card; placed outside the game without the revealed-companion designation");
+        match definition.companion_condition() {
+            Some(condition)
+                if testing::GameBuilder::starting_deck_fulfils(
+                    &condition,
+                    &testing::GameBuilder::starting_deck(setup),
+                ) =>
+            {
+                designations.insert(REVEALED_COMPANION);
+            }
+            Some(_) => {
+                bevy::log::trace!(target: "verdigris::103.2b", ?player, card = ?definition.name, "702.139a/103.2b: the starting deck does not fulfil the printed companion condition, so the card is not revealed");
+            }
+            None => {
+                bevy::log::trace!(target: "verdigris::103.2b", ?player, card = ?definition.name, "no companion reveal written on the card; placed outside the game without the revealed-companion designation");
+            }
         }
         let _ = app.world_mut().spawn((definition, cards::Owner(player), designations));
     }
@@ -32,7 +43,7 @@ mod tests {
     fn test_usage() {
         let mut app = App::new();
         let player = players::PlayerId(app.world_mut().spawn_empty().id());
-        let setup = P1.companion(KAHEERA_THE_ORPHANGUARD);
+        let setup = P1.companion(KAHEERA_THE_ORPHANGUARD).empty_library();
 
         spawn_companion(&mut app, player, &setup);
 

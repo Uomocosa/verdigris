@@ -11,8 +11,11 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The line below writes the other commander’s quality: a legendary Background
-/// enchantment card (205.3h). The Background card itself writes no partner
-/// quality, which is how the pair check knows the designation needs this card:
+/// enchantment card (205.3h). It asks for no match back — 702.124k says “if one
+/// of them is this card and the other is a legendary Background enchantment
+/// card” — so a Background with a partner ability of its own still pairs with
+/// this card, that other ability simply unused. The Background card itself
+/// writes no partner quality, which is how the pair check knows the designation needs this card:
 /// a legendary Background may be one of two commanders only with a card whose
 /// written quality it matches. Deck construction only: this engine has no
 /// deck-construction phase — a `MockGame` setup placing two cards in the command

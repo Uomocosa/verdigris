@@ -30,7 +30,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let (mut game, [p1, _p2]) = MockGame::new([
-            P1.companion(KAHEERA_THE_ORPHANGUARD).mana_pool(mana![3]),
+            P1.companion(KAHEERA_THE_ORPHANGUARD).empty_library().mana_pool(mana![3]),
             P2,
         ]);
         let companion = game.revealed_companion().expect("the revealed companion was spawned");

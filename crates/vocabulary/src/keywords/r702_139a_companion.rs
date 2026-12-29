@@ -27,11 +27,15 @@ use crate::prelude::*;
 /// never by this keyword’s id, because the reveal happens before the game begins,
 /// when no in-game pipeline runs: the placement that puts the chosen card outside
 /// the game (a `MockGame` setup’s `.companion(..)` placement) reads what is written
-/// and marks it `REVEALED_COMPANION`, exactly as 103.2b says. This engine has no
-/// deck-construction phase and no starting-deck object, so the condition is not
-/// evaluated against a deck here; fixtures state the printed condition over the
-/// library (see `Kaheera`’s fixture for the approximation and its gap), and the
-/// setup placement is the player’s answer that the starting deck fulfils it.
+/// and marks it `REVEALED_COMPANION` only when the starting deck fulfils the
+/// condition, exactly as 103.2b says (“only if their deck fulfills the
+/// condition”): the placement evaluates the printed condition
+/// (`CardDefinition::companion_condition`) against the starting deck the setup
+/// was given, and a deck that does not fulfil it is placed outside the game
+/// unrevealed. This engine has no deck-construction phase and no
+/// starting-deck object, so fixtures state the printed condition over the
+/// library (see `Kaheera`’s fixture for the approximation: its cards are asked
+/// as cards in the library, which is what the deck becomes, 401.1).
 ///
 /// The in-game part is the special action written below
 /// (`special_action(pay {3}, put(THIS).into(HAND.of(YOU)))`, run by the generic 116.2 rule

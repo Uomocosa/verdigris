@@ -21,7 +21,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let (game, [_p1, _p2]) = MockGame::new([P1.companion(KAHEERA_THE_ORPHANGUARD), P2]);
+        let (game, [_p1, _p2]) =
+            MockGame::new([P1.companion(KAHEERA_THE_ORPHANGUARD).empty_library(), P2]);
         assert!(revealed_companion(&game).is_some());
         let (game, [_p1, _p2]) = MockGame::new([P1, P2]);
         assert!(revealed_companion(&game).is_none());

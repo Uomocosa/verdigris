@@ -82,12 +82,15 @@ pub enum Modification {
     CastBothHalves(Box<logic::CastBothHalves>),
     /// One card this card may be designated a commander together with, written
     /// `THIS.may_be_commander_with(quality)` (702.124h–m: “You may designate two …
-    /// cards as your commander rather than one if …”). Carried as data, not a rule
-    /// change: designation happens before the game begins (702.124a), and the reader
-    /// (`CardDefinition::may_be_commander_with`) collects the written qualities so
-    /// the setup that places two commanders can ask whether the pair matches them,
+    /// cards as your commander rather than one if …”). The carrier also says
+    /// whether the other commander must match back (702.124h/i/j “each of them”)
+    /// or this ability alone allows the pair (702.124k/m “one of them is this
+    /// card”). Carried as data, not a rule change: designation happens before the
+    /// game begins (702.124a), and the reader
+    /// (`CardDefinition::may_be_commander_with`) collects what was written so
+    /// the setup that places two commanders can ask whether the pair matches it,
     /// never a keyword id.
-    MayBeCommanderWith(logic::Filter),
+    MayBeCommanderWith(Box<logic::MayBeCommanderWith>),
     /// “Reveal this card as your companion” (103.2b, 702.139a), written
     /// `YOU.may(reveal_companion(condition))`. Carried as data, not a rule change:
     /// the reveal happens before the game begins, so the placement that puts the
@@ -175,6 +178,7 @@ impl_into_modifications!(
     logic::RatherThan,
     logic::Splice,
     logic::RevealCompanion,
+    logic::MayBeCommanderWith,
     logic::CastBothHalves,
     logic::SecretlyChosenNames,
     logic::CastPrototyped,

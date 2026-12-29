@@ -10,15 +10,16 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The first line writes the first ability: the other commander is a legendary
-/// creature card named [name] (702.124i). Deck construction only: this engine has
+/// creature card named [name] that itself has partner with, and it must match
+/// this card back. Matching back is what makes the name reciprocal: the other
+/// card’s own “partner with [its name]” quality asks for a card named [its
+/// name], so this card passes it only if the other card named this card
+/// (702.124i: “if each has a ‘partner with [name]’ ability with the other’s
+/// name”). Deck construction only: this engine has
 /// no deck-construction phase — a `MockGame` setup placing two cards in the command
 /// zone (`commanders`) is the designation, and it is checked there against what
 /// each card wrote (`CardDefinition::may_be_commander_with`), never against this
-/// keyword’s id. Known bug: the quality below asks only for a legendary creature
-/// card named [name], so a one-sided pair is accepted today, missing 702.124i’s
-/// words “if each has a ‘partner with [name]’ ability with the other’s name”; fix:
-/// add `has_keyword` of partner with to this quality. Ignored test:
-/// `partner_with_pair_without_the_reciprocal_ability_is_rejected_where_mockgame_sets_them`.
+/// keyword’s id.
 ///
 /// Current printed text (e.g. Ley Weaver): “Partner with Lore Weaver (When this creature enters,
 /// target player may put Lore Weaver into their hand from their library, then shuffle.)” — the same
@@ -33,8 +34,10 @@ pub fn partner_with(name: &'static str) -> logic::Keyword {
     THIS.may_be_commander_with(
         logic::Filter::card_type(terms::CardType::Creature)
             & supertype(LEGENDARY)
+            & logic::Filter::has_keyword(ID)
             & logic::Filter::from_condition(named),
-    );
+    )
+    .the_other_commander_must_match_too();
     when(THIS.provided(ENTER), |_| {
         target(1, PLAYER).may(|player| {
             search(LIBRARY.of(player))

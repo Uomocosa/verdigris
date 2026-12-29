@@ -8,7 +8,9 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// The line below writes the other commander’s quality: a legendary creature card
-/// that itself has friends forever. Deck construction only: this engine has no
+/// that itself has friends forever, and asks that commander to match this card
+/// back — 702.124j says “if each of them has friends forever”, so both cards
+/// must match. Deck construction only: this engine has no
 /// deck-construction phase — a `MockGame` setup placing two cards in the command
 /// zone (`commanders`) is the designation, and it is checked there against what
 /// each card wrote (`CardDefinition::may_be_commander_with`), never against this
@@ -21,4 +23,5 @@ pub fn friends_forever() -> logic::Keyword {
             & supertype(LEGENDARY)
             & logic::Filter::has_keyword(ID),
     )
+    .the_other_commander_must_match_too()
 }

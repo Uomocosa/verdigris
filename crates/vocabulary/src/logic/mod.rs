@@ -62,6 +62,7 @@ pub mod limit;
 pub mod looked;
 pub mod mana;
 pub mod mana_type;
+pub mod may_be_commander_with;
 pub mod may_be_turned_face_up;
 pub mod may_cast_from;
 pub mod permission;
@@ -154,6 +155,7 @@ pub use limit::Limit;
 pub use looked::Looked;
 pub use mana::{Mana, ManaFromSymbolError};
 pub use mana_type::ManaType;
+pub use may_be_commander_with::MayBeCommanderWith;
 pub use may_be_turned_face_up::MayBeTurnedFaceUp;
 pub use may_cast_from::MayCastFrom;
 pub use permission::{

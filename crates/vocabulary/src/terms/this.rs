@@ -90,11 +90,6 @@ impl This {
     /// `CardDefinition::enchant` to ask for that target as the spell is cast.
     #[must_use]
     pub const fn targets(self, quality: logic::Filter) -> terms::Modification { terms::Modification::Targets(quality) }
-    /// “This may be designated a commander with [quality]” (702.124h–m): the other
-    /// commander must match `quality` (702.124a: partner abilities “function before
-    /// the game begins”), read back by `CardDefinition::may_be_commander_with`.
-    #[must_use]
-    pub const fn may_be_commander_with(self, quality: logic::Filter) -> terms::Modification { terms::Modification::MayBeCommanderWith(quality) }
     /// "This permanent becomes ...": a designation marks it (`becomes(SOLVED)`), a type
     /// line changes its types until a duration is stated (205.1b).
     #[must_use]
@@ -194,6 +189,13 @@ impl This {
         verb: &logic::CantRestriction<E>,
     ) -> logic::MayPermission {
     }
+    /// “This may be designated a commander with [quality]” (702.124h–m): the other
+    /// commander must match `quality` (702.124a: partner abilities “function before
+    /// the game begins”), read back by `CardDefinition::may_be_commander_with`.
+    /// Ends in `.the_other_commander_must_match_too()` where the ability asks it
+    /// of both cards (702.124h/i/j: “if each of them …”).
+    #[must_use]
+    pub fn may_be_commander_with(self, quality: logic::Filter) -> logic::MayBeCommanderWith {}
     /// "Splice onto [quality] [cost]" (702.47a): this card may be revealed from
     /// your hand as you cast a [quality] spell, that spell gains this card's
     /// rules text, and [cost] is paid as an additional cost to cast that spell.
@@ -229,8 +231,27 @@ mod tests {
         );
         assert_eq!(
             THIS.may_be_commander_with(card_text::creature()),
-            terms::Modification::MayBeCommanderWith(card_text::creature()),
-            "702.124h: this may be designated a commander with a creature"
+            logic::MayBeCommanderWith {
+                quality: card_text::creature(),
+                the_other_commander_must_match_too: false,
+            },
+            "702.124k/m: one of them is this card, the other answers the quality"
+        );
+        assert_eq!(
+            THIS.may_be_commander_with(card_text::creature()).the_other_commander_must_match_too(),
+            logic::MayBeCommanderWith {
+                quality: card_text::creature(),
+                the_other_commander_must_match_too: true,
+            },
+            "702.124h: each of them has partner, so the other must match back"
+        );
+        assert_eq!(
+            terms::Modification::from(THIS.may_be_commander_with(card_text::creature())),
+            terms::Modification::MayBeCommanderWith(Box::new(logic::MayBeCommanderWith {
+                quality: card_text::creature(),
+                the_other_commander_must_match_too: false,
+            })),
+            "702.124h–m: this may be designated a commander with a creature"
         );
         assert_eq!(
             THIS.is_attached_to(card_text::creature()),
