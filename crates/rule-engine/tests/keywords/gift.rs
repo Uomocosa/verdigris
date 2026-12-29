@@ -265,7 +265,6 @@ const GIFT_UP_TO: Card = Card {
 };
 
 #[test]
-#[ignore = "known bug: choosing no target for an \"up to one\" target re-asks forever, because an empty answer leaves ChosenTarget absent; expected: 601.2c, the cast goes on with no target; fix: read ChosenTargets (present, even if empty) for whether the target was asked"]
 fn gift_spell_with_up_to_one_target_and_none_chosen_still_casts() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([GIFT_UP_TO]).mana_pool(mana![B]),

@@ -127,14 +127,6 @@ use vocabulary::terms;
 /// the life (`r601_2h_pay`'s
 /// `promising_gift_to_a_warden_that_the_spell_bounces_still_gains_the_life`).
 ///
-/// Known bug: the same target used in two chained instructions, followed by a different
-/// target, loses the last instruction: resolution counts one target per instruction while
-/// casting asks each distinct target once, so the third instruction finds no target (the
-/// land gains flying instead of being destroyed). That misses 608.2c's “follows its
-/// instructions in the order written”. The ignored test
-/// `same_target_in_two_instructions_then_a_land_pumps_and_destroys_the_land` records it.
-/// Fix: count distinct requirements in both casting and resolution.
-///
 /// # See also
 ///
 /// 700.2. A spell or ability is modal if it has two or more options in a bulleted list preceded
@@ -924,8 +916,7 @@ fn fused_targets_for(
     let beyond_head = lookups.abilities.get(spell).is_err()
         && answers.characteristics(spell, false).spell_ability.is_some_and(|full| {
             let head = usize::from(full.target.is_some());
-            terms::distinct_target_requirements(&terms::fused_target_requirements(&full)).len()
-                > head
+            terms::fused_target_requirements(&full).len() > head
         });
     if !fused && !beyond_head && lookups.spliced_cards.get(spell).is_err() {
         return None;
@@ -1752,27 +1743,19 @@ mod tests {
     const PUMP_AND_RAZE: Card = Card {
         name: TestCardName("Pump And Raze"),
         definition: || {
+            let victim = vocabulary::card_text::target(1, vocabulary::card_text::creature());
             cards::sorcery("Pump And Raze", cost![B]).spell(
-                vocabulary::card_text::target(1, vocabulary::card_text::creature())
-                    .get(pt!(+1, +1))
-                    .until_end_of_turn()
-                    .then(|_| {
-                        vocabulary::card_text::target(1, vocabulary::card_text::creature())
-                            .gain(vocabulary::keywords::flying())
-                            .until_end_of_turn()
-                            .then(|_| {
-                                vocabulary::card_text::destroy(vocabulary::card_text::target(
-                                    1,
-                                    vocabulary::card_text::land(),
-                                ))
-                            })
-                    }),
+                victim.clone().get(pt!(+1, +1)).until_end_of_turn()
+                    & victim.gain(vocabulary::keywords::flying()).until_end_of_turn()
+                    & vocabulary::card_text::destroy(vocabulary::card_text::target(
+                        1,
+                        vocabulary::card_text::land(),
+                    )),
             )
         },
     };
 
     #[test]
-    #[ignore = "known bug: the same target used in two chained instructions, followed by a different target, loses the last instruction (the land gains flying instead of being destroyed), because casting asks each distinct target once while resolution counts one target per instruction; expected: 608.2c \"follows its instructions in the order written\"; fix: count distinct requirements in both casting and resolution"]
     fn same_target_in_two_instructions_then_a_land_pumps_and_destroys_the_land() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([PUMP_AND_RAZE]).mana_pool(mana![B]).battlefield([GRIZZLY_BEARS]),

@@ -286,21 +286,11 @@ fn spell_requirements(
     spell: Entity,
     considered: &cards::CardDefinition,
 ) -> Vec<effects::Target> {
-    let spliced = answers
-        .rules
-        .entities
-        .get(spell)
-        .is_ok_and(|found| found.get::<stack::SplicedCards>().is_some());
     let chain = spell_chain(answers, form, spell, considered);
     let Some(effect) = chain else {
         return Vec::new();
     };
-    let requirements = terms::fused_target_requirements(&effect);
-    if form == terms::CastForm::Fused || spliced {
-        requirements
-    } else {
-        terms::distinct_target_requirements(&requirements)
-    }
+    terms::fused_target_requirements(&effect)
 }
 
 fn targets_beyond_head(
@@ -313,7 +303,7 @@ fn targets_beyond_head(
         return false;
     };
     let head = usize::from(effect.target.is_some());
-    terms::distinct_target_requirements(&terms::fused_target_requirements(&effect)).len() > head
+    terms::fused_target_requirements(&effect).len() > head
 }
 
 fn fused_requirements(considered: &cards::CardDefinition) -> Vec<effects::Target> {
@@ -634,12 +624,11 @@ fn record_mode_target(
 /// modes' targets for legality on resolution, and dropping only the illegal ones, is in
 /// `r608_2b`'s notes.
 ///
-/// Known bug: two instances of the word “target” with the same filter in one spell are asked
-/// once, because `distinct_target_requirements` deduplicates equal requirements. That misses
-/// 115.3's “the same object or player can be chosen once for each instance of the word
-/// “target””. The ignored test
-/// `spell_with_the_same_target_word_twice_asks_a_target_for_each_instance` records it. Fix:
-/// give each printed “target” its own identity.
+/// Each requirement in the `then` chain is one printed “target”, asked once each even when
+/// two filters are equal (115.3, 601.2c); instructions joined into one effect's follow-ups
+/// share the one target written for them, so they are one requirement. An “up to”
+/// requirement is complete once answered, even with fewer than `count` choices
+/// (601.2c: the player announces how many).
 ///
 /// # See also
 ///
@@ -2546,7 +2535,18 @@ fn fused_after_pick(
             )
         })
         .collect();
-    let next = next_fused_requirement(&requirements, merged.len());
+    let mut next = next_fused_requirement(&requirements, merged.len());
+    let mut span_end = 0usize;
+    for (index, requirement) in requirements.iter().enumerate() {
+        span_end =
+            span_end.saturating_add(usize::try_from(requirement.count).unwrap_or(usize::MAX));
+        if previous.len() < span_end {
+            if requirement.min == 0 {
+                next = requirements.get(index.saturating_add(1)).cloned();
+            }
+            break;
+        }
+    }
     (merged, next)
 }
 
@@ -3421,7 +3421,6 @@ mod tests {
     };
 
     #[test]
-    #[ignore = "known bug: two instances of the word 'target' with the same filter in one spell are asked once, because distinct_target_requirements deduplicates equal requirements; expected: 115.3 \"the same object or player can be chosen once for each instance of the word “target”\", with 601.2c; fix: give each printed 'target' its own identity instead of deduplicating by filter"]
     fn spell_with_the_same_target_word_twice_asks_a_target_for_each_instance() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([SAME_TWICE]).mana_pool(mana![B]),

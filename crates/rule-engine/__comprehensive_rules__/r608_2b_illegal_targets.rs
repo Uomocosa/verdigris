@@ -142,10 +142,9 @@ pub fn r608_2b_illegal_targets(
                 continue;
             }
             let requirements = vocabulary::terms::fused_target_requirements(effect);
-            let distinct = vocabulary::terms::distinct_target_requirements(&requirements);
             if split_cast.is_some_and(|split| **split == vocabulary::terms::CastForm::Fused)
                 || spliced.is_some()
-                || distinct.len() > 1
+                || requirements.len() > 1
             {
                 commands.entity(object).insert(stack::TargetsChecked);
                 fused_still_resolves(&mut burials, &targeting, object, effect, chosen, all_chosen);

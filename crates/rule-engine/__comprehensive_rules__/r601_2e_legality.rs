@@ -266,6 +266,7 @@ type ProposedSpell<'w, 's> = Query<
         &'static stack::UnpaidCastCostParts,
         Option<&'static stack::CastingStage>,
         Option<&'static stack::ChosenTarget>,
+        Option<&'static stack::ChosenTargets>,
         Option<&'static stack::CastDuringResolutionOutcome>,
         Option<&'static stack::ChosenModes>,
     ),
@@ -329,6 +330,7 @@ fn target_still_to_ask(
     considered: &cards::CardDefinition,
     chosen_modes: Option<&stack::ChosenModes>,
     chosen_target: Option<&stack::ChosenTarget>,
+    chosen_targets: Option<&stack::ChosenTargets>,
     chosen_is_empty: bool,
 ) -> Option<effects::Target> {
     let required = target.filter(|target| {
@@ -340,7 +342,7 @@ fn target_still_to_ask(
             stack::PaidAdditional::InWorld,
         )
     })?;
-    if (chosen_target.is_none()
+    if ((chosen_target.is_none() && chosen_targets.is_none())
         || (considered.spell_ability().and_then(|effect| effect.modes()).is_some()
             && chosen_modes
                 .is_some_and(|chosen| chosen.entries.iter().any(|entry| entry.target.is_none()))))
@@ -441,6 +443,7 @@ pub fn r601_2e_legality(
         unpaid_parts,
         stage,
         chosen_target,
+        chosen_targets,
         outcome,
         chosen_modes,
     ) in proposed.iter()
@@ -497,6 +500,7 @@ pub fn r601_2e_legality(
             &considered,
             chosen_modes,
             chosen_target,
+            chosen_targets,
             unpaid_parts.chosen.is_empty(),
         ) {
             let targets_to_ask = target_choice(spell, **controller, &target);

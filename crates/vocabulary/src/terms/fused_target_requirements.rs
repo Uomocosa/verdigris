@@ -26,27 +26,13 @@ pub fn fused_target_requirements(effect: &logic::Effect) -> Vec<logic::Target> {
     requirements
 }
 
-/// The distinct ones among `requirements`, in the order they first appear.
-///
-/// Equal requirements collapse to the first of them.
-#[must_use]
-pub fn distinct_target_requirements(requirements: &[logic::Target]) -> Vec<logic::Target> {
-    let mut distinct: Vec<logic::Target> = Vec::new();
-    for requirement in requirements {
-        if !distinct.contains(requirement) {
-            distinct.push(requirement.clone());
-        }
-    }
-    distinct
-}
-
 #[cfg(test)]
 mod tests {
     use crate::card_text;
     use crate::logic;
     use crate::terms;
 
-    use super::{distinct_target_requirements, fused_target_requirements};
+    use super::fused_target_requirements;
 
     #[test]
     fn test_usage() {
@@ -65,18 +51,8 @@ mod tests {
         };
         assert_eq!(
             fused_target_requirements(&chained),
-            vec![target.clone(), other.clone()],
-            "702.102d: the left half’s requirement, then the right half’s"
-        );
-        assert_eq!(
-            distinct_target_requirements(&[target.clone(), other.clone(), target.clone()]),
             vec![target, other],
-            "equal requirements collapse to the first of them"
-        );
-        assert_eq!(
-            distinct_target_requirements(&[]),
-            Vec::<logic::Target>::new(),
-            "no requirements, no distinct requirements"
+            "702.102d: the left half’s requirement, then the right half’s"
         );
         let _ = logic::Mana::default();
         let _ = terms::CastForm::Fused;
