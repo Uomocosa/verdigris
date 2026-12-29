@@ -1,3 +1,6 @@
+use bevy::prelude::Entity;
+
+use crate::abilities;
 use crate::actions;
 use crate::events;
 use crate::rules;
@@ -28,4 +31,10 @@ pub struct PendingEntering<E> {
     pub applied: Vec<rules::ReplacementInstance>,
     pub instance: rules::ReplacementInstance,
     pub modification: vocabulary::terms::EnteringModification,
+}
+
+pub struct FunctioningStaticChange {
+    pub source: Entity,
+    pub timestamp: u64,
+    pub ability: abilities::Continuous,
 }

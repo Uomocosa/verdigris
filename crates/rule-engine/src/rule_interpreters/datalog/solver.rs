@@ -368,6 +368,7 @@ impl Solver {
     #[must_use]
     pub(crate) fn build_all_program(
         answers: &datalog::Answers,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
     ) -> Result<frogmyr::Program, datalog::TranslationError> {
     }
     #[must_use]

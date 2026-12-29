@@ -3,56 +3,30 @@ use bevy::prelude::Entity;
 use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
 use crate::effects;
 use crate::rules;
-use vocabulary::terms;
 
-pub fn static_changes(answers: &rules::Rules, entity: Entity) -> Vec<rules::RuleChange> {
-    let mut timed: Vec<(u64, rules::RuleChange)> = Vec::new();
-    for (source, _definition, in_zone) in answers.static_sources.iter() {
-        let stamp = answers
-            .entities
-            .get(source)
-            .ok()
-            .and_then(|found| found.get::<effects::SourceTimestamp>().map(|stamp| **stamp))
-            .unwrap_or(u64::MAX);
-        for ability in answers.continuous_abilities(source) {
-            let effects::Modification::Rule(change) = &ability.modification else {
-                continue;
+pub fn static_changes(
+    answers: &rules::Rules,
+    entity: Entity,
+    functioning: &[rules::FunctioningStaticChange],
+) -> Vec<rules::RuleChange> {
+    functioning
+        .iter()
+        .filter_map(|found| {
+            let effects::Modification::Rule(change) = &found.ability.modification else {
+                return None;
             };
-            let source_is_instant_or_sorcery_spell = answers.is_on_stack(source)
-                && answers.characteristics(source, false).types.iter().any(|card_type| {
-                    matches!(
-                        card_type,
-                        terms::CardType::Instant | terms::CardType::Sorcery
-                    )
-                });
-            let zones_this_change_functions_from: &[terms::ZoneName] =
-                if source_is_instant_or_sorcery_spell
-                    && matches!(
-                        &change.change,
-                        rules::Change::Instead { .. }
-                            | rules::Change::Modify { .. }
-                            | rules::Change::Prevent { .. }
-                    )
-                {
-                    &[terms::ZoneName::Battlefield, terms::ZoneName::Stack]
-                } else {
-                    &[terms::ZoneName::Battlefield]
-                };
-            if answers.functions_in_zone(&ability, **in_zone, zones_this_change_functions_from)
-                && ability.applies(answers, source, entity)
-            {
-                bevy::log::trace!(
-                    target: "verdigris::702.89a",
-                    ?source,
-                    ?entity,
-                    "continuous ability applies"
-                );
-                timed.push((stamp, change.clone()));
+            if !found.ability.applies(answers, found.source, entity) {
+                return None;
             }
-        }
-    }
-    timed.sort_by_key(|(stamp, _)| *stamp);
-    timed.into_iter().map(|(_, change)| change).collect()
+            bevy::log::trace!(
+                target: "verdigris::702.89a",
+                source = ?found.source,
+                ?entity,
+                "continuous ability applies"
+            );
+            Some(change.clone())
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -82,7 +56,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    static_changes(&answers, *bolt),
+                    static_changes(&answers, *bolt, &answers.functioning_static_changes()),
                     vec![rules::RuleChange {
                         target: rules::Target::event::<events::MoveToZone>(),
                         change: rules::Change::Instead {
@@ -106,7 +80,7 @@ mod tests {
             game.app
                 .world_mut()
                 .run_system_once(move |answers: rules::Rules| {
-                    static_changes(&answers, *player)
+                    static_changes(&answers, *player, &answers.functioning_static_changes())
                         .iter()
                         .any(|change| matches!(change.change, rules::Change::Restrict { .. }))
                 })

@@ -56,6 +56,7 @@ mod named_subject;
 pub use named_subject::NamedSubject;
 
 mod pending_replacement;
+pub use basic::structs::FunctioningStaticChange;
 pub use basic::structs::PendingEntering;
 pub use basic::structs::SpecialActionMove;
 pub use basic::structs::SpecialActionRestrictions;

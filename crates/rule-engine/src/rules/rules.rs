@@ -404,6 +404,9 @@ impl Rules<'_, '_> {
     pub(crate) fn eval_for_trigger<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, true) }
 
     #[must_use]
+    pub(crate) fn mods(&self, entity: Entity) -> Vec<effects::Modification> { self.mods_with_statics(entity, &self.functioning_static_changes()) }
+
+    #[must_use]
     pub(crate) fn eval_zone_is(&self, zone: zones::ZoneName, viewpoint: Option<Entity>) -> bool { viewpoint.is_some_and(|subject| self.zones.contains(zone, subject)) }
 
     #[must_use]
@@ -861,7 +864,12 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn mods(&self, entity: Entity) -> Vec<effects::Modification> {}
+    pub(crate) fn mods_with_statics(
+        &self,
+        entity: Entity,
+        functioning: &[rules::FunctioningStaticChange],
+    ) -> Vec<effects::Modification> {
+    }
 
     pub(crate) fn changes_among(
         &self,
@@ -880,7 +888,14 @@ impl Rules<'_, '_> {
     ) -> Option<Entity> {
     }
 
-    pub(crate) fn static_changes(&self, entity: Entity) -> Vec<rules::RuleChange> {}
+    pub(crate) fn functioning_static_changes(&self) -> Vec<rules::FunctioningStaticChange> {}
+
+    pub(crate) fn static_changes(
+        &self,
+        entity: Entity,
+        functioning: &[rules::FunctioningStaticChange],
+    ) -> Vec<rules::RuleChange> {
+    }
 
     pub(crate) fn remaining_toughness(&self, subject: Entity, look_back: bool) -> u32 {}
 

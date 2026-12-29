@@ -36,7 +36,7 @@ pub fn legal_actions(
     }
     let modifications = rules::ModificationsCache::new(&answers.rules);
     let facts = datalog::Solver::project_facts_with(answers, viewer, &modifications);
-    let derived = datalog::Solver::build_all_program(answers)?.evaluate(&facts)?;
+    let derived = datalog::Solver::build_all_program(answers, &modifications)?.evaluate(&facts)?;
     let active = state.turn.active == viewer
         && answers.rules.players_in_game(rules::Players::All, Some(viewer)).contains(&viewer);
     let mut legal = actions::LegalActions {

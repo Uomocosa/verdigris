@@ -4,7 +4,11 @@ use crate::abilities;
 use crate::effects;
 use crate::rules;
 
-pub fn mods(answers: &rules::Rules, entity: Entity) -> Vec<effects::Modification> {
+pub fn mods_with_statics(
+    answers: &rules::Rules,
+    entity: Entity,
+    functioning: &[rules::FunctioningStaticChange],
+) -> Vec<effects::Modification> {
     let characteristics = answers.characteristics(entity, true);
     let replacements: Vec<effects::Modification> = characteristics
         .replacement_abilities
@@ -21,8 +25,9 @@ pub fn mods(answers: &rules::Rules, entity: Entity) -> Vec<effects::Modification
         modifications.extend(keyword.abilities_with_instance(current));
     }
     modifications.extend(replacements);
-    modifications
-        .extend(answers.static_changes(entity).into_iter().map(effects::Modification::Rule));
+    modifications.extend(
+        answers.static_changes(entity, functioning).into_iter().map(effects::Modification::Rule),
+    );
     let mut ordered: Vec<effects::ContinuousEffect> =
         answers.effects.iter().filter(|effect| effect.affected == entity).cloned().collect();
     ordered.sort_by_key(|effect| effect.timestamp);
@@ -41,7 +46,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
 
-    use super::mods;
+    use super::mods_with_statics;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -51,7 +56,8 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let modifications = mods(&answers, *waiver);
+                let modifications =
+                    mods_with_statics(&answers, *waiver, &answers.functioning_static_changes());
                 assert_eq!(
                     modifications,
                     [
@@ -87,14 +93,13 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
-                    mods(&answers, *spider).contains(&effects::Modification::Rule(
-                        rules::RuleChange {
+                    mods_with_statics(&answers, *spider, &answers.functioning_static_changes())
+                        .contains(&effects::Modification::Rule(rules::RuleChange {
                             target: rules::Target::Restriction(keywords::flying::BLOCKERS),
                             change: rules::Change::AsThough {
                                 holder: events::DeclareBlocker::BLOCKER.into(),
                             },
-                        }
-                    ))
+                        }))
                 );
             })
             .unwrap();

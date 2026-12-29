@@ -12,7 +12,9 @@ pub fn of(
     if let Some(found) = cache.lists.borrow().get(&entity) {
         return Rc::clone(found);
     }
-    let list: Rc<[effects::Modification]> = cache.rules.mods(entity).into();
+    let functioning = cache.functioning.get_or_init(|| cache.rules.functioning_static_changes());
+    let list: Rc<[effects::Modification]> =
+        cache.rules.mods_with_statics(entity, functioning).into();
     cache.lists.borrow_mut().insert(entity, Rc::clone(&list));
     list
 }

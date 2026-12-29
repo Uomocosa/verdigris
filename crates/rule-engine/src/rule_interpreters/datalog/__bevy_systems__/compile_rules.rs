@@ -9,6 +9,7 @@ use vocabulary::logic::event::Event;
 
 use crate::datalog;
 use crate::events;
+use crate::rules;
 
 pub fn compile_rules(
     answers: datalog::Answers,
@@ -26,9 +27,10 @@ pub fn compile_rules(
         affected.insert(effect.affected);
     }
     let mut seen = BTreeSet::new();
+    let cache = rules::ModificationsCache::new(&answers.rules);
     for entity in answers.rules.entities.iter() {
         let id = entity.id();
-        let modifications = answers.rules.mods(id);
+        let modifications = cache.of(id);
         if answers.rules.definitions.get(id).is_err()
             && !affected.contains(&id)
             && modifications.is_empty()

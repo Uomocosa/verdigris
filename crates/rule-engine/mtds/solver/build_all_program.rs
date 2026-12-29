@@ -2,9 +2,11 @@ use std::collections::BTreeSet;
 
 use crate::datalog;
 use crate::events;
+use crate::rules;
 
 pub fn build_all_program(
     answers: &datalog::Answers,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
 ) -> Result<frogmyr::Program, datalog::TranslationError> {
     if let Some(program) = answers
         .rulesets
@@ -22,7 +24,7 @@ pub fn build_all_program(
     let mut staged = datalog::Ruleset::default();
     for entity in answers.rules.entities.iter() {
         let id = entity.id();
-        let modifications = answers.rules.mods(id);
+        let modifications = modifications.of(id);
         if answers.rules.definitions.get(id).is_err()
             && !affected.contains(&id)
             && modifications.is_empty()
