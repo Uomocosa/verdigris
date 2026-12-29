@@ -60,18 +60,9 @@ pub fn r603_3b_apnap_trigger_order(
         };
         let trigger = trigger.clone();
         commands.entity(instance).remove::<stack::PendingTrigger>();
-        commands.entity(instance).insert((
-            zones::InZone(stack),
-            stack::AbilityOnStack {
-                pair: trigger.ability.pair,
-                source: trigger.source,
-                intervening_if: trigger.ability.intervening_if,
-                effect: trigger.ability.effect,
-                event_args: trigger.event_args,
-                looks_back: trigger.looks_back,
-                activation: None,
-            },
-        ));
+        commands
+            .entity(instance)
+            .insert((zones::InZone(stack), stack::AbilityOnStack::from(trigger)));
     }
     for trigger in queue.take_pending() {
         let Some(controller) = trigger

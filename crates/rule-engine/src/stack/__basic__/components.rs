@@ -3,8 +3,6 @@ use derive_more::Deref;
 
 use crate::abilities;
 use crate::cards;
-use crate::effects;
-use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -81,17 +79,6 @@ pub struct SpellCopy;
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CardCopy;
-
-#[derive(Component, Debug, Clone, PartialEq, Eq)]
-pub struct AbilityOnStack {
-    pub source: Entity,
-    pub intervening_if: Option<rules::Condition>,
-    pub effect: effects::Effect,
-    pub event_args: stack::TriggerEventArgs,
-    pub looks_back: bool,
-    pub activation: Option<events::Activate>,
-    pub pair: Option<vocabulary::terms::LinkPair>,
-}
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Default)]
 pub struct UnpaidCost {

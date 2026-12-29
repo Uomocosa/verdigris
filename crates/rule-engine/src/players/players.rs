@@ -51,6 +51,9 @@ impl Players<'_, '_> {
 
     #[must_use]
     pub fn as_player(&self, entity: Entity) -> Option<players::PlayerId> { self.statuses.contains(entity).then_some(players::PlayerId(entity)) }
+
+    #[must_use]
+    pub fn names_active(&self, who: vocabulary::logic::Players, controller: players::PlayerId, active: players::PlayerId) -> bool { who.resolve(Some(controller), &self.in_turn_order()).contains(&active) }
 }
 
 #[atomic_delegates]
@@ -89,7 +92,7 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, p2, _p3]) = MockGame::new([P1, P2.life(0), P3]);
+        let (mut game, [p1, p2, p3]) = MockGame::new([P1, P2.life(0), P3]);
         game.play([p1.pass_priority()])?;
         game.app
             .world_mut()
@@ -99,6 +102,11 @@ mod tests {
                 assert!(!players.is_two_player_game());
                 assert_eq!(players.as_player(*p1), Some(p1.id));
                 assert_eq!(players.as_player(Entity::PLACEHOLDER), None);
+                assert!(players.names_active(vocabulary::logic::Players::You, p1.id, p1.id));
+                assert!(!players.names_active(vocabulary::logic::Players::You, p1.id, p2.id));
+                assert!(players.names_active(vocabulary::logic::Players::Opponents, p1.id, p2.id));
+                assert!(!players.names_active(vocabulary::logic::Players::Opponents, p1.id, p1.id));
+                assert!(players.names_active(vocabulary::logic::Players::All, p1.id, p3.id));
             })
             .unwrap();
         Ok(())

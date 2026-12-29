@@ -41,7 +41,7 @@ pub fn r603_4_intervening_if(
         With<cards::OnBattlefield>,
     >,
     exiled: Query<(Entity, &cards::Owner, &zones::InZone), With<cards::CardDefinition>>,
-    lives: Query<(Entity, &players::Life)>,
+    players: players::Players,
     state: Res<turns::TurnState>,
     answers: rules::Rules,
 ) {
@@ -53,11 +53,8 @@ pub fn r603_4_intervening_if(
                 let triggered = match at_step.event {
                     abilities::TriggerEvent::BeginningOfStep(expected, who)
                     | abilities::TriggerEvent::BeginningOfNext(expected, who) => {
-                        **step == expected && {
-                            let players: Vec<players::PlayerId> =
-                                lives.iter().map(|(player, _)| players::PlayerId(player)).collect();
-                            who.resolve(Some(controller), &players).contains(&state.turn.active)
-                        }
+                        **step == expected
+                            && players.names_active(who, controller, state.turn.active)
                     }
                     abilities::TriggerEvent::Provided { .. }
                     | abilities::TriggerEvent::Immediately => false,
@@ -80,8 +77,6 @@ pub fn r603_4_intervening_if(
                 );
             }
         }
-        let player_ids: Vec<players::PlayerId> =
-            lives.iter().map(|(player, _)| players::PlayerId(player)).collect();
         for (source, owner, in_zone) in exiled.iter() {
             if !answers.zones.contains(EXILE, **in_zone) {
                 continue;
@@ -91,7 +86,7 @@ pub fn r603_4_intervening_if(
                     continue;
                 };
                 let triggered = **step == expected
-                    && who.resolve(Some(**owner), &player_ids).contains(&state.turn.active)
+                    && players.names_active(who, **owner, state.turn.active)
                     && answers.triggered_ability_functions_in_zone(&ability, source);
                 bevy::log::trace!(
                     target: "verdigris::603.2",

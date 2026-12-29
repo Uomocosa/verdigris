@@ -121,11 +121,7 @@ pub fn r603_7_delayed_triggered_abilities(
             .filter_map(|(entity, trigger)| {
                 let consumed = match &trigger.ability.event {
                     abilities::TriggerEvent::BeginningOfNext(expected, who) => (*step == *expected
-                        && {
-                            let in_turn_order = players.in_turn_order();
-                            who.resolve(Some(trigger.controller), &in_turn_order)
-                                .contains(&state.turn.active)
-                        })
+                        && players.names_active(*who, trigger.controller, state.turn.active))
                     .then_some(true),
                     abilities::TriggerEvent::BeginningOfStep(expected, _) => (*step == *expected
                         && state.turn.active == trigger.controller)
