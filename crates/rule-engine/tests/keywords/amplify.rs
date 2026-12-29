@@ -24,7 +24,7 @@ fn amplify_revealing_a_beast_enters_with_a_counter_per_card_revealed() -> TestRe
         panic!("expected P1 to choose a Beast card to reveal");
     };
     assert_eq!(choice.player, p1.id);
-    assert_eq!(choice.id, actions::ChoiceId("702.38a/reveal"));
+    assert_eq!(choice.id, actions::ChoiceId("614.12a/reveal"));
     game.play([p1.reveal([first_blastoderm, second_blastoderm])])?;
 
     let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GLOWERING_ROGON)?;
@@ -58,7 +58,7 @@ fn reveal_choice_uses_the_filter_it_is_written_with() -> TestResult {
         panic!("expected P1 to choose a red card to reveal");
     };
     assert_eq!(choice.player, p1.id);
-    assert_eq!(choice.id, actions::ChoiceId("702.38a/reveal"));
+    assert_eq!(choice.id, actions::ChoiceId("614.12a/reveal"));
     game.play([p1.reveal([bolt])])?;
     assert_eq!(game.last_rejection().cloned(), None);
 

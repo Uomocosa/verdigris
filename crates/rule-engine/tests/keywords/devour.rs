@@ -43,7 +43,12 @@ fn devour_sacrificing_a_creature_enters_with_a_counter_per_creature() -> TestRes
         panic!("expected P1 to choose creatures to devour");
     };
     assert_eq!(choice.player, p1.id);
-    assert_eq!(choice.id, actions::ChoiceId("702.82a/devour"));
+    assert_eq!(choice.id, actions::ChoiceId("614.12a/sacrifice"));
+    assert!(
+        matches!(choice.among, actions::Candidates::Matching { .. }),
+        "a plain creature() sacrifice goes through the general Matching candidates: {:?}",
+        choice.among
+    );
     game.play([p1.sacrifice([bears])])?;
 
     let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GORGER_WURM)?;
@@ -68,7 +73,7 @@ fn devour_sacrificing_a_creature_enters_with_a_counter_per_creature() -> TestRes
     else {
         panic!("expected P1 to choose artifacts to devour");
     };
-    assert_eq!(choice.id, actions::ChoiceId("702.82a/devour"));
+    assert_eq!(choice.id, actions::ChoiceId("614.12a/sacrifice"));
     assert!(
         matches!(choice.among, actions::Candidates::Matching { .. }),
         "devour quality picks are Matching: {:?}",

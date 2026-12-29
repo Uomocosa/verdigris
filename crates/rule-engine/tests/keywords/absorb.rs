@@ -1,6 +1,5 @@
 use crate::BATTLEFIELD;
 use crate::HAND;
-use crate::actions;
 use crate::mana;
 use crate::testing::*;
 use crate::turns;
@@ -41,10 +40,9 @@ fn absorb_prevents_one_damage_from_each_source() -> TestResult {
     ])?;
     game.tick();
     assert!(
-        matches!(game.pending_choice(), Some(actions::Choice::Replacement(_))),
-        "616.1: the controller chooses which absorb applies first"
+        game.pending_choice().is_none(),
+        "616.1e: two equal absorb instances need no choice"
     );
-    game.play([p1.choose_replacement(0)])?;
     for _ in 0..6 {
         game.tick();
     }

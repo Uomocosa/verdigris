@@ -8,7 +8,6 @@ use crate::May;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
-use crate::cards;
 use crate::comprehensive_rules;
 use crate::effects;
 use crate::events;
@@ -17,14 +16,14 @@ use crate::rules;
 use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 use crate::rust;
 use crate::stack;
-use crate::zones;
 use vocabulary::logic::event::Event;
 
-const DEVOUR_PICK: vocabulary::terms::ChoiceId = vocabulary::terms::ChoiceId("702.82a/devour");
-const AMPLIFY_PICK: vocabulary::terms::ChoiceId = vocabulary::terms::ChoiceId("702.38a/reveal");
+const SACRIFICE_PICK: vocabulary::terms::ChoiceId =
+    vocabulary::terms::ChoiceId("614.12a/sacrifice");
+const REVEAL_PICK: vocabulary::terms::ChoiceId = vocabulary::terms::ChoiceId("614.12a/reveal");
 const CHOOSE_OPPONENT_PICK: vocabulary::terms::ChoiceId =
     vocabulary::terms::ChoiceId("614.12a/choose-opponent");
-const DEVOUR_CAUSE: rules::EventId = rules::EventId("702.82a/devour");
+const SACRIFICE_CAUSE: rules::EventId = rules::EventId("614.12a/sacrifice");
 
 fn entering_object<E: Event>(event: &E) -> Option<Entity> {
     let id = match E::HOLDER {
@@ -117,51 +116,13 @@ fn record_entering_choice<E: Event>(
     });
 }
 
-fn fixed_entering_candidates(
-    answers_rules: &rules::Rules,
-    zone: vocabulary::terms::ZoneName,
-    controller: players::PlayerId,
-    exclude: Entity,
-    matches: impl Fn(Entity, &cards::Characteristics) -> bool,
-) -> std::collections::BTreeSet<Entity> {
-    let mut candidates = std::collections::BTreeSet::new();
-    for entity in answers_rules.entities.iter() {
-        let id = entity.id();
-        if id == exclude {
-            continue;
-        }
-        let Some(in_zone) = entity.get::<zones::InZone>() else {
-            continue;
-        };
-        let Ok((_, name, _)) = answers_rules.zones.get(**in_zone) else {
-            continue;
-        };
-        if *name != zone {
-            continue;
-        }
-        let belongs = if zone == vocabulary::terms::ZoneName::Battlefield {
-            entity.get::<cards::Controller>().is_some_and(|found| **found == controller)
-        } else {
-            entity.get::<cards::Owner>().is_some_and(|found| **found == controller)
-        };
-        if !belongs {
-            continue;
-        }
-        let characteristics = answers_rules.characteristics(id, false);
-        if matches(id, &characteristics) {
-            candidates.insert(id);
-        }
-    }
-    candidates
-}
-
 const fn entering_pick_id(
     modification: &vocabulary::terms::EnteringModification,
 ) -> Option<vocabulary::terms::ChoiceId> {
     match modification {
         vocabulary::terms::EnteringModification::AsEnters { choice, .. } => match &**choice {
-            vocabulary::terms::EnteringChoice::Sacrifice(_) => Some(DEVOUR_PICK),
-            vocabulary::terms::EnteringChoice::Reveal(_) => Some(AMPLIFY_PICK),
+            vocabulary::terms::EnteringChoice::Sacrifice(_) => Some(SACRIFICE_PICK),
+            vocabulary::terms::EnteringChoice::Reveal(_) => Some(REVEAL_PICK),
             vocabulary::terms::EnteringChoice::ChooseNumber => None,
             vocabulary::terms::EnteringChoice::ChooseOpponent => Some(CHOOSE_OPPONENT_PICK),
         },
@@ -248,25 +209,8 @@ fn ask_choose_number_choice<E: Event>(
     });
 }
 
-fn devour_creature_candidates(
-    answers_rules: &rules::Rules,
-    controller: players::PlayerId,
-    object: Entity,
-) -> actions::Candidates {
-    let candidates = fixed_entering_candidates(
-        answers_rules,
-        vocabulary::terms::ZoneName::Battlefield,
-        controller,
-        object,
-        |_, characteristics| characteristics.types.contains(&vocabulary::terms::CardType::Creature),
-    );
-    actions::Candidates::Fixed(candidates)
-}
-
 fn as_enters_candidates(
     choice: &vocabulary::terms::EnteringChoice,
-    answers_rules: &rules::Rules,
-    controller: players::PlayerId,
     object: Entity,
     context: events::AbilityContext,
 ) -> Option<actions::Candidates> {
@@ -278,21 +222,12 @@ fn as_enters_candidates(
             },
             check: actions::CandidateCheck::None,
         }),
-        vocabulary::terms::EnteringChoice::Sacrifice(cards)
-            if cards.filter == effects::creature() =>
-        {
-            Some(devour_creature_candidates(
-                answers_rules,
-                controller,
-                object,
-            ))
-        }
         vocabulary::terms::EnteringChoice::Sacrifice(cards) => {
             Some(actions::Candidates::Matching {
                 filter: cards.filter.clone() & effects::controlled_by(rules::You),
                 context,
                 check: actions::CandidateCheck::Sacrifice {
-                    cause: DEVOUR_CAUSE,
+                    cause: SACRIFICE_CAUSE,
                 },
             })
         }
@@ -351,9 +286,7 @@ fn ask_entering_choice<E: Event>(
     }
     let (id, among, count) = match &modification {
         vocabulary::terms::EnteringModification::AsEnters { choice, .. } => {
-            let Some(among) =
-                as_enters_candidates(choice, answers_rules, controller, object, context)
-            else {
+            let Some(among) = as_enters_candidates(choice, object, context) else {
                 return;
             };
             let count = if matches!(&**choice, vocabulary::terms::EnteringChoice::ChooseOpponent) {
@@ -496,7 +429,7 @@ fn apply_entering_answers<E: Event>(
                         for &permanent in chosen {
                             commands.write_message(Attempt(events::Sacrifice {
                                 permanent,
-                                cause: DEVOUR_CAUSE,
+                                cause: SACRIFICE_CAUSE,
                                 player,
                                 source,
                             }));
@@ -804,17 +737,8 @@ fn choose<E: Event>(
         .into_iter()
         .filter(|(_, outcome, _)| ReplacementStep::of(outcome) == step)
         .collect();
-    if let Some(index) =
-        options.iter().position(|(_, outcome, _)| is_follow_up_without_modification(outcome))
-    {
-        bevy::log::trace!(
-            target: "verdigris::616.1",
-            index,
-            options = options.len(),
-            "a follow-up modification changes nothing about how the object enters, so it applies without a choice (702.109a, 702.152a, 702.185a create their delayed triggered ability as the permanent enters); the other modifications still apply next"
-        );
-        let (instance, outcome, _) = options.swap_remove(index);
-        return Some((instance, outcome));
+    if let Some(outcome) = first_without_a_choice(&mut options) {
+        return Some(outcome);
     }
     match options.len() {
         0 => None,
@@ -843,6 +767,41 @@ fn choose<E: Event>(
             None
         }
     }
+}
+
+fn first_without_a_choice(
+    options: &mut Vec<(
+        rules::ReplacementInstance,
+        rules::ReplacementOutcome,
+        Option<players::PlayerId>,
+    )>,
+) -> Option<(rules::ReplacementInstance, rules::ReplacementOutcome)> {
+    if let Some(index) =
+        options.iter().position(|(_, outcome, _)| is_follow_up_without_modification(outcome))
+    {
+        bevy::log::trace!(
+            target: "verdigris::616.1",
+            index,
+            options = options.len(),
+            "a follow-up modification changes nothing about how the object enters, so it applies without a choice (702.109a, 702.152a, 702.185a create their delayed triggered ability as the permanent enters); the other modifications still apply next"
+        );
+        let (instance, outcome, _) = options.swap_remove(index);
+        return Some((instance, outcome));
+    }
+    let first = options.first()?.clone();
+    options
+        .iter()
+        .all(|option| option == &first)
+        .then(|| {
+            bevy::log::trace!(
+                target: "verdigris::616.1e",
+                options = options.len(),
+                "every applicable effect is the same effect from the same source with the same values, so the order cannot matter and the first applies without a choice"
+            );
+            let (instance, outcome, _) = first;
+            (instance, outcome)
+        })
+        .filter(|_| options.len() > 1)
 }
 
 fn resolve_entering_amount<E: Event>(
@@ -1381,8 +1340,8 @@ fn process_attempt<E: Event>(
 ///
 /// 614.12a: a devour (702.82a/c), amplify (702.38a) or choose-an-opponent (702.104a)
 /// as-enters choice asks its own pick before the permanent enters - any number of
-/// permanents to sacrifice (701.21a, cause 702.82a), any number of hand cards sharing a
-/// creature type with the entering object, or one opponent who then decides with the
+/// permanents to sacrifice matching the choice's own filter (701.21a), any number of hand
+/// cards matching the choice's own filter, or one opponent who then decides with the
 /// shared `MAY` pick whether the follow-up's counters go on it (702.104a). The move is
 /// paused in `PendingEntering` until the pick is answered; only then are the sacrifices
 /// announced, the counters added to the move (614.1c, 122.6a), a choose-a-number
@@ -1428,8 +1387,10 @@ fn process_attempt<E: Event>(
 /// 702.64c "If an object has multiple instances of absorb, each applies separately": two identical
 /// instances on one creature (two Lymph Slivers) each apply, as the absorb test in
 /// `crates/rule-engine/tests/keywords/absorb.rs` shows.
-/// They are still asked as one choice of two equal options, which the test
-/// `two_equal_absorb_instances_ask_no_question` records as a known bug. Different instances
+/// When every applicable option in the step is the same instance with the same outcome
+/// (616.1e allows any of them to be chosen, and the order cannot matter), the first
+/// applies with no question, as `two_equal_absorb_instances_ask_no_question` shows;
+/// options from different sources, or with different values, are still asked. Different instances
 /// (different amounts) also apply in turn under 616.1f. 615.2/609.7's "any source"
 /// filter is `Condition::True` (`any_source()`), so a prevention can name a spell or player source
 /// too; the holder is the damage recipient, the affected object of 616.1.
@@ -1922,7 +1883,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: two equal absorb instances on one creature ask a question whose two options are identical; expected: 616.1e \"Any of the applicable replacement and/or prevention effects may be chosen.\" (the same result either way, no question needed); fix: when every applicable option is equal, apply the first (modular twice asks the same question)"]
     fn two_equal_absorb_instances_ask_no_question() -> TestResult {
         use crate::BATTLEFIELD;
         let (mut game, [p1, p2]) =
