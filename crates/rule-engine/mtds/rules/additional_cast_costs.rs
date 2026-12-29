@@ -6,36 +6,9 @@ pub fn additional_cast_costs(
     answers: &rules::Rules,
     spell: Entity,
 ) -> Vec<vocabulary::terms::ActionCost> {
-    let Ok(definition) = answers.definitions.get(spell) else {
-        return Vec::new();
-    };
-    let has_effect = answers.effects.iter().any(|effect| effect.affected == spell);
-    let mut keywords: Vec<vocabulary::logic::Keyword> = if has_effect {
-        answers.characteristics(spell, false).keywords
-    } else {
-        definition.keywords().collect()
-    };
-    let granted = answers.granted_keywords(spell);
-    if has_effect {
-        let mut present = keywords.clone();
-        for keyword in granted {
-            match present.iter().position(|candidate| candidate == &keyword) {
-                Some(position) => {
-                    present.remove(position);
-                }
-                None => keywords.push(keyword),
-            }
-        }
-    } else {
-        keywords.extend(granted);
-    }
+    let keywords = answers.cast_keywords(spell);
     let mut costs: Vec<vocabulary::terms::ActionCost> = Vec::new();
-    let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =
-        std::collections::HashMap::new();
-    for keyword in &keywords {
-        let instance = instances.entry(keyword.id).or_insert(0);
-        let current = *instance;
-        *instance = current.saturating_add(1);
+    for (keyword, current) in vocabulary::logic::Keyword::instances_in_order(keywords) {
         if let Some(additional) = keyword.additional_cost_with_instance(current)
             && !costs.contains(&additional)
         {

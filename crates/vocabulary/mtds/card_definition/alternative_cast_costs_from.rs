@@ -6,12 +6,7 @@ pub fn alternative_cast_costs_from(
     zone: terms::ZoneName,
 ) -> Vec<terms::ActionCost> {
     let mut costs: Vec<terms::ActionCost> = Vec::new();
-    let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
-        std::collections::HashMap::new();
-    for keyword in definition.keywords() {
-        let instance = instances.entry(keyword.id).or_insert(0);
-        let current = *instance;
-        *instance = current.saturating_add(1);
+    for (keyword, current) in logic::Keyword::instances_in_order(definition.keywords().collect()) {
         if let Some(alternative) = keyword.alternative_cost_with_instance(current)
             && alternative.turn_up_cost.is_none()
             && alternative.from == Some(zone)

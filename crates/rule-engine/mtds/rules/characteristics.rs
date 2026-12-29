@@ -9,38 +9,7 @@ pub fn characteristics(
     entity: Entity,
     look_back: bool,
 ) -> cards::Characteristics {
-    let form = answers
-        .entities
-        .get(entity)
-        .ok()
-        .and_then(|found| found.get::<cards::Prototyped>())
-        .copied()
-        .map(|prototyped| vocabulary::terms::CastForm::Prototype(*prototyped))
-        .or_else(|| {
-            answers
-                .entities
-                .get(entity)
-                .ok()
-                .and_then(|found| found.get::<cards::Bestowed>())
-                .copied()
-                .map(|bestowed| vocabulary::terms::CastForm::Bestowed(*bestowed))
-        })
-        .or_else(|| {
-            answers
-                .entities
-                .get(entity)
-                .ok()
-                .and_then(|found| found.get::<cards::SplitCast>())
-                .copied()
-                .map(|split| *split)
-        })
-        .unwrap_or_else(|| {
-            if answers.is_on_stack(entity) {
-                answers.announced_form(entity)
-            } else {
-                vocabulary::terms::CastForm::default()
-            }
-        });
+    let form = answers.form_of(entity);
     bevy::log::trace!(
         target: "verdigris::601.2a",
         ?entity,

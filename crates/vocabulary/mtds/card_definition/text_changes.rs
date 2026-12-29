@@ -2,16 +2,9 @@ use crate::logic;
 use crate::terms;
 
 pub fn text_changes(definition: &logic::CardDefinition) -> Vec<terms::TextChange> {
-    let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
-        std::collections::HashMap::new();
-    definition
-        .keywords()
-        .flat_map(|keyword| {
-            let instance = instances.entry(keyword.id).or_insert(0);
-            let current = *instance;
-            *instance = current.saturating_add(1);
-            keyword.abilities_with_instance(current)
-        })
+    logic::Keyword::instances_in_order(definition.keywords().collect())
+        .into_iter()
+        .flat_map(|(keyword, current)| keyword.abilities_with_instance(current))
         .filter_map(|modification| match modification {
             terms::Modification::TextChange(change) => Some(*change),
             _ => None,

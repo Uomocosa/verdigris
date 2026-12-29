@@ -57,6 +57,12 @@ impl Rules<'_, '_> {
     pub fn characteristics(&self, entity: Entity, look_back: bool) -> cards::Characteristics {}
 
     #[must_use]
+    pub fn form_of(&self, entity: Entity) -> vocabulary::terms::CastForm {}
+
+    #[must_use]
+    pub fn cast_keywords(&self, spell: Entity) -> Vec<vocabulary::logic::Keyword> {}
+
+    #[must_use]
     pub fn announced_form(&self, entity: Entity) -> vocabulary::terms::CastForm {}
 
     #[must_use]

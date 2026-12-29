@@ -3,12 +3,7 @@ use crate::terms;
 
 pub fn face_down_abilities(definition: &logic::CardDefinition) -> Vec<terms::FaceDownAbility> {
     let mut abilities: Vec<terms::FaceDownAbility> = Vec::new();
-    let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
-        std::collections::HashMap::new();
-    for keyword in definition.keywords() {
-        let instance = instances.entry(keyword.id).or_insert(0);
-        let current = *instance;
-        *instance = current.saturating_add(1);
+    for (keyword, current) in logic::Keyword::instances_in_order(definition.keywords().collect()) {
         let modifications = keyword.abilities_with_instance(current);
         let mut cast: Option<&terms::ActionCost> = None;
         let mut turn_up: Option<&terms::ActionCost> = None;

@@ -270,17 +270,10 @@ fn alternative_cost_of(
     id: terms::KeywordId,
     instance: u32,
 ) -> Option<terms::ActionCost> {
-    let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
-        std::collections::HashMap::new();
-    for keyword in printed.keywords() {
-        let slot = instances.entry(keyword.id).or_insert(0);
-        let current = *slot;
-        *slot = current.saturating_add(1);
-        if keyword.id == id && current == instance {
-            return keyword.alternative_cost_with_instance(current);
-        }
-    }
-    None
+    logic::Keyword::instances_in_order(printed.keywords().collect())
+        .into_iter()
+        .find(|(keyword, current)| keyword.id == id && *current == instance)
+        .and_then(|(keyword, current)| keyword.alternative_cost_with_instance(current))
 }
 
 /// 712.8c: the printed card with its back face up, for a card cast transformed. A

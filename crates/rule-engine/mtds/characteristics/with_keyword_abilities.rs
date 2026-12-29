@@ -5,16 +5,15 @@ use crate::effects;
 pub fn with_keyword_abilities(
     mut characteristics: cards::Characteristics,
 ) -> cards::Characteristics {
-    let mut instances: std::collections::HashMap<vocabulary::terms::KeywordId, u32> =
-        std::collections::HashMap::new();
     let spell_place = characteristics.keywords_before_spell_ability;
     let mut granted: Vec<(usize, effects::Modification)> = Vec::new();
     let present = characteristics.keywords.clone();
-    for (place, keyword) in characteristics.keywords.iter().enumerate() {
-        let keyword = keyword.clone().with_present_text(&present);
-        let instance = instances.entry(keyword.id).or_insert(0);
-        let current = *instance;
-        *instance = current.saturating_add(1);
+    for (place, (keyword, current)) in
+        vocabulary::logic::Keyword::instances_in_order(characteristics.keywords.clone())
+            .into_iter()
+            .enumerate()
+    {
+        let keyword = keyword.with_present_text(&present);
         granted.extend(
             keyword
                 .abilities_with_instance(current)

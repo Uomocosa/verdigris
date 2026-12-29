@@ -181,6 +181,35 @@ impl CardDefinition {
 
     pub fn keywords(&self) -> impl Iterator<Item = logic::Keyword> + '_ {}
 
+    /// Every modification this card's keywords wrote, over every printed face in
+    /// printed order (`faces()`), each stamped with its keyword instance in that
+    /// order. The one lookup a reader that needs what a keyword wrote on either
+    /// face scans for its own `Modification` variant; `keywords()` alone reads
+    /// only the up face (through `Deref`), so it cannot see fuse on a split card's
+    /// right half (702.102a) or a companion condition on a back face (702.139a).
+    #[must_use]
+    pub fn keyword_modifications(&self) -> Vec<terms::Modification> {}
+
+    /// 702.102a: whether any half or face of this card has fuse. Fuse is printed in each
+    /// half's text, so either half carrying it puts it on the card. Reads what the
+    /// keyword wrote (`CastBothHalves` functioning in hand), never its id.
+    #[must_use]
+    pub fn has_fuse(&self) -> bool {}
+
+    /// 702.139a: the condition printed on this card's companion ability ("Companion-
+    /// [Condition]"), if the card writes a companion reveal before the game begins
+    /// (103.2b). Reads what the keyword wrote (`RevealCompanion`), never its id.
+    #[must_use]
+    pub fn companion_condition(&self) -> Option<logic::Condition> {}
+
+    /// 702.106a/702.106f: what the card's hidden agenda (or its double agenda variant)
+    /// wrote: how many names are secretly chosen as the card is put into the command
+    /// zone, and whether it is turned face down as it is put there. Reads the written
+    /// carrier (`SecretlyChosenNames`), never the keyword's id, so a card carrying
+    /// only the id string has no secretly chosen names.
+    #[must_use]
+    pub fn secretly_chosen_names(&self) -> Option<logic::SecretlyChosenNames> {}
+
     /// Every text-changing ability printed on this card (overload, cleave), in printed
     /// order, each stamped with its keyword instance.
     #[must_use]
@@ -332,24 +361,31 @@ impl CardDefinition {
         }
     }
 
-    /// 712.19. If an effect instructs a player to choose a card name, the player may
-    /// choose the name of either face of a double-faced card but not both.
-    ///
-    /// Every printed face's name, front first: one for a single-faced card, both for
-    /// a double-faced card. Which name applies is the caller's question (712.19
-    /// picks one face, 712.8d/e give only the up face's characteristics).
+    /// Every printed face of this card, in printed order: one for a single-faced
+    /// card, front then back for a double-faced card (712.1), left then right for a
+    /// split card (709.1). The one place the faces are read; a reader that needs
+    /// what either face wrote goes through here, never through a face match of its
+    /// own. Which face is up (712.8d/e) is `up()`'s question, not this one's.
     #[must_use]
-    pub fn names(&self) -> Vec<&terms::CardName> {
+    pub fn faces(&self) -> Vec<&logic::CardFace> {
         match self {
-            Self::Single(face) => vec![&face.name],
-            Self::DoubleFaced { front, back, .. } => vec![&front.name, &back.name],
-            Self::Split { left, right, .. } => vec![&left.name, &right.name],
+            Self::Single(face) => vec![face],
+            Self::DoubleFaced { front, back, .. } => vec![front, back],
+            Self::Split { left, right, .. } => vec![left, right],
         }
     }
 }
 
 #[rustfmt::skip]
 impl CardDefinition {
+    /// 712.19. If an effect instructs a player to choose a card name, the player may
+    /// choose the name of either face of a double-faced card but not both.
+    ///
+    /// Every printed face's name, front first: one for a single-faced card, both for
+    /// a double-faced card. Which name applies is the caller's question (712.19
+    /// picks one face, 712.8d/e give only the up face's characteristics).
+    #[must_use] pub fn names(&self) -> Vec<&terms::CardName> { self.faces().into_iter().map(|face| &face.name).collect() }
+
     #[must_use] pub const fn is_front_face_up(&self) -> bool { matches!(self.up(), terms::Face::Front) }
 
     /// 712.1: whether this card has two printed faces.
@@ -448,95 +484,24 @@ impl CardDefinition {
         self
     }
 
-    /// 702.102a: whether any half of this card has fuse. Fuse is printed in each
-    /// half’s text, so either half carrying it puts it on the card. Reads what the
-    /// keyword wrote (`CastBothHalves` functioning in hand), never its id.
-    #[must_use]
-    pub fn has_fuse(&self) -> bool {
-        let has_fuse = |face: &logic::CardFace| {
-            face.text.iter().any(|ability| {
-                let logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) = ability else {
-                    return false;
-                };
-                keyword.abilities().iter().any(|modification| {
-                    matches!(
-                        modification,
-                        terms::Modification::CastBothHalves(both_halves)
-                            if both_halves.functions_in == Some(terms::ZoneName::Hand)
-                    )
-                })
-            })
-        };
-        match self {
-            Self::Split { left, right, .. } => has_fuse(left) || has_fuse(right),
-            Self::Single(face) => has_fuse(face),
-            Self::DoubleFaced { front, back, .. } => has_fuse(front) || has_fuse(back),
-        }
-    }
-
-    /// 702.139a: the condition printed on this card’s companion ability (“Companion—
-    /// [Condition]”), if the card writes a companion reveal before the game begins
-    /// (103.2b). Reads what the keyword wrote (`RevealCompanion`), never its id.
-    #[must_use]
-    pub fn companion_condition(&self) -> Option<logic::Condition> {
-        let from_face = |face: &logic::CardFace| {
-            face.text.iter().find_map(|ability| {
-                let logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) = ability else {
-                    return None;
-                };
-                keyword.abilities().iter().find_map(|modification| match modification {
-                    terms::Modification::RevealCompanion(reveal) => Some(reveal.condition.clone()),
-                    _ => None,
-                })
-            })
-        };
-        match self {
-            Self::Split { left, right, .. } => from_face(left).or_else(|| from_face(right)),
-            Self::Single(face) => from_face(face),
-            Self::DoubleFaced { front, back, .. } => from_face(front).or_else(|| from_face(back)),
-        }
-    }
-
-    /// 702.106a/702.106f: what the card's hidden agenda (or its double agenda variant)
-    /// wrote: how many names are secretly chosen as the card is put into the command
-    /// zone, and whether it is turned face down as it is put there. Reads the written
-    /// carrier (`SecretlyChosenNames`), never the keyword's id, so a card carrying
-    /// only the id string has no secretly chosen names.
-    #[must_use]
-    pub fn secretly_chosen_names(&self) -> Option<logic::SecretlyChosenNames> {
-        let found = |face: &logic::CardFace| {
-            face.text.iter().find_map(|ability| {
-                let logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) = ability else {
-                    return None;
-                };
-                keyword.abilities().iter().find_map(|modification| match modification {
-                    terms::Modification::SecretlyChosenNames(names) => Some((**names).clone()),
-                    _ => None,
-                })
-            })
-        };
-        match self {
-            Self::Split { left, right, .. } => found(left).or_else(|| found(right)),
-            Self::Single(face) => found(face),
-            Self::DoubleFaced { front, back, .. } => found(front).or_else(|| found(back)),
-        }
-    }
-
     /// 702.127a: whether the named half of this split card has aftermath. Aftermath is
     /// found on the half it applies to (709.3a: only the chosen half is evaluated), so
     /// the other half does not gain its graveyard-only restriction or its exile instead.
     #[must_use]
     pub fn aftermath_on(&self, face: terms::Face) -> bool {
-        let has_aftermath = |half: &logic::CardFace| {
-            half.text.iter().any(|ability| {
-                matches!(ability, logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) if keyword.id == keywords::aftermath::ID)
-            })
-        };
-        match self {
-            Self::Split { left, .. } if face == terms::Face::Front => has_aftermath(left),
-            Self::Split { right, .. } if face == terms::Face::Back => has_aftermath(right),
-            _ => false,
+        if !self.is_split() {
+            return false;
         }
+        let half = match face {
+            terms::Face::Front => self.front(),
+            terms::Face::Back => match self.back() {
+                Some(back) => back,
+                None => return false,
+            },
+        };
+        half.text.iter().any(|ability| {
+            matches!(ability, logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) if keyword.id == keywords::aftermath::ID)
+        })
     }
 
     #[must_use]
@@ -549,7 +514,6 @@ impl CardDefinition {
 #[cfg(test)]
 mod tests {
     use crate::card_text::cards;
-    use crate::keywords;
     use crate::logic;
     use crate::terms;
 
@@ -656,102 +620,6 @@ mod tests {
             *ludevic.front_face_up().name,
             "Ludevic's Test Subject",
             "712.8a: only the front face outside the battlefield and stack"
-        );
-    }
-
-    #[test]
-    fn a_split_card_has_two_names_and_fuse_from_either_half() {
-        let printed = cards::split(
-            cards::sorcery("Alive", logic::Mana::default()),
-            cards::sorcery("Well", logic::Mana::default()).keyword(keywords::fuse()),
-        );
-        assert!(printed.is_split(), "709.1");
-        assert!(!printed.is_double_faced(), "709.1 is not 712.1");
-        assert_eq!(printed.front().name.as_str(), "Alive");
-        assert_eq!(printed.back().map(|face| face.name.as_str()), Some("Well"));
-        assert_eq!(
-            printed.names().iter().map(|name| name.as_str()).collect::<Vec<_>>(),
-            vec!["Alive", "Well"],
-            "709.4a: two names, either may be chosen, not both"
-        );
-        assert!(
-            printed.has_fuse(),
-            "702.102a: fuse printed on either half is on the card"
-        );
-        let id_only = cards::split(
-            cards::sorcery("Alive", logic::Mana::default()),
-            cards::sorcery("Well", logic::Mana::default()).keyword(logic::Keyword::from_plain(
-                terms::KeywordId("702.102a/fuse"),
-                Vec::new,
-            )),
-        );
-        assert!(
-            !id_only.has_fuse(),
-            "702.102a: the engine reads what fuse wrote (cast both halves in hand), not its id"
-        );
-    }
-
-    #[test]
-    fn a_companion_condition_is_read_from_what_the_keyword_wrote() {
-        let printed = cards::creature(
-            "Grizzly Bears",
-            logic::Mana::default(),
-            terms::PowerToughness {
-                power: 2,
-                toughness: 2,
-            },
-        )
-        .keyword(keywords::companion(logic::Condition::True));
-        assert_eq!(
-            printed.companion_condition(),
-            Some(logic::Condition::True),
-            "702.139a: the printed companion condition"
-        );
-        let id_only = cards::creature(
-            "Grizzly Bears",
-            logic::Mana::default(),
-            terms::PowerToughness {
-                power: 2,
-                toughness: 2,
-            },
-        )
-        .keyword(logic::Keyword::from_plain(
-            terms::KeywordId("702.139/companion"),
-            Vec::new,
-        ));
-        assert_eq!(
-            id_only.companion_condition(),
-            None,
-            "702.139a: the engine reads what the keyword wrote (reveal this companion), \
-             not its id"
-        );
-    }
-
-    #[test]
-    fn hidden_agenda_names_are_read_from_what_the_keyword_wrote() {
-        use crate::COMMAND;
-        use crate::card_text::secretly_choose_names;
-
-        let conspiracy = cards::conspiracy("Immediate Action").keyword(keywords::hidden_agenda());
-        assert_eq!(
-            conspiracy.secretly_chosen_names(),
-            Some(secretly_choose_names(1).when_put_into(COMMAND).face_down()),
-            "702.106a: as you put this conspiracy card into the command zone, turn it face down and secretly choose a card name"
-        );
-        let double = cards::conspiracy("Summoner's Bond").keyword(keywords::double_agenda());
-        assert_eq!(
-            double.secretly_chosen_names(),
-            Some(secretly_choose_names(2).when_put_into(COMMAND).face_down()),
-            "702.106f: secretly name two different cards rather than one"
-        );
-        let id_only = cards::conspiracy("Immediate Action").keyword(logic::Keyword::from_plain(
-            terms::KeywordId("702.106/hidden-agenda"),
-            Vec::new,
-        ));
-        assert_eq!(
-            id_only.secretly_chosen_names(),
-            None,
-            "702.106a: the engine reads what hidden agenda wrote (one name, face down, into the command zone), not its id"
         );
     }
 

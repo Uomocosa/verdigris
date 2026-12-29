@@ -47,21 +47,15 @@ pub fn turned_up_modifications(
             counter(change, cause)
         })
         .collect();
-    let mut instances: std::collections::HashMap<terms::KeywordId, u32> =
-        std::collections::HashMap::new();
-    let from_keywords: Vec<terms::TurnedUpModification> = definition
-        .keywords()
-        .flat_map(|keyword| {
-            let instance = instances.entry(keyword.id).or_insert(0);
-            let current = *instance;
-            *instance = current.saturating_add(1);
-            keyword.abilities_with_instance(current)
-        })
-        .filter_map(|modification| match modification {
-            terms::Modification::Rule(change) => counter(&change, cause),
-            _ => None,
-        })
-        .collect();
+    let from_keywords: Vec<terms::TurnedUpModification> =
+        logic::Keyword::instances_in_order(definition.keywords().collect())
+            .into_iter()
+            .flat_map(|(keyword, current)| keyword.abilities_with_instance(current))
+            .filter_map(|modification| match modification {
+                terms::Modification::Rule(change) => counter(&change, cause),
+                _ => None,
+            })
+            .collect();
     [from_text.as_slice(), from_keywords.as_slice()].into_iter().flatten().cloned().collect()
 }
 

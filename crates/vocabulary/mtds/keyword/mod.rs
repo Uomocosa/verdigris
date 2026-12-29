@@ -1,14 +1,12 @@
-mod abilities;
 mod abilities_with_instance;
-mod additional_cost;
 mod additional_cost_with_instance;
 mod alternative_cost;
 mod alternative_cost_with_instance;
 mod debug_fmt;
-pub use abilities::abilities;
+mod instances_in_order;
 pub use abilities_with_instance::abilities_with_instance;
-pub use additional_cost::additional_cost;
 pub use additional_cost_with_instance::additional_cost_with_instance;
 pub use alternative_cost::alternative_cost;
 pub use alternative_cost_with_instance::alternative_cost_with_instance;
 pub use debug_fmt::debug_fmt;
+pub use instances_in_order::instances_in_order;

@@ -103,9 +103,6 @@ impl std::fmt::Debug for Keyword {
 
 #[atomic_delegates]
 impl Keyword {
-    #[must_use]
-    pub fn abilities(&self) -> Vec<terms::Modification> {}
-
     /// This keyword's abilities as its `instance`-th instance of this keyword id on one
     /// object (702.157b): the instance is stamped onto its casting cost and onto every
     /// `cost_of(ID)` read inside its abilities, so each instance is paid and read separately.
@@ -128,16 +125,25 @@ impl Keyword {
     /// The additional casting cost this keyword instance grants (118.8), from its ability
     /// (`Modification::Cost`) or, for a keyword not yet written as an ability, from
     /// its data (`ActionCost`).
-    #[must_use]
-    pub fn additional_cost(&self) -> Option<terms::ActionCost> {}
-
     /// `additional_cost` for this keyword's `instance`-th instance on one object.
     #[must_use]
     pub fn additional_cost_with_instance(&self, instance: u32) -> Option<terms::ActionCost> {}
+
+    /// These keywords with each one's instance number among the keywords sharing
+    /// its id, in list order (702.157b: the second squad on one object is instance
+    /// 1). The one place instances are numbered: every reader of a keyword list
+    /// (printed, gained, or layered) numbers it here, so a cost paid for one
+    /// instance is read back for the same instance everywhere.
+    #[must_use]
+    pub fn instances_in_order(keywords: Vec<Keyword>) -> Vec<(Keyword, u32)> {}
 }
 
 #[rustfmt::skip]
 impl Keyword {
+    #[must_use] pub fn abilities(&self) -> Vec<terms::Modification> { self.abilities_with_instance(0) }
+
+    #[must_use] pub fn additional_cost(&self) -> Option<terms::ActionCost> { self.additional_cost_with_instance(0) }
+
     /// True when a second equal instance of this keyword is redundant and not kept (702.9c).
     #[must_use]
     pub const fn is_redundant(&self) -> bool { self.redundant }
@@ -173,6 +179,8 @@ impl Keyword {
 
 #[cfg(test)]
 mod tests {
+    use crate::cost;
+    use crate::keywords;
     use crate::terms;
 
     use super::Keyword;
@@ -183,5 +191,17 @@ mod tests {
         assert_eq!(plain.id, terms::KeywordId("test/plain"));
         assert_eq!(plain.abilities(), Vec::new());
         assert_eq!(plain.params::<()>(), Some(&()));
+        let prowl = keywords::prowl(cost![2, U]);
+        let stamped = prowl.abilities();
+        assert_eq!(stamped.len(), 1);
+        assert_eq!(prowl.additional_cost(), None);
+        let kicker = keywords::kicker(cost![1, U]);
+        assert_eq!(
+            kicker.additional_cost(),
+            Some(terms::ActionCost::optional(
+                terms::KeywordId("702.33a/kicker"),
+                cost![1, U],
+            ))
+        );
     }
 }
