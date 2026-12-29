@@ -1,7 +1,6 @@
 use crate::testing::*;
 
 #[test]
-#[ignore = "known bug: two creatures per player make six sector questions instead of four, because an answered creature is asked again before its designation is applied; expected: 704.5u, 702.158b (each creature chooses once and keeps its designation); fix: write no new sector asks while a sector ask is open or answered but not yet applied"]
 fn two_creatures_per_player_are_each_asked_once() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([SPACE_BELEREN, GRIZZLY_BEARS, GRIZZLY_BEARS]),

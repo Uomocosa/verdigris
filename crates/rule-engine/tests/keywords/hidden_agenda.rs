@@ -1,4 +1,6 @@
 #[cfg(test)]
+use vocabulary::logic::event::Event;
+
 use crate::BATTLEFIELD;
 use crate::COMMAND_ZONE;
 use crate::FACE_DOWN_CONSPIRACY;
@@ -99,7 +101,6 @@ fn a_card_without_hidden_agenda_is_not_turned_face_down() -> TestResult {
 }
 
 #[test]
-#[ignore = "known bug: face-down conspiracies are not revealed at the end of the game; expected: 702.106e 'At the end of each game, all face-down conspiracy cards must be revealed to all players'; fix: remove FACE_DOWN_CONSPIRACY from every face-down conspiracy when the game ends, and when its controller leaves (before r800_4a despawns their objects)"]
 fn face_down_conspiracies_are_revealed_at_the_end_of_the_game() -> TestResult {
     let (mut game, [p1, p2]) =
         MockGame::new([P1.hidden_agenda(IMMEDIATE_ACTION, "Grizzly Bears"), P2]);
@@ -114,5 +115,27 @@ fn face_down_conspiracies_are_revealed_at_the_end_of_the_game() -> TestResult {
         "702.106e: at the end of each game, all face-down conspiracy cards must be revealed to all players"
     );
     let _ = conspiracy;
+    Ok(())
+}
+
+#[test]
+fn face_down_conspiracies_are_revealed_when_their_player_leaves_the_game() -> TestResult {
+    let (mut game, [p1, _p2, _p3]) =
+        MockGame::new([P1.hidden_agenda(IMMEDIATE_ACTION, "Grizzly Bears"), P2, P3]);
+
+    game.play([p1.concede()])?;
+
+    let revealed = game
+        .did_rows::<crate::events::TurnFaceUp>()
+        .iter()
+        .filter(|row| {
+            row.event == *crate::events::TurnFaceUp::ID
+                && row.arg == *crate::events::TurnFaceUp::PERMANENT
+        })
+        .count();
+    assert_eq!(
+        revealed, 1,
+        "702.106e: if a player leaves the game, all face-down conspiracy cards controlled by that player must be revealed to all players"
+    );
     Ok(())
 }

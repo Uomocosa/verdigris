@@ -9,6 +9,7 @@ pub struct PlayerSetup {
     pub(crate) exile: Option<Vec<cards::CardDefinition>>,
     pub(crate) battlefield: Option<Vec<cards::CardDefinition>>,
     pub(crate) battlefield_owned_by: Vec<(usize, cards::CardDefinition)>,
+    pub(crate) attached_auras: Vec<(cards::CardDefinition, cards::CardDefinition)>,
     pub(crate) tapped_battlefield: Vec<cards::CardDefinition>,
     pub(crate) library: Option<Vec<cards::CardDefinition>>,
     pub(crate) command_zone: Vec<cards::CardDefinition>,
@@ -31,6 +32,7 @@ impl PlayerSetup {
             exile: None,
             battlefield: None,
             battlefield_owned_by: Vec::new(),
+            attached_auras: Vec::new(),
             tapped_battlefield: Vec::new(),
             library: None,
             command_zone: Vec::new(),
@@ -99,6 +101,16 @@ impl PlayerSetup {
     ) -> Self {
         self.battlefield_owned_by
             .extend(definitions.into_iter().map(|definition| (owner.seat, definition.into())));
+        self
+    }
+
+    #[must_use]
+    pub fn attached(
+        mut self,
+        aura: impl Into<cards::CardDefinition>,
+        host: impl Into<cards::CardDefinition>,
+    ) -> Self {
+        self.attached_auras.push((aura.into(), host.into()));
         self
     }
 

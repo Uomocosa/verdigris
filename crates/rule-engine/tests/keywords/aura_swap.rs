@@ -156,13 +156,22 @@ fn aura_swap_cannot_exchange_with_an_aura_that_cannot_enchant_that_permanent() -
 }
 
 #[test]
-#[ignore = "known bug: passes for the wrong reason — the Aura is not attached, so the exchange fails whether or not its controller owns it; expected: the exchange is refused only because the controller does not own the Aura; fix: set up an attached Aura owned by the opponent"]
 fn aura_swap_cannot_exchange_an_aura_its_controller_does_not_own() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
-        P1.battlefield_owned_by(&P2, [ARCANUM_WINGS]).hand([HOLY_STRENGTH]).mana_pool(mana![2, U]),
-        P2.battlefield([GRIZZLY_BEARS]),
+        P1.battlefield([GRIZZLY_BEARS])
+            .battlefield_owned_by(&P2, [ARCANUM_WINGS])
+            .attached(ARCANUM_WINGS, GRIZZLY_BEARS)
+            .hand([HOLY_STRENGTH])
+            .mana_pool(mana![2, U]),
+        P2,
     ]);
     let [wings] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ARCANUM_WINGS)?;
+    let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+    assert_eq!(
+        game.get::<cards::Enchanting>(wings),
+        Some(cards::Enchanting(*bears)),
+        "702.65a: the Aura is attached, so only its ownership can refuse the exchange"
+    );
 
     game.play([
         p1.activate_ability(wings.activated_ability_at(terms::AbilityIndex(0))).pass_priority(),
@@ -172,6 +181,11 @@ fn aura_swap_cannot_exchange_an_aura_its_controller_does_not_own() -> TestResult
     game.play([p1.pass_priority(), p2.pass_priority()])?;
 
     assert!(game.card(wings).is_in(BATTLEFIELD).of(p1));
+    assert_eq!(
+        game.get::<cards::Enchanting>(wings),
+        Some(cards::Enchanting(*bears)),
+        "701.12d: cards in different zones exchange only if all are owned by the same player"
+    );
     assert!(game.player(p1).cards_in(HAND).has(HOLY_STRENGTH));
     Ok(())
 }

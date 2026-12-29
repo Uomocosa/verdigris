@@ -89,12 +89,13 @@ fn written_sectors(
 /// them. Within one player, creatures are asked in query order;
 /// 702.158c fixes only the order between the two groups of players.
 ///
-/// Known difference (702.158b, 704.5u): an answered ask has left the queue, but its designation
-/// is not on the creature until `assign_the_chosen_sectors` has written the `BecomeDesignation`.
-/// If `ask_for_sectors` runs in that gap it asks the same creature again, and the later answer
-/// wins. With two creatures per player, six questions are asked instead of four. Test:
-/// `two_creatures_per_player_are_each_asked_once` (ignored). Fix proposal: write no new asks
-/// while any sector ask is open or answered-but-unapplied.
+/// Asks are written one creature at a time, in the CR’s order: while a sector ask is open, no
+/// state-based actions run (117.5), so an answer sits unread until the ask is answered — asking
+/// for every creature at once would leave earlier answers to expire before
+/// `assign_the_chosen_sectors` runs, and those creatures would be asked again. One at a time,
+/// each answer is assigned before the next creature is asked (702.158b: once a permanent gets a
+/// sector designation, it keeps it). The pass that carries the answer writes no ask either
+/// (`not(on_message::<Answered>)` below).
 pub fn r704_5u_sector_designations() -> ScheduleConfigs<ScheduleSystem> {
     (
         assign_the_chosen_sectors,
@@ -212,9 +213,12 @@ fn ask_for_sectors(
     bevy::log::trace!(
         target: "verdigris::704.5u",
         asks = asks_in_order.len(),
+        creatures = ?without_sector,
         "choose a sector designation for each creature without one"
     );
-    asks.write_batch(asks_in_order);
+    if let Some(first_ask) = asks_in_order.first() {
+        asks.write(first_ask.clone());
+    }
 }
 
 fn remove_sector_designations(

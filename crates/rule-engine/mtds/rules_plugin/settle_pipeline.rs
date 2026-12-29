@@ -72,7 +72,7 @@ pub fn settle_pipeline(app: &mut App) {
                     comprehensive_rules::r104_2_win_the_game::r104_2_win_the_game,
                     comprehensive_rules::r104_4a_draw::r104_4a_draw,
                     comprehensive_rules::r104_5_leaves_the_game::r104_5_leaves_the_game,
-                    comprehensive_rules::r104_1_game_ends::r104_1_game_ends,
+                    comprehensive_rules::r104_1_game_ends::r104_1_game_ends(),
                 )
                     .chain(),
             )

@@ -23,6 +23,15 @@ const TOP_OR_BOTTOM: actions::ChoiceId = actions::ChoiceId("702.140c/top-or-bott
 ///
 /// # See also
 ///
+/// 729.2e If a merged permanent contains face-up and face-down components, the permanent’s
+/// status is determined by its topmost component. If a face-down permanent becomes a face-up
+/// permanent as a result of an object merging with it, other effects don’t count it as being
+/// turned face up.
+///
+/// 729.2f If a merged permanent is turned face down, each face-up component that represents it
+/// is turned face down. If a face-down merged permanent is turned face up, each face-down
+/// component that represents it is turned face up.
+///
 /// 702.140c As a mutating creature spell resolves, if its target is legal, it doesn’t enter the
 /// battlefield. Rather, it merges with the target creature and becomes one object represented by
 /// more than one card or token (see rule 729, “Merging with Permanents”). The spell’s controller
@@ -42,11 +51,13 @@ const TOP_OR_BOTTOM: actions::ChoiceId = actions::ChoiceId("702.140c/top-or-bott
 /// copies a merged permanent today, and copying reads the merged characteristics directly.
 ///
 /// Difference: 729.2d (a token topmost component) is modelled by moving the `Token` marker to
-/// match the topmost component at merge time, but a face-up or face-down topmost component
-/// (729.2e–g), a flip component (729.2h) and double-faced components (729.2i–j) are not
-/// modelled: the words they miss are those sub-rules’, quoted in the rule table of the job
-/// report. The face-down case is recorded as the ignored known-bug test below; no flip or
-/// double-faced mutate target or mutating spell is in the pool.
+/// match the topmost component at merge time, and 729.2e’s status is modelled the same way: the
+/// permanent’s `FaceDown` becomes the topmost component’s, without counting as being turned
+/// face up. Not modelled: 729.2f (turning a merged permanent face down or up flips each
+/// component — the turn-face-up/down systems touch only the permanent), 729.2g (a face-down
+/// merged permanent containing an instant or sorcery can’t be turned face up), a flip component
+/// (729.2h) and double-faced components (729.2i–j); no such mutate target or mutating spell is
+/// in the pool.
 pub fn r729_2_merge() -> ScheduleConfigs<ScheduleSystem> {
     (
         Attempt::<events::Merge>::resolved_by(ask_top_or_bottom),
@@ -96,6 +107,7 @@ fn perform_merge(
         With<cards::OnBattlefield>,
     >,
     merging: Query<Has<cards::Token>, Without<cards::OnBattlefield>>,
+    face_down_components: Query<&cards::FaceDown>,
 ) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
@@ -153,7 +165,14 @@ fn perform_merge(
             topmost_is_token,
             "merge performed"
         );
+        let topmost_component = components.first().copied().unwrap_or(permanent);
         commands.entity(permanent).insert(cards::MergedComponents(components));
+        if let Ok(listed) = face_down_components.get(topmost_component) {
+            let listed = listed.clone();
+            commands.entity(permanent).insert(listed);
+        } else {
+            commands.entity(permanent).remove::<cards::FaceDown>();
+        }
         if topmost_is_token {
             commands.entity(permanent).insert(cards::Token);
         } else {
@@ -239,7 +258,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a face-up mutating spell merged on top of a face-down permanent leaves it face down (2/2); expected: 729.2e the permanent's status is determined by its topmost component, so it is face up as Gemrazer; fix: at merge time set the permanent's FaceDown from the topmost component (and turn every component face down/up together, 729.2f)"]
     fn gemrazer_merged_on_top_of_a_face_down_creature_is_face_up() -> TestResult {
         let morph = terms::CastForm::FaceDown(terms::KeywordId("702.37a/morph"));
         let mutate = terms::CastForm::Mutating(terms::KeywordId("702.140a/mutate"));

@@ -3,7 +3,9 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageWriter, Query, With};
 
 use crate::Attempt;
+use crate::Did;
 use crate::EXILE;
+use crate::FACE_DOWN_CONSPIRACY;
 use crate::GameMut;
 use crate::cards;
 use crate::events;
@@ -12,6 +14,7 @@ use crate::rules;
 use crate::zones;
 
 const CAUSE: rules::EventId = rules::EventId("800.4a/player-left");
+const REVEAL_CAUSE: rules::EventId = rules::EventId("702.106e/reveal-conspiracy");
 
 /// 800.4a When a player leaves the game, all objects (see rule 109) owned by that player leave the
 /// game and any effects which give that player control of any objects or players end. Then, if that
@@ -21,7 +24,16 @@ const CAUSE: rules::EventId = rules::EventId("800.4a/player-left");
 /// player who left the game had priority at the time they left, priority passes to the next player
 /// in turn order who’s still in the game.
 ///
+/// # See also
+///
+/// 702.106e If a player leaves the game, all face-down conspiracy cards controlled by that player
+/// must be revealed to all players. At the end of each game, all face-down conspiracy cards must
+/// be revealed to all players.
+///
 /// # Notes
+///
+/// 702.106e’s reveal of a leaving player’s face-down conspiracies runs first in the chain below,
+/// before their objects leave the game.
 ///
 /// Implemented here: all objects owned by a player who left leave the game, objects still
 /// controlled by that player are exiled, and priority passes to the next player in turn order
@@ -33,11 +45,40 @@ const CAUSE: rules::EventId = rules::EventId("800.4a/player-left");
 /// by all players (400.1); the battlefield is still per-player (a 400.1 difference, queued).
 pub fn r800_4a_priority_of_a_player_who_left() -> ScheduleConfigs<ScheduleSystem> {
     (
+        reveal_face_down_conspiracies_of_players_who_left,
         objects_owned_by_players_who_left,
         objects_controlled_by_players_who_left_are_exiled,
         priority_passes_to_the_next_player_still_in_the_game,
     )
         .chain()
+}
+
+fn reveal_face_down_conspiracies_of_players_who_left(
+    mut revealed: MessageWriter<Did<events::TurnFaceUp>>,
+    players: players::Players,
+    mut conspiracies: Query<(
+        Entity,
+        &cards::Owner,
+        Option<&cards::Controller>,
+        &mut cards::Designations,
+    )>,
+) {
+    let players_who_left = players.players_who_left();
+    for (card, owner, controller, mut held) in &mut conspiracies {
+        let controller_or_owner = controller.map_or(**owner, |held| **held);
+        if players_who_left.contains(&controller_or_owner) && held.remove(FACE_DOWN_CONSPIRACY) {
+            bevy::log::trace!(
+                target: "verdigris::702.106e",
+                ?card,
+                "a player who controls a face-down conspiracy card leaves the game, so it is revealed to all players"
+            );
+            revealed.write(Did(events::TurnFaceUp {
+                permanent: card,
+                cause: REVEAL_CAUSE,
+                counters: Vec::new(),
+            }));
+        }
+    }
 }
 
 fn objects_owned_by_players_who_left(

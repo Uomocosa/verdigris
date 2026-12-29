@@ -1,6 +1,6 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut, With};
+use bevy::prelude::{Commands, MessageReader, MessageWriter};
 
 use crate::Attempt;
 use crate::BATTLEFIELD;
@@ -10,7 +10,6 @@ use crate::Resolve;
 use crate::cards;
 use crate::events;
 use crate::rules;
-use crate::stack;
 use crate::zones;
 use vocabulary::logic::event::Event;
 
@@ -42,18 +41,11 @@ use vocabulary::logic::event::Event;
 /// `Did<OpenAttraction>` is written when the move is announced, so a prevented opening is still
 /// recorded as done (701.51b: opening is the move itself).
 ///
-/// Known bug (603.2, 603.3b, 701.51c): `push_open_attraction_triggers` queues a second copy of
-/// every trigger that `r603_2_r603_6a` already queued for an opening. A permanent with an
-/// “enters” trigger (or an “opens an Attraction” trigger) for that opening then gets two triggers,
-/// and its player is asked to order two triggers that are one event (603.2c: one trigger per
-/// event). Test: `an_artifact_enter_trigger_fires_once_when_an_attraction_opens` (ignored).
-/// Fix proposal: delete `push_open_attraction_triggers` and rely on `r603_2_r603_6a`.
+/// Triggers of the opening move (enters-the-battlefield and “opens an Attraction” ones alike)
+/// are queued once, by `r603_2_r603_6a` reading the performed `MoveToZone` (603.2c: one trigger
+/// per event).
 pub fn r701_51a_r701_51b_r701_51c_open_attraction() -> ScheduleConfigs<ScheduleSystem> {
-    (
-        Attempt::<events::OpenAttraction>::resolved_by(open_the_attraction),
-        push_open_attraction_triggers,
-    )
-        .chain()
+    Attempt::<events::OpenAttraction>::resolved_by(open_the_attraction).chain()
 }
 
 fn open_the_attraction(
@@ -101,23 +93,6 @@ fn open_the_attraction(
     }
 }
 
-fn push_open_attraction_triggers(
-    mut given: MessageReader<Did<events::MoveToZone>>,
-    mut queue: ResMut<stack::TriggerQueue>,
-    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
-    answers: rules::Rules,
-) {
-    let mut count = 0usize;
-    for event in given.read() {
-        if event.cause != events::OpenAttraction::ID {
-            continue;
-        }
-        count = count.saturating_add(1);
-        queue.push_provided(&**event, sources.iter(), &answers);
-    }
-    bevy::log::trace!(target: "verdigris::603.2", event = "MoveToZone/open-attraction", count, "detector");
-}
-
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
@@ -158,7 +133,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: opening an Attraction queues an enters trigger twice, so the player orders two triggers for one; expected: 603.2c, 603.3b, 701.51c (one trigger per event); fix: delete push_open_attraction_triggers and rely on r603_2_r603_6a"]
     fn an_artifact_enter_trigger_fires_once_when_an_attraction_opens() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([DEADBEAT_ATTENDANT])
@@ -190,7 +164,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: Deadbeat Attendant is 2/2 in the test fixture; expected: 1/1 (printed P/T, Scryfall: Deadbeat Attendant 1/1); fix: change pt!(2, 2) to pt!(1, 1) in vocabulary/src/testing/cards/deadbeat_attendant.rs"]
     fn deadbeat_attendant_has_its_printed_1_1() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.hand([DEADBEAT_ATTENDANT]).mana_pool(mana![B, 1]), P2]);

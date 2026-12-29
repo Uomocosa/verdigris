@@ -30,11 +30,12 @@ use crate::prelude::*;
 ///
 /// 702.106e: “If a player leaves the game, all face-down conspiracy cards controlled by that player
 /// must be revealed to all players. At the end of each game, all face-down conspiracy cards must be
-/// revealed to all players.” Neither sentence is implemented: no rule reveals face-down
-/// conspiracies when their controller leaves or at the end of the game. The game-end case is
-/// recorded as an ignored test in
-/// `crates/rule-engine/tests/keywords/hidden_agenda.rs`; the leaving case has no
-/// observable post-state in `MockGame`, because `r800_4a` despawns the leaving player's objects.
+/// revealed to all players.” Both sentences are implemented where the moments happen:
+/// `r104_1_game_ends` reveals every face-down conspiracy when the game is over, and
+/// `r800_4a_priority_of_a_player_who_left` reveals a leaving player's first, before their objects
+/// leave the game. Revealing removes the `FACE_DOWN_CONSPIRACY` designation and writes
+/// `Did<TurnFaceUp>` (the same outcome `r116_2j_turn_conspiracy_face_up` writes), so the leaving
+/// case is observable in `MockGame` even though the card then leaves with its owner.
 ///
 /// The chosen name is recorded on the conspiracy card itself (`HiddenAgendaNames`), set when
 /// the card is put into the command zone (a `MockGame` setup’s `.hidden_agenda(..)` placement);
