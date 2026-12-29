@@ -56,8 +56,9 @@ use crate::prelude::*;
 /// (`additional_cost(ID).may(choose_an_opponent())`, one `CostPart::ChooseOpponent` part
 /// for an opponent, chosen at 601.2e and paid at 601.2h by recording the chosen player on the
 /// spell (`GiftPromisedTo`), so it cannot be responded to) and the given effect, one of the
-/// `[something]` builders below (702.174d-i). The second ability (702.174b) is contributed as
-/// a spell ability at the place the card lists `gift` (`spell_ability`), which on every gift
+/// `[something]` builders below, where a card prints one (702.174d-i). The second ability
+/// (702.174b) is contributed as a spell ability at the place the card lists `gift`
+/// (`spell_ability`), which on every gift
 /// card in the pool is first: the order 702.174j asks for (608.2c), gated on
 /// `was_gift_promised` below (the paid marker read back
 /// at 702.174k); a countered spell never resolves, so its gift effect never happens. The
@@ -95,29 +96,9 @@ pub fn a_card() -> logic::Effect {
     GIFT_RECIPIENT.draw(1)
 }
 
-/// “Gift a Food” (702.174d): the effect is “The chosen player creates a Food token.”
-#[must_use]
-pub fn a_food() -> logic::Effect {
-    GIFT_RECIPIENT.create(1, food_token).into()
-}
-
 /// “Gift a tapped Fish” (702.174f): the effect is “The chosen player creates a tapped 1/1 blue
 /// Fish creature token.”
 #[must_use]
 pub fn a_tapped_fish() -> logic::Effect {
     GIFT_RECIPIENT.create(1, fish_token).tapped().into()
-}
-
-/// “Gift an extra turn” (702.174g): the effect is “The chosen player takes an extra turn after
-/// this one.”
-#[must_use]
-pub fn an_extra_turn() -> logic::Effect {
-    GIFT_RECIPIENT.take_an_extra_turn()
-}
-
-/// “Gift an Octopus” (702.174i): the effect is “The chosen player creates an 8/8 blue Octopus
-/// creature token.”
-#[must_use]
-pub fn an_octopus() -> logic::Effect {
-    GIFT_RECIPIENT.create(1, octopus_token).into()
 }

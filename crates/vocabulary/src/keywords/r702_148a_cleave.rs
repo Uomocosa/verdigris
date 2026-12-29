@@ -18,9 +18,8 @@ use crate::prelude::*;
 /// The cost is an ability of the spell (`YOU.may(pay(cost)).rather_than(MANA_COST)`,
 /// from the caster's hand): its mana part locks in at 601.2f like any mana cost. Text in
 /// square brackets is data of its own
-/// kind: a bracketed quality in a filter is `condition::Bracketed` (`bracketed` below) and a
-/// bracketed instruction is a conditional kind gated on `!cost_of(ID).was_paid()`
-/// (`bracketed_instruction` below). The second static ability is the text-changing effect below
+/// kind: a bracketed quality in a filter is `condition::Bracketed` (`bracketed` below). The
+/// second static ability is the text-changing effect below
 /// (`if_(cost_of(ID).was_paid()).change_text(..)`, 702.148b, rule 612). While the spell is on the
 /// stack, its considered definition
 /// (`terms::CastForm::considered_definition`, 601.3e) carries the changed text: cast for its
@@ -45,11 +44,4 @@ pub fn bracketed(quality: impl Into<logic::Filter>) -> logic::Filter {
     logic::Filter::from_condition(logic::Condition::Bracketed(Box::new(
         (*quality.into()).clone(),
     )))
-}
-
-/// “[instruction]” in square brackets (702.148a): the instruction happens only while this spell's
-/// cleave cost was not paid.
-#[must_use]
-pub fn bracketed_instruction(effect: logic::Effect) -> logic::Effect {
-    effect.if_(!cost_of(ID).was_paid())
 }

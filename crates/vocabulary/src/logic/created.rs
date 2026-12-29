@@ -12,11 +12,6 @@ impl Created {
     #[must_use]
     pub const fn tokens(&self) -> terms::ArgRef { terms::ArgRef::Created }
 
-    /// 702.101a: “the total life lost this way” by the effect this follows, for a follow-up
-    /// that gains that much life itself.
-    #[must_use]
-    pub const fn total(&self) -> terms::Amount { terms::Amount::LifeLostByPreviousEffect }
-
     /// The created objects gain the ability (611.2a).
     pub fn gain(self, ability: impl Into<logic::Ability>) -> logic::Lasting {
         self.tokens().gain(ability)
@@ -65,10 +60,6 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(logic::Created.tokens(), terms::ArgRef::Created);
-        assert_eq!(
-            logic::Created.total(),
-            terms::Amount::LifeLostByPreviousEffect
-        );
         let designation = terms::Designation("702.99/encoded");
         assert_eq!(
             logic::Created.related_to(terms::ArgRef::Chosen, designation),

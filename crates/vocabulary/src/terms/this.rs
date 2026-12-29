@@ -73,16 +73,6 @@ impl This {
     pub fn is(self, what: impl IsOfThis) -> logic::Condition {
         what.of_this(self)
     }
-    /// “This [object] is in [zone]”: the source asked about the stated zone.
-    #[must_use]
-    pub fn is_in(self, zone: terms::Zone) -> logic::Condition {
-        card_text::in_zone(zone).of(self)
-    }
-    /// “This [object] is a [filter]”: the source asked about the stated filter.
-    #[must_use]
-    pub fn is_a(self, what: impl Into<logic::Filter>) -> logic::Condition {
-        what.into().of(self)
-    }
     /// "This permanent has a <kind> counter on it" (702.63a): at least one counter of the kind.
     #[must_use]
     pub fn has_counter(self, kind: terms::CounterId) -> logic::Condition {
@@ -256,14 +246,6 @@ mod tests {
             THIS.is(crate::card_text::permanent()),
             crate::card_text::permanent().of(THIS),
             "702.24a: this permanent is on the battlefield"
-        );
-        assert_eq!(
-            THIS.is_in(crate::EXILE.of(crate::caster())),
-            crate::card_text::in_zone(crate::EXILE.of(crate::caster())).of(THIS)
-        );
-        assert_eq!(
-            THIS.is_a(crate::card_text::instant() | crate::card_text::sorcery()),
-            (crate::card_text::instant() | crate::card_text::sorcery()).of(THIS)
         );
     }
 }

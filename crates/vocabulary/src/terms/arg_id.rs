@@ -83,8 +83,8 @@ impl ArgId {
 #[rustfmt::skip]
 impl ArgId {
     #[must_use]
-    pub fn lose_life(self, amount: impl Into<terms::Amount>) -> logic::Effect {
-        card_text::lose_life(amount).affected_by(self)
+    pub fn lose_life(self, amount: impl Into<terms::Amount>) -> card_text::LoseLifeEffect {
+        card_text::lose_life(amount).affected_by(self).into()
     }
 }
 

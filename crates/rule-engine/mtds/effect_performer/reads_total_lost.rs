@@ -18,7 +18,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let performer = &rules::EffectPerformer;
-        let gaining = card_text::gain_life(logic::Created.total());
+        let gaining = card_text::gain_life(logic::LifeLost.total());
         assert!(reads_total_lost(performer, &gaining));
         let fixed = card_text::gain_life(2);
         assert!(!reads_total_lost(performer, &fixed));

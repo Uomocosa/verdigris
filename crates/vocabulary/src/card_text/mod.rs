@@ -39,11 +39,11 @@ pub use by_discard::BY_DISCARD;
 pub use conditions::{
     BACK_FACE_UP, FRONT_FACE_UP, a, active_player, always, an, at_least, at_most, attacked_by,
     cards_in_hand, cards_in_library, cost_of, could_begin_to_cast, count, counters, damage,
-    day_night_is, during_your_turn, each, enchanted, entering_choice, equipped, exactly,
-    exiled_this_turn, forbid, greater_than, happened, has, has_keyword, has_priority, haunted_by,
-    in_zone, is, land_play_available, less_than, life, linked_to, main_phase, mana_value, never,
-    paid_with, points_to, power, related_to, represented_by_card, same_name_as, speed, stack_empty,
-    step_is, tapped_creature_power, toughness, was_cast_from, zone_is,
+    day_night_is, each, enchanted, entering_choice, equipped, exactly, exiled_this_turn, forbid,
+    greater_than, happened, has, has_keyword, has_priority, haunted_by, in_zone, is,
+    land_play_available, less_than, life, linked_to, main_phase, mana_value, never, paid_with,
+    points_to, power, related_to, represented_by_card, same_name_as, speed, stack_empty, step_is,
+    tapped_creature_power, toughness, was_cast_from, zone_is,
 };
 pub use during_resolution::DURING_RESOLUTION;
 pub use effects::*;

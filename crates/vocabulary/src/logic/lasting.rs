@@ -46,9 +46,6 @@ impl Lasting {
     #[must_use]
     pub fn until_end_of_combat(self) -> logic::Effect { self.until(terms::Duration::UntilEndOfCombat) }
 
-    #[must_use]
-    pub fn until_end_of_game(self) -> logic::Effect { self.until(terms::Duration::UntilEndOfGame) }
-
     /// 611.2a: a continuous effect with no stated duration lasts until the end of the game.
     #[must_use]
     pub fn for_the_rest_of_the_game(self) -> logic::Effect { self.until(terms::Duration::UntilEndOfGame) }
@@ -102,7 +99,7 @@ mod tests {
             ))
         );
         assert_eq!(combat.duration, terms::Duration::UntilEndOfCombat);
-        let game = THIS.get(pt!(+1, +0)).until_end_of_game();
+        let game = THIS.get(pt!(+1, +0)).for_the_rest_of_the_game();
         assert_eq!(game.duration, terms::Duration::UntilEndOfGame);
         let lasting = logic::Lasting::from(turn);
         assert_eq!(

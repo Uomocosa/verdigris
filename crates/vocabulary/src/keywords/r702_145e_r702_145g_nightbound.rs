@@ -36,10 +36,7 @@ use crate::prelude::*;
 /// another permanent.
 #[keyword("702.145/nightbound")]
 pub fn nightbound() -> logic::Keyword {
-    as_it_becomes(terms::DayNight::Day)
-        .if_(THIS.is(BACK_FACE_UP))
-        .due_to(NIGHTBOUND_CAUSE)
-        .do_(transform(THIS));
+    as_it_becomes_day().if_(THIS.is(BACK_FACE_UP)).due_to(NIGHTBOUND_CAUSE).do_(transform(THIS));
     THIS.cant_be(transformed()).except_due_to(NIGHTBOUND_CAUSE).per(CANT_TRANSFORM);
     THIS.cant_be(converted()).per(CANT_CONVERT)
 }

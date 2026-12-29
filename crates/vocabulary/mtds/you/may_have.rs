@@ -28,7 +28,7 @@ mod tests {
 
         let with_otherwise = YOU
             .may_have(card_text::enters_with(1 * PLUS_ONE_PLUS_ONE))
-            .otherwise(|entered| entered.gain(card_text::haste()).until_end_of_game());
+            .otherwise(|entered| entered.gain(card_text::haste()).for_the_rest_of_the_game());
         let terms::Replacement::Rule(change) = terms::Replacement::from(with_otherwise);
         let terms::Change::Modify { modification, .. } = &change.change else {
             panic!("enters_with builds Modify");

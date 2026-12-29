@@ -52,8 +52,8 @@ const ID: terms::KeywordId = terms::KeywordId("702.113a/awaken");
 fn awakened_land(n: i32) -> logic::Effect {
     let land = target(1, land() & controlled_by(YOU)).only_if(cost_of(ID).was_paid());
     (put_counters(n * PLUS_ONE_PLUS_ONE).to(land.clone())
-        & land.clone().becomes(ELEMENTAL & CREATURE).until_end_of_game()
-        & land.clone().base_pt(pt!(0, 0)).until_end_of_game()
-        & land.gain(haste()).until_end_of_game())
+        & land.clone().becomes(ELEMENTAL & CREATURE).for_the_rest_of_the_game()
+        & land.clone().base_pt(pt!(0, 0)).for_the_rest_of_the_game()
+        & land.gain(haste()).for_the_rest_of_the_game())
     .if_(cost_of(ID).was_paid())
 }

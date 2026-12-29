@@ -59,17 +59,6 @@ impl<E: logic::Event> CantRestriction<E> {
         self
     }
 
-    /// Forbid the event only also when the other role has the stated quality
-    /// (702.11d: “[quality] spells your opponents control or abilities … from [quality]
-    /// sources”): both conditions must hold, as `RestrictionFilter::Both` writes them.
-    #[must_use]
-    pub fn with(mut self, quality: impl Into<logic::Filter>) -> Self {
-        let quality =
-            logic::RestrictionFilter::Quality(quality.into()).condition(self.subject, self.other);
-        self.condition = self.condition & quality;
-        self
-    }
-
     /// Forbid the event unless the filter holds of the other role.
     #[must_use]
     pub fn except_by(mut self, filter: impl Into<logic::RestrictionFilter>) -> Self {
@@ -141,18 +130,17 @@ mod tests {
         .unless(logic::Condition::CausedBy(cause));
         assert_eq!(due_to, unless_due_to);
 
-        let controlled = CantRestriction::<events::BecomeTarget>::from_roles(
-            events::BecomeTarget::TARGET,
-            events::BecomeTarget::TARGETED_BY,
-        )
-        .by(card_text::controlled_by(OPPONENT))
-        .with(card_text::black());
         let both = logic::RestrictionFilter::Both(
             Box::new(logic::RestrictionFilter::from(card_text::controlled_by(
                 OPPONENT,
             ))),
             Box::new(logic::RestrictionFilter::Quality(card_text::black())),
         );
+        let controlled = CantRestriction::<events::BecomeTarget>::from_roles(
+            events::BecomeTarget::TARGET,
+            events::BecomeTarget::TARGETED_BY,
+        )
+        .by(both.clone());
         assert_eq!(
             controlled.condition,
             both.condition(

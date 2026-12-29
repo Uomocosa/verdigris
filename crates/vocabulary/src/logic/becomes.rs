@@ -125,7 +125,7 @@ mod tests {
         );
         assert_eq!(crewed.object, Some(THIS.into()));
         let land = card_text::target(1, creature());
-        let awakened = (ELEMENTAL & CREATURE).becomes(land.clone()).until_end_of_game();
+        let awakened = (ELEMENTAL & CREATURE).becomes(land.clone()).for_the_rest_of_the_game();
         assert_eq!(
             awakened.kind,
             terms::EffectKind::ApplyModification(terms::Modification::Characteristic(

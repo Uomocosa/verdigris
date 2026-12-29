@@ -4,9 +4,9 @@ pub const BRAVE_THE_WILDS: testing::ReferenceCard = testing::ReferenceCard {
     name: "Brave the Wilds",
     definition: || {
         let land = target(1, land() & controlled_by(YOU)).only_if(keywords::was_bargained());
-        let bargained = (land.clone().becomes(ELEMENTAL & CREATURE).until_end_of_game()
-            & land.clone().base_pt(pt!(3, 3)).until_end_of_game()
-            & land.gain(haste()).until_end_of_game())
+        let bargained = (land.clone().becomes(ELEMENTAL & CREATURE).for_the_rest_of_the_game()
+            & land.clone().base_pt(pt!(3, 3)).for_the_rest_of_the_game()
+            & land.gain(haste()).for_the_rest_of_the_game())
         .if_(keywords::was_bargained());
         let search = search(LIBRARY.of(YOU))
             .for_(one(card_type(LAND) & supertype(terms::Supertype::Basic)))

@@ -24,7 +24,7 @@ use crate::prelude::*;
 /// 802.2 sentence above is the difference from the quoted rule.
 ///
 /// “The tokens gain haste” states no duration, so it lasts until the end of the game (611.2a),
-/// written `.until_end_of_game()` as in unearth (702.84a); the tokens are sacrificed at the
+/// written `.for_the_rest_of_the_game()` as in unearth (702.84a); the tokens are sacrificed at the
 /// beginning of the next end step regardless. The sacrifice is created with its token,
 /// inside that round, as one delayed triggered ability per token instead of the one
 /// for all the tokens; the same tokens are sacrificed at the beginning of the next
@@ -35,7 +35,7 @@ pub fn encore(cost: logic::Mana) -> logic::Keyword {
         cost & exile(THIS),
         for_each(OPPONENT, |opponent| {
             create(1, copy_of(THIS)).then(|tokens| {
-                tokens.gain(haste()).until_end_of_game().then(|_| {
+                tokens.gain(haste()).for_the_rest_of_the_game().then(|_| {
                     tokens
                         .must_attack_player(opponent)
                         .until_end_of_turn()

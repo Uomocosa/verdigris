@@ -513,7 +513,6 @@ pub use r702_147a_decayed as decayed;
 pub use r702_147a_decayed::decayed;
 pub use r702_148a_cleave as cleave;
 pub use r702_148a_cleave::bracketed;
-pub use r702_148a_cleave::bracketed_instruction;
 pub use r702_148a_cleave::cleave;
 pub use r702_149a_training as training;
 pub use r702_149a_training::training;
@@ -568,9 +567,7 @@ pub use r702_173a_freerunning as freerunning;
 pub use r702_173a_freerunning::freerunning;
 pub use r702_174a_gift as gift;
 pub use r702_174a_gift::gift;
-pub use r702_174a_gift::{
-    a_card, a_food, a_tapped_fish, an_extra_turn, an_octopus, was_gift_promised,
-};
+pub use r702_174a_gift::{a_card, a_tapped_fish, was_gift_promised};
 pub use r702_175a_offspring as offspring;
 pub use r702_175a_offspring::offspring;
 pub use r702_176a_impending as impending;

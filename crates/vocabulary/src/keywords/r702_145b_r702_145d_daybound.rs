@@ -54,10 +54,7 @@ use crate::prelude::*;
 #[keyword("702.145/daybound")]
 pub fn daybound() -> logic::Keyword {
     enters_transformed().if_(day_night_is(terms::DayNight::Night));
-    as_it_becomes(terms::DayNight::Night)
-        .if_(THIS.is(FRONT_FACE_UP))
-        .due_to(DAYBOUND_CAUSE)
-        .do_(transform(THIS));
+    as_it_becomes_night().if_(THIS.is(FRONT_FACE_UP)).due_to(DAYBOUND_CAUSE).do_(transform(THIS));
     THIS.cant_be(transformed()).except_due_to(DAYBOUND_CAUSE).per(CANT_TRANSFORM);
     THIS.cant_be(converted()).per(CANT_CONVERT)
 }

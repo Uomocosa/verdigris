@@ -340,11 +340,6 @@ pub fn active_player(role: impl Into<terms::ArgRef>) -> logic::Condition {
 }
 
 #[must_use]
-pub fn during_your_turn() -> logic::Condition {
-    active_player(THIS)
-}
-
-#[must_use]
 pub fn exiled_this_turn() -> terms::HappenedWithin {
     happened(card_text::put_into(EXILE)).within(terms::THIS_TURN)
 }

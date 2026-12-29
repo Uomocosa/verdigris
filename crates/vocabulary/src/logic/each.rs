@@ -35,7 +35,7 @@ impl Each {
     #[must_use]
     pub fn gain_life(self, life: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::gain_life(life)) }
     #[must_use]
-    pub fn lose_life(self, life: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::lose_life(life)) }
+    pub fn lose_life(self, life: impl Into<terms::Amount>) -> card_text::LoseLifeEffect { self.do_(card_text::lose_life(life)).into() }
     #[must_use]
     pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]

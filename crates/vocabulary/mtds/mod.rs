@@ -6,6 +6,7 @@ pub mod all;
 pub mod amount;
 pub mod arg_id;
 pub mod arg_ref;
+pub mod as_it_becomes;
 pub mod battlefield_name;
 pub mod cant_restriction;
 pub mod card_definition;

@@ -1,20 +1,31 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::events;
 use crate::logic;
 use crate::terms;
 
 #[must_use]
-pub const fn as_it_becomes(designation: terms::DayNight) -> AsItBecomes {
+pub const fn as_it_becomes_day() -> AsItBecomes {
     AsItBecomes {
-        designation,
+        target: terms::Target::event::<events::BecomesDay>(),
+        when: logic::Condition::True,
+        cause: terms::EventId(""),
+    }
+}
+
+#[must_use]
+pub const fn as_it_becomes_night() -> AsItBecomes {
+    AsItBecomes {
+        target: terms::Target::event::<events::BecomesNight>(),
         when: logic::Condition::True,
         cause: terms::EventId(""),
     }
 }
 
 pub struct AsItBecomes {
-    designation: terms::DayNight,
-    when: logic::Condition,
-    cause: terms::EventId,
+    pub(crate) target: terms::Target,
+    pub(crate) when: logic::Condition,
+    pub(crate) cause: terms::EventId,
 }
 
 impl AsItBecomes {
@@ -29,25 +40,10 @@ impl AsItBecomes {
         self.cause = cause;
         self
     }
+}
 
+#[atomic_delegates]
+impl AsItBecomes {
     #[must_use]
-    pub fn do_(self, effect: impl Into<logic::Effect>) -> terms::Modification {
-        let (target, when) = match self.designation {
-            terms::DayNight::Night => (terms::Target::event::<events::BecomesNight>(), self.when),
-            terms::DayNight::Day => (terms::Target::event::<events::BecomesDay>(), self.when),
-            terms::DayNight::Neither => (
-                terms::Target::event::<events::BecomesDay>(),
-                self.when & !logic::Condition::True,
-            ),
-        };
-        terms::Modification::Rule(terms::RuleChange {
-            target,
-            change: terms::Change::Hook {
-                holder: terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY),
-                when,
-                then: terms::Then::Effects(vec![effect.into()]),
-                cause: self.cause,
-            },
-        })
-    }
+    pub fn do_(self, effect: impl Into<logic::Effect>) -> terms::Modification {}
 }

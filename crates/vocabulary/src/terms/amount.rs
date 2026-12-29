@@ -96,7 +96,7 @@ pub enum Amount {
     /// equal to the total life lost this way”): the 119.3 performer applies the follow-up
     /// after the losses it followed are lost and puts their total on the follow-up's
     /// context, so a player a card kept from losing life (119.8) contributes nothing.
-    /// Read through `logic::Created::total` in a `then` follow-up.
+    /// Read through `logic::LifeLost::total` in a `then` follow-up.
     LifeLostByPreviousEffect,
     /// “That many” counters of one kind the permanent would enter with (702.150a:
     /// “with one or more loyalty counters on it”). The count is the sum of the
