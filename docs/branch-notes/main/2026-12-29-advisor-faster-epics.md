@@ -22,3 +22,4 @@
 ### Heads-up for other branches
 
 - `delta` on GitHub stays where it is until the user's other PCs have switched to `main`. Nothing is pushed to it any more.
+- The shared folder was moved: in the Delta app, "Existing Local Checkout" > "Locate..." must point to the new folder, else a worker's remote `local` is Delta's own archive and nothing lands.
