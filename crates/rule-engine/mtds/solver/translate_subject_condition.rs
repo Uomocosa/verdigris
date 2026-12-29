@@ -99,6 +99,9 @@ pub fn translate_subject_condition(
         rules::Condition::PointsTo(..) => Ok(datalog::Solver::translate_points_to_subject(
             condition, holder, subject,
         )),
+        rules::Condition::IsOneOfThesePlayers(set) => Ok(
+            datalog::Solver::translate_subject_is_one_of_these_players(*set, subject),
+        ),
         _ => Ok(None),
     }
 }

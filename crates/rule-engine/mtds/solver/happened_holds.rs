@@ -289,7 +289,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: PLAYER.provided(..) in happened(..) is Untranslatable in the solver because translate_subject_condition has no IsOneOfThesePlayers arm; expected: it translates with the player fact, as the old bare player().provided(..) did; fix: add that arm to translate_subject_condition"]
     fn happened_player_provided_lose_life_translates() {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
@@ -307,6 +306,10 @@ mod tests {
         .unwrap();
         assert_eq!(root, datalog::Solver::holds_head(0));
         assert_eq!(holds.len(), 1);
+        assert!(holds[0].body.contains(&Literal::Pos(Atom {
+            rel: datalog::Solver::PLAYER_FACT,
+            terms: vec![Term::Var(datalog::Solver::X_VAR)],
+        })));
     }
 
     #[test]

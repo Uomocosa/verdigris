@@ -57,7 +57,7 @@ pub fn sample(template: &rules::Condition) -> testing::Sample {
         rules::Condition::Supertype(_) => agreed_sample(testing::EventKind::Play, rules::supertype(cards::Supertype::Legendary).of(events::Play::CARD)),
         rules::Condition::Spell => gap_sample(testing::EventKind::Play, "Spell", rules::spell().of(events::Play::CARD)),
         rules::Condition::RepresentedByCard => gap_sample(testing::EventKind::Play, "RepresentedByCard", vocabulary::card_text::represented_by_card().of(events::Play::CARD)),
-        rules::Condition::IsOneOfThesePlayers(_) => gap_sample(testing::EventKind::Play, "IsOneOfThesePlayers", rules::Condition::IsOneOfThesePlayers(rules::Players::All).of(events::Play::PLAYER)),
+        rules::Condition::IsOneOfThesePlayers(_) => agreed_sample(testing::EventKind::Play, rules::Condition::IsOneOfThesePlayers(rules::Players::All).of(events::Play::PLAYER)),
         rules::Condition::ControlledBy(_) => gap_sample(testing::EventKind::Play, "ControlledBy", rules::controlled_by(rules::Players::You).of(events::Play::CARD)),
         rules::Condition::ControlledByTarget(_) => gap_sample(testing::EventKind::Play, "ControlledByTarget", rules::controlled_by(vocabulary::card_text::target(1, vocabulary::PLAYER)).of(events::Play::CARD)),
         rules::Condition::OwnedBy(_) => gap_sample(testing::EventKind::Play, "OwnedBy", rules::owned_by(rules::Players::You).of(events::Play::CARD)),

@@ -20,7 +20,7 @@ pub fn has_mana_source(answers: &rules::Rules, player: players::PlayerId) -> boo
             || characteristics.activated_abilities.iter().any(|ability| {
                 matches!(
                     ability,
-                    abilities::ActivatedAbility::Mana { cost, .. } if cost.tap_alone()
+                    abilities::ActivatedAbility::Mana { cost, .. } if cost.tap_and_maybe_sacrifice_this()
                 )
             });
         bevy::log::trace!(

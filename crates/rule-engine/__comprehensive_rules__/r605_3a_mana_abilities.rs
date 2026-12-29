@@ -1,10 +1,12 @@
 use bevy::prelude::{Commands, MessageReader, MessageWriter, ParamSet, Query, Res, ResMut, With};
 
+use crate::Attempt;
 use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::turns;
@@ -36,17 +38,22 @@ type TappablePermanent<'w, 's> = Query<
 ///
 /// # Notes
 ///
-/// This rule pays only `{T}` on the source: a mana ability whose cost carries any other
-/// part (or mana), such as a Treasure's `{T}`, Sacrifice this permanent, does nothing here
-/// and is not counted as a mana source by the readers that ask after one. Paying such a
-/// cost is 602.2 (to activate is to pay its costs) and 118.3 ("A player can’t pay a cost
-/// without having the necessary resources to pay it fully"); the difference is recorded
-/// as an ignored known-bug test below.
+/// This rule pays `{T}` on the source, and sacrifices the source itself too when the
+/// cost carries that part (a Treasure's `{T}`, Sacrifice this permanent): the whole
+/// cost is paid, or nothing happens. A mana ability whose cost carries any other part
+/// (or mana) does nothing here and is not counted as a mana source by the readers
+/// that ask after one. Paying such a cost is 602.2 (to activate is to pay its costs)
+/// and 118.3 ("A player can’t pay a cost without having the necessary resources to pay
+/// it fully").
 pub fn r605_3a_mana_abilities(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
-    mut sets: ParamSet<(datalog::Answers, Query<&mut cards::ManaPool>)>,
+    mut sets: ParamSet<(
+        datalog::Answers,
+        Query<&mut cards::ManaPool>,
+        stack::CostAnnouncer<'_>,
+    )>,
     mut failures: ResMut<datalog::TranslationFailures>,
     state: Res<turns::TurnState>,
     payment: Res<stack::ResolutionPayment>,
@@ -64,7 +71,6 @@ pub fn r605_3a_mana_abilities(
             let actions::Action::ActivateManaAbility { source, produces } = &action.action else {
                 continue;
             };
-            let produces = *produces;
             let permanent = *source;
             let Ok((controller, tapped)) = permanents.get(permanent) else {
                 continue;
@@ -76,15 +82,16 @@ pub fn r605_3a_mana_abilities(
                         cost,
                         produces: ability_produces,
                         ..
-                    } if *ability_produces == produces => Some((index, cost)),
+                    } if *ability_produces == *produces => Some((index, cost)),
                     _ => None,
                 })
             else {
                 continue;
             };
-            if !cost.tap_alone() {
+            if !cost.tap_and_maybe_sacrifice_this() {
                 continue;
             }
+            let sacrifices_this = cost.self_cost() == Some(abilities::SelfCost::Sacrifice);
             let permission = datalog::Solver::legality_or_illegal(
                 &answers,
                 &events::Activate {
@@ -127,17 +134,32 @@ pub fn r605_3a_mana_abilities(
                 rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
                 continue;
             }
-            activations.push((*action.player, permanent, produces));
+            activations.push((*action.player, permanent, *produces, sacrifices_this));
         }
     }
-    let mut pools = sets.p1();
-    for (player, permanent, produces) in activations {
-        let Ok(mut pool) = pools.get_mut(player) else {
-            rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
-            continue;
-        };
-        *pool = pool.plus(produces.mana_symbol());
-        commands.entity(permanent).insert(cards::Tapped);
+    let mut sacrificed = Vec::new();
+    {
+        let mut pools = sets.p1();
+        for (player, permanent, produces, sacrifices_this) in activations {
+            let Ok(mut pool) = pools.get_mut(player) else {
+                rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
+                continue;
+            };
+            *pool = pool.plus(produces.mana_symbol());
+            commands.entity(permanent).insert(cards::Tapped);
+            if sacrifices_this {
+                sacrificed.push((permanent, player));
+            }
+        }
+    }
+    let mut announcer = sets.p2();
+    for (permanent, player) in sacrificed {
+        announcer.sacrifices.write(Attempt(events::Sacrifice {
+            permanent,
+            cause: rules::EventId("601.2h/pay"),
+            player: players::PlayerId(player),
+            source: permanent,
+        }));
     }
 }
 
@@ -379,7 +401,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a mana ability costing tap(THIS) & sacrifice(THIS) does nothing (605.3a pays only {T}); expected: the mana and this permanent sacrificed, as paying a cost (602.2, 118.3); fix: pay a SelfCost sacrifice in r605_3a and count it in tap_alone readers"]
     fn a_mana_ability_that_taps_and_sacrifices_this_gains_mana_and_sacrifices_this() -> TestResult {
         let (mut game, [p1, ..]) =
             MockGame::new([P1.battlefield([TAP_AND_SACRIFICE_THIS_MANA]), P2]);

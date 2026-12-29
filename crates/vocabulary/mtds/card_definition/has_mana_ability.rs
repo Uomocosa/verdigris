@@ -6,7 +6,7 @@ pub fn has_mana_ability(definition: &logic::CardDefinition) -> bool {
         || definition.activated_abilities().any(|ability| {
             matches!(
                 ability,
-                terms::ActivatedAbility::Mana { cost, .. } if cost.tap_alone()
+                terms::ActivatedAbility::Mana { cost, .. } if cost.tap_and_maybe_sacrifice_this()
             )
         })
 }

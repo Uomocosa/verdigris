@@ -141,10 +141,11 @@ impl Cost {
     #[must_use]
     pub fn permanent(&self) -> Option<terms::PermanentActivation> {}
 
-    /// This cost is `{T}` on the source and nothing else — the only cost a mana
-    /// ability activated by 605.3a pays.
+    /// This cost is `{T}` on the source, and nothing else except sacrificing
+    /// the source itself: the only costs a mana ability activated by 605.3a
+    /// pays ({T} alone, or a Treasure's {T} and sacrifice this).
     #[must_use]
-    pub fn tap_alone(&self) -> bool {}
+    pub fn tap_and_maybe_sacrifice_this(&self) -> bool {}
 
     /// Every part is one an activation pays, at most one of each kind (602.2b:
     /// “The remainder of the process for activating an ability is identical to

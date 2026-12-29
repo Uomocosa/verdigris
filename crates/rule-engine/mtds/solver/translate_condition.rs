@@ -572,6 +572,7 @@ mod tests {
             ("HasPriority", rules::has_priority(events::Play::PLAYER), vec![(bears, p2.id, true), (bears, p1.id, false)]),
             ("LandPlayAvailable", rules::land_play_available(events::Play::PLAYER), vec![(forest, p1.id, true), (forest, p2.id, true)]),
             ("CountOf", rules::Condition::CountOf(Box::new(rules::card_type(cards::CardType::Creature)), rules::Comparison::Exactly(1)), vec![(bears, p1.id, true), (forest, p2.id, true)]),
+            ("IsOneOfThesePlayers", rules::Condition::IsOneOfThesePlayers(rules::Players::All).of(events::Play::PLAYER), vec![(bears, p1.id, true), (bears, p2.id, true), (wolf, p2.id, true)]),
         ];
         game.read_rules(|answers, _legal| {
             for (name, template, subjects) in &rows {

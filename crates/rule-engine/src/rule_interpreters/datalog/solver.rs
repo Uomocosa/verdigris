@@ -739,6 +739,11 @@ impl Solver {
         subject: &'static str,
     ) -> Option<Vec<frogmyr::Literal>> {
     }
+    pub(crate) fn translate_subject_is_one_of_these_players(
+        set: rules::Players,
+        subject: &'static str,
+    ) -> Option<Vec<frogmyr::Literal>> {
+    }
     #[must_use]
     pub(crate) fn translate_owner_points_to(subject: &'static str) -> Vec<frogmyr::Literal> {}
     pub(crate) fn translate_controller_subject(

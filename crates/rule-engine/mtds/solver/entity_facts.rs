@@ -24,9 +24,13 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     if let Ok(found) = answers.entities.get(entity) {
         let colors = found.get::<zones::LastKnown>().map_or_else(
             || {
-                found
-                    .get::<cards::EffectiveColors>()
-                    .map_or_else(Vec::new, |effective| effective.iter().copied().collect())
+                if answers.is_on_stack(entity) {
+                    answers.characteristics(entity, false).colors
+                } else {
+                    found
+                        .get::<cards::EffectiveColors>()
+                        .map_or_else(Vec::new, |effective| effective.iter().copied().collect())
+                }
             },
             |last_known| last_known.colors.clone(),
         );

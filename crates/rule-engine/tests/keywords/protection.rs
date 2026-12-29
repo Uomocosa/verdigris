@@ -73,7 +73,7 @@ fn white_knight_has_protection_from_black() -> TestResult {
 fn a_black_spell_cannot_target_a_creature_with_protection_from_black() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([MURDER]).mana_pool(mana![1, B, B]),
-        P2.battlefield([WHITE_KNIGHT]),
+        P2.battlefield([WHITE_KNIGHT, GRIZZLY_BEARS]),
     ]);
     let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
     let [knight] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WHITE_KNIGHT)?;
@@ -89,7 +89,6 @@ fn a_black_spell_cannot_target_a_creature_with_protection_from_black() -> TestRe
     Ok(())
 }
 #[test]
-#[ignore = "known bug: Murder with only a White Knight to target is listed as a legal cast and rejected only at the target choice, because the listing sees no colour for a stack spell; expected: 702.16b (with 601.2c) — no legal target, so the cast is not listed; fix: read an on-stack spell's colours from Rules::characteristics in entity_facts, as its card types already are"]
 fn murder_with_only_a_protected_creature_is_not_listed_as_castable() -> TestResult {
     let (mut game, [p1, _p2]) = MockGame::new([
         P1.hand([MURDER]).mana_pool(mana![1, B, B]),
@@ -97,10 +96,11 @@ fn murder_with_only_a_protected_creature_is_not_listed_as_castable() -> TestResu
     ]);
     let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
     let err = game.play([p1.cast(murder)]).unwrap_err();
+    let [murder_back] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
     assert_eq!(
         err.rejection(),
         Some(&actions::Rejected::NoLegalTargets {
-            spell: murder.into()
+            spell: murder_back.into()
         }),
         "702.16b: a permanent with protection can’t be targeted by spells with the stated quality"
     );
