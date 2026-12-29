@@ -122,6 +122,9 @@ pub fn r601_2a_cast(
         };
         let spell = *spell;
         let form = *form;
+        if refuse_casting_a_stack_spell(&mut rejected, &spells, &zone_lookup, spell) {
+            continue;
+        }
         if refuse_misannounced_split_form(&mut rejected, &spells, spell, action.player, form) {
             continue;
         }
@@ -212,6 +215,34 @@ pub fn r601_2a_cast(
         }
     }
 }
+fn refuse_casting_a_stack_spell(
+    rejected: &mut MessageWriter<actions::Rejected>,
+    spells: &Query<(
+        &cards::CardDefinition,
+        &cards::Owner,
+        &zones::InZone,
+        Has<cards::Token>,
+    )>,
+    zone_lookup: &zones::ZoneLookup<'_, '_>,
+    spell: Entity,
+) -> bool {
+    let on_stack = spells.get(spell).is_ok_and(|(_, _, in_zone, _)| {
+        zone_lookup
+            .get(**in_zone)
+            .is_ok_and(|(_, zone_name, _)| *zone_name == zones::ZoneName::Stack)
+    });
+    if !on_stack {
+        return false;
+    }
+    bevy::log::trace!(
+        target: "verdigris::601.2a",
+        ?spell,
+        "601.2a: a spell already on the stack remains there until it resolves, is countered, or a rule or effect moves it elsewhere, so it cannot be cast again; rejected without moving it"
+    );
+    rejected.write(actions::Rejected::CannotCast { spell });
+    true
+}
+
 fn insert_commander_designation_on_stack(
     commands: &mut Commands,
     moved: Entity,

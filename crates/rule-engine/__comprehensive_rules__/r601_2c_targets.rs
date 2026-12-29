@@ -632,37 +632,12 @@ fn record_mode_target(
 /// modes' targets for legality on resolution, and dropping only the illegal ones, is in
 /// `r608_2b`'s notes.
 ///
-/// Known bug: a spell already on the stack is listed among the Play/Cast candidates, and
-/// trying its Illegal cast starts a new cast of that spell object instead of rejecting it
-/// without changing state, although 601.2a says a spell is cast by moving a card “from
-/// where it is to the stack” and “The spell remains on the stack until it resolves, it’s
-/// countered, or a rule or effect moves it elsewhere.” The ignored tests
-/// `red_elemental_blast_listing_agrees_while_a_blue_spell_is_on_the_stack` and
-/// `gainsay_listing_agrees_while_a_blue_spell_is_on_the_stack` record it.
-///
-/// Known bug: a spell with two different targets and a choice-asking cost never asks its
-/// second target. After the first target, `take_the_chosen_targets` goes to the cost choice
-/// and skips `ask_next_target`, so the spell is cast without that target. That misses
-/// 601.2c's “for each target the spell requires” and, for a gift-only target, 702.174m's
-/// “the spell’s controller chooses those targets only if the gift was promised”. The ignored
-/// test `gift_spell_with_a_gift_only_second_target_asks_both_targets` records it. Fix: ask
-/// the next target before the cost choice.
-///
 /// Known bug: two instances of the word “target” with the same filter in one spell are asked
 /// once, because `distinct_target_requirements` deduplicates equal requirements. That misses
 /// 115.3's “the same object or player can be chosen once for each instance of the word
 /// “target””. The ignored test
 /// `spell_with_the_same_target_word_twice_asks_a_target_for_each_instance` records it. Fix:
 /// give each printed “target” its own identity.
-///
-/// Known bug: with two instances of retrace, accepting the first and declining the second
-/// returns the cast (`CannotCast`), because `additional_decline_returns_cast` only looks at
-/// the instance just declined. That misses 601.3's “A player can begin to cast a spell only
-/// if a rule or effect allows that player to cast it” with 702.81a's permission: “You may
-/// cast this card from your graveyard by discarding a land card as an additional cost to
-/// cast it.” The ignored test
-/// `two_retraces_accepting_the_first_and_declining_the_second_still_casts` records it. Fix:
-/// return the cast only if no cost tied to that zone was paid and none is still to be asked.
 ///
 /// # See also
 ///
@@ -1662,10 +1637,19 @@ fn additional_decline_returns_cast(
         };
         return offering_decline_returns_the_cast(answers, definition, spell, **controller);
     }
+    let Some(zone) =
+        current.from.filter(|from| Some(*from) == cast_from_zone_name(lookups, zones, spell))
+    else {
+        return false;
+    };
     !alternative_paid
-        && current.from.is_some()
-        && current.from == cast_from_zone_name(lookups, zones, spell)
         && !paid.contains(&(current.id, current.instance))
+        && !answers
+            .rules
+            .additional_cast_costs(spell)
+            .iter()
+            .any(|cost| cost.from == Some(zone) && paid.contains(&(cost.id, cost.instance)))
+        && !pending.iter().any(|cost| cost.from == Some(zone))
 }
 
 fn handle_declined_additional_cost(
@@ -2645,9 +2629,6 @@ fn take_the_chosen_targets(
         if let Some(first) = first {
             entity.insert(stack::ChosenTarget(first));
         }
-        if record_cost_parts(&mut entity, cost_parts, updated_modes.as_ref()) {
-            continue;
-        }
         if ask_next_target(
             &mut asks,
             &mut entity,
@@ -2657,6 +2638,12 @@ fn take_the_chosen_targets(
             next_target,
             updated_modes.as_ref(),
         ) {
+            if let Some(modes) = &updated_modes {
+                entity.insert(modes.clone());
+            }
+            continue;
+        }
+        if record_cost_parts(&mut entity, cost_parts, updated_modes.as_ref()) {
             continue;
         }
         entity.insert((
@@ -3006,7 +2993,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: with a blue spell on the stack, assert_legal_actions_agree fails because the stack spell is listed as a Play/Cast candidate and trying its Illegal cast changes state (it starts a new cast of that spell and destroys the stack spell); expected: an Illegal action is rejected without changing state, and a spell already on the stack is not offered as a cast from hand (601.2a, not-in-hand); fix: do not list stack spell objects as Play/Cast candidates, or reject a Cast whose spell is not in a castable zone before creating a new spell object"]
     fn red_elemental_blast_listing_agrees_while_a_blue_spell_is_on_the_stack() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([
             P1.hand([DIVINATION, RED_ELEMENTAL_BLAST]).mana_pool(mana![2, U, R]),
@@ -3022,7 +3008,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: with a blue spell on the stack, assert_legal_actions_agree fails because the stack spell is listed as a Play/Cast candidate and trying its Illegal cast changes state (it starts a new cast of that spell and destroys the stack spell); expected: an Illegal action is rejected without changing state, and a spell already on the stack is not offered as a cast from hand (601.2a, not-in-hand); fix: do not list stack spell objects as Play/Cast candidates, or reject a Cast whose spell is not in a castable zone before creating a new spell object"]
     fn gainsay_listing_agrees_while_a_blue_spell_is_on_the_stack() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([
             P1.hand([DIVINATION, GAINSAY]).mana_pool(mana![2, U, U, U]),

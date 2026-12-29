@@ -143,7 +143,6 @@ const GIFT_TWO: Card = Card {
 };
 
 #[test]
-#[ignore = "known bug: a spell with two different targets and a cost that asks a choice never asks its second target: after the first target, take_the_chosen_targets goes to the cost choice and skips ask_next_target, and the spell is cast without the gift-only land; expected: 601.2c announces a choice \"for each target the spell requires\" and 702.174m \"the spell’s controller chooses those targets only if the gift was promised\"; fix: ask the next target before the cost choice in take_the_chosen_targets"]
 fn gift_spell_with_a_gift_only_second_target_asks_both_targets() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([GIFT_TWO]).mana_pool(mana![B]),
