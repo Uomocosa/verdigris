@@ -49,8 +49,9 @@ pub fn r508_1k_becomes_attacking(
     attacking: Query<(), With<cards::Attacking>>,
 ) {
     for declared in declared.read() {
-        let declaration_open =
-            pending.iter().any(|costs| !costs.costs.is_empty() || costs.locked_mana.is_some());
+        let declaration_open = pending.iter().any(|costs| {
+            !costs.costs.is_empty() || costs.locked_mana.is_some() || costs.pending_discards > 0
+        });
         if declaration_open {
             bevy::log::debug!(
                 target: "verdigris::508.1k",

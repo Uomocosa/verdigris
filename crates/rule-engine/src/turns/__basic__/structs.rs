@@ -10,4 +10,5 @@ pub struct PendingAttackCost {
     pub player: players::PlayerId,
     pub costs: Vec<Effect>,
     pub locked_mana: Option<Mana>,
+    pub pending_discards: u32,
 }
