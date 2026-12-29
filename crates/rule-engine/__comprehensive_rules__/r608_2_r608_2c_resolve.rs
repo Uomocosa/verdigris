@@ -92,9 +92,14 @@ use vocabulary::terms;
 /// A `Choose` nested inside a held may never splits, so no rest was held for it, yet its
 /// request is outstanding: `settle_rest` holds a synthesized nothing rest for a spell the
 /// same way, or 608.2n would put the spell into the graveyard while the choice is still
-/// unanswered, where cipher's exile at 702.99a would find it gone. When that
-/// nothing rest's object has itself left the stack because the answered choice exiled it,
-/// the hold is dropped instead of run, or priority would never resume.
+/// unanswered, where cipher's exile at 702.99a would find it gone. When the held object
+/// has itself left the stack, the whole hold is dropped instead of run, or priority
+/// would never resume. The same drop and resume happen when the player who was to answer
+/// a held discard or untargeted choice leaves the game (800.4a, so the game goes on;
+/// 800.4g is left to the controller only where a choice remains to be made for somebody:
+/// a player who left has no hand to discard from, and a spell that left the stack with
+/// its caster has no rest to run). A held spell still on the stack resumes its rest;
+/// a held spell no longer on the stack loses the whole hold.
 ///
 /// `settle_rest` drops a follow-up: a `create(..).then(..)` follow-up written before a held
 /// `Choose` in the same effect is discarded (`(None, true)` with the follow-up), and a held rest
@@ -108,6 +113,14 @@ use vocabulary::terms;
 /// own target illegal): a `then` may after a target-moving instruction is never offered (below),
 /// and `&` makes the may cover the whole spell (a `may` flag on the chain), so no card writes it.
 /// No red test is possible, so the one-line guard is recorded here only.
+///
+/// Known bug: a held payment with two hybrid symbols of one slot (107.4e, "Each one
+/// represents a cost that can be paid in one of two ways") recolours both symbols with
+/// the single colour answer `wait_for_payment` asks, so `{W/B}{W/B}` with one white and
+/// one black in the pool becomes unpayable and counts as declined instead of asking per
+/// symbol. The ignored test
+/// `two_hybrid_symbols_are_paid_with_one_of_each_colour` (tests/keywords/extort.rs)
+/// records it.
 ///
 /// Known bug: the fallback in `write_outputs` runs an effect's `then` also when the performer
 /// produced no output at all, e.g. a choose with too few legal objects or a failed move.
@@ -603,13 +616,10 @@ fn resolve_instruction(
         return None;
     };
     if !lookups.in_zone.get(spell).is_ok_and(|zone| answers.zones.contains(STACK, **zone)) {
-        let holds_nothing_rest = may.pending == Some(spell)
-            && matches!(
-                may.choose_rest.as_ref().map(|rest| &rest.kind),
-                Some(terms::EffectKind::Nothing)
-            );
-        if holds_nothing_rest {
+        if may.choose_pending == Some(spell) {
             let _ = take_choose_rest(&mut may, spell);
+            may.choose_pending = None;
+            may.choose_outstanding = 0;
         }
         state.apply(world);
         return None;

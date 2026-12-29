@@ -185,3 +185,35 @@ fn hybrid_symbol_is_paid_by_convoking_a_creature_of_either_color() -> TestResult
     assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
     Ok(())
 }
+
+#[test]
+#[ignore = "known bug: casting a spell with hybrid symbols chooses the hybrid colour itself instead of asking the caster; expected: 601.2b, the caster announces the nonhybrid equivalent cost they intend to pay for each hybrid symbol (107.4e); fix: ask the hybrid announcement at cast time (as the Phyrexian announcement in r119_4 does for life), per symbol, when both colours can pay"]
+fn casting_merrow_skyswimmer_asks_which_colour_pays_each_hybrid_symbol() -> TestResult {
+    let (mut game, [p1, _p2]) =
+        MockGame::new([P1.hand([MERROW_SKYSWIMMER]).mana_pool(mana![3, W, U]), P2]);
+    let [merrow] = game.player(p1).cards_in(HAND).exactly::<1>(MERROW_SKYSWIMMER)?;
+    game.play([p1.cast(merrow)])?;
+    let mut announced = false;
+    for answer in [0, 1] {
+        for _ in 0..10 {
+            if matches!(game.pending_choice(), Some(actions::Choice::Modes(_))) {
+                break;
+            }
+            game.tick();
+        }
+        if matches!(game.pending_choice(), Some(actions::Choice::Modes(_))) {
+            announced = true;
+            game.play([TestPlayerActions::of(p1).choose_modes(&[answer])])?;
+        }
+    }
+    for _ in 0..10 {
+        game.tick();
+    }
+    assert!(
+        announced,
+        "601.2b: the caster announces which colour pays each {{W/U}} instead of the engine picking"
+    );
+    assert!(game.stack().has(MERROW_SKYSWIMMER));
+    assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+    Ok(())
+}

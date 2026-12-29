@@ -2,8 +2,25 @@ use crate::BATTLEFIELD;
 use crate::HAND;
 use crate::actions;
 use crate::cards;
+use crate::cost;
 use crate::mana;
+use crate::pt;
 use crate::testing::*;
+use vocabulary::card;
+use vocabulary::prelude::{pay, when};
+use vocabulary::{ENTER, THIS, YOU};
+
+const TEST_TWO_HYBRID_PAYMENT: Card = Card {
+    name: TestCardName("Test Two Hybrid Payment"),
+    definition: || {
+        card! {
+            cards::creature("Test Two Hybrid Payment", cost![2, G], pt!(2, 2));
+            when(THIS.provided(ENTER), |_| {
+                YOU.may(pay(cost![W / B, W / B])).then(|_| YOU.gain_life(3))
+            }),
+        }
+    },
+};
 
 #[test]
 fn extort_paid_with_white_gains_only_the_life_actually_lost() -> TestResult {
@@ -225,5 +242,43 @@ fn two_extort_instances_each_trigger_and_each_may_pay() -> TestResult {
         mana![],
         "702.101a: the hybrid paid twice"
     );
+    Ok(())
+}
+
+#[test]
+#[ignore = "known bug: {W/B}{W/B} during a resolution with W and B in the pool recolours both symbols with one answer, so the cost becomes unpayable and counts as declined; expected: 107.4e, each hybrid symbol represents a cost that can be paid in one of two ways, so the payer chooses per symbol and may pay one with white and the other with black; fix: in wait_for_payment (r608_2_r608_2c_resolve), ask per symbol and only when both answers leave the cost payable"]
+fn two_hybrid_symbols_are_paid_with_one_of_each_colour() -> TestResult {
+    let (mut game, [p1, p2]) = MockGame::new([
+        P1.hand([TEST_TWO_HYBRID_PAYMENT]).mana_pool(mana![2, G, W, B]),
+        P2,
+    ]);
+    let [probe] = game.player(p1).cards_in(HAND).exactly::<1>(TEST_TWO_HYBRID_PAYMENT)?;
+    game.play([p1.cast(probe), p1.pass_priority(), p2.pass_priority()])?;
+    game.play([p1.pass_priority(), p2.pass_priority()])?;
+    assert!(
+        game.pending_choice().is_some(),
+        "118.12: you may pay {{W/B}}{{W/B}} is asked as the ability resolves"
+    );
+    game.play([p1.accept()])?;
+    for answer in [0, 1] {
+        for _ in 0..10 {
+            if matches!(game.pending_choice(), Some(actions::Choice::Modes(_))) {
+                break;
+            }
+            game.tick();
+        }
+        if matches!(game.pending_choice(), Some(actions::Choice::Modes(_))) {
+            game.play([TestPlayerActions::of(p1).choose_modes(&[answer])])?;
+        }
+    }
+    for _ in 0..10 {
+        game.tick();
+    }
+    assert_eq!(
+        game.life(p1),
+        23,
+        "107.4e: {{W/B}}{{W/B}} paid with one white and one black, so the gain happens"
+    );
+    assert_eq!(game.mana_pool(p1), mana![], "107.4e: both mana were spent");
     Ok(())
 }

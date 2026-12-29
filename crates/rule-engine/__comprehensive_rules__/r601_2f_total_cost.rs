@@ -92,7 +92,11 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// {C} is used to represent one colorless mana" (107.4c) and is neither colored nor generic.
 /// A hybrid symbol has one slot per pair of colors (`logic::hybrid_pair`, 107.4e: "A hybrid
 /// symbol such as {W/U} can be paid with either white or blue mana"), so each unit may pay
-/// either half.
+/// either half. Known bug: a cast never takes the 601.2b announcement (“the player announces
+/// the nonhybrid equivalent cost they intend to pay”) for a hybrid symbol — payment picks a
+/// colour itself, so the caster is never asked when both colours can pay. The ignored test
+/// `casting_merrow_skyswimmer_asks_which_colour_pays_each_hybrid_symbol`
+/// (tests/keywords/convoke.rs) records it.
 /// A Phyrexian symbol is counted in its color field so convoke may pay it with a tap (107.4f:
 /// "Phyrexian mana symbols are colored mana symbols"), but a Phyrexian symbol paid by convoke
 /// could still be charged as life:

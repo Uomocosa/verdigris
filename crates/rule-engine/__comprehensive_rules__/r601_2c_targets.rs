@@ -628,7 +628,15 @@ fn record_mode_target(
 /// two filters are equal (115.3, 601.2c); instructions joined into one effect's follow-ups
 /// share the one target written for them, so they are one requirement. An “up to”
 /// requirement is complete once answered, even with fewer than `count` choices
-/// (601.2c: the player announces how many).
+/// (601.2c: the player announces how many). Known bug: when an “up to” requirement is
+/// answered with none chosen, the next requirement in the `then` chain is asked twice
+/// (the ignored test `an_up_to_target_with_none_chosen_asks_the_next_target_once`
+/// below records it). Known bug: the `LegalActions` listing
+/// (`Solver::recheck_cast_verdict`) rechecks modes and fused halves but never a normal
+/// spell's target, so Murder is listed `Legal` with only White Knight, or no creature,
+/// on the battlefield even though the cast itself is refused (601.2c, not 601.3: target
+/// existence is 601.2c's announcement, and `r601_2e` refuses with `NoLegalTargets`).
+/// The ignored tests below record it.
 ///
 /// # See also
 ///
@@ -2816,6 +2824,49 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "known bug: Murder is listed Legal in LegalActions when the only creature is White Knight (protection from black), although the cast is refused; expected: 601.2c decides target existence at announcement, so the listing must not offer a cast with no legal target; fix: in recheck_cast_verdict, also recheck a normal form's required target like the fused halves"]
+    fn murder_is_not_listed_legal_with_only_white_knight() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([
+            P1.hand([MURDER]).mana_pool(mana![1, B, B]),
+            P2.battlefield([WHITE_KNIGHT]),
+        ]);
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.app.update();
+        let legal = game.app.world().resource::<actions::LegalActions>().clone();
+        let verdict = legal.actions.iter().find_map(|(action, verdict)| {
+            (*action
+                == actions::Action::from_cast_in_form(*murder, vocabulary::terms::CastForm::Normal))
+            .then_some(verdict.clone())
+        });
+        assert_eq!(
+            verdict,
+            Some(rules::Legality::Illegal(vec![rules::Why::NotPerformable])),
+            "601.2c: with no legal target the cast is not offered as legal"
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: Murder is listed Legal in LegalActions with no creature on the battlefield, although the cast is refused; expected: 601.2c decides target existence at announcement, so the listing must not offer a cast with no legal target; fix: in recheck_cast_verdict, also recheck a normal form's required target like the fused halves"]
+    fn murder_is_not_listed_legal_with_no_creature() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([P1.hand([MURDER]).mana_pool(mana![1, B, B]), P2]);
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.app.update();
+        let legal = game.app.world().resource::<actions::LegalActions>().clone();
+        let verdict = legal.actions.iter().find_map(|(action, verdict)| {
+            (*action
+                == actions::Action::from_cast_in_form(*murder, vocabulary::terms::CastForm::Normal))
+            .then_some(verdict.clone())
+        });
+        assert_eq!(
+            verdict,
+            Some(rules::Legality::Illegal(vec![rules::Why::NotPerformable])),
+            "601.2c: with no legal target the cast is not offered as legal"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn red_elemental_blast_counters_a_blue_spell_in_its_first_mode() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([DIVINATION, RED_ELEMENTAL_BLAST]).mana_pool(mana![2, U, R]),
@@ -3453,6 +3504,62 @@ mod tests {
             game.moved(spider).to(GRAVEYARD).of(p2),
             "115.3: a choice for the second instance of 'target creature'"
         );
+        Ok(())
+    }
+
+    const UP_TO_THEN_LAND: Card = Card {
+        name: TestCardName("Up To Then Land"),
+        definition: || {
+            cards::sorcery("Up To Then Land", cost![1, U]).spell(
+                vocabulary::card_text::destroy(vocabulary::card_text::target_up_to(
+                    1,
+                    vocabulary::card_text::creature(),
+                ))
+                .then(|_| {
+                    vocabulary::card_text::destroy(vocabulary::card_text::target(
+                        1,
+                        vocabulary::card_text::land(),
+                    ))
+                }),
+            )
+        },
+    };
+
+    #[test]
+    #[ignore = "known bug: an 'up to one' target answered with none chosen asks the following target twice; expected: 601.2c, each printed target is announced once, and an up-to requirement is complete once answered even with fewer choices; fix: in r601_2c_targets, count an answered up-to requirement with zero choices as asked when advancing to the next requirement in the then-chain"]
+    fn an_up_to_target_with_none_chosen_asks_the_next_target_once() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([UP_TO_THEN_LAND]).mana_pool(mana![1, U]),
+            P2.battlefield([GRIZZLY_BEARS, FOREST]),
+        ]);
+        let [probe] = game.player(p1).cards_in(HAND).exactly::<1>(UP_TO_THEN_LAND)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [forest] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([p1.cast(probe)])?;
+        for _ in 0..12 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([p1.choose([])])?;
+        for _ in 0..12 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([TestPlayerActions::of(p1).targeting(forest)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        for _ in 0..12 {
+            game.tick();
+        }
+        assert!(
+            game.pending_choice().is_none(),
+            "601.2c: the land target is asked once, not twice"
+        );
+        assert!(game.moved(forest).to(GRAVEYARD).of(p2));
+        assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
         Ok(())
     }
 }

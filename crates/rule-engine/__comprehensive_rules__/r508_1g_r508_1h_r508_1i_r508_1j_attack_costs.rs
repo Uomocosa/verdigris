@@ -879,4 +879,76 @@ mod tests {
         assert!(game.moved(bears).to(crate::GRAVEYARD).of(p1));
         Ok(())
     }
+
+    #[test]
+    #[ignore = "known bug: a discard cost the payer cannot discard for never settles, so the creature never attacks; expected: 118.3 and 508.1j, an unpayable cost cannot be paid and the optional cost (508.1g) is backed out; fix: check the discard's legality before counting it in settle_discard_attack_costs, and give fresh priority only when every entry has settled"]
+    fn an_attack_cost_the_payer_cannot_discard_for_is_not_paid() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GRIZZLY_BEARS]).battlefield([TEST_DISCARD_COST_ATTACKER, TEST_CANT_DISCARD]),
+            P2,
+        ]);
+        let [attacker] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_DISCARD_COST_ATTACKER)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([attacker]),
+        ])?;
+        game.act(p1, actions::Action::Choose(vec![attacker.into()]))?;
+        for _ in 0..100 {
+            if game.is_attacking(attacker) {
+                break;
+            }
+            if game.priority().holder.is_some() {
+                game.pass_priority_all()?;
+            } else {
+                game.tick();
+            }
+        }
+        assert!(
+            game.is_attacking(attacker),
+            "508.1g/118.3: the optional discard cost cannot be paid, so it is not paid and the creature attacks"
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a discard cost the payer cannot discard for never settles, and fresh priority resets the passes each time, so the declare-attackers step never ends with two attackers; expected: 118.3 and 508.1j, an unpayable cost cannot be paid and the optional cost (508.1g) is backed out; fix: check the discard's legality before counting it in settle_discard_attack_costs, and give fresh priority only when every entry has settled (all, not any)"]
+    fn an_attack_cost_the_payer_cannot_discard_for_is_not_paid_with_two_attackers() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GRIZZLY_BEARS, LIGHTNING_BOLT]).battlefield([
+                TEST_DISCARD_COST_ATTACKER,
+                GRIZZLY_BEARS,
+                TEST_CANT_DISCARD,
+            ]),
+            P2,
+        ]);
+        let [attacker] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_DISCARD_COST_ATTACKER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([attacker, bears]),
+        ])?;
+        game.act(p1, actions::Action::Choose(vec![attacker.into()]))?;
+        for _ in 0..100 {
+            if game.turn().step != turns::Step::DeclareAttackers {
+                break;
+            }
+            if game.priority().holder.is_some() {
+                game.pass_priority_all()?;
+            } else {
+                game.tick();
+            }
+        }
+        assert_ne!(
+            game.turn().step,
+            turns::Step::DeclareAttackers,
+            "508.1g/118.3: the unpayable discard cost backs out and the step ends"
+        );
+        assert!(game.is_attacking(attacker));
+        assert!(game.is_attacking(bears));
+        Ok(())
+    }
 }
