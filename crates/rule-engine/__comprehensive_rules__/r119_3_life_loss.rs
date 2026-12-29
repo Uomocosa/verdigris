@@ -104,22 +104,20 @@ fn apply_followed_losses(
         }
     }
     for held in followed_losses {
-        let event = events::AbilityContext {
-            spell_or_ability: held.spell,
-        };
-        let mut context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
-        context.source = held.source;
-        context.controller = held.controller;
-        context.cause = held.cause;
-        let mut context = context.with_created(Vec::new());
-        context.life_lost_by_previous_effect = held.lost;
         bevy::log::trace!(
             target: "verdigris::119.3",
             source = ?held.source,
             lost = held.lost,
             "applying the follow-up after the losses it followed are lost"
         );
-        rules::EffectPerformer.perform_and_write(&held.then, &context, &mut commands, &[]);
+        rules::FollowUp::new(held.source, held.controller, held.cause, Vec::new())
+            .perform_with_life_lost_by_previous_effect(
+                &held.then,
+                &answers,
+                &mut commands,
+                held.spell,
+                held.lost,
+            );
     }
 }
 

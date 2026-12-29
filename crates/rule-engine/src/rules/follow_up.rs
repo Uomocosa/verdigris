@@ -14,14 +14,42 @@ pub struct FollowUp {
     pub cause: rules::EventId,
     pub created: Vec<Entity>,
     pub pair: Option<terms::LinkPair>,
-    pub battlefield_target: Option<Entity>,
-    pub is_agreed: bool,
-    pub replaces_controller_only_if_placeholder: bool,
+}
+
+impl FollowUp {
+    #[must_use]
+    pub const fn new(
+        source: Entity,
+        player: players::PlayerId,
+        cause: rules::EventId,
+        created: Vec<Entity>,
+    ) -> Self {
+        Self {
+            source,
+            player,
+            cause,
+            created,
+            pair: None,
+        }
+    }
 }
 
 #[atomic_delegates]
 impl FollowUp {
+    #[must_use]
+    pub const fn with_pair(self, pair: Option<terms::LinkPair>) -> Self {}
+
     pub fn perform(&self, effect: &logic::Effect, answers: &rules::Rules, commands: &mut Commands) {
+    }
+
+    pub fn perform_with_life_lost_by_previous_effect(
+        &self,
+        effect: &logic::Effect,
+        answers: &rules::Rules,
+        commands: &mut Commands,
+        spell_or_ability: Entity,
+        life_lost_by_previous_effect: u32,
+    ) {
     }
 
     #[must_use]
@@ -30,6 +58,25 @@ impl FollowUp {
         effect: &logic::Effect,
         answers: &rules::Rules,
         commands: &mut Commands,
+    ) -> u32 {
+    }
+
+    #[must_use]
+    pub fn perform_counting_casts_agreed(
+        &self,
+        effect: &logic::Effect,
+        answers: &rules::Rules,
+        commands: &mut Commands,
+    ) -> u32 {
+    }
+
+    #[must_use]
+    pub fn perform_counting_casts_with_battlefield_target(
+        &self,
+        effect: &logic::Effect,
+        answers: &rules::Rules,
+        commands: &mut Commands,
+        battlefield_target: Option<Entity>,
     ) -> u32 {
     }
 }
@@ -60,16 +107,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
-        let follow_up = FollowUp {
-            source: *p1,
-            player: p1.id,
-            cause: events::Draw::ID,
-            created: Vec::new(),
-            pair: None,
-            battlefield_target: None,
-            is_agreed: false,
-            replaces_controller_only_if_placeholder: false,
-        };
+        let follow_up = FollowUp::new(*p1, p1.id, events::Draw::ID, Vec::new());
         game.app
             .world_mut()
             .run_system_once(move |mut commands: Commands, answers: rules::Rules| {

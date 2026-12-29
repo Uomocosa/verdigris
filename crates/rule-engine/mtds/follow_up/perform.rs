@@ -33,16 +33,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
-        let follow_up = rules::FollowUp {
-            source: *p1,
-            player: p1.id,
-            cause: events::Draw::ID,
-            created: Vec::new(),
-            pair: None,
-            battlefield_target: None,
-            is_agreed: false,
-            replaces_controller_only_if_placeholder: false,
-        };
+        let follow_up = rules::FollowUp::new(*p1, p1.id, events::Draw::ID, Vec::new());
         game.app
             .world_mut()
             .run_system_once(move |mut commands: Commands, answers: rules::Rules| {

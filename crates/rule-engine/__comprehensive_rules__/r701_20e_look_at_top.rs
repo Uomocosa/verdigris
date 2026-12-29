@@ -158,17 +158,11 @@ fn find_picked_card(
                 pair = ?pair,
                 "701.20e: applying the look follow-up with the resolving ability's pair"
             );
-            rules::FollowUp {
-                source,
-                player: choice.player,
-                cause: look.cause,
-                created: found,
-                pair,
-                battlefield_target: None,
-                is_agreed: false,
-                replaces_controller_only_if_placeholder: false,
-            }
-            .perform(then, &rules, &mut commands);
+            rules::FollowUp::new(source, choice.player, look.cause, found).with_pair(pair).perform(
+                then,
+                &rules,
+                &mut commands,
+            );
         }
         did_looks.write(Did(events::LookAtTop {
             player: choice.player,

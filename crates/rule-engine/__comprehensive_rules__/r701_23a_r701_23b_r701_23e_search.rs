@@ -120,17 +120,11 @@ fn find_chosen_cards(
         if !found.is_empty()
             && let Some(then) = search.then.as_deref()
         {
-            rules::FollowUp {
-                source,
-                player: choice.player,
-                cause: search.cause,
-                created: found.clone(),
-                pair: None,
-                battlefield_target: None,
-                is_agreed: false,
-                replaces_controller_only_if_placeholder: false,
-            }
-            .perform(then, &rules, &mut commands);
+            rules::FollowUp::new(source, choice.player, search.cause, found.clone()).perform(
+                then,
+                &rules,
+                &mut commands,
+            );
         }
         did_searches.write(Did(events::Search {
             player: choice.player,

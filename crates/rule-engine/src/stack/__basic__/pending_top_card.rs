@@ -1,9 +1,11 @@
-use bevy::prelude::Entity;
+use atomic_delegate_macros::atomic_delegates;
+use bevy::prelude::{Entity, Query};
 use vocabulary::logic;
 
 use crate::players;
 use crate::rules;
 use crate::stack;
+use crate::zones;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingTopCard {
@@ -18,4 +20,15 @@ pub struct PendingTopCard {
     pub rest: Option<logic::Effect>,
     pub outstanding: u32,
     pub found: Option<Entity>,
+}
+
+#[atomic_delegates]
+impl PendingTopCard {
+    pub fn not_cast(
+        &self,
+        lookup: &zones::ZoneLookup,
+        in_zones: &Query<&zones::InZone>,
+        left: &zones::LeftZoneLookup,
+    ) -> Vec<Entity> {
+    }
 }

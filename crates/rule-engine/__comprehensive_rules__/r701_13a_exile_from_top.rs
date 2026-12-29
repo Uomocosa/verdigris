@@ -159,17 +159,14 @@ fn offer_the_follow_up(
             continue;
         };
         let (first, rest) = then.split_first();
-        let follow_up = rules::FollowUp {
-            source: entry.source,
-            player: entry.player,
-            cause: entry.cause,
-            created: currents.clone(),
-            pair: None,
-            battlefield_target: currents.last().copied(),
-            is_agreed: false,
-            replaces_controller_only_if_placeholder: false,
-        };
-        let casts = follow_up.perform_counting_casts(&first, &answers, &mut commands);
+        let follow_up =
+            rules::FollowUp::new(entry.source, entry.player, entry.cause, currents.clone());
+        let casts = follow_up.perform_counting_casts_with_battlefield_target(
+            &first,
+            &answers,
+            &mut commands,
+            currents.last().copied(),
+        );
         let cast_announced = casts > 0;
         bevy::log::debug!(
             target: "verdigris::701.13a",
@@ -195,17 +192,11 @@ fn offer_the_follow_up(
                 });
             }
             (false, Some(rest)) => {
-                rules::FollowUp {
-                    source: entry.source,
-                    player: entry.player,
-                    cause: entry.cause,
-                    created: currents,
-                    pair: None,
-                    battlefield_target: None,
-                    is_agreed: false,
-                    replaces_controller_only_if_placeholder: false,
-                }
-                .perform(rest, &answers, &mut commands);
+                rules::FollowUp::new(entry.source, entry.player, entry.cause, currents).perform(
+                    rest,
+                    &answers,
+                    &mut commands,
+                );
             }
             _ => {}
         }

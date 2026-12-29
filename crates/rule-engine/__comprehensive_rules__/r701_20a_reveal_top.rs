@@ -74,32 +74,6 @@ fn reveal_the_named_cards(
     }
 }
 
-fn in_library(
-    lookup: &zones::ZoneLookup,
-    in_zones: &Query<&zones::InZone>,
-    zone: terms::Zone,
-    player: terms::PlayerId,
-    card: Entity,
-) -> bool {
-    lookup
-        .find(terms::ZoneName::from(zone), Some(player))
-        .is_some_and(|library| in_zones.get(card).is_ok_and(|held| **held == library))
-}
-
-fn not_cast(
-    entry: &stack::PendingTopCard,
-    lookup: &zones::ZoneLookup,
-    in_zones: &Query<&zones::InZone>,
-    left: &zones::LeftZoneLookup,
-) -> Vec<Entity> {
-    entry
-        .cards
-        .iter()
-        .map(|card| left.current(*card))
-        .filter(|card| in_library(lookup, in_zones, entry.zone, entry.player, *card))
-        .collect()
-}
-
 fn release(
     may: &mut stack::ResolutionMayState,
     resolutions: &mut MessageWriter<stack::Resolution>,
@@ -127,17 +101,8 @@ fn apply_follow_up(
         return;
     };
     let (first, rest) = then.split_first();
-    let cast = rules::FollowUp {
-        source: entry.source,
-        player: entry.player,
-        cause: entry.cause,
-        created: chosen,
-        pair: None,
-        battlefield_target: None,
-        is_agreed: true,
-        replaces_controller_only_if_placeholder: false,
-    };
-    let casts = cast.perform_counting_casts(&first, answers, commands);
+    let cast = rules::FollowUp::new(entry.source, entry.player, entry.cause, chosen);
+    let casts = cast.perform_counting_casts_agreed(&first, answers, commands);
     bevy::log::debug!(
         target: "verdigris::701.20a",
         source = ?entry.source,
@@ -148,18 +113,9 @@ fn apply_follow_up(
     );
     match (casts, &rest) {
         (0, Some(rest)) => {
-            let remaining = not_cast(entry, lookup, in_zones, left);
-            let _ = rules::FollowUp {
-                source: entry.source,
-                player: entry.player,
-                cause: entry.cause,
-                created: remaining,
-                pair: None,
-                battlefield_target: None,
-                is_agreed: false,
-                replaces_controller_only_if_placeholder: false,
-            }
-            .perform_counting_casts(rest, answers, commands);
+            let remaining = entry.not_cast(lookup, in_zones, left);
+            let _ = rules::FollowUp::new(entry.source, entry.player, entry.cause, remaining)
+                .perform_counting_casts(rest, answers, commands);
             release(may, resolutions, entry.spell);
         }
         (0, None) => release(may, resolutions, entry.spell),

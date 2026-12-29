@@ -1,6 +1,14 @@
 mod context;
 mod perform;
 mod perform_counting_casts;
+mod perform_counting_casts_agreed;
+mod perform_counting_casts_with_battlefield_target;
+mod perform_with_life_lost_by_previous_effect;
+mod with_pair;
 pub use context::context;
 pub use perform::perform;
 pub use perform_counting_casts::perform_counting_casts;
+pub use perform_counting_casts_agreed::perform_counting_casts_agreed;
+pub use perform_counting_casts_with_battlefield_target::perform_counting_casts_with_battlefield_target;
+pub use perform_with_life_lost_by_previous_effect::perform_with_life_lost_by_previous_effect;
+pub use with_pair::with_pair;

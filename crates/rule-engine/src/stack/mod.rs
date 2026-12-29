@@ -1,9 +1,6 @@
 #[path = "__basic__/mod.rs"]
 mod basic;
 
-#[path = "__bevy_systems__/mod.rs"]
-pub mod bevy_systems;
-
 pub use basic::cast_with_additional_costs::CastWithAdditionalCosts;
 pub use basic::chosen_x::ChosenX;
 pub use basic::colors_of_mana_spent::ColorsOfManaSpent;

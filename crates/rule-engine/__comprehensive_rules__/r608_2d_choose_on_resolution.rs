@@ -5,6 +5,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, ResMut};
 
 use crate::actions;
+use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
@@ -65,6 +66,19 @@ use vocabulary::logic;
 /// else]. If [that player doesn’t], [do something].”
 pub fn r608_2d_choose_on_resolution() -> ScheduleConfigs<ScheduleSystem> {
     (ask_which_objects, apply_chosen_objects).chain()
+}
+
+fn controller_or(
+    answers: &rules::Rules,
+    source: Entity,
+    fallback: players::PlayerId,
+) -> players::PlayerId {
+    answers
+        .entities
+        .get(source)
+        .ok()
+        .and_then(|found| found.get::<cards::Controller>())
+        .map_or(fallback, |controller| **controller)
 }
 
 fn release_choose(
@@ -153,16 +167,13 @@ fn ask_which_objects(
                 if still_chosen(*chosen, &request.filter, &zones, request.source, &answers)
                     && let Some(then) = request.then.as_deref()
                 {
-                    rules::FollowUp {
-                        source: request.source,
-                        player: affected.id,
-                        cause: request.cause,
-                        created: vec![*chosen],
-                        pair: ability_pair(&answers, request.spell),
-                        battlefield_target: None,
-                        is_agreed: false,
-                        replaces_controller_only_if_placeholder: true,
-                    }
+                    rules::FollowUp::new(
+                        request.source,
+                        controller_or(&answers, request.source, affected.id),
+                        request.cause,
+                        vec![*chosen],
+                    )
+                    .with_pair(ability_pair(&answers, request.spell))
                     .perform(then, &answers, &mut commands);
                 }
             }
@@ -224,16 +235,13 @@ fn apply_chosen_objects(
         if let Some(then) = then {
             for object in chosen {
                 if still_chosen(*object, filter, zones, source, &rules) {
-                    rules::FollowUp {
+                    rules::FollowUp::new(
                         source,
-                        player: choice.player,
-                        cause: *cause,
-                        created: vec![*object],
-                        pair: *pair,
-                        battlefield_target: None,
-                        is_agreed: false,
-                        replaces_controller_only_if_placeholder: true,
-                    }
+                        controller_or(&rules, source, choice.player),
+                        *cause,
+                        vec![*object],
+                    )
+                    .with_pair(*pair)
                     .perform(then, &rules, &mut commands);
                 }
             }
