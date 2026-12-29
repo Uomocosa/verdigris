@@ -6,19 +6,19 @@ disable-model-invocation: true
 
 # verdigris notes for delta-orchestrator
 
-- Shared folder: `/home/uomocosa/Syncthing/[R] Rust/verdigris-delta`; integration branch `delta` (later `main`); push clone:
+- Shared folder: `/home/uomocosa/Syncthing/[R] Rust/verdigris`; integration branch `main`; push clone:
   `/home/uomocosa/Syncthing/[R] Rust/verdigris-push` (`land`).
 - **Standing worker rules**: `references/worker-env.md`. Every edit brief tells the worker to read it first (absolute path, in the shared folder); don't copy it.
 - Work dir: workers get `~/.local/share/delta-orch/<epic>`, a link to the real one, because `[R] Rust` in a path breaks some tools.
-- One build folder is 17-21 GB, a copy takes 1.5-4.5 min.
-- Build dir per job: `CARGO_TARGET_DIR=~/.cache/cargo-target/verdigris-<epic>-<job>`, seeded from `verdigris-push`. Never let two
+- A build folder starts at 3 GB (dependencies only, 40 s on a quiet PC) and grows to 15-20 GB with use.
+- Build folders: `~/.cache/cargo-target/verdigris-build-<n>`, shared by all epics and kept until the user says to delete them. `worker` gives each job a free one, or makes one more from `verdigris-push`. Never let two
   copies share one: Cargo then takes the other copy's build for its own and the tests check the wrong code (2026-12-20). `Cargo.lock` is tracked: without it nothing builds (verdigris + leyline pin the yanked `serde =1.0.229`).
 - Pin released tags in the committed `Cargo.toml` (Delta skips the `lele-pins` filter).
 - The test job gives `just test` a time limit of one hour (3600): the queue counts too, and two runs were killed just before their end (2026-12-22).
 - `merge.env` (`delta-orchestrator` §4): copy it from here, not from another epic:
   ```bash
   export PATH="/home/uomocosa/Syncthing/[R] Rust/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
-  BUILD_DIR="$HOME/.cache/cargo-target/verdigris-<epic>-"
+  BUILD_DIR="$HOME/.cache/cargo-target/verdigris-build-"
   UNIT=<epic> MODEL=<model-roster> MEMORY=8G
   SEED="$HOME/.cache/cargo-target/verdigris-push"
   PUSH="/home/uomocosa/Syncthing/[R] Rust/verdigris-push"

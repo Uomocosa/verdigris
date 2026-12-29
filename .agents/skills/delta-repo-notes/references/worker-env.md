@@ -7,7 +7,7 @@ Do the job yourself in this turn. Never start subagents. Don't end your turn unt
 ## Setup
 - Every shell call starts with `export PATH="/home/uomocosa/Syncthing/[R] Rust/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"`. `CARGO_TARGET_DIR` is set for you: don't change it.
 - Commit hooks, at the start of every round: `prek install -t pre-commit -t commit-msg`. Never `just setup`: it adds the pre-push hook, which runs the full suite at every landing.
-- `<int>` in `delta-worker` "Landing" is `delta`.
+- `<int>` in `delta-worker` "Landing" is `main`.
 
 ## Work
 - Read `AGENTS.md` "Verdigris rules" and "How to iterate", then in full the files your brief names. The report starts with `Read: <those files>`.
@@ -25,6 +25,7 @@ Do the job yourself in this turn. Never start subagents. Don't end your turn unt
 - `just test` (test job only): time limit of one hour, the queue counts too.
 
 ## Before you commit
+`cargo fmt`, then `just lint 2>&1` and `just clippy 2>&1` until both are clean. Then
 `python3 scripts/check-quotes.py docs/MagicCompRules-20250919.txt <every .rs you changed or added>` prints `mismatches: 0`.
 
 ## Report (besides `delta-worker`)

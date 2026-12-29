@@ -1,11 +1,14 @@
 # prek.toml — the commit/push gate. Tasks live in the justfile; prek only invokes them.
 # Install once per clone: `just setup`. Run the whole gate: `just check` (same as CI).
 minimum_prek_version = "0.5.0"
+# One command at a time, each shows all its errors; after one that fails the next ones do not start.
+fail_fast = true
 default_install_hook_types = ["pre-commit", "pre-push", "commit-msg"]
 
 [priorities]
 format = 0
-checks = 10
+lint = 10
+clippy = 15
 tests = 20
 
 [[repos]]
@@ -28,7 +31,7 @@ language = "system"
 entry = "just clippy"
 pass_filenames = false
 always_run = true
-priority = "checks"
+priority = "clippy"
 stages = ["pre-commit"]
 
 [[repos.hooks]]
@@ -38,7 +41,7 @@ language = "system"
 entry = "just lint"
 pass_filenames = false
 always_run = true
-priority = "checks"
+priority = "lint"
 stages = ["pre-commit"]
 
 [[repos.hooks]]

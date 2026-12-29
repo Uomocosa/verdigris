@@ -10,6 +10,9 @@ export CARGO_TARGET_DIR := env("CARGO_TARGET_DIR", env("HOME") / ".cache/cargo-t
 # Toolchain: rust-toolchain.toml (nightly).
 # Extra tools: cargo-nextest, just, lele-lint / lele-bevy-lint, prek.
 
+# At most three clippy runs at a time on this PC: more of them run out of memory and wait for the disk.
+_check_slot := if os() == "linux" { "flock /tmp/verdigris-check-$(( $$ % 3 )).lock" } else { "" }
+
 # Headless GPUI previews use the software Vulkan driver for deterministic teardown.
 _lavapipe := if os() == "linux" { `ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -n1` } else { "" }
 
@@ -73,29 +76,31 @@ check-crate CRATE:
 [group('dev')]
 [doc('Check formatting (cargo fmt -- --check).')]
 fmt:
-    cargo fmt -- --check
-    lele-fmt --check --config lele.toml
+    #!/usr/bin/env bash
+    # Both run, so one look shows everything
+    bad=0
+    cargo fmt -- --check || bad=1
+    lele-fmt --check --config lele.toml || bad=1
+    exit $bad
 
 [group('dev')]
 [doc('Lint the whole workspace; warnings deny the gate.')]
 clippy:
-    cargo clippy --workspace --all-targets --all-features -- -D warnings
+    {{ _check_slot }} cargo clippy --workspace --all-targets --all-features -- -D warnings
 
 [group('dev')]
 [doc('Run verdigris-lint (all lele-lint and lele-bevy-lint rules) over every workspace crate dir.')]
 lint:
-    cargo run --quiet -p verdigris-lint -- --config lele.toml --check crates/rule-engine
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/rule-engine
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/vocabulary-macros
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/parser
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/game
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/ui
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/p2p
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/verdigris-lint
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/vocabulary
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/casebook
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/frogmyr
-    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/frogmyr-macros
+    #!/usr/bin/env bash
+    # Every crate runs, so one look shows everything
+    cargo build --quiet -p verdigris-lint || exit 1
+    bad=0
+    lint() { "$CARGO_TARGET_DIR/debug/verdigris-lint" --config lele.toml "$@" || bad=1; }
+    lint --check crates/rule-engine
+    for crate in rule-engine vocabulary-macros parser game ui p2p verdigris-lint vocabulary casebook frogmyr frogmyr-macros; do
+        lint "crates/$crate"
+    done
+    exit $bad
 
 # Regenerate the mtds indexes after adding or removing #[atomic_delegates] shells.
 [group('dev')]

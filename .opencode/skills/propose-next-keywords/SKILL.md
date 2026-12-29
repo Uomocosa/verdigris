@@ -11,8 +11,8 @@ engine seam), not a single keyword: each block lists the keywords it unlocks now
 
 Request: $ARGUMENTS
 
-**Where to work:** always the shared folder `/home/uomocosa/Syncthing/[R] Rust/verdigris-delta`,
-branch `delta`. `cd` there first, check `git branch --show-current` prints `delta`, and run every
+**Where to work:** always the shared folder `/home/uomocosa/Syncthing/[R] Rust/verdigris`,
+branch `main`. `cd` there first, check `git branch --show-current` prints `main`, and run every
 read, `ls`, `git log` and the output below from that dir, whatever the session's starting
 directory is.
 

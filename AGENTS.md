@@ -7,7 +7,7 @@ The rules text lives in `docs/MagicCompRules-20250919.txt`.
 
 ## Branches
 
-All work happens on the branch `delta`. Read `docs/WORKFLOW.md` before changing anything: it says
+All work happens on the branch `main`. Read `docs/WORKFLOW.md` before changing anything: it says
 which folder is for what and how work reaches GitHub.
 Every commit-sized job adds its own file `docs/branch-notes/<branch>/<YYYY-MM-DD>-<job>.md` (sections in `docs/branch-notes/README.md`).
 Crate folders may have their own `AGENTS.md` with extra rules for that crate.
@@ -41,13 +41,14 @@ milestone's test job, and for work outside a plan.
 Repeat per behaviour; a job with several separate behaviours doesn't write them all before the first test run.
 
 1. **Start**: write the test (rule 6) and run it once with `just tp <pkg> <pat>`: it fails, for the reason you expect.
-2. **Iterate**: write the code with only `cargo check -p <pkg> --tests --all-features 2>&1` until it compiles. It also checks the test code, takes
-   seconds and doesn't queue. A check runs no test: never report it as one. `CARGO_TARGET_DIR` must be set (it is in a Delta
+2. **Iterate**: write the code with only `just clippy 2>&1` until it compiles without warnings. It also checks the test code, and the commit hook reuses
+   its result; `cargo check` would do the same work a second time. At most three run at once on this PC, so it may wait. It runs no test: never report it as one. `CARGO_TARGET_DIR` must be set (it is in a Delta
    worker copy); otherwise prefix `CARGO_TARGET_DIR="$(just --evaluate CARGO_TARGET_DIR)"`.
 3. **Conclude**: `just tp <pkg> 'a|b|c' --no-fail-fast`, all the tests you need in one call, and again only after an edit. Red → read every failure, fix them together, check, then run again. "0 tests run" is a failure.
    The same test still red after a fix you expected to work → stop and report (what you expected, what happened, likely causes).
 
-Once at the end: `just fmt`, `just lint`, `just clippy` until clean (in a Delta worker copy the commit hooks do this), then `just test` (not in a job of a milestone).
+Once at the end, before the commit: `cargo fmt`, then `just lint` and `just clippy`, each until clean; it shows all its errors at once, so fix them together. Then `just test` (not in a job of a milestone).
+The commit hooks run the same three, one after the other, and stop after the first that fails.
 
 If a git hook fails on your own change, fix it; for any other cause, stop and report it. Never use `--no-verify`.
 
