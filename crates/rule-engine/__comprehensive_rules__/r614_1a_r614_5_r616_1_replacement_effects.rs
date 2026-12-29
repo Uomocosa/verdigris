@@ -9,6 +9,7 @@ use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::cards;
+use crate::comprehensive_rules;
 use crate::effects;
 use crate::events;
 use crate::players;
@@ -647,6 +648,121 @@ const fn is_follow_up_without_modification(outcome: &rules::ReplacementOutcome) 
     )
 }
 
+fn commander_return_instance<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+) -> Option<rules::ReplacementInstance> {
+    if E::ID != events::MoveToZone::ID {
+        return None;
+    }
+    let object = event.arg(events::MoveToZone::OBJECT)?.entity()?;
+    let to = event.arg(events::MoveToZone::TO)?.entity()?;
+    comprehensive_rules::r903_9b_commander_to_command_zone_instead::r903_9b_commander_to_command_zone_instead(
+        answers, object, to,
+    )
+    .map(|(instance, _)| instance)
+}
+
+fn still_applies(
+    instance: &rules::ReplacementInstance,
+    applied: &[rules::ReplacementInstance],
+    unused_applied: &mut Vec<rules::ReplacementInstance>,
+    commander_return: Option<&rules::ReplacementInstance>,
+) -> bool {
+    if applied.len() > 1 && commander_return == Some(instance) {
+        bevy::log::trace!(
+            target: "verdigris::903.9b",
+            ?instance,
+            "903.9b may apply more than once to the same event (exception to 614.5); another replacement has applied since"
+        );
+        return true;
+    }
+    unused_applied.iter().position(|done| done == instance).is_none_or(|index| {
+        unused_applied.swap_remove(index);
+        false
+    })
+}
+
+fn split_pair_chooser(
+    options: &[(
+        rules::ReplacementInstance,
+        rules::ReplacementOutcome,
+        Option<players::PlayerId>,
+    )],
+) -> Option<players::PlayerId> {
+    let same_instance =
+        options.windows(2).all(|pair| matches!(pair, [first, second] if first.0 == second.0));
+    same_instance.then(|| options.iter().find_map(|(_, _, chooser)| *chooser)).flatten()
+}
+
+fn expand_outcome<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+    instance: rules::ReplacementInstance,
+    outcome: rules::ReplacementOutcome,
+) -> Vec<(
+    rules::ReplacementInstance,
+    rules::ReplacementOutcome,
+    Option<players::PlayerId>,
+)> {
+    match outcome {
+        rules::ReplacementOutcome::Modified(
+            vocabulary::terms::EnteringModification::Optional {
+                modification,
+                otherwise,
+            },
+        ) => vec![
+            (
+                instance.clone(),
+                rules::ReplacementOutcome::Modified(*modification),
+                None,
+            ),
+            (
+                instance,
+                rules::ReplacementOutcome::Modified(
+                    vocabulary::terms::EnteringModification::Declined(otherwise),
+                ),
+                None,
+            ),
+        ],
+        rules::ReplacementOutcome::Replaced(then) => match then.clone().split_may() {
+            Some((accepted, declined)) => {
+                let chooser = may_chooser(answers, event, &then);
+                let declined = match declined {
+                    rules::Then::Effects(effects) if effects.is_empty() => {
+                        rules::ReplacementOutcome::Declined
+                    }
+                    other @ rules::Then::Effects(_) => rules::ReplacementOutcome::Replaced(other),
+                };
+                vec![
+                    (
+                        instance.clone(),
+                        rules::ReplacementOutcome::Replaced(accepted),
+                        chooser,
+                    ),
+                    (instance, declined, chooser),
+                ]
+            }
+            None => vec![(instance, rules::ReplacementOutcome::Replaced(then), None)],
+        },
+        other => vec![(instance, other, None)],
+    }
+}
+
+fn may_chooser<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+    then: &rules::Then,
+) -> Option<players::PlayerId> {
+    let rules::Then::Effects(effects) = then;
+    effects.iter().find_map(|effect| match &effect.may {
+        Some(vocabulary::terms::Subject::One(reference)) => {
+            answers.resolve(*reference, event).and_then(|value| value.player())
+        }
+        _ => None,
+    })
+}
+
 fn choose<E: Event>(
     answers: &rules::Rules,
     event: &E,
@@ -656,63 +772,27 @@ fn choose<E: Event>(
     instruction_only: bool,
 ) -> Option<(rules::ReplacementInstance, rules::ReplacementOutcome)> {
     let mut unused_applied = applied.to_vec();
+    let commander_return = commander_return_instance(answers, event);
     let options: Vec<_> = answers
         .replacements(event)
         .into_iter()
         .filter(|(instance, _)| {
-            unused_applied.iter().position(|done| done == instance).is_none_or(|index| {
-                unused_applied.swap_remove(index);
-                false
-            })
+            still_applies(
+                instance,
+                applied,
+                &mut unused_applied,
+                commander_return.as_ref(),
+            )
         })
         .filter(|(instance, _)| {
             !instruction_only
                 || change_refers_to_amount(&instance.change.change, events::Draw::AMOUNT)
         })
-        .flat_map(|(instance, outcome)| match outcome {
-            rules::ReplacementOutcome::Modified(
-                vocabulary::terms::EnteringModification::Optional {
-                    modification,
-                    otherwise,
-                },
-            ) => vec![
-                (
-                    instance.clone(),
-                    rules::ReplacementOutcome::Modified(*modification),
-                ),
-                (
-                    instance,
-                    rules::ReplacementOutcome::Modified(
-                        vocabulary::terms::EnteringModification::Declined(otherwise),
-                    ),
-                ),
-            ],
-            rules::ReplacementOutcome::Replaced(then) => match then.clone().split_may() {
-                Some((accepted, declined)) => {
-                    let declined = match declined {
-                        rules::Then::Effects(effects) if effects.is_empty() => {
-                            rules::ReplacementOutcome::Declined
-                        }
-                        other @ rules::Then::Effects(_) => {
-                            rules::ReplacementOutcome::Replaced(other)
-                        }
-                    };
-                    vec![
-                        (
-                            instance.clone(),
-                            rules::ReplacementOutcome::Replaced(accepted),
-                        ),
-                        (instance, declined),
-                    ]
-                }
-                None => vec![(instance, rules::ReplacementOutcome::Replaced(then))],
-            },
-            other => vec![(instance, other)],
-        })
+        .flat_map(|(instance, outcome)| expand_outcome(answers, event, instance, outcome))
         .collect();
     let step = ReplacementStep::IN_ORDER
         .into_iter()
-        .find(|step| options.iter().any(|(_, outcome)| ReplacementStep::of(outcome) == *step))
+        .find(|step| options.iter().any(|(_, outcome, _)| ReplacementStep::of(outcome) == *step))
         .unwrap_or(ReplacementStep::Any);
     bevy::log::trace!(
         target: "verdigris::616.1",
@@ -720,10 +800,12 @@ fn choose<E: Event>(
         options = options.len(),
         "replacement step"
     );
-    let mut options: Vec<_> =
-        options.into_iter().filter(|(_, outcome)| ReplacementStep::of(outcome) == step).collect();
+    let mut options: Vec<_> = options
+        .into_iter()
+        .filter(|(_, outcome, _)| ReplacementStep::of(outcome) == step)
+        .collect();
     if let Some(index) =
-        options.iter().position(|(_, outcome)| is_follow_up_without_modification(outcome))
+        options.iter().position(|(_, outcome, _)| is_follow_up_without_modification(outcome))
     {
         bevy::log::trace!(
             target: "verdigris::616.1",
@@ -731,23 +813,29 @@ fn choose<E: Event>(
             options = options.len(),
             "a follow-up modification changes nothing about how the object enters, so it applies without a choice (702.109a, 702.152a, 702.185a create their delayed triggered ability as the permanent enters); the other modifications still apply next"
         );
-        return Some(options.swap_remove(index));
+        let (instance, outcome, _) = options.swap_remove(index);
+        return Some((instance, outcome));
     }
     match options.len() {
         0 => None,
-        1 => options.into_iter().next(),
+        1 => options.into_iter().next().map(|(instance, outcome, _)| (instance, outcome)),
         _ => {
-            let Some(player) = answers.affected_player(event) else {
-                return options.into_iter().next();
+            let split_pair_chooser = split_pair_chooser(&options);
+            let Some(player) = split_pair_chooser.or_else(|| answers.affected_player(event)) else {
+                let (instance, outcome, _) = options.into_iter().next()?;
+                return Some((instance, outcome));
             };
             let choice = actions::Choice::Replacement(actions::ReplacementChoice {
                 player,
-                options: options.iter().map(|(_, outcome)| outcome.clone()).collect(),
+                options: options.iter().map(|(_, outcome, _)| outcome.clone()).collect(),
             });
             choices_to_ask.push(rules::PendingReplacement {
                 choice: Some(choice),
                 event: Some(event.clone()),
-                options,
+                options: options
+                    .into_iter()
+                    .map(|(instance, outcome, _)| (instance, outcome))
+                    .collect(),
                 applied: applied.to_vec(),
                 remaining: Vec::new(),
             });
@@ -1319,7 +1407,10 @@ fn process_attempt<E: Event>(
 /// may replace that event” compares effect instances; a declined optional replacement still drops
 /// the set; and only
 /// `Draw`, `Mill`, `Create`, `Counter`, `DealDamage`, `LoseLife` and `GainLife` carry it on
-/// `ReplacedAttempt`.
+/// `ReplacedAttempt`. The one exception modelled is 903.9b: “This replacement effect may apply
+/// more than once to the same event. This is an exception to rule 614.5.” — its instance is
+/// offered again once another replacement has applied since it did, but not right after its
+/// own decline, where the event is unchanged and re-offering would loop.
 ///
 /// A `Modify` outcome keeps the event (614.1c): the modified event re-enters the pipeline, and when
 /// it has no modified form the unchanged event does, with the instance in the applied set. 616.1f:
@@ -1410,8 +1501,10 @@ fn process_attempt<E: Event>(
 /// priority, state-based-action and trigger consequences above are held. `choose`
 /// auto-accepts the first option when an event has no affected player (unreachable for
 /// `Draw`, which always carries `PLAYER`). A `Then` mixing may effects with a
-/// `MayOrElse` effect is not split, and a may effect whose chooser is not the affected
-/// player loses that chooser when the accepted branch clears the may markers.
+/// `MayOrElse` effect is not split. When the only options are one optional replacement's
+/// accepted and declined branches, the may effect's own chooser answers (903.9b: the
+/// commander’s owner, not its controller); beside another replacement the 616.1 choice
+/// still goes to the affected player and that chooser is lost.
 pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     mut incoming: MessageReader<Attempt<E>>,
     mut replaced: MessageReader<rules::ReplacedAttempt<E>>,

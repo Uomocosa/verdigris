@@ -29,6 +29,8 @@ pub const ORDER_TRIGGERS: actions::ChoiceId = actions::ChoiceId("603.3b");
 
 pub const GRAVEYARD_ORDER: actions::ChoiceId = actions::ChoiceId("404.3");
 
+pub const COMMANDER_RETURN: actions::ChoiceId = actions::ChoiceId("903.9a/commander-return");
+
 /// The shared yes/no choice of an optional instruction (603.5, 608.2d, 103.6).
 ///
 /// 603.5. Some triggered abilities’ effects are optional (they contain “may,” as in “At the

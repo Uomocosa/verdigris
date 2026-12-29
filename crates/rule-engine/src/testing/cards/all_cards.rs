@@ -371,6 +371,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::THUNDER_MAGIC,
     testing::TIME_AND_TIDE,
     testing::TEMPORAL_MASTERY,
+    testing::TIME_EBB,
     testing::TIME_WARP,
     testing::TOMAKUL_HONOR_GUARD,
     testing::TOPAN_FREEBLADE,

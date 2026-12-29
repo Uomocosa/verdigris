@@ -2,6 +2,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Entity, MessageReader, MessageWriter, Query};
 
+use crate::COMMANDER_RETURN;
 use crate::COMMANDER_RETURN_ASKED;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
@@ -11,7 +12,6 @@ use crate::rules;
 use crate::zones;
 
 const CAUSE: rules::EventId = rules::EventId("903.9a/commander-return");
-const CHOICE: actions::ChoiceId = actions::ChoiceId("903.9a/commander-return");
 
 /// 903.9a If a commander is in a graveyard or in exile and that object was put into that zone
 /// since the last time state-based actions were checked, its owner may put it into the command
@@ -25,10 +25,11 @@ const CHOICE: actions::ChoiceId = actions::ChoiceId("903.9a/commander-return");
 /// once. While the pick is open nobody has priority, so the commander returns before any
 /// player receives priority after entering that zone, as a state-based action would.
 ///
-/// 903.9b is not covered: “If a commander would be put into its owner’s hand or library from
-/// anywhere, its owner may put it into the command zone instead.” That is a replacement effect
-/// on the move (and may apply more than once to the same event); a commander bounced to hand
-/// stays in hand today — see the ignored test below.
+/// # See also
+///
+/// 903.9b If a commander would be put into its owner’s hand or library from anywhere, its owner
+/// may put it into the command zone instead. This replacement effect may apply more than once to
+/// the same event. This is an exception to rule 614.5.
 pub fn r903_9a_commander_returns_to_command_zone() -> ScheduleConfigs<ScheduleSystem> {
     (
         ask_about_commanders,
@@ -75,7 +76,7 @@ fn ask_about_commanders(
         held.insert(COMMANDER_RETURN_ASKED);
         commands.entity(commander).insert(held);
         asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
-            id: CHOICE,
+            id: COMMANDER_RETURN,
             player: players::PlayerId(***owner),
             source: Some(commander),
             among: actions::Candidates::Fixed(std::iter::once(commander).collect()),
@@ -95,7 +96,7 @@ fn put_chosen_commanders_into_command_zone(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != CHOICE {
+        if choice.id != COMMANDER_RETURN {
             continue;
         }
         let actions::Action::Choose(chosen) = &answered.answer else {
@@ -181,30 +182,6 @@ mod tests {
         assert!(
             game.card(buried_commander).is_in(GRAVEYARD).of(p1),
             "903.9a: its owner may put it into the command zone — and may decline"
-        );
-        Ok(())
-    }
-
-    #[test]
-    #[ignore = "known bug: a commander put into its owner’s hand goes to hand; expected: 903.9b \"If a commander would be put into its owner’s hand or library from anywhere, its owner may put it into the command zone instead\"; fix: a MoveToZone replacement for commander-designated objects moving to hand or library (903.9b may apply more than once to the same event, an exception to 614.5)"]
-    fn a_bounced_commander_may_go_to_the_command_zone_instead_of_hand() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.commanders([GRIZZLY_BEARS]).mana_pool(mana![2, G]),
-            P2.hand([UNSUMMON]).mana_pool(mana![U]),
-        ]);
-        let [commander] = game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(GRIZZLY_BEARS)?;
-        let [unsummon] = game.player(p2).cards_in(HAND).exactly::<1>(UNSUMMON)?;
-
-        game.play([p1.cast(commander).pass_priority(), p2.pass_priority()])?;
-        let [commander] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([
-            p1.pass_priority(),
-            p2.cast(unsummon).targeting(commander).pass_priority(),
-        ])?;
-
-        assert!(
-            game.player(p1).cards_in(COMMAND_ZONE).has(GRIZZLY_BEARS),
-            "903.9b: if a commander would be put into its owner’s hand or library from anywhere, its owner may put it into the command zone instead"
         );
         Ok(())
     }

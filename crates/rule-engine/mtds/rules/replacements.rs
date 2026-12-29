@@ -1,7 +1,9 @@
 use bevy::prelude::Entity;
 use vocabulary::logic::EventWithSource;
 
+use crate::comprehensive_rules;
 use crate::effects;
+use crate::events;
 use crate::rules;
 use vocabulary::logic::event::Event;
 
@@ -12,7 +14,7 @@ pub fn replacements<E: Event>(
 ) -> Vec<(rules::ReplacementInstance, rules::ReplacementOutcome)> {
     let target = rules::Target::event::<E>();
     let mut used_instances: Vec<(Entity, rules::Change)> = Vec::new();
-    answers
+    let mut found: Vec<(rules::ReplacementInstance, rules::ReplacementOutcome)> = answers
         .holder_changes(event, target)
         .into_iter()
         .filter_map(|change| {
@@ -90,7 +92,15 @@ pub fn replacements<E: Event>(
                 outcome,
             ))
         })
-        .collect()
+        .collect();
+    if E::ID == events::MoveToZone::ID
+        && let Some(object) = event.arg(events::MoveToZone::OBJECT).and_then(|value| value.entity())
+        && let Some(to) = event.arg(events::MoveToZone::TO).and_then(|value| value.entity())
+        && let Some(commander) = comprehensive_rules::r903_9b_commander_to_command_zone_instead::r903_9b_commander_to_command_zone_instead(answers, object, to)
+    {
+        found.push(commander);
+    }
+    found
 }
 
 #[cfg(test)]

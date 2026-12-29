@@ -131,4 +131,37 @@ mod tests {
         );
         assert_eq!(first_queued(&actions::AskQueue::default()), None);
     }
+
+    #[test]
+    fn an_unshareable_pick_keeps_its_source() {
+        let (game, [p1, ..]) = MockGame::new([P1, P2]);
+        let first = game.zone_entity(p1, BATTLEFIELD).unwrap();
+        let second = game.zone_entity(p1, HAND).unwrap();
+        let devour = |source: Entity, options: BTreeSet<Entity>| {
+            actions::Ask(actions::Choice::Pick(actions::PickChoice {
+                id: actions::ChoiceId("702.82a/devour"),
+                player: p1.id,
+                source: Some(source),
+                among: actions::Candidates::Fixed(options),
+                count: actions::Count::up_to(1),
+                ordered: false,
+            }))
+        };
+        let queue = actions::AskQueue(vec![
+            devour(first, BTreeSet::from([first])),
+            devour(second, BTreeSet::from([second])),
+        ]);
+        assert_eq!(
+            first_queued(&queue),
+            Some(actions::Choice::Pick(actions::PickChoice {
+                id: actions::ChoiceId("702.82a/devour"),
+                player: p1.id,
+                source: Some(first),
+                among: actions::Candidates::Fixed(BTreeSet::from([first])),
+                count: actions::Count::up_to(1),
+                ordered: false,
+            })),
+            "only shareable asks join, so a devour source is never dropped by guessing"
+        );
+    }
 }

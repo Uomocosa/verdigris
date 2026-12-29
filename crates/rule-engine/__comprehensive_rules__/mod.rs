@@ -177,3 +177,4 @@ pub mod r800_4a_priority_of_a_player_who_left;
 pub mod r903_10a_commander_damage;
 pub mod r903_8_commander_tax;
 pub mod r903_9a_commander_returns_to_command_zone;
+pub mod r903_9b_commander_to_command_zone_instead;
