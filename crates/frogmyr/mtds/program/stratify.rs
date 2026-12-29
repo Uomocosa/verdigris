@@ -80,17 +80,19 @@ pub fn stratify(program: &Program) -> Result<Vec<Vec<Rule>>, EngineError> {
             };
             for atom in atoms {
                 let dependency = strata.get(&atom.rel).copied().unwrap_or(0).saturating_add(offset);
-                if dependency > level {
-                    level = dependency;
-                }
+                level = level.max(dependency);
             }
         }
         level
     };
     let relation_count = strata.len();
     for _ in 0..relation_count {
+        let before = strata.clone();
         for rule in &ordered {
             strata.insert(rule.head.rel, required(rule, &strata));
+        }
+        if strata == before {
+            break;
         }
     }
     for rule in &ordered {
