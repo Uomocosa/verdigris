@@ -15,7 +15,7 @@ use crate::terms;
 /// ‘each’” and cleave’s “change its text by removing all text found within square brackets in
 /// the spell’s rules text”. The printed definition never changes; the spell on the stack has
 /// the changed text (`terms::CastForm::considered_definition`, 601.3e).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct TextChange {
     /// “If you chose to pay this spell’s overload cost” (702.96a), “If this spell’s cleave
     /// cost was paid” (702.148a): the cost whose payment changes the text.

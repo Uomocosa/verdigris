@@ -7,7 +7,7 @@ use crate::terms;
 ///
 /// `|` is the union of both events ("to cast or activate"), never `&`: in this syntax
 /// `&` restricts (a filter conjunction) and does not add events.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum CostEvents {
     Cast,
     Activate,

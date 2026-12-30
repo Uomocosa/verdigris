@@ -12,7 +12,7 @@ use crate::terms;
 /// No name, supertype or loyalty can be listed and Creature is always among the listed types, so a
 /// 708.2 list naming other characteristics (for example a non-creature face-down permanent) cannot
 /// be written yet.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize)]
 pub struct FaceDownCharacteristics {
     pub types: Vec<terms::CardType>,
     pub subtypes: Vec<terms::SubtypeId>,

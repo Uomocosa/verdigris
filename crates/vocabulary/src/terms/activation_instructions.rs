@@ -13,7 +13,7 @@ use crate::terms;
 ///
 /// Only `only_if` and `limit` are modelled today; the other kinds of instruction in 602.1b need a
 /// card that prints them.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize)]
 pub struct ActivationInstructions {
     pub only_if: Option<logic::Condition>,
     pub limit: terms::ActivationLimit,

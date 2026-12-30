@@ -9,7 +9,7 @@ use atomic_delegate_macros::atomic_delegates;
 /// total cost, and its instance is stamped by the enclosing keyword
 /// (`Keyword::abilities_with_instance`), as its casting cost is. A reduction naming
 /// it applies only when that cost was paid and chose an object.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct PaidWith {
     /// The cost's id (`terms::ActionCost::id`).
     pub id: terms::KeywordId,

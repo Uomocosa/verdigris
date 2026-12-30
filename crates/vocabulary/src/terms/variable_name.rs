@@ -1,7 +1,7 @@
 use crate::terms;
 
 /// The variable part of a mana cost: {X}, {Y} or {Z} when a card prints them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum VariableName {
     X,
     Y,

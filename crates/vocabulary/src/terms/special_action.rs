@@ -18,7 +18,7 @@ use crate::terms;
 /// `effect`; the generic legality reads the written `functions_in` and `only_if` and
 /// maps a failure to the owning rule's restriction ids. Priority (116.1) is not
 /// written here: each 116.2 rule's legality keeps it.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct SpecialAction {
     /// The cost paid to exile the card (702.143a “pay {2}”).
     pub cost: logic::Cost,

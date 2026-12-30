@@ -8,7 +8,7 @@ use crate::CREATURE_TYPES;
 use crate::events;
 
 /// The objects or players an ability applies to.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deref, serde::Serialize, serde::Deserialize)]
 pub struct Filter(logic::Condition);
 
 #[rustfmt::skip]

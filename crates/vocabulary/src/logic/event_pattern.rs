@@ -3,7 +3,7 @@ use crate::logic;
 use crate::terms;
 
 /// A pattern describing which past event a condition is about.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum EventPattern {
     Cast {
         caster: logic::Players,

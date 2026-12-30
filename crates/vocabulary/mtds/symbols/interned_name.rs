@@ -1,11 +1,9 @@
-use std::collections::HashMap;
-use std::sync::Mutex;
-use std::sync::OnceLock;
+use crate::datalog;
 
 pub fn interned_name(name: &str) -> &'static str {
-    static NAMES: OnceLock<Mutex<HashMap<String, &'static str>>> = OnceLock::new();
-    let names = NAMES.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut held = names.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut held = datalog::Symbols::interned_names()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some(interned) = held.get(name) {
         return interned;
     }

@@ -12,7 +12,7 @@ use crate::terms;
 /// (103.2b). The placement that puts the chosen card outside the game
 /// before the game starts (a `MockGame` setup’s `.companion(..)`) reads
 /// this written carrier, never the keyword’s id.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct RevealCompanion {
     pub condition: logic::Condition,
 }

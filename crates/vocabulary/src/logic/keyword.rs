@@ -21,6 +21,37 @@ pub struct Keyword {
     pub(crate) card_text: Option<terms::CardText>,
 }
 
+impl serde::Serialize for Keyword {
+    #[atomic_delegate(Keyword, Serialize)]
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Keyword {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        #[derive(serde::Deserialize)]
+        struct Raw {
+            id: terms::KeywordId,
+            abilities: Vec<terms::Modification>,
+            #[serde(default)]
+            redundant: bool,
+        }
+        let raw = Raw::deserialize(deserializer)?;
+        Ok(Self {
+            id: raw.id,
+            abilities: raw.abilities,
+            redundant: raw.redundant,
+            card_text: None,
+        })
+    }
+}
+
 impl Keyword {
     #[must_use]
     pub const fn from_plain(id: terms::KeywordId, abilities: Vec<terms::Modification>) -> Self {

@@ -7523,6 +7523,7 @@ dependencies = [
  "derive_more",
  "frogmyr",
  "postcard",
+ "serde",
  "thiserror 2.0.21",
  "vocabulary 0.0.2",
  "vocabulary-macros",

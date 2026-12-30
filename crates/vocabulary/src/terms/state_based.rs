@@ -8,7 +8,7 @@ use crate::terms;
 /// (704.3) checks the condition with the permanent as the ability's source, so "you"
 /// is its controller, and performs the effect then, simultaneously with the other
 /// state-based actions. 702.179a: "This is a state-based action."
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct StateBased {
     pub when: logic::Condition,
     pub then: logic::Effect,

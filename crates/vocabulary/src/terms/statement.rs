@@ -6,7 +6,7 @@ use frogmyr::Scope;
 use frogmyr::traits::to_datalog::ToDatalog;
 
 /// A named rule statement with a condition and an optional waiver.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct Statement<Id> {
     pub id: Id,
     pub condition: logic::Condition,

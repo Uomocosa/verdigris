@@ -7,7 +7,7 @@ use crate::logic;
 /// assigning combat damage (702.22j, 702.22k) read this written ability from the
 /// permanent's characteristics, never the keyword's id. `quality: None` is plain
 /// banding; `quality: Some(q)` is “bands with other [quality]”.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct Banding {
     pub quality: Option<logic::Filter>,
 }

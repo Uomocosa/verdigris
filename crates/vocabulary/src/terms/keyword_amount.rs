@@ -19,5 +19,5 @@ use derive_more::Deref;
 ///
 /// Limitation: N is fixed when the keyword is built. 702.1b’s “constantly reevaluated” variable
 /// needs `KeywordAmount` to hold an `Amount` instead of an `i32`; no card needs it yet.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref, serde::Serialize, serde::Deserialize)]
 pub struct KeywordAmount(pub i32);

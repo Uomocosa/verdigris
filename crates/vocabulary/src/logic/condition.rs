@@ -11,7 +11,7 @@ use frogmyr::Term;
 use frogmyr::traits::to_datalog::ToDatalog;
 
 /// A question asked of game state by an ability or a restriction.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Condition {
     Has(logic::ComponentRef),
     HasKeyword(terms::KeywordId),

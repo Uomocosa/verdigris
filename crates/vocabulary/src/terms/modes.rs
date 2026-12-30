@@ -8,7 +8,7 @@ use crate::terms;
 /// of those options is a mode. Modal cards printed prior to the Khans of Tarkir™ set didn’t use
 /// bulleted lists for the modes; these cards have received errata in the Oracle card reference so
 /// the modes do appear in a bulleted list.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct Modes {
     pub modes: Vec<logic::Effect>,
     /// How many modes are chosen, as printed on the card (700.2: “instructions for a player

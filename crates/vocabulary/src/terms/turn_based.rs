@@ -8,7 +8,7 @@ use crate::terms;
 /// characteristics and performs the effect then, with the permanent as the ability's source, so
 /// "you" is its controller. 702.26a: "During each player's untap step, before the active player
 /// untaps permanents, all phased-in permanents with phasing that player controls "phase out.""
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct TurnBased {
     pub moment: terms::TriggerEvent,
     pub then: logic::Effect,

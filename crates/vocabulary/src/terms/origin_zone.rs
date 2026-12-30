@@ -2,7 +2,7 @@ use crate::terms;
 
 /// The zone a spell is cast from, or is not cast from (601.2a: a spell is usually cast
 /// from the hand, but may be cast from elsewhere).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum OriginZone {
     In(terms::ZoneName),
     NotIn(terms::ZoneName),

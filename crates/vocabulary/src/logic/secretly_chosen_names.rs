@@ -13,7 +13,7 @@ use crate::terms;
 /// names on the card (`HiddenAgendaNames`). The placement reads this written
 /// carrier — how many names, whether face down, and into which zone — never the
 /// keyword’s id.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct SecretlyChosenNames {
     /// 702.106a: one card name chosen; 702.106f: two different cards named rather than one.
     pub count: u32,

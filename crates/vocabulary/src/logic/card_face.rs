@@ -6,7 +6,7 @@ use crate::terms;
 /// 712.8. Each face of a double-faced card that isn’t a meld card has its own set of
 /// characteristics. The front face of each meld card and the combined face formed by a
 /// meld pair each has its own set of characteristics.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct CardFace {
     pub name: terms::CardName,
     pub cost: logic::Mana,

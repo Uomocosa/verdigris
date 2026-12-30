@@ -7,7 +7,7 @@ use crate::terms;
 /// (702.158b), so it is held as a designation on the creature, never as a
 /// characteristic. The state-based action of 704.5u reads this written list
 /// from the sculptor's characteristics, never the keyword's id.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct SectorChoice {
     pub sectors: Vec<terms::Designation>,
 }

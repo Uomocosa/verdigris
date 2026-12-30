@@ -63,6 +63,7 @@ pub mod defending_player;
 pub mod definition_id;
 pub(crate) mod deserialize_entities;
 pub(crate) mod deserialize_entity;
+pub(crate) mod deserialize_name;
 pub mod designation;
 pub mod discarded;
 pub mod draws_per_turn;

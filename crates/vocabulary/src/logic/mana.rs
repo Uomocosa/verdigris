@@ -10,7 +10,9 @@ use crate::terms;
 /// 118.3a Paying mana is done by removing the indicated mana from a player’s mana pool.
 ///
 /// A whole cost is `logic::Cost`; this is only its mana part.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
+)]
 pub struct Mana {
     pub white: u8,
     pub blue: u8,

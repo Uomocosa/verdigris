@@ -5,7 +5,7 @@ use crate::terms;
 ///
 /// Static abilities do something all the time rather than being activated or triggered. They are
 /// written as statements, and they’re simply true.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum StaticAbility {
     Keyword(logic::Keyword),
     Continuous(Box<terms::Continuous>),

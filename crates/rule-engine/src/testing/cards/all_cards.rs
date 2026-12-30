@@ -420,6 +420,9 @@ pub const ALL_CARDS: &[testing::Card] = &[
 
 #[cfg(test)]
 mod tests {
+    use serde::Deserialize;
+
+    use crate::sdk;
     use crate::testing;
 
     #[test]
@@ -428,6 +431,39 @@ mod tests {
         let bears = (testing::GRIZZLY_BEARS.definition)();
         assert_eq!(*bears.name, "Grizzly Bears");
         assert!(testing::ALL_CARDS.iter().any(|card| card.name == testing::GRIZZLY_BEARS.name));
+        for card in testing::ALL_CARDS {
+            let definition = (card.definition)();
+            let bytes = postcard::to_allocvec(&definition)
+                .unwrap_or_else(|error| panic!("{}: {error}", card.name));
+            let back: vocabulary::logic::CardDefinition = postcard::from_bytes(&bytes)
+                .unwrap_or_else(|error| panic!("{}: {error}", card.name));
+            assert_eq!(back, definition, "{}", card.name);
+            let mut deserializer = postcard::Deserializer::from_bytes(&bytes);
+            let limited: Result<vocabulary::logic::CardDefinition, postcard::Error> =
+                vocabulary::logic::CardDefinition::deserialize(sdk::DepthLimitedDeserializer::new(
+                    &mut deserializer,
+                ));
+            assert_eq!(
+                limited.unwrap(),
+                definition,
+                "{} (depth-limited)",
+                card.name
+            );
+        }
+        for keyword in vocabulary::terms::ALL {
+            let keyword = keyword();
+            let bytes = postcard::to_allocvec(&keyword)
+                .unwrap_or_else(|error| panic!("{}: {error}", *keyword.id));
+            let back: vocabulary::logic::Keyword = postcard::from_bytes(&bytes)
+                .unwrap_or_else(|error| panic!("{}: {error}", *keyword.id));
+            assert_eq!(back, keyword, "{}", *keyword.id);
+            assert_eq!(
+                back.is_redundant(),
+                keyword.is_redundant(),
+                "{}: redundancy is not part of equality but must cross",
+                *keyword.id
+            );
+        }
     }
 
     #[test]

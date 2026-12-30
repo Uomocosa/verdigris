@@ -32,7 +32,7 @@ use crate::terms;
 /// “Exile.”
 ///
 /// 701.9a To discard a card, move it from its owner’s hand to that player’s graveyard.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum CostPart {
     /// Exile `count` cards matching `filter` from `from`, the caster's choice (702.138a escape:
     /// "Exile eight other cards from your graveyard"). The spell itself is on the stack when the

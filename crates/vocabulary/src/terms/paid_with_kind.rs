@@ -1,5 +1,5 @@
 /// Which characteristic of the object paid with a cost a reduction reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum PaidWithKind {
     /// The tapped creature’s power (702.180a).
     Power,

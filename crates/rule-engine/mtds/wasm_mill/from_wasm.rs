@@ -20,6 +20,7 @@ pub fn from_wasm(wasm: &[u8], fuel: u64, switch: u32) -> sdk::WasmMill {
         handle_by_player: HashMap::new(),
         player_by_handle: HashMap::new(),
         next_handle: 1,
+        name_budget_left: 1_024,
         errors,
     }
 }

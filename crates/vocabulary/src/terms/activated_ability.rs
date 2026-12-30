@@ -20,7 +20,7 @@ use crate::terms;
 /// 605.1a An activated ability is a mana ability if it meets all of the following criteria: it
 /// doesn’t require a target (see rule 115.6), it could add mana to a player’s mana pool when it
 /// resolves, and it’s not a loyalty ability. (See rule 606, “Loyalty Abilities.”)
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum ActivatedAbility {
     /// A mana-producing ability: no target, no stack.
     Mana {

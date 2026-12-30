@@ -1,3 +1,4 @@
+use crate::datalog;
 use crate::logic;
 use crate::terms;
 use std::fmt::Display;
@@ -5,11 +6,31 @@ use std::fmt::Display;
 use atomic_delegate_macros::atomic_delegates;
 
 /// Identifies a restriction by card, kind and event.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize)]
 pub struct RestrictionId {
     pub card: &'static str,
     pub kind: &'static str,
     pub event: terms::EventId,
+}
+
+impl<'de> serde::Deserialize<'de> for RestrictionId {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        #[derive(serde::Deserialize)]
+        struct Raw {
+            card: String,
+            kind: String,
+            event: terms::EventId,
+        }
+        let raw = Raw::deserialize(deserializer)?;
+        Ok(Self {
+            card: datalog::Symbols::deserialize_name(raw.card).map_err(serde::de::Error::custom)?,
+            kind: datalog::Symbols::deserialize_name(raw.kind).map_err(serde::de::Error::custom)?,
+            event: raw.event,
+        })
+    }
 }
 
 impl RestrictionId {

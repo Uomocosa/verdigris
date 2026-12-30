@@ -2,7 +2,7 @@ use crate::terms;
 
 /// A cost that taps other creatures the activator controls (118.12: the player carries out the
 /// instructions in the cost; 702.122a, 702.171a, 702.184a).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum TapOthers {
     /// “Tap any number of other untapped creatures you control with total power N or greater”
     /// (702.122a crew, 702.171a saddle).

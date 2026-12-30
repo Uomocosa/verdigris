@@ -25,7 +25,7 @@ use crate::terms;
 ///
 /// let _ = additional_cost(terms::KeywordId("test/draw")).may(draw(1));
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize)]
 pub struct Cost {
     pub mana: logic::Mana,
     pub parts: Vec<terms::CostPart>,

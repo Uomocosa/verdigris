@@ -6,7 +6,9 @@
 /// `CastForm::for_alternative_cost` reads it from there instead of comparing keyword
 /// ids. Later ways to cast (bestow, mutate, face down) say their form the same way,
 /// in this one carrier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
+)]
 pub enum CastFormKind {
     /// 118.9: an alternative cost that casts the card as printed.
     #[default]

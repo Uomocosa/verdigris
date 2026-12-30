@@ -7,7 +7,7 @@ use crate::terms;
 /// reference holds no code and can be written as bytes. Two references are
 /// still the same definition when their ids are equal; the meaning takes no
 /// part in comparing or hashing.
-#[derive(Clone)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct DefinitionRef {
     pub id: terms::DefinitionId,
     pub meaning: Box<logic::Condition>,

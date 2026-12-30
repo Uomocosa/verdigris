@@ -9,6 +9,8 @@ pub mod traits;
 
 mod actor;
 mod apply_error;
+mod depth_guard;
+mod depth_limited_deserializer;
 pub mod events;
 mod plugin_change;
 mod plugin_rules;
@@ -19,6 +21,8 @@ pub use actor::Actor;
 pub use apply_error::ApplyError;
 pub use basic::structs::{PendingQuestion, Seen, Waiting};
 pub use basic::type_aliases::Plugin;
+pub use depth_guard::DepthGuard;
+pub use depth_limited_deserializer::{DepthLimitedDeserializer, MAX_DEPTH};
 pub use events::Events;
 pub use plugin_change::PluginChange;
 pub use plugin_rules::PluginRules;

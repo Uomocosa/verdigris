@@ -1,5 +1,5 @@
 /// The words a text change replaces or removes (702.96a, 702.148a).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum TextChangeKind {
     /// 702.96a: “replacing all instances of the word ‘target’ with the word ‘each’”.
     ReplaceAllTargetWithEach,

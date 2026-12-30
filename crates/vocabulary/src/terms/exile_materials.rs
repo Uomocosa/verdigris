@@ -7,7 +7,7 @@ use crate::logic;
 /// `filter` is the printed description of the materials; rule 702.167b says a description
 /// using only a card type or subtype (without the word "card") refers to either kind of
 /// object, so the engine pairs the filter with each zone.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct ExileMaterials {
     pub minimum: u32,
     /// `None` is an unbounded “one or more”: no printed maximum.

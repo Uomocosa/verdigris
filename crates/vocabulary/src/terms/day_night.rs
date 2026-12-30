@@ -8,7 +8,9 @@ use bevy::prelude::Resource;
 /// keyword abilities (see rule 702.145). Other effects can also make it day or night. Once it
 /// has become day or night, the game will have exactly one of those designations from that
 /// point forward.
-#[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(
+    Resource, Debug, Default, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub enum DayNight {
     /// The game starts with neither designation (730.1).
     #[default]

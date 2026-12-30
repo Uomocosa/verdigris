@@ -9,7 +9,7 @@ use crate::terms;
 /// modifier. Objects can have some or all of these characteristics. Any other information about an
 /// object isn’t a characteristic. For example, characteristics don’t include whether a permanent is
 /// tapped, a spell’s target, an object’s owner or controller, what an Aura enchants, and so on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct CharacteristicOf {
     pub characteristic: terms::Characteristic,
     pub subject: terms::Subject,

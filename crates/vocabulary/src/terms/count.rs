@@ -3,7 +3,7 @@ use crate::terms;
 
 /// What a count counts: the objects or players named by an event argument, or the objects
 /// matching a filter.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Count {
     Arg(terms::ArgId),
     Matching(logic::Filter),

@@ -5,7 +5,7 @@
 /// back.) There are three kinds of double-faced cards: nonmodal double-faced cards
 /// (previously called “transforming double-faced cards”), modal double-faced cards, and
 /// meld cards.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum DoubleFacedKind {
     /// 712.2: cast front face up by default, cast or enter “transformed” (back face
     /// up) only when an effect allows it (712.11a, 712.14a).

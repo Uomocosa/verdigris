@@ -5,7 +5,7 @@ use crate::terms::{
 };
 
 /// How a rule changes the event it applies to.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Change {
     AsThough {
         holder: ArgRef,

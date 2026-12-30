@@ -10,7 +10,7 @@ use atomic_delegate_macros::atomic_delegates;
 /// slot unstated); otherwise the later effect is chained whole after every instruction
 /// already here, so nothing of it is dropped and it runs in the order written (608.2c).
 /// When the follow-ups are full the later effect is chained whole too.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct Effect {
     pub kind: terms::EffectKind,
     pub follow_ups: [Option<terms::EffectKind>; 4],

@@ -2,7 +2,7 @@ use crate::logic;
 use crate::terms;
 
 /// A change to an object's characteristics applied in a layer.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Layered {
     ModifyPT {
         power: i32,

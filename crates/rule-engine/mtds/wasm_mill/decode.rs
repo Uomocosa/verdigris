@@ -1,13 +1,24 @@
+use serde::Deserialize;
+use vocabulary::datalog::Symbols;
 use vocabulary::logic::{Action, Outcome, PutObjects};
 
 use crate::sdk;
 
-pub fn decode(wasm: &sdk::WasmMill, bytes: &[u8]) -> Result<Outcome, String> {
-    let (outcome, rest) = postcard::take_from_bytes::<Outcome>(bytes)
-        .map_err(|error| format!("the guest output is not an outcome: {error}"))?;
-    if !rest.is_empty() {
-        return Err(String::from("the guest output has trailing bytes"));
-    }
+pub fn decode(wasm: &mut sdk::WasmMill, bytes: &[u8]) -> Result<Outcome, String> {
+    let (read, left) = Symbols::with_name_budget(wasm.name_budget_left, || {
+        let mut deserializer = postcard::Deserializer::from_bytes(bytes);
+        let outcome = Outcome::deserialize(sdk::DepthLimitedDeserializer::new(&mut deserializer))
+            .map_err(|error| format!("the guest output is not an outcome: {error}"))?;
+        let rest = deserializer
+            .finalize()
+            .map_err(|error| format!("the guest output is not an outcome: {error}"))?;
+        if !rest.is_empty() {
+            return Err(String::from("the guest output has trailing bytes"));
+        }
+        Ok(outcome)
+    });
+    wasm.name_budget_left = left;
+    let outcome = read?;
     let mut actions = Vec::new();
     for action in outcome.actions {
         actions.push(match action {
@@ -55,21 +66,42 @@ mod tests {
         let guest_player = vocabulary::terms::PlayerId(Entity::from_bits(u64::from(handle)));
         let outcome = put(top(5).of(LIBRARY.of(guest_player))).into(EXILE.of(guest_player));
         let bytes = postcard::to_allocvec(&outcome).unwrap();
-        let decoded = decode(&wasm, &bytes).unwrap();
+        let decoded = decode(&mut wasm, &bytes).unwrap();
         assert_eq!(decoded.actions.len(), 1);
         assert_eq!(
             decoded,
             put(top(5).of(LIBRARY.of(player))).into(EXILE.of(player))
         );
         assert!(
-            decode(&wasm, &[0x80]).is_err(),
+            decode(&mut wasm, &[0x80]).is_err(),
             "truncated bytes are refused"
         );
         let mut trailing = bytes;
         trailing.push(0);
         assert!(
-            decode(&wasm, &trailing).is_err(),
+            decode(&mut wasm, &trailing).is_err(),
             "trailing bytes are refused"
+        );
+        let named_zone = vocabulary::terms::Zone::Owned {
+            name: vocabulary::terms::OwnedZoneName::new(vocabulary::terms::ZoneName::Library),
+            of: vocabulary::terms::Subject::One(vocabulary::terms::ArgRef::Arg(
+                vocabulary::terms::ArgId("cardbytes-budget-test/guest-name"),
+            )),
+        };
+        let named = put(top(1).of(named_zone)).into(EXILE.of(guest_player));
+        let named_bytes = postcard::to_allocvec(&named).unwrap();
+        wasm.name_budget_left = 0;
+        assert!(
+            decode(&mut wasm, &named_bytes).is_err(),
+            "a new name over the guest's budget is refused"
+        );
+        assert_eq!(wasm.name_budget_left, 0);
+        wasm.name_budget_left = 1;
+        assert!(decode(&mut wasm, &named_bytes).is_ok());
+        assert_eq!(wasm.name_budget_left, 0, "the new name spent the budget");
+        assert!(
+            decode(&mut wasm, &named_bytes).is_ok(),
+            "the same name again is already known, so it is free"
         );
     }
 }

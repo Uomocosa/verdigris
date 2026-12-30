@@ -1,5 +1,5 @@
 /// How a type-changing effect treats prior types and subtypes (205.1b).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum BecomeTypesRetention {
     /// All prior types, supertypes and subtypes are retained: "in addition to its other
     /// types" (702.161a living metal) and "becomes an artifact creature" (702.122a crew).

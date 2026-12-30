@@ -9,7 +9,7 @@ use crate::terms;
 ///
 /// `cast()` and `activate()` combine with `|` ("to cast or activate"); `&` never
 /// unions events here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct CostPattern {
     pub events: terms::CostEvents,
     pub from: Option<terms::OriginZone>,

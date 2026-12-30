@@ -12,7 +12,7 @@
 /// need to have a sorcery card they could cast. Effects that would preclude that player from
 /// casting a sorcery spell don’t affect the player’s capability to perform that action (unless the
 /// action is actually casting a sorcery spell).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Timing {
     Instant,
     Sorcery,

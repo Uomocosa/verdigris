@@ -3,7 +3,7 @@ use crate::terms;
 
 /// “any number of” cards matching a filter, chosen by a player (608.2d). The count is the
 /// number the player picks, which the entering choice of 702.38a reads back as `ChosenAsEnters`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct AnyNumberOf {
     pub filter: logic::Filter,
 }

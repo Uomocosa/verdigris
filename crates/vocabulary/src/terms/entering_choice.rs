@@ -6,7 +6,7 @@ use crate::terms;
 ///
 /// A choose-an-opponent choice is two choices before it enters: the opponent, then that
 /// player may put the follow-up's counters on it (the count is then 1, or 0 if they decline).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum EnteringChoice {
     /// 702.38a: reveal any number of cards matching the filter (amplify).
     Reveal(terms::AnyNumberOf),

@@ -17,7 +17,7 @@
 ///
 /// 701.13a To exile an object, move it to the exile zone from wherever it is. See rule 406,
 /// “Exile.”
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum SelfCost {
     Discard,
     /// The exile action paid as an activation cost (702.97a scavenge).

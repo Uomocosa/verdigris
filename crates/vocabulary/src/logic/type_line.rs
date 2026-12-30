@@ -21,7 +21,7 @@ use crate::terms;
 /// land no longer has its old land type") would replace the old land types. No card in
 /// the pool sets a land's subtype to a basic land type this way (grep for
 /// `becomes(.*(ISLAND|FOREST|MOUNTAIN|SWAMP|PLAINS))` in `testing/` and `keywords/`).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize)]
 pub struct TypeLine {
     pub supertypes: Vec<terms::Supertype>,
     pub types: Vec<terms::CardType>,

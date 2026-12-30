@@ -13,7 +13,7 @@
 ///
 /// 701.26b To untap a permanent, rotate it back to the upright position from a sideways position.
 /// Only tapped permanents can be untapped.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum PermanentActivation {
     Tap,
     Untap,

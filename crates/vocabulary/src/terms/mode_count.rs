@@ -1,7 +1,7 @@
 use crate::terms;
 
 /// The most modes a player may choose for a modal spell or ability (700.2).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum ModeMax {
     Number(u32),
     All,
@@ -14,7 +14,7 @@ pub enum ModeMax {
 /// of those options is a mode. Modal cards printed prior to the Khans of Tarkir™ set didn’t use
 /// bulleted lists for the modes; these cards have received errata in the Oracle card reference so
 /// the modes do appear in a bulleted list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct ModeCount {
     pub min: u32,
     pub max: terms::ModeMax,

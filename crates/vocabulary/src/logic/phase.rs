@@ -6,7 +6,7 @@ use crate::logic;
 /// main, and ending. Each of these phases takes place every turn, even if nothing happens during
 /// the phase. The beginning, combat, and ending phases are further broken down into steps, which
 /// proceed in order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Phase {
     Beginning,
     PrecombatMain,

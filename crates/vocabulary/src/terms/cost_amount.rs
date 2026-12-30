@@ -5,7 +5,7 @@ use crate::terms;
 ///
 /// The amount is a mana cost once, or once per matching object when `per` counts the
 /// matches (702.41a).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct CostAmount {
     pub mana: logic::Mana,
     pub per: Option<terms::Count>,

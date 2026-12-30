@@ -5,7 +5,7 @@ use frogmyr::EngineError;
 use frogmyr::Scope;
 use frogmyr::traits::to_datalog::ToDatalog;
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 /// How a quantity is compared with a threshold in a condition.
 pub enum Comparison {
     OrMore(i32),
@@ -14,9 +14,59 @@ pub enum Comparison {
     GreaterThan(i32),
     LessThan(i32),
     /// The quantity is compared with another object's characteristic (CR 702.118b).
-    Characteristic(CmpOp, Box<terms::CharacteristicOf>),
+    Characteristic(
+        #[serde(
+            serialize_with = "serialize_cmp_op",
+            deserialize_with = "deserialize_cmp_op"
+        )]
+        CmpOp,
+        Box<terms::CharacteristicOf>,
+    ),
     /// The quantity is compared with another player's quantity (dethrone 702.105a).
-    PlayerQuantity(CmpOp, Box<terms::PlayerQuantityOf>),
+    PlayerQuantity(
+        #[serde(
+            serialize_with = "serialize_cmp_op",
+            deserialize_with = "deserialize_cmp_op"
+        )]
+        CmpOp,
+        Box<terms::PlayerQuantityOf>,
+    ),
+}
+
+fn serialize_cmp_op<S>(
+    op: &impl std::borrow::Borrow<CmpOp>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    let index = match op.borrow() {
+        CmpOp::Eq => 0_u8,
+        CmpOp::Ne => 1,
+        CmpOp::Lt => 2,
+        CmpOp::Le => 3,
+        CmpOp::Gt => 4,
+        CmpOp::Ge => 5,
+    };
+    serializer.serialize_u8(index)
+}
+
+fn deserialize_cmp_op<'de, D>(deserializer: D) -> Result<CmpOp, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let index = <u8 as serde::Deserialize>::deserialize(deserializer)?;
+    match index {
+        0 => Ok(CmpOp::Eq),
+        1 => Ok(CmpOp::Ne),
+        2 => Ok(CmpOp::Lt),
+        3 => Ok(CmpOp::Le),
+        4 => Ok(CmpOp::Gt),
+        5 => Ok(CmpOp::Ge),
+        other => Err(serde::de::Error::custom(format!(
+            "comparison operator index {other} is not one of 0..=5"
+        ))),
+    }
 }
 
 #[rustfmt::skip]

@@ -1,7 +1,7 @@
 use crate::logic;
 
 /// The time window in which a past event is counted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Window {
     /// Only events in the current turn.
     ThisTurn,

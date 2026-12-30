@@ -11,7 +11,7 @@ use crate::terms;
 /// (702.102a: “applies while the card with fuse is in a player's hand”). The
 /// engine reads this written carrier (`CardDefinition::has_fuse`), never the
 /// keyword's id.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct CastBothHalves {
     pub functions_in: Option<terms::ZoneName>,
 }

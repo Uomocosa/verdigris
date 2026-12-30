@@ -8,7 +8,7 @@ use crate::terms;
 /// targets are object(s) and/or player(s) the spell or ability will affect. These targets are
 /// declared as part of the process of putting the spell or ability on the stack. The targets can’t
 /// be changed except by another spell or ability that explicitly says it can do so.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Target {
     Event(terms::EventId),
     Result(terms::ResultId),

@@ -13,6 +13,7 @@ pub struct WasmMill {
     pub(crate) handle_by_player: HashMap<players::PlayerId, u32>,
     pub(crate) player_by_handle: HashMap<u32, players::PlayerId>,
     pub(crate) next_handle: u32,
+    pub(crate) name_budget_left: usize,
     pub errors: Vec<String>,
 }
 
@@ -28,7 +29,7 @@ impl WasmMill {
 
 #[atomic_delegates]
 impl WasmMill {
-    pub(crate) fn decode(&self, bytes: &[u8]) -> Result<Outcome, String> {}
+    pub(crate) fn decode(&mut self, bytes: &[u8]) -> Result<Outcome, String> {}
 
     pub(crate) fn handle_for(&mut self, player: players::PlayerId) -> u32 {}
 

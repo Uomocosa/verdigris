@@ -4,7 +4,7 @@ use crate::logic;
 use crate::terms;
 
 /// 614.1c/d. What a replacement changes about how a permanent enters.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum EnteringModification {
     /// “enters tapped” (110.5b is the untapped default).
     EntersTapped,

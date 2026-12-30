@@ -11,7 +11,9 @@
 ///
 /// 702.177a An exhaust ability is a special kind of activated ability. “Exhaust — [Cost]:
 /// [Effect]” means “[Cost]: [Effect]. Activate only once.”
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
+)]
 pub enum ActivationLimit {
     /// No printed restriction on the number of activations.
     #[default]

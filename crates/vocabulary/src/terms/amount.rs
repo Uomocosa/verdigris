@@ -8,7 +8,7 @@ use derive_more::From;
 /// It can be fixed, read from an event argument, read from an object's characteristic, read as
 /// the counters of a kind on an object, counted from objects matching a filter, or combined with
 /// saturating arithmetic.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, From)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, From, serde::Serialize, serde::Deserialize)]
 pub enum Amount {
     Fixed(u32),
     /// A fixed quantity a power/toughness change may state negatively (“−1/−1”);

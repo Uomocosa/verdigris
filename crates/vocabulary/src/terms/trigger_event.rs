@@ -3,7 +3,7 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
 /// The event that makes a triggered ability trigger.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum TriggerEvent {
     BeginningOfStep(logic::Step, logic::Players),
     /// The next time this step begins, for the given players; a delayed triggered ability fires

@@ -3,7 +3,7 @@ use atomic_delegate_macros::atomic_delegates;
 
 /// The effects that follow an effect in card text. This is the one representation used by both
 /// resolution (608.2) and hook / replacement follow-ups.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Then {
     Effects(Vec<logic::Effect>),
 }

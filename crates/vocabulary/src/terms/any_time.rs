@@ -7,7 +7,7 @@ use crate::terms;
 /// the settle slot checks the condition, with the permanent as the ability’s source, and
 /// performs the effect then. 702.131b: “Any time you control ten or more permanents and you
 /// don’t have the city’s blessing, you get the city’s blessing for the rest of the game.”
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct AnyTime {
     pub when: logic::Condition,
     pub then: logic::Effect,

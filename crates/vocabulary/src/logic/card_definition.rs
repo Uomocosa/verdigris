@@ -25,7 +25,7 @@ use bevy::prelude::Component;
 /// the face that's up, which is 712.8d/e for a permanent. The mana-value exception
 /// (712.8e) is not `Deref`'s: mana value is computed from the printed characteristics
 /// in the layers, and a back face's own cost is not its mana value.
-#[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Component, Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum CardDefinition {
     /// One printed face.
     Single(logic::CardFace),

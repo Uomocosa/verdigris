@@ -8,7 +8,7 @@ use crate::terms;
 /// Plain data: the component's fixed `ComponentId` and nothing else (no
 /// `TypeId`, no function), so a condition can be written as bytes. The
 /// rule engine turns the id back into a component lookup in its one table.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct ComponentRef {
     pub id: terms::ComponentId,
 }

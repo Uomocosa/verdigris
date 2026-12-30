@@ -8,7 +8,7 @@ use crate::terms;
 ///
 /// Triggered abilities have a trigger condition and an effect. They are written as
 /// “[When/Whenever/At] [trigger condition or event], [effect]. [Instructions (if any).]”
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct TriggeredAbility {
     pub event: terms::TriggerEvent,
     pub intervening_if: Option<logic::Condition>,

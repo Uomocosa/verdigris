@@ -15,7 +15,7 @@ use crate::terms;
 /// (`CardDefinition::may_be_commander_with`) collects what each partner
 /// ability wrote so the setup that places two commanders can ask, never a
 /// keyword id.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct MayBeCommanderWith {
     /// What the other commander must be.
     pub quality: logic::Filter,

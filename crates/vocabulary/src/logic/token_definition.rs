@@ -12,7 +12,7 @@ use std::hash::Hash;
 /// named (`create(2, servo_token)` calls `servo_token` there and then), so
 /// card data holds no function. A token whose text creates itself cannot
 /// be built this way; a self-copying token is `create(1, copy_of(THIS))`.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct TokenDefinition {
     definition: Box<logic::CardDefinition>,
 }

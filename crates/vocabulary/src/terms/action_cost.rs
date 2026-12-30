@@ -26,7 +26,7 @@ use crate::terms;
 /// `repeatable` default to announced / false on a rather-than cost. The turn-up half of a
 /// face-down ability (702.37e) carries `turn_up_cost` and rides this carrier from the
 /// battlefield; the cast readers skip a cost carrying it.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct ActionCost {
     /// The keyword that grants this cost (702.34a flashback, 702.33a kicker), read back by
     /// `Condition::PaidAlternativeCost` / `Condition::PaidAdditionalCost`.

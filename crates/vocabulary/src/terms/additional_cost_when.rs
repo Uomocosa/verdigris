@@ -15,7 +15,7 @@
 /// 702.172a Spree is a static ability found on some modal spells (see rule 700.2) that applies
 /// while the spell on the stack. Spree means “Choose one or more modes. As an additional cost to
 /// cast this spell, pay the costs associated with those modes.”
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum AdditionalCostWhen {
     /// Announced as the spell is cast, whether or not any cost is paid (601.2b: “the player
     /// announces their intentions to pay any or all of those costs”): kicker (702.33a), bargain

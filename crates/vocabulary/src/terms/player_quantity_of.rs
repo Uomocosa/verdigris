@@ -2,7 +2,7 @@ use crate::logic;
 use crate::terms;
 
 /// A quantity belonging to a particular player.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct PlayerQuantityOf {
     pub quantity: terms::PlayerQuantity,
     pub player: terms::Subject,

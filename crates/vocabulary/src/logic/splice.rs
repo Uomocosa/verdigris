@@ -11,7 +11,7 @@ use crate::terms;
 /// that may be spliced onto the spell being cast and to charge the splice cost
 /// (601.2b, 601.2f–h), and append the spliced card's own spell effect to the
 /// spell's (702.47c/d), never the keyword's id.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct Splice {
     /// 702.47a: the quality of spell this card may be spliced onto.
     pub quality: logic::Filter,

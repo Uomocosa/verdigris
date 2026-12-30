@@ -3,7 +3,7 @@ use bevy::prelude::Entity;
 use crate::terms;
 
 /// How long an effect lasts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Duration {
     /// 610.1. A one-shot effect does something just once and doesn’t have a duration. Examples
     /// include dealing damage, destroying a permanent, creating a token, and moving an object
@@ -28,7 +28,13 @@ pub enum Duration {
     ///
     /// The payload is that creature: the effect ends when the Equipment is no longer attached
     /// to it (701.3d: “becoming unattached” also includes either object leaving its zone).
-    UntilUnattached(Entity),
+    UntilUnattached(
+        #[serde(
+            serialize_with = "crate::terms::serialize_entity::serialize_entity",
+            deserialize_with = "crate::terms::deserialize_entity::deserialize_entity"
+        )]
+        Entity,
+    ),
 }
 
 impl Duration {
