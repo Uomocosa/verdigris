@@ -60,6 +60,10 @@ pub enum CardDefinition {
     },
 }
 
+impl logic::ComponentIdentity for CardDefinition {
+    const ID: terms::ComponentId = terms::ComponentId("card_definition");
+}
+
 impl std::ops::Deref for CardDefinition {
     type Target = logic::CardFace;
 

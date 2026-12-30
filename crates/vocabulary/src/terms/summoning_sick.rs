@@ -1,3 +1,5 @@
+use crate::logic;
+use crate::terms;
 use bevy::prelude::Component;
 
 /// 302.6.
@@ -9,3 +11,7 @@ use bevy::prelude::Component;
 /// called the “summoning sickness” rule.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SummoningSick;
+
+impl logic::ComponentIdentity for SummoningSick {
+    const ID: terms::ComponentId = terms::ComponentId("summoning_sick");
+}

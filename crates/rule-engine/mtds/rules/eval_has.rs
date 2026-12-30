@@ -1,5 +1,3 @@
-use std::any::TypeId;
-
 use bevy::prelude::Entity;
 
 use crate::cards;
@@ -19,15 +17,15 @@ pub fn eval_has(
         return false;
     };
     if look_back && let Some(last_known) = found.get::<zones::LastKnown>() {
-        if component.type_id == TypeId::of::<cards::Creature>() {
+        if *component == rules::ComponentRef::of::<cards::Creature>() {
             return last_known.characteristics.on_battlefield
                 && last_known.characteristics.types.contains(&cards::CardType::Creature);
         }
-        if component.type_id == TypeId::of::<cards::OnBattlefield>() {
+        if *component == rules::ComponentRef::of::<cards::OnBattlefield>() {
             return last_known.characteristics.on_battlefield;
         }
     }
-    if component.type_id == TypeId::of::<cards::OnBattlefield>()
+    if *component == rules::ComponentRef::of::<cards::OnBattlefield>()
         && !found.contains::<cards::PhasedOut>()
         && !found.contains::<cards::PhasedOutIndirectly>()
         && found
@@ -41,7 +39,7 @@ pub fn eval_has(
         );
         return true;
     }
-    found.contains_type_id(component.type_id)
+    rules::ComponentTable::has(component.id, &found)
 }
 
 #[cfg(test)]

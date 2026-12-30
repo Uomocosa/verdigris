@@ -42,6 +42,7 @@ impl LinkedObjects {
 }
 
 impl EntityComponent for LinkedObjects {
+    const ID: terms::ComponentId = terms::ComponentId("linked_objects");
     fn targets(&self) -> Vec<Entity> {
         let Self(map) = self;
         map.values().flatten().copied().collect()

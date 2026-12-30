@@ -1,3 +1,5 @@
+use crate::logic;
+use crate::terms;
 use bevy::prelude::Component;
 
 /// 110.1.
@@ -7,3 +9,7 @@ use bevy::prelude::Component;
 /// being a permanent as it’s moved to another zone by an effect or rule.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OnBattlefield;
+
+impl logic::ComponentIdentity for OnBattlefield {
+    const ID: terms::ComponentId = terms::ComponentId("on_battlefield");
+}

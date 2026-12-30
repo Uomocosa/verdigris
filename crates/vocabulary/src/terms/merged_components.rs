@@ -1,4 +1,5 @@
 use crate::logic;
+use crate::terms;
 use bevy::prelude::{Component, Entity};
 use derive_more::Deref;
 
@@ -19,6 +20,7 @@ pub struct MergedComponents(pub Vec<Entity>);
 
 #[rustfmt::skip]
 impl logic::entity_component::EntityComponent for MergedComponents {
+    const ID: terms::ComponentId = terms::ComponentId("merged_components");
     fn targets(&self) -> Vec<Entity> { (**self).clone() }
 }
 

@@ -56,10 +56,12 @@ mod named_subject;
 pub use named_subject::NamedSubject;
 
 mod pending_replacement;
+pub use basic::structs::ComponentTableEntry;
 pub use basic::structs::FunctioningStaticChange;
 pub use basic::structs::PendingEntering;
 pub use basic::structs::SpecialActionMove;
 pub use basic::structs::SpecialActionRestrictions;
+pub use basic::type_aliases::{ComponentTargets, HasComponent};
 pub use pending_replacement::PendingReplacement;
 
 mod replacement_state;
@@ -91,6 +93,9 @@ pub use vocabulary::terms::MaximumHandSize;
 pub use vocabulary::terms::maximum_hand_size;
 
 pub use vocabulary::logic::ComponentRef;
+
+mod component_table;
+pub use component_table::ComponentTable;
 
 pub use vocabulary::logic::Condition;
 

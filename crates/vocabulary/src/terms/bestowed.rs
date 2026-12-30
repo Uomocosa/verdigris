@@ -1,3 +1,4 @@
+use crate::logic;
 use bevy::prelude::Component;
 use derive_more::Deref;
 
@@ -13,6 +14,10 @@ use crate::terms;
 /// ability and rule 601.2c. See also rule 303.4.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct Bestowed(pub terms::KeywordId);
+
+impl logic::ComponentIdentity for Bestowed {
+    const ID: terms::ComponentId = terms::ComponentId("bestowed");
+}
 
 #[cfg(test)]
 mod tests {

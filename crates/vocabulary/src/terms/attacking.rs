@@ -1,3 +1,4 @@
+use crate::logic;
 use bevy::prelude::Component;
 use derive_more::Deref;
 
@@ -33,3 +34,7 @@ use crate::terms;
 /// `BecomeAttacking.player`.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct Attacking(pub terms::PlayerId);
+
+impl logic::ComponentIdentity for Attacking {
+    const ID: terms::ComponentId = terms::ComponentId("attacking");
+}

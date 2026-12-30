@@ -13,5 +13,6 @@ pub struct Owner(pub terms::PlayerId);
 
 #[rustfmt::skip]
 impl logic::entity_component::EntityComponent for Owner {
+    const ID: terms::ComponentId = terms::ComponentId("owner");
     fn targets(&self) -> Vec<Entity> { vec![***self] }
 }

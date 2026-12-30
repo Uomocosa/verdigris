@@ -1,3 +1,5 @@
+use crate::logic;
+use crate::terms;
 use bevy::prelude::Component;
 
 /// 508.1a
@@ -15,3 +17,7 @@ use bevy::prelude::Component;
 /// battlefield attacking (508.4) never receives it, because it was never chosen (508.1a).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChosenToAttack;
+
+impl logic::ComponentIdentity for ChosenToAttack {
+    const ID: terms::ComponentId = terms::ComponentId("chosen_to_attack");
+}

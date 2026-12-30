@@ -1,4 +1,5 @@
 use crate::logic::entity_component::EntityComponent;
+use crate::terms;
 use std::collections::BTreeSet;
 
 use bevy::prelude::{Component, Entity};
@@ -24,6 +25,7 @@ impl Band {
 
 #[rustfmt::skip]
 impl EntityComponent for Band {
+    const ID: terms::ComponentId = terms::ComponentId("band");
     fn targets(&self) -> Vec<Entity> { self.members() }
 }
 

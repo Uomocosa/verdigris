@@ -1,4 +1,5 @@
 use crate::logic::entity_component::EntityComponent;
+use crate::terms;
 use std::collections::BTreeSet;
 
 use bevy::prelude::{Component, Entity};
@@ -24,6 +25,7 @@ impl BlockedBy {
 
 #[rustfmt::skip]
 impl EntityComponent for BlockedBy {
+    const ID: terms::ComponentId = terms::ComponentId("blocked_by");
     fn targets(&self) -> Vec<Entity> { self.blockers() }
 }
 

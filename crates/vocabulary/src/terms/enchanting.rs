@@ -1,4 +1,5 @@
 use crate::logic;
+use crate::terms;
 use bevy::prelude::{Component, Entity};
 use derive_more::Deref;
 
@@ -11,5 +12,6 @@ pub struct Enchanting(pub Entity);
 
 #[rustfmt::skip]
 impl logic::entity_component::EntityComponent for Enchanting {
+    const ID: terms::ComponentId = terms::ComponentId("enchanting");
     fn targets(&self) -> Vec<Entity> { vec![**self] }
 }

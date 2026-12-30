@@ -2,7 +2,7 @@
 mod basic;
 
 pub use basic::card_text::create;
-pub use basic::components::{ContinuousEffect, RegenerationShield, SourceTimestamp};
+pub use basic::components::{ContinuousEffect, SourceTimestamp};
 pub use vocabulary::card_text::{
     additional_phase, another, any_target, artifact, as_, attacking, become_color, black,
     blocking_or_blocked_by, card, controlled_by, counter, creature, destroy, discard, double_power,
@@ -19,7 +19,9 @@ pub use vocabulary::terms::{
 };
 
 mod layer_changed;
+mod regeneration_shield;
 pub use layer_changed::LayerChanged;
+pub use regeneration_shield::RegenerationShield;
 
 mod timestamp;
 pub use timestamp::Timestamp;

@@ -14,6 +14,7 @@ pub mod characteristics;
 pub mod choice;
 pub mod colors_of_mana_spent;
 pub mod combat_damage_choice;
+pub mod component_table;
 pub mod cost_payment;
 pub mod declarations;
 pub mod effect_context;

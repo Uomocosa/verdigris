@@ -38,3 +38,9 @@ pub struct FunctioningStaticChange {
     pub timestamp: u64,
     pub ability: abilities::Continuous,
 }
+
+pub struct ComponentTableEntry {
+    pub id: vocabulary::terms::ComponentId,
+    pub has: rules::HasComponent,
+    pub targets: Option<rules::ComponentTargets>,
+}

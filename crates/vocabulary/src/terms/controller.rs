@@ -13,5 +13,6 @@ pub struct Controller(pub terms::PlayerId);
 
 #[rustfmt::skip]
 impl logic::entity_component::EntityComponent for Controller {
+    const ID: terms::ComponentId = terms::ComponentId("controller");
     fn targets(&self) -> Vec<Entity> { vec![***self] }
 }

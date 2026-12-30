@@ -84,7 +84,7 @@ impl Filter {
     }
 
     #[must_use]
-    pub fn permanent() -> Self {
+    pub const fn permanent() -> Self {
         Self(card_text::has::<terms::OnBattlefield>())
     }
 
@@ -94,7 +94,7 @@ impl Filter {
     }
 
     #[must_use]
-    pub fn player() -> Self {
+    pub const fn player() -> Self {
         Self(card_text::has::<terms::Player>())
     }
 
@@ -148,7 +148,7 @@ impl Filter {
     }
 
     #[must_use]
-    pub fn token() -> Self {
+    pub const fn token() -> Self {
         Self(card_text::has::<terms::Token>())
     }
 
@@ -158,7 +158,7 @@ impl Filter {
     }
 
     #[must_use]
-    pub fn attacking() -> Self {
+    pub const fn attacking() -> Self {
         Self(card_text::has::<terms::Attacking>())
     }
 

@@ -1,3 +1,5 @@
+use crate::logic;
+use crate::terms;
 use bevy::prelude::Component;
 
 /// 702.26g
@@ -8,3 +10,7 @@ use bevy::prelude::Component;
 /// itself, but instead phases in along with the permanent it’s attached to.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PhasedOutIndirectly;
+
+impl logic::ComponentIdentity for PhasedOutIndirectly {
+    const ID: terms::ComponentId = terms::ComponentId("phased_out_indirectly");
+}
