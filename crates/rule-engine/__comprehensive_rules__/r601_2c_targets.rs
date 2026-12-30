@@ -15,7 +15,7 @@ use crate::rules;
 use crate::stack;
 use crate::turns;
 use crate::zones;
-use crate::{EXILE, GRAVEYARD, HAND, MAY, SPLICE, STACK, TARGET};
+use crate::{CHOOSE_TARGETS, EXILE, GRAVEYARD, HAND, MAY, SPLICE, STACK};
 use vocabulary::terms;
 
 const fn with_announced_x(mana: cards::Mana, chosen_x: Option<u32>) -> cards::Mana {
@@ -1092,7 +1092,7 @@ fn target_choice(
     target: &effects::Target,
 ) -> actions::PickChoice {
     actions::PickChoice {
-        id: TARGET,
+        id: CHOOSE_TARGETS,
         player: controller,
         source: Some(spell),
         among: actions::Candidates::Matching {
@@ -2569,7 +2569,7 @@ fn take_the_chosen_targets(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != TARGET {
+        if choice.id != CHOOSE_TARGETS {
             continue;
         }
         let actions::Action::Choose(targets) = &answered.answer else {

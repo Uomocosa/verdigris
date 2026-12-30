@@ -1,8 +1,8 @@
 use bevy::prelude::{Commands, Entity, Has, MessageWriter, Query, ResMut};
 
+use crate::CHOOSE_TARGETS;
 use crate::Did;
 use crate::HAND;
-use crate::TARGET;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
@@ -145,7 +145,7 @@ fn target_choice(
     target: &effects::Target,
 ) -> actions::PickChoice {
     actions::PickChoice {
-        id: TARGET,
+        id: CHOOSE_TARGETS,
         player: controller,
         source: Some(spell),
         among: actions::Candidates::Matching {

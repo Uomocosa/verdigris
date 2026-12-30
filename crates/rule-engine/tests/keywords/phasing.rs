@@ -1,5 +1,5 @@
 use crate::BATTLEFIELD;
-use crate::DEFENDING_PLAYER;
+use crate::CHOOSE_DEFENDING_PLAYER;
 use crate::GRAVEYARD;
 use crate::HAND;
 use crate::actions::Choice;
@@ -497,7 +497,7 @@ fn a_phased_out_stolen_creature_phases_in_at_its_thiefs_untap_step() -> TestResu
         let mut guard: u32 = 0;
         while !(*game.turn().active == *active.id && game.turn().step == turns::Step::Upkeep) {
             match game.pending_choice() {
-                Some(Choice::Pick(choice)) if choice.id == DEFENDING_PLAYER => {
+                Some(Choice::Pick(choice)) if choice.id == CHOOSE_DEFENDING_PLAYER => {
                     if *choice.player == *p1.id {
                         game.play([p1.choose_defending_player(p2)])?;
                     } else if *choice.player == *p2.id {

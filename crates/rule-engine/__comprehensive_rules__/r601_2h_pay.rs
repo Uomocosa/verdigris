@@ -5,6 +5,7 @@ use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, ParamSe
 
 use vocabulary::terms;
 
+use crate::CHOOSE_ASSIST;
 use crate::Did;
 use crate::abilities;
 use crate::actions;
@@ -18,7 +19,6 @@ use crate::stack;
 use crate::zones;
 
 const PAY_COST_CARDS: actions::ChoiceId = actions::ChoiceId("601.2h");
-const ASSIST: actions::ChoiceId = actions::ChoiceId("702.132a/assist");
 
 fn untap_the_chosen_tap_cards(commands: &mut Commands, paid_parts: &stack::UnpaidCastCostParts) {
     let mut chosen = paid_parts.chosen.iter();
@@ -633,7 +633,7 @@ fn take_the_chosen_assisting_player(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != ASSIST {
+        if choice.id != CHOOSE_ASSIST {
             continue;
         }
         let actions::Action::Choose(chosen) = &answered.answer else {

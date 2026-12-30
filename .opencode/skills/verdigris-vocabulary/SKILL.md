@@ -124,6 +124,8 @@ One idea = one word, two ideas = `&` with the constant (`spell() & CREATURE`, `p
 
 Every card word exists once, the short word (`tapped()`, `permanent()`, `controlled_by(YOU)`, …), used everywhere — in cards and in engine code (`!tapped()`, not `has::<Tapped>()`). `has::<C>()` / `points_to::<C>(..)` live inside such a word's definition, and where no word exists yet.
 
+Two ideas never share a constant name; an event named like a keyword takes the card's phrase (`EXPLOITS_A_CREATURE`, `MUTATES`), a question to a player starts with `CHOOSE_`.
+
 Card text follows the **current Oracle text** only, not an older printing: Ajani's Pridemate's current
 text has no "may", so its ability is not written with `YOU.may(..)`. The optional effect's choice and
 its "no" behaviour are in `verdigris-rules-style` §19.
@@ -188,9 +190,10 @@ Ask in this order; stop at the first "yes".
    abilities when the keyword is written (a keyword is plain data: id, abilities, redundant flag) and writes
    the named constant beside the fn (`pub const FLYING: terms::KeywordId`). A keyword that is only named is
    its constant — `with(FLYING)`, `!with(SHADOW)`, `.except(BACKUP)`, `X.has(FLYING)` — and a keyword that
-   is given stays a call (`gain(haste())`, `.keyword(flying())`); the five names taken elsewhere
-   (`EXPLOIT`, `MUTATE`, `VISIT`, `SOLVED`, `INFINITY`) are named with their module (`keywords::MUTATE`).
-   `#[keyword(ID)]` uses a const written by hand. A keyword whose
+   is given stays a call (`gain(haste())`, `.keyword(flying())`).
+   `#[keyword(ID)]` uses a const written by hand; `#[keyword("CR id", no_const)]` writes no
+   constant, for a keyword whose id no code names (solved, infinity), so the name stays free for its
+   other idea (the `SOLVED` designation, the `INFINITY` artifact type). A keyword whose
    parameter is a filter it restricts to (enchant, 702.5a) writes that filter as data
    (`THIS.targets(quality)`, a `Modification::Targets`) beside its rule change, and the reader
    reads the written data, never the keyword's id. The same shape carries a payment option

@@ -2,8 +2,8 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Added, Commands, Entity, MessageReader, MessageWriter, Query, ResMut, With};
 
+use crate::CHOOSE_TARGETS;
 use crate::Did;
-use crate::TARGET;
 use crate::THIS;
 use crate::actions;
 use crate::cards;
@@ -56,7 +56,7 @@ fn ask_for_trigger_targets(
             continue;
         }
         let choice = actions::PickChoice {
-            id: TARGET,
+            id: CHOOSE_TARGETS,
             player: **controller,
             source: Some(instance),
             among: actions::Candidates::Matching {
@@ -95,7 +95,7 @@ fn take_the_chosen_trigger_target(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != TARGET {
+        if choice.id != CHOOSE_TARGETS {
             continue;
         }
         let actions::Action::Choose(targets) = &answered.answer else {

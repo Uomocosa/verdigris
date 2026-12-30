@@ -16,7 +16,7 @@ use crate::DRAW;
 use crate::DRAW_FROM_EMPTY_LIBRARY;
 use crate::ENTER;
 use crate::ENTER_WITH_LORE;
-use crate::EXPLOIT;
+use crate::EXPLOITS_A_CREATURE;
 use crate::FIRST_STRIKE_DAMAGE_STEP;
 use crate::GAIN_LIFE;
 use crate::ISNT_BLOCKED;
@@ -27,8 +27,8 @@ use crate::MOVE_TO_ZONE;
 use crate::OPEN_AN_ATTRACTION;
 use crate::PUT_INTO_GRAVEYARD;
 use crate::REGULAR_DAMAGE_STEP;
+use crate::ROLL_TO_VISIT;
 use crate::TURN_FACE_UP;
-use crate::VISIT;
 use crate::logic;
 use crate::terms;
 
@@ -456,7 +456,7 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             DRAW_FROM_EMPTY_LIBRARY.into(),
             ENTER.into(),
             ENTER_WITH_LORE.into(),
-            EXPLOIT.into(),
+            EXPLOITS_A_CREATURE.into(),
             FIRST_STRIKE_DAMAGE_STEP.into(),
             GAIN_LIFE.into(),
             LEAVE_THE_BATTLEFIELD.into(),
@@ -466,7 +466,7 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             MOVE_TO_ZONE.into(),
             OPEN_AN_ATTRACTION.into(),
             TURN_FACE_UP.into(),
-            VISIT.into(),
+            ROLL_TO_VISIT.into(),
         ]
     });
 

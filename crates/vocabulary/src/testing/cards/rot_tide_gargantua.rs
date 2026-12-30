@@ -7,7 +7,7 @@ pub const ROT_TIDE_GARGANTUA: testing::ReferenceCard = testing::ReferenceCard {
                 .subtype(ZOMBIE)
                 .subtype(terms::SubtypeId("205.3m/kraken"));
             exploit(),
-            when(THIS.provided(EXPLOIT), |_| {
+            when(THIS.provided(EXPLOITS_A_CREATURE), |_| {
                 each(OPPONENT).sacrifice(one(creature()))
             }),
         }

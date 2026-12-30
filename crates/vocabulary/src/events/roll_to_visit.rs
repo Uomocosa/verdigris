@@ -12,7 +12,7 @@ use vocabulary_macros::EventArgs;
 ///
 /// One event is announced per Attraction the rolling player controls, each carrying the same
 /// rolled `result`: the Attraction is the event's subject, so a visit ability on it reads
-/// `THIS.provided(VISIT)` (702.159a) exactly as other `provided` triggers read theirs. The
+/// `THIS.provided(ROLL_TO_VISIT)` (702.159a) exactly as other `provided` triggers read theirs. The
 /// roll itself is one die roll (seeded `GameRng`, made by the announcing rule).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct RollToVisit {

@@ -19,11 +19,13 @@ pub const GENERIC_COST_COLOR_ORDER: [cards::Color; 5] = [
 
 pub const LEGEND: actions::ChoiceId = actions::ChoiceId("704.5j");
 
-pub const TARGET: actions::ChoiceId = actions::ChoiceId("601.2c");
+pub const CHOOSE_TARGETS: actions::ChoiceId = actions::ChoiceId("601.2c");
 
 pub const SPLICE: actions::ChoiceId = actions::ChoiceId("702.47a");
 
-pub const DEFENDING_PLAYER: actions::ChoiceId = actions::ChoiceId("507.1");
+pub const CHOOSE_DEFENDING_PLAYER: actions::ChoiceId = actions::ChoiceId("507.1");
+
+pub const CHOOSE_ASSIST: actions::ChoiceId = actions::ChoiceId("702.132a/assist");
 
 pub const ORDER_TRIGGERS: actions::ChoiceId = actions::ChoiceId("603.3b");
 

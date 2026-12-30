@@ -1,5 +1,6 @@
 use bevy::prelude::{Commands, Entity, MessageWriter, Query, ResMut, Without};
 
+use crate::CHOOSE_ASSIST;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
@@ -10,8 +11,6 @@ use crate::rules;
 use crate::stack;
 use crate::zones;
 use vocabulary::terms;
-
-const ASSIST: actions::ChoiceId = actions::ChoiceId("702.132a/assist");
 
 type LockingInTheTotalCost<'w, 's> = Query<
     'w,
@@ -301,7 +300,7 @@ fn ask_for_an_assisting_player(
         "spell with assist: the controller may choose another player before paying"
     );
     asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
-        id: ASSIST,
+        id: CHOOSE_ASSIST,
         player: controller,
         source: Some(spell),
         among: actions::Candidates::Matching {

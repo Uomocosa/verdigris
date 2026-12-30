@@ -192,14 +192,14 @@ mod tests {
             active: TestPlayer,
             step: turns::Step,
         ) -> TestResult {
-            use crate::DEFENDING_PLAYER;
+            use crate::CHOOSE_DEFENDING_PLAYER;
             use crate::actions::Choice;
 
             let [p1, p2, p3] = players;
             let mut guard: u32 = 0;
             while !(*game.turn().active == *active.id && game.turn().step == step) {
                 match game.pending_choice() {
-                    Some(Choice::Pick(choice)) if choice.id == DEFENDING_PLAYER => {
+                    Some(Choice::Pick(choice)) if choice.id == CHOOSE_DEFENDING_PLAYER => {
                         if *choice.player == *p1.id {
                             game.play([p1.choose_defending_player(p2)])?;
                         } else if *choice.player == *p2.id {

@@ -11,9 +11,10 @@ use crate::prelude::*;
 ///
 /// Being visited (701.52a) needs the Attraction's controller to be the rolling player; the
 /// lit-up numbers belong to the card (717.1), and each visit ability's intervening-if
-/// (702.159a) asks whether the result is lit up on this Attraction, so `VISIT` alone does
+/// (702.159a) asks whether the result is lit up on this Attraction, so `ROLL_TO_VISIT` alone does
 /// not say which numbers light it.
-pub const VISIT: logic::Definition<events::RollToVisit> = logic::Definition::new(ID, default);
+pub const ROLL_TO_VISIT: logic::Definition<events::RollToVisit> =
+    logic::Definition::new(ID, default);
 
 /// The result rolled to visit Attractions (701.52a): “if the result is equal to a number
 /// that is lit up” (702.159a).
@@ -22,7 +23,7 @@ pub const fn result() -> terms::ArgId {
     events::RollToVisit::RESULT
 }
 
-const ID: terms::DefinitionId = terms::DefinitionId("702.159a/visit");
+const ID: terms::DefinitionId = terms::DefinitionId("702.159a/roll-to-visit");
 
 fn default() -> logic::Definition {
     (logic::Definition::<events::RollToVisit>::event_by::<events::RollToVisit>(
@@ -37,12 +38,12 @@ mod tests {
     use crate::logic::event::Event;
     use crate::terms;
 
-    use super::VISIT;
+    use super::ROLL_TO_VISIT;
 
     #[test]
     fn test_usage() {
         assert_eq!(
-            VISIT.events(),
+            ROLL_TO_VISIT.events(),
             [(
                 events::RollToVisit::ID,
                 terms::ArgRef::Arg(events::RollToVisit::ATTRACTION)

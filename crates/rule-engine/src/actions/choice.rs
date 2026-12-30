@@ -1,8 +1,8 @@
 use atomic_delegate_macros::atomic_delegates;
 
+use crate::CHOOSE_TARGETS;
 use crate::LEGEND;
 use crate::MAY;
-use crate::TARGET;
 use crate::actions;
 use crate::datalog;
 use crate::players;
@@ -69,7 +69,7 @@ impl Choice {
     #[must_use]
     pub(crate) fn blocks_priority(&self) -> bool {
         match self {
-            Self::Pick(choice) => choice.id != TARGET,
+            Self::Pick(choice) => choice.id != CHOOSE_TARGETS,
             Self::CombatDamage(_) | Self::Replacement(_) | Self::Modes(_) | Self::Number(_) => true,
         }
     }
@@ -80,11 +80,11 @@ mod tests {
     use std::collections::BTreeSet;
 
     use crate::BATTLEFIELD;
+    use crate::CHOOSE_TARGETS;
     use crate::HAND;
     use crate::LEGEND;
     use crate::MAY;
     use crate::ORDER_TRIGGERS;
-    use crate::TARGET;
     use crate::actions;
     use crate::players;
     use crate::rules;
@@ -113,7 +113,7 @@ mod tests {
         let event = rules::EventId("may");
         let choices = [
             actions::Choice::Pick(actions::PickChoice {
-                id: TARGET,
+                id: CHOOSE_TARGETS,
                 player: chooser,
                 source: Some(first),
                 among: actions::Candidates::Fixed(BTreeSet::from([first])),

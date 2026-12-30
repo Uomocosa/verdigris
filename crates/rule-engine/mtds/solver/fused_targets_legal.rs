@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
 use vocabulary::terms;
 
-use crate::TARGET;
+use crate::CHOOSE_TARGETS;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
@@ -40,7 +40,7 @@ pub fn fused_targets_legal(
             return true;
         }
         let choice = actions::PickChoice {
-            id: TARGET,
+            id: CHOOSE_TARGETS,
             player: controller,
             source: Some(spell),
             among: actions::Candidates::Matching {

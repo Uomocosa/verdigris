@@ -2,8 +2,8 @@ use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::{Entity, Query};
 
 use crate::BATTLEFIELD;
+use crate::CHOOSE_TARGETS;
 use crate::HAND;
-use crate::TARGET;
 use crate::actions;
 use crate::datalog;
 use crate::effects;
@@ -29,7 +29,7 @@ fn white_knight_has_protection_from_black() -> TestResult {
     game.play([p1.cast(murder).targeting(bears)])?;
     let [murder_on_stack] = game.stack().exactly::<1>(MURDER)?;
     let choice = actions::PickChoice {
-        id: TARGET,
+        id: CHOOSE_TARGETS,
         player: p1.id,
         source: Some(*murder_on_stack),
         among: actions::Candidates::Matching {
@@ -215,7 +215,7 @@ fn a_black_sources_ability_cannot_target_a_creature_with_protection_from_black()
             move |answers: datalog::Answers, abilities: Query<(Entity, &stack::AbilityOnStack)>| {
                 let (instance, _) = abilities.single().unwrap();
                 let choice = actions::PickChoice {
-                    id: TARGET,
+                    id: CHOOSE_TARGETS,
                     player: p1.id,
                     source: Some(instance),
                     among: actions::Candidates::Matching {

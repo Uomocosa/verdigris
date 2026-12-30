@@ -2,7 +2,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut, With};
 
-use crate::DEFENDING_PLAYER;
+use crate::CHOOSE_DEFENDING_PLAYER;
 use crate::Game;
 use crate::actions;
 use crate::datalog;
@@ -46,7 +46,7 @@ fn ask_which_opponent(
         return;
     };
     let choice = actions::PickChoice {
-        id: DEFENDING_PLAYER,
+        id: CHOOSE_DEFENDING_PLAYER,
         player: attacking_player.id,
         source: None,
         among: actions::Candidates::Matching {
@@ -84,7 +84,7 @@ fn mark_the_chosen_opponent(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != DEFENDING_PLAYER {
+        if choice.id != CHOOSE_DEFENDING_PLAYER {
             continue;
         }
         let actions::Action::Choose(chosen) = &answered.answer else {
@@ -112,7 +112,7 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::BATTLEFIELD;
-    use crate::DEFENDING_PLAYER;
+    use crate::CHOOSE_DEFENDING_PLAYER;
     use crate::actions;
     use crate::datalog;
     use crate::players;
@@ -144,7 +144,7 @@ mod tests {
         else {
             panic!("expected a pick choice");
         };
-        assert_eq!(choice.id, DEFENDING_PLAYER);
+        assert_eq!(choice.id, CHOOSE_DEFENDING_PLAYER);
         assert_eq!(choice.player, p2.id);
         game.app
             .world_mut()
@@ -210,7 +210,7 @@ mod tests {
         else {
             panic!("expected a pick choice");
         };
-        assert_eq!(choice.id, DEFENDING_PLAYER);
+        assert_eq!(choice.id, CHOOSE_DEFENDING_PLAYER);
         assert_eq!(choice.player, p1.id);
         game.app
             .world_mut()

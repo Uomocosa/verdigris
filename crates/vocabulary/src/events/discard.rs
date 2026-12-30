@@ -4,7 +4,7 @@ use bevy::prelude::Entity;
 use vocabulary_macros::EventArgs;
 
 /// Choice id for choosing the cards to discard (CR 701.9b).
-pub const DISCARD: terms::ChoiceId = terms::ChoiceId("701.9b/discard");
+pub const CHOOSE_DISCARDS: terms::ChoiceId = terms::ChoiceId("701.9b/discard");
 
 /// The CR 701.9a discard game action.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]
