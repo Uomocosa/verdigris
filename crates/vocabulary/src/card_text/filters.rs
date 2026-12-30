@@ -158,9 +158,17 @@ pub fn fortification() -> logic::Filter {
     permanent() & subtype(constants::FORTIFICATION)
 }
 
+/// The targets a damage spell or ability that says “any target” may choose.
+///
+/// 115.4. Some spells and abilities that refer to damage require “any target,” “another target,”
+/// “two targets,” or similar rather than “target [something].” These targets may be creatures,
+/// players, planeswalkers, or battles. Other game objects, such as noncreature artifacts or
+/// spells, can’t be chosen.
+///
+/// Battles are not modelled yet: there is no `Battle` card type, so no battle can be chosen.
 #[must_use]
 pub fn any_target() -> logic::Filter {
-    creature() | logic::Filter::from(PLAYER)
+    creature() | planeswalker() | logic::Filter::from(PLAYER)
 }
 
 /// "Another": the filter, but never the spell or ability's own source (e.g. "another creature").

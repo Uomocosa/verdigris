@@ -34,6 +34,12 @@ use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 ///
 /// The deathtouch question names `DealDamage::SOURCE`; 608.2h uses that object’s last known
 /// information when it has left the zone, so the check uses the look-back mode.
+///
+/// Damage dealt to a planeswalker is not modelled here: 120.3c says “Damage dealt to a
+/// planeswalker causes that many loyalty counters to be removed from that planeswalker.”, and
+/// 704.5i says “If a planeswalker has loyalty 0, it’s put into its owner’s graveyard.” This
+/// system marks damage on a planeswalker exactly like on a creature, so the ignored test
+/// below records the difference.
 pub fn r120_3e_damage_to_a_creature(
     mut damage_dealt: MessageReader<Resolve<events::DealDamage>>,
     mut commands: Commands,
@@ -108,6 +114,25 @@ mod tests {
         ])?;
         assert!(game.moved(corpse).to(GRAVEYARD).of(p1));
         assert_eq!(game.life(p1), 20);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: damage to a planeswalker is marked like on a creature; expected: 120.3c, that many loyalty counters are removed; fix: a rule file for 120.3c, and the state-based action for loyalty 0"]
+    fn lightning_bolt_at_a_planeswalker_with_three_loyalty_puts_it_in_the_graveyard() -> TestResult
+    {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(1, turns::Step::PrecombatMain).players([
+                P1.battlefield([SPACE_BELEREN]),
+                P2.active().hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+            ]);
+        let [beleren] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPACE_BELEREN)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p2.cast(bolt).targeting(beleren).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(beleren).to(GRAVEYARD).of(p1));
         Ok(())
     }
 }

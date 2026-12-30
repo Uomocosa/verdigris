@@ -325,7 +325,11 @@ mod tests {
         game.read_rules(|answers, _| {
             let bodies =
                 translate_pick_condition(&answers.rules, &effects::any_target(), context).unwrap();
-            assert_eq!(bodies.len(), 2, "creatures and players match separately");
+            assert_eq!(
+                bodies.len(),
+                3,
+                "creatures, planeswalkers and players match separately"
+            );
             assert!(
                 bodies.iter().any(|body| body.iter().any(|literal| matches!(
                     literal,

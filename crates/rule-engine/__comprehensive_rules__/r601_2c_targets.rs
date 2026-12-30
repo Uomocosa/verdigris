@@ -3377,14 +3377,26 @@ mod tests {
 
     #[test]
     fn any_target_in_multiplayer() -> TestResult {
-        let (mut game, [p1, p2, p3, p4]) =
-            MockGame::new([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2, P3, P4]);
+        let (mut game, [p1, p2, p3, p4]) = MockGame::new([
+            P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+            P2.battlefield([SPACE_BELEREN]),
+            P3,
+            P4,
+        ]);
         let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [beleren] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(SPACE_BELEREN)?;
         game.play([p1.cast(bolt)])?;
         assert_eq!(
             game.target_choice(),
-            Some(pick(1).from([*p1, *p2, *p3, *p4]))
+            Some(pick(1).from([beleren.into(), *p1, *p2, *p3, *p4]))
         );
+        game.play([
+            TestPlayerActions::of(p1).targeting(beleren).pass_priority(),
+            p2.pass_priority(),
+            p3.pass_priority(),
+            p4.pass_priority(),
+        ])?;
+        assert!(game.moved(bolt).to(GRAVEYARD).of(p1));
         Ok(())
     }
 
