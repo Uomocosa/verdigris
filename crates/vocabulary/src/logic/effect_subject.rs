@@ -12,7 +12,7 @@ use crate::terms;
 pub enum EffectSubject {
     Target(logic::Target),
     Object(terms::ArgRef),
-    Group(logic::Each),
+    Group(logic::Filter),
 }
 
 #[rustfmt::skip]
@@ -45,15 +45,9 @@ impl From<logic::Created> for EffectSubject {
     }
 }
 
-impl From<terms::All> for EffectSubject {
-    fn from(all: terms::All) -> Self {
-        Self::Group(logic::Each::Objects((*all).clone()))
-    }
-}
-
-impl From<logic::Each> for EffectSubject {
-    fn from(each: logic::Each) -> Self {
-        Self::Group(each)
+impl From<logic::ObjectsGroup> for EffectSubject {
+    fn from(group: logic::ObjectsGroup) -> Self {
+        Self::Group((*group).clone())
     }
 }
 
@@ -96,11 +90,11 @@ mod tests {
         ));
         assert_eq!(
             EffectSubject::from(card_text::all(creature())),
-            EffectSubject::Group(logic::Each::Objects(creature()))
+            EffectSubject::Group(creature())
         );
         assert_eq!(
-            EffectSubject::from(card_text::each(crate::OPPONENT)),
-            EffectSubject::Group(logic::Each::Players(logic::Players::Opponents))
+            EffectSubject::from(card_text::each(creature())),
+            EffectSubject::Group(creature())
         );
     }
 }

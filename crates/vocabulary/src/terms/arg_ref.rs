@@ -43,6 +43,10 @@ pub enum ArgRef {
     /// than defending player, … attacking that player”). Resolves only while a
     /// `for_each` effect is applied, to that round's player.
     EachPlayer,
+    /// The object of the current `for_each` round over objects (“for each creature,
+    /// …”). Resolves only while a `for_each` effect over objects is applied, to
+    /// that round's object.
+    EachObject,
     /// One concrete object, substituted by the effect performer when a symbolic
     /// reference (the applying ability's source) becomes a lasting requirement
     /// naming that object (702.39a: block _this_ creature).
@@ -264,7 +268,8 @@ impl ArgRef {
             | Self::GiftRecipient
             | Self::ExiledByPair
             | Self::ChosenTargetPlayer(_)
-            | Self::EachPlayer => self,
+            | Self::EachPlayer
+            | Self::EachObject => self,
         }
     }
 

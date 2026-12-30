@@ -35,7 +35,7 @@ pub const KAHEERA_THE_ORPHANGUARD: Card = Card {
                         | vocabulary::card_text::filters::subtype(vocabulary::DINOSAUR)
                         | vocabulary::card_text::filters::subtype(vocabulary::BEAST)),
             )
-            .get_pt(1, 1),
+            .get(pt!(1, 1)),
             all(
                 another(creature())
                     & controlled_by(YOU)

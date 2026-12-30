@@ -48,7 +48,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::Entity(_)
         | rules::ArgRef::Created | rules::ArgRef::Chosen | rules::ArgRef::ExiledByPair
         | rules::ArgRef::GiftRecipient | rules::ArgRef::LookedOne | rules::ArgRef::LookedRest | rules::ArgRef::ExiledLast | rules::ArgRef::ChosenTargetPlayer(_)
-        | rules::ArgRef::EachPlayer => return None,
+        | rules::ArgRef::EachPlayer | rules::ArgRef::EachObject => return None,
     };
     let fallback = (reference == rules::YOU).then_some(E::WOULD_BE_CONTROLLER).flatten();
     let found_arg = event.arg(id).or_else(|| fallback.and_then(|arg| event.arg(arg)));
@@ -107,7 +107,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::Entity(_)
         | rules::ArgRef::Created | rules::ArgRef::Chosen | rules::ArgRef::ExiledByPair
         | rules::ArgRef::GiftRecipient | rules::ArgRef::LookedOne | rules::ArgRef::LookedRest | rules::ArgRef::ExiledLast | rules::ArgRef::ChosenTargetPlayer(_)
-        | rules::ArgRef::EachPlayer => None,
+        | rules::ArgRef::EachPlayer | rules::ArgRef::EachObject => None,
     }
 }
 

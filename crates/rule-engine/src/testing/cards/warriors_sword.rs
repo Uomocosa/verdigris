@@ -9,7 +9,7 @@ pub const WARRIORS_SWORD: Card = Card {
         card! {
             cards::CardDefinition::from_artifact("Warrior's Sword", cost![3, R]).subtype(EQUIPMENT);
             job_select(),
-            equipped().get_pt(3, 2),
+            equipped().get(pt!(3, 2)),
             equipped().becomes(WARRIOR),
             equip(cost![5]),
         }

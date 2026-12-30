@@ -208,6 +208,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::MONASTERY_SWIFTSPEAR,
     testing::SPECTRAL_RIDER,
     testing::SWAMP,
+    testing::SWIFT_SILENCE,
     testing::SPIKE_FEEDER,
     testing::SPIRIT_OF_THE_LABYRINTH,
     testing::SPIDER_MAN_WEB_SLINGER,

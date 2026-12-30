@@ -572,6 +572,10 @@ fn overload_kind(kind: terms::EffectKind) -> terms::EffectKind {
                 effect: Box::new(overload_effect(*effect)),
             }
         }
+        terms::EffectKind::ForEachObjects { filter, effect } => terms::EffectKind::ForEachObjects {
+            filter,
+            effect: Box::new(overload_effect(*effect)),
+        },
         terms::EffectKind::Conditional {
             when,
             then,
@@ -668,6 +672,10 @@ fn cleave_kind(
                 effect: Box::new(cleave_effect(*effect, paid, was_paid)),
             }
         }
+        terms::EffectKind::ForEachObjects { filter, effect } => terms::EffectKind::ForEachObjects {
+            filter: cleave_filter(&filter, paid),
+            effect: Box::new(cleave_effect(*effect, paid, was_paid)),
+        },
         terms::EffectKind::Exchange(filter) => {
             terms::EffectKind::Exchange(cleave_filter(&filter, paid))
         }

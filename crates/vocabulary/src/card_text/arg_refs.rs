@@ -46,7 +46,8 @@ pub const fn top_card_of(library: terms::Library) -> terms::ArgRef {
         | terms::ArgRef::GiftRecipient
         | terms::ArgRef::ExiledByPair
         | terms::ArgRef::ChosenTargetPlayer(_)
-        | terms::ArgRef::EachPlayer => return terms::ArgRef::Created,
+        | terms::ArgRef::EachPlayer
+        | terms::ArgRef::EachObject => return terms::ArgRef::Created,
     };
     terms::ArgRef::TopCardOfLibrary { player }
 }

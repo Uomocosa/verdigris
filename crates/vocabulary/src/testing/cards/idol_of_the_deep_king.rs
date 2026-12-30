@@ -18,7 +18,7 @@ pub const IDOL_OF_THE_DEEP_KING: testing::ReferenceCard = testing::ReferenceCard
                     .subtype(EQUIPMENT);
                 whenever(THIS.provided(ENTER), |_| attach(THIS)
                     .to(target(1, creature() & controlled_by(YOU)))),
-                statics::equipped().get_pt(2, 0),
+                statics::equipped().get(pt!(2, 0)),
                 equip(cost![2]),
             },
         )

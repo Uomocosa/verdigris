@@ -8,19 +8,19 @@ use derive_more::Deref;
 /// while (`if_(..).change_text(..)`, 612; a `logic::Condition` reads as the filter asking
 /// it, `logic::Filter`).
 #[derive(Debug, Clone, PartialEq, Eq, Deref)]
-pub struct If(pub terms::All);
+pub struct If(pub logic::Filter);
 
 #[rustfmt::skip]
 impl If {
     #[must_use]
     pub fn would<E: logic::event::Event + logic::RoleSet>(self, definition: logic::Definition<E>) -> logic::Would<E> {
-        logic::Would::of(&*self, definition)
+        logic::Would::of((*self).clone(), definition)
     }
 
     /// 612: “change its text” while this condition holds, as a text-changing ability.
     #[must_use]
     pub fn change_text(self, change: terms::TextChangeKind) -> terms::Modification {
-        logic::Condition::from((**self).clone()).change_text(change)
+        (**self).clone().change_text(change)
     }
 
 
@@ -29,7 +29,7 @@ impl If {
     /// (601.3e) reads what was written here; no other rule applies it.
     #[must_use]
     pub fn becomes(self, line: impl Into<logic::TypeLine>) -> IfBecomes {
-        IfBecomes::gated(logic::Condition::from((**self).clone()), line.into())
+        IfBecomes::gated((**self).clone(), line.into())
     }
 }
 
@@ -94,9 +94,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let if_paid = If(terms::All(logic::Filter::from_condition(
-            logic::Condition::True,
-        )));
+        let if_paid = If(logic::Filter::from_condition(logic::Condition::True));
         assert_eq!(
             if_paid.change_text(terms::TextChangeKind::RemoveAllInSquareBrackets),
             logic::Condition::True.change_text(terms::TextChangeKind::RemoveAllInSquareBrackets)

@@ -389,7 +389,8 @@ fn kind_has_unpayable_cost(kind: &terms::EffectKind) -> bool {
         | terms::EffectKind::LookAtTop {
             then: Some(effect), ..
         }
-        | terms::EffectKind::ForEachPlayers { effect, .. } => effect_has_unpayable_cost(effect),
+        | terms::EffectKind::ForEachPlayers { effect, .. }
+        | terms::EffectKind::ForEachObjects { effect, .. } => effect_has_unpayable_cost(effect),
         terms::EffectKind::GainKeyword(keyword) => {
             keyword.abilities().iter().any(modification_has_unpayable_cost)
         }

@@ -8,7 +8,7 @@ pub const NYXBORN_WOLF: testing::ReferenceCard = testing::ReferenceCard {
                 .creature(pt!(3, 1))
                 .subtype(WOLF);
             bestow(cost![4, G]),
-            statics::enchanted().get_pt(3, 1),
+            statics::enchanted().get(pt!(3, 1)),
         }
     },
 };

@@ -37,8 +37,13 @@ impl From<logic::You> for Filter {
 }
 
 #[rustfmt::skip]
-impl From<&terms::All> for Filter {
-    fn from(all: &terms::All) -> Self { (**all).clone() }
+impl From<&logic::ObjectsGroup> for Filter {
+    fn from(group: &logic::ObjectsGroup) -> Self { (**group).clone() }
+}
+
+#[rustfmt::skip]
+impl From<&logic::PlayersGroup> for Filter {
+    fn from(group: &logic::PlayersGroup) -> Self { Self::from(**group) }
 }
 
 #[rustfmt::skip]

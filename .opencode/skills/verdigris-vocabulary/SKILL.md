@@ -78,7 +78,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
 | **Condition** | A question about game state (`count(..).is(..)`, `has::<C>()`, `life().of(YOU).is(..)`, `.of(role)`). | `logic::Condition`, `card_text/conditions.rs` | `&` `|` `!`; `as_long_as`, `if_`, `when`, inside definitions |
 | **Role** | A pronoun of the text: `THIS`, `YOU`, `OPPONENT`, `DEFENDING_PLAYER`, an event's `ArgId`; in a trigger, the closure's role handle (`|attack| attack.attacker()`). | constants, `terms/arg_ref.rs` | `.of(role)`, `.get(..)`, `.control(filter)` |
 | **Effect** | What a spell or ability does once (`draw(1)`, `destroy(target(1, creature()))`, `THIS.get(pt!(+1, +1))`). | `card_text/effects.rs`, `logic::Effect` | `&` (several effects), durations, targets |
-| **Static** | A continuous ability over a filter: `all(filter).<change>()`. | `terms::All`, `mtds/all/` | any Filter, `.as_long_as(condition)` |
+| **Static** | A group change with no time word is a static ability (611.3b); with a time word (`.until_end_of_turn()`, `.for_the_rest_of_the_game()`) the same words are an Effect (611.2a) — time decides, `all`/`each` are synonyms. | `logic::ObjectsGroup` / `logic::PlayersGroup`, `mtds/objects_group/` | any Filter, `.as_long_as(condition)` |
 | **Rule change** | `RuleChange { target, change }`: a card changing a rule (can't, may, instead, also, skip, counts as, quantities). | `CHANGEABLE_RULES.md` §1 | targets: event, restriction, definition, result, value |
 | **Keyword** | A named bundle of the above, one file per CR keyword. | `crates/vocabulary/src/keywords/r702_*.rs` | `.keyword(flying())`, `has(flying())` |
 | **Special action** | 116.1: taken with priority, doesn’t use the stack (116.2f–k today). Written in the keyword: `special_action(cost, effect)`. | `terms::SpecialAction`, `card_text::special_action` | `.only_if(..)`, `.functions_in(..)`, `exile(THIS).becoming(..)` on its effect |
@@ -95,7 +95,7 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "as long as defending player controls an Island", "as long as you have 30 or more life" | Condition | `DEFENDING_PLAYER.control(land() & subtype(ISLAND))`, `life().of(YOU).is(terms::Value(30).or_more())` |
 | "At the beginning of your upkeep" | step moment | `at(beginning_of(UPKEEP).of(YOU), |_| effect)` |
 | "if [condition]" after a trigger (603.4) | intervening if | `event.if_(condition)` |
-| "[creatures ...] get +1/+1 / have flying" | Static | `all(filter).get_pt(1, 1)`, `all(filter).gain(flying())` |
+| "[creatures ...] get +1/+1 / have flying" | Static (no time word) or Effect (time word) | `all(filter).get(pt!(1, 1))`, `all(filter).gain(flying())` |
 | "can't [verb]" | rule change `Restrict` | `THIS.cant_be(blocked()).except_by(filter)`, `all(filter).cant::<E>(role)` |
 | "can [verb] as though ..." / "may ... anyway" | `AsThough` / `Allow` | `THIS.ignores(restriction).if_(..)`, `all(..).as_though(..)` |
 | "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).if_(..)`, `all(filter).counts_as(ATTACK_ALONE)` |

@@ -1,6 +1,5 @@
 use bevy::prelude::Entity;
 
-use crate::BATTLEFIELD;
 use crate::rules;
 use vocabulary::logic;
 use vocabulary::logic::event::Event;
@@ -24,20 +23,7 @@ pub fn kind_and_targets<E: Event>(
             }
             Some((
                 (*affected_effect).clone(),
-                context
-                    .answers
-                    .entities
-                    .iter()
-                    .filter(|entity| {
-                        context
-                            .answers
-                            .in_zone
-                            .get(entity.id())
-                            .is_ok_and(|zone| context.answers.zones.contains(BATTLEFIELD, **zone))
-                            && context.answers.eval(&filter, context.event, Some(entity.id()))
-                    })
-                    .map(|entity| Some(entity.id()))
-                    .collect(),
+                performer.group_objects(&filter, context).into_iter().map(Some).collect(),
             ))
         }
         terms::EffectKind::Modes(_) => {

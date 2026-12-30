@@ -121,7 +121,7 @@ card! {
     cards::CardDefinition::from_enchantment("Holy Strength", cost![W])
         .subtype(cards::EnchantmentType::Aura.into());
     enchant(creature()),               // 702.5, a static ability
-    statics::enchanted().get_pt(1, 2), // 303.4, a continuous ability
+    statics::enchanted().get(pt!(1, 2)), // 303.4, a continuous ability
 }
 ```
 
@@ -160,10 +160,10 @@ the way the oracle text repeats it (as in
 ```rust
 // Bad
 let nontoken = !token();
-all(creature() & controlled_by(YOU) & nontoken).get_pt(1, 1),
+all(creature() & controlled_by(YOU) & nontoken).get(pt!(1, 1)),
 all(creature() & controlled_by(YOU) & nontoken).gain(vigilance()),
 // Good
-all(creature() & controlled_by(YOU) & !token()).get_pt(1, 1),
+all(creature() & controlled_by(YOU) & !token()).get(pt!(1, 1)),
 all(creature() & controlled_by(YOU) & !token()).gain(vigilance()),
 ```
 

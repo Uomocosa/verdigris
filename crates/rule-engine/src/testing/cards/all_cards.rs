@@ -308,6 +308,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::SUNHOME_STALWART,
     testing::SURGING_FLAME,
     testing::SWAMP,
+    testing::SWIFT_SILENCE,
     testing::SPORE_CRAWLER,
     testing::STEELING_STANCE,
     testing::TEST_AMPLIFY_RED,

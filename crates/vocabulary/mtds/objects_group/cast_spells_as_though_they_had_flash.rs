@@ -1,0 +1,38 @@
+use crate::events;
+use crate::logic;
+use crate::terms;
+
+pub fn cast_spells_as_though_they_had_flash(all: &logic::ObjectsGroup) -> terms::Continuous {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::Restriction(events::cast::SORCERY_TIMING),
+            change: terms::Change::AsThough {
+                holder: events::Cast::CASTER.into(),
+            },
+        }),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::card_text;
+    use crate::events;
+    use crate::logic;
+    use crate::terms;
+
+    #[test]
+    fn test_usage() {
+        let ability = card_text::you().cast_spells_as_though_they_had_flash();
+        assert_eq!(ability.filter, logic::Filter::from(logic::Players::You));
+        assert_eq!(
+            ability.modification,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::Restriction(events::cast::SORCERY_TIMING),
+                change: terms::Change::AsThough {
+                    holder: events::Cast::CASTER.into(),
+                },
+            })
+        );
+    }
+}

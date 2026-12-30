@@ -56,6 +56,12 @@ pub fn bind_then_source(
                     effect: Box::new(bound_effect(effect)),
                 }
             }
+            terms::EffectKind::ForEachObjects { filter, effect } => {
+                terms::EffectKind::ForEachObjects {
+                    filter: filter.clone(),
+                    effect: Box::new(bound_effect(effect)),
+                }
+            }
             other => (*other).clone(),
         }
     }

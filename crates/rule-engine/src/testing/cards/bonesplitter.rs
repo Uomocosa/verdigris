@@ -6,7 +6,7 @@ pub const BONESPLITTER: Card = Card {
     definition: || {
         card! {
             cards::CardDefinition::from_artifact("Bonesplitter", cost![1]).subtype(EQUIPMENT);
-            equipped().get_pt(2, 0),
+            equipped().get(pt!(2, 0)),
             equip(cost![1]),
         }
     },

@@ -6,7 +6,7 @@ pub const BARBED_BATTERFIST: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             logic::CardDefinition::from_artifact("Barbed Batterfist", cost![1, R]).subtype(EQUIPMENT);
             for_mirrodin(),
-            statics::equipped().get_pt(1, -1),
+            statics::equipped().get(pt!(1, -1)),
             equip(cost![1]),
         }
     },

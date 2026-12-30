@@ -40,7 +40,8 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
             | rules::ArgRef::LookedOne
             | rules::ArgRef::LookedRest
             | rules::ArgRef::ExiledLast
-            | rules::ArgRef::EachPlayer => return None,
+            | rules::ArgRef::EachPlayer
+            | rules::ArgRef::EachObject => return None,
         },
     };
     answers.resolve(rules::ArgRef::ControllerOf(arg), event)?.player()

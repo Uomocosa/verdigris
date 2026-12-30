@@ -8,7 +8,7 @@ pub const INSPIRING_LEADER: Card = Card {
                 .supertype(cards::Supertype::Legendary)
                 .subtype(vocabulary::BACKGROUND);
             all(vocabulary::card_text::filters::commander() & creature() & owned_by(YOU))
-                .gain(all(creature() & token() & controlled_by(YOU)).get_pt(2, 2)),
+                .gain(all(creature() & token() & controlled_by(YOU)).get(pt!(2, 2))),
         }
     },
 };

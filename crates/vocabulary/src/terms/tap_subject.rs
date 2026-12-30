@@ -6,7 +6,7 @@ use crate::terms;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TapSubject {
     Chosen(terms::Selection),
-    Group(logic::Each),
+    Group(logic::Filter),
 }
 
 impl From<terms::Selection> for TapSubject {
@@ -21,24 +21,16 @@ impl From<terms::This> for TapSubject {
     }
 }
 
-impl From<terms::All> for TapSubject {
-    fn from(all: terms::All) -> Self {
-        Self::Group(logic::Each::Objects((*all).clone()))
-    }
-}
-
-impl From<logic::Each> for TapSubject {
-    fn from(each: logic::Each) -> Self {
-        Self::Group(each)
+impl From<logic::ObjectsGroup> for TapSubject {
+    fn from(group: logic::ObjectsGroup) -> Self {
+        Self::Group((*group).clone())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::OPPONENT;
     use crate::card_text;
     use crate::creature;
-    use crate::logic;
 
     use super::TapSubject;
 
@@ -50,11 +42,11 @@ mod tests {
         );
         assert_eq!(
             TapSubject::from(card_text::all(creature())),
-            TapSubject::Group(logic::Each::Objects(creature()))
+            TapSubject::Group(creature())
         );
         assert_eq!(
-            TapSubject::from(card_text::each(OPPONENT)),
-            TapSubject::Group(logic::Each::Players(logic::Players::Opponents))
+            TapSubject::from(card_text::each(creature())),
+            TapSubject::Group(creature())
         );
     }
 }

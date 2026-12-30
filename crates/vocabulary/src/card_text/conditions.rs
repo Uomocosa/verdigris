@@ -365,8 +365,8 @@ pub fn happened(pattern: impl Into<logic::EventPattern>) -> terms::Happened {
 }
 
 #[must_use]
-pub fn each(subjects: impl Into<logic::Each>) -> logic::Each {
-    subjects.into()
+pub fn each<G: logic::Grouped>(subjects: G) -> G::Output {
+    subjects.grouped()
 }
 
 #[must_use]

@@ -3,7 +3,7 @@ use crate::terms;
 
 pub fn is_not_a(_: terms::This, card_type: terms::CardType) -> terms::Continuous {
     terms::Continuous::new(
-        &terms::All(logic::Filter::source()),
+        logic::Filter::source(),
         terms::Modification::Characteristic(terms::Layered::LoseTypes(vec![card_type])),
     )
 }

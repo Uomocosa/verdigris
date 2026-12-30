@@ -6,7 +6,7 @@ pub const FLAYER_HUSK: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             logic::CardDefinition::from_artifact("Flayer Husk", cost![1]).subtype(EQUIPMENT);
             living_weapon(),
-            statics::equipped().get_pt(1, 1),
+            statics::equipped().get(pt!(1, 1)),
             equip(cost![2]),
         }
     },

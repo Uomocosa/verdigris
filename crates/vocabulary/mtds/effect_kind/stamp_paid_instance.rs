@@ -46,6 +46,10 @@ pub fn stamp_paid_instance(kind: &mut terms::EffectKind, id: terms::KeywordId, i
         terms::EffectKind::ForEachPlayers { effect, .. } => {
             effect.stamp_paid_instance(id, instance);
         }
+        terms::EffectKind::ForEachObjects { filter, effect } => {
+            filter.stamp_paid_instance(id, instance);
+            effect.stamp_paid_instance(id, instance);
+        }
         terms::EffectKind::Conditional { when, then, otherwise } => {
             when.stamp_paid_instance(id, instance);
             then.stamp_paid_instance(id, instance);

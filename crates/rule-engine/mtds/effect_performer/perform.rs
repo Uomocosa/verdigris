@@ -44,12 +44,8 @@ pub fn perform<E: Event>(
             kinds.insert(index, *chosen);
             continue;
         }
-        if let terms::EffectKind::ForEachPlayers {
-            players,
-            effect: inner,
-        } = &kind
-        {
-            outputs.extend(performer.perform_for_each(*players, inner, context));
+        if let Some(for_each) = performer.perform_for_each_kind(&kind, context) {
+            outputs.extend(for_each);
             continue;
         }
         let from_a_group = matches!(kind, terms::EffectKind::Each(..));

@@ -437,6 +437,14 @@ pub enum EffectKind {
         players: logic::Players,
         effect: Box<logic::Effect>,
     },
+    /// “For each [object], [effect]”: the nested effect is applied once per object
+    /// matching the filter, with that object as `EachObject` inside it. The rounds
+    /// are applied in the same pass, so the actions are taken simultaneously
+    /// (608.2f), as with `destroy(each(..))`.
+    ForEachObjects {
+        filter: logic::Filter,
+        effect: Box<logic::Effect>,
+    },
     Conditional {
         when: logic::Condition,
         then: Box<Self>,

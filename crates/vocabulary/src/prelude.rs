@@ -10,11 +10,11 @@ pub use crate::logic;
 pub use crate::logic::{
     Ability, Additional, ArgValue, BlockedBy, Blocking, CardDefinition, CastPrototyped, Comparison,
     ComponentRef, Condition, Controllers, Cost, Counters, Damage, Dealt, Definition, DefinitionRef,
-    Designations, Each, Effect, EffectiveColors, EntityComponent, Event, EventArgs, EventPattern,
+    Designations, Effect, EffectiveColors, EntityComponent, Event, EventArgs, EventPattern,
     EventRule, Filter, Forbidden, ForbiddenEventRule, Gets, HookEvent, Hooked, Keyword,
     KeywordParams, KeywordRuleChange, LandType, LandsPlayedThisTurn, Limit, Mana,
-    ManaFromSymbolError, ManaType, MayBeTurnedFaceUp, Phase, Players, RatherThan, RestrictionId,
-    Step, TokenDefinition, TurnOrder, TypeLine, ValueRule, Would, You,
+    ManaFromSymbolError, ManaType, MayBeTurnedFaceUp, ObjectsGroup, Phase, Players, PlayersGroup,
+    RatherThan, RestrictionId, Step, TokenDefinition, TurnOrder, TypeLine, ValueRule, Would, You,
 };
 pub use crate::terms;
 pub use crate::terms::arg_ref::{
@@ -22,7 +22,7 @@ pub use crate::terms::arg_ref::{
     HOOKED_PLAYER, OWNER,
 };
 pub use crate::terms::{
-    ALL, ActionCost, ActivatedAbility, All, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,
+    ALL, ActionCost, ActivatedAbility, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,
     Attacking, AttemptedDrawFromEmptyLibrary, BattlefieldName, BeginningOf, Bestowed, Blocked,
     BlocksPerCreature, COLORED, CardId, CardName, CardType, Change, Characteristic,
     CharacteristicOf, ChoiceId, Color, Continuous, Controller, CostPart, Count, CounterAmount,

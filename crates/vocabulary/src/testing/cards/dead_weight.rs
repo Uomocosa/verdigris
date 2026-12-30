@@ -5,7 +5,7 @@ pub const DEAD_WEIGHT: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             logic::CardDefinition::from_enchantment("Dead Weight", cost![B]).subtype(AURA);
             enchant(creature()),
-            statics::enchanted().get_pt(-2, -2),
+            statics::enchanted().get(pt!(-2, -2)),
         }
     },
 };

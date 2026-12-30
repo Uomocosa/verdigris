@@ -1,0 +1,51 @@
+use crate::card_text;
+use crate::events;
+use crate::logic;
+use crate::terms;
+
+pub fn play_lands_from(all: &logic::ObjectsGroup, zone: terms::Zone) -> terms::Continuous {
+    let when = match zone {
+        terms::Zone::Owned { name, .. } => {
+            card_text::in_zone(name.of(events::Play::PLAYER)).of(events::Play::CARD)
+        }
+        _ => !logic::Condition::True,
+    };
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::Restriction(events::play::NOT_IN_HAND),
+            change: terms::Change::Allow {
+                holder: events::Play::PLAYER.into(),
+                when,
+            },
+        }),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::GRAVEYARD;
+    use crate::PLAYER;
+    use crate::YOU;
+    use crate::card_text;
+    use crate::events;
+    use crate::logic;
+    use crate::terms;
+
+    #[test]
+    fn test_usage() {
+        let ability = card_text::all(PLAYER).play_lands_from(GRAVEYARD.of(YOU));
+        assert_eq!(ability.filter, logic::Filter::from(PLAYER));
+        assert_eq!(
+            ability.modification,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::Restriction(events::play::NOT_IN_HAND),
+                change: terms::Change::Allow {
+                    holder: events::Play::PLAYER.into(),
+                    when: card_text::in_zone(GRAVEYARD.of(events::Play::PLAYER))
+                        .of(events::Play::CARD),
+                },
+            })
+        );
+    }
+}

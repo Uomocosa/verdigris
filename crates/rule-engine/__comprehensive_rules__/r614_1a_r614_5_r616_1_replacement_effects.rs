@@ -45,7 +45,8 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
         | rules::ArgRef::LookedRest
         | rules::ArgRef::ExiledLast
         | rules::ArgRef::ChosenTargetPlayer(_)
-        | rules::ArgRef::EachPlayer => return None,
+        | rules::ArgRef::EachPlayer
+        | rules::ArgRef::EachObject => return None,
     };
     match event.arg(id) {
         Some(vocabulary::logic::ArgValue::Entity(entity)) => Some(entity),

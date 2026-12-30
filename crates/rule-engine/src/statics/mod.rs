@@ -3,4 +3,4 @@ pub use vocabulary::card_text::{
     all, enter_tapped, enters_with, if_, if_a_player, if_an_opponent, if_you, this, you,
 };
 pub use vocabulary::logic::Would;
-pub use vocabulary::terms::{All, If};
+pub use vocabulary::terms::If;
