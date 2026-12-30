@@ -65,9 +65,7 @@ mod tests {
         let outcome = Outcome::nothing();
         assert!(outcome.is_empty());
         let lost = Outcome {
-            actions: vec![Action::LoseGame {
-                player: terms::PlayerId(Entity::PLACEHOLDER),
-            }],
+            actions: vec![Action::lose_game(terms::PlayerId(Entity::PLACEHOLDER))],
         };
         assert_eq!(lost.clone().when(true), lost);
         assert!(lost.clone().when(false).is_empty());

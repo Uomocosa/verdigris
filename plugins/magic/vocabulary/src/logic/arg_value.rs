@@ -3,10 +3,22 @@ use bevy::prelude::Entity;
 use derive_more::From;
 
 /// One value carried in an event's argument list.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, From)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, From, serde::Serialize, serde::Deserialize)]
 pub enum ArgValue {
-    Entity(Entity),
-    Entities(Vec<Entity>),
+    Entity(
+        #[serde(
+            serialize_with = "crate::terms::serialize_entity::serialize_entity",
+            deserialize_with = "crate::terms::deserialize_entity::deserialize_entity"
+        )]
+        Entity,
+    ),
+    Entities(
+        #[serde(
+            serialize_with = "crate::terms::serialize_entities::serialize_entities",
+            deserialize_with = "crate::terms::deserialize_entities::deserialize_entities"
+        )]
+        Vec<Entity>,
+    ),
     Player(terms::PlayerId),
     ObjectOrPlayer(terms::ObjectOrPlayer),
     Amount(u32),

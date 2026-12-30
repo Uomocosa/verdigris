@@ -9,9 +9,15 @@ use crate::terms;
 /// targets are declared as part of the process of putting the spell or ability on the stack.
 /// The targets can’t be changed except by another spell or ability that explicitly says it
 /// can do so.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum ObjectOrPlayer {
-    Object(Entity),
+    Object(
+        #[serde(
+            serialize_with = "crate::terms::serialize_entity::serialize_entity",
+            deserialize_with = "crate::terms::deserialize_entity::deserialize_entity"
+        )]
+        Entity,
+    ),
     Player(terms::PlayerId),
 }
 

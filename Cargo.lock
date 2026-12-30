@@ -7527,6 +7527,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "verdigris-plugin"
+version = "0.0.2"
+dependencies = [
+ "bevy",
+ "derive_more",
+ "magic-vocabulary",
+ "postcard",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "verdigris-rule-engine"
 version = "0.0.2"
 dependencies = [
@@ -7539,6 +7551,7 @@ dependencies = [
  "postcard",
  "serde",
  "thiserror 2.0.21",
+ "verdigris-plugin",
  "vocabulary-macros",
  "wasmi",
 ]

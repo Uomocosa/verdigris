@@ -12,7 +12,7 @@
 //! memory than the host allows.
 
 use bevy::prelude::Entity;
-use magic_vocabulary::events::Mill;
+use magic_vocabulary::events::{LoseLife, Mill};
 use magic_vocabulary::logic::Outcome;
 use magic_vocabulary::prelude::{put, top, EXILE, LIBRARY};
 use magic_vocabulary::terms::{Subject, Zone};
@@ -48,6 +48,18 @@ pub fn mill_into_exile(mut events: Events) -> Outcome {
         .collect()
 }
 
+/// The rule an author writes for 119.3: it receives its event as a plain parameter.
+pub fn lose_life_rule(loss: LoseLife) -> Outcome {
+    let LoseLife {
+        player,
+        amount,
+        then,
+        ..
+    } = loss;
+    drop(then);
+    player.life().decrease(amount)
+}
+
 #[no_mangle]
 pub extern "C" fn verdigris_alloc(len: u32) -> u32 {
     let layout = std::alloc::Layout::from_size_align((len as usize).max(1), 8)
@@ -59,7 +71,8 @@ pub extern "C" fn verdigris_alloc(len: u32) -> u32 {
 #[no_mangle]
 pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
     let input = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
-    let (switch, mills): (u32, Vec<Mill>) = postcard::from_bytes(input).unwrap_or_default();
+    let (switch, mills, losses): (u32, Vec<Mill>, Vec<magic_vocabulary::logic::EventById>) =
+        postcard::from_bytes(input).unwrap_or_default();
     match switch {
         1 => loop {
             std::hint::spin_loop();
@@ -72,7 +85,17 @@ pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
         }
         _ => {}
     }
-    let mut outcome = mill_into_exile(Events { mills });
+    let mut outcome = if switch == 5 {
+        losses
+            .into_iter()
+            .filter_map(|event| match (event.player(), event.amount()) {
+                (Some(player), Some(amount)) => Some(lose_life_rule(LoseLife::by(player, amount))),
+                _ => None,
+            })
+            .collect()
+    } else {
+        mill_into_exile(Events { mills })
+    };
     if switch == 3 {
         for action in &mut outcome.actions {
             if let magic_vocabulary::logic::Action::Put {

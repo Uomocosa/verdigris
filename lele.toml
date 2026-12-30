@@ -4,7 +4,7 @@
 
 [workspace]
 
-members = ["crates/rule-engine", "crates/vocabulary-macros", "plugins/magic/parser", "crates/game", "crates/ui", "crates/verdigris-lint", "plugins/magic/vocabulary", "crates/frogmyr", "crates/frogmyr-macros", "crates/mirrorworks"]
+members = ["crates/rule-engine", "crates/plugin", "crates/vocabulary-macros", "plugins/magic/parser", "crates/game", "crates/ui", "crates/verdigris-lint", "plugins/magic/vocabulary", "crates/frogmyr", "crates/frogmyr-macros", "crates/mirrorworks"]
 
 # LELECORE001 · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds…
 [workspace.rules.lint.atomic_file]

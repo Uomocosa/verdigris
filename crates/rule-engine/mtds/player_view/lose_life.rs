@@ -3,10 +3,7 @@ use magic_vocabulary::logic::{Action, Outcome};
 
 pub fn lose_life(view: &players::PlayerView, amount: u32) -> Outcome {
     Outcome {
-        actions: vec![Action::LoseLife {
-            player: view.id,
-            amount,
-        }],
+        actions: vec![Action::lose_life(view.id, amount)],
     }
 }
 
@@ -28,10 +25,7 @@ mod tests {
             .run_system_once(move |all: players::Players| {
                 assert_eq!(
                     lose_life(&all.view(p1.id), 1).actions,
-                    vec![Action::LoseLife {
-                        player: p1.id,
-                        amount: 1
-                    }]
+                    vec![Action::lose_life(p1.id, 1)]
                 );
             })
             .unwrap();

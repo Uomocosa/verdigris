@@ -1,8 +1,10 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::system::SystemParam;
-use bevy::prelude::{Entity, MessageWriter, Query, ResMut};
+use bevy::prelude::{Commands, Entity, MessageWriter, Query, ResMut};
+use magic_vocabulary::terms;
 
 use crate::Attempt;
+use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::events;
@@ -19,6 +21,8 @@ pub struct Actor<'w, 's> {
     pub asks: MessageWriter<'w, actions::Ask>,
     pub performed: ResMut<'w, StateBasedActionsPerformed>,
     pub contents: Query<'w, 's, &'static zones::ZoneContents>,
+    pub lives: Query<'w, 's, &'static mut terms::Life>,
+    pub commands: Commands<'w, 's>,
 }
 
 #[atomic_delegates]
@@ -36,6 +40,28 @@ impl Actor<'_, '_> {
 }
 
 impl Actor<'_, '_> {
+    pub fn per_event<E, F>(
+        rule: F,
+    ) -> impl FnMut(bevy::prelude::MessageReader<Resolve<E>>, Actor) -> magic_vocabulary::logic::Outcome
+    where
+        E: magic_vocabulary::logic::event::Event + Clone + Send + Sync + 'static,
+        F: FnMut(E) -> magic_vocabulary::logic::Outcome + Send + Sync + 'static,
+    {
+        let mut rule = rule;
+        move |mut resolves: bevy::prelude::MessageReader<Resolve<E>>,
+              mut actor: Actor|
+              -> magic_vocabulary::logic::Outcome {
+            let events: Vec<E> = resolves.read().map(|resolve| (**resolve).clone()).collect();
+            let mut outcomes = Vec::new();
+            for event in events {
+                outcomes.push(rule(event));
+            }
+            let combined: magic_vocabulary::logic::Outcome = outcomes.into_iter().collect();
+            actor.execute(&combined, E::ID);
+            combined
+        }
+    }
+
     pub(crate) fn objects_of(&self, objects: &magic_vocabulary::logic::PutObjects) -> Vec<Entity> {
         match objects {
             magic_vocabulary::logic::PutObjects::Cards(cards) => cards.clone(),
@@ -103,6 +129,7 @@ mod tests {
 
     use crate::Attempt;
     use crate::HAND;
+    use crate::Resolve;
     use crate::events;
     use crate::rules;
     use crate::testing::*;
@@ -112,6 +139,16 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
+        fn lose_life(loss: events::LoseLife) -> magic_vocabulary::logic::Outcome {
+            let events::LoseLife {
+                player,
+                amount,
+                then,
+                ..
+            } = loss;
+            drop(then);
+            player.life().decrease(amount)
+        }
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([GRIZZLY_BEARS]),
             P2.library([GRIZZLY_BEARS, FOREST]),
@@ -135,6 +172,9 @@ mod tests {
                 },
             )
             .unwrap();
+        game.app.world_mut().write_message(Resolve(events::LoseLife::by(p1.id, 3)));
+        game.app.world_mut().run_system_once(Actor::per_event(lose_life)).unwrap();
+        assert_eq!(game.life(p1), 17);
         let _ = p2;
         Ok(())
     }

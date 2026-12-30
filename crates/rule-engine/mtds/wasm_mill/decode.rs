@@ -1,5 +1,6 @@
 use magic_vocabulary::datalog::Symbols;
-use magic_vocabulary::logic::{Action, Outcome, PutObjects};
+use magic_vocabulary::logic::{Action, ArgValue, Outcome, PutObjects};
+use magic_vocabulary::terms;
 use serde::Deserialize;
 
 use crate::sdk;
@@ -36,12 +37,41 @@ pub fn decode(wasm: &mut sdk::WasmMill, bytes: &[u8]) -> Result<Outcome, String>
                 },
                 zone: wasm.translate_zone(zone)?,
             },
-            Action::LoseGame { player } => Action::LoseGame {
-                player: wasm.translate_player(player)?,
+            Action::Event { event } => {
+                let mut args = Vec::new();
+                for (id, value) in event.args {
+                    let value = match value {
+                        ArgValue::Player(player) => {
+                            ArgValue::Player(wasm.translate_player(player)?)
+                        }
+                        ArgValue::Entity(entity) => {
+                            ArgValue::Entity(*wasm.translate_player(terms::PlayerId(entity))?)
+                        }
+                        other => other,
+                    };
+                    args.push((id, value));
+                }
+                Action::Event {
+                    event: magic_vocabulary::logic::EventById { id: event.id, args },
+                }
+            }
+            Action::ChangeNumber {
+                subject,
+                number,
+                delta,
+            } => Action::ChangeNumber {
+                subject: *wasm.translate_player(terms::PlayerId(subject))?,
+                number,
+                delta,
             },
-            Action::LoseLife { player, amount } => Action::LoseLife {
-                player: wasm.translate_player(player)?,
-                amount,
+            Action::Becomes {
+                subject,
+                state,
+                held,
+            } => Action::Becomes {
+                subject: *wasm.translate_player(terms::PlayerId(subject))?,
+                state,
+                held,
             },
         });
     }

@@ -70,8 +70,12 @@ mod tests {
         let (module, errors) = WasmGuest::load_module(GUEST, "wasm mill");
         assert_eq!(errors.len(), 0);
         let module = module.unwrap();
-        let input =
-            postcard::to_allocvec(&(0_u32, Vec::<magic_vocabulary::events::Mill>::new())).unwrap();
+        let input = postcard::to_allocvec(&(
+            0_u32,
+            Vec::<magic_vocabulary::events::Mill>::new(),
+            Vec::<magic_vocabulary::logic::EventById>::new(),
+        ))
+        .unwrap();
         let bytes = call(&module, 1_000_000, &input, 1_000_000).unwrap();
         assert!(!bytes.is_empty(), "an outcomeless call still answers bytes");
         assert!(

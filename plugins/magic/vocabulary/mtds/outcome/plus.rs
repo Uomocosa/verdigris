@@ -17,9 +17,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let one = Outcome {
-            actions: vec![Action::LoseGame {
-                player: terms::PlayerId(Entity::PLACEHOLDER),
-            }],
+            actions: vec![Action::lose_game(terms::PlayerId(Entity::PLACEHOLDER))],
         };
         let combined = plus(Outcome::nothing(), &one);
         assert_eq!(combined.len(), 1);

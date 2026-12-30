@@ -18,6 +18,7 @@ serde.workspace = true
 thiserror.workspace = true
 vocabulary-macros.workspace = true
 magic-vocabulary = { path = "../../plugins/magic/vocabulary" }
+verdigris-plugin = { path = "../plugin" }
 wasmi = "=2.0.6"
 
 [features]

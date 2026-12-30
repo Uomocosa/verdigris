@@ -21,8 +21,12 @@ pub fn run(
             cause: Mill::ID,
         })
         .collect();
-    let input = postcard::to_allocvec(&(wasm.switch, handed))
-        .map_err(|error| format!("encoding the guest input: {error}"))?;
+    let input = postcard::to_allocvec(&(
+        wasm.switch,
+        handed,
+        Vec::<magic_vocabulary::logic::EventById>::new(),
+    ))
+    .map_err(|error| format!("encoding the guest input: {error}"))?;
     let Some(module) = &wasm.module else {
         return Err(wasm
             .errors

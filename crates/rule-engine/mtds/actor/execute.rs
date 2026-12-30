@@ -1,7 +1,12 @@
+use magic_vocabulary::logic::ComponentIdentity as _;
+use magic_vocabulary::logic::event::Event as _;
 use magic_vocabulary::logic::{Action, Outcome};
+use magic_vocabulary::terms;
 
 use crate::Attempt;
+use crate::cards;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::sdk;
 
@@ -13,11 +18,58 @@ pub fn execute(actor: &mut sdk::Actor, outcome: &Outcome, cause: rules::EventId)
                     actor.put_into(object, zone, cause);
                 }
             }
-            Action::LoseGame { player } => {
-                actor.losses.write(Attempt(events::LoseGame { player: *player }));
+            Action::Event { event } if event.id == events::LoseGame::ID => {
+                if let Some(player) = event.player() {
+                    actor.losses.write(Attempt(events::LoseGame { player }));
+                }
             }
-            Action::LoseLife { player, amount } => {
-                actor.life_losses.write(Attempt(events::LoseLife::by(*player, *amount)));
+            Action::Event { event } if event.id == events::LoseLife::ID => {
+                if let (Some(player), Some(amount)) = (event.player(), event.amount()) {
+                    let mut loss = events::LoseLife::by(player, amount);
+                    loss.cause = cause;
+                    loss.controller = player;
+                    actor.life_losses.write(Attempt(loss));
+                }
+            }
+            Action::Event { event } => {
+                bevy::log::trace!(target: "verdigris::plugin", id = ?event.id, "an event by id the host does not carry yet is not announced");
+            }
+            Action::ChangeNumber {
+                subject,
+                number,
+                delta,
+            } if *number == terms::Life::ID => {
+                if let Ok(mut life) = actor.lives.get_mut(*subject) {
+                    *life = terms::Life((**life).saturating_add(*delta));
+                }
+            }
+            Action::ChangeNumber { number, .. } => {
+                bevy::log::trace!(target: "verdigris::plugin", ?number, "a number change the host does not carry yet is not applied");
+            }
+            Action::Becomes {
+                subject,
+                state,
+                held,
+            } if *state == terms::Tapped::ID => {
+                if *held {
+                    actor.commands.entity(*subject).insert(cards::Tapped);
+                } else {
+                    actor.commands.entity(*subject).remove::<cards::Tapped>();
+                }
+            }
+            Action::Becomes {
+                subject,
+                state,
+                held,
+            } if *state == terms::DefendingPlayer::ID => {
+                if *held {
+                    actor.commands.entity(*subject).insert(players::DefendingPlayer);
+                } else {
+                    actor.commands.entity(*subject).remove::<players::DefendingPlayer>();
+                }
+            }
+            Action::Becomes { state, .. } => {
+                bevy::log::trace!(target: "verdigris::plugin", ?state, "a state change the host does not carry yet is not applied");
             }
         }
     }
@@ -27,6 +79,7 @@ pub fn execute(actor: &mut sdk::Actor, outcome: &Outcome, cause: rules::EventId)
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::{Entity, MessageReader};
+    use magic_vocabulary::logic::ComponentIdentity as _;
     use magic_vocabulary::logic::Outcome;
     use magic_vocabulary::prelude::{GRAVEYARD, put, top};
 
@@ -74,6 +127,34 @@ mod tests {
                 },
             )
             .unwrap();
+        let event_outcome = Outcome {
+            actions: vec![magic_vocabulary::logic::Action::lose_life(p2.id, 2)],
+        };
+        let number_outcome = p1.id.life().decrease(3);
+        let state_outcome = Outcome {
+            actions: vec![magic_vocabulary::logic::Action::becomes(
+                object,
+                magic_vocabulary::terms::Tapped::ID,
+                true,
+            )],
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |mut actor: Actor| {
+                execute(&mut actor, &event_outcome, cause);
+                execute(&mut actor, &number_outcome, cause);
+                execute(&mut actor, &state_outcome, cause);
+            })
+            .unwrap();
+        game.app
+            .world_mut()
+            .run_system_once(
+                move |mut losses: MessageReader<Attempt<events::LoseLife>>| {
+                    assert!(losses.read().any(|loss| loss.player == p2.id && loss.amount == 2));
+                },
+            )
+            .unwrap();
+        assert_eq!(game.life(p1), 17);
         let _: Outcome = Outcome::nothing();
         Ok(())
     }

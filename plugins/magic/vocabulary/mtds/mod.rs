@@ -45,6 +45,7 @@ pub mod objects_group;
 pub mod outcome;
 pub mod owned_zone_name;
 pub mod paid_with;
+pub mod player_life;
 pub mod player_quantity;
 pub mod power_toughness;
 pub mod prototype_ability;

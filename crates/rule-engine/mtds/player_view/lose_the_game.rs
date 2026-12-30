@@ -3,7 +3,7 @@ use magic_vocabulary::logic::{Action, Outcome};
 
 pub fn lose_the_game(view: &players::PlayerView) -> Outcome {
     Outcome {
-        actions: vec![Action::LoseGame { player: view.id }],
+        actions: vec![Action::lose_game(view.id)],
     }
 }
 
@@ -25,7 +25,7 @@ mod tests {
             .run_system_once(move |all: players::Players| {
                 assert_eq!(
                     lose_the_game(&all.view(p1.id)).actions,
-                    vec![Action::LoseGame { player: p1.id }]
+                    vec![Action::lose_game(p1.id)]
                 );
             })
             .unwrap();

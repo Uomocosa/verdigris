@@ -1,3 +1,4 @@
+use magic_vocabulary::logic::event::Event as _;
 use magic_vocabulary::logic::{Action, Outcome, PutObjects};
 
 use crate::rules;
@@ -21,8 +22,9 @@ pub fn carry_outcome(
             objects: PutObjects::TopOf { count, .. },
             ..
         } => *count > 0,
-        Action::LoseLife { .. } => false,
-        _ => true,
+        Action::Event { event } => event.id != magic_vocabulary::events::LoseLife::ID,
+        Action::ChangeNumber { delta, .. } => *delta != 0,
+        Action::Becomes { .. } => true,
     });
     actor.execute(&outcome, cause);
     if performed_anything {
@@ -55,7 +57,7 @@ mod tests {
                     &mut actor,
                     (
                         Outcome {
-                            actions: vec![Action::LoseGame { player }],
+                            actions: vec![Action::lose_game(player)],
                         },
                         Vec::new(),
                     ),

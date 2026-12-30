@@ -35,10 +35,34 @@ mod tests {
         let (module, errors) = WasmGuest::load_module(GUEST, "wasm mill");
         assert_eq!(errors.len(), 0);
         let module = module.unwrap();
-        let input =
-            postcard::to_allocvec(&(0_u32, Vec::<magic_vocabulary::events::Mill>::new())).unwrap();
+        let input = postcard::to_allocvec(&(
+            0_u32,
+            Vec::<magic_vocabulary::events::Mill>::new(),
+            Vec::<magic_vocabulary::logic::EventById>::new(),
+        ))
+        .unwrap();
         let bytes = WasmGuest::call(&module, 1_000_000, &input, 1_000_000).unwrap();
         assert!(!bytes.is_empty(), "an outcomeless call still answers bytes");
+        let handle_player = magic_vocabulary::terms::PlayerId(bevy::prelude::Entity::from_bits(1));
+        let loss_input = postcard::to_allocvec(&(
+            5_u32,
+            Vec::<magic_vocabulary::events::Mill>::new(),
+            vec![magic_vocabulary::logic::EventById::lose_life(
+                handle_player,
+                3,
+            )],
+        ))
+        .unwrap();
+        let loss_bytes = WasmGuest::call(&module, 1_000_000, &loss_input, 1_000_000).unwrap();
+        let outcome: magic_vocabulary::logic::Outcome = postcard::from_bytes(&loss_bytes).unwrap();
+        assert_eq!(
+            outcome.actions,
+            vec![magic_vocabulary::logic::Action::ChangeNumber {
+                subject: bevy::prelude::Entity::from_bits(1),
+                number: <magic_vocabulary::terms::Life as magic_vocabulary::logic::ComponentIdentity>::ID,
+                delta: -3,
+            }]
+        );
         assert!(
             WasmGuest::call(&module, 1_000_000, &input, 0).is_err(),
             "over the output limit"
