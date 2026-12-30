@@ -2,9 +2,9 @@ use crate::logic;
 use crate::terms;
 
 #[must_use]
-pub const fn search(zone: terms::Zone) -> SearchZone {
+pub fn search(zone: impl Into<terms::Zone>) -> SearchZone {
     SearchZone {
-        zone,
+        zone: zone.into(),
         affected: None,
     }
 }

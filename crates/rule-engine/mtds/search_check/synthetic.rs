@@ -43,7 +43,7 @@ mod tests {
             spell: Entity::PLACEHOLDER,
             count: 1,
             filter: effects::Filter::permanent(),
-            zone: LIBRARY.of(YOU),
+            zone: LIBRARY.of(YOU).into(),
             then: None,
         };
         let event = search.synthetic(player, Entity::PLACEHOLDER, vec![found]);

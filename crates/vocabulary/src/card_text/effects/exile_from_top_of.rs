@@ -2,8 +2,8 @@ use crate::logic;
 use crate::terms;
 
 #[must_use]
-pub const fn exile_from_top_of(zone: terms::Zone) -> ExileFromTopZone {
-    ExileFromTopZone { zone }
+pub fn exile_from_top_of(zone: impl Into<terms::Zone>) -> ExileFromTopZone {
+    ExileFromTopZone { zone: zone.into() }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

@@ -290,7 +290,7 @@ mod tests {
         assert_eq!(
             optional.kind,
             terms::EffectKind::Shuffle {
-                zone: LIBRARY.of(player)
+                zone: LIBRARY.of(player).into()
             }
         );
     }

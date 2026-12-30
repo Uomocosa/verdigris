@@ -3,6 +3,7 @@ use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, ResMut};
 use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
+use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::zones;
@@ -27,13 +28,16 @@ use vocabulary::terms;
 /// (401.4) is not modelled: several cards are put in the order the effect names them, as a put
 /// on the bottom has always been. Shuffle-into-library (701.24c, Deglamer) is the existing
 /// move followed by the existing shuffle of that library, so the library is shuffled even
-/// when 903.9b puts a commander into the command zone instead; its tests are here.
+/// when 903.9b puts a commander into the command zone instead; its tests are here. Each
+/// object goes to its own owner's library (400.3), never all to the putter's or the first
+/// object's owner's library.
 pub fn r401_4_put_in_library(
     mut puts: MessageReader<Resolve<events::PutInLibrary>>,
     mut moves: MessageWriter<Attempt<events::MoveToZone>>,
     mut did_puts: MessageWriter<Did<events::PutInLibrary>>,
     mut rng: ResMut<rules::GameRng>,
     lookup: zones::ZoneLookup,
+    owners: Query<&cards::Owner>,
     in_zones: Query<&zones::InZone>,
     left: zones::LeftZoneLookup,
 ) {
@@ -52,26 +56,27 @@ pub fn r401_4_put_in_library(
             objects = ?objects,
             "401.4: put the cards in their position in the library"
         );
-        if let Some(library) = lookup.find(zones::ZoneName::from(put.zone), Some(put.player)) {
-            let ordered: Vec<&Entity> = match put.position {
-                terms::LibraryPosition::Top => objects.iter().rev().collect(),
-                terms::LibraryPosition::Bottom => objects.iter().collect(),
-            };
-            for object in ordered {
-                if let Ok(from) = in_zones.get(*object) {
-                    moves.write(Attempt(events::MoveToZone {
-                        exiled_by: None,
-                        object: *object,
-                        to: library,
-                        from: Some(**from),
-                        cause: put.cause,
-                        counters: Vec::new(),
-                        is_entering_tapped: false,
-                        enters_face: None,
-                        library_position: Some(put.position),
-                        then: None,
-                    }));
-                }
+        let ordered: Vec<&Entity> = match put.position {
+            terms::LibraryPosition::Top => objects.iter().rev().collect(),
+            terms::LibraryPosition::Bottom => objects.iter().collect(),
+        };
+        for object in ordered {
+            let owner = owners.get(*object).map_or(put.player, |owner| **owner);
+            if let Some(library) = lookup.find(zones::ZoneName::from(put.zone), Some(owner))
+                && let Ok(from) = in_zones.get(*object)
+            {
+                moves.write(Attempt(events::MoveToZone {
+                    exiled_by: None,
+                    object: *object,
+                    to: library,
+                    from: Some(**from),
+                    cause: put.cause,
+                    counters: Vec::new(),
+                    is_entering_tapped: false,
+                    enters_face: None,
+                    library_position: Some(put.position),
+                    then: None,
+                }));
             }
         }
         did_puts.write(Did(events::PutInLibrary { objects, ..put }));
@@ -84,8 +89,10 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::COMMAND_ZONE;
+    use crate::EXILE;
     use crate::HAND;
     use crate::LIBRARY;
+    use crate::Resolve;
     use crate::actions;
     use crate::cards;
     use crate::events;
@@ -133,6 +140,41 @@ mod tests {
             names,
             ["Island", "Mountain", "Forest", "Grizzly Bears"],
             "401.4/702.75a: seed 7 shuffles the rest to Mountain, Forest, Bears under Island"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn each_card_goes_to_its_owners_library_when_several_are_put_together() -> TestResult {
+        use vocabulary::terms;
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.exile([GRIZZLY_BEARS]).library([MOUNTAIN]),
+            P2.exile([LIGHTNING_BOLT]).library([FOREST]),
+        ]);
+        let [bears] = game.player(p1).cards_in(EXILE).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bolt] = game.player(p2).cards_in(EXILE).exactly::<1>(LIGHTNING_BOLT)?;
+
+        game.app.world_mut().write_message(Resolve(events::PutInLibrary {
+            player: p1.id,
+            cause: terms::EventId("401.4/put-in-library"),
+            source: *bears,
+            zone: LIBRARY.of(terms::arg_ref::YOU).into(),
+            objects: vec![*bears, *bolt],
+            random_order: false,
+            position: terms::LibraryPosition::Bottom,
+        }));
+        game.tick();
+        game.tick();
+        game.tick();
+
+        assert!(
+            game.moved(bears).to(LIBRARY).of(p1),
+            "400.3: p1's card goes to p1's library"
+        );
+        assert!(
+            game.moved(bolt).to(LIBRARY).of(p2),
+            "400.3: p2's card goes to p2's library, not the putter's"
         );
         Ok(())
     }

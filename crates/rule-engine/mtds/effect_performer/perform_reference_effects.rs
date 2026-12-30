@@ -1,4 +1,3 @@
-use crate::cards;
 use crate::events;
 use crate::rules;
 use vocabulary::logic::event::Event;
@@ -48,17 +47,7 @@ pub fn perform_reference_effects<E: Event>(
                 created = ?context.created,
                 "401.4: performing a put of the named objects"
             );
-            let player = found
-                .first()
-                .and_then(|object| {
-                    context
-                        .answers
-                        .entities
-                        .get(*object)
-                        .ok()
-                        .and_then(|entity| entity.get::<cards::Owner>())
-                })
-                .map_or(context.controller, |owner| **owner);
+            let player = context.controller;
             outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutInLibrary(
                 events::PutInLibrary {
                     player,

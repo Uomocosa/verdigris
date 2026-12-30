@@ -216,8 +216,8 @@ pub fn is(role: impl Into<terms::ArgRef>) -> logic::Condition {
 }
 
 #[must_use]
-pub fn in_zone(zone: terms::Zone) -> logic::Condition {
-    match zone {
+pub fn in_zone(zone: impl Into<terms::Zone>) -> logic::Condition {
+    match zone.into() {
         terms::Zone::Owned { name, of } => match of {
             terms::Subject::One(reference) => logic::Condition::InZone(*name, reference),
             terms::Subject::Each(players) | terms::Subject::An(players) => {

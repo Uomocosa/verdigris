@@ -47,7 +47,7 @@ mod tests {
             player,
             cause: terms::EventId("401.4/put-in-library"),
             source: Entity::PLACEHOLDER,
-            zone: LIBRARY.of(terms::arg_ref::YOU),
+            zone: LIBRARY.of(terms::arg_ref::YOU).into(),
             objects: Vec::new(),
             random_order: true,
             position: terms::LibraryPosition::Top,

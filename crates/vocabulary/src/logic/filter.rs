@@ -121,7 +121,7 @@ impl Filter {
     }
 
     #[must_use]
-    pub fn from_in_zone(zone: terms::Zone) -> Self {
+    pub fn from_in_zone(zone: impl Into<terms::Zone>) -> Self {
         Self(card_text::in_zone(zone))
     }
 
@@ -132,7 +132,8 @@ impl Filter {
     /// “card” and the name of a zone, it means a card matching that description in the stated
     /// zone.
     #[must_use]
-    pub fn in_zone(self, zone: terms::Zone) -> Self {
+    pub fn in_zone(self, zone: impl Into<terms::Zone>) -> Self {
+        let zone = zone.into();
         let stripped = (*self).clone().without_battlefield();
         if stripped == logic::Condition::True {
             Self::from_in_zone(zone)

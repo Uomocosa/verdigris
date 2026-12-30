@@ -1,4 +1,3 @@
-use crate::LIBRARY;
 use crate::logic;
 use crate::terms;
 
@@ -24,14 +23,8 @@ pub const fn this_way() -> logic::Condition {
 }
 
 #[must_use]
-pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
-    let terms::Zone::Owned { name, of } = library else {
-        return terms::ArgRef::Created;
-    };
-    if name != LIBRARY {
-        return terms::ArgRef::Created;
-    }
-    let terms::Subject::One(reference) = of else {
+pub const fn top_card_of(library: terms::Library) -> terms::ArgRef {
+    let terms::Subject::One(reference) = library.of else {
         return terms::ArgRef::Created;
     };
     let player = match reference {

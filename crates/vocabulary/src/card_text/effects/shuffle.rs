@@ -8,6 +8,15 @@ pub trait ShuffleArg {
     fn into_shuffle(self) -> Self::Output;
 }
 
+impl ShuffleArg for terms::Library {
+    type Output = logic::Effect;
+
+    fn into_shuffle(self) -> Self::Output {
+        let zone: terms::Zone = self.into();
+        zone.into_shuffle()
+    }
+}
+
 impl ShuffleArg for terms::Zone {
     type Output = logic::Effect;
 
@@ -32,10 +41,11 @@ pub struct ShuffleInto {
 
 impl ShuffleInto {
     #[must_use]
-    pub fn into(self, library: terms::Zone) -> logic::Effect {
+    pub fn into(self, library: terms::Library) -> logic::Effect {
+        let zone: terms::Zone = library.into();
         match self.object {
             logic::PutObject::Target(found) => logic::Effect {
-                kind: terms::EffectKind::ShuffleObjects { zone: library },
+                kind: terms::EffectKind::ShuffleObjects { zone },
                 follow_ups: [None, None, None, None],
                 then: None,
                 duration: terms::Duration::Instant,
@@ -45,7 +55,7 @@ impl ShuffleInto {
                 object: None,
             },
             logic::PutObject::Arg(reference) => logic::Effect {
-                kind: terms::EffectKind::ShuffleObjects { zone: library },
+                kind: terms::EffectKind::ShuffleObjects { zone },
                 follow_ups: [None, None, None, None],
                 then: None,
                 duration: terms::Duration::Instant,

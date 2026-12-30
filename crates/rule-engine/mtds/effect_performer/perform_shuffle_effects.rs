@@ -123,7 +123,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
                 let kind = terms::EffectKind::Shuffle {
-                    zone: LIBRARY.of(YOU),
+                    zone: LIBRARY.of(YOU).into(),
                 };
                 let outputs = perform_shuffle_effects(
                     &rules::EffectPerformer,

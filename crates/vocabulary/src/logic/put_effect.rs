@@ -21,12 +21,12 @@ impl PutEffect {
     /// library of the ability's controller. A library takes new cards at its bottom (401.4);
     /// `.in_random_order()` on the result asks the put to shuffle them first (701.24a).
     #[must_use]
-    pub fn on_bottom_of(self, library: terms::Zone) -> logic::Effect { self.in_library(library, terms::LibraryPosition::Bottom) }
+    pub fn on_bottom_of(self, library: terms::Library) -> logic::Effect { self.in_library(library, terms::LibraryPosition::Bottom) }
 
     /// Time Ebb: “Put target creature on top of its owner's library.” 401.4: the cards are
     /// put in a specific position in the library, here the top.
     #[must_use]
-    pub fn on_top_of(self, library: terms::Zone) -> logic::Effect { self.in_library(library, terms::LibraryPosition::Top) }
+    pub fn on_top_of(self, library: terms::Library) -> logic::Effect { self.in_library(library, terms::LibraryPosition::Top) }
 }
 
 impl PutEffect {
@@ -62,20 +62,21 @@ impl PutEffect {
 
     fn in_library(
         mut self,
-        library: terms::Zone,
+        library: terms::Library,
         position: terms::LibraryPosition,
     ) -> logic::Effect {
+        let zone: terms::Zone = library.into();
         self.library_position = Some(position);
         match self.object {
             logic::PutObject::Arg(objects) => {
                 logic::Effect::from_kind(terms::EffectKind::PutObjects {
                     objects,
-                    zone: library,
+                    zone,
                     random_order: false,
                     position,
                 })
             }
-            logic::PutObject::Target(_) => self.into_effect(library),
+            logic::PutObject::Target(_) => self.into_effect(zone),
             logic::PutObject::Selection(selection) => selection_in_library(
                 selection,
                 self.from,
@@ -103,6 +104,15 @@ impl PutEffect {
     /// use vocabulary::{card_text, creature, HAND};
     ///
     /// let _ = card_text::put(card_text::target(1, creature())).into(HAND);
+    /// ```
+    ///
+    /// A library is not a plain zone either, so a put into a library must say where in it
+    /// the card goes, with `on_top_of` or `on_bottom_of`:
+    ///
+    /// ```compile_fail
+    /// use vocabulary::{card_text, creature, LIBRARY, terms::arg_ref::OWNER};
+    ///
+    /// let _ = card_text::put(card_text::target(1, creature())).into(LIBRARY.of(OWNER));
     /// ```
     /// “Return [object] to its owner’s hand” (702.49a, 702.109a, 702.188a) is this put
     /// into the owner’s hand (400.6; “return” is not a CR term): as an effect it moves the
@@ -183,7 +193,7 @@ fn selection_in_library(
     from: Option<terms::ZoneName>,
     tapped: bool,
     enters_face: Option<terms::Face>,
-    library: terms::Zone,
+    library: terms::Library,
     position: terms::LibraryPosition,
 ) -> logic::Effect {
     card_text::choose(selection.count, selection.filter).then(|chosen| {
