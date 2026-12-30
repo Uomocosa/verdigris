@@ -240,7 +240,15 @@ fn next_chosen_mode_target(
         _ if chained_targets(answers, form, spell, considered) => {
             spell_requirements(answers, form, spell, considered)
                 .into_iter()
-                .next()
+                .find(|requirement| {
+                    answers.rules.target_required(
+                        requirement,
+                        spell,
+                        controller,
+                        paid_alternative,
+                        paid_additional,
+                    )
+                })
                 .or_else(|| spell_target(considered, form))
         }
         _ => spell_target(considered, form),
@@ -308,21 +316,6 @@ fn targets_beyond_head(
 
 fn fused_requirements(considered: &cards::CardDefinition) -> Vec<effects::Target> {
     considered.spell_ability().map_or_else(Vec::new, terms::fused_target_requirements)
-}
-
-fn next_fused_requirement(
-    requirements: &[effects::Target],
-    assigned: usize,
-) -> Option<effects::Target> {
-    let mut span_end = 0usize;
-    for requirement in requirements {
-        span_end =
-            span_end.saturating_add(usize::try_from(requirement.count).unwrap_or(usize::MAX));
-        if assigned < span_end {
-            return Some(requirement.clone());
-        }
-    }
-    None
 }
 
 fn fused_half_without_a_legal_target(
@@ -603,7 +596,9 @@ fn record_mode_target(
 /// (702.102) asks a target for each half that has one, in the halves’ order, each against
 /// its own half’s restriction: the first ask reads the left half’s requirement, each
 /// answer is appended to `ChosenTargets`, and the next half’s requirement is asked until
-/// every half’s `count` is met (see `next_fused_requirement`); only then does payment begin.
+/// every half’s `count` is met (`ChosenTargets.answered` counts the requirements answered,
+/// so an “up to” requirement answered with fewer choices still advances); only then does
+/// payment begin.
 /// A target requirement on an instruction after the head (a keyword's contributed spell
 /// ability, appended after the card's own instructions: awaken's land, 702.113a) is asked
 /// the same way, one requirement at a time down the chain; a fused cast reads its
@@ -628,15 +623,14 @@ fn record_mode_target(
 /// two filters are equal (115.3, 601.2c); instructions joined into one effect's follow-ups
 /// share the one target written for them, so they are one requirement. An “up to”
 /// requirement is complete once answered, even with fewer than `count` choices
-/// (601.2c: the player announces how many). Known bug: when an “up to” requirement is
-/// answered with none chosen, the next requirement in the `then` chain is asked twice
-/// (the ignored test `an_up_to_target_with_none_chosen_asks_the_next_target_once`
-/// below records it). Known bug: the `LegalActions` listing
-/// (`Solver::recheck_cast_verdict`) rechecks modes and fused halves but never a normal
-/// spell's target, so Murder is listed `Legal` with only White Knight, or no creature,
-/// on the battlefield even though the cast itself is refused (601.2c, not 601.3: target
-/// existence is 601.2c's announcement, and `r601_2e` refuses with `NoLegalTargets`).
-/// The ignored tests below record it.
+/// (601.2c: the player announces how many); `ChosenTargets.answered` records it as
+/// answered even with zero choices, so the next requirement is asked once. The
+/// `LegalActions` listing (`Solver::recheck_cast_verdict`) rechecks a normal spell's
+/// required target as it rechecks modes and fused halves, so Murder is not listed
+/// `Legal` with only White Knight, or no creature, on the battlefield (601.2c, not
+/// 601.3: target existence is 601.2c's announcement, and `r601_2e` refuses with
+/// `NoLegalTargets`). A target required only while an optional cost is paid does not
+/// block the listing by itself, and neither do “up to” targets.
 ///
 /// # See also
 ///
@@ -2525,9 +2519,10 @@ fn fused_after_pick(
     answers: &datalog::Answers,
     spell: Entity,
     player: players::PlayerId,
-) -> (Vec<Entity>, Option<effects::Target>) {
+    answered_before: usize,
+) -> (Vec<Entity>, Option<effects::Target>, usize) {
     if !chained {
-        return (targets.to_vec(), None);
+        return (targets.to_vec(), None, answered_before);
     }
     let mut merged = previous.to_vec();
     merged.extend(targets.iter().copied());
@@ -2543,19 +2538,18 @@ fn fused_after_pick(
             )
         })
         .collect();
-    let mut next = next_fused_requirement(&requirements, merged.len());
-    let mut span_end = 0usize;
-    for (index, requirement) in requirements.iter().enumerate() {
-        span_end =
-            span_end.saturating_add(usize::try_from(requirement.count).unwrap_or(usize::MAX));
-        if previous.len() < span_end {
-            if requirement.min == 0 {
-                next = requirements.get(index.saturating_add(1)).cloned();
-            }
-            break;
-        }
-    }
-    (merged, next)
+    let answered = answered_before.saturating_add(1);
+    let next = requirements.get(answered).cloned();
+    bevy::log::trace!(
+        target: "verdigris::601.2c",
+        ?spell,
+        answered_before,
+        answered,
+        requirements = requirements.len(),
+        merged = merged.len(),
+        "601.2c: a target requirement was answered, so the next one is asked if any is required"
+    );
+    (merged, next, answered)
 }
 
 fn take_the_chosen_targets(
@@ -2619,10 +2613,11 @@ fn take_the_chosen_targets(
                 first,
             )
         });
-        let previous = previous_targets
-            .get(spell)
-            .map_or_else(|_| Vec::new(), |previous| previous.targets.clone());
-        let (merged_targets, next_fused) = fused_after_pick(
+        let (previous, answered_before) = previous_targets.get(spell).map_or_else(
+            |_| (Vec::new(), 0),
+            |previous| (previous.targets.clone(), previous.answered),
+        );
+        let (merged_targets, next_fused, answered) = fused_after_pick(
             chained_targets(&answers, form, spell, &considered),
             form,
             &previous,
@@ -2631,10 +2626,12 @@ fn take_the_chosen_targets(
             &answers,
             spell,
             choice.player,
+            answered_before,
         );
         let mut entity = commands.entity(spell);
         entity.insert(stack::ChosenTargets {
             targets: merged_targets,
+            answered,
         });
         if let Some(first) = first {
             entity.insert(stack::ChosenTarget(first));
@@ -2824,7 +2821,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: Murder is listed Legal in LegalActions when the only creature is White Knight (protection from black), although the cast is refused; expected: 601.2c decides target existence at announcement, so the listing must not offer a cast with no legal target; fix: in recheck_cast_verdict, also recheck a normal form's required target like the fused halves"]
     fn murder_is_not_listed_legal_with_only_white_knight() -> TestResult {
         let (mut game, [p1, ..]) = MockGame::new([
             P1.hand([MURDER]).mana_pool(mana![1, B, B]),
@@ -2847,7 +2843,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: Murder is listed Legal in LegalActions with no creature on the battlefield, although the cast is refused; expected: 601.2c decides target existence at announcement, so the listing must not offer a cast with no legal target; fix: in recheck_cast_verdict, also recheck a normal form's required target like the fused halves"]
     fn murder_is_not_listed_legal_with_no_creature() -> TestResult {
         let (mut game, [p1, ..]) = MockGame::new([P1.hand([MURDER]).mana_pool(mana![1, B, B]), P2]);
         let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
@@ -3526,7 +3521,6 @@ mod tests {
     };
 
     #[test]
-    #[ignore = "known bug: an 'up to one' target answered with none chosen asks the following target twice; expected: 601.2c, each printed target is announced once, and an up-to requirement is complete once answered even with fewer choices; fix: in r601_2c_targets, count an answered up-to requirement with zero choices as asked when advancing to the next requirement in the then-chain"]
     fn an_up_to_target_with_none_chosen_asks_the_next_target_once() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([UP_TO_THEN_LAND]).mana_pool(mana![1, U]),

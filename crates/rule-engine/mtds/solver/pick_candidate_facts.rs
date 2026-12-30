@@ -37,6 +37,12 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
     for source in [pick.source, Some(context.spell_or_ability)].into_iter().flatten() {
         datalog::Solver::entity_facts(answers, facts, source);
     }
+    if *check == actions::CandidateCheck::BecomeTarget {
+        let _ = facts.add(
+            datalog::Solver::ON_STACK,
+            vec![Value::Entity(context.spell_or_ability.to_bits())],
+        );
+    }
     if let actions::CandidateCheck::Search(search) = check {
         let extra = datalog::Solver::searched_zone_cards(answers, facts, search.zone, pick.player);
         listed.extend(extra);

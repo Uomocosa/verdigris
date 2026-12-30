@@ -13,7 +13,9 @@ pub struct ChosenTarget(pub Entity);
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
 pub struct ChosenTargets {
+    #[deref]
     pub targets: Vec<Entity>,
+    pub answered: usize,
 }
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]

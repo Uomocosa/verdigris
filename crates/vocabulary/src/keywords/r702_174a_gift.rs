@@ -63,14 +63,9 @@ use crate::prelude::*;
 /// `was_gift_promised` below (the paid marker read back
 /// at 702.174k); a countered spell never resolves, so its gift effect never happens. The
 /// chosen player is the `GIFT_RECIPIENT` reference the given effects act for. A gift-only
-/// part's targets are written `only_if(was_gift_promised())` on the card.
-///
-/// Known bug: Into the Flood Maw's target is written with the wider gift filter (a nonland
-/// permanent an opponent controls), so without promising the gift a noncreature permanent
-/// can be targeted although 702.174b allows only a creature then; the ignored test
-/// `casting_into_the_flood_maw_without_gift_cannot_target_an_artifact` in
-/// `crates/rule-engine/tests/keywords/gift.rs` records it. Fix: branch-aware target asking in
-/// `r601_2c` (702.174m) or a conditional filter atom in the pick program.
+/// part's targets are written `only_if(was_gift_promised())` on the card; a part that is
+/// replaced when the gift was promised (Into the Flood Maw, 702.174b/m) is written with
+/// `instead_if(was_gift_promised(), …)`, which asks only the branch that applies.
 ///
 /// Not covered: on a permanent the second ability is a triggered ability on entering
 /// (702.174b, first sentence), and 702.174c's “whenever a player gives a gift” triggers have

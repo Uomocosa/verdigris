@@ -121,6 +121,7 @@ fn take_the_chosen_trigger_target(
         let mut entity = commands.entity(instance);
         entity.insert(stack::ChosenTargets {
             targets: targets.clone(),
+            answered: 0,
         });
         if let Some(first) = targets.first() {
             entity.insert(stack::ChosenTarget(*first));

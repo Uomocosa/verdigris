@@ -287,6 +287,17 @@ impl MockGame {
         legality: fn(&rules::Rules, Entity, players::PlayerId) -> rules::Legality,
     ) -> bool {
     }
+
+    pub(crate) fn cast_accepted(
+        &mut self,
+        holder: players::PlayerId,
+        spell: Entity,
+        form: vocabulary::terms::CastForm,
+    ) -> bool {
+    }
+
+    #[must_use]
+    pub(crate) fn current_entity(&self, entity: Entity) -> Entity {}
 }
 
 impl MockGame {
@@ -309,20 +320,7 @@ impl MockGame {
                     )
                 })
                 .is_ok_and(|outcome| outcome),
-            actions::Action::Cast { spell, form } => self
-                .app
-                .world_mut()
-                .run_system_once(move |answers: rules::Rules| {
-                    rust::Evaluator::legal_in_form(
-                        &answers,
-                        &events::Cast {
-                            spell,
-                            caster: holder,
-                        },
-                        form,
-                    )
-                })
-                .is_ok_and(|outcome| outcome),
+            actions::Action::Cast { spell, form } => self.cast_accepted(holder, spell, form),
             actions::Action::DeclareAttackersInBands { attackers, bands } => self
                 .app
                 .world_mut()
@@ -385,6 +383,32 @@ impl MockGame {
             | actions::Action::ChooseNumber(_)
             | actions::Action::ChooseReplacement(_)
             | actions::Action::AssignCombatDamage(_) => true,
+        }
+    }
+
+    pub(crate) fn current_action(&self, action: actions::Action) -> actions::Action {
+        match action {
+            actions::Action::Play(card) => actions::Action::Play(self.current_entity(card)),
+            actions::Action::Cast { spell, form } => actions::Action::Cast {
+                spell: self.current_entity(spell),
+                form,
+            },
+            actions::Action::Foretell(card) => actions::Action::Foretell(self.current_entity(card)),
+            actions::Action::Plot(card) => actions::Action::Plot(self.current_entity(card)),
+            actions::Action::Suspend(card) => actions::Action::Suspend(self.current_entity(card)),
+            actions::Action::Companion(card) => {
+                actions::Action::Companion(self.current_entity(card))
+            }
+            actions::Action::TurnConspiracyFaceUp(card) => {
+                actions::Action::TurnConspiracyFaceUp(self.current_entity(card))
+            }
+            actions::Action::TurnFaceUp(card) => {
+                actions::Action::TurnFaceUp(self.current_entity(card))
+            }
+            actions::Action::DeclareAttackers(attackers) => actions::Action::DeclareAttackers(
+                attackers.into_iter().map(|attacker| self.current_entity(attacker)).collect(),
+            ),
+            other => other,
         }
     }
 

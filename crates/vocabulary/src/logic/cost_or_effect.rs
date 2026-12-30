@@ -119,6 +119,8 @@ impl CostOrEffect {
     #[must_use]
     pub fn otherwise(self, otherwise: impl Into<logic::Effect>) -> logic::Effect { self.effect.otherwise(otherwise) }
     #[must_use]
+    pub fn instead_if(self, when: impl Into<logic::Condition>, instead: impl Into<logic::Effect>) -> logic::Effect { self.effect.instead_if(when, instead) }
+    #[must_use]
     pub fn unless(self, instead: impl Into<logic::Effect>) -> logic::Effect { self.effect.unless(instead) }
     #[must_use]
     pub fn object_from(self, object: impl Into<terms::ArgRef>) -> logic::Effect { self.effect.object_from(object) }

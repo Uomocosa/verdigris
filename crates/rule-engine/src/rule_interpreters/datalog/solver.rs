@@ -27,6 +27,9 @@ use vocabulary::terms;
 #[derive(Debug, Clone, Copy)]
 pub struct Solver;
 
+pub type PaidSet = Vec<(terms::KeywordId, u32)>;
+pub type PaidAssignments = Vec<(Option<(terms::KeywordId, u32)>, PaidSet)>;
+
 #[atomic_delegates]
 impl Solver {
     #[must_use]
@@ -200,6 +203,25 @@ impl Solver {
 
 #[atomic_delegates]
 impl Solver {
+    #[must_use]
+    pub(crate) fn restrictions_apply(
+        answers: &datalog::Answers,
+        spell: Entity,
+        target: Entity,
+    ) -> bool {
+    }
+    pub(crate) fn collect_paid(
+        condition: &rules::Condition,
+        alternatives: &mut PaidSet,
+        additionals: &mut PaidSet,
+    ) {
+    }
+    #[must_use]
+    pub(crate) fn paid_assignments(
+        requirements: &[effects::Target],
+        base_alternative: Option<(terms::KeywordId, u32)>,
+    ) -> PaidAssignments {
+    }
     pub(crate) fn push_cast_actions(
         answers: &datalog::Answers,
         viewer: players::PlayerId,

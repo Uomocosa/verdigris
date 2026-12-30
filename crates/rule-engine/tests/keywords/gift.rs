@@ -105,18 +105,25 @@ fn casting_into_the_flood_maw_in_a_three_player_game_gifts_the_chosen_opponent()
 }
 
 #[test]
-#[ignore = "known bug: Into the Flood Maw's target filter is the wider gift filter, so a noncreature permanent can be targeted without promising the gift; expected: 702.174b/m target a creature unless the gift was promised, then a nonland permanent; fix: branch-aware target asking in r601_2c or a conditional filter atom in the pick program"]
 fn casting_into_the_flood_maw_without_gift_cannot_target_an_artifact() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([INTO_THE_FLOOD_MAW]).mana_pool(mana![U]),
-        P2.battlefield([ORNITHOPTER]),
+        P2.battlefield([GRIZZLY_BEARS, BONESPLITTER]),
     ]);
     let [maw] = game.player(p1).cards_in(HAND).exactly::<1>(INTO_THE_FLOOD_MAW)?;
-    let [ornithopter] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(ORNITHOPTER)?;
-    game.play([p1.cast(maw).decline()])?;
-    game.play([TestPlayerActions::of(p1).targeting(ornithopter)])?;
-    assert!(
-        game.last_rejection().is_some(),
+    let [bonesplitter] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(BONESPLITTER)?;
+    let err = game
+        .play([
+            p1.cast(maw).decline(),
+            TestPlayerActions::of(p1).targeting(bonesplitter),
+        ])
+        .unwrap_err();
+    assert_eq!(
+        err.rejection(),
+        Some(&actions::Rejected::InvalidChoice {
+            player: p1.id,
+            why: actions::ChoiceWhy::NotAllowed(bonesplitter.into())
+        }),
         "702.174m: without the gift, only a creature can be targeted"
     );
     Ok(())

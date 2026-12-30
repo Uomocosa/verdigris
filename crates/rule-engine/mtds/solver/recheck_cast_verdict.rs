@@ -2,6 +2,7 @@ use bevy::prelude::Entity;
 use vocabulary::terms;
 
 use crate::datalog;
+use crate::effects;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -37,26 +38,39 @@ pub fn recheck_cast_verdict(
         }
         return verdict;
     }
-    if form == terms::CastForm::Fused
-        && !datalog::Solver::fused_targets_legal(
+    let base_alternative = match form {
+        terms::CastForm::Alternative(id, instance) => Some((id, instance)),
+        terms::CastForm::FaceDown(id)
+        | terms::CastForm::Bestowed(id)
+        | terms::CastForm::BackFace(id)
+        | terms::CastForm::Prototype(id)
+        | terms::CastForm::Mutating(id) => Some((id, 0)),
+        terms::CastForm::Normal | terms::CastForm::SplitHalf(_) | terms::CastForm::Fused => None,
+    };
+    let requirements: Vec<effects::Target> =
+        considered.spell_ability().map_or_else(Vec::new, terms::fused_target_requirements);
+    for (alternative, additional) in
+        datalog::Solver::paid_assignments(&requirements, base_alternative)
+    {
+        if datalog::Solver::fused_targets_legal(
             answers,
             card,
             viewer,
             &considered,
-            stack::PaidAlternative::Settled(None),
-            stack::PaidAdditional::Settled(&[]),
+            stack::PaidAlternative::Settled(alternative),
+            stack::PaidAdditional::Settled(&additional),
             failures,
-        )
-    {
-        bevy::log::trace!(
-            target: "verdigris::601.2c",
-            card = ?card,
-            ?form,
-            "601.2c/702.102: a half of the fused spell has no legal target, so it is not listed as castable"
-        );
-        return rules::Legality::Illegal(vec![rules::Why::NotPerformable]);
+        ) {
+            return verdict;
+        }
     }
-    verdict
+    bevy::log::trace!(
+        target: "verdigris::601.2c",
+        card = ?card,
+        ?form,
+        "601.2c: a required target has no legal choice under any cost announcement, so the spell is not listed as castable"
+    );
+    rules::Legality::Illegal(vec![rules::Why::NotPerformable])
 }
 
 #[cfg(test)]
@@ -71,9 +85,12 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, ..]) =
-            MockGame::new([P1.hand([WEAR_TEAR]), P2.battlefield([PERILOUS_MYR])]);
+        let (mut game, [p1, ..]) = MockGame::new([
+            P1.hand([WEAR_TEAR, THINK_TWICE]),
+            P2.battlefield([PERILOUS_MYR]),
+        ]);
         let [wear] = game.player(p1).cards_in(HAND).exactly::<1>(WEAR_TEAR)?;
+        let [twice] = game.player(p1).cards_in(HAND).exactly::<1>(THINK_TWICE)?;
         game.app.update();
         game.read_rules(|answers, _legal| {
             let mut failures = datalog::TranslationFailures::default();
@@ -92,14 +109,49 @@ mod tests {
             assert_eq!(
                 recheck_cast_verdict(
                     answers,
-                    *wear,
+                    *twice,
                     p1.id,
                     terms::CastForm::Normal,
                     rules::Legality::Legal,
                     &mut failures,
                 ),
                 rules::Legality::Legal,
-                "a form with no modes and no halves passes the recheck unchanged"
+                "a spell with no target passes the recheck unchanged"
+            );
+        })
+        .unwrap();
+        let (mut game, [p1, ..]) = MockGame::new([
+            P1.hand([MURDER, INTO_THE_FLOOD_MAW]),
+            P2.battlefield([WHITE_KNIGHT, BONESPLITTER]),
+        ]);
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [maw] = game.player(p1).cards_in(HAND).exactly::<1>(INTO_THE_FLOOD_MAW)?;
+        game.app.update();
+        game.read_rules(|answers, _legal| {
+            let mut failures = datalog::TranslationFailures::default();
+            assert_eq!(
+                recheck_cast_verdict(
+                    answers,
+                    *murder,
+                    p1.id,
+                    terms::CastForm::Normal,
+                    rules::Legality::Legal,
+                    &mut failures,
+                ),
+                rules::Legality::Illegal(vec![rules::Why::NotPerformable]),
+                "601.2c: Murder has no legal target while only White Knight is there"
+            );
+            assert_eq!(
+                recheck_cast_verdict(
+                    answers,
+                    *maw,
+                    p1.id,
+                    terms::CastForm::Normal,
+                    rules::Legality::Legal,
+                    &mut failures,
+                ),
+                rules::Legality::Legal,
+                "702.174m: Into the Flood Maw is castable by promising the gift, whose nonland target is legal"
             );
         })
         .unwrap();

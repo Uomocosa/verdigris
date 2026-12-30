@@ -54,7 +54,10 @@ pub fn fused_targets_legal(
         };
         let listed = datalog::Solver::pick_candidates(answers, &choice, controller);
         let has_legal = match &listed {
-            Ok(listed) => listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal),
+            Ok(listed) => listed.iter().any(|(candidate, legality)| {
+                *legality == rules::Legality::Legal
+                    && !datalog::Solver::restrictions_apply(answers, spell, *candidate)
+            }),
             Err(error) => {
                 failures.push(error.clone());
                 false

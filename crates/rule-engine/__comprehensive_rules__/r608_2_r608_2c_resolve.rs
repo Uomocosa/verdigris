@@ -958,17 +958,48 @@ fn fused_targets_for(
     let requirement = effect.target.as_ref()?;
     let index = lookups.resolving_split.get(spell).map_or(0, |resolving| resolving.next);
     let count = usize::try_from(requirement.count).unwrap_or(usize::MAX);
-    commands.entity(spell).insert(stack::ResolvingSplit {
-        next: index.saturating_add(count),
-    });
     let targets = chosen_targets_for(lookups, spell);
-    let slice: Vec<Entity> = targets
-        .iter()
-        .skip(index)
-        .take(count)
-        .copied()
-        .filter(|target| fused_target_legal(answers, spell, requirement, *target))
-        .collect();
+    let required = lookups.controllers.get(spell).map_or(true, |controller| {
+        answers.target_required(
+            requirement,
+            spell,
+            **controller,
+            stack::PaidAlternative::InWorld,
+            stack::PaidAdditional::InWorld,
+        )
+    });
+    if !required {
+        commands.entity(spell).insert(stack::ResolvingSplit { next: index });
+        return Some(Vec::new());
+    }
+    let slice: Vec<Entity> = if requirement.min == 0 {
+        let mut collected: Vec<Entity> = Vec::new();
+        let mut last = index;
+        for (offset, target) in targets.iter().skip(index).enumerate() {
+            if collected.len() >= count {
+                break;
+            }
+            if fused_target_legal(answers, spell, requirement, *target) {
+                collected.push(*target);
+                last = index.saturating_add(offset).saturating_add(1);
+            }
+        }
+        commands.entity(spell).insert(stack::ResolvingSplit {
+            next: if collected.is_empty() { index } else { last },
+        });
+        collected
+    } else {
+        commands.entity(spell).insert(stack::ResolvingSplit {
+            next: index.saturating_add(count),
+        });
+        targets
+            .iter()
+            .skip(index)
+            .take(count)
+            .copied()
+            .filter(|target| fused_target_legal(answers, spell, requirement, *target))
+            .collect()
+    };
     Some(slice)
 }
 

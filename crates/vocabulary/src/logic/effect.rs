@@ -187,6 +187,13 @@ impl Effect {
     #[must_use]
     pub fn otherwise(self, otherwise: impl Into<Self>) -> Self {}
 
+    /// “If [condition], instead [instead]”: while `when` holds at 601.2c the
+    /// `instead` effect replaces this one, targets included (702.174m); while
+    /// it does not, this effect stands. Instructions already chained after
+    /// this effect run either way.
+    #[must_use]
+    pub fn instead_if(self, when: impl Into<logic::Condition>, instead: impl Into<Self>) -> Self {}
+
     /// 608.2c: the instructions before an untargeted choice resolve first, then the choice is
     /// announced while applying the effect (608.2d); the instructions after it wait for the
     /// answer. Returns `(before, rest)`: `before` is the chain up to and including the first

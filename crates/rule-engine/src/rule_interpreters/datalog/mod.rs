@@ -33,5 +33,6 @@ pub(crate) use holders::Holders;
 pub(crate) use holds_cache::HOLDS_CACHE;
 pub use ruleset::Ruleset;
 pub use solver::Solver;
+pub(crate) use solver::{PaidAssignments, PaidSet};
 pub use translation_error::TranslationError;
 pub use verdict_difference::VerdictDifference;

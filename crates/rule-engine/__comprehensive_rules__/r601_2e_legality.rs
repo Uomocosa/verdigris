@@ -273,10 +273,19 @@ type ProposedSpell<'w, 's> = Query<
 >;
 
 fn spell_or_mode_target(
+    answers: &datalog::Answers,
+    spell: Entity,
     considered: &cards::CardDefinition,
     chosen_modes: Option<&stack::ChosenModes>,
     form: terms::CastForm,
 ) -> Option<effects::Target> {
+    let controller = answers
+        .rules
+        .entities
+        .get(spell)
+        .ok()
+        .and_then(|found| found.get::<cards::Controller>())
+        .map(|controller| **controller);
     match (
         considered.spell_ability().and_then(|effect| effect.modes()),
         chosen_modes,
@@ -289,7 +298,20 @@ fn spell_or_mode_target(
         (Some(_), None) => None,
         _ => considered
             .spell_ability()
-            .and_then(|effect| terms::fused_target_requirements(effect).into_iter().next())
+            .and_then(|effect| {
+                let requirements = terms::fused_target_requirements(effect);
+                requirements.into_iter().find(|requirement| {
+                    controller.is_none_or(|controller| {
+                        answers.rules.target_required(
+                            requirement,
+                            spell,
+                            controller,
+                            stack::PaidAlternative::InWorld,
+                            stack::PaidAdditional::InWorld,
+                        )
+                    })
+                })
+            })
             .or_else(|| form.mutate_target(considered))
             .or_else(|| considered.enchant().map(|filter| effects::target(1, filter))),
     }
@@ -491,7 +513,7 @@ pub fn r601_2e_legality(
         }
         let form = answers.rules.announced_form(spell);
         let considered = form.considered_definition(definition);
-        let target = spell_or_mode_target(&considered, chosen_modes, form);
+        let target = spell_or_mode_target(&answers, spell, &considered, chosen_modes, form);
         if let Some(target) = target_still_to_ask(
             &answers.rules,
             target.as_ref(),

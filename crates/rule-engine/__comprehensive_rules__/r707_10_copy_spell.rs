@@ -277,6 +277,7 @@ fn take_new_targets(
         let mut entity = commands.entity(copy);
         entity.insert(stack::ChosenTargets {
             targets: picked.clone(),
+            answered: 0,
         });
         if let Some(&first) = picked.first() {
             entity.insert(stack::ChosenTarget(first));

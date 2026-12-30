@@ -24,7 +24,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     if let Ok(found) = answers.entities.get(entity) {
         let colors = found.get::<zones::LastKnown>().map_or_else(
             || {
-                if answers.is_on_stack(entity) {
+                if answers.is_on_stack(entity) || !found.contains::<cards::OnBattlefield>() {
                     answers.characteristics(entity, false).colors
                 } else {
                     found

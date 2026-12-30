@@ -12,6 +12,7 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
     let mut disagreements: Vec<String> = Vec::new();
     game.check_pick_previews(&mut disagreements);
     for (action, involved, listed) in candidates {
+        let action = game.current_action(action);
         let engine = game.oracle_engine_accepts(holder, &action);
         if listed != engine {
             disagreements.push(format!(
@@ -30,7 +31,6 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
                 | actions::Action::DeclareBlockers(_)
                 | actions::Action::Play(_)
                 | actions::Action::TurnFaceUp(_)
-                | actions::Action::Cast { .. }
         ) {
             continue;
         }
@@ -38,9 +38,11 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
             involved
                 .iter()
                 .map(|card| {
+                    let world = game.app.world();
+                    let current = game.current_entity(*card);
                     (
-                        game.app.world().get::<zones::InZone>(*card).copied(),
-                        game.app.world().get::<cards::Controller>(*card).is_some(),
+                        world.get::<zones::InZone>(current).copied(),
+                        world.get::<cards::Controller>(current).is_some(),
                     )
                 })
                 .collect::<Vec<_>>()
@@ -48,6 +50,12 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
         let before = snapshot_of(game);
         let rejections_before = game.rejection_count();
         let _rejection_is_counted_below = game.act(*holder, action.clone());
+        for _ in 0..48 {
+            if game.rejection_count() != rejections_before && snapshot_of(game) == before {
+                break;
+            }
+            game.app.update();
+        }
         if game.rejection_count() == rejections_before {
             disagreements.push(format!(
                 "{action:?} is listed Illegal but the engine accepts it"

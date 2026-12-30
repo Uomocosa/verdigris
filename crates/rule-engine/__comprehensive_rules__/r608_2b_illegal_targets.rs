@@ -266,10 +266,47 @@ fn fused_still_resolves(
     let mut index = 0usize;
     let mut any_targeted = false;
     let mut any_legal = false;
+    let controller = targeting
+        .entities
+        .get(object)
+        .ok()
+        .and_then(|found| found.get::<cards::Controller>())
+        .map(|controller| **controller);
     for requirement in &requirements {
+        if let Some(controller) = controller
+            && !targeting.target_required(
+                requirement,
+                object,
+                controller,
+                stack::PaidAlternative::InWorld,
+                stack::PaidAdditional::InWorld,
+            )
+        {
+            continue;
+        }
         let count = usize::try_from(requirement.count).unwrap_or(usize::MAX);
-        let slice: Vec<Entity> = chosen_targets.iter().skip(index).take(count).copied().collect();
-        index = index.saturating_add(count);
+        let slice: Vec<Entity> = if requirement.min == 0 {
+            let mut collected: Vec<Entity> = Vec::new();
+            let mut last = index;
+            for (offset, target) in chosen_targets.iter().skip(index).enumerate() {
+                if collected.len() >= count {
+                    break;
+                }
+                if targeting.is_legal_target(object, requirement, *target) {
+                    collected.push(*target);
+                    last = index.saturating_add(offset).saturating_add(1);
+                }
+            }
+            if !collected.is_empty() {
+                index = last;
+            }
+            collected
+        } else {
+            let slice: Vec<Entity> =
+                chosen_targets.iter().skip(index).take(count).copied().collect();
+            index = index.saturating_add(count);
+            slice
+        };
         if slice.is_empty() && requirement.min == 0 {
             continue;
         }
@@ -299,6 +336,7 @@ fn strip_illegal_targets(
         commands.entity(object).insert((
             stack::ChosenTargets {
                 targets: legal_targets,
+                answered: 0,
             },
             stack::ChosenTarget(first_legal),
         ));
