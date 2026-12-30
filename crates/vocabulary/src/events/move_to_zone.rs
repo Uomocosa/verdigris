@@ -75,6 +75,11 @@ pub struct MoveToZone {
     /// (712.13), the front face from any other zone (712.14). Like `is_entering_tapped`,
     /// this is the move's own instruction (614.1c), not a role other rules ask about.
     pub enters_face: Option<terms::Face>,
+    /// 401.4: “on top of” or “on the bottom of” a library, when this move is the put into a
+    /// library. `None` is a plain move, which appends the object at the end of its new zone
+    /// (the bottom of a library). Like `is_entering_tapped`, this is the move's own
+    /// instruction, not a role other rules ask about.
+    pub library_position: Option<terms::LibraryPosition>,
     /// The parts of this effect that follow the move, performed on the new object (400.7j).
     pub then: Option<Box<logic::Effect>>,
     /// 607.2a: for an exile done by a linked pair's ability, the object and pair that exiled the
@@ -189,6 +194,7 @@ mod tests {
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
         };
         assert_eq!(

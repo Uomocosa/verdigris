@@ -25,7 +25,10 @@ mod tests {
         let parsed = counter_rest(&mut input).expect("counter rest parses");
         assert_eq!(
             parsed,
-            card_text::counter(card_text::target(1, card_text::instant_spell()))
+            card_text::counter(card_text::target(
+                1,
+                card_text::spell() & vocabulary::INSTANT
+            ))
         );
     }
 }

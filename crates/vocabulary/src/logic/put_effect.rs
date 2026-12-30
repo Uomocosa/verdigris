@@ -11,6 +11,22 @@ pub struct PutEffect {
     pub tapped: bool,
     pub enters_face: Option<terms::Face>,
     pub attacking: Option<terms::ArgRef>,
+    /// 401.4: “on top of” or “on the bottom of” a library, set by `on_top_of`/`on_bottom_of`.
+    pub library_position: Option<terms::LibraryPosition>,
+}
+
+#[rustfmt::skip]
+impl PutEffect {
+    /// Hideaway’s rest goes “on the bottom of your library in a random order” (702.75a): the
+    /// library of the ability's controller. A library takes new cards at its bottom (401.4);
+    /// `.in_random_order()` on the result asks the put to shuffle them first (701.24a).
+    #[must_use]
+    pub fn on_bottom_of(self, library: terms::Library) -> logic::Effect { self.in_library(library, terms::LibraryPosition::Bottom) }
+
+    /// Time Ebb: “Put target creature on top of its owner's library.” 401.4: the cards are
+    /// put in a specific position in the library, here the top.
+    #[must_use]
+    pub fn on_top_of(self, library: terms::Library) -> logic::Effect { self.in_library(library, terms::LibraryPosition::Top) }
 }
 
 impl PutEffect {
@@ -44,23 +60,31 @@ impl PutEffect {
         self
     }
 
-    /// Hideaway’s rest goes “on the bottom of your library in a random order” (702.75a): the
-    /// library of the ability's controller. A library takes new cards at its bottom (401.4);
-    /// `.in_random_order()` on the result asks the put to shuffle them first (701.24a).
-    #[must_use]
-    pub fn on_bottom_of(self, library: terms::Zone) -> logic::Effect {
+    fn in_library(
+        mut self,
+        library: terms::Library,
+        position: terms::LibraryPosition,
+    ) -> logic::Effect {
+        let zone: terms::Zone = library.into();
+        self.library_position = Some(position);
         match self.object {
             logic::PutObject::Arg(objects) => {
                 logic::Effect::from_kind(terms::EffectKind::PutObjects {
                     objects,
-                    zone: library,
+                    zone,
                     random_order: false,
+                    position,
                 })
             }
-            logic::PutObject::Target(_) => self.into_effect(library),
-            logic::PutObject::Selection(selection) => {
-                selection_on_bottom_of(selection, self.from, self.tapped, self.enters_face, library)
-            }
+            logic::PutObject::Target(_) => self.into_effect(zone),
+            logic::PutObject::Selection(selection) => selection_in_library(
+                selection,
+                self.from,
+                self.tapped,
+                self.enters_face,
+                library,
+                position,
+            ),
         }
     }
 
@@ -80,6 +104,15 @@ impl PutEffect {
     /// use vocabulary::{card_text, creature, HAND};
     ///
     /// let _ = card_text::put(card_text::target(1, creature())).into(HAND);
+    /// ```
+    ///
+    /// A library is not a plain zone either, so a put into a library must say where in it
+    /// the card goes, with `on_top_of` or `on_bottom_of`:
+    ///
+    /// ```compile_fail
+    /// use vocabulary::{card_text, creature, LIBRARY, terms::arg_ref::OWNER};
+    ///
+    /// let _ = card_text::put(card_text::target(1, creature())).into(LIBRARY.of(OWNER));
     /// ```
     /// “Return [object] to its owner’s hand” (702.49a, 702.109a, 702.188a) is this put
     /// into the owner’s hand (400.6; “return” is not a CR term): as an effect it moves the
@@ -107,6 +140,7 @@ impl PutEffect {
             let tapped = self.tapped;
             let enters_face = self.enters_face;
             let attacking = self.attacking;
+            let library_position = self.library_position;
             return card_text::choose(selection.count.clone(), selection.filter.clone()).then(
                 |chosen| {
                     Self {
@@ -115,6 +149,7 @@ impl PutEffect {
                         tapped,
                         enters_face,
                         attacking,
+                        library_position,
                     }
                     .into_effect_inner(zone)
                 },
@@ -136,6 +171,7 @@ impl PutEffect {
                 from: self.from,
                 tapped: self.tapped,
                 enters_face: self.enters_face,
+                library_position: self.library_position,
             },
             follow_ups: [None, None, None, None],
             then: None,
@@ -152,22 +188,27 @@ impl PutEffect {
     }
 }
 
-fn selection_on_bottom_of(
+fn selection_in_library(
     selection: terms::Selection,
     from: Option<terms::ZoneName>,
     tapped: bool,
     enters_face: Option<terms::Face>,
-    library: terms::Zone,
+    library: terms::Library,
+    position: terms::LibraryPosition,
 ) -> logic::Effect {
     card_text::choose(selection.count, selection.filter).then(|chosen| {
-        logic::PutEffect {
+        let put = logic::PutEffect {
             object: logic::PutObject::Arg(chosen.object()),
             from,
             tapped,
             enters_face,
             attacking: None,
+            library_position: Some(position),
+        };
+        match position {
+            terms::LibraryPosition::Top => put.on_top_of(library),
+            terms::LibraryPosition::Bottom => put.on_bottom_of(library),
         }
-        .on_bottom_of(library)
     })
 }
 
@@ -216,6 +257,7 @@ mod tests {
             tapped: false,
             enters_face: None,
             attacking: None,
+            library_position: None,
         }
         .into(HAND.of(OWNER));
         assert_eq!(
@@ -226,6 +268,7 @@ mod tests {
                 from: None,
                 tapped: false,
                 enters_face: None,
+                library_position: None,
             }
         );
         assert_eq!(effect.target, Some(card_text::target(1, creature())));
@@ -238,6 +281,7 @@ mod tests {
             tapped: false,
             enters_face: None,
             attacking: None,
+            library_position: None,
         }
         .into(HAND.of(OWNER));
         assert!(from_role.target.is_none());
@@ -248,6 +292,7 @@ mod tests {
             tapped: false,
             enters_face: None,
             attacking: None,
+            library_position: None,
         }
         .from(GRAVEYARD)
         .into(HAND.of(OWNER));
@@ -261,6 +306,7 @@ mod tests {
             tapped: false,
             enters_face: None,
             attacking: None,
+            library_position: None,
         }
         .tapped()
         .into(HAND.of(OWNER));
@@ -274,6 +320,7 @@ mod tests {
             tapped: true,
             enters_face: None,
             attacking: None,
+            library_position: None,
         }
         .attacking(DEFENDING_PLAYER)
         .into(HAND.of(OWNER));

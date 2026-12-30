@@ -47,6 +47,7 @@ pub fn r608_3e_cannot_enter(
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
         };
         if !rust::Evaluator::legal(&answers, &entering) {

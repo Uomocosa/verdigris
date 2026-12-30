@@ -17,17 +17,15 @@ impl CostPlate {
 mod tests {
     use verdigris_rule_engine::cards::ManaSymbol;
 
-    use crate::cards;
-
     use super::CostPlate;
 
     #[test]
     fn test_usage() {
         let plate = CostPlate {
-            width: cards::CARD_REFERENCE_WIDTH,
+            width: 190.0,
             mana_symbols: vec![ManaSymbol::Generic(1), ManaSymbol::Green],
         };
-        assert_eq!(plate.width, cards::CARD_REFERENCE_WIDTH);
+        assert_eq!(plate.width, 190.0);
         assert_eq!(plate.mana_symbols.len(), 2);
     }
 }

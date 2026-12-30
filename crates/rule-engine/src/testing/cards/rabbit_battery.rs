@@ -10,7 +10,7 @@ pub const RABBIT_BATTERY: Card = Card {
                 .subtype(EQUIPMENT)
                 .subtype(RABBIT);
             haste(),
-            equipped().get_pt(1, 1),
+            equipped().get(pt!(1, 1)),
             equipped().gain(haste()),
             reconfigure(cost![R]),
         }

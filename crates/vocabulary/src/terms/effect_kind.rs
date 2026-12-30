@@ -45,6 +45,10 @@ pub enum EffectKind {
         /// 712.14a: the object enters with its other face up (“Return this card to the
         /// battlefield transformed”, 702.167a). Only meaningful for a battlefield destination.
         enters_face: Option<terms::Face>,
+        /// 401.4: “on top of” or “on the bottom of” a library. `None` is a plain put, which
+        /// appends the object at the bottom of a library. Only meaningful for a library
+        /// destination.
+        library_position: Option<terms::LibraryPosition>,
     },
     Counter,
     /// 701.3a To attach an Aura, Equipment, or Fortification to an object or player means to take
@@ -203,6 +207,8 @@ pub enum EffectKind {
         objects: terms::ArgRef,
         zone: terms::Zone,
         random_order: bool,
+        /// 401.4: the specific position in the library.
+        position: terms::LibraryPosition,
     },
     Draw(terms::Amount),
     Mill(terms::Amount),
@@ -265,6 +271,13 @@ pub enum EffectKind {
     /// 701.24a To shuffle a library or a face-down pile of cards, randomize the cards within it
     /// so that no player knows their order.
     Shuffle {
+        zone: terms::Zone,
+    },
+    /// 701.24c: “shuffle [objects] into [a library]”. The objects are the effect's target or
+    /// object; the performer moves each object into `zone` and then shuffles that library for
+    /// each object's owner, even if an object is moved elsewhere instead (701.24c, 903.9b) or
+    /// is no longer where it was expected to be.
+    ShuffleObjects {
         zone: terms::Zone,
     },
     /// 701.21a To sacrifice a permanent, its controller moves it from the battlefield directly
@@ -352,9 +365,6 @@ pub enum EffectKind {
     /// any characteristics for that object, it becomes a 2/2 face-down creature with no text,
     /// no name, no subtypes, and no mana cost.
     TurnFaceDown(terms::FaceDownCharacteristics),
-    /// 702.26b/c for every object a filter names (Time and Tide, Teferi’s Protection).
-    PhaseOutAll(logic::Filter),
-    PhaseInAll(logic::Filter),
     /// 702.112b
     ///
     /// Renowned is a designation that has no rules meaning other than to act as a marker that the
@@ -409,7 +419,6 @@ pub enum EffectKind {
     /// 103.6a If a card allows a player to begin the game with that card on the battlefield, the
     /// player taking this action puts that card onto the battlefield.
     BeginTheGameOnTheBattlefield,
-    DestroyAll(logic::Filter),
     /// Each object matching the filter is affected by the nested effect. The matched set is fixed
     /// when the effect resolves, so each object gets its own copy of the nested effect.
     Each(logic::Filter, Box<Self>),
@@ -426,6 +435,14 @@ pub enum EffectKind {
     /// sees every object created in every round.
     ForEachPlayers {
         players: logic::Players,
+        effect: Box<logic::Effect>,
+    },
+    /// “For each [object], [effect]”: the nested effect is applied once per object
+    /// matching the filter, with that object as `EachObject` inside it. The rounds
+    /// are applied in the same pass, so the actions are taken simultaneously
+    /// (608.2f), as with `destroy(each(..))`.
+    ForEachObjects {
+        filter: logic::Filter,
         effect: Box<logic::Effect>,
     },
     Conditional {

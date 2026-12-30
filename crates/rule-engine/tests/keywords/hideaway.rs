@@ -87,7 +87,7 @@ fn hideaway_exiles_one_looked_at_card_face_down_and_puts_the_rest_on_the_bottom(
 }
 
 #[test]
-fn the_exiled_card_goes_to_its_owners_hand_when_the_hideaway_permanent_leaves() -> TestResult {
+fn cards_exiled_with_goes_to_its_owners_hand_when_the_hideaway_permanent_leaves() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::builder().seed(7).players([
         P1.hand([WATCHER_FOR_TOMORROW]).mana_pool(mana![1, U]).library([
             GRIZZLY_BEARS,

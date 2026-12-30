@@ -32,6 +32,23 @@ impl EffectPerformer {
 
 impl EffectPerformer {
     #[must_use]
+    pub(crate) fn perform_for_each_kind<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+    ) -> Option<Vec<rules::EffectOutput>> {
+        match kind {
+            terms::EffectKind::ForEachPlayers { players, effect } => {
+                Some(self.perform_for_each(*players, effect, context))
+            }
+            terms::EffectKind::ForEachObjects { filter, effect } => {
+                Some(self.perform_for_each_objects(filter, effect, context))
+            }
+            _ => None,
+        }
+    }
+
+    #[must_use]
     pub(crate) fn can_perform<E: Event>(
         &self,
         effect: &logic::Effect,
@@ -54,6 +71,30 @@ impl EffectPerformer {
             terms::Amount::Times(_, scaled) => Self::amount_reads_total(scaled),
             _ => false,
         }
+    }
+
+    #[must_use]
+    pub(crate) const fn names_players_for_an_object_verb(effect: &logic::Effect) -> bool {
+        let affected_is_players = matches!(effect.affected, Some(terms::Subject::Each(_)));
+        let kind_is_for_an_object = matches!(
+            effect.kind,
+            terms::EffectKind::Destroy
+                | terms::EffectKind::Exile
+                | terms::EffectKind::Tap
+                | terms::EffectKind::Untap
+                | terms::EffectKind::PhaseOut
+                | terms::EffectKind::PhaseIn
+                | terms::EffectKind::Counter
+                | terms::EffectKind::Regenerate
+                | terms::EffectKind::Transform
+                | terms::EffectKind::Convert
+                | terms::EffectKind::TurnFaceDown(_)
+                | terms::EffectKind::DoublePower
+                | terms::EffectKind::RemoveAllDamage
+                | terms::EffectKind::CopyCard
+                | terms::EffectKind::CastWithoutPaying
+        );
+        affected_is_players && kind_is_for_an_object
     }
 
     #[must_use]
@@ -83,7 +124,8 @@ impl EffectPerformer {
                     || then.as_deref().is_some_and(|effect| self.reads_total_lost(effect))
             }
             terms::EffectKind::Each(_, inner) => self.kind_reads_total(inner),
-            terms::EffectKind::ForEachPlayers { effect, .. } => self.reads_total_lost(effect),
+            terms::EffectKind::ForEachPlayers { effect, .. }
+            | terms::EffectKind::ForEachObjects { effect, .. } => self.reads_total_lost(effect),
             terms::EffectKind::Conditional {
                 then, otherwise, ..
             } => self.kind_reads_total(then) || self.kind_reads_total(otherwise),
@@ -127,6 +169,23 @@ impl EffectPerformer {
     pub(crate) fn perform_for_each<E: Event>(
         &self,
         players: logic::Players,
+        effect: &logic::Effect,
+        context: &rules::EffectContext<'_, E>,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn group_objects<E: Event>(
+        &self,
+        filter: &logic::Filter,
+        context: &rules::EffectContext<'_, E>,
+    ) -> Vec<bevy::prelude::Entity> {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_for_each_objects<E: Event>(
+        &self,
+        filter: &logic::Filter,
         effect: &logic::Effect,
         context: &rules::EffectContext<'_, E>,
     ) -> Vec<rules::EffectOutput> {
@@ -229,8 +288,8 @@ impl EffectPerformer {
         &self,
         context: &rules::EffectContext<'_, E>,
         affected: &[players::PlayerId],
-        cause: rules::EventId,
-        zone: &terms::Zone,
+        object: Option<bevy::prelude::Entity>,
+        kind: &terms::EffectKind,
     ) -> Vec<rules::EffectOutput> {
     }
 
@@ -274,6 +333,30 @@ impl EffectPerformer {
         effect: &logic::Effect,
         player: players::PlayerId,
     ) -> logic::Effect {
+    }
+
+    #[must_use]
+    pub(crate) fn bind_each_object(
+        &self,
+        effect: &logic::Effect,
+        object: bevy::prelude::Entity,
+    ) -> logic::Effect {
+    }
+
+    #[must_use]
+    pub(crate) fn bind_each_object_kind(
+        &self,
+        kind: &terms::EffectKind,
+        object: bevy::prelude::Entity,
+    ) -> terms::EffectKind {
+    }
+
+    #[must_use]
+    pub(crate) fn bind_each_object_condition(
+        &self,
+        condition: &logic::Condition,
+        object: bevy::prelude::Entity,
+    ) -> logic::Condition {
     }
 
     #[must_use]
@@ -431,6 +514,17 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn put_into_zone_output<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        permanent_target: Option<bevy::prelude::Entity>,
+        kind: &terms::EffectKind,
+        cause: rules::EventId,
+        then: Option<&logic::Effect>,
+    ) -> Option<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn single_object_output<E: Event>(
         &self,
         kind: &terms::EffectKind,
@@ -468,6 +562,23 @@ impl EffectPerformer {
         &self,
         amount: &terms::Amount,
         context: &rules::EffectContext<'_, E>,
+    ) -> u32 {
+    }
+
+    #[must_use]
+    pub(crate) fn player_quantity_amount<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        found: terms::PlayerQuantityOf,
+    ) -> u32 {
+    }
+
+    #[must_use]
+    pub(crate) fn counters_amount<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        kind: terms::CounterId,
+        of: terms::ArgRef,
     ) -> u32 {
     }
 

@@ -46,7 +46,7 @@ use crate::prelude::*;
 #[keyword("702.122/crew")]
 pub fn crew(amount: i32) -> logic::Keyword {
     activated(
-        tap(any_number_of(another_creature() & controlled_by(YOU))
+        tap(any_number_of(another(creature()) & controlled_by(YOU))
             .with_total_power(at_least(amount))),
         THIS.becomes(ARTIFACT & CREATURE).until_end_of_turn(),
     )

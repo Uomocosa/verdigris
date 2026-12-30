@@ -138,6 +138,7 @@ fn objects_controlled_by_players_who_left_are_exiled(
                 counters: Vec::new(),
                 is_entering_tapped: false,
                 enters_face: None,
+                library_position: None,
                 then: None,
             }));
         }
@@ -287,7 +288,7 @@ fn offers_held_for_players_who_left_are_dropped(
         false
     });
     pending_free_casts.retain(|entry| !players_who_left.contains(&entry.player));
-    attack_costs.retain(|entry| !players_who_left.contains(&entry.player));
+    attack_costs.retain(|entry| !players_who_left.contains(&entry.cost.payer));
     let may = may.as_mut();
     for spell in top_card_releases {
         if may.choose_pending == Some(spell) && may.answer_choose(spell) {

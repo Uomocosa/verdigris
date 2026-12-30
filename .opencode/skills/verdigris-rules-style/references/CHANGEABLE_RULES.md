@@ -127,7 +127,7 @@ add an event, restriction or value rule, register it.
 4. Register the event (section 2).
 
 **A card that changes a rule**: pick the target (whole event, one restriction, or a value) and the
-change; if the target event is missing, add it (above). Add one `statics::all(...)` builder in `src/statics/all.rs` + `mtds/all/` if no
+change; if the target event is missing, add it (above). Add one group builder in `mtds/objects_group/` (objects) if no
 existing builder fits. Prefer reusing `as_though`, `allow`, `restriction`, `instead`.
 
 **Replacement order** (616): earliest timestamp first; a replacement applies at most once to an
@@ -278,7 +278,7 @@ rules::any(PLAYER, rules::life().is(rules::Value(40).or_more()))
 Ascendant (`src/testing/cards/serra_ascendant.rs:16`):
 
 ```rust
-statics::this().get_pt(5, 5).as_long_as(rules::life().of(YOU).is(rules::Value(30).or_more()))
+statics::this().get(pt!(5, 5)).as_long_as(rules::life().of(YOU).is(rules::Value(30).or_more()))
 statics::this().gain(keywords::flying()).as_long_as(rules::life().of(YOU).is(rules::Value(30).or_more()))
 ```
 

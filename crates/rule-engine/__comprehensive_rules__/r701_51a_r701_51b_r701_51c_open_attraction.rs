@@ -87,6 +87,7 @@ fn open_the_attraction(
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
         }));
         did_opened.write(Did((**event).clone()));

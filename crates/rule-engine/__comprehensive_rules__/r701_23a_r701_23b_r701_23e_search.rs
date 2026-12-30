@@ -199,7 +199,7 @@ mod tests {
                     spell: bevy::prelude::Entity::PLACEHOLDER,
                     count: 1,
                     filter: effects::creature(),
-                    zone: LIBRARY.of(YOU),
+                    zone: LIBRARY.of(YOU).into(),
                     then: None,
                 })),
             },

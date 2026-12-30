@@ -5,7 +5,6 @@ use crate::cards::{CardImageCache, CardImageKind};
 pub fn path_for(cache: &CardImageCache, name: &str, kind: CardImageKind) -> PathBuf {
     let snake_name = name.to_lowercase().replace(' ', "_");
     let file_name = match kind {
-        CardImageKind::Normal => format!("{snake_name}__normal.jpg"),
         CardImageKind::ArtCrop => format!("{snake_name}__art_crop.jpg"),
     };
     let committed = cache.committed_dir.join(file_name);
@@ -17,7 +16,6 @@ pub fn path_for(cache: &CardImageCache, name: &str, kind: CardImageKind) -> Path
         && let Some(id) = manifest.names.get(name)
     {
         return cache_dir.join(id).join(match kind {
-            CardImageKind::Normal => "normal.jpg",
             CardImageKind::ArtCrop => "art_crop.jpg",
         });
     }
@@ -63,7 +61,7 @@ mod tests {
         let mut cache = CardImageCache::offline();
         cache.cache_dir = Some(dir.path().to_path_buf());
         cache.manifest = Arc::new(RwLock::new(manifest));
-        let path = path_for(&cache, "Unknown Card", CardImageKind::Normal);
-        assert_eq!(path, dir.path().join("unknown-id/normal.jpg"));
+        let path = path_for(&cache, "Unknown Card", CardImageKind::ArtCrop);
+        assert_eq!(path, dir.path().join("unknown-id/art_crop.jpg"));
     }
 }

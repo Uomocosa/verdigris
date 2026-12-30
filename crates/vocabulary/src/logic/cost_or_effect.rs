@@ -157,8 +157,8 @@ impl logic::May for CostOrEffect {
 mod tests {
     use crate::HAND;
     use crate::card_text::{
-        another_creature, any_number_of, at_least, cast_without_paying, creature, discard, draw,
-        exile, one, pay, put, sacrifice, tap,
+        another, any_number_of, at_least, cast_without_paying, creature, discard, draw, exile, one,
+        pay, put, sacrifice, tap,
     };
     use crate::cost;
     use crate::logic;
@@ -230,16 +230,16 @@ mod tests {
         ));
         let _ = CostOrEffect::effect_only(draw(1));
         let crew: logic::Cost =
-            tap(any_number_of(another_creature()).with_total_power(at_least(3))).into();
+            tap(any_number_of(another(creature())).with_total_power(at_least(3))).into();
         assert_eq!(
             crew.tap_others(),
             Some(terms::TapOthers::TotalPower(terms::TotalPower(3)))
         );
         assert_eq!(crew.mana, logic::Mana::default());
-        let station: logic::Cost = tap(one(another_creature())).into();
+        let station: logic::Cost = tap(one(another(creature()))).into();
         assert_eq!(station.tap_others(), Some(terms::TapOthers::OneOther));
         let joined_activation: logic::Cost = (pay(cost![2])
-            & tap(any_number_of(another_creature()).with_total_power(at_least(1))))
+            & tap(any_number_of(another(creature())).with_total_power(at_least(1))))
         .into();
         assert_eq!(joined_activation.mana, cost![2]);
         assert_eq!(
@@ -256,7 +256,7 @@ mod tests {
         );
         assert_eq!(sacrificed.tap_others(), None);
         let one_other: logic::Cost =
-            (tap(one(another_creature())) & sacrifice(one(creature()))).into();
+            (tap(one(another(creature()))) & sacrifice(one(creature()))).into();
         assert_eq!(one_other.tap_others(), Some(terms::TapOthers::OneOther));
         let lone_tap: logic::Cost = terms::TapOthers::OneOther.into();
         assert_eq!(lone_tap.tap_others(), Some(terms::TapOthers::OneOther));
@@ -302,7 +302,7 @@ mod tests {
     #[test]
     fn test_two_joined_tap_costs_do_not_collapse_into_one() {
         let one_other: logic::Cost =
-            (tap(one(another_creature())) & tap(one(another_creature()))).into();
+            (tap(one(another(creature()))) & tap(one(another(creature())))).into();
         assert_eq!(
             one_other.parts,
             vec![
@@ -311,8 +311,8 @@ mod tests {
             ]
         );
         let same_power: logic::Cost =
-            (tap(any_number_of(another_creature()).with_total_power(at_least(3)))
-                & tap(any_number_of(another_creature()).with_total_power(at_least(3))))
+            (tap(any_number_of(another(creature())).with_total_power(at_least(3)))
+                & tap(any_number_of(another(creature())).with_total_power(at_least(3))))
             .into();
         assert_eq!(
             same_power.parts,
@@ -322,9 +322,9 @@ mod tests {
             ]
         );
         let three_parts: logic::Cost =
-            (tap(any_number_of(another_creature()).with_total_power(at_least(3)))
-                & tap(any_number_of(another_creature()).with_total_power(at_least(1)))
-                & tap(any_number_of(another_creature()).with_total_power(at_least(2))))
+            (tap(any_number_of(another(creature())).with_total_power(at_least(3)))
+                & tap(any_number_of(another(creature())).with_total_power(at_least(1)))
+                & tap(any_number_of(another(creature())).with_total_power(at_least(2))))
             .into();
         assert_eq!(three_parts.parts.len(), 3);
     }

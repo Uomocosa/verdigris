@@ -19,11 +19,14 @@ pub struct Continuous {
 }
 
 impl Continuous {
-    /// A continuous effect on every object `all` matches, with no duration condition.
+    /// A continuous effect on every object or player the filter matches, with no duration
+    /// condition. Without a time word it is a static ability (611.3a-3b); with one
+    /// (`until_end_of_turn()` and its kin) it is an effect of a resolving spell or
+    /// ability whose set is fixed when it begins (611.2a, 611.2c).
     #[must_use]
-    pub fn new(all: &terms::All, modification: terms::Modification) -> Self {
+    pub fn new(filter: impl Into<logic::Filter>, modification: terms::Modification) -> Self {
         Self {
-            filter: all.into(),
+            filter: filter.into(),
             modification,
             as_long_as: None,
             functions_in: None,
@@ -45,6 +48,16 @@ impl Continuous {
 
 #[rustfmt::skip]
 impl Continuous {
+    #[must_use]
+    pub fn until_end_of_turn(self) -> logic::Effect { self.until(terms::Duration::UntilEndOfTurn) }
+
+    #[must_use]
+    pub fn until_end_of_combat(self) -> logic::Effect { self.until(terms::Duration::UntilEndOfCombat) }
+
+    /// 611.2a: a continuous effect with no stated duration lasts until the end of the game.
+    #[must_use]
+    pub fn for_the_rest_of_the_game(self) -> logic::Effect { self.until(terms::Duration::UntilEndOfGame) }
+
     /// "During your turn" (702.161a): this ability holds only while its controller
     /// is the active player.
     #[must_use]
@@ -53,6 +66,8 @@ impl Continuous {
 
 #[atomic_delegates]
 impl Continuous {
+    pub(crate) fn until(self, duration: terms::Duration) -> logic::Effect {}
+
     #[must_use]
     pub fn as_long_as(self, condition: logic::Condition) -> Self {}
 

@@ -1,16 +1,81 @@
+use bevy::prelude::Entity;
+
+use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
+use crate::zones;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn perform_shuffle_effects<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     context: &rules::EffectContext<'_, E>,
     affected: &[players::PlayerId],
-    cause: rules::EventId,
-    zone: &terms::Zone,
+    object: Option<Entity>,
+    kind: &terms::EffectKind,
 ) -> Vec<rules::EffectOutput> {
+    let cause = context.cause;
+    let (terms::EffectKind::Shuffle { zone } | terms::EffectKind::ShuffleObjects { zone }) = kind
+    else {
+        return Vec::new();
+    };
+    if matches!(kind, terms::EffectKind::ShuffleObjects { .. }) {
+        let Some(object) = object else {
+            return Vec::new();
+        };
+        let mut owner_found = object;
+        while let Some(next) = context
+            .answers
+            .entities
+            .get(owner_found)
+            .ok()
+            .and_then(|entity| entity.get::<zones::LeftZone>())
+            .map(|left| **left)
+        {
+            owner_found = next;
+        }
+        let Some(owner) = context
+            .answers
+            .entities
+            .get(owner_found)
+            .ok()
+            .and_then(|entity| entity.get::<cards::Owner>())
+            .copied()
+        else {
+            return Vec::new();
+        };
+        let mut each = context.clone();
+        each.chosen_target = None;
+        let mut outputs = Vec::new();
+        outputs.extend(performer.move_to_zone(
+            &each,
+            Some(object),
+            zone,
+            &[],
+            None,
+            false,
+            None,
+            cause,
+            None,
+        ));
+        bevy::log::trace!(
+            target: "verdigris::701.24c",
+            object = ?object,
+            zone = ?zone,
+            owner = ?*owner,
+            "701.24c: shuffle the objects into their owner's library, then shuffle that library"
+        );
+        outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Shuffle(
+            events::Shuffle {
+                player: *owner,
+                cause,
+                source: context.source,
+                zone: *zone,
+            },
+        )));
+        return outputs;
+    }
     let controller_only = [context.controller];
     let affected = if affected.is_empty() {
         &controller_only[..]
@@ -39,6 +104,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
+    use vocabulary::terms;
 
     use super::perform_shuffle_effects;
 
@@ -56,12 +122,15 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
+                let kind = terms::EffectKind::Shuffle {
+                    zone: LIBRARY.of(YOU).into(),
+                };
                 let outputs = perform_shuffle_effects(
                     &rules::EffectPerformer,
                     &context,
                     &[player],
-                    rules::EventId("608.2/resolve"),
-                    &LIBRARY.of(YOU),
+                    None,
+                    &kind,
                 );
                 assert_eq!(outputs.len(), 1);
                 let rules::EffectOutput::Event(rules::AnyEvent::Shuffle(shuffled)) = &outputs[0]
@@ -69,13 +138,8 @@ mod tests {
                     panic!("expected one shuffle output");
                 };
                 assert_eq!(shuffled.player, player);
-                let bare = perform_shuffle_effects(
-                    &rules::EffectPerformer,
-                    &context,
-                    &[],
-                    rules::EventId("608.2/resolve"),
-                    &LIBRARY.of(YOU),
-                );
+                let bare =
+                    perform_shuffle_effects(&rules::EffectPerformer, &context, &[], None, &kind);
                 assert_eq!(bare.len(), 1);
                 let rules::EffectOutput::Event(rules::AnyEvent::Shuffle(shuffled)) = &bare[0]
                 else {

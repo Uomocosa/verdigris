@@ -8,7 +8,7 @@ pub const AVIARY_MECHANIC: testing::ReferenceCard = testing::ReferenceCard {
                 .subtype(ARTIFICER);
             when(THIS.provided(ENTER), |_| {
                 YOU.may(
-                    choose(1, another_permanent() & controlled_by(YOU))
+                    choose(1, another(permanent()) & controlled_by(YOU))
                         .then(|chosen| put(chosen.object()).into(HAND.of(OWNER))),
                 )
             }),

@@ -37,16 +37,16 @@ use crate::events;
 /// cards. If that ability performs any actions on “the” card, it performs that action on each
 /// exiled card.
 ///
-/// `LinkedObjects` keeps every card a linked ability exiled, but a copied trigger cannot
-/// be played yet, so several cards from one pair cannot arise. Even then, returning “the
-/// exiled card” would not perform the action on each: `owner_of_linked` resolves to no
-/// player unless every linked card has the same owner, so cards of different owners would
-/// return nothing, and same-owner cards would return the first only (the returning `put`
-/// moves the first referenced object).
+/// `LinkedObjects` keeps every card a linked ability exiled. Several cards from one pair
+/// can arise when the first ability itself exiles several (Realm Razer exiles all lands):
+/// the returning `put` of `cards_exiled_with(THIS)` then performs its action on each exiled
+/// card, each move going to that card's owner's zone, so cards of different owners each
+/// return. A copied trigger cannot be played yet, so several cards from one pair cannot
+/// arise that way.
 ///
-/// 607.1 and 607.2a, “the exiled card” (`the_exiled_card()`, champion): the exile records the
-/// object and the pair that exiled the card (`ExileLink`); the second ability reads the cards
-/// recorded for its own source and pair. Known gaps:
+/// 607.1 and 607.2a, cards exiled with this object (`cards_exiled_with(THIS)`, champion): the exile
+/// records the object and the pair that exiled the card (`ExileLink`); the second ability reads the
+/// cards recorded for its own source and pair. Known gaps:
 /// - 607.2a “... the second ability refers only to ...” holds only when the referring ability is
 ///   printed after the exiling one, or is numbered before it (keyword abilities are appended after
 ///   printed ones, so a printed watcher of a keyword's exile is numbered first): such a referrer
@@ -124,7 +124,7 @@ mod tests {
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
 
     #[test]
-    fn the_exiled_card_returns_to_the_battlefield_under_its_owners_control_when_journey_to_nowhere_leaves()
+    fn cards_exiled_with_returns_to_the_battlefield_under_its_owners_control_when_journey_to_nowhere_leaves()
     -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([JOURNEY_TO_NOWHERE]).mana_pool(mana![1, W]),
@@ -180,7 +180,7 @@ mod tests {
     }
 
     #[test]
-    fn the_exiled_card_is_not_returned_after_it_left_exile() -> TestResult {
+    fn cards_exiled_with_is_not_returned_after_it_left_exile() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([JOURNEY_TO_NOWHERE]).mana_pool(mana![1, W]),
             P2.battlefield([GRIZZLY_BEARS])
@@ -325,6 +325,38 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert!(game.moved(bears).to(BATTLEFIELD).of(p2));
         assert!(game.card(real_journey).is_in(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn cards_exiled_with_returns_each_exiled_land_tapped_to_its_owner_when_realm_razer_leaves()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([FOREST]).hand([REALM_RAZER]).mana_pool(mana![3, R, G, W]),
+            P2.battlefield([MOUNTAIN]).hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [mountain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(MOUNTAIN)?;
+        let [razer_card] = game.player(p1).cards_in(HAND).exactly::<1>(REALM_RAZER)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([p1.cast(razer_card).pass_priority(), p2.pass_priority()])?;
+        let [razer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(REALM_RAZER)?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(forest).to(EXILE).of(p1));
+        assert!(game.moved(mountain).to(EXILE).of(p2));
+        game.play([
+            p1.pass_priority(),
+            p2.cast(murder).targeting(razer).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(razer).to(GRAVEYARD).of(p1));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(forest).to(BATTLEFIELD).of(p1));
+        assert!(game.moved(mountain).to(BATTLEFIELD).of(p2));
+        let [returned_forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [returned_mountain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(MOUNTAIN)?;
+        assert!(game.is_tapped(returned_forest));
+        assert!(game.is_tapped(returned_mountain));
         Ok(())
     }
 }

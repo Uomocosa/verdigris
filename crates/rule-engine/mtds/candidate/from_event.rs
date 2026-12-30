@@ -66,6 +66,7 @@ mod tests {
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
         };
         let candidate = from_event(&event).unwrap();

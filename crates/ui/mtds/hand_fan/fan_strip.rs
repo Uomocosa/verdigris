@@ -8,7 +8,11 @@ use verdigris_rule_engine::HAND;
 use crate::CardVisibility;
 use crate::views::{self, CardClickTarget, ClickHandler, HAND_CARD_HEIGHT, HAND_FAN_EDGE_DROP};
 
-pub fn fan_strip(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyElement {
+pub fn fan_strip(
+    view: &views::HandFan,
+    cx: &Context<views::HandFan>,
+    scale_factor: f32,
+) -> AnyElement {
     let shown: Vec<_> =
         view.cards.iter().filter(|card| card.visibility != CardVisibility::Hidden).collect();
     let total = shown.len();
@@ -40,7 +44,15 @@ pub fn fan_strip(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyElem
                 );
                 handler
             });
-            view.fan_card(cx, card, fan_index, visible, hovered_slot, on_click)
+            view.fan_card(
+                cx,
+                card,
+                fan_index,
+                visible,
+                hovered_slot,
+                on_click,
+                scale_factor,
+            )
         }))
         .into_any_element()
 }

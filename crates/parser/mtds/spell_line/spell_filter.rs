@@ -8,10 +8,10 @@ use winnow::token::literal;
 
 pub fn spell_filter(input: &mut &str) -> ModalResult<logic::Filter> {
     alt((
-        literal("nonblack creature").map(|_| card_text::nonblack_creature()),
-        literal("noncreature spell").map(|_| card_text::noncreature_spell()),
-        literal("creature spell").map(|_| card_text::creature_spell()),
-        literal("instant spell").map(|_| card_text::instant_spell()),
+        literal("nonblack creature").map(|_| card_text::creature() & !card_text::black()),
+        literal("noncreature spell").map(|_| card_text::spell() & !vocabulary::CREATURE),
+        literal("creature spell").map(|_| card_text::spell() & vocabulary::CREATURE),
+        literal("instant spell").map(|_| card_text::spell() & vocabulary::INSTANT),
         literal("any target").map(|_| card_text::any_target()),
         literal("enchantment").map(|_| card_text::enchantment()),
         literal("creature").map(|_| card_text::creature()),

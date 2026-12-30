@@ -12,7 +12,7 @@ pub const OJUTAIS_COMMAND: testing::ReferenceCard = testing::ReferenceCard {
             .into(BATTLEFIELD.under(OWNER))
             .into(),
             YOU.gain_life(4),
-            counter(target(1, creature_spell())),
+            counter(target(1, spell() & CREATURE)),
             draw(1),
         ]))
     },

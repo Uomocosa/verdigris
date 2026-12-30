@@ -47,8 +47,8 @@ use crate::prelude::*;
 /// `THIS.may_be_cast_from(EXILE).if_(..).by(pay(..).rather_than(MANA_COST))`, where the
 /// permission's condition is 702.143a's “after the current turn has ended” and reaches the
 /// cost, taken through the ordinary announced-alternative-cost
-/// path (601.2b, 601.2f–h). `CardDefinition::foretell_abilities` reads the cost back from the
-/// keyword's parameter and this ability. The
+/// path (601.2b, 601.2f–h). `CardDefinition::special_action_for` reads the special action
+/// this keyword wrote. The
 /// cast has no main-phase or empty-stack condition of its own: a foretold
 /// spell is cast under its own timing rules, so an instant may be cast on the next player's
 /// turn and a sorcery waits for its controller's main phase (702.143a; Scryfall ruling

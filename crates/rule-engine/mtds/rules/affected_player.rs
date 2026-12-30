@@ -40,7 +40,8 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
             | rules::ArgRef::LookedOne
             | rules::ArgRef::LookedRest
             | rules::ArgRef::ExiledLast
-            | rules::ArgRef::EachPlayer => return None,
+            | rules::ArgRef::EachPlayer
+            | rules::ArgRef::EachObject => return None,
         },
     };
     answers.resolve(rules::ArgRef::ControllerOf(arg), event)?.player()
@@ -75,6 +76,7 @@ mod tests {
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
         };
         let damage = events::DealDamage {

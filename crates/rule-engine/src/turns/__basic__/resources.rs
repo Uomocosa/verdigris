@@ -5,7 +5,7 @@ use derive_more::{Deref, DerefMut};
 
 use crate::turns;
 
-use turns::structs::PendingAttackCost;
+use turns::structs::PendingAttack;
 
 #[derive(Resource, Debug, Default, Deref, DerefMut)]
 pub struct BandBlocksToAnnounce(pub Vec<Entity>);
@@ -14,7 +14,7 @@ pub struct BandBlocksToAnnounce(pub Vec<Entity>);
 pub struct CombatDamageParticipants(pub BTreeSet<Entity>);
 
 #[derive(Resource, Debug, Default, Deref, DerefMut)]
-pub struct PendingAttackCosts(pub Vec<PendingAttackCost>);
+pub struct PendingAttackCosts(pub Vec<PendingAttack>);
 
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct CleanupReentry {

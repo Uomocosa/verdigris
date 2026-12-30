@@ -820,10 +820,8 @@ fn expand_for_each_may(
     if !may_expand || effect.may.is_some() || effect.follow_ups.iter().any(Option::is_some) {
         return effect;
     }
-    let terms::EffectKind::ForEachPlayers {
-        players,
-        effect: nested,
-    } = &effect.kind
+    let (terms::EffectKind::ForEachPlayers { effect: nested, .. }
+    | terms::EffectKind::ForEachObjects { effect: nested, .. }) = &effect.kind
     else {
         return effect;
     };
@@ -850,16 +848,37 @@ fn expand_for_each_may(
         Vec::new(),
         is_first,
     );
-    let rounds = context.resolve_subject(&terms::Subject::Each(*players));
-    bevy::log::trace!(
-        target: "verdigris::608.2d",
-        ?spell,
-        ?rounds,
-        "for_each: expanding one may per round"
-    );
+    let bound_rounds: Vec<logic::Effect> = match &effect.kind {
+        terms::EffectKind::ForEachPlayers { players, .. } => {
+            let rounds = context.resolve_subject(&terms::Subject::Each(*players));
+            bevy::log::trace!(
+                target: "verdigris::608.2d",
+                ?spell,
+                ?rounds,
+                "for_each: expanding one may per round"
+            );
+            rounds
+                .iter()
+                .map(|player| rules::EffectPerformer.bind_each_player(nested, *player))
+                .collect()
+        }
+        terms::EffectKind::ForEachObjects { filter, .. } => {
+            let rounds = rules::EffectPerformer.group_objects(filter, &context);
+            bevy::log::trace!(
+                target: "verdigris::608.2d",
+                ?spell,
+                ?rounds,
+                "for_each over objects: expanding one may per round"
+            );
+            rounds
+                .iter()
+                .map(|object| rules::EffectPerformer.bind_each_object(nested, *object))
+                .collect()
+        }
+        _ => return effect,
+    };
     let mut rest = effect.then.clone();
-    for player in rounds.iter().rev() {
-        let round = rules::EffectPerformer.bind_each_player(nested, *player);
+    for round in bound_rounds.into_iter().rev() {
         let both = match &rest {
             Some(rest) if round.may.is_some() => {
                 let mut yes = round.clone();

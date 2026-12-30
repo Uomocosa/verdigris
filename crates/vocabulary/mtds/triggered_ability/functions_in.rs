@@ -20,9 +20,9 @@ mod tests {
     use crate::HAND;
     use crate::THIS;
     use crate::YOU;
-    use crate::another_creature;
     use crate::cost;
     use crate::terms;
+    use crate::{another, creature};
 
     use super::functions_in;
 
@@ -31,7 +31,7 @@ mod tests {
         let ability = functions_in(
             terms::TriggeredAbility {
                 pair: None,
-                event: another_creature().provided(ENTER).into(),
+                event: another(creature()).provided(ENTER).into(),
                 intervening_if: None,
                 effect: YOU.gain_life(1),
                 functions_in: None,
@@ -44,7 +44,7 @@ mod tests {
         let cast = functions_in(
             terms::TriggeredAbility {
                 pair: None,
-                event: another_creature().provided(ENTER).into(),
+                event: another(creature()).provided(ENTER).into(),
                 intervening_if: None,
                 effect: YOU.may(THIS.cast_for(cost![R])),
                 functions_in: None,

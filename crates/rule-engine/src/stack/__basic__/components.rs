@@ -135,7 +135,8 @@ pub struct CastDuringResolutionOutcome {
     pub player: players::PlayerId,
     pub cause: rules::EventId,
     pub source: Entity,
-    pub cost: Option<terms::ActionCost>,
+    pub from: terms::ZoneName,
+    pub payment: terms::Payment,
 }
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]

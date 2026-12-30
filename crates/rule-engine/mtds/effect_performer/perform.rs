@@ -15,6 +15,13 @@ pub fn perform<E: Event>(
         && permanent_target.is_none();
     let amount = |amount: terms::Amount| performer.resolve_amount(&amount, context);
     let then = effect.then.as_deref();
+    if rules::EffectPerformer::names_players_for_an_object_verb(effect) {
+        bevy::log::warn!(
+            target: "verdigris::effect",
+            kind = ?effect.kind,
+            "a verb for objects was given a group of players; it acts on no object"
+        );
+    }
     let named_subject = performer.named_subject(effect, context);
     let mut outputs = Vec::new();
     let mut kinds: Vec<terms::EffectKind> = std::iter::once(effect.kind.clone())
@@ -37,14 +44,11 @@ pub fn perform<E: Event>(
             kinds.insert(index, *chosen);
             continue;
         }
-        if let terms::EffectKind::ForEachPlayers {
-            players,
-            effect: inner,
-        } = &kind
-        {
-            outputs.extend(performer.perform_for_each(*players, inner, context));
+        if let Some(for_each) = performer.perform_for_each_kind(&kind, context) {
+            outputs.extend(for_each);
             continue;
         }
+        let from_a_group = matches!(kind, terms::EffectKind::Each(..));
         let Some((kind, targets)) =
             performer.kind_and_targets(kind, effect, context, permanent_target)
         else {
@@ -66,7 +70,11 @@ pub fn perform<E: Event>(
                 &kind,
                 context,
                 target,
-                named_subject,
+                if from_a_group {
+                    rules::NamedSubject::Named(target)
+                } else {
+                    named_subject
+                },
                 names_unresolved_top_card,
                 cause,
                 effect.then.as_deref(),
@@ -112,13 +120,16 @@ mod tests {
     use crate::turns;
     use vocabulary::THIS;
     use vocabulary::card_text;
+    use vocabulary::logic;
     use vocabulary::terms::arg_ref::HOOKED_PLAYER;
 
     use super::perform;
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, _]) = MockGame::new([P1, P2]);
+        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let other_player = *p2.id;
         let player = p1.id;
         let event = events::Draw {
             drawn: Vec::new(),
@@ -136,6 +147,29 @@ mod tests {
                     Some(rules::ArgValue::Player(player))
                 );
                 assert_eq!(outputs.len(), 1);
+                for destroy in [
+                    card_text::destroy(card_text::all(card_text::creature())),
+                    card_text::destroy(card_text::each(card_text::creature())),
+                ] {
+                    let outputs = perform(&rules::EffectPerformer, &destroy, &context);
+                    assert_eq!(outputs.len(), 1);
+                    assert!(matches!(
+                        &outputs[0],
+                        rules::EffectOutput::Event(rules::AnyEvent::Destroy(destroyed))
+                            if destroyed.permanent == *bears
+                    ));
+                }
+                let mut targeted = context.clone();
+                targeted.chosen_target = Some(other_player);
+                let exile: logic::Effect =
+                    card_text::exile(card_text::each(card_text::creature())).into();
+                let outputs = perform(&rules::EffectPerformer, &exile, &targeted);
+                assert_eq!(outputs.len(), 1);
+                assert!(matches!(
+                    &outputs[0],
+                    rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(moved))
+                        if moved.object == *bears
+                ));
             })
             .unwrap();
 

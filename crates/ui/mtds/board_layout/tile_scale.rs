@@ -41,13 +41,13 @@ mod tests {
 
     #[rstest]
     #[case(12, 2, 780.0, 400.0, 0.5)]
-    #[case(2, 2, 1216.0, 120.0, 0.52)]
+    #[case(2, 2, 1216.0, 120.0, 0.6017)]
     #[case(2, 4, 1216.0, 200.0, 0.5)]
     #[case(2, 1, 1216.0, 300.0, layout::LANDSCAPE_MAX_TILE_SCALE)]
     #[case(0, 0, 800.0, 400.0, layout::LANDSCAPE_MAX_TILE_SCALE)]
     #[case(2, 1, 50.0, 20.0, 0.5)]
     #[case(2, 2, 1216.0, 262.0, 1.2)]
-    #[case(2, 3, 1216.0, 262.0, 0.7667)]
+    #[case(2, 3, 1216.0, 262.0, 0.8871)]
     #[case(12, 2, 1216.0, 262.0, 0.8212)]
     fn tile_scale_fits_width_and_height(
         #[case] slots_in_row: usize,

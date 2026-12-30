@@ -575,10 +575,21 @@ type MaterialsChosen<'w, 's> = Query<'w, 's, &'static stack::ExiledMaterialsChos
 /// remaining cost, or the caster has a mana source (the announcement precedes the 601.2g mana
 /// window). With one possible colour the silent recolouring in that shared question fixes the
 /// cost and no question is asked; the pool still assigns any symbol this announcement did not
-/// reach. An activated ability's hybrid cost is not announced here (its payment is this same
-/// rule, but `ask_for_hybrid_colours` skips abilities; Parapet Watchers reaches it, and
-/// `activating_parapet_watchers_announces_the_colour_paying_its_hybrid_cost` records it);
-/// it still pays only from the pool. {2/B} and the colorless
+/// reach. An activated ability's hybrid activation cost is announced here the same way
+/// (602.2b: “The remainder of the process for activating an ability is identical to the
+/// process for casting a spell listed in rules 601.2b–i.”): the ability object carries
+/// `CastingStage::AwaitingPayment` from `r602_2_activate_ability` until its cost is paid —
+/// its tap-others, return-to-hand and materials answers leave it at `AwaitingPayment`
+/// instead of clearing the stage — so this announcement, the 601.2g mana window and
+/// `Did<Activate>` at payment all treat it as the spell process treats a spell; only
+/// becoming cast (601.2i) does not, because it reads `AbilityOnStack`. Special actions
+/// that pay a mana cost synchronously without putting an object with `UnpaidCost` on the
+/// stack (foretell, plot, companion and suspend in `r116_*`, and turning a face-down
+/// permanent face up in `r116_2b`) are not announced here and pay from the pool as
+/// before; no card in the testing pool has a hybrid cost for any of them (foretell is
+/// {2} and companion {3} by their keyword definitions, and no testing card writes a
+/// hybrid plot, suspend or turn-up cost), so no payer hangs and none loses a question.
+/// {2/B} and the colorless
 /// hybrids are not modelled at all (`logic::Mana::with_hybrid`).
 ///
 /// A successful payment is when an activated ability has been activated (602.2), so `Did<Activate>`
@@ -811,7 +822,7 @@ fn ask_for_hybrid_colours(
         controller,
         _owner,
         definition,
-        ability,
+        _ability,
         _cast_from,
         _paid_parts,
         _payment_choices,
@@ -823,8 +834,7 @@ fn ask_for_hybrid_colours(
         assist_resolved,
     ) in cards.iter()
     {
-        if ability.is_some()
-            || stage != Some(&stack::CastingStage::AwaitingPayment)
+        if stage != Some(&stack::CastingStage::AwaitingPayment)
             || phyrexian_announced.get(object).is_ok()
             || assist_payment_pending(definition, unpaid.mana.generic, assist_resolved)
         {
@@ -982,7 +992,8 @@ fn pay_the_total_cost(
                     player: outcome.player,
                     cause: outcome.cause,
                     source: outcome.source,
-                    cost: outcome.cost.clone(),
+                    from: outcome.from,
+                    payment: outcome.payment.clone(),
                     cast: false,
                     agreed: false,
                 }));
@@ -1195,7 +1206,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: an activated ability's hybrid cost is not announced (ask_for_hybrid_colours skips abilities), so the pool pays Parapet Watchers' {W/U} without the player announcing the nonhybrid equivalent; expected: 602.2b sends an activation through 601.2b, whose hybrid sentence makes the player announce the colour they intend to pay; fix: announce hybrid colours for abilities in ask_for_hybrid_colours/take_the_hybrid_announcement"]
     fn activating_parapet_watchers_announces_the_colour_paying_its_hybrid_cost() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([PARAPET_WATCHERS]).mana_pool(mana![W, U]),
@@ -1232,6 +1242,39 @@ mod tests {
             game.mana_pool(p1),
             mana![U],
             "601.2b: mode 0 pays the {{W/U}} with white, so the blue mana is left over"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn activating_parapet_watchers_with_only_white_in_the_pool_asks_nothing() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([PARAPET_WATCHERS]).mana_pool(mana![W]), P2]);
+        let [watchers] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(PARAPET_WATCHERS)?;
+        game.play([p1.activate_ability(watchers.activated_ability())])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "602.2b: Parapet Watchers' ability can be activated with white mana in the pool"
+        );
+        for _ in 0..20 {
+            assert!(
+                !matches!(game.pending_choice(), Some(actions::Choice::Modes(_))),
+                "602.2b/601.2b: with only white payable, the {{W/U}} is silently recoloured and no colour is announced"
+            );
+            game.tick();
+        }
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        assert_eq!(
+            game.pt(watchers),
+            Some(crate::pt!(2, 3)),
+            "602.2: Parapet Watchers gets +0/+1 from its ability once the white mana pays"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "107.4e: the only white mana pays the {{W/U}}"
         );
         Ok(())
     }

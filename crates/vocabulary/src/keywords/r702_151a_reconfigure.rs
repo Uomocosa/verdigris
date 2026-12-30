@@ -26,7 +26,7 @@ use crate::prelude::*;
 pub fn reconfigure(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost,
-        attach(THIS).to(target(1, another_creature() & controlled_by(YOU))),
+        attach(THIS).to(target(1, another(creature()) & controlled_by(YOU))),
     )
     .only_as_a_sorcery();
     activated(cost, detach(THIS)).only_as_a_sorcery().only_if(THIS.is_attached_to(creature()))

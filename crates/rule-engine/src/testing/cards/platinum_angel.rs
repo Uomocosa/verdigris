@@ -8,7 +8,7 @@ pub const PLATINUM_ANGEL: Card = Card {
                 .subtype(cards::ANGEL);
             flying(),
             you().cant_lose_the_game(),
-            each_opponent().cant_win_the_game(),
+            all(OPPONENT).cant_win_the_game(),
         }
     },
 };

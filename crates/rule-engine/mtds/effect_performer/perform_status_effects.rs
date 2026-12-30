@@ -1,6 +1,5 @@
 use bevy::prelude::Entity;
 
-use crate::BATTLEFIELD;
 use crate::events;
 use crate::rules;
 use vocabulary::logic::event::Event;
@@ -9,26 +8,11 @@ use vocabulary::terms;
 pub fn perform_status_effects<E: Event>(
     _performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
-    context: &rules::EffectContext<'_, E>,
+    _context: &rules::EffectContext<'_, E>,
     permanent_target: Option<Entity>,
     cause: rules::EventId,
 ) -> Vec<rules::EffectOutput> {
-    let answers = context.answers;
     let mut outputs = Vec::new();
-    let matching = |filter: &vocabulary::logic::Filter| {
-        answers
-            .entities
-            .iter()
-            .filter(|entity| {
-                answers
-                    .in_zone
-                    .get(entity.id())
-                    .is_ok_and(|zone| answers.zones.contains(BATTLEFIELD, **zone))
-                    && answers.eval(filter, context.event, Some(entity.id()))
-            })
-            .map(|entity| entity.id())
-            .collect::<Vec<Entity>>()
-    };
     match kind {
         terms::EffectKind::Tap => {
             if let Some(permanent) = permanent_target {
@@ -46,20 +30,6 @@ pub fn perform_status_effects<E: Event>(
         }
         terms::EffectKind::PhaseIn => {
             if let Some(permanent) = permanent_target {
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PhaseIn(
-                    events::PhaseIn { permanent, cause },
-                )));
-            }
-        }
-        terms::EffectKind::PhaseOutAll(filter) => {
-            for permanent in matching(filter) {
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PhaseOut(
-                    events::PhaseOut { permanent, cause },
-                )));
-            }
-        }
-        terms::EffectKind::PhaseInAll(filter) => {
-            for permanent in matching(filter) {
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PhaseIn(
                     events::PhaseIn { permanent, cause },
                 )));
@@ -138,14 +108,6 @@ mod tests {
                     panic!("expected a phase-out output");
                 };
                 assert_eq!(phased.permanent, Entity::from(bears));
-                let outputs = perform_status_effects(
-                    &rules::EffectPerformer,
-                    &terms::EffectKind::PhaseOutAll(vocabulary::card_text::creature()),
-                    &context,
-                    None,
-                    rules::EventId("608.2/resolve"),
-                );
-                assert_eq!(outputs.len(), 1);
                 let listed = terms::FaceDownCharacteristics::default()
                     .artifact()
                     .subtype(CYBERMAN)

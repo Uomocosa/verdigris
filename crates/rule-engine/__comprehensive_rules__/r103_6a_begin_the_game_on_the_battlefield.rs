@@ -40,6 +40,7 @@ pub fn r103_6a_begin_the_game_on_the_battlefield(
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
         }));
         did_beginnings.write(Did(**action));

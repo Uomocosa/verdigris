@@ -16,11 +16,10 @@ pub fn scaled_card_face(
     let width = views::HAND_CARD_HEIGHT * views::CARD_ASPECT * scale;
     let mut stack = div().relative().w(px(width)).h(px(views::HAND_CARD_HEIGHT * scale));
     if card.visibility == CardVisibility::Front {
-        let symbols = card.mana_cost();
+        let symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost());
         stack = stack.child(
             cards::HandCard {
                 card: card.clone(),
-                mana_symbols: symbols.clone(),
                 width,
                 on_click: on_click.clone(),
             }

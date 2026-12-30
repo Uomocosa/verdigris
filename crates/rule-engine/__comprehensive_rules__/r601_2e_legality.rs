@@ -226,7 +226,8 @@ fn return_to_before_the_cast(
             player: outcome.player,
             cause: outcome.cause,
             source: outcome.source,
-            cost: outcome.cost.clone(),
+            from: outcome.from,
+            payment: outcome.payment.clone(),
             cast: false,
             agreed: false,
         }));
@@ -573,7 +574,7 @@ mod tests {
         definition: || {
             card! {
                 cards::creature("Test Total Power Alternative", cost![1, G], pt!(2, 2));
-                logic::Keyword::from_plain(terms::KeywordId("test/total-power-alternative"), || vec![YOU.may(tap(any_number_of(another_creature()).with_total_power(at_least(3)))).rather_than(MANA_COST).into()]),
+                logic::Keyword::from_plain(terms::KeywordId("test/total-power-alternative"), || vec![YOU.may(tap(any_number_of(another(creature())).with_total_power(at_least(3)))).rather_than(MANA_COST).into()]),
             }
         },
     };
@@ -582,7 +583,7 @@ mod tests {
         definition: || {
             card! {
                 cards::creature("Test Total Power Additional", cost![1, G], pt!(2, 2));
-                logic::Keyword::from_plain(terms::KeywordId("test/total-power-additional"), || vec![additional_cost(terms::KeywordId("test/total-power-additional")).may(tap(any_number_of(another_creature()).with_total_power(at_least(3)))).into()]),
+                logic::Keyword::from_plain(terms::KeywordId("test/total-power-additional"), || vec![additional_cost(terms::KeywordId("test/total-power-additional")).may(tap(any_number_of(another(creature())).with_total_power(at_least(3)))).into()]),
             }
         },
     };

@@ -44,6 +44,9 @@ pub fn bind_each_kind(
             }
             *effect = performer.bind_each_player(effect, player).into();
         }
+        terms::EffectKind::ForEachObjects { effect, .. } => {
+            *effect = performer.bind_each_player(effect, player).into();
+        }
         terms::EffectKind::MayOrElse { then, otherwise } => {
             *then = performer.bind_each_player(then, player).into();
             *otherwise = performer.bind_each_player(otherwise, player).into();

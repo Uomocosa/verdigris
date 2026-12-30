@@ -76,6 +76,7 @@ pub fn move_to_zone<E: Event>(
             counters: counters.to_owned(),
             is_entering_tapped: tapped,
             enters_face,
+            library_position: None,
             then: then.map(|follow_up| {
                 Box::new(performer.bind_then_source(
                     follow_up,

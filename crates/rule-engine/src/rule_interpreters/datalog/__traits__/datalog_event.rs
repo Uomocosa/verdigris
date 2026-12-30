@@ -252,7 +252,7 @@ impl DatalogEvent for events::LookAtTop {
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::SOURCE));
 }
 
-impl DatalogEvent for events::PutOnBottom {
+impl DatalogEvent for events::PutInLibrary {
     const X: datalog::Column = datalog::Column::player(rules::ArgRef::Arg(Self::PLAYER));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::SOURCE));
 }

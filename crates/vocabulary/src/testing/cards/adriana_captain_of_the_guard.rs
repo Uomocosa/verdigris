@@ -8,7 +8,7 @@ pub const ADRIANA_CAPTAIN_OF_THE_GUARD: testing::ReferenceCard = testing::Refere
                 .subtype(HUMAN)
                 .subtype(KNIGHT);
             keywords::melee(),
-            all(another_creature() & controlled_by(YOU)).gain(keywords::melee()),
+            all(another(creature()) & controlled_by(YOU)).gain(keywords::melee()),
         }
     },
 };

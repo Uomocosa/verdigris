@@ -19,6 +19,7 @@ pub fn fan_card(
     page_visible: usize,
     hovered_slot: Option<usize>,
     on_click: Option<views::ClickHandler>,
+    scale_factor: f32,
 ) -> AnyElement {
     let stride = views::HandFan::stride(page_visible, view.fan_width);
     let card_width = HAND_CARD_HEIGHT * CARD_ASPECT;
@@ -75,6 +76,7 @@ pub fn fan_card(
                                     scale,
                                     on_click.clone(),
                                     &images,
+                                    scale_factor,
                                 ))
                             },
                         )),

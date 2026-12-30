@@ -7,7 +7,7 @@ pub const HUNTING_VELOCIRAPTOR: testing::ReferenceCard = testing::ReferenceCard 
             cards::creature("Hunting Velociraptor", cost![2, R], pt!(3, 2))
                 .subtype(DINOSAUR);
             first_strike(),
-            all(spell() & subtype(DINOSAUR) & controlled_by(YOU)).gain(prowl(cost![2, R]))
+            all(spell() & DINOSAUR & controlled_by(YOU)).gain(prowl(cost![2, R]))
         }
     },
 };

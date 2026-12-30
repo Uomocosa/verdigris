@@ -28,6 +28,8 @@ mod tests {
                 toughness: 2,
             }),
             None,
+            None,
+            None,
             CardVisibility::Front,
             false,
             false,

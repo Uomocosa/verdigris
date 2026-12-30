@@ -50,7 +50,7 @@ pub fn freerunning(cost: logic::Mana) -> logic::Keyword {
 /// dealt that damage, was an Assassin creature or a commander under your control.
 fn freerunning_condition() -> logic::Condition {
     happened(
-        (creature() & controlled_by(YOU) & subtype(ASSASSIN))
+        (creature() & controlled_by(YOU) & ASSASSIN)
             .provided(DEAL_COMBAT_DAMAGE & recipient().is_a(PLAYER)),
     )
     .within(THIS_TURN)

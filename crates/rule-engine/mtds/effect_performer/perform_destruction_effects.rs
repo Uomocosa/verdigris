@@ -1,9 +1,9 @@
 use bevy::prelude::Entity;
 
+use crate::STACK;
 use crate::cards;
 use crate::events;
 use crate::rules;
-use crate::{BATTLEFIELD, STACK};
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
@@ -78,25 +78,6 @@ pub fn perform_destruction_effects<E: Event>(
                         },
                     )));
                 }
-            }
-        }
-        terms::EffectKind::DestroyAll(filter) => {
-            let permanents: Vec<Entity> = answers
-                .entities
-                .iter()
-                .filter(|entity| {
-                    answers
-                        .in_zone
-                        .get(entity.id())
-                        .is_ok_and(|zone| answers.zones.contains(BATTLEFIELD, **zone))
-                        && answers.eval(filter, context.event, Some(entity.id()))
-                })
-                .map(|entity| entity.id())
-                .collect();
-            for permanent in permanents {
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Destroy(
-                    events::Destroy { permanent, cause },
-                )));
             }
         }
         _ => {}

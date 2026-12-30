@@ -42,7 +42,7 @@ mod tests {
             player,
             cause: terms::EventId("608.2/resolve"),
             source: Entity::PLACEHOLDER,
-            zone: LIBRARY.of(terms::arg_ref::YOU),
+            zone: LIBRARY.of(terms::arg_ref::YOU).into(),
         };
         assert_eq!(
             event.arg(Shuffle::PLAYER),

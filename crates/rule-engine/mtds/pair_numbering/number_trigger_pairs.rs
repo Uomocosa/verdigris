@@ -44,6 +44,13 @@ pub fn number_trigger_pairs(
             matches!(
                 node.kind,
                 terms::EffectKind::Exile | terms::EffectKind::ExileObjects(_)
+            ) || matches!(
+                &node.kind,
+                terms::EffectKind::Each(_, inner)
+                    if matches!(
+                        **inner,
+                        terms::EffectKind::Exile | terms::EffectKind::ExileObjects(_)
+                    )
             )
         });
         referring.push(refers);

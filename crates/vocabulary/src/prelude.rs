@@ -10,11 +10,11 @@ pub use crate::logic;
 pub use crate::logic::{
     Ability, Additional, ArgValue, BlockedBy, Blocking, CardDefinition, CastPrototyped, Comparison,
     ComponentRef, Condition, Controllers, Cost, Counters, Damage, Dealt, Definition, DefinitionRef,
-    Designations, Each, Effect, EffectiveColors, EntityComponent, Event, EventArgs, EventPattern,
+    Designations, Effect, EffectiveColors, EntityComponent, Event, EventArgs, EventPattern,
     EventRule, Filter, Forbidden, ForbiddenEventRule, Gets, HookEvent, Hooked, Keyword,
     KeywordParams, KeywordRuleChange, LandType, LandsPlayedThisTurn, Limit, Mana,
-    ManaFromSymbolError, ManaType, MayBeTurnedFaceUp, Phase, Players, RatherThan, RestrictionId,
-    Step, TokenDefinition, TurnOrder, TypeLine, ValueRule, Would, You,
+    ManaFromSymbolError, ManaType, MayBeTurnedFaceUp, ObjectsGroup, Phase, Players, PlayersGroup,
+    RatherThan, RestrictionId, Step, TokenDefinition, TurnOrder, TypeLine, ValueRule, Would, You,
 };
 pub use crate::terms;
 pub use crate::terms::arg_ref::{
@@ -22,7 +22,7 @@ pub use crate::terms::arg_ref::{
     HOOKED_PLAYER, OWNER,
 };
 pub use crate::terms::{
-    ALL, ActionCost, ActivatedAbility, All, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,
+    ALL, ActionCost, ActivatedAbility, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,
     Attacking, AttemptedDrawFromEmptyLibrary, BattlefieldName, BeginningOf, Bestowed, Blocked,
     BlocksPerCreature, COLORED, CardId, CardName, CardType, Change, Characteristic,
     CharacteristicOf, ChoiceId, Color, Continuous, Controller, CostPart, Count, CounterAmount,
@@ -31,18 +31,18 @@ pub use crate::terms::{
     Enchanting, EnteringModification, EventId, ExileMaterials, FACE_DOWN_2_2, FaceDown,
     FaceDownAbility, FaceDownCharacteristics, GENERIC, GameIsADraw, HadFirstStrikeAsDamageBegan,
     Happened, HappenedWithin, If, InCombat, InSquareBrackets, InZone, KeywordId, LandPlays,
-    Layered, LeftTheGame, LeftZone, Legality, Life, LinkedObjects, Lost, LostOrGameIsADraw,
-    LoyaltyCost, MANA_COST, ManaCost, ManaSymbol, MaximumHandSize, MergedComponents, Modification,
-    NotManaSymbol, ObjectOrPlayer, OnBattlefield, OwnedZoneName, Owner, PairedWith,
-    PermanentActivation, PhasedOut, PhasedOutIndirectly, Player, PlayerId, PlayerQuantity,
-    PlayerQuantityOf, PowerToughness, PrototypeAbility, Prototyped, ReplacedAttempt, Replacement,
-    ReplacementInstance, ReplacementOutcome, Restriction, ResultId, RuleChange, RuleId, ScaledCost,
-    SelfCost, SpecialAction, Speed, SpliceAbility, Statement, StaticAbility, Status, StatusItem,
-    StillInTheGame, Subject, SubtypeId, SummoningSick, Supertype, Symbol, THIS_COMBAT, THIS_TURN,
-    TapOthers, Tapped, TargetWord, TextChange, TextChangeKind, Then, This, Timing, Token,
-    TotalPower, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn,
-    TurnedUpModification, UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness, Why,
-    Window, Won, WorldSince, X, Zone, ZoneContents, ZoneName,
+    Layered, LeftTheGame, LeftZone, Legality, Library, LibraryName, Life, LinkedObjects, Lost,
+    LostOrGameIsADraw, LoyaltyCost, MANA_COST, ManaCost, ManaSymbol, MaximumHandSize,
+    MergedComponents, Modification, NotManaSymbol, ObjectOrPlayer, OnBattlefield, OwnedZoneName,
+    Owner, PairedWith, PermanentActivation, PhasedOut, PhasedOutIndirectly, Player, PlayerId,
+    PlayerQuantity, PlayerQuantityOf, PowerToughness, PrototypeAbility, Prototyped,
+    ReplacedAttempt, Replacement, ReplacementInstance, ReplacementOutcome, Restriction, ResultId,
+    RuleChange, RuleId, ScaledCost, SelfCost, SpecialAction, Speed, SpliceAbility, Statement,
+    StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId, SummoningSick,
+    Supertype, Symbol, THIS_COMBAT, THIS_TURN, TapOthers, Tapped, TargetWord, TextChange,
+    TextChangeKind, Then, This, Timing, Token, TotalPower, Trigger, TriggerEvent, TriggeredAbility,
+    TriggeredAtStep, Turn, TurnedUpModification, UnsupportedManaSymbol, Value, VariableName,
+    VariablePowerToughness, Why, Window, Won, WorldSince, X, Zone, ZoneContents, ZoneName,
 };
 pub use crate::terms::{activate, cast};
 #[cfg(feature = "testing")]

@@ -108,7 +108,9 @@ pub use rules::Rules;
 mod modifications_cache;
 pub use modifications_cache::ModificationsCache;
 
-pub use vocabulary::logic::Each;
+pub use vocabulary::logic::ObjectsGroup;
+
+pub use vocabulary::logic::PlayersGroup;
 
 pub use vocabulary::logic::You;
 

@@ -1,6 +1,5 @@
 use bevy::prelude::Entity;
 
-use crate::BATTLEFIELD;
 use crate::rules;
 use vocabulary::logic;
 use vocabulary::logic::event::Event;
@@ -14,23 +13,19 @@ pub fn kind_and_targets<E: Event>(
     permanent_target: Option<Entity>,
 ) -> Option<(terms::EffectKind, Vec<Option<Entity>>)> {
     match kind {
-        terms::EffectKind::Each(filter, affected_effect) => Some((
-            (*affected_effect).clone(),
-            context
-                .answers
-                .entities
-                .iter()
-                .filter(|entity| {
-                    context
-                        .answers
-                        .in_zone
-                        .get(entity.id())
-                        .is_ok_and(|zone| context.answers.zones.contains(BATTLEFIELD, **zone))
-                        && context.answers.eval(&filter, context.event, Some(entity.id()))
-                })
-                .map(|entity| Some(entity.id()))
-                .collect(),
-        )),
+        terms::EffectKind::Each(filter, affected_effect) => {
+            if matches!(&*filter, logic::Condition::IsOneOfThesePlayers(_)) {
+                bevy::log::warn!(
+                    target: "verdigris::effect",
+                    filter = ?filter,
+                    "a verb for objects was given a group of players; it acts on no object"
+                );
+            }
+            Some((
+                (*affected_effect).clone(),
+                performer.group_objects(&filter, context).into_iter().map(Some).collect(),
+            ))
+        }
         terms::EffectKind::Modes(_) => {
             bevy::log::debug!(
                 target: "verdigris::700.2",
@@ -44,6 +39,18 @@ pub fn kind_and_targets<E: Event>(
                 "a may-or-else reached the performer; resolution must pick its branch first"
             );
             None
+        }
+        terms::EffectKind::PutIntoZone { .. }
+            if effect.object == Some(terms::ArgRef::ExiledByPair) =>
+        {
+            Some((
+                kind.clone(),
+                performer
+                    .referenced_objects(context, &terms::ArgRef::ExiledByPair)
+                    .into_iter()
+                    .map(Some)
+                    .collect(),
+            ))
         }
         kind => Some((
             kind.clone(),
@@ -101,6 +108,29 @@ mod tests {
                     Some(*bears),
                 );
                 assert_eq!(plain, Some((terms::EffectKind::Untap, vec![Some(*bears)])));
+                let put_kind = terms::EffectKind::PutIntoZone {
+                    zone: terms::Zone::Exile,
+                    counters: Vec::new(),
+                    from: None,
+                    tapped: false,
+                    enters_face: None,
+                    library_position: None,
+                };
+                let mut put = effects::draw(1);
+                put.kind = put_kind.clone();
+                put.object = Some(terms::ArgRef::ExiledByPair);
+                let put = kind_and_targets(
+                    &rules::EffectPerformer,
+                    put_kind.clone(),
+                    &put,
+                    &context,
+                    Some(*bears),
+                );
+                assert_eq!(
+                    put,
+                    Some((put_kind, Vec::new())),
+                    "607.3: a put of the cards exiled with this object targets each of them (none here), not the first only"
+                );
             })
             .unwrap();
         Ok(())

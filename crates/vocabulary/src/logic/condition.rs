@@ -249,6 +249,20 @@ impl Condition {
         }
     }
 
+    /// Whether this condition names a zone (109.2): “spell” names the stack
+    /// (109.2b) and a stated zone replaces the battlefield a type word carries
+    /// (109.2a). A group whose filter names no zone is searched on the
+    /// battlefield.
+    #[must_use]
+    pub fn names_zone(&self) -> bool {
+        match self {
+            Self::Spell | Self::InZone(..) | Self::InZoneOf(..) => true,
+            Self::All(children) | Self::Any(children) => children.iter().any(Self::names_zone),
+            Self::Bracketed(inner) => inner.names_zone(),
+            _ => false,
+        }
+    }
+
     /// 607.2b: whether this condition says “this way” (`this_way()`).
     #[must_use]
     pub fn has_this_way(&self) -> bool {
@@ -365,7 +379,20 @@ mod tests {
             (battlefield & tapped.clone()).without_battlefield(),
             Condition::All(vec![tapped])
         );
-        let assigned = logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACK);
+        assert!(
+            card_text::spell().names_zone(),
+            "109.2b: “spell” names the stack"
+        );
+        assert!(
+            card_text::creature().in_zone(crate::HAND.of(crate::YOU)).names_zone(),
+            "109.2a: a stated zone names its zone"
+        );
+        assert!(
+            !card_text::creature().names_zone(),
+            "109.2: no zone named, battlefield"
+        );
+        assert!(!Condition::Not(Box::new(Condition::Spell)).names_zone());
+        let assigned = logic::ObjectsGroup(logic::Filter::attacking()).is_assigned(ATTACK);
         assert_eq!(
             assigned,
             Condition::EachAssigned(

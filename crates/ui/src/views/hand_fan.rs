@@ -39,7 +39,7 @@ impl HandFan {
 
     pub fn scroll_step(delta: &ScrollDelta) -> isize {}
 
-    pub fn fan_strip(&self, cx: &Context<Self>) -> AnyElement {}
+    pub fn fan_strip(&self, cx: &Context<Self>, scale_factor: f32) -> AnyElement {}
 
     pub fn page_slider(&self, cx: &Context<Self>) -> AnyElement {}
 
@@ -92,6 +92,7 @@ impl HandFan {
         scale: f32,
         on_click: Option<views::ClickHandler>,
         cache: &cards::CardImageCache,
+        scale_factor: f32,
     ) -> gpui::AnyElement {
     }
 
@@ -112,6 +113,7 @@ impl HandFan {
         page_visible: usize,
         hovered_slot: Option<usize>,
         on_click: Option<views::ClickHandler>,
+        scale_factor: f32,
     ) -> AnyElement {
     }
 }
@@ -181,8 +183,20 @@ mod tests {
                 view.into_any_element()
             }),
         };
-        let scene =
-            testing::preview_scene("hand_fan", Kind::Component, vec![closed_fan, paged_fan]);
+        let hovered_fan = PreviewElement {
+            label: "one card hovered".to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut fan = testing::hand_fan_for_preview(7);
+                fan.hovered = fan.cards.get(3).map(|card| card.entity);
+                let view: gpui::AnyView = cx.new(|_| fan).into();
+                view.into_any_element()
+            }),
+        };
+        let scene = testing::preview_scene(
+            "hand_fan",
+            Kind::Component,
+            vec![closed_fan, paged_fan, hovered_fan],
+        );
         scene.run(&config).expect("hand fan PNG previews");
     }
 

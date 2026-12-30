@@ -1,4 +1,5 @@
 use crate::BATTLEFIELD;
+use crate::OPPONENT;
 use crate::PLAYER;
 use crate::card_text;
 use crate::creature;
@@ -7,32 +8,27 @@ use crate::logic;
 use crate::terms;
 
 #[must_use]
-pub fn all(filter: impl Into<logic::Filter>) -> terms::All {
-    terms::All(filter.into())
+pub fn all<G: logic::Grouped>(subjects: G) -> G::Output {
+    subjects.grouped()
 }
 
 #[must_use]
-pub fn you() -> terms::All {
-    card_text::all(logic::Filter::from(logic::Players::You))
+pub const fn you() -> logic::PlayersGroup {
+    logic::PlayersGroup(logic::Players::You)
 }
 
 #[must_use]
-pub fn each_opponent() -> terms::All {
-    card_text::all(logic::Filter::from(logic::Players::Opponents))
-}
-
-#[must_use]
-pub fn this() -> terms::All {
+pub fn this() -> logic::ObjectsGroup {
     card_text::all(creature() & logic::Filter::source())
 }
 
 #[must_use]
-pub fn enchanted() -> terms::All {
+pub fn enchanted() -> logic::ObjectsGroup {
     card_text::all(creature() & logic::Filter::enchanted())
 }
 
 #[must_use]
-pub fn equipped() -> terms::All {
+pub fn equipped() -> logic::ObjectsGroup {
     card_text::all(creature() & logic::Filter::equipped())
 }
 
@@ -126,20 +122,20 @@ pub fn instead_enters_with(amount: terms::CounterAmount) -> terms::Replacement {
 
 #[must_use]
 pub fn if_(filter: impl Into<logic::Filter>) -> terms::If {
-    terms::If(all(filter))
+    terms::If(filter.into())
 }
 
 #[must_use]
 pub fn if_you() -> terms::If {
-    terms::If(you())
+    terms::If(logic::Filter::from(logic::Players::You))
 }
 
 #[must_use]
 pub fn if_a_player() -> terms::If {
-    terms::If(all(logic::Filter::from(PLAYER)))
+    terms::If(logic::Filter::from(PLAYER))
 }
 
 #[must_use]
 pub fn if_an_opponent() -> terms::If {
-    terms::If(each_opponent())
+    terms::If(logic::Filter::from(OPPONENT))
 }

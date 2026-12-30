@@ -1,4 +1,3 @@
-use crate::LIBRARY;
 use crate::logic;
 use crate::terms;
 
@@ -13,7 +12,8 @@ pub fn owner_of_linked(designation: terms::Designation) -> terms::ArgRef {
 }
 
 #[must_use]
-pub const fn the_exiled_card() -> terms::ArgRef {
+pub const fn cards_exiled_with(this: terms::This) -> terms::ArgRef {
+    let _ = this;
     terms::ArgRef::ExiledByPair
 }
 
@@ -23,14 +23,8 @@ pub const fn this_way() -> logic::Condition {
 }
 
 #[must_use]
-pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
-    let terms::Zone::Owned { name, of } = library else {
-        return terms::ArgRef::Created;
-    };
-    if name != LIBRARY {
-        return terms::ArgRef::Created;
-    }
-    let terms::Subject::One(reference) = of else {
+pub const fn top_card_of(library: terms::Library) -> terms::ArgRef {
+    let terms::Subject::One(reference) = library.of else {
         return terms::ArgRef::Created;
     };
     let player = match reference {
@@ -52,7 +46,8 @@ pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
         | terms::ArgRef::GiftRecipient
         | terms::ArgRef::ExiledByPair
         | terms::ArgRef::ChosenTargetPlayer(_)
-        | terms::ArgRef::EachPlayer => return terms::ArgRef::Created,
+        | terms::ArgRef::EachPlayer
+        | terms::ArgRef::EachObject => return terms::ArgRef::Created,
     };
     terms::ArgRef::TopCardOfLibrary { player }
 }

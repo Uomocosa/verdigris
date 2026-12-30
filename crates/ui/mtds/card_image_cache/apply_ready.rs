@@ -24,7 +24,7 @@ mod tests {
         let image = cards::FetchedCardImage {
             id: "unknown-id".to_owned(),
             artist: Some("D. J. Cleland-Hura".to_owned()),
-            normal: Vec::new(),
+            printed: None,
             art_crop: Vec::new(),
         };
         let mut saved = cards::CardImageManifest::default();
@@ -40,7 +40,7 @@ mod tests {
             &cache,
             ImageReady {
                 name: "Unknown Card".to_owned(),
-                kind: CardImageKind::Normal,
+                kind: CardImageKind::ArtCrop,
             },
         );
         assert_eq!(

@@ -48,7 +48,7 @@ pub const HAND: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName
 pub const BATTLEFIELD: terms::BattlefieldName =
     terms::BattlefieldName::new(terms::ZoneName::Battlefield);
 pub const GRAVEYARD: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Graveyard);
-pub const LIBRARY: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Library);
+pub const LIBRARY: terms::LibraryName = terms::LibraryName::new(terms::ZoneName::Library);
 pub const COMMAND_ZONE: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Command);
 pub const EXILE: terms::Zone = terms::Zone::Exile;
 /// 400.1: the command zone is a shared zone; each player's Attraction deck (717.2) and

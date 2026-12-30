@@ -12,8 +12,9 @@ pub use basic::resources::{
     BandBlocksToAnnounce, CleanupReentry, CombatDamageParticipants, PendingAttackCosts,
 };
 pub use basic::structs;
-pub use basic::structs::PendingAttackCost;
+pub use basic::structs::PendingAttack;
 pub use beginning_of::BeginningOf;
+pub use pending_cost::PendingCost;
 pub use priority::Priority;
 pub use turn_state::TurnState;
 pub use turn_view::TurnView;
@@ -23,6 +24,7 @@ pub use vocabulary::terms::DayNight;
 pub use vocabulary::terms::Turn;
 
 mod beginning_of;
+mod pending_cost;
 mod priority;
 mod turn_state;
 mod turn_view;

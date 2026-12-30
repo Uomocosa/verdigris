@@ -28,7 +28,7 @@ pub fn activation_parts_payable(cost: &logic::Cost) -> bool {
 mod tests {
     use crate::THIS;
     use crate::YOU;
-    use crate::card_text::{another_creature, controlled_by, one, sacrifice, tap};
+    use crate::card_text::{another, controlled_by, creature, one, sacrifice, tap};
     use crate::cost;
     use crate::logic;
     use crate::terms;
@@ -41,12 +41,12 @@ mod tests {
         assert!(activation_parts_payable(&tapped));
         let mana_only: logic::Cost = cost![2, R].into();
         assert!(activation_parts_payable(&mana_only));
-        let station: logic::Cost = tap(one(another_creature())).into();
+        let station: logic::Cost = tap(one(another(creature()))).into();
         assert!(activation_parts_payable(&station));
         let station_controlled: logic::Cost =
-            tap(one(another_creature() & controlled_by(YOU))).into();
+            tap(one(another(creature()) & controlled_by(YOU))).into();
         assert!(activation_parts_payable(&station_controlled));
-        let sacrificed: logic::Cost = sacrifice(one(another_creature())).into();
+        let sacrificed: logic::Cost = sacrifice(one(another(creature()))).into();
         assert!(!activation_parts_payable(&sacrificed));
         let twice = logic::Cost {
             mana: logic::Mana::default(),

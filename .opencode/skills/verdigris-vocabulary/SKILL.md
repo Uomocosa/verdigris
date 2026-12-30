@@ -61,7 +61,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
      variables;
    - closures run once when the card is built, with symbolic handles; the card stays data;
    - `whenever` / `when` / `at` ALWAYS take a closure; write `|_|` when no role is used:
-     `whenever(YOU.cast(noncreature_spell()), |_| THIS.get(pt!(+1, +1)))`;
+     `whenever(YOU.cast(spell() & !CREATURE), |_| THIS.get(pt!(+1, +1)))`;
    - `Definition<E> & condition` keeps the event roles; `|` of different events erases them (`|_|` only);
    - event roles are NOT targets (hexproof, ward and 608.2b apply only to targets): keep them
      separate types.
@@ -78,7 +78,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
 | **Condition** | A question about game state (`count(..).is(..)`, `has::<C>()`, `life().of(YOU).is(..)`, `.of(role)`). | `logic::Condition`, `card_text/conditions.rs` | `&` `|` `!`; `as_long_as`, `if_`, `when`, inside definitions |
 | **Role** | A pronoun of the text: `THIS`, `YOU`, `OPPONENT`, `DEFENDING_PLAYER`, an event's `ArgId`; in a trigger, the closure's role handle (`|attack| attack.attacker()`). | constants, `terms/arg_ref.rs` | `.of(role)`, `.get(..)`, `.control(filter)` |
 | **Effect** | What a spell or ability does once (`draw(1)`, `destroy(target(1, creature()))`, `THIS.get(pt!(+1, +1))`). | `card_text/effects.rs`, `logic::Effect` | `&` (several effects), durations, targets |
-| **Static** | A continuous ability over a filter: `all(filter).<change>()`. | `terms::All`, `mtds/all/` | any Filter, `.as_long_as(condition)` |
+| **Static** | A group change with no time word is a static ability (611.3b); with a time word (`.until_end_of_turn()`, `.for_the_rest_of_the_game()`) the same words are an Effect (611.2a) — time decides, `all`/`each` are synonyms. | `logic::ObjectsGroup` / `logic::PlayersGroup`, `mtds/objects_group/` | any Filter, `.as_long_as(condition)` |
 | **Rule change** | `RuleChange { target, change }`: a card changing a rule (can't, may, instead, also, skip, counts as, quantities). | `CHANGEABLE_RULES.md` §1 | targets: event, restriction, definition, result, value |
 | **Keyword** | A named bundle of the above, one file per CR keyword. | `crates/vocabulary/src/keywords/r702_*.rs` | `.keyword(flying())`, `has(flying())` |
 | **Special action** | 116.1: taken with priority, doesn’t use the stack (116.2f–k today). Written in the keyword: `special_action(cost, effect)`. | `terms::SpecialAction`, `card_text::special_action` | `.only_if(..)`, `.functions_in(..)`, `exile(THIS).becoming(..)` on its effect |
@@ -95,7 +95,7 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "as long as defending player controls an Island", "as long as you have 30 or more life" | Condition | `DEFENDING_PLAYER.control(land() & subtype(ISLAND))`, `life().of(YOU).is(terms::Value(30).or_more())` |
 | "At the beginning of your upkeep" | step moment | `at(beginning_of(UPKEEP).of(YOU), |_| effect)` |
 | "if [condition]" after a trigger (603.4) | intervening if | `event.if_(condition)` |
-| "[creatures ...] get +1/+1 / have flying" | Static | `all(filter).get_pt(1, 1)`, `all(filter).gain(flying())` |
+| "[creatures ...] get +1/+1 / have flying" | Static (no time word) or Effect (time word) | `all(filter).get(pt!(1, 1))`, `all(filter).gain(flying())` |
 | "can't [verb]" | rule change `Restrict` | `THIS.cant_be(blocked()).except_by(filter)`, `all(filter).cant::<E>(role)` |
 | "can [verb] as though ..." / "may ... anyway" | `AsThough` / `Allow` | `THIS.ignores(restriction).if_(..)`, `all(..).as_though(..)` |
 | "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).if_(..)`, `all(filter).counts_as(ATTACK_ALONE)` |
@@ -109,7 +109,8 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "..., and also / additionally" | `Hook` | `THIS.provided(DEAL_DAMAGE).also(|damage| ..)` |
 | "doesn't [verb]", "you don't lose ..." | `Skip` | `THIS.doesnt(tap()).when_caused_by(attack())` |
 | "maximum hand size", "one additional land" | value rule | `all(..).no_maximum_hand_size()`, `all(..).play_additional_lands(1)` |
-| "target creature", "each opponent" | target / roles | `target(1, creature())`, `each_opponent()` |
+| "target creature", "each opponent" | target / roles | `target(1, creature())`, `all(OPPONENT)` |
+| "destroy all/each [objects]" (608.2f) | Effect on a group | `destroy(all(creature()))` / `destroy(each(creature()))`: `all` and `each` are synonyms there; the card's printed word chooses |
 | "an opponent" (102.2, 102.3) | Filter (one of these players) | `OPPONENT`: `target(1, OPPONENT)`, `recipient().is_a(OPPONENT)`, `OPPONENT.provided(..)`. Never `player() & controlled_by(OPPONENT)` — players have no controller (109.4) |
 | "a player" | Filter (one of these players) | `PLAYER`: `target(1, PLAYER)`, `recipient().is_a(PLAYER)`, `PLAYER.provided(..)`, `PLAYER | planeswalker()` |
 | "you could begin to cast this card" (702.62a) | Condition (cast timing) | `could_begin_to_cast()` — 117.1a timing with waivers (flash, “cast as though it had flash”); 702.62c prohibitions are judged by the suspend legality, not by this atom |
@@ -118,6 +119,8 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "return .. to its owner's hand" (400.6; "return" is not a CR term) | CostOrEffect (`put`) | `put(x).into(HAND.of(OWNER))` as an effect and as a cost — ninjutsu's cost (702.49a), dash's delayed trigger (702.109a); the position decides (RATIONALE §18) |
 | "exile / sacrifice [those objects]" (701.13a, 701.21a) | CostOrEffect of several objects | `create(..).then(\|tokens\| sacrifice(tokens))`, `exile(tokens)`: the bare created-objects value, one verb for one or several objects |
 | "exile it haunting / encoded on [object]" (702.55b, 702.99b: a relationship between two objects, not linked abilities, 607) | Effect + Condition (`related_to`) | `exile(it).related_to(target(1, creature()), HAUNTING)`, `created.related_to(chosen.object(), ENCODED)`; asked as `permanent() & related_to(ENCODED, THIS)` |
+
+One idea = one word, two ideas = `&` with the constant (`spell() & CREATURE`, `permanent() & LEGENDARY`, `creature() & !black()`; the constant adds only the type, never a zone) — `.in_zone(..)` only when the card names a zone (109.2a).
 
 Card text follows the **current Oracle text** only, not an older printing: Ajani's Pridemate's current
 text has no "may", so its ability is not written with `YOU.may(..)`. The optional effect's choice and
@@ -223,9 +226,9 @@ blocks with nothing extra. Example: "you cast" is everywhere, so `YOU.cast(filte
 
 ```rust
 // prowess: "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn."
-whenever(YOU.cast(spell() & !creature()), |_| THIS.get(pt!(+1, +1)))
+whenever(YOU.cast(spell() & !CREATURE), |_| THIS.get(pt!(+1, +1)))
 // the same trigger, written out
-whenever((spell() & !creature() & controlled_by(YOU)).provided(CAST), |_| THIS.get(pt!(+1, +1)))
+whenever((spell() & !CREATURE & controlled_by(YOU)).provided(CAST), |_| THIS.get(pt!(+1, +1)))
 ```
 
 The sugar's body is that one line and its test asserts the two are equal.

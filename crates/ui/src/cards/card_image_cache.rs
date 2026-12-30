@@ -13,7 +13,6 @@ mod image_cache_types {
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     pub enum CardImageKind {
-        Normal,
         ArtCrop,
     }
 
@@ -89,6 +88,9 @@ impl CardImageCache {
     #[must_use]
     pub fn artist(&self, name: &str) -> Option<String> {}
 
+    #[must_use]
+    pub fn printed(&self, name: &str) -> Option<cards::PrintedCard> {}
+
     pub fn apply_ready(&self, ready: ImageReady) {}
 
     pub fn clear(&self) {}
@@ -106,15 +108,17 @@ mod tests {
     fn test_usage() {
         let cache = CardImageCache::offline();
         assert_eq!(
-            cache.path_for("Grizzly Bears", CardImageKind::Normal),
+            cache.path_for("Grizzly Bears", CardImageKind::ArtCrop),
             PathBuf::from(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/assets/cards/grizzly_bears__normal.jpg"
+                "/assets/cards/grizzly_bears__art_crop.jpg"
             ))
         );
         assert!(cache.cache_dir.is_none());
         assert!(cache.requests.is_none());
         assert_eq!(cache.artist("Grizzly Bears"), None);
+        assert_eq!(cache.printed("Grizzly Bears").unwrap().set_code, "10e");
+        assert_eq!(cache.printed("Unknown Card"), None);
         assert_eq!(cache.download, settings::DownloadMode::AsIPlay);
     }
 

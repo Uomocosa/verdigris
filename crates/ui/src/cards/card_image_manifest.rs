@@ -12,9 +12,13 @@ mod manifest_types {
 
     use serde::{Deserialize, Serialize};
 
+    use crate::cards::PrintedCard;
+
     #[derive(Debug, Default, Deserialize, Serialize)]
     pub struct ManifestEntry {
         pub artist: Option<String>,
+        #[serde(default)]
+        pub printed: Option<PrintedCard>,
         pub fetched_at: u64,
         pub negative_until: u64,
         pub failed_until: u64,
@@ -57,10 +61,17 @@ impl CardImageManifest {
         let id = self.names.get(name)?;
         self.entries.get(id)?.artist.clone()
     }
+
+    #[must_use]
+    pub fn printed_for(&self, name: &str) -> Option<cards::PrintedCard> {
+        let id = self.names.get(name)?;
+        self.entries.get(id)?.printed.clone()
+    }
 }
 
 #[rustfmt::skip]
 impl CardImageManifest {
+    #[must_use] pub fn has_printed(&self, name: &str) -> bool { self.printed_for(name).is_some() }
     pub fn record_not_found(&mut self, name: &str, now: u64) { self.negative_names.insert(name.to_owned(), now.saturating_add(86_400)); }
     pub fn record_failure(&mut self, name: &str, now: u64) { self.failed_names.insert(name.to_owned(), now.saturating_add(300)); }
 }
@@ -71,6 +82,8 @@ impl CardImageManifest {
     pub fn is_blocked(&self, name: &str, now: u64) -> bool {}
 
     pub fn record_fetch(&mut self, name: &str, image: &cards::FetchedCardImage, now: u64) {}
+
+    pub fn record_printed(&mut self, name: &str, printed: &cards::PrintedCard) {}
 }
 
 #[cfg(test)]
@@ -85,7 +98,7 @@ mod tests {
         let image = cards::FetchedCardImage {
             id: "scryfall-id".to_owned(),
             artist: Some("D. J. Cleland-Hura".to_owned()),
-            normal: Vec::new(),
+            printed: None,
             art_crop: Vec::new(),
         };
         let mut manifest = CardImageManifest::default();

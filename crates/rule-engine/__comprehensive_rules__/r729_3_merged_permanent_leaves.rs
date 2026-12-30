@@ -103,6 +103,7 @@ pub fn r729_3_merged_permanent_leaves(
                 counters: Vec::new(),
                 is_entering_tapped: false,
                 enters_face: None,
+                library_position: None,
                 then: None,
             }));
         }

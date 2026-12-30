@@ -2,6 +2,14 @@ use crate::cards;
 
 pub trait ImageSource: Send + Sync {
     fn fetch(&self, name: &str) -> Result<cards::FetchedCardImage, cards::ImageFetchError>;
+
+    fn fetch_printed(
+        &self,
+        name: &str,
+        _id: &str,
+    ) -> Result<cards::FetchedCardImage, cards::ImageFetchError> {
+        self.fetch(name)
+    }
 }
 
 impl<F> ImageSource for F
@@ -23,7 +31,7 @@ mod tests {
             Ok(cards::FetchedCardImage {
                 id: name.to_owned(),
                 artist: None,
-                normal: Vec::new(),
+                printed: None,
                 art_crop: Vec::new(),
             })
         };

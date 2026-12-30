@@ -61,7 +61,7 @@ mod tests {
             spell: Entity::PLACEHOLDER,
             count: 1,
             filter: card_text::card(),
-            zone: LIBRARY.of(terms::arg_ref::YOU),
+            zone: LIBRARY.of(terms::arg_ref::YOU).into(),
             then: None,
             found: vec![found_card],
         };

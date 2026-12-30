@@ -37,8 +37,13 @@ impl From<logic::You> for Filter {
 }
 
 #[rustfmt::skip]
-impl From<&terms::All> for Filter {
-    fn from(all: &terms::All) -> Self { (**all).clone() }
+impl From<&logic::ObjectsGroup> for Filter {
+    fn from(group: &logic::ObjectsGroup) -> Self { (**group).clone() }
+}
+
+#[rustfmt::skip]
+impl From<&logic::PlayersGroup> for Filter {
+    fn from(group: &logic::PlayersGroup) -> Self { Self::from(**group) }
 }
 
 #[rustfmt::skip]
@@ -121,7 +126,7 @@ impl Filter {
     }
 
     #[must_use]
-    pub fn from_in_zone(zone: terms::Zone) -> Self {
+    pub fn from_in_zone(zone: impl Into<terms::Zone>) -> Self {
         Self(card_text::in_zone(zone))
     }
 
@@ -132,7 +137,8 @@ impl Filter {
     /// “card” and the name of a zone, it means a card matching that description in the stated
     /// zone.
     #[must_use]
-    pub fn in_zone(self, zone: terms::Zone) -> Self {
+    pub fn in_zone(self, zone: impl Into<terms::Zone>) -> Self {
+        let zone = zone.into();
         let stripped = (*self).clone().without_battlefield();
         if stripped == logic::Condition::True {
             Self::from_in_zone(zone)
@@ -234,6 +240,47 @@ impl std::ops::BitAnd for Filter {
 impl std::ops::BitAnd<logic::Condition> for Filter {
     type Output = Self;
     fn bitand(self, rhs: logic::Condition) -> Self { Self((*self).clone() & rhs) }
+}
+
+/// 109.2b If a spell or ability uses a description of an object that includes the word “spell,” it means a spell matching that description on the stack.
+///
+/// A type constant joined to a filter adds only the type, never a zone: `spell() & CREATURE`
+/// is a creature spell (109.2b), and `!CREATURE` is its negation. Written bare, `CREATURE &
+/// ELEMENTAL` stays a `TypeLine` (205.1), as `becomes(..)` uses it.
+#[rustfmt::skip]
+impl std::ops::BitAnd<terms::CardType> for Filter {
+    type Output = Self;
+    fn bitand(self, rhs: terms::CardType) -> Self { self & Self::card_type(rhs) }
+}
+
+#[rustfmt::skip]
+impl std::ops::BitAnd<terms::Supertype> for Filter {
+    type Output = Self;
+    fn bitand(self, rhs: terms::Supertype) -> Self { self & Self::supertype(rhs) }
+}
+
+#[rustfmt::skip]
+impl std::ops::BitAnd<terms::SubtypeId> for Filter {
+    type Output = Self;
+    fn bitand(self, rhs: terms::SubtypeId) -> Self { self & Self::subtype(rhs) }
+}
+
+#[rustfmt::skip]
+impl std::ops::Not for terms::CardType {
+    type Output = Filter;
+    fn not(self) -> Filter { !Filter::card_type(self) }
+}
+
+#[rustfmt::skip]
+impl std::ops::Not for terms::Supertype {
+    type Output = Filter;
+    fn not(self) -> Filter { !Filter::supertype(self) }
+}
+
+#[rustfmt::skip]
+impl std::ops::Not for terms::SubtypeId {
+    type Output = Filter;
+    fn not(self) -> Filter { !Filter::subtype(self) }
 }
 
 #[rustfmt::skip]
@@ -353,6 +400,50 @@ mod tests {
                 })
                 .collect()
             )
+        );
+    }
+
+    #[test]
+    fn type_constants_equal_the_glued_filters() {
+        assert_eq!(
+            card_text::spell() & crate::CREATURE,
+            logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Creature)
+        );
+        assert_eq!(
+            card_text::spell() & !crate::CREATURE,
+            logic::Filter::spell() & !logic::Filter::card_type(terms::CardType::Creature)
+        );
+        assert_eq!(
+            card_text::spell() & crate::INSTANT,
+            logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Instant)
+        );
+        assert_eq!(
+            card_text::spell() & crate::ENCHANTMENT,
+            logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Enchantment)
+        );
+        assert_eq!(
+            card_text::creature() & !card_text::black(),
+            card_text::creature() & !logic::Filter::color(terms::Color::Black)
+        );
+        assert_eq!(
+            card_text::another(card_text::creature()),
+            card_text::creature() & !logic::Filter::source()
+        );
+        assert_eq!(
+            card_text::another(card_text::permanent()),
+            card_text::permanent() & !logic::Filter::source()
+        );
+        assert_eq!(
+            card_text::permanent() & crate::LEGENDARY,
+            logic::Filter::permanent() & logic::Filter::supertype(terms::Supertype::Legendary)
+        );
+        assert_eq!(
+            card_text::creature() & !crate::ELEMENTAL,
+            card_text::creature() & !logic::Filter::subtype(crate::ELEMENTAL)
+        );
+        assert_eq!(
+            card_text::spell() & !crate::LEGENDARY,
+            card_text::spell() & !logic::Filter::supertype(terms::Supertype::Legendary)
         );
     }
 }

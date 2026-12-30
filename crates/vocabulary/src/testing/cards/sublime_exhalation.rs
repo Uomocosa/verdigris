@@ -5,7 +5,7 @@ pub const SUBLIME_EXHALATION: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         cards::sorcery("Sublime Exhalation", cost![6, W])
             .keyword(keywords::undaunted())
-            .spell(destroy_all(creature()))
+            .spell(destroy(all(creature())))
     },
 };
 // no test_usage necessary

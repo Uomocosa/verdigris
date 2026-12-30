@@ -189,7 +189,7 @@ fn take_the_chosen_materials(
             .insert(stack::ExiledMaterialsChosen {
                 objects: chosen.clone(),
             })
-            .remove::<stack::CastingStage>();
+            .insert(stack::CastingStage::AwaitingPayment);
     }
 }
 
@@ -217,7 +217,7 @@ fn take_the_chosen_return_to_hand(
         commands
             .entity(ability)
             .insert(stack::ReturnedChosen(creature))
-            .remove::<stack::CastingStage>();
+            .insert(stack::CastingStage::AwaitingPayment);
     }
 }
 
@@ -244,7 +244,7 @@ fn take_the_chosen_tap_others(
             .insert(stack::TapOthersChosen {
                 creatures: chosen.clone(),
             })
-            .remove::<stack::CastingStage>();
+            .insert(stack::CastingStage::AwaitingPayment);
     }
 }
 
@@ -418,6 +418,7 @@ fn put_ability_on_stack(
             tap_others: cost.tap_others(),
             exile_materials: cost.exile_materials(),
         },
+        stack::CastingStage::AwaitingPayment,
     ));
     let ability = ability.id();
     if cost.tap_others().is_some() {
@@ -442,7 +443,7 @@ fn put_ability_on_stack(
 mod tests {
     use crate::prelude::*;
     use vocabulary::card_text::activated;
-    use vocabulary::card_text::{another_creature, one, sacrifice};
+    use vocabulary::card_text::{another, creature, one, sacrifice};
     use vocabulary::terms;
 
     use crate::BATTLEFIELD;
@@ -754,7 +755,7 @@ mod tests {
         definition: || {
             card! {
                 cards::creature("Test Sacrifice To Draw", cost![1, G], pt!(2, 2));
-                activated(sacrifice(one(another_creature())), draw(1)),
+                activated(sacrifice(one(another(creature()))), draw(1)),
             }
         },
     };

@@ -238,4 +238,42 @@ mod tests {
         );
         Ok(())
     }
+
+    #[test]
+    fn a_creature_that_arrives_later_gets_the_static_bonus_not_the_spells() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([ALWAYS_WATCHING, GRIZZLY_BEARS])
+                .hand([STEELING_STANCE, GRIZZLY_BEARS])
+                .mana_pool(mana![1, W, W, 1, G]),
+            P2,
+        ]);
+        let [stance] = game.player(p1).cards_in(HAND).exactly::<1>(STEELING_STANCE)?;
+        let [bears_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bears_2] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(stance).pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.pt(bears_1),
+            Some(crate::pt!(4, 4)),
+            "611.3a static +1/+1 and the spell's +1/+1 until end of turn"
+        );
+
+        game.play([p1.cast(bears_2).pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears_2).to(BATTLEFIELD).of(p1));
+        game.tick();
+        game.tick();
+        let [in_play_1, in_play_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        let newcomer = if *in_play_1 == *bears_1 {
+            in_play_2
+        } else {
+            in_play_1
+        };
+        assert_eq!(
+            game.pt(newcomer),
+            Some(crate::pt!(3, 3)),
+            "611.3a: the static applies to whatever its text indicates; 611.2c: the spell's set was fixed when it began"
+        );
+        Ok(())
+    }
 }

@@ -12,10 +12,7 @@ pub mod terms;
 pub mod tokens;
 
 mod constants;
-pub use card_text::{
-    another_creature, any_target, creature, creature_spell, enchantment, instant_spell,
-    nonblack_creature, noncreature_spell, spell,
-};
+pub use card_text::{another, any_target, creature, enchantment, spell};
 pub use constants::{
     ADVISOR, AGE, ANGEL, ANY, ARCANE, ARTIFACT, ASSASSIN, ATTACKING, ATTRACTION, AURA, BACKGROUND,
     BATTLEFIELD, BEAR, BEAST, BEGINNING_OF_COMBAT, BIRD, BLACK, BLUE, CASE, CAT, CHARGE,

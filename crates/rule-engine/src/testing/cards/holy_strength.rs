@@ -7,7 +7,7 @@ pub const HOLY_STRENGTH: Card = Card {
             cards::CardDefinition::from_enchantment("Holy Strength", cost![W])
                 .subtype(cards::AURA);
             enchant(creature()),
-            enchanted().get_pt(1, 2),
+            enchanted().get(pt!(1, 2)),
         }
     },
 };

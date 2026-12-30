@@ -11,6 +11,7 @@ pub fn record_fetch(
         image.id.clone(),
         cards::ManifestEntry {
             artist: image.artist.clone(),
+            printed: image.printed.clone(),
             fetched_at: now,
             negative_until: 0,
             failed_until: 0,
@@ -31,7 +32,7 @@ mod tests {
         let image = cards::FetchedCardImage {
             id: "scryfall-id".to_owned(),
             artist: None,
-            normal: Vec::new(),
+            printed: None,
             art_crop: Vec::new(),
         };
         let mut manifest = cards::CardImageManifest::default();

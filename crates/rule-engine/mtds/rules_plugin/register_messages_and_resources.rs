@@ -42,7 +42,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::OpenAttraction::register(app);
     events::RollToVisit::register(app);
     events::LookAtTop::register(app);
-    events::PutOnBottom::register(app);
+    events::PutInLibrary::register(app);
     events::CastDuringResolution::register(app);
     events::RevealTop::register(app);
     events::Reveal::register(app);

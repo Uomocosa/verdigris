@@ -20,7 +20,9 @@ pub fn reveal(what: impl Into<terms::RevealTarget>) -> logic::CostOrEffect {
                     logic::EffectSubject::Object(reference) => {
                         terms::EffectKind::Reveal(*reference)
                     }
-                    logic::EffectSubject::Target(_) => terms::EffectKind::Nothing,
+                    logic::EffectSubject::Target(_) | logic::EffectSubject::Group(_) => {
+                        terms::EffectKind::Nothing
+                    }
                 };
                 logic::CostOrEffect::effect_only(logic::Effect::for_subject(kind, subject))
             }

@@ -21,7 +21,7 @@ pub fn training() -> logic::Keyword {
         THIS.provided(
             ATTACK
                 & count(
-                    another_creature() & attacking() & power().is(greater_than(power().of(THIS))),
+                    another(creature()) & attacking() & power().is(greater_than(power().of(THIS))),
                 )
                 .is(at_least(1)),
         ),

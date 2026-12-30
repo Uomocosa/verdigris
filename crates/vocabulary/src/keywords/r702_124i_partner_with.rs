@@ -33,7 +33,7 @@ pub fn partner_with(name: &'static str) -> logic::Keyword {
     let named = card_text::conditions::name_is(name);
     THIS.may_be_commander_with(
         logic::Filter::card_type(terms::CardType::Creature)
-            & supertype(LEGENDARY)
+            & LEGENDARY
             & logic::Filter::has_keyword(ID)
             & logic::Filter::from_condition(named),
     )

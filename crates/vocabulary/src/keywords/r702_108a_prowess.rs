@@ -5,5 +5,5 @@ use crate::prelude::*;
 #[keyword("702.108/prowess")]
 pub fn prowess() -> logic::Keyword {
     let pump = |_| THIS.get(pt!(+1, +1)).until_end_of_turn();
-    whenever(YOU.cast(noncreature_spell()), pump)
+    whenever(YOU.cast(spell() & !CREATURE), pump)
 }

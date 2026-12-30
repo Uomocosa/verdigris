@@ -30,6 +30,7 @@ pub fn exile_move<E: Event>(
         counters: Vec::new(),
         is_entering_tapped: false,
         enters_face: None,
+        library_position: None,
         then: then.map(|follow_up| {
             Box::new(performer.bind_then_source(follow_up, context.source, context.chosen_target))
         }),

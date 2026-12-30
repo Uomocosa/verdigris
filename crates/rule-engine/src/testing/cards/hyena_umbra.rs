@@ -7,7 +7,7 @@ pub const HYENA_UMBRA: Card = Card {
             cards::CardDefinition::from_enchantment("Hyena Umbra", cost![W])
                 .subtype(cards::AURA);
             enchant(creature()),
-            enchanted().get_pt(1, 1),
+            enchanted().get(pt!(1, 1)),
             enchanted().gain(first_strike()),
             umbra_armor(),
         }

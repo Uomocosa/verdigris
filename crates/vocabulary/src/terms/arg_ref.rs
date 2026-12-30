@@ -43,6 +43,10 @@ pub enum ArgRef {
     /// than defending player, … attacking that player”). Resolves only while a
     /// `for_each` effect is applied, to that round's player.
     EachPlayer,
+    /// The object of the current `for_each` round over objects (“for each creature,
+    /// …”). Resolves only while a `for_each` effect over objects is applied, to
+    /// that round's object.
+    EachObject,
     /// One concrete object, substituted by the effect performer when a symbolic
     /// reference (the applying ability's source) becomes a lasting requirement
     /// naming that object (702.39a: block _this_ creature).
@@ -51,8 +55,10 @@ pub enum ArgRef {
     /// player”, 702.174d–i). Resolves from the spell on the stack to the player recorded
     /// when the gift cost was paid; a spell whose gift was not promised has none.
     GiftRecipient,
-    /// 607.2a: the cards the resolving ability's linked pair exiled (“the exiled card”), read from
-    /// the exile zone for that ability's source and pair. Resolves to every such card; the
+    /// 607.2a: the cards the resolving ability's linked pair exiled (`cards_exiled_with(THIS)`),
+    /// read from the exile zone for that ability's source and pair. It refers only to cards
+    /// put there as a result of the instruction to exile them in the first ability of the
+    /// pair, never to everything this object has exiled. Resolves to every such card; the
     /// effect performer acts on each.
     ExiledByPair,
     /// 115.1/608.2c: the player chosen as the target at the given index of the resolving spell
@@ -262,7 +268,8 @@ impl ArgRef {
             | Self::GiftRecipient
             | Self::ExiledByPair
             | Self::ChosenTargetPlayer(_)
-            | Self::EachPlayer => self,
+            | Self::EachPlayer
+            | Self::EachObject => self,
         }
     }
 

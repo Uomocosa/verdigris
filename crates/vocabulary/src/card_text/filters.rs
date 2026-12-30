@@ -159,19 +159,6 @@ pub fn fortification() -> logic::Filter {
 }
 
 #[must_use]
-pub fn enchantment_spell() -> logic::Filter {
-    logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Enchantment)
-}
-
-/// 105.1. There are five colors in the Magic game: white, blue, black, red, and green.
-/// 202.2. An object is the color or colors of the mana symbols in its mana cost, regardless of the
-/// color of its frame.
-#[must_use]
-pub fn nonblack_creature() -> logic::Filter {
-    creature() & !logic::Filter::color(terms::Color::Black)
-}
-
-#[must_use]
 pub fn any_target() -> logic::Filter {
     creature() | logic::Filter::from(PLAYER)
 }
@@ -180,16 +167,6 @@ pub fn any_target() -> logic::Filter {
 #[must_use]
 pub fn another(filter: logic::Filter) -> logic::Filter {
     filter & !logic::Filter::source()
-}
-
-#[must_use]
-pub fn another_creature() -> logic::Filter {
-    another(creature())
-}
-
-#[must_use]
-pub fn another_permanent() -> logic::Filter {
-    another(permanent())
 }
 
 /// “Another player” (702.132a: “you may choose another player”).
@@ -212,21 +189,6 @@ pub fn another_player() -> logic::Filter {
 #[must_use]
 pub const fn spell() -> logic::Filter {
     logic::Filter::spell()
-}
-
-#[must_use]
-pub fn creature_spell() -> logic::Filter {
-    logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Creature)
-}
-
-#[must_use]
-pub fn noncreature_spell() -> logic::Filter {
-    logic::Filter::spell() & !logic::Filter::card_type(terms::CardType::Creature)
-}
-
-#[must_use]
-pub fn instant_spell() -> logic::Filter {
-    logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Instant)
 }
 
 #[must_use]

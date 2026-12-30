@@ -43,6 +43,7 @@ mod tests {
             }],
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
         };
         let replaced = instead_enters_with_counters(

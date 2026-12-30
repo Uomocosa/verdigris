@@ -15,7 +15,8 @@ pub struct PendingFreeCast {
     pub cards: Vec<Entity>,
     pub found: Option<Entity>,
     pub amount: u32,
-    pub cost: Option<vocabulary::terms::ActionCost>,
+    pub from: vocabulary::terms::ZoneName,
+    pub payment: vocabulary::terms::Payment,
 }
 
 #[atomic_delegates]

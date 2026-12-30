@@ -17,7 +17,7 @@ use crate::prelude::*;
 #[keyword("702.100/evolve")]
 pub fn evolve() -> logic::Keyword {
     whenever(
-        (another_creature() & controlled_by(YOU)).provided(ENTER).if_with(|entered| {
+        (another(creature()) & controlled_by(YOU)).provided(ENTER).if_with(|entered| {
             power().of(entered).is(greater_than(power().of(THIS)))
                 | toughness().of(entered).is(greater_than(toughness().of(THIS)))
         }),

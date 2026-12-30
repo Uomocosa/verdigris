@@ -38,6 +38,7 @@ pub fn pay_cast_cost_parts(
                                 counters: Vec::new(),
                                 is_entering_tapped: false,
                                 enters_face: None,
+                                library_position: None,
                                 then: None,
                             }));
                         }
@@ -85,6 +86,7 @@ pub fn pay_cast_cost_parts(
                             counters: Vec::new(),
                             is_entering_tapped: false,
                             enters_face: None,
+                            library_position: None,
                             then: None,
                         }));
                     }

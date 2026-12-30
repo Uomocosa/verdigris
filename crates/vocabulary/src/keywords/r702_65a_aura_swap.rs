@@ -10,9 +10,6 @@ use crate::prelude::*;
 pub fn aura_swap(cost: logic::Mana) -> logic::Keyword {
     activated(
         cost,
-        YOU.may(exchange(
-            THIS,
-            card() & subtype(AURA) & in_zone(HAND.of(YOU)),
-        )),
+        YOU.may(exchange(THIS, card() & AURA & in_zone(HAND.of(YOU)))),
     )
 }

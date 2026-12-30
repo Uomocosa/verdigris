@@ -6,7 +6,7 @@ pub const DEAD_WEIGHT: Card = Card {
         card! {
             cards::CardDefinition::from_enchantment("Dead Weight", cost![B]).subtype(cards::AURA);
             enchant(creature()),
-            enchanted().get_pt(-2, -2),
+            enchanted().get(pt!(-2, -2)),
         }
     },
 };

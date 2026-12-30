@@ -10,7 +10,8 @@ pub fn fill_cast_zone(kind: &mut terms::EffectKind, zone: terms::ZoneName) {
         terms::EffectKind::MayOrElse { then, otherwise } => { then.fill_cast_zone(zone); otherwise.fill_cast_zone(zone); }
         terms::EffectKind::Conditional { then, otherwise, .. } => { then.fill_cast_zone(zone); otherwise.fill_cast_zone(zone); }
         terms::EffectKind::Each(_, effect) => effect.fill_cast_zone(zone),
-        terms::EffectKind::ForEachPlayers { effect, .. } => effect.fill_cast_zone(zone),
+        terms::EffectKind::ForEachPlayers { effect, .. }
+        | terms::EffectKind::ForEachObjects { effect, .. } => effect.fill_cast_zone(zone),
         terms::EffectKind::CreateDelayedTrigger(ability) => ability.effect.fill_cast_zone(zone),
         terms::EffectKind::ExileFromTop { then: Some(then), .. }
         | terms::EffectKind::RevealTop { then: Some(then), .. }

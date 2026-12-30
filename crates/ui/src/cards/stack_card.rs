@@ -50,7 +50,48 @@ mod tests {
                 .into_any_element()
             }),
         };
-        let scene = testing::preview_scene("stack_card", Kind::Component, vec![bears, forest]);
+        let bolt = PreviewElement {
+            label: "Lightning Bolt on the stack".to_owned(),
+            build: Box::new(|cx: &mut App| {
+                use verdigris_rule_engine::STACK;
+                use verdigris_rule_engine::testing::{
+                    GRIZZLY_BEARS as BOLT_TARGET, LIGHTNING_BOLT, MockGame, P1, P2,
+                };
+
+                use crate::CardSnapshot;
+
+                cx.set_global(cards::CardImageCache::offline());
+                let (mut game, [p1, p2]) = MockGame::new([
+                    P1.battlefield([BOLT_TARGET])
+                        .hand([LIGHTNING_BOLT])
+                        .mana_pool(verdigris_rule_engine::mana![R]),
+                    P2,
+                ]);
+                let [bears] = game
+                    .player(p1)
+                    .cards_in(verdigris_rule_engine::BATTLEFIELD)
+                    .exactly::<1>(BOLT_TARGET)
+                    .expect("target bears");
+                let [bolt] = game
+                    .player(p1)
+                    .cards_in(verdigris_rule_engine::HAND)
+                    .exactly::<1>(LIGHTNING_BOLT)
+                    .expect("bolt in hand");
+                let _ = p2;
+                let _ = game.play([p1.cast(bolt).targeting(bears)]);
+                let card = CardSnapshot::from_zone(&mut game, p1, STACK, p1)
+                    .into_iter()
+                    .find(|card| card.name() == "Lightning Bolt")
+                    .expect("bolt on the stack");
+                StackCard {
+                    card,
+                    width: cards::STACK_CARD_WIDTH,
+                }
+                .into_any_element()
+            }),
+        };
+        let scene =
+            testing::preview_scene("stack_card", Kind::Component, vec![bears, forest, bolt]);
         scene.run(&config).expect("stack card PNG previews");
     }
 

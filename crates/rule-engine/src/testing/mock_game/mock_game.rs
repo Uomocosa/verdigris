@@ -88,6 +88,9 @@ impl MockGame {
     pub fn damage(&self, card: impl Into<Entity>) -> u32 { self.app.world().get::<damage::Damage>(card.into()).map_or(0, |damage| **damage) }
 
     #[must_use]
+    pub fn characteristics_now(&mut self, card: Entity) -> Option<cards::Characteristics> { self.read_rules(|answers, _legal| answers.rules.characteristics(card, false)) }
+
+    #[must_use]
     pub fn pt(&self, card: impl Into<Entity>) -> Option<cards::PowerToughness> { self.app.world().get::<cards::EffectivePT>(card.into()).map(|effective| **effective) }
 
     #[must_use]
@@ -245,6 +248,16 @@ impl MockGame {
     ) -> Option<R> {
     }
 
+    #[must_use]
+    pub fn cost_now(&mut self, card: Entity) -> Option<cards::Mana> {}
+
+    #[must_use]
+    pub fn hand_costs_now(
+        &mut self,
+        player: testing::TestPlayer,
+    ) -> std::collections::BTreeMap<Entity, Option<cards::Mana>> {
+    }
+
     pub fn assert_legal_actions_agree(&mut self) -> testing::TestResult {}
 }
 
@@ -303,6 +316,22 @@ impl MockGame {
 
     #[must_use]
     pub(crate) fn current_entity(&self, entity: Entity) -> Entity {}
+
+    pub(crate) fn hand_cost_changes(
+        &self,
+        answers: &datalog::Answers,
+        caster: players::PlayerId,
+        cards: &[Entity],
+    ) -> Result<Vec<(Entity, Entity, usize, u32)>, datalog::TranslationError> {
+    }
+
+    pub(crate) fn costs_now(
+        &self,
+        answers: &datalog::Answers,
+        caster: players::PlayerId,
+        cards: &[Entity],
+    ) -> std::collections::BTreeMap<Entity, Option<cards::Mana>> {
+    }
 }
 
 impl MockGame {
@@ -433,7 +462,8 @@ impl MockGame {
 
 #[rustfmt::skip]
 impl MockGame {
-    pub(crate) fn oracle_engine_accepts(
+
+    #[must_use]    pub(crate) fn oracle_engine_accepts(
         &mut self,
         holder: players::PlayerId,
         action: &actions::Action,
@@ -591,6 +621,21 @@ mod tests {
     #[should_panic(expected = "MockGame: P1 and P2 are both marked .active()")]
     fn players_rejects_two_active_setups() {
         let _ = MockGame::new([P1.active(), P2.active()]);
+    }
+
+    #[test]
+    fn characteristics_now_reads_current_keywords() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.battlefield([WIND_DRAKE, GRAVITY_SPHERE]), P2]);
+        let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE)?;
+        game.play([p1.pass_priority()])?;
+        let current = game.characteristics_now(*drake).expect("Wind Drake characteristics now");
+        assert_eq!(current.types, vec![crate::cards::CardType::Creature]);
+        assert!(
+            current.keywords.iter().all(|keyword| *keyword.id != "702.9/flying"),
+            "Gravity Sphere removes flying now: {current:?}",
+        );
+        Ok(())
     }
 
     #[test]

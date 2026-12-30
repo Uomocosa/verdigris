@@ -83,20 +83,10 @@ pub fn perform_special_effects<E: Event>(
         terms::EffectKind::CopySpell { count, except } => {
             outputs.extend(performer.copy_spell_outputs(count, creator, *except, context, cause));
         }
-        terms::EffectKind::PutIntoZone {
-            zone,
-            counters,
-            from,
-            tapped,
-            enters_face,
-        } => outputs.extend(performer.move_to_zone(
+        terms::EffectKind::PutIntoZone { .. } => outputs.extend(performer.put_into_zone_output(
             context,
             permanent_target,
-            zone,
-            counters,
-            from.as_ref(),
-            *tapped,
-            *enters_face,
+            kind,
             cause,
             then,
         )),

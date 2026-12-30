@@ -54,7 +54,8 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let mut facts = Facts::default();
-                let cards = searched_zone_cards(&answers, &mut facts, LIBRARY.of(YOU), p1.id);
+                let cards =
+                    searched_zone_cards(&answers, &mut facts, LIBRARY.of(YOU).into(), p1.id);
                 assert_eq!(cards, vec![*mountain]);
                 assert!(
                     facts.contains(

@@ -41,4 +41,13 @@ impl PartialEq<terms::BattlefieldName> for ZoneName { fn eq(&self, other: &terms
 #[rustfmt::skip]
 impl PartialEq<ZoneName> for terms::BattlefieldName { fn eq(&self, other: &ZoneName) -> bool { **self == *other } }
 
+#[rustfmt::skip]
+impl From<terms::LibraryName> for ZoneName { fn from(zone: terms::LibraryName) -> Self { *zone } }
+
+#[rustfmt::skip]
+impl PartialEq<terms::LibraryName> for ZoneName { fn eq(&self, other: &terms::LibraryName) -> bool { *self == **other } }
+
+#[rustfmt::skip]
+impl PartialEq<ZoneName> for terms::LibraryName { fn eq(&self, other: &ZoneName) -> bool { **self == *other } }
+
 // no test_usage necessary

@@ -269,6 +269,9 @@ impl Effect {
         match subject {
             logic::EffectSubject::Target(target) => effect.target = Some(target),
             logic::EffectSubject::Object(reference) => effect.object = Some(reference),
+            logic::EffectSubject::Group(filter) => {
+                return logic::ObjectsGroup(filter).do_(effect);
+            }
         }
         effect
     }
@@ -334,6 +337,7 @@ mod tests {
                 from: None,
                 tapped: false,
                 enters_face: None,
+                library_position: None,
             }
         );
         let full = longer & card_text::gain_life(1) & card_text::discard(1);

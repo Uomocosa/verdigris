@@ -18,8 +18,7 @@ mod tests {
     use crate::card_text;
 
     use crate::YOU;
-    use crate::another_creature;
-    use crate::creature;
+    use crate::{another, creature};
 
     use super::abilities as apply_abilities;
 
@@ -27,7 +26,7 @@ mod tests {
     fn test_usage() {
         let vigilant = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), Vec::new);
         let triggered =
-            card_text::whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1));
+            card_text::whenever(another(creature()).provided(ENTER), |_| YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",
             logic::Mana {

@@ -38,6 +38,20 @@ pub enum Amount {
         kind: terms::CounterId,
         of: terms::ArgRef,
     },
+    /// “gain life equal to the number of cards in your hand”: a player quantity of one
+    /// player, read when the effect resolves.
+    ///
+    /// 608.2h If an effect requires information from the game (such as the number of creatures on
+    /// the battlefield), the answer is determined only once, when the effect is applied.
+    ///
+    /// 107.1b: “If a calculation that would determine the result of an effect yields a negative
+    /// number, zero is used instead, unless that effect doubles, triples, or sets to a specific
+    /// value a player’s life total or the power and/or toughness of a creature or creature card.”
+    ///
+    /// A subject naming several players (`each`/`an`) has no amount meaning: no printed wording
+    /// uses one as an amount, so it reads as zero rather than inventing a sum or a choice.
+    #[from(ignore)]
+    OfPlayer(terms::PlayerQuantityOf),
     /// The number of objects matching the filter, counted when the effect resolves.
     Count(Box<logic::Filter>),
     /// The quantity minus another quantity, never below zero (107.1b).

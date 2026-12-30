@@ -50,7 +50,7 @@ mod tests {
             player: p1.id,
             cause: events::Draw::ID,
             kind: stack::PendingTopKind::Reveal,
-            zone: LIBRARY.of(YOU),
+            zone: LIBRARY.of(YOU).into(),
             cards: vec![*bears],
             then: None,
             rest: None,

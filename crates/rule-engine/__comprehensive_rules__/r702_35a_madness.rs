@@ -7,6 +7,7 @@ use crate::events;
 use crate::rules;
 use crate::stack;
 use crate::zones;
+use vocabulary::terms;
 
 /// 702.35a Madness is a keyword that represents two abilities. The first is a static ability
 /// that functions while the card with madness is in a player’s hand. The second is a triggered
@@ -57,7 +58,7 @@ fn put_the_not_cast_card_into_the_graveyard(
     spell_outcomes: Query<&stack::CastDuringResolutionOutcome>,
 ) {
     for Did(outcome) in outcomes.read() {
-        let Some(cost) = outcome.cost.as_ref() else {
+        let terms::Payment::Instead(cost) = &outcome.payment else {
             continue;
         };
         let mut card = outcome.card;
@@ -95,6 +96,7 @@ fn put_the_not_cast_card_into_the_graveyard(
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
             exiled_by: None,
         };

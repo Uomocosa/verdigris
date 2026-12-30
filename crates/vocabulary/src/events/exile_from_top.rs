@@ -57,7 +57,7 @@ mod tests {
             cause: terms::EventId("608.2/resolve"),
             source: Entity::PLACEHOLDER,
             spell: Entity::PLACEHOLDER,
-            zone: LIBRARY.of(YOU),
+            zone: LIBRARY.of(YOU).into(),
             until: creature(),
             then: None,
             exiled: Vec::new(),

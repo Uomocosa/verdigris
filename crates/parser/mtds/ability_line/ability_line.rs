@@ -63,7 +63,7 @@ mod tests {
         assert_eq!(
             parsed,
             [card_text::whenever(
-                card_text::another_creature().provided(vocabulary::ENTER),
+                card_text::another(card_text::creature()).provided(vocabulary::ENTER),
                 |_| vocabulary::YOU.gain_life(1)
             )]
         );

@@ -24,7 +24,7 @@ mod tests {
         let image = cards::FetchedCardImage {
             id: "unknown-id".to_owned(),
             artist: Some("D. J. Cleland-Hura".to_owned()),
-            normal: Vec::new(),
+            printed: None,
             art_crop: Vec::new(),
         };
         manifest.record_fetch("Unknown Card", &image, 0);

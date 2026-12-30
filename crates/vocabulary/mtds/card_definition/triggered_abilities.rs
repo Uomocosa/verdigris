@@ -20,15 +20,16 @@ mod tests {
     use crate::card_text;
 
     use crate::YOU;
-    use crate::another_creature;
     use crate::keywords;
     use crate::testing;
+    use crate::{another, creature};
 
     use super::triggered_abilities;
 
     #[test]
     fn test_usage() {
-        let ability = card_text::whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1));
+        let ability =
+            card_text::whenever(another(creature()).provided(ENTER), |_| YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",
             logic::Mana {

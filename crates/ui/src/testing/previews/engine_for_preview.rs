@@ -8,10 +8,11 @@ use crate::{BoardView, EngineHost, testing};
 #[must_use]
 pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
     use testing::PreviewBoardState::{
-        CanAttack, GameOver, GroupedLands, Opening, OpponentPermanents, PendingDiscard,
+        BusyBoard, CanAttack, GameOver, GroupedLands, Opening, OpponentPermanents, PendingDiscard,
     };
 
     match state {
+        BusyBoard => testing::busy_board_engine(),
         Opening => EngineHost::new_two_player(),
         CanAttack => {
             let (game, players) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
@@ -139,5 +140,19 @@ mod tests {
         let mut host = engine_for_preview(PreviewBoardState::OpponentPermanents);
         let board = host.snapshot();
         assert!(board.players.iter().all(|player| player.battlefield.len() == 5));
+
+        let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
+        let board = host.snapshot();
+        assert!(board.players.iter().all(|player| player.battlefield.len() == 10));
+        assert_eq!(board.players.first().expect("two players").hand.len(), 7);
+        assert!(
+            board
+                .players
+                .first()
+                .expect("two players")
+                .battlefield
+                .iter()
+                .any(crate::CardSnapshot::is_tapped)
+        );
     }
 }

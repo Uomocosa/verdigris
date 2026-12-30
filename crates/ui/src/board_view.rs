@@ -197,6 +197,7 @@ mod tests {
     fn board_view_ui_png_preview() {
         let config = testing::preview_config(1280, 800);
         let elements: Vec<PreviewElement> = [
+            (PreviewBoardState::BusyBoard, "busy board"),
             (PreviewBoardState::Opening, "opening board"),
             (PreviewBoardState::CanAttack, "attack available"),
             (PreviewBoardState::PendingDiscard, "pending discard"),
@@ -262,6 +263,7 @@ mod tests {
     fn board_view_portrait_png_preview() {
         let config = testing::preview_config(800, 1280);
         let elements: Vec<PreviewElement> = [
+            (PreviewBoardState::BusyBoard, "busy board"),
             (PreviewBoardState::Opening, "opening board"),
             (PreviewBoardState::CanAttack, "attack available"),
             (PreviewBoardState::PendingDiscard, "pending discard"),

@@ -10,8 +10,8 @@ pub const MYCOSYNTH_GOLEM: Card = Card {
                 vocabulary::ARTIFACT,
             )),
             all(
-                creature_spell()
-                    & vocabulary::card_text::card_type(vocabulary::ARTIFACT)
+                spell() & CREATURE
+                    & vocabulary::ARTIFACT
                     & controlled_by(YOU),
             )
             .gain(

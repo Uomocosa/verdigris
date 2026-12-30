@@ -136,7 +136,8 @@ mod tests {
                         cards: Vec::new(),
                         found: None,
                         amount: 0,
-                        cost: Some(alternative.clone()),
+                        from: terms::ZoneName::Hand,
+                        payment: terms::Payment::Instead(Box::new(alternative.clone())),
                     };
                     let cast = stack::FreeCast {
                         card,
@@ -152,7 +153,8 @@ mod tests {
                             player: p1.id,
                             cause: rules::EventId("702.35a/madness"),
                             source: card,
-                            cost: pending.cost.clone(),
+                            from: pending.from,
+                            payment: pending.payment.clone(),
                         }),
                     };
                     assert!(
@@ -214,7 +216,8 @@ mod tests {
                         cards: Vec::new(),
                         found: None,
                         amount: 0,
-                        cost: None,
+                        from: terms::ZoneName::Hand,
+                        payment: terms::Payment::WithoutPayingManaCost,
                     };
                     let cast = stack::FreeCast {
                         card,

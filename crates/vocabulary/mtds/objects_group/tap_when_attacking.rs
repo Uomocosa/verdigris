@@ -1,0 +1,41 @@
+use crate::events;
+use crate::logic;
+use crate::logic::event::Event;
+use crate::terms;
+
+pub fn tap_when_attacking(all: &logic::ObjectsGroup) -> terms::Continuous {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::Tap>(),
+            change: terms::Change::Perform {
+                when: logic::Condition::CausedBy(events::Attack::ID),
+            },
+        }),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tap_when_attacking;
+    use crate::card_text;
+    use crate::events;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::terms;
+
+    #[test]
+    fn test_usage() {
+        let ability = tap_when_attacking(&card_text::all(card_text::creature()));
+        assert_eq!(ability.filter, card_text::creature());
+        assert_eq!(
+            ability.modification,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::Tap>(),
+                change: terms::Change::Perform {
+                    when: logic::Condition::CausedBy(events::Attack::ID),
+                },
+            }),
+        );
+    }
+}

@@ -28,8 +28,9 @@ mod tests {
             bottom.kind,
             terms::EffectKind::PutObjects {
                 objects: terms::ArgRef::LookedRest,
-                zone: LIBRARY.of(terms::arg_ref::YOU),
+                zone: LIBRARY.of(terms::arg_ref::YOU).into(),
                 random_order: true,
+                position: terms::LibraryPosition::Bottom,
             }
         );
         let plain = card_text::put(PutObject::Arg(Looked.rest()))
@@ -38,8 +39,9 @@ mod tests {
             plain.kind,
             terms::EffectKind::PutObjects {
                 objects: terms::ArgRef::LookedRest,
-                zone: LIBRARY.of(terms::arg_ref::YOU),
+                zone: LIBRARY.of(terms::arg_ref::YOU).into(),
                 random_order: false,
+                position: terms::LibraryPosition::Bottom,
             }
         );
     }

@@ -11,6 +11,7 @@ mod worker_types {
     use std::time::Duration;
 
     use futures::channel::mpsc::UnboundedSender;
+    use serde::{Deserialize, Serialize};
     use thiserror::Error;
 
     use crate::cards;
@@ -36,10 +37,23 @@ mod worker_types {
         MissingImages { name: String },
     }
 
+    #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub struct PrintedCard {
+        pub oracle_text: String,
+        pub flavor_text: Option<String>,
+        pub collector_number: String,
+        pub set_code: String,
+        #[serde(default)]
+        pub rarity: String,
+        pub artist: Option<String>,
+        pub year: u32,
+        pub set_symbol_svg: Option<String>,
+    }
+
     pub struct FetchedCardImage {
         pub id: String,
         pub artist: Option<String>,
-        pub normal: Vec<u8>,
+        pub printed: Option<PrintedCard>,
         pub art_crop: Vec<u8>,
     }
 
@@ -48,7 +62,7 @@ mod worker_types {
     pub type Sleeper = Arc<dyn Fn(Duration) + Send + Sync>;
 }
 
-pub use worker_types::{FetchedCardImage, ImageFetchError, ReadySenders, Sleeper};
+pub use worker_types::{FetchedCardImage, ImageFetchError, PrintedCard, ReadySenders, Sleeper};
 
 pub struct CardImageWorker {
     pub(crate) cache_dir: PathBuf,
@@ -97,7 +111,7 @@ mod tests {
             Ok(cards::FetchedCardImage {
                 id: name.to_owned(),
                 artist: None,
-                normal: Vec::new(),
+                printed: None,
                 art_crop: Vec::new(),
             })
         });
@@ -111,5 +125,15 @@ mod tests {
             Arc::new(|_| {}),
         );
         assert_eq!(worker.cache_dir, dir.path());
+    }
+
+    #[test]
+    fn printed_without_rarity_still_loads() {
+        let printed: cards::PrintedCard = serde_json::from_str(
+            r#"{"oracle_text":"","flavor_text":null,"collector_number":"268","set_code":"10e","artist":null,"year":2007,"set_symbol_svg":null}"#,
+        )
+        .unwrap();
+        assert_eq!(printed.rarity, "");
+        assert_eq!(printed.collector_number, "268");
     }
 }

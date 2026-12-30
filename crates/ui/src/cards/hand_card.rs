@@ -1,15 +1,13 @@
 use atomic_delegate_macros::atomic_delegates;
-use gpui::{AnyElement, App, IntoElement, RenderOnce, Window};
-use verdigris_rule_engine::cards::ManaSymbol;
+use gpui::{App, IntoElement, RenderOnce, Window};
+use mirrorworks::Shape;
 
 use crate::CardSnapshot;
-use crate::CounterSnapshot;
 use crate::views;
 
 #[derive(IntoElement)]
 pub struct HandCard {
     pub card: CardSnapshot,
-    pub mana_symbols: Vec<ManaSymbol>,
     pub width: f32,
     pub(crate) on_click: Option<views::ClickHandler>,
 }
@@ -19,10 +17,20 @@ impl RenderOnce for HandCard {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {}
 }
 
-#[atomic_delegates]
 impl HandCard {
     #[must_use]
-    pub fn counter_badge(labels: &[CounterSnapshot], width: f32) -> Option<AnyElement> {}
+    pub fn height_for(width: f32) -> f32 {
+        let (units_w, units_h) = Shape::Full.units();
+        width * units_h / units_w
+    }
+}
+
+#[rustfmt::skip]
+impl HandCard {
+    #[must_use]
+    pub fn corner_radius(width: f32) -> f32 {
+        width * 36.0 / 744.0
+    }
 }
 
 #[cfg(test)]
@@ -30,10 +38,9 @@ mod tests {
     use gpui::{App, IntoElement as _};
     use lele_preview_core::scene::Kind;
     use verdigris_rule_engine::PLUS_ONE_PLUS_ONE;
-    use verdigris_rule_engine::cards::{Color, Mana, ManaSymbol, PowerToughness, creature};
+    use verdigris_rule_engine::cards::{Color, Mana, PowerToughness, creature};
     use verdigris_rule_engine::testing::{FOREST, GRIZZLY_BEARS};
 
-    use crate::cards;
     use crate::testing::{self, PreviewCard, PreviewElement};
 
     use super::HandCard;
@@ -46,10 +53,8 @@ mod tests {
                 label: "Grizzly Bears".to_owned(),
                 build: Box::new(move |_cx: &mut App| {
                     let card = PreviewCard::new((GRIZZLY_BEARS.definition)()).build();
-                    let mana_symbols = card.mana_cost();
                     HandCard {
                         card,
-                        mana_symbols,
                         width,
                         on_click: None,
                     }
@@ -60,10 +65,8 @@ mod tests {
                 label: "Forest".to_owned(),
                 build: Box::new(move |_cx: &mut App| {
                     let card = PreviewCard::new((FOREST.definition)()).build();
-                    let mana_symbols = card.mana_cost();
                     HandCard {
                         card,
-                        mana_symbols,
                         width,
                         on_click: None,
                     }
@@ -77,10 +80,8 @@ mod tests {
                         .with_counter(PLUS_ONE_PLUS_ONE, 2)
                         .with_current_power_toughness(4, 4)
                         .build();
-                    let mana_symbols = card.mana_cost();
                     HandCard {
                         card,
-                        mana_symbols,
                         width,
                         on_click: None,
                     }
@@ -101,11 +102,6 @@ mod tests {
                     let card = PreviewCard::new(definition).build();
                     HandCard {
                         card,
-                        mana_symbols: vec![
-                            ManaSymbol::Hybrid(Color::White, Color::Blue),
-                            ManaSymbol::Phyrexian(Color::Green),
-                            ManaSymbol::Hybrid(Color::Black, Color::Red),
-                        ],
                         width,
                         on_click: None,
                     }
@@ -125,15 +121,11 @@ mod tests {
     fn test_usage() {
         let card = PreviewCard::new((GRIZZLY_BEARS.definition)()).build();
         let view = HandCard {
-            mana_symbols: card.mana_cost(),
             card,
-            width: cards::CARD_REFERENCE_WIDTH,
+            width: 190.0,
             on_click: None,
         };
-        assert_eq!(view.width, cards::CARD_REFERENCE_WIDTH);
-        assert_eq!(
-            view.mana_symbols,
-            vec![ManaSymbol::Generic(1), ManaSymbol::Green]
-        );
+        assert_eq!(view.width, 190.0);
+        assert!((HandCard::height_for(744.0) - 1040.0).abs() < 0.01);
     }
 }

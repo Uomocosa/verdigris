@@ -33,7 +33,7 @@ pub use abilities::{
     activated, at, begin_the_game_with_it_on_the_battlefield, chapter, opening_hand_action,
     special_action, tap_add, untap, when, whenever,
 };
-pub use arg_refs::{linked_objects, owner_of_linked, the_exiled_card, this_way, top_card_of};
+pub use arg_refs::{cards_exiled_with, linked_objects, owner_of_linked, this_way, top_card_of};
 pub use as_enters::{any_number_of, as_enters};
 pub use by_discard::BY_DISCARD;
 pub use conditions::{
@@ -48,11 +48,10 @@ pub use conditions::{
 pub use during_resolution::DURING_RESOLUTION;
 pub use effects::*;
 pub use filters::{
-    another, another_creature, another_permanent, another_player, any_source, any_target, artifact,
-    attacking, aura, black, blocking_or_blocked_by, blue, card, card_type, chosen_to_attack, color,
-    commander, controlled_by, creature, creature_blocking, creature_spell, enchanted_permanent,
-    enchantment, enchantment_spell, equipment, fortification, green, instant, instant_spell, land,
-    nonblack_creature, noncreature_spell, owned_by, paired, paired_with, permanent, phased_out,
+    another, another_player, any_source, any_target, artifact, attacking, aura, black,
+    blocking_or_blocked_by, blue, card, card_type, chosen_to_attack, color, commander,
+    controlled_by, creature, creature_blocking, enchanted_permanent, enchantment, equipment,
+    fortification, green, instant, land, owned_by, paired, paired_with, permanent, phased_out,
     planeswalker, red, same_owner_as, sorcery, spell, subtype, supertype, tapped, token, unblocked,
     under_your_control_since_turn_began, unpaired, white, with,
 };
@@ -84,8 +83,8 @@ pub use rules::may;
 pub use sharing_a::{SharingA, sharing_a};
 pub use statics::{
     all, as_turned_face_up, chosen_variable, chosen_variable_is, colors_of_mana_spent,
-    each_opponent, enter_tapped, entering_counters, enters_transformed, enters_with, if_,
-    if_a_player, if_an_opponent, if_you, instead_enters_with, phyrexian_life_paid, this, you,
+    enter_tapped, entering_counters, enters_transformed, enters_with, if_, if_a_player,
+    if_an_opponent, if_you, instead_enters_with, phyrexian_life_paid, this, you,
 };
 pub use turns::{beginning_of, the_next};
 pub use up_to::up_to;

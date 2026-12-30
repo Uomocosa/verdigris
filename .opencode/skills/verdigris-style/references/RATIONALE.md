@@ -18,7 +18,7 @@ checked against the Oracle text line by line.
 ```rust
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1)).subtype(HUMAN);
-    whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1)),
+    whenever(another(creature()).provided(ENTER), |_| YOU.gain_life(1)),
 }
 ```
 
@@ -74,7 +74,7 @@ use crate::testing::prelude::*;
 
 card! {
     cards::CardDefinition::from_enchantment("Always Watching", cost![1, W, W]);
-    all(creature() & controlled_by(YOU) & !token()).get_pt(1, 1),
+    all(creature() & controlled_by(YOU) & !token()).get(pt!(1, 1)),
     all(creature() & controlled_by(YOU) & !token()).gain(vigilance()),
 }
 ```

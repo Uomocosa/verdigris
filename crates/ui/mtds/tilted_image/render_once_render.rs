@@ -8,7 +8,7 @@ pub fn render_once_render(
     _cx: &mut App,
 ) -> impl IntoElement {
     let cards::TiltedImage {
-        path,
+        source,
         degrees,
         width,
         height,
@@ -17,7 +17,6 @@ pub fn render_once_render(
     let scale = window.scale_factor();
     let width_px = cards::TiltedImage::whole_number(width * scale);
     let height_px = cards::TiltedImage::whole_number(height * scale);
-    let source = cards::TiltSource::Scan(path);
     let Some(image) = cards::TiltedImage::rotated(
         &source,
         cards::TiltedImage::whole_degrees(degrees),

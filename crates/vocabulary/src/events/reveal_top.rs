@@ -62,7 +62,7 @@ mod tests {
             source: Entity::PLACEHOLDER,
             spell: Entity::PLACEHOLDER,
             count: 4,
-            zone: LIBRARY.of(YOU),
+            zone: LIBRARY.of(YOU).into(),
             filter: None,
             then: None,
             revealed: Vec::new(),

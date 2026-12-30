@@ -46,7 +46,6 @@ pub fn rotated(
 
 #[cfg(test)]
 mod tests {
-    use std::path::{Path, PathBuf};
     use std::sync::Arc;
 
     use image::{Rgba, RgbaImage};
@@ -55,27 +54,22 @@ mod tests {
 
     use super::rotated;
 
-    const GRIZZLY_BEARS_SCAN: &str = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/assets/cards/grizzly_bears__normal.jpg"
-    );
-
     #[test]
     fn test_usage() {
-        let source = cards::TiltSource::Scan(Path::new(GRIZZLY_BEARS_SCAN).to_path_buf());
-        let image = rotated(&source, 12, 146, 204).expect("grizzly bears scan");
+        let source = cards::TiltSource::Picture {
+            key: 12345,
+            image: Arc::new(RgbaImage::from_pixel(146, 204, Rgba([10, 20, 30, 255]))),
+        };
+        let image = rotated(&source, 12, 146, 204).expect("picture rotates");
         assert_eq!(image.frame_count(), 1);
     }
 
     #[test]
-    fn missing_scan_returns_none() {
-        let missing = cards::TiltSource::Scan(PathBuf::from("/nonexistent/card.jpg"));
-        assert!(rotated(&missing, 12, 146, 204).is_none());
-    }
-
-    #[test]
     fn negative_degrees_reuse_the_equivalent_positive_frame() {
-        let source = cards::TiltSource::Scan(Path::new(GRIZZLY_BEARS_SCAN).to_path_buf());
+        let source = cards::TiltSource::Picture {
+            key: 2222,
+            image: Arc::new(RgbaImage::from_pixel(146, 204, Rgba([10, 20, 30, 255]))),
+        };
         let negative = rotated(&source, -12, 146, 204).expect("negative angle");
         let positive = rotated(&source, 348, 146, 204).expect("positive angle");
         assert_eq!(negative.id, positive.id);
@@ -83,7 +77,10 @@ mod tests {
 
     #[test]
     fn each_display_size_gets_its_own_frame() {
-        let source = cards::TiltSource::Scan(Path::new(GRIZZLY_BEARS_SCAN).to_path_buf());
+        let source = cards::TiltSource::Picture {
+            key: 3333,
+            image: Arc::new(RgbaImage::from_pixel(292, 408, Rgba([10, 20, 30, 255]))),
+        };
         let small = rotated(&source, 45, 146, 204).expect("small frame");
         let large = rotated(&source, 45, 292, 408).expect("large frame");
         assert_ne!(small.id, large.id);

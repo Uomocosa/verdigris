@@ -115,11 +115,12 @@ use crate::prelude::*;
 #[keyword("702.16/protection", redundant)]
 pub fn protection(quality: logic::Filter) -> logic::Keyword {
     THIS.cant_be(targeted()).by(spells_or_abilities().with(quality)).per(CANT_BE_TARGETED);
-    THIS.cant_be(attached()).by((aura() | card() & subtype(AURA)) & quality).per(CANT_BE_ENCHANTED);
+    THIS.cant_be(attached()).by((aura() | card() & AURA) & quality).per(CANT_BE_ENCHANTED);
     THIS.cant_be(attached())
-        .by(((equipment() | card() & subtype(EQUIPMENT))
-            | (fortification() | card() & subtype(FORTIFICATION)))
-            & quality)
+        .by(
+            ((equipment() | card() & EQUIPMENT) | (fortification() | card() & FORTIFICATION))
+                & quality,
+        )
         .per(CANT_BE_EQUIPPED);
     prevent(all_damage()).from(quality).to(THIS);
     THIS.cant_be(blocked()).by(creature() & quality).per(CANT_BE_BLOCKED)

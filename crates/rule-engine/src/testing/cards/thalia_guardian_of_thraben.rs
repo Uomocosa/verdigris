@@ -9,7 +9,7 @@ pub const THALIA_GUARDIAN_OF_THRABEN: Card = Card {
                 .subtype(cards::HUMAN)
                 .subtype(cards::SOLDIER);
             first_strike(),
-            all(noncreature_spell())
+            all(spell() & !CREATURE)
                 .costs_more(cost![1])
                 .to(cast()),
         }

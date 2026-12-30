@@ -7,7 +7,7 @@ pub const KJELDORAN_FROSTBEAST: Card = Card {
             cards::creature("Kjeldoran Frostbeast", cost![3, G, W], pt!(2, 4));
             at(
                 at_end_of_combat(),
-                |_| destroy_all(creature() & blocking_or_blocked_by(THIS)),
+                |_| destroy(all(creature() & blocking_or_blocked_by(THIS))),
             ),
         }
     },
