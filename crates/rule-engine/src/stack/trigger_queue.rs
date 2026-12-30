@@ -112,8 +112,8 @@ mod tests {
 
     use crate::YOU;
     use crate::abilities;
-    use crate::another_creature;
     use crate::stack;
+    use crate::{another, creature};
 
     use super::TriggerQueue;
 
@@ -124,7 +124,7 @@ mod tests {
             controller: None,
             ability: abilities::TriggeredAbility {
                 pair: None,
-                event: another_creature().provided(vocabulary::ENTER).into(),
+                event: another(creature()).provided(vocabulary::ENTER).into(),
                 intervening_if: None,
                 effect: YOU.gain_life(1),
                 functions_in: None,

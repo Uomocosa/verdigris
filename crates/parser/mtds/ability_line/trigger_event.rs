@@ -15,7 +15,7 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> 
     alt((
         literal("another creature enters").map(|_| {
             vec![terms::TriggerEvent::from(
-                card_text::another_creature().provided(vocabulary::ENTER),
+                card_text::another(card_text::creature()).provided(vocabulary::ENTER),
             )]
         }),
         literal("~ deals combat damage to a player").map(|_| {
@@ -71,8 +71,12 @@ mod tests {
             )]
         );
         assert_eq!(
-            terms::TriggerEvent::from(card_text::another_creature().provided(vocabulary::ENTER)),
-            terms::TriggerEvent::from(card_text::another_creature().provided(vocabulary::ENTER))
+            terms::TriggerEvent::from(
+                card_text::another(card_text::creature()).provided(vocabulary::ENTER)
+            ),
+            terms::TriggerEvent::from(
+                card_text::another(card_text::creature()).provided(vocabulary::ENTER)
+            )
         );
     }
 

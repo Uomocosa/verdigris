@@ -27,7 +27,7 @@ pub const KAHEERA_THE_ORPHANGUARD: Card = Card {
             ),
             vigilance(),
             all(
-                another_creature()
+                another(creature())
                     & controlled_by(YOU)
                     & (vocabulary::card_text::filters::subtype(vocabulary::CAT)
                         | vocabulary::card_text::filters::subtype(vocabulary::ELEMENTAL)
@@ -37,7 +37,7 @@ pub const KAHEERA_THE_ORPHANGUARD: Card = Card {
             )
             .get_pt(1, 1),
             all(
-                another_creature()
+                another(creature())
                     & controlled_by(YOU)
                     & (vocabulary::card_text::filters::subtype(vocabulary::CAT)
                         | vocabulary::card_text::filters::subtype(vocabulary::ELEMENTAL)

@@ -8,11 +8,11 @@ The chain hides the base/abilities split and invites logic between calls.
 
 ```rust
 // Bad
-cards::creature("Soul Warden", cost![W], pt!(1, 1)).whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1))
+cards::creature("Soul Warden", cost![W], pt!(1, 1)).whenever(another(creature()).provided(ENTER), |_| YOU.gain_life(1))
 // Good
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1)),
+    whenever(another(creature()).provided(ENTER), |_| YOU.gain_life(1)),
 }
 ```
 
@@ -49,12 +49,12 @@ The body is data only; branching belongs in the engine or a domain constructor.
 // Bad
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    if lifegain { whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1)) },
+    if lifegain { whenever(another(creature()).provided(ENTER), |_| YOU.gain_life(1)) },
 }
 // Good: pick the data before the block, or add a domain item.
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1)),
+    whenever(another(creature()).provided(ENTER), |_| YOU.gain_life(1)),
 }
 ```
 
@@ -293,7 +293,7 @@ instead of `&`, quote that CR rule and say in one line why `&` would be wrong.
 // Good: "deals combat damage to a player" is one event plus a condition on its recipient
 THIS.provided(DEAL_COMBAT_DAMAGE & player().of(recipient()))
 // Good: "attacks with another creature with greater power" is the attack event plus a count
-THIS.provided(ATTACK & count(another_creature() & attacking() & power().is(greater_than(power().of(THIS)))).is(at_least(1)))
+THIS.provided(ATTACK & count(another(creature()) & attacking() & power().is(greater_than(power().of(THIS)))).is(at_least(1)))
 // Good, named on purpose: 509.3g defines "attacks and isn't blocked" as its own trigger. It fires
 // when no blockers are declared, even for a creature put onto the battlefield attacking, so it
 // cannot be `ATTACK & …`: ATTACK (508.3a) is the declare-attackers event and needs a

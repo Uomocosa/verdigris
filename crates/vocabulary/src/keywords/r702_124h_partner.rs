@@ -21,7 +21,7 @@ use crate::prelude::*;
 pub fn partner() -> logic::Keyword {
     THIS.may_be_commander_with(
         logic::Filter::card_type(terms::CardType::Creature)
-            & supertype(LEGENDARY)
+            & LEGENDARY
             & logic::Filter::has_keyword(ID),
     )
     .the_other_commander_must_match_too()

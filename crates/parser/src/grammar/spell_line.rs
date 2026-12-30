@@ -134,7 +134,10 @@ mod tests {
         );
         assert_eq!(
             parsed("Doom Blade", "Destroy target nonblack creature."),
-            card_text::destroy(card_text::target(1, card_text::nonblack_creature()))
+            card_text::destroy(card_text::target(
+                1,
+                card_text::creature() & !card_text::black()
+            ))
         );
         assert_eq!(
             parsed("Demystify", "Destroy target enchantment."),
@@ -146,15 +149,24 @@ mod tests {
         );
         assert_eq!(
             parsed("Negate", "Counter target noncreature spell."),
-            card_text::counter(card_text::target(1, card_text::noncreature_spell()))
+            card_text::counter(card_text::target(
+                1,
+                card_text::spell() & !vocabulary::CREATURE
+            ))
         );
         assert_eq!(
             parsed("Essence Scatter", "Counter target creature spell."),
-            card_text::counter(card_text::target(1, card_text::creature_spell()))
+            card_text::counter(card_text::target(
+                1,
+                card_text::spell() & vocabulary::CREATURE
+            ))
         );
         assert_eq!(
             parsed("Dispel", "Counter target instant spell."),
-            card_text::counter(card_text::target(1, card_text::instant_spell()))
+            card_text::counter(card_text::target(
+                1,
+                card_text::spell() & vocabulary::INSTANT
+            ))
         );
     }
 

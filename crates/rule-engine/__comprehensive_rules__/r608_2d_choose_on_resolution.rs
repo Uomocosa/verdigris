@@ -273,8 +273,8 @@ mod tests {
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
     use vocabulary::ENTER;
+    use vocabulary::card_text::{another, permanent};
     use vocabulary::card_text::{choose, put};
-    use vocabulary::prelude::another_permanent;
     use vocabulary::terms::arg_ref::OWNER;
 
     const TEST_EACH_OPPONENT_CHOOSES: Card = Card {
@@ -299,9 +299,9 @@ mod tests {
             card! {
                 cards::creature("Test Two Chooses Then Draw", cost![2, W], pt!(2, 2));
                 when(THIS.provided(ENTER), |_| {
-                    choose(1, another_permanent() & controlled_by(YOU))
+                    choose(1, another(permanent()) & controlled_by(YOU))
                         .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)))
-                        & choose(1, another_permanent() & controlled_by(YOU))
+                        & choose(1, another(permanent()) & controlled_by(YOU))
                             .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)))
                         & draw(1)
                 }),

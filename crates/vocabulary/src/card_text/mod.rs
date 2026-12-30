@@ -48,11 +48,10 @@ pub use conditions::{
 pub use during_resolution::DURING_RESOLUTION;
 pub use effects::*;
 pub use filters::{
-    another, another_creature, another_permanent, another_player, any_source, any_target, artifact,
-    attacking, aura, black, blocking_or_blocked_by, blue, card, card_type, chosen_to_attack, color,
-    commander, controlled_by, creature, creature_blocking, creature_spell, enchanted_permanent,
-    enchantment, enchantment_spell, equipment, fortification, green, instant, instant_spell, land,
-    nonblack_creature, noncreature_spell, owned_by, paired, paired_with, permanent, phased_out,
+    another, another_player, any_source, any_target, artifact, attacking, aura, black,
+    blocking_or_blocked_by, blue, card, card_type, chosen_to_attack, color, commander,
+    controlled_by, creature, creature_blocking, enchanted_permanent, enchantment, equipment,
+    fortification, green, instant, land, owned_by, paired, paired_with, permanent, phased_out,
     planeswalker, red, same_owner_as, sorcery, spell, subtype, supertype, tapped, token, unblocked,
     under_your_control_since_turn_began, unpaired, white, with,
 };

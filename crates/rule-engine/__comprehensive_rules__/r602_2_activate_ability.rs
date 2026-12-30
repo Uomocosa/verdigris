@@ -443,7 +443,7 @@ fn put_ability_on_stack(
 mod tests {
     use crate::prelude::*;
     use vocabulary::card_text::activated;
-    use vocabulary::card_text::{another_creature, one, sacrifice};
+    use vocabulary::card_text::{another, creature, one, sacrifice};
     use vocabulary::terms;
 
     use crate::BATTLEFIELD;
@@ -755,7 +755,7 @@ mod tests {
         definition: || {
             card! {
                 cards::creature("Test Sacrifice To Draw", cost![1, G], pt!(2, 2));
-                activated(sacrifice(one(another_creature())), draw(1)),
+                activated(sacrifice(one(another(creature()))), draw(1)),
             }
         },
     };

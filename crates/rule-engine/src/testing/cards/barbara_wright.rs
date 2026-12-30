@@ -9,7 +9,7 @@ pub const BARBARA_WRIGHT: Card = Card {
                 .subtype(vocabulary::HUMAN)
                 .subtype(vocabulary::ADVISOR);
             all(enchantment()
-                & vocabulary::card_text::filters::subtype(vocabulary::SAGA)
+                & vocabulary::SAGA
                 & controlled_by(YOU))
                 .gain(read_ahead()),
             doctors_companion(),

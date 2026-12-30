@@ -46,17 +46,17 @@ pub fn soulbond() -> logic::Keyword {
         THIS.provided(ENTER).if_(
             (creature() & controlled_by(YOU)).of(THIS)
                 & unpaired().of(THIS)
-                & count(another_creature() & controlled_by(YOU) & unpaired()).is(at_least(1)),
+                & count(another(creature()) & controlled_by(YOU) & unpaired()).is(at_least(1)),
         ),
         |_| {
             YOU.may(
-                choose(1, another_creature() & controlled_by(YOU) & unpaired())
+                choose(1, another(creature()) & controlled_by(YOU) & unpaired())
                     .then(|chosen| pair(chosen.object(), THIS)),
             )
         },
     );
     whenever(
-        (another_creature() & controlled_by(YOU))
+        (another(creature()) & controlled_by(YOU))
             .provided(ENTER)
             .if_with(|entered| unpaired().of(THIS) & unpaired().of(entered)),
         |entered| YOU.may(pair(entered, THIS)),

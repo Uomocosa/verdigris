@@ -9,7 +9,7 @@ pub const INDOCTRINATION_ATTENDANT: testing::ReferenceCard = testing::ReferenceC
             toxic(1),
             when(THIS.provided(ENTER), |_| {
                 YOU.may(
-                    choose(1, another_permanent() & controlled_by(YOU))
+                    choose(1, another(permanent()) & controlled_by(YOU))
                         .then(|chosen| put(chosen.object()).into(HAND.of(OWNER)))
                         & logic::Effect::from(create(1, testing::tokens::MITE_TOKEN.definition)),
                 )

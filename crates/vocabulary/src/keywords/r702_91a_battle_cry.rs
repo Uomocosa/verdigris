@@ -9,6 +9,6 @@ use crate::prelude::*;
 #[keyword("702.91/battle-cry")]
 pub fn battle_cry() -> logic::Keyword {
     whenever(THIS.provided(ATTACK), |_| {
-        each(another_creature() & attacking()).get(pt!(+1, +0)).until_end_of_turn()
+        each(another(creature()) & attacking()).get(pt!(+1, +0)).until_end_of_turn()
     })
 }

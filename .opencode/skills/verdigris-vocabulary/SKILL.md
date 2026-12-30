@@ -61,7 +61,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
      variables;
    - closures run once when the card is built, with symbolic handles; the card stays data;
    - `whenever` / `when` / `at` ALWAYS take a closure; write `|_|` when no role is used:
-     `whenever(YOU.cast(noncreature_spell()), |_| THIS.get(pt!(+1, +1)))`;
+     `whenever(YOU.cast(spell() & !CREATURE), |_| THIS.get(pt!(+1, +1)))`;
    - `Definition<E> & condition` keeps the event roles; `|` of different events erases them (`|_|` only);
    - event roles are NOT targets (hexproof, ward and 608.2b apply only to targets): keep them
      separate types.
@@ -119,6 +119,8 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "return .. to its owner's hand" (400.6; "return" is not a CR term) | CostOrEffect (`put`) | `put(x).into(HAND.of(OWNER))` as an effect and as a cost — ninjutsu's cost (702.49a), dash's delayed trigger (702.109a); the position decides (RATIONALE §18) |
 | "exile / sacrifice [those objects]" (701.13a, 701.21a) | CostOrEffect of several objects | `create(..).then(\|tokens\| sacrifice(tokens))`, `exile(tokens)`: the bare created-objects value, one verb for one or several objects |
 | "exile it haunting / encoded on [object]" (702.55b, 702.99b: a relationship between two objects, not linked abilities, 607) | Effect + Condition (`related_to`) | `exile(it).related_to(target(1, creature()), HAUNTING)`, `created.related_to(chosen.object(), ENCODED)`; asked as `permanent() & related_to(ENCODED, THIS)` |
+
+One idea = one word, two ideas = `&` with the constant (`spell() & CREATURE`, `permanent() & LEGENDARY`, `creature() & !black()`; the constant adds only the type, never a zone) — `.in_zone(..)` only when the card names a zone (109.2a).
 
 Card text follows the **current Oracle text** only, not an older printing: Ajani's Pridemate's current
 text has no "may", so its ability is not written with `YOU.may(..)`. The optional effect's choice and
@@ -224,9 +226,9 @@ blocks with nothing extra. Example: "you cast" is everywhere, so `YOU.cast(filte
 
 ```rust
 // prowess: "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn."
-whenever(YOU.cast(spell() & !creature()), |_| THIS.get(pt!(+1, +1)))
+whenever(YOU.cast(spell() & !CREATURE), |_| THIS.get(pt!(+1, +1)))
 // the same trigger, written out
-whenever((spell() & !creature() & controlled_by(YOU)).provided(CAST), |_| THIS.get(pt!(+1, +1)))
+whenever((spell() & !CREATURE & controlled_by(YOU)).provided(CAST), |_| THIS.get(pt!(+1, +1)))
 ```
 
 The sugar's body is that one line and its test asserts the two are equal.

@@ -6,7 +6,7 @@ pub const BEAST_WHISPERER: testing::ReferenceCard = testing::ReferenceCard {
             cards::creature("Beast Whisperer", cost![2, G, G], pt!(2, 3))
                 .subtype(ELF)
                 .subtype(DRUID);
-            whenever(YOU.cast(creature_spell()), |_| draw(1)),
+            whenever(YOU.cast(spell() & CREATURE), |_| draw(1)),
         }
     },
 };

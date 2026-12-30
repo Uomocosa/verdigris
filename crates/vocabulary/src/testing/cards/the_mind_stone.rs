@@ -13,7 +13,7 @@ pub const THE_MIND_STONE: testing::ReferenceCard = testing::ReferenceCard {
             infinity(Ability::from(at(beginning_of(END_STEP).of(YOU), |_| {
                 exile(target_up_to(
                     1,
-                    another_permanent() & !card_type(LAND) & controlled_by(YOU),
+                    another(permanent()) & !LAND & controlled_by(YOU),
                 ))
                 .then(|created| {
                     put(created).from(EXILE).into(BATTLEFIELD.under(OWNER))

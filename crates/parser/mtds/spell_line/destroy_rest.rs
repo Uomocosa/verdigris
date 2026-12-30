@@ -25,7 +25,10 @@ mod tests {
         let parsed = destroy_rest(&mut input).expect("destroy rest parses");
         assert_eq!(
             parsed,
-            card_text::destroy(card_text::target(1, card_text::nonblack_creature()))
+            card_text::destroy(card_text::target(
+                1,
+                card_text::creature() & !card_text::black()
+            ))
         );
     }
 }

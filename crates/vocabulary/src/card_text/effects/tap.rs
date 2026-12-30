@@ -33,8 +33,9 @@ pub fn tap(what: impl Into<terms::TapSubject>) -> logic::CostOrEffect {
     if what.fixed_count() == Some(1)
         && what.fixed_minimum() == Some(1)
         && what.total_power.is_none()
-        && (what.filter == card_text::another_creature()
-            || what.filter == card_text::another_creature() & card_text::controlled_by(YOU))
+        && (what.filter == card_text::another(card_text::creature())
+            || what.filter
+                == card_text::another(card_text::creature()) & card_text::controlled_by(YOU))
     {
         return logic::CostOrEffect::new(effect, logic::Cost::from(terms::TapOthers::OneOther));
     }

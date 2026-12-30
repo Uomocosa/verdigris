@@ -6,7 +6,7 @@ pub const INSPIRING_STATUARY: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             logic::CardDefinition::from_artifact("Inspiring Statuary", cost![3]);
-            all(spell() & !card_type(ARTIFACT) & controlled_by(YOU)).gain(keywords::improvise()),
+            all(spell() & !ARTIFACT & controlled_by(YOU)).gain(keywords::improvise()),
         }
     },
 };

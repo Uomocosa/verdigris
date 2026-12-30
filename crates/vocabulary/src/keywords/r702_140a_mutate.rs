@@ -58,7 +58,7 @@ pub fn mutate(cost: logic::Mana) -> logic::Keyword {
     YOU.may(pay(cost))
         .rather_than(MANA_COST)
         .mutating()
-        .targets(creature() & !subtype(HUMAN) & same_owner_as(THIS))
+        .targets(creature() & !HUMAN & same_owner_as(THIS))
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.140a/mutate");

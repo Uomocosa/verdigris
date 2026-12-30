@@ -21,7 +21,7 @@ use crate::prelude::*;
 pub fn graft(n: i32) -> logic::Keyword {
     enters_with(n * PLUS_ONE_PLUS_ONE);
     whenever(
-        another_creature().provided(ENTER).if_(THIS.has_counter(PLUS_ONE_PLUS_ONE)),
+        another(creature()).provided(ENTER).if_(THIS.has_counter(PLUS_ONE_PLUS_ONE)),
         |entered| YOU.may(move_counter(1 * PLUS_ONE_PLUS_ONE).from(THIS).onto(entered)),
     )
 }

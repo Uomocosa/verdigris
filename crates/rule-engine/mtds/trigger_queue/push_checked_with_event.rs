@@ -78,11 +78,11 @@ mod tests {
 
     use crate::YOU;
     use crate::abilities;
-    use crate::another_creature;
     use crate::events;
     use crate::rules;
     use crate::stack;
     use crate::testing::*;
+    use crate::{another, creature};
     use vocabulary::ENTER;
 
     use super::push_checked_with_event;
@@ -92,7 +92,7 @@ mod tests {
         let (mut game, [_p1, _p2]) = MockGame::new([P1, P2]);
         let ability = abilities::TriggeredAbility {
             pair: None,
-            event: another_creature().provided(ENTER).into(),
+            event: another(creature()).provided(ENTER).into(),
             intervening_if: None,
             effect: YOU.gain_life(1),
             functions_in: None,

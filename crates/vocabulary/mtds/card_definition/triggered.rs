@@ -17,7 +17,7 @@ mod tests {
     use crate::terms;
 
     use crate::YOU;
-    use crate::another_creature;
+    use crate::{another, creature};
 
     use super::triggered;
 
@@ -37,7 +37,7 @@ mod tests {
         );
         let ability = terms::TriggeredAbility {
             pair: None,
-            event: another_creature().provided(ENTER).into(),
+            event: another(creature()).provided(ENTER).into(),
             intervening_if: None,
             effect: YOU.gain_life(1),
             functions_in: None,

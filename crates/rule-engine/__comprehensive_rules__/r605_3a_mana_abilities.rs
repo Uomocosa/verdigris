@@ -173,7 +173,7 @@ mod tests {
     use crate::mana;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::card_text::{another_creature, one, sacrifice, tap};
+    use vocabulary::card_text::{another, creature, one, sacrifice, tap};
     use vocabulary::prelude::{THIS, card, cost, logic, pt};
     use vocabulary::terms;
 
@@ -359,7 +359,7 @@ mod tests {
             card! {
                 cards::creature("Test Tap And Sacrifice Other Mana", cost![1, G], pt!(2, 2));
                 terms::ActivatedAbility::Mana {
-                    cost: (tap(THIS) & sacrifice(one(another_creature()))).into(),
+                    cost: (tap(THIS) & sacrifice(one(another(creature())))).into(),
                     produces: logic::ManaType::Colorless,
                     zone: terms::ZoneName::Battlefield,
                     timing: terms::Timing::Instant,

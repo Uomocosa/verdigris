@@ -276,7 +276,7 @@ mod tests {
                 "Rust interpreter: two spells were cast this turn"
             );
             let creature_cast =
-                rules::happened(PLAYER.cast(vocabulary::card_text::creature_spell()))
+                rules::happened(PLAYER.cast(vocabulary::card_text::spell() & vocabulary::CREATURE))
                     .within(rules::Window::ThisTurn);
             assert!(
                 !answers.rules.eval_happened(

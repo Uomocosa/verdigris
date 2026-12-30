@@ -73,7 +73,7 @@ type StaticCandidates<'w, 's, 'definition, 'controller, 'zone, 'attacking, 'toke
 /// `crates/vocabulary/src/keywords/`, `crates/vocabulary/src/definitions/` find no
 /// `has::<Creature>` or `.is::<Creature>` (the only `.is::<terms::Creature>()` is the
 /// `ArgId` builder's own usage test, `crates/vocabulary/src/terms/arg_id.rs:140`); enter
-/// triggers there are written on `THIS`, `another_creature()` (the `creature()` card-type
+/// triggers there are written on `THIS`, `another(creature())` (the `creature()` card-type
 /// filter, `crates/vocabulary/src/card_text/filters.rs:47`) or a typed filter, and static
 /// effects on `all(creature() …)` card-type filters. The marker itself is used only by the
 /// event restrictions (`crates/rule-engine/__restrictions__/r508_1a_declare_attackers.rs`,

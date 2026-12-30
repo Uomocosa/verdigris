@@ -5,9 +5,9 @@ pub const CATHEDRAL_OF_SERRA: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             cards::land("Cathedral of Serra", []);
             all(
-                creature() & white() & supertype(LEGENDARY) & controlled_by(YOU)
+                creature() & white() & LEGENDARY & controlled_by(YOU)
             )
-            .gain(bands_with_other(creature() & supertype(LEGENDARY))),
+            .gain(bands_with_other(creature() & LEGENDARY)),
         }
     },
 };

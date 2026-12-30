@@ -4,7 +4,7 @@ pub const LYMPH_SLIVER: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Lymph Sliver", cost![4, W], pt!(3, 3)).subtype(SLIVER);
-            all(creature() & subtype(SLIVER)).gain(absorb(1)),
+            all(creature() & SLIVER).gain(absorb(1)),
         }
     },
 };

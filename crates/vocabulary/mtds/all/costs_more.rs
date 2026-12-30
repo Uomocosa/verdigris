@@ -11,6 +11,7 @@ pub fn costs_more(all: &terms::All, amount: impl Into<terms::CostAmount>) -> ter
 
 #[cfg(test)]
 mod tests {
+    use crate::CREATURE;
     use crate::card_text;
     use crate::cost;
     use crate::events;
@@ -21,8 +22,8 @@ mod tests {
     #[test]
     fn test_usage() {
         let cast_only =
-            costs_more(&card_text::all(card_text::noncreature_spell()), cost![1]).to(terms::cast());
-        assert_eq!(cast_only.filter, card_text::noncreature_spell());
+            costs_more(&card_text::all(card_text::spell() & CREATURE), cost![1]).to(terms::cast());
+        assert_eq!(cast_only.filter, card_text::spell() & CREATURE);
         let terms::Modification::Rule(cast_rule) = &cast_only.modification else {
             panic!("costs_more names a rule change");
         };
@@ -40,7 +41,7 @@ mod tests {
         );
         assert!(cast_rule.target.covers(&terms::Target::event::<events::Cast>()));
         assert!(!cast_rule.target.covers(&terms::Target::event::<events::Attack>()));
-        let both = costs_more(&card_text::all(card_text::noncreature_spell()), cost![1])
+        let both = costs_more(&card_text::all(card_text::spell() & CREATURE), cost![1])
             .to(terms::cast() | terms::activate());
         let terms::Modification::Rule(both_rule) = &both.modification else {
             panic!("costs_more names a rule change");
@@ -60,6 +61,6 @@ mod tests {
         assert!(both_rule.target.covers(&terms::Target::event::<events::Cast>()));
         assert!(both_rule.target.covers(&terms::Target::event::<events::Activate>()));
         assert!(!both_rule.target.covers(&terms::Target::event::<events::Attack>()));
-        assert_eq!(both.filter, card_text::noncreature_spell());
+        assert_eq!(both.filter, card_text::spell() & CREATURE);
     }
 }
