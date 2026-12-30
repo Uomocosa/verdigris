@@ -23,9 +23,7 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// 702.72c: “championed” is modelled as `CHAMPIONED` (`definitions/championed.rs`): a move to
-/// exile made by a resolving champion ability (`by_ability(CHAMPION)`), watched by any
-/// permanent.
+/// 702.72c: “championed” is modelled as `CHAMPIONED` (below).
 ///
 /// 607.3. If, within a pair of linked abilities, one ability refers to a single object as “the
 /// exiled card,” “a card exiled with [this object],” or a similar phrase, and the other ability
@@ -48,4 +46,21 @@ pub fn champion(object: logic::Filter) -> logic::Keyword {
     when(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
         put(cards_exiled_with(THIS)).from(EXILE).into(BATTLEFIELD.under(OWNER))
     })
+}
+
+/// “Championed” (702.72c).
+///
+/// # Notes
+///
+/// “As the direct result of a champion ability” is `by_ability(CHAMPION)`: a resolving
+/// champion ability writes its keyword id as the exile move's `cause` (608.2), so a third
+/// permanent watching another permanent’s champion exile triggers too, and a linked exile by
+/// another ability does not.
+pub const CHAMPIONED: logic::Definition<events::MoveToZone> =
+    logic::Definition::new(CHAMPIONED_ID, default);
+
+const CHAMPIONED_ID: terms::DefinitionId = terms::DefinitionId("702.72c/championed");
+
+fn default() -> logic::Definition {
+    (put_into(EXILE) & by_ability(CHAMPION)).into()
 }

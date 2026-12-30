@@ -254,7 +254,8 @@ THIS.cant_be(blocked()).except_by(creature() & (has(flying()) | has(reach())))
 
 **A CR-defined term spelled out in card text, or reached through a builder.**
 "Attacks alone", "attacks", "lethal damage" are definitions (`verdigris-style` §10): one const per
-file under `src/definitions/`, used bare, its meaning in that file's `default()`.
+file under `src/definitions/` (or below the keyword fn when the keyword's own 702.x rule defines
+it), used bare, its meaning in that file's `default()`.
 
 ```rust
 // Bad
@@ -389,10 +390,10 @@ let last_time_counter_removed: logic::Definition<events::RemoveCounters> =
         & counters(TIME).of(events::RemoveCounters::RECIPIENT).is(exactly(0));
 when(THIS.provided(last_time_counter_removed), |_| sacrifice(THIS))
 
-// Good — the keyword names the definition; its meaning lives in definitions/
+// Good — the keyword names the definition; its meaning lives in definitions/ (or below the keyword fn)
 when(THIS.provided(last_counter_removed(TIME)), |_| sacrifice(THIS))
 ```
-**Fix:** a CR-defined term becomes a named `pub const` in `definitions/<name>.rs`; anything else is composed from named pieces with `&` (RATIONALE #15).
+**Fix:** a CR-defined term becomes a named `pub const` in `definitions/<name>.rs` (or below the keyword fn when the keyword's own 702.x rule defines it); anything else is composed from named pieces with `&` (RATIONALE #15).
 
 **A named helper for words no card prints.**
 `was_kicked` and `was_bargained` name printed Oracle words (702.33d, 702.166b); a helper

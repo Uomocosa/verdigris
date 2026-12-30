@@ -9,7 +9,7 @@ pub const MISTBIND_CLIQUE: testing::ReferenceCard = testing::ReferenceCard {
             flash(),
             flying(),
             champion(permanent() & FAERIE),
-            whenever((permanent() & FAERIE).provided(CHAMPIONED), |_| {
+            whenever((permanent() & FAERIE).provided(CHAMPIONED & this_way()), |_| {
                 tap(all(land() & controlled_by(target(1, PLAYER))))
             }),
         }

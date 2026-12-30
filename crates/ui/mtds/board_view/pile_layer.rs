@@ -34,7 +34,6 @@ pub fn pile_layer(
         .absolute()
         .left(px(rect.x))
         .top(px(rect.y))
-        .relative()
         .w(px(rect.width + pad))
         .h(px(rect.height + pad));
     for index in 0..underlayers {
@@ -62,7 +61,6 @@ pub fn pile_layer(
             .absolute()
             .left(px(pad))
             .top(px(pad))
-            .relative()
             .w(px(rect.width))
             .h(px(rect.height))
             .rounded(px(corner_radius))

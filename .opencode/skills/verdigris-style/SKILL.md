@@ -194,9 +194,11 @@ callers reaching for internals.
 
 A CR-defined term ("attacks", "attacks alone", "lethal damage") is a `logic::Definition` const in its
 own file, `crates/vocabulary/src/definitions/<name>.rs`, used bare (`ATTACK_ALONE`, never
-`definitions::ATTACK_ALONE` or `terms::…`). The file quotes the CR sentence and holds the term's
-default meaning in a private `default()`, built from other definitions and conditions. List the
-const in `DEFINITIONS` (`constants.rs`) so the rule registry knows it.
+`definitions::ATTACK_ALONE` or `terms::…`). An event that a keyword's own rule (702.x) defines
+sits in that keyword's file, below the keyword fn; every other definition in `definitions/`, one
+per file. The linter doesn't check this, so the reviewer does. The file quotes the CR sentence and
+holds the term's default meaning in a private `default()`, built from other definitions and
+conditions. List the const in `DEFINITIONS` (`constants.rs`) so the rule registry knows it.
 
 ```rust
 // src/definitions/attacks_alone.rs
