@@ -41,6 +41,7 @@ mod tests {
             flavor_text: None,
             collector_number: "268".to_owned(),
             set_code: "10e".to_owned(),
+            rarity: "common".to_owned(),
             artist: Some("D. J. Cleland-Hura".to_owned()),
             year: 2007,
             set_symbol_svg: None,

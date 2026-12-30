@@ -3,8 +3,12 @@ use crate::cards;
 pub trait ImageSource: Send + Sync {
     fn fetch(&self, name: &str) -> Result<cards::FetchedCardImage, cards::ImageFetchError>;
 
-    fn fetch_printed(&self, name: &str) -> Result<cards::PrintedCard, cards::ImageFetchError> {
-        Ok(self.fetch(name)?.printed.unwrap_or_default())
+    fn fetch_printed(
+        &self,
+        name: &str,
+        _id: &str,
+    ) -> Result<cards::FetchedCardImage, cards::ImageFetchError> {
+        self.fetch(name)
     }
 }
 

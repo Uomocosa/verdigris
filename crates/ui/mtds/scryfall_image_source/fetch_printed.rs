@@ -1,38 +1,30 @@
 use serde_json::Value;
 
 use crate::cards;
-use crate::cards::{ImageFetchError, PrintedCard};
+use crate::cards::{FetchedCardImage, ImageFetchError};
 
 pub fn fetch_printed(
     source: &cards::ScryfallImageSource,
-    name: &str,
-) -> Result<PrintedCard, ImageFetchError> {
-    let response = source
-        .client
-        .get("https://api.scryfall.com/cards/named")
-        .query(&[("exact", name)])
-        .header("User-Agent", &source.user_agent)
-        .header("Accept", "application/json")
-        .send()
-        .map_err(|source| ImageFetchError::Request { source })?;
-    let status = response.status();
-    if !status.is_success() {
-        let retry_after_secs = response
-            .headers()
-            .get("retry-after")
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.parse::<u64>().ok());
-        return Err(ImageFetchError::Status {
-            status: status.as_u16(),
-            retry_after_secs,
-        });
-    }
-    let body = response.text().map_err(|source| ImageFetchError::Request { source })?;
-    let metadata: Value =
-        serde_json::from_str(&body).map_err(|source| ImageFetchError::Json { source })?;
+    _name: &str,
+    id: &str,
+) -> Result<FetchedCardImage, ImageFetchError> {
+    let url = format!("https://api.scryfall.com/cards/{id}");
+    let metadata = source.card_json(&url, None)?;
     let mut printed = cards::ScryfallImageSource::printed_from(&metadata);
     printed.set_symbol_svg = source.set_symbol_svg(&metadata);
-    Ok(printed)
+    let face = metadata.get("card_faces").and_then(|faces| faces.get(0));
+    let artist = metadata
+        .get("artist")
+        .or_else(|| face.and_then(|card_face| card_face.get("artist")))
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    Ok(FetchedCardImage {
+        id: metadata.get("id").and_then(Value::as_str).unwrap_or(id).to_owned(),
+        artist,
+        printed: Some(printed),
+        normal: Vec::new(),
+        art_crop: Vec::new(),
+    })
 }
 
 // no test_usage necessary

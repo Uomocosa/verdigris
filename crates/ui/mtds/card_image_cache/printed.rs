@@ -32,12 +32,14 @@ mod tests {
         assert_eq!(forest.oracle_text, "({T}: Add {G}.)");
         assert_eq!(forest.collector_number, "301");
         assert_eq!(forest.set_code, "mdd");
+        assert_eq!(forest.rarity, "common");
         assert_eq!(forest.artist.as_deref(), Some("Samuele Bandini"));
         assert_eq!(forest.year, 2027);
         assert!(forest.set_symbol_svg.as_deref().is_some_and(|svg| svg.contains("<svg")));
         let grizzly = printed(&cache, "Grizzly Bears").unwrap();
         assert_eq!(grizzly.oracle_text, "");
         assert_eq!(grizzly.set_code, "10e");
+        assert_eq!(grizzly.rarity, "common");
         assert_eq!(grizzly.year, 2007);
         assert_eq!(printed(&cache, "Unknown Card"), None);
     }
@@ -50,6 +52,7 @@ mod tests {
                 flavor_text: Some("Flavour.".to_owned()),
                 collector_number: "268".to_owned(),
                 set_code: "10e".to_owned(),
+                rarity: "common".to_owned(),
                 artist: Some("D. J. Cleland-Hura".to_owned()),
                 year: 2007,
                 set_symbol_svg: None,

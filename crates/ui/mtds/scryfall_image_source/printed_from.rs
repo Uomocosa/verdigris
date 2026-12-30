@@ -20,6 +20,7 @@ pub fn printed_from(metadata: &Value) -> cards::PrintedCard {
             .unwrap_or_default()
             .to_owned(),
         set_code: metadata.get("set").and_then(Value::as_str).unwrap_or_default().to_owned(),
+        rarity: metadata.get("rarity").and_then(Value::as_str).unwrap_or_default().to_owned(),
         artist: text("artist").map(str::to_owned),
         year: metadata
             .get("released_at")
@@ -46,6 +47,7 @@ mod tests {
             "flavor_text": "Tasty.",
             "collector_number": "268",
             "set": "10e",
+            "rarity": "rare",
             "artist": "D. J. Cleland-Hura",
             "released_at": "2007-07-13"
         });
@@ -54,6 +56,7 @@ mod tests {
         assert_eq!(printed.flavor_text.as_deref(), Some("Tasty."));
         assert_eq!(printed.collector_number, "268");
         assert_eq!(printed.set_code, "10e");
+        assert_eq!(printed.rarity, "rare");
         assert_eq!(printed.artist.as_deref(), Some("D. J. Cleland-Hura"));
         assert_eq!(printed.year, 2007);
         assert_eq!(printed.set_symbol_svg, None);
@@ -89,11 +92,13 @@ mod tests {
         let metadata = json!({
             "collector_number": "301",
             "set": "mdd",
+            "rarity": "sparkly",
             "released_at": "2027-04-09"
         });
         let printed = cards::ScryfallImageSource::printed_from(&metadata);
         assert_eq!(printed.oracle_text, "");
         assert_eq!(printed.flavor_text, None);
         assert_eq!(printed.artist, None);
+        assert_eq!(printed.rarity, "sparkly");
     }
 }

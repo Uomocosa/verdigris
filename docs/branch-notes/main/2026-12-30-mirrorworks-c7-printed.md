@@ -10,6 +10,7 @@
 
 - `crates/ui`: `PrintedCard` on `FetchedCardImage`; `ScryfallImageSource::printed_from` parses the card JSON and `set_symbol_svg` fetches the set icon once per set code; `fetch_printed` gets only the printed data.
 - The worker saves the printed data in the manifest entry beside the pictures (`record_fetch` / `record_printed`); an old cache entry (pictures, no printed data) is refilled with `fetch_printed` only, without re-downloading the pictures, and `printed` is `None` until then.
+- Round 2: an old cache entry is refilled by asking Scryfall for the card by the id the manifest knows (`/cards/<id>`), and printed data whose id differs is not recorded; `PrintedCard` also keeps the rarity word (plain string, `#[serde(default)]` so round-1 entries still load; both bundled cards are `common`).
 - Card requests are spaced by 500 ms (Scryfall allows 2/s on `/cards/named`; the brief's 100 ms would break that — see the report), set/icon requests by 100 ms in between. Downloads off (`DownloadMode::Never`) still fetches nothing.
 
 ### Touched outside the home area

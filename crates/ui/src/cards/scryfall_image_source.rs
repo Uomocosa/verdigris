@@ -31,18 +31,30 @@ impl ScryfallImageSource {
 #[rustfmt::skip]
 impl ImageSource for ScryfallImageSource {
     fn fetch(&self, name: &str) -> Result<cards::FetchedCardImage, cards::ImageFetchError> { self.fetch(name) }
-    fn fetch_printed(&self, name: &str) -> Result<cards::PrintedCard, cards::ImageFetchError> { self.fetch_printed(name) }
+    fn fetch_printed(&self, name: &str, id: &str) -> Result<cards::FetchedCardImage, cards::ImageFetchError> { self.fetch_printed(name, id) }
 }
 
 #[atomic_delegates]
 impl ScryfallImageSource {
     pub fn fetch(&self, name: &str) -> Result<cards::FetchedCardImage, cards::ImageFetchError> {}
 
-    pub fn fetch_printed(&self, name: &str) -> Result<cards::PrintedCard, cards::ImageFetchError> {}
+    pub fn fetch_printed(
+        &self,
+        name: &str,
+        id: &str,
+    ) -> Result<cards::FetchedCardImage, cards::ImageFetchError> {
+    }
 }
 
 #[atomic_delegates]
 impl ScryfallImageSource {
+    pub(crate) fn card_json(
+        &self,
+        url: &str,
+        exact: Option<&str>,
+    ) -> Result<Value, cards::ImageFetchError> {
+    }
+
     #[must_use]
     pub(crate) fn printed_from(metadata: &Value) -> cards::PrintedCard {}
 

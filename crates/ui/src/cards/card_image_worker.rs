@@ -43,6 +43,8 @@ mod worker_types {
         pub flavor_text: Option<String>,
         pub collector_number: String,
         pub set_code: String,
+        #[serde(default)]
+        pub rarity: String,
         pub artist: Option<String>,
         pub year: u32,
         pub set_symbol_svg: Option<String>,
@@ -125,5 +127,15 @@ mod tests {
             Arc::new(|_| {}),
         );
         assert_eq!(worker.cache_dir, dir.path());
+    }
+
+    #[test]
+    fn printed_without_rarity_still_loads() {
+        let printed: cards::PrintedCard = serde_json::from_str(
+            r#"{"oracle_text":"","flavor_text":null,"collector_number":"268","set_code":"10e","artist":null,"year":2007,"set_symbol_svg":null}"#,
+        )
+        .unwrap();
+        assert_eq!(printed.rarity, "");
+        assert_eq!(printed.collector_number, "268");
     }
 }
