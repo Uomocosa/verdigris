@@ -88,7 +88,7 @@ pub struct RuleChange { pub target: Target, pub change: Change }
 // statements: one verbatim CR sentence; ids cite the rule ("509.1a/untapped", "702.9b/blockers")
 pub type Restriction = rules::Statement<rules::RestrictionId>;
 
-// definitions: one const per file in crates/vocabulary/src/definitions/, default meaning in its default()
+// definitions: one const per file in crates/vocabulary/src/definitions/ (a keyword's own 702.x event sits below its keyword fn, verdigris-style §10), default meaning in its default()
 pub const LETHAL_DAMAGE: logic::Definition = logic::Definition::new(ID, default); // ID = DefinitionId("glossary/lethal-damage")
 ```
 

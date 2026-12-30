@@ -77,3 +77,41 @@ ability in the vocabulary puts a spell into a graveyard, so no keyword-caused ev
 reaches those readers with a different cause. The one test asserting a
 `Did<Sacrifice>` cause of `608.2/resolve` is for a non-keyword spell (Diabolic Edict)
 and is unaffected. Detail in the round-2 report.
+
+## 2026-12-30 round 3 (byability: the four events move beside their keyword)
+
+### Agreed with the user
+
+Round 3 brief (`round3-byability.md`): no linter change now; an exclusion in
+`crates/vocabulary/lele.toml` for `definition_named` (VRDG015) on `src/keywords`, and
+the placement rule goes into `verdigris-style` §10. Task 1 of the original brief
+(unblocked by the exemption) is done here.
+
+### Changed
+
+`EXPLOITS_A_CREATURE`, `MUTATES`, `ROLL_TO_VISIT` with `result()` and `CHAMPIONED`
+moved from `src/definitions/` into their keyword files, below the keyword fn, each
+with its quote (once per file — 702.159a and 702.72c keep their single quote on the
+keyword fn, whose doc VRDG003 checks), `# Notes`, `DefinitionId` text and private
+`default()`. The keyword macro writes its own `ID`, so the definition id consts are
+named `EXPLOITS_A_CREATURE_ID`, `MUTATES_ID`, `ROLL_TO_VISIT_ID` and `CHAMPIONED_ID`;
+`definitions/mod.rs` re-exports the four names from `keywords/`, and `keywords/mod.rs`
+re-exports them by name, so cards keep the bare names and no id text changed.
+`ROLL_TO_VISIT`'s old `test_usage` (in the deleted definition file) does not move:
+keyword files hold no tests (`src/keywords` is a `no_tests` folder). `verdigris-style`
+§10 gained the placement sentence (the linter doesn't check it, the reviewer does) and
+the universal "in `definitions/`" sentences in `verdigris-vocabulary`, the style
+RATIONALE/SMELLS and CHANGEABLE_RULES were corrected to match. The refactor note
+`keyword-definitions-beside-keywords.md` is deleted; `vrdg015-checks-keyword-file-definitions.md`
+records making VRDG015 check keyword-file definitions so the exemption can go.
+
+### Touched outside the home area
+
+`crates/vocabulary/lele.toml`: the one exemption above, at the user's request (see the
+commit trailer). No behaviour or card change.
+
+### Heads-up for other branches
+
+Anything reading the four definition files by path should point at the keyword files
+now (`r702_110a_exploit.rs`, `r702_140a_mutate.rs`, `r702_159a_visit.rs`,
+`r702_72a_r702_72b_r702_72c_champion.rs`); the names and ids are unchanged.

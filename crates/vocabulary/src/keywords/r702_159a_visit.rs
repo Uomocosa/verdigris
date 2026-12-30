@@ -28,3 +28,30 @@ pub fn visit(effect: logic::Effect) -> logic::Keyword {
         |_| effect,
     )
 }
+
+/// “Roll to visit” (702.159a), performed by 701.52a.
+///
+/// # Notes
+///
+/// Being visited (701.52a) needs the Attraction's controller to be the rolling player; the
+/// lit-up numbers belong to the card (717.1), and each visit ability's intervening-if
+/// (702.159a) asks whether the result is lit up on this Attraction, so `ROLL_TO_VISIT` alone does
+/// not say which numbers light it.
+pub const ROLL_TO_VISIT: logic::Definition<events::RollToVisit> =
+    logic::Definition::new(ROLL_TO_VISIT_ID, default);
+
+/// The result rolled to visit Attractions (701.52a): “if the result is equal to a number
+/// that is lit up” (702.159a).
+#[must_use]
+pub const fn result() -> terms::ArgId {
+    events::RollToVisit::RESULT
+}
+
+const ROLL_TO_VISIT_ID: terms::DefinitionId = terms::DefinitionId("702.159a/roll-to-visit");
+
+fn default() -> logic::Definition {
+    (logic::Definition::<events::RollToVisit>::event_by::<events::RollToVisit>(
+        events::RollToVisit::ATTRACTION,
+    ) & events::RollToVisit::ATTRACTION.controlled_by(events::RollToVisit::PLAYER))
+    .into()
+}

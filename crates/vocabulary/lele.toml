@@ -174,3 +174,6 @@ workspace = true
 # VRDG015 · A CR term is a named `pub const` in `definitions/`; anything else composes named pieces with `&`.
 [rules.verdigris.definition_named]
 workspace = true
+[[rules.verdigris.definition_named.exempt]]
+path = "src/keywords"
+reason = "An event a keyword's own CR rule (702.x) defines sits in that keyword's file, below the keyword fn, and its `Definition::new` would otherwise be flagged outside `definitions/`; the skill `verdigris-style` §10 holds the rule."
