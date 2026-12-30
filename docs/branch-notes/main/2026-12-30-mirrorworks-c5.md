@@ -70,3 +70,54 @@
   once per hand read, and/or skip cost now for cards the drawing does not
   show. `MockGame::cost_now`/`hand_cost_changes` are the engine-side
   surface for any follow-up.
+
+## 2026-12-30 (mirrorworks c5, round 2: the costs of a hand are worked out together)
+
+### Agreed with the user
+
+- Round 2 of c5: `EngineHost::snapshot` was measured at ~0.13 ms before c5
+  and ~8-13 ms after (dev, 10 permanents + 7 hand cards). One read for the
+  whole hand instead of one per card: compile the cost-change program once,
+  project its facts once, evaluate per card with that card's hypothetical
+  facts only. No cache, no rule change. Goal under 4 ms in dev; not reached
+  means report the split and stop.
+
+### Changed
+
+- Engine: `MockGame::hand_cost_changes` (`pub(crate)`) now takes the whole
+  slice of hand cards and returns a flat
+  `Vec<(card, source, ordinal, times)>`: the program is compiled once and
+  the base facts projected once, then per card a clone of the base facts
+  gets that card's `form_facts`/`ON_STACK`/`CAST_FROM` and is evaluated
+  alone, so no card's hypothetical facts are ever seen by another card's
+  evaluation. New `pub(crate)` `MockGame::costs_now(answers, caster, cards)`
+  turns the changes into a total per card (land or unknown card: `None`;
+  untranslatable or unreadable change: the printed cost, as `cost_now`
+  did). New `MockGame::hand_costs_now(player)` enumerates that player's
+  hand in one `Answers` read and returns every hand card's cost now;
+  `cost_now(card)` is a thin wrapper over `costs_now` for one card and
+  gives exactly what it gave in round 1 (its tests are unchanged).
+- UI: `CardSnapshot::from_zone` asks `hand_costs_now(owner)` once for a
+  front-visible hand instead of `cost_now` per card.
+- Tests: `hand_costs_now::test_usage` and the new
+  `only_the_affected_card_in_hand_costs_more` (Thalia in play; Lightning
+  Bolt in hand costs {1}{R} now, Grizzly Bears in the same hand keeps
+  {1}{G}); `costs_now::test_usage` (Bolt affected, Forest `None`);
+  `hand_cost_changes::test_usage` updated to the batch signature (Bolt
+  sees Thalia's change, Bears see none). All round-1 tests unchanged and
+  green.
+
+### Touched outside the home area
+
+- None beyond round 1's files.
+
+### Heads-up for other branches
+
+- Timing (temporary probe, removed; 50 snapshots, P1 10 permanents + 7
+  hand cards, P2 2 permanents): dev 5.28 ms and 6.34 ms per snapshot on
+  two runs — characteristics 1.24-1.41 ms, hand costs 3.44-3.72 ms, the
+  rest 0.60-1.21 ms — so the under-4 ms dev goal is **not reached**;
+  release is 1.18 ms per snapshot (characteristics 0.12 ms, costs
+  0.97 ms, rest 0.09 ms). Per the brief, no further optimisation was
+  built. The remaining per-card cost in dev is the per-card facts clone
+  and program evaluation, which the isolation requirement keeps.

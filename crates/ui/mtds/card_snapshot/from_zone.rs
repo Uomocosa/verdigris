@@ -44,14 +44,22 @@ pub fn from_zone(
             })
             .collect()
     });
+    let hand_costs = if zone == zones::ZoneName::Hand && visibility == CardVisibility::Front {
+        game.hand_costs_now(owner)
+    } else {
+        std::collections::BTreeMap::new()
+    };
     for snapshot in &mut snapshots {
         snapshot.current_power_toughness = game.pt(snapshot.entity);
         if snapshot.visibility == CardVisibility::Front {
             snapshot.current_characteristics =
                 game.characteristics_now(snapshot.entity).map(Box::new);
             if zone == zones::ZoneName::Hand {
-                snapshot.cost_now =
-                    game.cost_now(snapshot.entity).map(|mana| mana.printed_symbols());
+                snapshot.cost_now = hand_costs
+                    .get(&snapshot.entity)
+                    .copied()
+                    .flatten()
+                    .map(|mana| mana.printed_symbols());
             }
         }
     }

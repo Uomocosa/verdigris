@@ -246,6 +246,13 @@ impl MockGame {
     #[must_use]
     pub fn cost_now(&mut self, card: Entity) -> Option<cards::Mana> {}
 
+    #[must_use]
+    pub fn hand_costs_now(
+        &mut self,
+        player: testing::TestPlayer,
+    ) -> std::collections::BTreeMap<Entity, Option<cards::Mana>> {
+    }
+
     pub fn assert_legal_actions_agree(&mut self) -> testing::TestResult {}
 }
 
@@ -308,9 +315,17 @@ impl MockGame {
     pub(crate) fn hand_cost_changes(
         &self,
         answers: &datalog::Answers,
-        card: Entity,
         caster: players::PlayerId,
-    ) -> Result<Vec<(Entity, usize, u32)>, datalog::TranslationError> {
+        cards: &[Entity],
+    ) -> Result<Vec<(Entity, Entity, usize, u32)>, datalog::TranslationError> {
+    }
+
+    pub(crate) fn costs_now(
+        &self,
+        answers: &datalog::Answers,
+        caster: players::PlayerId,
+        cards: &[Entity],
+    ) -> std::collections::BTreeMap<Entity, Option<cards::Mana>> {
     }
 }
 

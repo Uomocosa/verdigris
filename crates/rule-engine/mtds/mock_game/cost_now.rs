@@ -5,9 +5,7 @@ use bevy::prelude::Res;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
-use crate::effects;
 use crate::players;
-use crate::rules;
 use crate::testing;
 use crate::zones;
 
@@ -28,66 +26,7 @@ pub fn cost_now(game: &mut testing::MockGame, card: Entity) -> Option<cards::Man
         || players::PlayerId(card),
         |holder| players::PlayerId(***holder),
     );
-    let base = definition.cost;
-    let mut increases: Vec<cards::Mana> = Vec::new();
-    let mut reductions: Vec<cards::Mana> = Vec::new();
-    match game.hand_cost_changes(&answers, card, caster) {
-        Ok(changes) => {
-            let mut every_answer_read_back = true;
-            for (source, ordinal, times) in changes {
-                let entries = datalog::Solver::ordered_cost_changes(
-                    &answers.rules.characteristics(source, false),
-                );
-                let change = entries.get(ordinal).and_then(|entry| match entry {
-                    effects::Modification::Continuous(continuous) => {
-                        match &continuous.modification {
-                            effects::Modification::Rule(rule) => Some(rule.change.clone()),
-                            _ => None,
-                        }
-                    }
-                    effects::Modification::Rule(rule) => Some(rule.change.clone()),
-                    _ => None,
-                });
-                let Some(change) = change else {
-                    bevy::log::trace!(
-                        target: "verdigris::datalog::fallback",
-                        ?card,
-                        ?source,
-                        ordinal,
-                        times,
-                        "cost change answer cannot be read back from its source; cost now is the printed cost"
-                    );
-                    every_answer_read_back = false;
-                    break;
-                };
-                match change {
-                    rules::Change::CostIncrease { amount } => {
-                        increases.push(amount.mana.times(times));
-                    }
-                    rules::Change::CostReduction { amount } => {
-                        reductions.push(amount.mana.times(times));
-                    }
-                    _ => {}
-                }
-            }
-            if every_answer_read_back {
-                return Some(datalog::Solver::total_mana_cost(
-                    base,
-                    &increases,
-                    &reductions,
-                ));
-            }
-        }
-        Err(error) => {
-            bevy::log::trace!(
-                target: "verdigris::datalog::fallback",
-                ?card,
-                ?error,
-                "cost changes are untranslatable; cost now is the printed cost"
-            );
-        }
-    }
-    Some(base)
+    game.costs_now(&answers, caster, &[card]).get(&card).copied().flatten()
 }
 
 #[cfg(test)]
