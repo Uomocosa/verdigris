@@ -1,3 +1,5 @@
+use vocabulary::terms;
+
 use crate::actions;
 use crate::cards;
 
@@ -26,6 +28,10 @@ pub const SPLICE: actions::ChoiceId = actions::ChoiceId("702.47a");
 pub const CHOOSE_DEFENDING_PLAYER: actions::ChoiceId = actions::ChoiceId("507.1");
 
 pub const CHOOSE_ASSIST: actions::ChoiceId = actions::ChoiceId("702.132a/assist");
+
+pub const CHOOSE_PAYMENT_CARDS: actions::ChoiceId = actions::ChoiceId("601.2h");
+
+pub const REVEAL_CONSPIRACY: terms::EventId = terms::EventId("702.106e/reveal-conspiracy");
 
 pub const ORDER_TRIGGERS: actions::ChoiceId = actions::ChoiceId("603.3b");
 

@@ -78,7 +78,7 @@ pub fn burial_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &m
             .map_or_else(|| answers.characteristics(Entity::from_bits(bits), true).types, |lk| lk.characteristics.types.clone());
         for card_type in &card_types {
             let _ = facts.add(
-                datalog::Solver::CARD_TYPE,
+                datalog::CARD_TYPE,
                 vec![
                     Value::Entity(bits),
                     Value::Sym(datalog::Solver::card_type_name(*card_type)),
@@ -127,7 +127,7 @@ mod tests {
             let mut facts = Facts::default();
             burial_facts(&answers.rules, p1.id, &mut facts);
             assert!(facts.contains(
-                &datalog::Solver::CARD_TYPE,
+                &datalog::CARD_TYPE,
                 &[Value::Entity(bears.to_bits()), Value::Sym("Creature")],
             ));
         })
@@ -149,7 +149,7 @@ mod tests {
             burial_facts(&answers.rules, p1.id, &mut facts);
             assert!(
                 !facts.contains(
-                    &datalog::Solver::CARD_TYPE,
+                    &datalog::CARD_TYPE,
                     &[Value::Entity(bears.to_bits()), Value::Sym("Creature")],
                 ),
                 "only a card put into a graveyard is a buried card"
@@ -187,7 +187,7 @@ mod tests {
             burial_facts(&answers.rules, p1.id, &mut facts);
             assert!(
                 facts.contains(
-                    &datalog::Solver::CARD_TYPE,
+                    &datalog::CARD_TYPE,
                     &[Value::Entity(forest.to_bits()), Value::Sym("Creature")],
                 ),
                 "603.10a: the buried awakened land was a creature as it last existed"
@@ -227,7 +227,7 @@ mod tests {
             let mut next_hold = 0;
             let root = datalog::Solver::happened_holds(
                 &condition,
-                datalog::Solver::X_VAR,
+                datalog::X_VAR,
                 &play_candidate(),
                 &mut holds,
                 &mut next_hold,
@@ -303,7 +303,7 @@ mod tests {
             );
             let root = datalog::Solver::happened_holds(
                 &cast_condition,
-                datalog::Solver::X_VAR,
+                datalog::X_VAR,
                 &candidate,
                 &mut holds,
                 &mut next_hold,

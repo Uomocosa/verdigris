@@ -30,7 +30,7 @@ pub fn pick_candidates(
         &Rel("pick_candidate"),
         &[
             Term::Val(Value::Sym(*pick.id)),
-            Term::Var(datalog::Solver::X_VAR),
+            Term::Var(datalog::X_VAR),
             Term::Var("S"),
         ],
     ) {
@@ -41,7 +41,7 @@ pub fn pick_candidates(
         };
         let mut reasons: Vec<rules::Why> = Vec::new();
         if derived.contains(
-            &datalog::Solver::VIOLATES,
+            &datalog::VIOLATES,
             &[
                 Value::Sym(*pick.id),
                 Value::Entity(*candidate),

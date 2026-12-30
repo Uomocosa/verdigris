@@ -51,9 +51,6 @@ pub const GRAVEYARD: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::Zon
 pub const LIBRARY: terms::LibraryName = terms::LibraryName::new(terms::ZoneName::Library);
 pub const COMMAND_ZONE: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Command);
 pub const EXILE: terms::Zone = terms::Zone::Exile;
-/// 400.1: the command zone is a shared zone; each player's Attraction deck (717.2) and
-/// commanders (903.2) sit in their own command zone.
-pub const COMMAND: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Command);
 pub const STACK: terms::Zone = terms::Zone::Stack;
 
 pub const UNTAP: logic::Step = logic::Step::Untap;

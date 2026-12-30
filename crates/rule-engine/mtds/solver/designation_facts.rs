@@ -14,7 +14,7 @@ pub fn designation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Enti
         for designation in held.iter() {
             let vocabulary::terms::Designation(name) = *designation;
             let _ = facts.add(
-                datalog::Solver::HAS_DESIGNATION,
+                datalog::HAS_DESIGNATION,
                 vec![Value::Entity(entity.to_bits()), Value::Sym(name)],
             );
         }
@@ -56,7 +56,7 @@ mod tests {
             let mut facts = Facts::default();
             designation_facts(&answers.rules, &mut facts, *freeblade);
             assert!(facts.contains(
-                &datalog::Solver::HAS_DESIGNATION,
+                &datalog::HAS_DESIGNATION,
                 &[Value::Entity(freeblade.to_bits()), Value::Sym(*RENOWNED)]
             ));
         })

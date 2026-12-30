@@ -32,17 +32,22 @@ pub const CONTROLLER: frogmyr::Rel = frogmyr::Rel("controller");
 pub const ATTACKING_PLAYER: frogmyr::Rel = frogmyr::Rel("attacking_player");
 pub const YOU_CONTROL: frogmyr::Rel = frogmyr::Rel("you_control");
 
-pub const CREATURE: &str = "creature";
-pub const ON_BATTLEFIELD: &str = "on_battlefield";
-pub const TAPPED: &str = "tapped";
-pub const SUMMONING_SICK: &str = "summoning_sick";
-pub const TOKEN: &str = "token";
-pub const CARD_DEFINITION: &str = "card_definition";
-pub const COMMANDER: &str = "commander";
-pub const ATTACKING: &str = "attacking";
-pub const BLOCKED: &str = "blocked";
-pub const PHASED_OUT: &str = "phased_out";
-pub const CHOSEN_TO_ATTACK: &str = "chosen_to_attack";
+/// The states a `has::<C>()` condition translates to Datalog.
+///
+/// Written once from the components' own ids: the engine fills the `has`
+/// facts from this same list, so the text cannot drift apart.
+pub const DATALOG_STATES: &[terms::ComponentId] = &[
+    <terms::Creature as logic::ComponentIdentity>::ID,
+    <terms::OnBattlefield as logic::ComponentIdentity>::ID,
+    <terms::Tapped as logic::ComponentIdentity>::ID,
+    <terms::SummoningSick as logic::ComponentIdentity>::ID,
+    <terms::Token as logic::ComponentIdentity>::ID,
+    <terms::Commander as logic::ComponentIdentity>::ID,
+    <terms::Attacking as logic::ComponentIdentity>::ID,
+    <terms::Blocked as logic::ComponentIdentity>::ID,
+    <terms::PhasedOut as logic::ComponentIdentity>::ID,
+    <terms::ChosenToAttack as logic::ComponentIdentity>::ID,
+];
 
 pub const LAND: &str = datalog::Symbols::card_type(terms::CardType::Land);
 pub const INSTANT: &str = datalog::Symbols::card_type(terms::CardType::Instant);

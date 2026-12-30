@@ -48,7 +48,7 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let card_type = datalog::Solver::CARD_TYPE;
+            let card_type = datalog::CARD_TYPE;
             let program = Program {
                 rules: vec![
                     Rule {

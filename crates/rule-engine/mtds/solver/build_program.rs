@@ -53,11 +53,11 @@ pub fn build_program<E: DatalogEvent>(
     )?;
     program_rules.push(Rule {
         head: Atom {
-            rel: datalog::Solver::VIOLATES,
+            rel: datalog::VIOLATES,
             terms: vec![
                 Term::Val(Value::Sym(*E::ID)),
-                Term::Var(datalog::Solver::X_VAR),
-                Term::Var(datalog::Solver::Y_VAR),
+                Term::Var(datalog::X_VAR),
+                Term::Var(datalog::Y_VAR),
                 Term::Var("I"),
             ],
         },
@@ -66,17 +66,17 @@ pub fn build_program<E: DatalogEvent>(
             Literal::Pos(Atom {
                 rel: datalog::Solver::ADDED,
                 terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::X_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Var("I"),
                 ],
             }),
             Literal::Neg(Atom {
-                rel: datalog::Solver::WAIVED,
+                rel: datalog::WAIVED,
                 terms: vec![
                     Term::Val(Value::Sym(*E::ID)),
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::X_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Var("I"),
                 ],
             }),
@@ -157,11 +157,11 @@ mod tests {
                 ]
             };
             assert!(
-                derived.contains(&datalog::Solver::VIOLATES, &land_card(&bears)),
+                derived.contains(&datalog::VIOLATES, &land_card(&bears)),
                 "a non-land card cannot be played as a land"
             );
             assert!(
-                !derived.contains(&datalog::Solver::VIOLATES, &land_card(&forest)),
+                !derived.contains(&datalog::VIOLATES, &land_card(&forest)),
                 "a land passes the LAND_CARD restriction"
             );
             let priority = vec![
@@ -171,7 +171,7 @@ mod tests {
                 Value::Sym(events::play::NO_PRIORITY.card),
             ];
             assert!(
-                !derived.contains(&datalog::Solver::VIOLATES, &priority),
+                !derived.contains(&datalog::VIOLATES, &priority),
                 "the player with priority passes the PRIORITY restriction"
             );
         })
@@ -190,7 +190,7 @@ mod tests {
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
             for rule in &program.rules {
-                if *rule.head.rel != *datalog::Solver::VIOLATES {
+                if *rule.head.rel != *datalog::VIOLATES {
                     continue;
                 }
                 if let [Term::Val(Value::Sym(play)), _, _, Term::Val(Value::Sym(id))] =
@@ -263,7 +263,7 @@ mod tests {
                 Value::Sym(events::cast::NOT_A_LAND.card),
             ];
             assert!(
-                derived.contains(&datalog::Solver::VIOLATES, &not_a_land),
+                derived.contains(&datalog::VIOLATES, &not_a_land),
                 "a land cannot be cast as a spell"
             );
             let timing = vec![
@@ -273,7 +273,7 @@ mod tests {
                 Value::Sym(events::cast::SORCERY_TIMING.card),
             ];
             assert!(
-                !derived.contains(&datalog::Solver::VIOLATES, &timing),
+                !derived.contains(&datalog::VIOLATES, &timing),
                 "timing is about instants versus sorceries, not about lands"
             );
         })
@@ -292,7 +292,7 @@ mod tests {
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
             for rule in &program.rules {
-                if *rule.head.rel != *datalog::Solver::VIOLATES {
+                if *rule.head.rel != *datalog::VIOLATES {
                     continue;
                 }
                 if let [Term::Val(Value::Sym(cast)), _, _, Term::Val(Value::Sym(id))] =
@@ -362,7 +362,7 @@ mod tests {
                 Value::Sym(events::attack::NOT_A_CREATURE.card),
             ];
             assert!(
-                derived.contains(&datalog::Solver::VIOLATES, &creature),
+                derived.contains(&datalog::VIOLATES, &creature),
                 "a non-creature permanent cannot attack"
             );
             let bears_creature = vec![
@@ -372,7 +372,7 @@ mod tests {
                 Value::Sym(events::attack::NOT_A_CREATURE.card),
             ];
             assert!(
-                !derived.contains(&datalog::Solver::VIOLATES, &bears_creature),
+                !derived.contains(&datalog::VIOLATES, &bears_creature),
                 "a creature passes the CREATURE restriction"
             );
             let bears_untapped = vec![
@@ -382,7 +382,7 @@ mod tests {
                 Value::Sym(events::attack::TAPPED.card),
             ];
             assert!(
-                !derived.contains(&datalog::Solver::VIOLATES, &bears_untapped),
+                !derived.contains(&datalog::VIOLATES, &bears_untapped),
                 "an untapped creature passes the UNTAPPED restriction"
             );
         })
@@ -401,7 +401,7 @@ mod tests {
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
             for rule in &program.rules {
-                if *rule.head.rel != *datalog::Solver::VIOLATES {
+                if *rule.head.rel != *datalog::VIOLATES {
                     continue;
                 }
                 if let [
@@ -481,7 +481,7 @@ mod tests {
                 Value::Sym(events::declare_blocker::NOT_A_CREATURE.card),
             ];
             assert!(
-                derived.contains(&datalog::Solver::VIOLATES, &creature),
+                derived.contains(&datalog::VIOLATES, &creature),
                 "a non-creature permanent cannot block"
             );
             let bears_creature = vec![
@@ -491,7 +491,7 @@ mod tests {
                 Value::Sym(events::declare_blocker::NOT_A_CREATURE.card),
             ];
             assert!(
-                !derived.contains(&datalog::Solver::VIOLATES, &bears_creature),
+                !derived.contains(&datalog::VIOLATES, &bears_creature),
                 "a creature passes the CREATURE restriction"
             );
             let bears_untapped = vec![
@@ -501,7 +501,7 @@ mod tests {
                 Value::Sym(events::declare_blocker::TAPPED.card),
             ];
             assert!(
-                !derived.contains(&datalog::Solver::VIOLATES, &bears_untapped),
+                !derived.contains(&datalog::VIOLATES, &bears_untapped),
                 "an untapped creature passes the UNTAPPED restriction"
             );
             let event = events::DeclareBlocker {
@@ -518,7 +518,7 @@ mod tests {
                 Value::Sym(events::declare_blocker::TAPPED.card),
             ];
             assert!(
-                derived.contains(&datalog::Solver::VIOLATES, &tapped_untapped),
+                derived.contains(&datalog::VIOLATES, &tapped_untapped),
                 "a tapped creature cannot block"
             );
         })
@@ -542,7 +542,7 @@ mod tests {
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
             for rule in &program.rules {
-                if *rule.head.rel != *datalog::Solver::VIOLATES {
+                if *rule.head.rel != *datalog::VIOLATES {
                     continue;
                 }
                 if let [
@@ -601,7 +601,7 @@ mod tests {
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             let mut written = BTreeSet::new();
             for rule in &program.rules {
-                if *rule.head.rel != *datalog::Solver::VIOLATES {
+                if *rule.head.rel != *datalog::VIOLATES {
                     continue;
                 }
                 if let [
@@ -637,7 +637,7 @@ mod tests {
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             let mut written = BTreeSet::new();
             for rule in &program.rules {
-                if *rule.head.rel != *datalog::Solver::VIOLATES {
+                if *rule.head.rel != *datalog::VIOLATES {
                     continue;
                 }
                 if let [
@@ -712,7 +712,7 @@ mod tests {
                         derived
                             .iter()
                             .filter(|(rel, tuple)| {
-                                *rel == datalog::Solver::VIOLATES
+                                *rel == datalog::VIOLATES
                                     && tuple.last() == Some(&Value::from(flying::BLOCKERS))
                             })
                             .map(|(_, tuple)| tuple[1])

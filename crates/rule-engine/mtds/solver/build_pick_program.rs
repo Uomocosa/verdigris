@@ -33,7 +33,7 @@ pub fn build_pick_program(
         });
     }
     let mut unmatched = datalog::Solver::triple("pick_candidate");
-    unmatched.rel = datalog::Solver::VIOLATES;
+    unmatched.rel = datalog::VIOLATES;
     unmatched.terms.push(Term::Val(Value::Sym("pick/not-matching")));
     rules.push(Rule {
         head: unmatched,
@@ -154,7 +154,7 @@ mod tests {
                 "six considered fallback rules (601.3e) plus the pick match and its unmatched violation"
             );
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "pick_match"));
-            assert!(program.rules.iter().any(|rule| *rule.head.rel == *datalog::Solver::VIOLATES));
+            assert!(program.rules.iter().any(|rule| *rule.head.rel == *datalog::VIOLATES));
         })
         .unwrap();
         Ok(())

@@ -174,7 +174,7 @@ mod tests {
             &datalog::Solver::bind_legality_shape(&rules::has_priority(events::Play::PLAYER)),
             &play_card,
             &play_holder,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &play_candidate,
             &mut play_base,
             &mut play_next,
@@ -188,7 +188,7 @@ mod tests {
             ),
             &attack_card,
             &attack_holder,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &attack_candidate,
             &mut attack_base,
             &mut attack_next,
@@ -214,11 +214,11 @@ mod tests {
         ] {
             base.push(Rule {
                 head: Atom {
-                    rel: datalog::Solver::VIOLATES,
+                    rel: datalog::VIOLATES,
                     terms: vec![
                         Term::Val(Value::Sym(event)),
-                        Term::Var(datalog::Solver::X_VAR),
-                        Term::Var(datalog::Solver::Y_VAR),
+                        Term::Var(datalog::X_VAR),
+                        Term::Var(datalog::Y_VAR),
                         Term::Val(Value::Sym("probe")),
                     ],
                 },

@@ -32,5 +32,5 @@ use crate::prelude::*;
 /// tests in `crates/rule-engine/tests/keywords/double_agenda.rs`.
 #[keyword("702.106/double-agenda")]
 pub fn double_agenda() -> logic::Keyword {
-    secretly_choose_names(2).when_put_into(COMMAND).face_down()
+    secretly_choose_names(2).when_put_into(COMMAND_ZONE).face_down()
 }

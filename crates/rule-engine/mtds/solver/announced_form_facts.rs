@@ -20,7 +20,7 @@ pub fn announced_form_facts(
         let card_value = Value::Entity(card.to_bits());
         let _ = facts.add(datalog::Solver::ANNOUNCED_FORM_USABLE, vec![card_value]);
         let _ = facts.add(
-            datalog::Solver::WAIVED,
+            datalog::WAIVED,
             vec![
                 Value::Sym(*events::Cast::ID),
                 card_value,
@@ -67,7 +67,7 @@ mod tests {
                     &[Value::Entity(think_twice.to_bits())]
                 ));
                 assert!(facts.contains(
-                    &datalog::Solver::WAIVED,
+                    &datalog::WAIVED,
                     &[
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(think_twice.to_bits()),
@@ -84,7 +84,7 @@ mod tests {
                     terms::CastForm::Normal,
                 );
                 assert!(!normal_facts.contains(
-                    &datalog::Solver::WAIVED,
+                    &datalog::WAIVED,
                     &[
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(think_twice.to_bits()),

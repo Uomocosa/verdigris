@@ -6,8 +6,8 @@ use crate::datalog;
 
 pub fn translate_controller_of_holder(subject: &'static str) -> Vec<Literal> {
     vec![Literal::Pos(Atom {
-        rel: datalog::Solver::CONTROLLER,
-        terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var(subject)],
+        rel: datalog::CONTROLLER,
+        terms: vec![Term::Var(datalog::Y_VAR), Term::Var(subject)],
     })]
 }
 
@@ -24,13 +24,10 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            translate_controller_of_holder(datalog::Solver::X_VAR),
+            translate_controller_of_holder(datalog::X_VAR),
             vec![Literal::Pos(Atom {
-                rel: datalog::Solver::CONTROLLER,
-                terms: vec![
-                    Term::Var(datalog::Solver::Y_VAR),
-                    Term::Var(datalog::Solver::X_VAR),
-                ],
+                rel: datalog::CONTROLLER,
+                terms: vec![Term::Var(datalog::Y_VAR), Term::Var(datalog::X_VAR),],
             })]
         );
     }

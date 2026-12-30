@@ -30,7 +30,7 @@ pub fn assert_old_translation_matches_new<E: DatalogEvent>(
             &restriction.condition.bind(event),
             &card,
             &holder,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut scratch,
             &mut next_hold,
@@ -43,22 +43,22 @@ pub fn assert_old_translation_matches_new<E: DatalogEvent>(
         ];
         if !restriction.unwaivable {
             body.push(frogmyr::Literal::Neg(frogmyr::Atom {
-                rel: datalog::Solver::WAIVED,
+                rel: datalog::WAIVED,
                 terms: vec![
                     frogmyr::Term::Val(Value::Sym(*E::ID)),
-                    frogmyr::Term::Var(datalog::Solver::X_VAR),
-                    frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    frogmyr::Term::Var(datalog::X_VAR),
+                    frogmyr::Term::Var(datalog::Y_VAR),
                     frogmyr::Term::Val(Value::Sym(restriction.id.card)),
                 ],
             }));
         }
         old_rules.push(frogmyr::Rule {
             head: frogmyr::Atom {
-                rel: datalog::Solver::VIOLATES,
+                rel: datalog::VIOLATES,
                 terms: vec![
                     frogmyr::Term::Val(Value::Sym(*E::ID)),
-                    frogmyr::Term::Var(datalog::Solver::X_VAR),
-                    frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    frogmyr::Term::Var(datalog::X_VAR),
+                    frogmyr::Term::Var(datalog::Y_VAR),
                     frogmyr::Term::Val(Value::Sym(restriction.id.card)),
                 ],
             },
@@ -89,7 +89,7 @@ pub fn assert_old_translation_matches_new<E: DatalogEvent>(
     .evaluate(&facts)
     .unwrap()
     .iter()
-    .filter(|(rel, _)| *rel == datalog::Solver::VIOLATES || *rel == datalog::Solver::WAIVED)
+    .filter(|(rel, _)| *rel == datalog::VIOLATES || *rel == datalog::WAIVED)
     .map(|(rel, tuple)| (rel, tuple.to_vec()))
     .collect()
 }

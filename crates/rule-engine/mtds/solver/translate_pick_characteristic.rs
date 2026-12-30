@@ -39,7 +39,7 @@ pub fn translate_pick_characteristic(
         Literal::Pos(Atom {
             rel: datalog::Solver::CHARACTERISTIC,
             terms: vec![
-                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::X_VAR),
                 Term::Val(Value::Sym(name)),
                 Term::Var("N"),
             ],
@@ -88,7 +88,7 @@ mod tests {
                     Literal::Pos(Atom {
                         rel: datalog::Solver::CHARACTERISTIC,
                         terms: vec![
-                            Term::Var(datalog::Solver::X_VAR),
+                            Term::Var(datalog::X_VAR),
                             Term::Val(Value::Sym("Power")),
                             Term::Var("N"),
                         ],

@@ -40,21 +40,21 @@ pub fn candidate_for<E: DatalogEvent>() -> Vec<Rule> {
         for y_kind in expand(E::Y.kind) {
             let mut head_terms = vec![
                 Term::Val(Value::Sym(*E::ID)),
-                Term::Var(datalog::Solver::X_VAR),
-                Term::Var(datalog::Solver::Y_VAR),
+                Term::Var(datalog::X_VAR),
+                Term::Var(datalog::Y_VAR),
             ];
             if E::ABILITY.is_some() {
                 head_terms.push(Term::Var(datalog::Solver::ABILITY_VAR));
             }
             let mut body = vec![
-                literal_for(x_kind, datalog::Solver::X_VAR),
-                literal_for(y_kind, datalog::Solver::Y_VAR),
+                literal_for(x_kind, datalog::X_VAR),
+                literal_for(y_kind, datalog::Y_VAR),
             ];
             if E::ABILITY.is_some() {
                 body.push(Literal::Pos(Atom {
                     rel: datalog::Solver::ACTIVATED_ABILITY,
                     terms: vec![
-                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::X_VAR),
                         Term::Var(datalog::Solver::ABILITY_VAR),
                     ],
                 }));
@@ -91,7 +91,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let (x, y) = (datalog::Solver::X_VAR, datalog::Solver::Y_VAR);
+        let (x, y) = (datalog::X_VAR, datalog::Y_VAR);
         let (o, p) = (datalog::Solver::OBJECT, datalog::Solver::PLAYER_FACT);
         #[rustfmt::skip]
         let rule = |id: &'static str, x_rel: Rel, y_rel: Rel| Rule { head: Atom { rel: Rel("candidate"), terms: vec![Term::Val(Value::Sym(id)), Term::Var(x), Term::Var(y)] }, body: vec![Literal::Pos(Atom { rel: x_rel, terms: vec![Term::Var(x)] }), Literal::Pos(Atom { rel: y_rel, terms: vec![Term::Var(y)] })] };

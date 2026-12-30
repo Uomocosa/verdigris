@@ -42,20 +42,20 @@ pub fn registry_rules<E: DatalogEvent>(
                     rel: if is_activation {
                         datalog::Solver::WAIVED_ACTIVATE
                     } else {
-                        datalog::Solver::WAIVED
+                        datalog::WAIVED
                     },
                     terms: if is_activation {
                         vec![
-                            Term::Var(datalog::Solver::X_VAR),
-                            Term::Var(datalog::Solver::Y_VAR),
+                            Term::Var(datalog::X_VAR),
+                            Term::Var(datalog::Y_VAR),
                             Term::Var(datalog::Solver::ABILITY_VAR),
                             Term::Val(Value::Sym(restriction.id.card)),
                         ]
                     } else {
                         vec![
                             Term::Val(Value::Sym(*E::ID)),
-                            Term::Var(datalog::Solver::X_VAR),
-                            Term::Var(datalog::Solver::Y_VAR),
+                            Term::Var(datalog::X_VAR),
+                            Term::Var(datalog::Y_VAR),
                             Term::Val(Value::Sym(restriction.id.card)),
                         ]
                     },
@@ -74,8 +74,8 @@ pub fn registry_rules<E: DatalogEvent>(
             }
             let mut head_terms = vec![
                 Term::Val(Value::Sym(*E::ID)),
-                Term::Var(datalog::Solver::X_VAR),
-                Term::Var(datalog::Solver::Y_VAR),
+                Term::Var(datalog::X_VAR),
+                Term::Var(datalog::Y_VAR),
             ];
             if is_activation {
                 head_terms.push(Term::Var(datalog::Solver::ABILITY_VAR));
@@ -83,7 +83,7 @@ pub fn registry_rules<E: DatalogEvent>(
             head_terms.push(Term::Val(Value::Sym(restriction.id.card)));
             program_rules.push(Rule {
                 head: Atom {
-                    rel: datalog::Solver::VIOLATES,
+                    rel: datalog::VIOLATES,
                     terms: head_terms,
                 },
                 body,
@@ -144,10 +144,7 @@ mod tests {
             };
             let candidate = Atom {
                 rel: Rel("candidate"),
-                terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
-                ],
+                terms: vec![Term::Var(datalog::X_VAR), Term::Var(datalog::Y_VAR)],
             };
             let mut added = Vec::new();
             let mut next_hold = 0;

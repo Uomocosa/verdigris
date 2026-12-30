@@ -7,11 +7,7 @@ use crate::datalog;
 pub fn triple(name: &'static str) -> Atom {
     Atom {
         rel: Rel(name),
-        terms: vec![
-            Term::Var("CH"),
-            Term::Var(datalog::Solver::X_VAR),
-            Term::Var("S"),
-        ],
+        terms: vec![Term::Var("CH"), Term::Var(datalog::X_VAR), Term::Var("S")],
     }
 }
 
@@ -31,11 +27,7 @@ mod tests {
             triple("pick_match"),
             Atom {
                 rel: Rel("pick_match"),
-                terms: vec![
-                    Term::Var("CH"),
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var("S"),
-                ],
+                terms: vec![Term::Var("CH"), Term::Var(datalog::X_VAR), Term::Var("S"),],
             }
         );
     }

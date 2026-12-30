@@ -23,15 +23,15 @@ pub fn base_rules<E: DatalogEvent>() -> Vec<Rule> {
     rules.extend(datalog::Ruleset::considered_rules());
     if *E::ID == *events::Cast::ID {
         let head = Atom {
-            rel: datalog::Solver::VIOLATES,
+            rel: datalog::VIOLATES,
             terms: vec![
                 Term::Val(Value::Sym(*events::Cast::ID)),
-                Term::Var(datalog::Solver::X_VAR),
-                Term::Var(datalog::Solver::Y_VAR),
+                Term::Var(datalog::X_VAR),
+                Term::Var(datalog::Y_VAR),
                 Term::Val(Value::Sym(events::cast::NOT_IN_HAND.card)),
             ],
         };
-        let spell = Term::Var(datalog::Solver::X_VAR);
+        let spell = Term::Var(datalog::X_VAR);
         rules.push(Rule {
             head: head.clone(),
             body: vec![
@@ -63,11 +63,11 @@ pub fn base_rules<E: DatalogEvent>() -> Vec<Rule> {
     }
     rules.push(Rule {
         head: Atom {
-            rel: datalog::Solver::VIOLATES,
+            rel: datalog::VIOLATES,
             terms: vec![
                 Term::Val(Value::Sym(*E::ID)),
-                Term::Var(datalog::Solver::X_VAR),
-                Term::Var(datalog::Solver::Y_VAR),
+                Term::Var(datalog::X_VAR),
+                Term::Var(datalog::Y_VAR),
                 Term::Var("I"),
             ],
         },
@@ -76,17 +76,17 @@ pub fn base_rules<E: DatalogEvent>() -> Vec<Rule> {
             Literal::Pos(Atom {
                 rel: datalog::Solver::ADDED,
                 terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::X_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Var("I"),
                 ],
             }),
             Literal::Neg(Atom {
-                rel: datalog::Solver::WAIVED,
+                rel: datalog::WAIVED,
                 terms: vec![
                     Term::Val(Value::Sym(*E::ID)),
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::X_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Var("I"),
                 ],
             }),

@@ -100,7 +100,7 @@ pub enum Modification {
     /// “Secretly choose a card name” as the card is put into a zone (702.106a: hidden
     /// agenda, “As you put this conspiracy card into the command zone, turn it face
     /// down and secretly choose a card name”; 702.106f: double agenda names two),
-    /// written `secretly_choose_names(1).when_put_into(COMMAND).face_down()`.
+    /// written `secretly_choose_names(1).when_put_into(COMMAND_ZONE).face_down()`.
     /// Carried as data, not a rule change: the choice is made before the game begins
     /// (905.4, 315.2), where this engine answers it in the `MockGame` setup
     /// (`.hidden_agenda(..)` / `.double_agenda(..)`), and the placement that spawns

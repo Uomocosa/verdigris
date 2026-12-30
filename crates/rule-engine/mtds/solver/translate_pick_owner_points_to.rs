@@ -30,9 +30,9 @@ pub fn translate_pick_owner_points_to(
         },
         |owner| {
             Ok(vec![vec![Literal::Pos(Atom {
-                rel: datalog::Solver::OWNER,
+                rel: datalog::OWNER,
                 terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::X_VAR),
                     Term::Val(Value::Entity(owner.to_bits())),
                 ],
             })]])
@@ -72,9 +72,9 @@ mod tests {
                     context,
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {
-                    rel: datalog::Solver::OWNER,
+                    rel: datalog::OWNER,
                     terms: vec![
-                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::X_VAR),
                         Term::Val(Value::Entity(p1.id.to_bits())),
                     ],
                 })]]),

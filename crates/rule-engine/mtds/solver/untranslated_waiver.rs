@@ -34,7 +34,7 @@ pub fn untranslated_waiver<E: Event>(
                 &bound,
                 card,
                 holder,
-                datalog::Solver::X_VAR,
+                datalog::X_VAR,
                 candidate,
                 &mut scratch,
                 &mut scratch_next,

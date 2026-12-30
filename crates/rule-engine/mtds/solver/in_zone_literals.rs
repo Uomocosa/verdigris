@@ -13,11 +13,11 @@ pub fn in_zone_literals(zone: vocabulary::terms::ZoneName, subject: &'static str
         return datalog::Solver::shared_zone_literals(zone, subject);
     }
     vec![Literal::Pos(Atom {
-        rel: datalog::Solver::IN_ZONE,
+        rel: datalog::IN_ZONE,
         terms: vec![
             Term::Var(subject),
             Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
-            Term::Var(datalog::Solver::Y_VAR),
+            Term::Var(datalog::Y_VAR),
         ],
     })]
 }
@@ -40,11 +40,11 @@ mod tests {
         assert_eq!(
             in_graveyard,
             vec![Literal::Pos(Atom {
-                rel: datalog::Solver::IN_ZONE,
+                rel: datalog::IN_ZONE,
                 terms: vec![
                     Term::Var("X"),
                     Term::Val(Value::Sym("Graveyard")),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::Y_VAR),
                 ],
             })]
         );

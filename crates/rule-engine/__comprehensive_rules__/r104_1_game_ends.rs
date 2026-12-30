@@ -6,11 +6,9 @@ use crate::Did;
 use crate::FACE_DOWN_CONSPIRACY;
 use crate::Game;
 use crate::GameEnded;
+use crate::REVEAL_CONSPIRACY;
 use crate::cards;
 use crate::events;
-use crate::rules;
-
-const REVEAL_CAUSE: rules::EventId = rules::EventId("702.106e/reveal-conspiracy");
 
 /// 104.1. A game ends immediately when a player wins, when the game is a draw, or when the game is
 /// restarted.
@@ -49,7 +47,7 @@ fn reveal_face_down_conspiracies(
             commands.entity(card).insert(held.clone());
             revealed.write(Did(events::TurnFaceUp {
                 permanent: card,
-                cause: REVEAL_CAUSE,
+                cause: REVEAL_CONSPIRACY,
                 counters: Vec::new(),
             }));
         }

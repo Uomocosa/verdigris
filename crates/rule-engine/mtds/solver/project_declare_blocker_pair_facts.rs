@@ -77,11 +77,11 @@ mod tests {
                 &rules::ModificationsCache::new(&answers.rules),
             );
             let waived: Vec<&Vec<Value>> = facts.matching(
-                &datalog::Solver::WAIVED,
+                &datalog::WAIVED,
                 &[
                     Term::Var("E"),
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::X_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Var("I"),
                 ],
             );

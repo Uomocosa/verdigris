@@ -124,7 +124,13 @@ One idea = one word, two ideas = `&` with the constant (`spell() & CREATURE`, `p
 
 Every card word exists once, the short word (`tapped()`, `permanent()`, `controlled_by(YOU)`, …), used everywhere — in cards and in engine code (`!tapped()`, not `has::<Tapped>()`). `has::<C>()` / `points_to::<C>(..)` live inside such a word's definition, and where no word exists yet.
 
-Two ideas never share a constant name; an event named like a keyword takes the card's phrase (`EXPLOITS_A_CREATURE`, `MUTATES`), a question to a player starts with `CHOOSE_`.
+| Case | What to do | Example |
+|---|---|---|
+| The same constant is needed in a second place | re-export it by name (`pub use`, never `*`), no second `const` | `datalog::OWNER` |
+| One idea in several forms | one constant, plus the `From` impls its other forms need | `YOU` |
+| Two different ideas | two names | `MUTATE` (the keyword), `MUTATES` (the event) |
+
+An event named like a keyword takes the card's phrase (`EXPLOITS_A_CREATURE`), and a question to a player starts with `CHOOSE_`.
 
 Card text follows the **current Oracle text** only, not an older printing: Ajani's Pridemate's current
 text has no "may", so its ability is not written with `YOU.may(..)`. The optional effect's choice and

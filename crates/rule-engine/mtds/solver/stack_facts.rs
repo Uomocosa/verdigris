@@ -18,10 +18,7 @@ pub fn stack_facts(
         .is_none_or(|stack| !answers.in_zone.iter().any(|in_zone| **in_zone == stack))
     {
         for player in players_in_game {
-            let _ = facts.add(
-                datalog::Solver::STACK_EMPTY,
-                vec![Value::Entity(player.to_bits())],
-            );
+            let _ = facts.add(datalog::STACK_EMPTY, vec![Value::Entity(player.to_bits())]);
         }
     }
     for entity in answers.entities.iter() {
@@ -75,7 +72,7 @@ mod tests {
             let mut facts = Facts::default();
             stack_facts(&answers.rules, &mut facts, &players_in_game);
             assert!(facts.contains(
-                &datalog::Solver::STACK_EMPTY,
+                &datalog::STACK_EMPTY,
                 &[Value::Entity(players::PlayerId(*p1).to_bits())]
             ));
         })

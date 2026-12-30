@@ -141,7 +141,7 @@ mod tests {
         );
         let root = happened_holds(
             &condition,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -158,7 +158,7 @@ mod tests {
                     Term::Var("T"),
                     Term::Var("S"),
                     Term::Var("DC"),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::Y_VAR),
                 ],
             }],
         };
@@ -191,7 +191,7 @@ mod tests {
         );
         happened_holds(
             &condition,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -216,7 +216,7 @@ mod tests {
         );
         let root = happened_holds(
             &condition,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -264,7 +264,7 @@ mod tests {
         );
         let root = happened_holds(
             &condition,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -283,7 +283,7 @@ mod tests {
                 Term::Var("S"),
                 Term::Val(Value::Sym("508.1a/attack")),
                 Term::Val(Value::Sym("attacker")),
-                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::X_VAR),
             ],
         })));
     }
@@ -298,7 +298,7 @@ mod tests {
         );
         let root = happened_holds(
             &condition,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -308,7 +308,7 @@ mod tests {
         assert_eq!(holds.len(), 1);
         assert!(holds[0].body.contains(&Literal::Pos(Atom {
             rel: datalog::Solver::PLAYER_FACT,
-            terms: vec![Term::Var(datalog::Solver::X_VAR)],
+            terms: vec![Term::Var(datalog::X_VAR)],
         })));
     }
 
@@ -325,7 +325,7 @@ mod tests {
         );
         let root = happened_holds(
             &condition,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -340,7 +340,7 @@ mod tests {
                     Term::Var("T"),
                     Term::Var("S"),
                     Term::Var("DC"),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::Y_VAR),
                 ],
             }],
         }));

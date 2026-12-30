@@ -71,7 +71,7 @@ fn translated_rules() -> Vec<Rule> {
             &restriction.condition,
             &rules::ArgRef::Arg(Activate::PERMANENT),
             &rules::ArgRef::Arg(Activate::PLAYER),
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut rules,
             &mut next,
@@ -79,11 +79,11 @@ fn translated_rules() -> Vec<Rule> {
         .unwrap();
         rules.push(Rule {
             head: Atom {
-                rel: datalog::Solver::VIOLATES,
+                rel: datalog::VIOLATES,
                 terms: vec![
                     Term::Val(Value::Sym(*events::Activate::ID)),
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::X_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Var(datalog::Solver::ABILITY_VAR),
                     Term::Val(Value::from(restriction.id)),
                 ],
@@ -94,8 +94,8 @@ fn translated_rules() -> Vec<Rule> {
                 Literal::Neg(Atom {
                     rel: datalog::Solver::WAIVED_ACTIVATE,
                     terms: vec![
-                        Term::Var(datalog::Solver::X_VAR),
-                        Term::Var(datalog::Solver::Y_VAR),
+                        Term::Var(datalog::X_VAR),
+                        Term::Var(datalog::Y_VAR),
                         Term::Var(datalog::Solver::ABILITY_VAR),
                         Term::Val(Value::from(restriction.id)),
                     ],
@@ -114,7 +114,7 @@ fn violates(facts: &Facts) -> bool {
     .evaluate(facts)
     .unwrap()
     .contains(
-        &datalog::Solver::VIOLATES,
+        &datalog::VIOLATES,
         &[
             Value::Sym(*events::Activate::ID),
             CARD,
@@ -149,13 +149,13 @@ fn facts(
     );
     let _ = facts.add(frogmyr::Rel("step"), vec![Value::Sym(step)]);
     if step == PRECOMBAT_MAIN || step == POSTCOMBAT_MAIN {
-        let _ = facts.add(datalog::Solver::MAIN_STEP, vec![Value::Sym(step)]);
+        let _ = facts.add(datalog::MAIN_STEP, vec![Value::Sym(step)]);
     }
     if is_stack_empty {
         let _ = facts.add(frogmyr::Rel("stack_empty"), vec![PLAYER]);
     }
     if is_active {
-        let _ = facts.add(datalog::Solver::ACTIVE, vec![PLAYER]);
+        let _ = facts.add(datalog::ACTIVE, vec![PLAYER]);
     }
     if is_mana_ability {
         let _ = facts.add(
@@ -187,9 +187,9 @@ mod tests {
     fn translation_matches_the_rule() {
         let translated = translated_rules();
         for relation in [
-            datalog::Solver::MAIN_STEP,
-            datalog::Solver::STACK_EMPTY,
-            datalog::Solver::ACTIVE,
+            datalog::MAIN_STEP,
+            datalog::STACK_EMPTY,
+            datalog::ACTIVE,
             datalog::Solver::ACTIVATION_TIMING,
         ] {
             assert!(

@@ -7,7 +7,7 @@ use vocabulary_macros::EventArgs;
 
 /// Choice id for picking which revealed cards to cast (701.20a, “you may cast any of those
 /// cards”, 702.60a).
-pub const REVEAL_CAST: terms::ChoiceId = terms::ChoiceId("701.20a/reveal-cast");
+pub const CHOOSE_REVEALED_CAST: terms::ChoiceId = terms::ChoiceId("701.20a/reveal-cast");
 
 /// 701.20a To reveal a card, show that card to all players for a brief time.
 ///

@@ -43,5 +43,5 @@ use crate::prelude::*;
 /// is the 116.2j special action.
 #[keyword("702.106/hidden-agenda")]
 pub fn hidden_agenda() -> logic::Keyword {
-    secretly_choose_names(1).when_put_into(COMMAND).face_down()
+    secretly_choose_names(1).when_put_into(COMMAND_ZONE).face_down()
 }

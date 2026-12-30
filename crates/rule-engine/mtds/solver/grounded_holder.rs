@@ -26,7 +26,7 @@ pub fn grounded_holder(
     };
     let holder_term = Term::Val(Value::Entity(holder.to_bits()));
     let replace_subject = |term: Term| {
-        if term == Term::Var(datalog::Solver::X_VAR) || term == Term::Var(datalog::Solver::Y_VAR) {
+        if term == Term::Var(datalog::X_VAR) || term == Term::Var(datalog::Y_VAR) {
             holder_term
         } else {
             term
@@ -56,15 +56,14 @@ pub fn grounded_holder(
         .collect();
     let y_is_grounded = grounded.iter().all(|literal| match literal {
         Literal::Pos(atom) | Literal::Neg(atom) => {
-            atom.terms.iter().all(|term| term != &Term::Var(datalog::Solver::Y_VAR))
+            atom.terms.iter().all(|term| term != &Term::Var(datalog::Y_VAR))
         }
         Literal::Cmp(left, _, right) => {
-            left != &Term::Var(datalog::Solver::Y_VAR)
-                && right != &Term::Var(datalog::Solver::Y_VAR)
+            left != &Term::Var(datalog::Y_VAR) && right != &Term::Var(datalog::Y_VAR)
         }
-        Literal::Count { body, .. } => body
-            .iter()
-            .all(|atom| atom.terms.iter().all(|term| term != &Term::Var(datalog::Solver::Y_VAR))),
+        Literal::Count { body, .. } => {
+            body.iter().all(|atom| atom.terms.iter().all(|term| term != &Term::Var(datalog::Y_VAR)))
+        }
     });
     if y_is_grounded {
         Ok(grounded)

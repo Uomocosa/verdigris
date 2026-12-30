@@ -9,7 +9,7 @@ pub fn translate_zone_is(zone: vocabulary::terms::ZoneName) -> Vec<Literal> {
     vec![Literal::Pos(Atom {
         rel: datalog::Solver::ZONE_NAME,
         terms: vec![
-            Term::Var(datalog::Solver::Y_VAR),
+            Term::Var(datalog::Y_VAR),
             Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
         ],
     })]
@@ -46,7 +46,7 @@ mod tests {
             vec![Literal::Pos(Atom {
                 rel: datalog::Solver::ZONE_NAME,
                 terms: vec![
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Val(Value::Sym("Battlefield")),
                 ],
             })]

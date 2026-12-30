@@ -10,11 +10,10 @@ pub fn eval_controlled_by<E: EventArgs>(
     event: &E,
     viewpoint: Option<Entity>,
 ) -> bool {
-    let you =
-        answers.resolve(rules::ArgRef::from(rules::YOU), event).and_then(|value| match value {
-            rules::ArgValue::Player(player) => Some(player),
-            _ => None,
-        });
+    let you = answers.resolve(rules::YOU, event).and_then(|value| match value {
+        rules::ArgValue::Player(player) => Some(player),
+        _ => None,
+    });
     let members = answers.players_in_game(set, you);
     viewpoint.is_some_and(|subject| {
         answers.entities.get(subject).is_ok_and(|entity| {

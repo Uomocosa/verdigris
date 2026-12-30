@@ -21,7 +21,7 @@ pub fn compile_base_restrictions<E: DatalogEvent>(
             &shape,
             card,
             holder,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             candidate,
             &mut scratch,
             &mut scratch_next,
@@ -60,10 +60,7 @@ mod tests {
             };
             let candidate = Atom {
                 rel: Rel("candidate"),
-                terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
-                ],
+                terms: vec![Term::Var(datalog::X_VAR), Term::Var(datalog::Y_VAR)],
             };
             let (compiled, base_next) = compile_base_restrictions(
                 &event,

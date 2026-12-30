@@ -29,7 +29,7 @@ pub fn push_three_term_actions(
         let card = Entity::from_bits(*card);
         stack_zone.is_some_and(|stack_zone| answers.rules.entities.get(card).is_ok_and(|found| found.get::<zones::InZone>().is_some_and(|in_zone| **in_zone == stack_zone)))
     };
-    for row in derived.matching(&frogmyr::Rel("candidate"), &[Term::Var("E"), Term::Var(datalog::Solver::X_VAR), Term::Var(datalog::Solver::Y_VAR)]) {
+    for row in derived.matching(&frogmyr::Rel("candidate"), &[Term::Var("E"), Term::Var(datalog::X_VAR), Term::Var(datalog::Y_VAR)]) {
         let (Some(Value::Sym(symbol)), Some(Value::Entity(card)), Some(Value::Entity(who))) = (row.first(), row.get(1), row.get(2)) else { continue; };
         let decide = |ids, performs| datalog::Solver::candidate_legality(derived, symbol, Value::Entity(*card), Value::Entity(*who), ids, performs);
         if (*symbol == *events::Play::ID || *symbol == *events::Cast::ID) && on_stack(card) {

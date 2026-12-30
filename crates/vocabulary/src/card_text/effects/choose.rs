@@ -40,7 +40,7 @@ pub fn choose(count: impl Into<terms::Amount>, filter: impl Into<logic::Filter>)
         kind: terms::EffectKind::Choose {
             count: count.into(),
             filter: filter.into(),
-            purpose: events::CHOOSE,
+            purpose: events::CHOOSE_OBJECTS,
         },
         follow_ups: [None, None, None, None],
         then: None,

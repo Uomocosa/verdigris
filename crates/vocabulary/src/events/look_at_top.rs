@@ -6,7 +6,7 @@ use bevy::prelude::Entity;
 use vocabulary_macros::EventArgs;
 
 /// Choice id for picking one of the looked-at cards (701.20e, “one of them”).
-pub const LOOK: terms::ChoiceId = terms::ChoiceId("701.20e/look");
+pub const CHOOSE_LOOKED_AT_CARDS: terms::ChoiceId = terms::ChoiceId("701.20e/look");
 
 /// 701.20e Some effects instruct a player to look at one or more cards.
 ///

@@ -44,7 +44,7 @@ pub fn hand_cost_changes(
             vec![Value::Entity(card.to_bits())],
         );
         let _ = facts.add(
-            datalog::Solver::CAST_FROM,
+            datalog::CAST_FROM,
             vec![
                 Value::Entity(card.to_bits()),
                 Value::Sym(datalog::Solver::zone_name(zones::ZoneName::Hand)),

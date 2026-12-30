@@ -50,7 +50,7 @@ pub fn pair_facts(
         pairs_skipped = pairs_skipped.saturating_add(1);
     }
     if answers.eval(&rules::land_play_available(rules::ArgRef::Arg(events::Play::PLAYER)), &play, None) {
-        let _ = facts.add(datalog::Solver::LAND_PLAY_AVAILABLE, vec![Value::Entity(player.to_bits())]);
+        let _ = facts.add(datalog::LAND_PLAY_AVAILABLE, vec![Value::Entity(player.to_bits())]);
     }
     let Ok(found) = answers.entities.get(card) else { return (pairs_run, pairs_skipped); };
     let Some(in_zone) = found.get::<zones::InZone>() else { return (pairs_run, pairs_skipped); };
@@ -120,11 +120,11 @@ mod tests {
                 &activate_holders,
             );
             assert!(facts.contains(
-                &datalog::Solver::LAND_PLAY_AVAILABLE,
+                &datalog::LAND_PLAY_AVAILABLE,
                 &[Value::Entity(players::PlayerId(*p1).to_bits())]
             ));
             let waived: Vec<&Vec<Value>> = facts.matching(
-                &datalog::Solver::WAIVED,
+                &datalog::WAIVED,
                 &[
                     Term::Val(Value::Sym(*events::Play::ID)),
                     Term::Val(Value::Entity(forest.to_bits())),
@@ -167,11 +167,11 @@ mod tests {
                 &activate_holders,
             );
             for row in facts.matching(
-                &datalog::Solver::WAIVED,
+                &datalog::WAIVED,
                 &[
                     Term::Var("E"),
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::X_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Var("I"),
                 ],
             ) {

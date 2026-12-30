@@ -17,7 +17,7 @@ pub fn translatable_restriction<E: Event>(
         &restriction.condition.bind(event),
         card,
         holder,
-        datalog::Solver::X_VAR,
+        datalog::X_VAR,
         candidate,
         &mut scratch,
         &mut scratch_next,

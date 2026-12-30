@@ -19,7 +19,7 @@ pub fn translate_points_to_subject(
         && holder.is_none_or(|held| *reference != held)
     {
         return Some(vec![Literal::Pos(Atom {
-            rel: datalog::Solver::YOU_CONTROL,
+            rel: datalog::YOU_CONTROL,
             terms: vec![Term::Var(subject)],
         })]);
     }
@@ -29,12 +29,12 @@ pub fn translate_points_to_subject(
         && rules::ArgRef::Arg(*id) == held
     {
         let mut joined = vec![Literal::Pos(Atom {
-            rel: datalog::Solver::CONTROLLER,
+            rel: datalog::CONTROLLER,
             terms: vec![Term::Var(subject), Term::Var("W")],
         })];
         joined.push(Literal::Pos(Atom {
-            rel: datalog::Solver::CONTROLLER,
-            terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("W")],
+            rel: datalog::CONTROLLER,
+            terms: vec![Term::Var(datalog::Y_VAR), Term::Var("W")],
         }));
         return Some(joined);
     }
@@ -43,19 +43,19 @@ pub fn translate_points_to_subject(
         && rules::ArgRef::Arg(*id) == held
     {
         let mut joined = vec![Literal::Pos(Atom {
-            rel: datalog::Solver::OWNER,
+            rel: datalog::OWNER,
             terms: vec![Term::Var(subject), Term::Var("W")],
         })];
         joined.push(Literal::Pos(Atom {
-            rel: datalog::Solver::OWNER,
-            terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("W")],
+            rel: datalog::OWNER,
+            terms: vec![Term::Var(datalog::Y_VAR), Term::Var("W")],
         }));
         return Some(joined);
     }
     if *component == rules::ComponentRef::relation::<cards::Blocking>() && *reference == held {
         return Some(vec![Literal::Pos(Atom {
-            rel: datalog::Solver::BLOCKING,
-            terms: vec![Term::Var(subject), Term::Var(datalog::Solver::Y_VAR)],
+            rel: datalog::BLOCKING,
+            terms: vec![Term::Var(subject), Term::Var(datalog::Y_VAR)],
         })]);
     }
     None
@@ -86,16 +86,16 @@ mod tests {
             translate_points_to_subject(
                 &rules::points_to::<cards::Controller>(controller),
                 holder,
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             ),
             Some(vec![
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::CONTROLLER,
-                    terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("W"),],
+                    rel: datalog::CONTROLLER,
+                    terms: vec![Term::Var(datalog::X_VAR), Term::Var("W"),],
                 }),
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::CONTROLLER,
-                    terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("W"),],
+                    rel: datalog::CONTROLLER,
+                    terms: vec![Term::Var(datalog::Y_VAR), Term::Var("W"),],
                 }),
             ])
         );
@@ -103,7 +103,7 @@ mod tests {
             translate_points_to_subject(
                 &rules::points_to::<cards::Controller>(controller),
                 None,
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             ),
             None
         );
@@ -116,11 +116,11 @@ mod tests {
             translate_points_to_subject(
                 &rules::points_to::<cards::Controller>(events::Attack::PLAYER),
                 holder,
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             ),
             Some(vec![Literal::Pos(Atom {
-                rel: datalog::Solver::YOU_CONTROL,
-                terms: vec![Term::Var(datalog::Solver::X_VAR)],
+                rel: datalog::YOU_CONTROL,
+                terms: vec![Term::Var(datalog::X_VAR)],
             })])
         );
     }
@@ -130,26 +130,23 @@ mod tests {
         let holder = Some(rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE));
         let blocking = rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE);
         assert_eq!(
-            translate_points_to_subject(&blocking, holder, datalog::Solver::X_VAR),
+            translate_points_to_subject(&blocking, holder, datalog::X_VAR),
             Some(vec![Literal::Pos(Atom {
-                rel: datalog::Solver::BLOCKING,
-                terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
-                ],
+                rel: datalog::BLOCKING,
+                terms: vec![Term::Var(datalog::X_VAR), Term::Var(datalog::Y_VAR),],
             })])
         );
         let foreign = rules::points_to::<cards::Blocking>(events::AssignCombatDamage::TARGET);
         assert_eq!(
-            translate_points_to_subject(&foreign, holder, datalog::Solver::X_VAR),
+            translate_points_to_subject(&foreign, holder, datalog::X_VAR),
             None
         );
         assert_eq!(
-            translate_points_to_subject(&blocking, None, datalog::Solver::X_VAR),
+            translate_points_to_subject(&blocking, None, datalog::X_VAR),
             None
         );
         assert_eq!(
-            translate_points_to_subject(&rules::Condition::True, holder, datalog::Solver::X_VAR),
+            translate_points_to_subject(&rules::Condition::True, holder, datalog::X_VAR),
             None
         );
     }
@@ -184,16 +181,16 @@ mod tests {
                     events::AbilityContext::SPELL_OR_ABILITY
                 )),
                 holder,
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             ),
             Some(vec![
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::OWNER,
-                    terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("W"),],
+                    rel: datalog::OWNER,
+                    terms: vec![Term::Var(datalog::X_VAR), Term::Var("W"),],
                 }),
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::OWNER,
-                    terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("W"),],
+                    rel: datalog::OWNER,
+                    terms: vec![Term::Var(datalog::Y_VAR), Term::Var("W"),],
                 }),
             ])
         );
@@ -203,7 +200,7 @@ mod tests {
                     events::AbilityContext::SPELL_OR_ABILITY
                 )),
                 None,
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             ),
             None,
             "702.140a: same owner as the holder needs the holder to join against"

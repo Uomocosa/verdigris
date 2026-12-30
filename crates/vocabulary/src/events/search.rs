@@ -6,7 +6,7 @@ use bevy::prelude::Entity;
 use vocabulary_macros::EventArgs;
 
 /// Choice id for choosing which cards a search finds (CR 701.23a).
-pub const SEARCH: terms::ChoiceId = terms::ChoiceId("701.23/search");
+pub const CHOOSE_SEARCHED_CARDS: terms::ChoiceId = terms::ChoiceId("701.23/search");
 
 /// The CR 701.23 search action. An `Attempt` announces the search; the `Did` carries the cards
 /// the search found in `found` (empty while the search is only announced).
@@ -80,6 +80,9 @@ mod tests {
         );
         assert_eq!(Search::ID, terms::EventId("701.23/search"));
         assert_eq!(Search::HOLDER, terms::ArgRef::Arg(Search::PLAYER));
-        assert_eq!(super::SEARCH, terms::ChoiceId("701.23/search"));
+        assert_eq!(
+            super::CHOOSE_SEARCHED_CARDS,
+            terms::ChoiceId("701.23/search")
+        );
     }
 }

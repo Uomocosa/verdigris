@@ -8,7 +8,7 @@ use crate::turns;
 
 pub fn step_literal(step: turns::Step) -> Vec<Literal> {
     vec![Literal::Pos(Atom {
-        rel: datalog::Solver::STEP,
+        rel: datalog::STEP,
         terms: vec![Term::Val(Value::Sym(datalog::Solver::step_symbol(step)))],
     })]
 }
@@ -30,7 +30,7 @@ mod tests {
         assert_eq!(
             step_literal(turns::Step::Upkeep),
             vec![Literal::Pos(Atom {
-                rel: datalog::Solver::STEP,
+                rel: datalog::STEP,
                 terms: vec![Term::Val(Value::Sym("Upkeep"))],
             })]
         );

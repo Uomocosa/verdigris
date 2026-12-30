@@ -113,8 +113,8 @@ mod tests {
                     "candidate",
                     vec![
                         event,
-                        frogmyr::Term::Var(datalog::Solver::X_VAR),
-                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        frogmyr::Term::Var(datalog::X_VAR),
+                        frogmyr::Term::Var(datalog::Y_VAR),
                     ],
                 )),
                 condition,
@@ -122,8 +122,8 @@ mod tests {
                     "waived",
                     vec![
                         event,
-                        frogmyr::Term::Var(datalog::Solver::X_VAR),
-                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        frogmyr::Term::Var(datalog::X_VAR),
+                        frogmyr::Term::Var(datalog::Y_VAR),
                         id,
                     ],
                 )),
@@ -134,15 +134,15 @@ mod tests {
                 "violates",
                 vec![
                     event,
-                    frogmyr::Term::Var(datalog::Solver::X_VAR),
-                    frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    frogmyr::Term::Var(datalog::X_VAR),
+                    frogmyr::Term::Var(datalog::Y_VAR),
                     id,
                 ],
             ),
             body: body(frogmyr::Literal::Neg(atom(
                 "has",
                 vec![
-                    frogmyr::Term::Var(datalog::Solver::X_VAR),
+                    frogmyr::Term::Var(datalog::X_VAR),
                     frogmyr::Term::Val(frogmyr::Value::Sym("on_battlefield")),
                 ],
             ))),
@@ -150,8 +150,8 @@ mod tests {
         let holds = atom(
             "holds_0",
             vec![
-                frogmyr::Term::Var(datalog::Solver::X_VAR),
-                frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                frogmyr::Term::Var(datalog::X_VAR),
+                frogmyr::Term::Var(datalog::Y_VAR),
             ],
         );
         datalog_rules.push(frogmyr::Rule {
@@ -159,8 +159,8 @@ mod tests {
                 "violates",
                 vec![
                     event,
-                    frogmyr::Term::Var(datalog::Solver::X_VAR),
-                    frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    frogmyr::Term::Var(datalog::X_VAR),
+                    frogmyr::Term::Var(datalog::Y_VAR),
                     id,
                 ],
             ),
@@ -173,16 +173,13 @@ mod tests {
                     "candidate",
                     vec![
                         event,
-                        frogmyr::Term::Var(datalog::Solver::X_VAR),
-                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        frogmyr::Term::Var(datalog::X_VAR),
+                        frogmyr::Term::Var(datalog::Y_VAR),
                     ],
                 )),
                 frogmyr::Literal::Pos(atom(
                     "controller",
-                    vec![
-                        frogmyr::Term::Var(datalog::Solver::X_VAR),
-                        frogmyr::Term::Var("W"),
-                    ],
+                    vec![frogmyr::Term::Var(datalog::X_VAR), frogmyr::Term::Var("W")],
                 )),
                 frogmyr::Literal::Pos(atom("active", vec![frogmyr::Term::Var("W")])),
             ],
@@ -216,7 +213,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 5);
             assert!(
                 verdicts.iter().any(|(rel, tuple)| {
-                    *rel == datalog::Solver::VIOLATES
+                    *rel == datalog::VIOLATES
                         && tuple.last() == Some(&frogmyr::Value::from(attack::TAPPED))
                 }),
                 "a tapped creature cannot attack"

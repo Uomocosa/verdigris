@@ -14,7 +14,7 @@ pub fn translate_subject_is_one_of_these_players(
         rel: datalog::Solver::PLAYER_FACT,
         terms: vec![term],
     });
-    let you = Term::Var(datalog::Solver::Y_VAR);
+    let you = Term::Var(datalog::Y_VAR);
     match set {
         rules::Players::All => Some(vec![player_fact]),
         rules::Players::You => Some(vec![player_fact, Literal::Cmp(term, CmpOp::Eq, you)]),
@@ -49,33 +49,27 @@ mod tests {
             })
         };
         assert_eq!(
-            translate_subject_is_one_of_these_players(rules::Players::All, datalog::Solver::X_VAR),
-            Some(vec![player_fact(datalog::Solver::X_VAR)])
+            translate_subject_is_one_of_these_players(rules::Players::All, datalog::X_VAR),
+            Some(vec![player_fact(datalog::X_VAR)])
         );
         assert_eq!(
-            translate_subject_is_one_of_these_players(rules::Players::You, datalog::Solver::X_VAR),
+            translate_subject_is_one_of_these_players(rules::Players::You, datalog::X_VAR),
             Some(vec![
-                player_fact(datalog::Solver::X_VAR),
+                player_fact(datalog::X_VAR),
                 Literal::Cmp(
-                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::X_VAR),
                     CmpOp::Eq,
-                    Term::Var(datalog::Solver::Y_VAR)
+                    Term::Var(datalog::Y_VAR)
                 ),
             ])
         );
         assert_eq!(
-            translate_subject_is_one_of_these_players(
-                rules::Players::Opponents,
-                datalog::Solver::X_VAR
-            ),
+            translate_subject_is_one_of_these_players(rules::Players::Opponents, datalog::X_VAR),
             Some(vec![
-                player_fact(datalog::Solver::X_VAR),
+                player_fact(datalog::X_VAR),
                 Literal::Pos(Atom {
                     rel: datalog::Solver::OPPONENT,
-                    terms: vec![
-                        Term::Var(datalog::Solver::Y_VAR),
-                        Term::Var(datalog::Solver::X_VAR)
-                    ],
+                    terms: vec![Term::Var(datalog::Y_VAR), Term::Var(datalog::X_VAR)],
                 }),
             ])
         );
@@ -84,7 +78,7 @@ mod tests {
                 rules::Players::OtherThan(rules::ArgRef::Entity(
                     bevy::prelude::Entity::PLACEHOLDER
                 )),
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             ),
             None,
             "other than a named player needs that player grounded, which a subject condition cannot do"

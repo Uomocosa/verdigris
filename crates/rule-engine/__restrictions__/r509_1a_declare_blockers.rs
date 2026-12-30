@@ -98,8 +98,8 @@ mod tests {
                     "candidate",
                     vec![
                         event,
-                        frogmyr::Term::Var(datalog::Solver::X_VAR),
-                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        frogmyr::Term::Var(datalog::X_VAR),
+                        frogmyr::Term::Var(datalog::Y_VAR),
                     ],
                 )),
                 condition,
@@ -107,8 +107,8 @@ mod tests {
                     "waived",
                     vec![
                         event,
-                        frogmyr::Term::Var(datalog::Solver::X_VAR),
-                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        frogmyr::Term::Var(datalog::X_VAR),
+                        frogmyr::Term::Var(datalog::Y_VAR),
                         id,
                     ],
                 )),
@@ -118,13 +118,13 @@ mod tests {
             frogmyr::Literal::Neg(atom(
                 "has",
                 vec![
-                    frogmyr::Term::Var(datalog::Solver::X_VAR),
+                    frogmyr::Term::Var(datalog::X_VAR),
                     frogmyr::Term::Val(frogmyr::Value::Sym("on_battlefield")),
                 ],
             )),
             frogmyr::Literal::Neg(atom(
                 "you_control",
-                vec![frogmyr::Term::Var(datalog::Solver::X_VAR)],
+                vec![frogmyr::Term::Var(datalog::X_VAR)],
             )),
         ] {
             datalog_rules.push(frogmyr::Rule {
@@ -132,8 +132,8 @@ mod tests {
                     "violates",
                     vec![
                         event,
-                        frogmyr::Term::Var(datalog::Solver::X_VAR),
-                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        frogmyr::Term::Var(datalog::X_VAR),
+                        frogmyr::Term::Var(datalog::Y_VAR),
                         id,
                     ],
                 ),
@@ -162,7 +162,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 4);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
@@ -194,7 +194,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 4);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(land.to_bits()),
@@ -226,7 +226,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 4);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
@@ -238,7 +238,7 @@ mod tests {
             );
             assert!(
                 !verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
@@ -272,7 +272,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 4);
             assert!(
                 !verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(sentry.to_bits()),
@@ -306,7 +306,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 4);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
@@ -323,7 +323,7 @@ mod tests {
             ] {
                 assert!(
                     !verdicts.contains(&(
-                        datalog::Solver::VIOLATES,
+                        datalog::VIOLATES,
                         vec![
                             Value::Sym(*events::DeclareBlocker::ID),
                             Value::Entity(bears.to_bits()),

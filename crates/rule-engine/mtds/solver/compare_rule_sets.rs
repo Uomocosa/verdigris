@@ -5,7 +5,6 @@ use frogmyr::Program;
 use frogmyr::Rel;
 use frogmyr::Rule;
 use frogmyr::Value;
-use vocabulary::datalog::constants::EVENT_ARG;
 
 use crate::datalog;
 use crate::datalog::traits::datalog_event::DatalogEvent;
@@ -83,7 +82,7 @@ pub fn compare_rule_sets<E: DatalogEvent>(
                 rules::ArgValue::Counter(found) => Value::Sym(*found),
                 rules::ArgValue::Entities(_) => return None,
             };
-            let _ = extended.add(EVENT_ARG, vec![Value::Sym(**id), value]);
+            let _ = extended.add(datalog::EVENT_ARG, vec![Value::Sym(**id), value]);
         }
         Some(extended)
     };
@@ -99,9 +98,7 @@ pub fn compare_rule_sets<E: DatalogEvent>(
             .evaluate(&facts)?;
             Ok(derived
                 .iter()
-                .filter(|(rel, _)| {
-                    *rel == datalog::Solver::VIOLATES || *rel == datalog::Solver::WAIVED
-                })
+                .filter(|(rel, _)| *rel == datalog::VIOLATES || *rel == datalog::WAIVED)
                 .map(|(rel, tuple)| (rel, tuple.to_vec()))
                 .collect())
         };
@@ -187,7 +184,7 @@ mod tests {
                 panic!("removing the UNTAPPED violation must change the derived verdicts");
             };
             assert_eq!(actual_only, Vec::<(Rel, Vec<Value>)>::new());
-            assert!(expected_only.contains(&(datalog::Solver::VIOLATES, untapped_tuple.clone())));
+            assert!(expected_only.contains(&(datalog::VIOLATES, untapped_tuple.clone())));
             let mut waived_instead = expected.clone();
             let untapped_rule = waived_instead
                 .iter_mut()
@@ -195,10 +192,10 @@ mod tests {
                     rule.head.terms.contains(&Term::Val(Value::Sym(events::attack::TAPPED.card)))
                 })
                 .unwrap();
-            untapped_rule.head.rel = datalog::Solver::WAIVED;
-            untapped_rule.body.retain(|literal| {
-                !matches!(literal, Literal::Neg(atom) if atom.rel == datalog::Solver::WAIVED)
-            });
+            untapped_rule.head.rel = datalog::WAIVED;
+            untapped_rule.body.retain(
+                |literal| !matches!(literal, Literal::Neg(atom) if atom.rel == datalog::WAIVED),
+            );
             let Err(datalog::VerdictDifference::Differs {
                 expected_only,
                 actual_only,
@@ -206,8 +203,8 @@ mod tests {
             else {
                 panic!("turning the UNTAPPED violation into a waiver must change the verdicts");
             };
-            assert!(expected_only.contains(&(datalog::Solver::VIOLATES, untapped_tuple.clone())));
-            assert!(actual_only.contains(&(datalog::Solver::WAIVED, untapped_tuple)));
+            assert!(expected_only.contains(&(datalog::VIOLATES, untapped_tuple.clone())));
+            assert!(actual_only.contains(&(datalog::WAIVED, untapped_tuple)));
 
             let deal = |amount| events::DealDamage {
                 source: *bears,
@@ -232,7 +229,7 @@ mod tests {
             else {
                 panic!("a 0-damage event must violate 120.8, so the value must bind");
             };
-            assert!(expected_only.contains(&(datalog::Solver::VIOLATES, zero_tuple)));
+            assert!(expected_only.contains(&(datalog::VIOLATES, zero_tuple)));
             assert_eq!(actual_only, Vec::<(Rel, Vec<Value>)>::new());
             assert_eq!(
                 compare_rule_sets(answers, &deal(2), viewer, zero, Vec::new()),

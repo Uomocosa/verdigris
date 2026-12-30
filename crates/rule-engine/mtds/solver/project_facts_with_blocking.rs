@@ -13,7 +13,7 @@ pub fn project_facts_with_blocking(
     let mut facts = datalog::Solver::project_facts(answers, viewer);
     for assignment in assignments {
         let _ = facts.add(
-            datalog::Solver::BLOCKING,
+            datalog::BLOCKING,
             vec![
                 Value::Entity(assignment.blocker.to_bits()),
                 Value::Entity(assignment.attacker.to_bits()),
@@ -52,7 +52,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let facts = project_facts_with_blocking(answers, p2.id, &[assignment]);
             assert!(facts.contains(
-                &datalog::Solver::BLOCKING,
+                &datalog::BLOCKING,
                 &[
                     Value::Entity(blocker.to_bits()),
                     Value::Entity(attacker.to_bits()),
@@ -60,7 +60,7 @@ mod tests {
             ));
             let untouched = project_facts_with_blocking(answers, p2.id, &[]);
             assert!(!untouched.contains(
-                &datalog::Solver::BLOCKING,
+                &datalog::BLOCKING,
                 &[
                     Value::Entity(blocker.to_bits()),
                     Value::Entity(attacker.to_bits()),

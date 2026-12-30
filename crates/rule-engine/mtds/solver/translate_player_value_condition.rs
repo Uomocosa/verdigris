@@ -54,17 +54,12 @@ mod tests {
             panic!("counters(..).is(..) builds a PlayerValue condition");
         };
         assert_eq!(
-            translate_player_value_condition(
-                &counters,
-                *quantity,
-                comparison,
-                datalog::Solver::X_VAR
-            ),
+            translate_player_value_condition(&counters, *quantity, comparison, datalog::X_VAR),
             Ok(vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::COUNTERS,
                     terms: vec![
-                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::X_VAR),
                         Term::Val(Value::Sym(*counters::POISON)),
                         Term::Var("N"),
                     ],
@@ -77,8 +72,7 @@ mod tests {
             panic!("life().is(..) builds a PlayerValue condition");
         };
         assert!(
-            translate_player_value_condition(&life, *quantity, comparison, datalog::Solver::X_VAR)
-                .is_err()
+            translate_player_value_condition(&life, *quantity, comparison, datalog::X_VAR).is_err()
         );
     }
 }

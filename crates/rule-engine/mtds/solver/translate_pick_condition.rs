@@ -21,7 +21,7 @@ pub fn translate_pick_condition(
         _ => None,
     };
     let untranslatable = || datalog::TranslationError::Untranslatable(condition.clone());
-    let x = Term::Var(datalog::Solver::X_VAR);
+    let x = Term::Var(datalog::X_VAR);
     let cmp = |op: CmpOp, entity: bevy::prelude::Entity| {
         let comparison = Literal::Cmp(x, op, Term::Val(Value::Entity(entity.to_bits())));
         vec![vec![comparison]]
@@ -29,9 +29,9 @@ pub fn translate_pick_condition(
     let pos = |rel: frogmyr::Rel, terms: Vec<Term>| Literal::Pos(Atom { rel, terms });
     let in_zone = |zone: ZoneName, holder: bevy::prelude::Entity| {
         vec![vec![pos(
-            datalog::Solver::IN_ZONE,
+            datalog::IN_ZONE,
             vec![
-                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::X_VAR),
                 Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
                 Term::Val(Value::Entity(holder.to_bits())),
             ],
@@ -117,6 +117,8 @@ pub fn translate_pick_condition(
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::logic::ComponentIdentity;
+
     use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::cards;
@@ -134,7 +136,7 @@ mod tests {
 
     use super::translate_pick_condition;
 
-    const SUBJECT: Term = Term::Var(datalog::Solver::X_VAR);
+    const SUBJECT: Term = Term::Var(datalog::X_VAR);
 
     #[test]
     fn test_usage() {
@@ -150,11 +152,8 @@ mod tests {
                 translate_pick_condition(&answers.rules, &effects::creature(), context),
                 Ok(vec![vec![
                     Literal::Pos(Atom {
-                        rel: datalog::Solver::HAS,
-                        terms: vec![
-                            SUBJECT,
-                            Term::Val(Value::Sym(datalog::Solver::ON_BATTLEFIELD)),
-                        ],
+                        rel: datalog::HAS,
+                        terms: vec![SUBJECT, Term::Val(Value::Sym(*cards::OnBattlefield::ID)),],
                     }),
                     Literal::Pos(Atom {
                         rel: datalog::Solver::CONSIDERED_CARD_TYPE,
@@ -175,7 +174,7 @@ mod tests {
                 ),
                 Ok(vec![vec![
                     Literal::Pos(Atom {
-                        rel: datalog::Solver::CONTROLLER,
+                        rel: datalog::CONTROLLER,
                         terms: vec![SUBJECT, Term::Var("W")],
                     }),
                     Literal::Pos(Atom {
@@ -204,7 +203,7 @@ mod tests {
                     player_context
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {
-                    rel: datalog::Solver::IN_ZONE,
+                    rel: datalog::IN_ZONE,
                     terms: vec![
                         SUBJECT,
                         Term::Val(Value::Sym("Hand")),
@@ -219,7 +218,7 @@ mod tests {
                 assert_eq!(
                     translate_pick_condition(&answers.rules, &filter, context),
                     Ok(vec![vec![Literal::Pos(Atom {
-                        rel: datalog::Solver::HAS,
+                        rel: datalog::HAS,
                         terms: vec![SUBJECT, Term::Val(Value::Sym(name))],
                     })]])
                 );
@@ -288,7 +287,7 @@ mod tests {
                     context,
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {
-                    rel: datalog::Solver::IN_ZONE,
+                    rel: datalog::IN_ZONE,
                     terms: vec![
                         SUBJECT,
                         Term::Val(Value::Sym("Graveyard")),
@@ -413,7 +412,7 @@ mod tests {
                 ),
                 Ok(vec![datalog::Solver::shared_zone_literals(
                     zones::ZoneName::Exile,
-                    datalog::Solver::X_VAR,
+                    datalog::X_VAR,
                 )]),
                 "shared zones (exile, stack) translate by location only",
             );
@@ -437,9 +436,9 @@ mod tests {
                     context,
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {
-                    rel: datalog::Solver::OWNER,
+                    rel: datalog::OWNER,
                     terms: [
-                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::X_VAR),
                         Term::Val(Value::Entity(p1.id.to_bits())),
                     ]
                     .to_vec(),

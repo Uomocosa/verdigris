@@ -39,7 +39,7 @@ pub fn waive_untranslated_restrictions(
                     None,
                 )
                 && facts.add(
-                    datalog::Solver::WAIVED,
+                    datalog::WAIVED,
                     vec![
                         Value::Sym(*events::BecomeTarget::ID),
                         Value::Entity(target.to_bits()),
@@ -70,7 +70,7 @@ pub fn waive_untranslated_restrictions(
                     None,
                 )
                 && facts.add(
-                    datalog::Solver::WAIVED,
+                    datalog::WAIVED,
                     vec![
                         Value::Sym(*events::BecomeTarget::ID),
                         Value::Entity(target.to_bits()),
@@ -117,7 +117,7 @@ mod tests {
                 assert!(
                     facts
                         .matching(
-                            &datalog::Solver::WAIVED,
+                            &datalog::WAIVED,
                             &[
                                 Term::Var("EVENT"),
                                 Term::Var("TARGET"),

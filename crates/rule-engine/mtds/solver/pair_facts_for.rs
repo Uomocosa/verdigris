@@ -25,10 +25,7 @@ pub fn pair_facts_for<E: DatalogEvent>(
     let is_activation = E::ID == events::Activate::ID;
     let play_candidate = Atom {
         rel: datalog::Solver::PLAY_CANDIDATE,
-        terms: vec![
-            Term::Var(datalog::Solver::X_VAR),
-            Term::Var(datalog::Solver::Y_VAR),
-        ],
+        terms: vec![Term::Var(datalog::X_VAR), Term::Var(datalog::Y_VAR)],
     };
     let candidate = if is_activation {
         datalog::Solver::candidate_for::<E>()
@@ -43,7 +40,7 @@ pub fn pair_facts_for<E: DatalogEvent>(
         _ => None,
     };
     #[rustfmt::skip]
-    let (waived_rel, waived_prefix) = ability.map_or_else(|| (datalog::Solver::WAIVED, vec![Value::Sym(event_name), Value::Entity(card.to_bits()), Value::Entity(holder.to_bits())]), |index| (datalog::Solver::WAIVED_ACTIVATE, vec![Value::Entity(card.to_bits()), Value::Entity(holder.to_bits()), index]));
+    let (waived_rel, waived_prefix) = ability.map_or_else(|| (datalog::WAIVED, vec![Value::Sym(event_name), Value::Entity(card.to_bits()), Value::Entity(holder.to_bits())]), |index| (datalog::Solver::WAIVED_ACTIVATE, vec![Value::Entity(card.to_bits()), Value::Entity(holder.to_bits()), index]));
     #[rustfmt::skip]
     let (added_rel, added_prefix) = ability.map_or_else(|| (datalog::Solver::ADDED, vec![Value::Entity(card.to_bits()), Value::Entity(holder.to_bits())]), |index| (datalog::Solver::ADDED_ACTIVATE, vec![Value::Entity(card.to_bits()), Value::Entity(holder.to_bits()), index]));
     for restriction in rules::Rules::base_restrictions::<E>() {
@@ -172,7 +169,7 @@ mod tests {
                     &rules::ArgRef::Arg(events::Play::PLAYER),
                 );
                 let waived: Vec<&Vec<Value>> = facts.matching(
-                    &datalog::Solver::WAIVED,
+                    &datalog::WAIVED,
                     &[
                         Term::Val(Value::Sym(*events::Play::ID)),
                         Term::Val(Value::Entity(forest.to_bits())),

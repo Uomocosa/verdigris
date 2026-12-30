@@ -18,9 +18,9 @@ pub fn scope_rule(rule: &mut Rule, scope: datalog::SourceScope, source: Entity) 
     match scope {
         datalog::SourceScope::Card | datalog::SourceScope::Holder => {
             let var = if scope == datalog::SourceScope::Card {
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             } else {
-                datalog::Solver::Y_VAR
+                datalog::Y_VAR
             };
             specialize(&mut rule.head, var);
             for literal in &mut rule.body {
@@ -37,13 +37,13 @@ pub fn scope_rule(rule: &mut Rule, scope: datalog::SourceScope, source: Entity) 
         }
         datalog::SourceScope::Controller | datalog::SourceScope::Owner => {
             let relation = match scope {
-                datalog::SourceScope::Controller => datalog::Solver::CONTROLLER,
-                _ => datalog::Solver::OWNER,
+                datalog::SourceScope::Controller => datalog::CONTROLLER,
+                _ => datalog::OWNER,
             };
             rule.body.push(Literal::Pos(Atom {
                 rel: relation,
                 terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::X_VAR),
                     Term::Val(Value::Entity(source.to_bits())),
                 ],
             }));
@@ -73,8 +73,8 @@ mod tests {
                 rel: Rel("violates"),
                 terms: vec![
                     Term::Val(Value::Sym("509.1a/declare-blocker")),
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::X_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Val(Value::Sym("702.9b/blockers")),
                 ],
             },
@@ -83,16 +83,13 @@ mod tests {
                     rel: Rel("candidate"),
                     terms: vec![
                         Term::Val(Value::Sym("509.1a/declare-blocker")),
-                        Term::Var(datalog::Solver::X_VAR),
-                        Term::Var(datalog::Solver::Y_VAR),
+                        Term::Var(datalog::X_VAR),
+                        Term::Var(datalog::Y_VAR),
                     ],
                 }),
                 Literal::Neg(Atom {
                     rel: Rel("holds_0"),
-                    terms: vec![
-                        Term::Var(datalog::Solver::X_VAR),
-                        Term::Var(datalog::Solver::Y_VAR),
-                    ],
+                    terms: vec![Term::Var(datalog::X_VAR), Term::Var(datalog::Y_VAR)],
                 }),
             ],
         };
@@ -101,20 +98,20 @@ mod tests {
             rule.head.terms,
             vec![
                 Term::Val(Value::Sym("509.1a/declare-blocker")),
-                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::X_VAR),
                 Term::Val(Value::Entity(source.to_bits())),
                 Term::Val(Value::Sym("702.9b/blockers")),
             ]
         );
         assert!(rule.body.iter().all(|literal| match literal {
             Literal::Pos(atom) | Literal::Neg(atom) =>
-                !atom.terms.contains(&Term::Var(datalog::Solver::Y_VAR)),
+                !atom.terms.contains(&Term::Var(datalog::Y_VAR)),
             Literal::Cmp(_, _, _) | Literal::Count { .. } => true,
         }));
         let mut plain = Rule {
             head: Atom {
                 rel: Rel("waived"),
-                terms: vec![Term::Var(datalog::Solver::X_VAR)],
+                terms: vec![Term::Var(datalog::X_VAR)],
             },
             body: Vec::new(),
         };

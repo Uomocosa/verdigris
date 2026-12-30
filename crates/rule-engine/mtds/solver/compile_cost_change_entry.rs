@@ -75,7 +75,7 @@ pub fn compile_cost_change_entry(
                 Term::Val(Value::Int(1))
             };
             let spell_term = if filter.is_some() {
-                Term::Var(datalog::Solver::X_VAR)
+                Term::Var(datalog::X_VAR)
             } else {
                 Term::Val(source_value)
             };
@@ -129,7 +129,7 @@ mod tests {
             assert_eq!(
                 thalia_rules[0].head.terms,
                 vec![
-                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::X_VAR),
                     Term::Val(Value::Entity(thalia.to_bits())),
                     Term::Val(Value::Int(0)),
                     Term::Val(Value::Int(1)),
@@ -144,10 +144,10 @@ mod tests {
                 toll_rules[0].body.iter().any(|literal| matches!(
                     literal,
                     frogmyr::Literal::Pos(atom)
-                        if atom.rel == datalog::Solver::CAST_FROM
+                        if atom.rel == datalog::CAST_FROM
                             && atom.terms
                                 == vec![
-                                    Term::Var(datalog::Solver::X_VAR),
+                                    Term::Var(datalog::X_VAR),
                                     Term::Val(Value::Sym(datalog::Solver::zone_name(
                                         vocabulary::terms::ZoneName::Graveyard,
                                     ))),

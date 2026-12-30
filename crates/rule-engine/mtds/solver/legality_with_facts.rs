@@ -1,5 +1,4 @@
 use frogmyr::Value;
-use vocabulary::datalog::constants::EVENT_ARG;
 
 use crate::datalog;
 use crate::datalog::traits::datalog_event::DatalogEvent;
@@ -46,7 +45,7 @@ pub fn legality_with_facts<E: DatalogEvent>(
             rules::ArgValue::Counter(found) => Value::Sym(*found),
             rules::ArgValue::Entities(_) => return Ok(None),
         };
-        let _ = extended.add(EVENT_ARG, vec![Value::Sym(**id), value]);
+        let _ = extended.add(datalog::EVENT_ARG, vec![Value::Sym(**id), value]);
         argued.push(value);
     }
     let (card_value, holder_value) = match argued.as_slice() {
@@ -61,7 +60,7 @@ pub fn legality_with_facts<E: DatalogEvent>(
         let mut key = vec![Value::Sym(*E::ID), card_value, holder_value];
         key.extend(ability);
         key.push(Value::Sym(id.card));
-        derived.contains(&datalog::Solver::VIOLATES, &key)
+        derived.contains(&datalog::VIOLATES, &key)
     };
     let mut reasons: Vec<rules::Why> = Vec::new();
     let modifications = rules::ModificationsCache::new(&answers.rules);
@@ -73,7 +72,7 @@ pub fn legality_with_facts<E: DatalogEvent>(
         }
     }
     for (relation, tuple) in derived.iter() {
-        if *relation != *datalog::Solver::VIOLATES
+        if *relation != *datalog::VIOLATES
             || tuple.first() != Some(&Value::Sym(*E::ID))
             || tuple.get(1) != Some(&card_value)
             || tuple.get(2) != Some(&holder_value)

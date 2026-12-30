@@ -15,7 +15,7 @@ pub fn shared_zone_literals(
     };
     vec![
         Literal::Pos(Atom {
-            rel: datalog::Solver::IN_ZONE,
+            rel: datalog::IN_ZONE,
             terms: vec![
                 Term::Var(subject),
                 Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
@@ -50,7 +50,7 @@ mod tests {
             shared_zone_literals(zones::ZoneName::Exile, "X"),
             vec![
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::IN_ZONE,
+                    rel: datalog::IN_ZONE,
                     terms: vec![
                         Term::Var("X"),
                         Term::Val(Value::Sym("Exile")),

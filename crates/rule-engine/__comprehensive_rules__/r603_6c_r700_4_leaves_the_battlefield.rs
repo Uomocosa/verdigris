@@ -535,7 +535,7 @@ mod tests {
                             Term::Var("T"),
                             Term::Val(Value::Int(i64::from(return_seq))),
                             Term::Var("O"),
-                            Term::Var(datalog::Solver::X_VAR),
+                            Term::Var(datalog::X_VAR),
                         ],
                     )
                     .len();
