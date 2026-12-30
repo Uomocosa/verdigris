@@ -330,3 +330,68 @@ fn mistbind_clique_taps_all_lands_the_target_player_controls() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn mistbind_clique_only_the_championing_clique_triggers_for_its_own_champion_exile() -> TestResult {
+    let (mut game, [p1, p2]) = MockGame::new([
+        P1.hand([MISTBIND_CLIQUE]).mana_pool(mana![3, U]).battlefield([
+            MISTBIND_CLIQUE,
+            LATCHKEY_FAERIE,
+            FOREST,
+        ]),
+        P2.battlefield([FOREST, FOREST]),
+    ]);
+    let [clique_card] = game.player(p1).cards_in(HAND).exactly::<1>(MISTBIND_CLIQUE)?;
+    let [own_faerie] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LATCHKEY_FAERIE)?;
+    let [own_forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+    let [foe_forest_1, foe_forest_2] =
+        game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(FOREST)?;
+    game.play([p1.cast(clique_card).pass_priority(), p2.pass_priority()])?;
+    for _ in 0..30 {
+        if game.pending_choice().is_some() {
+            break;
+        }
+        game.pass_priority_all()?;
+        game.tick();
+    }
+    game.play([p1.accept()])?;
+    game.tick();
+    game.tick();
+    game.play([p1.choose([own_faerie])])?;
+    game.tick();
+    game.tick();
+    assert!(game.moved(own_faerie).to(EXILE).of(p1));
+    let mut land_tap_triggers = 0usize;
+    for _ in 0..30 {
+        match game.pending_choice() {
+            Some(actions::Choice::Pick(order)) if order.id == ORDER_TRIGGERS => {
+                let instances: Vec<Entity> = order.fixed().unwrap().iter().copied().collect();
+                game.play([p1.order_triggers([instances[0], instances[1]])])?;
+            }
+            Some(_) if game.target_choice().is_some() => {
+                land_tap_triggers += 1;
+                game.play([
+                    TestPlayerActions::of(p1).targeting(p2).pass_priority(),
+                    p2.pass_priority(),
+                ])?;
+                game.tick();
+                continue;
+            }
+            Some(_) => break,
+            None => {}
+        }
+        game.pass_priority_all()?;
+        game.tick();
+        if game.pending_choice().is_none() && game.stack().count() == 0 && land_tap_triggers > 0 {
+            break;
+        }
+    }
+    assert_eq!(
+        land_tap_triggers, 1,
+        "Mistbind Clique: 'When a Faerie is championed with this creature' triggers only for the Cliques whose own champion ability exiled the Faerie"
+    );
+    assert!(game.is_tapped(foe_forest_1));
+    assert!(game.is_tapped(foe_forest_2));
+    assert!(!game.is_tapped(own_forest));
+    Ok(())
+}
