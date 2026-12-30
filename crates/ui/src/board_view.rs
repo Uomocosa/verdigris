@@ -99,6 +99,21 @@ impl BoardView {
         self.engine = EngineHost::new_two_player();
         self.refresh(None, cx);
     }
+
+    #[must_use]
+    pub fn table_path(width: f32, height: f32) -> &'static str {
+        if width >= height {
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/assets/table/table-landscape.jpg"
+            )
+        } else {
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/assets/table/table-portrait.jpg"
+            )
+        }
+    }
 }
 
 #[atomic_delegates]
@@ -161,8 +176,14 @@ impl BoardView {
         viewport_height: f32,
     ) -> Vec<gpui::AnyElement> {
     }
+    pub(crate) fn board_scale(width: f32, height: f32) -> f32 {}
+    pub(crate) fn corners(width: f32, height: f32, scale: f32) -> gpui::AnyElement {}
+    pub(crate) fn edge(width: f32, height: f32) -> gpui::AnyElement {}
     pub(crate) fn mat(width: f32, height: f32) -> gpui::AnyElement {}
-    pub(crate) fn midline(width: f32, height: f32) -> gpui::AnyElement {}
+    pub(crate) fn midline(width: f32, height: f32, y: f32) -> gpui::AnyElement {}
+    pub(crate) fn midline_ends(width: f32, height: f32) -> (f32, f32) {}
+    pub(crate) fn table_image(path: &std::path::Path) -> Option<std::sync::Arc<gpui::RenderImage>> {
+    }
     pub(crate) fn step_label(step: turns::Step) -> String {}
     pub(crate) fn win_overlay(board: &BoardSnapshot) -> Option<gpui::AnyElement> {}
     pub(crate) fn about_handlers(cx: &Context<Self>) -> views::AboutHandlers {}
@@ -347,6 +368,14 @@ mod tests {
             }),
         };
         hover.run(&config).expect("board view hover MP4 preview");
+    }
+
+    #[test]
+    fn table_path_selects_the_picture_for_the_window() {
+        assert!(BoardView::table_path(1280.0, 800.0).ends_with("table-landscape.jpg"));
+        assert!(BoardView::table_path(2560.0, 1080.0).ends_with("table-landscape.jpg"));
+        assert!(BoardView::table_path(800.0, 1280.0).ends_with("table-portrait.jpg"));
+        assert!(BoardView::table_path(800.0, 800.0).ends_with("table-landscape.jpg"));
     }
 
     #[test]
