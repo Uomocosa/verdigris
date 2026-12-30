@@ -146,4 +146,104 @@ mod tests {
         assert!(bar_text.contains("Creature"));
         assert!(bar_text.contains("scale(1 1.08)"));
     }
+
+    #[test]
+    fn credits_lines_align_and_artist_follows_en() {
+        let face = CardFace {
+            name: "Colossal Dreadmaw".to_owned(),
+            frame: Frame::Green,
+            mana_cost: Vec::new(),
+            type_line: TextLine {
+                words: "Creature".to_owned(),
+                change: Change::Printed,
+            },
+            rules_text: Vec::new(),
+            flavor_text: None,
+            power_toughness: None,
+            badges: Vec::new(),
+            counters: Vec::new(),
+            is_tapped: false,
+            credits: Some(Credits {
+                rarity: Some('C'),
+                collector_number: "0646".to_owned(),
+                set_code: "j25".to_owned(),
+                artist: "Jesper Ejsing".to_owned(),
+                year: 2024,
+            }),
+        };
+        let pictures = Pictures::default();
+        let options = CardFace::svg_options(&pictures);
+        let svg = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"744\" height=\"1040\" viewBox=\"0 0 744 1040\"><rect width=\"744\" height=\"1040\" fill=\"#000000\"/>{}</svg>",
+            Page::credits_svg(&face)
+        );
+        let tree = usvg::Tree::from_str(&svg, &options).expect("credits svg parses");
+        let mut pixmap = tiny_skia::Pixmap::new(744, 1040).expect("pixmap");
+        resvg::render(
+            &tree,
+            tiny_skia::Transform::identity(),
+            &mut pixmap.as_mut(),
+        );
+        let data = pixmap.data();
+        let ink_at = |x: usize, y: usize| {
+            let i = (y * 744 + x) * 4;
+            let channel = |offset: usize| data.get(i + offset).copied().unwrap_or(0);
+            channel(0) > 150 && channel(1) > 150 && channel(2) > 150
+        };
+        let mut bands: Vec<(usize, usize)> = Vec::new();
+        for y in (0..1040).filter(|&y| (0..744).any(|x| ink_at(x, y))) {
+            match bands.last_mut() {
+                Some((_, bottom)) if y <= *bottom + 4 => *bottom = y,
+                _ => bands.push((y, y)),
+            }
+        }
+        assert_eq!(bands.len(), 2, "two credits lines plus copyright band");
+        let left_edge = |band: (usize, usize)| {
+            let (top, bottom) = band;
+            (0..744).find(|&x| (top..=bottom).any(|yy| ink_at(x, yy))).expect("band has ink")
+        };
+        let first_left = left_edge(bands.first().copied().expect("first band"));
+        let second_left = left_edge(bands.get(1).copied().expect("second band"));
+        assert!(
+            first_left.abs_diff(second_left) <= 2,
+            "lines start together: {first_left} vs {second_left}"
+        );
+        assert!(
+            (47..=51).contains(&first_left),
+            "left edge at x48: {first_left}"
+        );
+        let band = bands.get(1).copied().expect("second band");
+        let (band_top, band_bottom) = band;
+        let column_ink = |x: usize| (band_top..=band_bottom).any(|yy| ink_at(x, yy));
+        let mut widest = (0_usize, 0_usize, 0_usize);
+        let mut run_start = None;
+        for x in 120..=160_usize {
+            if column_ink(x) {
+                if let Some(start) = run_start.take() {
+                    let width = x - start;
+                    let (best_width, _, _) = widest;
+                    if width > best_width {
+                        widest = (width, start, x);
+                    }
+                }
+            } else if run_start.is_none() {
+                run_start = Some(x);
+            }
+        }
+        let (gap_width, _, artist_start) = widest;
+        assert!(
+            (8..=14).contains(&gap_width),
+            "about 10 units between EN and the artist, gap is {gap_width}"
+        );
+        assert!(
+            (137..=141).contains(&artist_start),
+            "artist starts where the mock-up puts it (139): {artist_start}"
+        );
+        let artist_end = (artist_start..400).rev().find(|&x| column_ink(x)).expect("artist ink");
+        let artist_width = artist_end + 1 - artist_start;
+        assert!(
+            (105..=118).contains(&artist_width),
+            "artist in small capitals is wider than plain text: {artist_width}"
+        );
+    }
 }

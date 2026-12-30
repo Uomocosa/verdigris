@@ -15,39 +15,49 @@ pub fn credits_svg(face: &CardFace) -> String {
     } else {
         credits.collector_number.clone()
     };
-    let mut lines: Vec<String> = Vec::new();
-    if !number.is_empty() {
-        lines.push(CardFace::escape_text(&number));
-    }
-    let mut second = String::new();
-    if !credits.set_code.is_empty() {
-        let _ = write!(
-            second,
-            "{} \u{2022} EN",
-            CardFace::escape_text(&credits.set_code.to_uppercase())
-        );
-    }
-    if !credits.artist.is_empty() {
-        let space = if second.is_empty() { "" } else { " " };
-        let _ = write!(
-            second,
-            "<tspan font-family=\"Alegreya\" font-size=\"19\" font-weight=\"700\" font-variation-settings=\"'wght' 700\" letter-spacing=\"0\">{space}{}</tspan>",
-            CardFace::escape_text(&credits.artist)
-        );
-    }
-    if !second.is_empty() {
-        lines.push(second);
-    }
-    if !lines.is_empty() {
-        let first = lines.first().cloned().unwrap_or_default();
-        let rest = lines.get(1).map_or_else(String::new, |second| {
-            format!("<tspan dy=\"19\">{second}</tspan>")
-        });
+    let first_baseline = full::constants::CREDITS_Y + full::constants::CREDITS_TEXT_SIZE;
+    let second_baseline = if number.is_empty() {
+        None
+    } else {
         let _ = write!(
             out,
-            "<text x=\"{}\" y=\"{}\" font-family=\"Inter\" font-size=\"{}\" font-weight=\"600\" font-variation-settings=\"'wght' 600\" fill=\"#ffffff\" letter-spacing=\"1.2\">{first}{rest}</text>",
+            "<text x=\"{}\" y=\"{}\" font-family=\"Inter\" font-size=\"{}\" font-weight=\"600\" font-variation-settings=\"'wght' 600\" fill=\"#ffffff\" letter-spacing=\"1.2\">{}</text>",
             full::constants::CREDITS_X,
-            full::constants::CREDITS_Y + full::constants::CREDITS_TEXT_SIZE,
+            first_baseline,
+            full::constants::CREDITS_TEXT_SIZE,
+            CardFace::escape_text(&number),
+        );
+        Some(first_baseline + full::constants::CREDITS_LINE_HEIGHT)
+    };
+    let has_set = !credits.set_code.is_empty();
+    let has_artist = !credits.artist.is_empty();
+    if has_set || has_artist {
+        let prefix = if has_set {
+            format!(
+                "{} \u{2022} EN",
+                CardFace::escape_text(&credits.set_code.to_uppercase())
+            )
+        } else {
+            String::new()
+        };
+        let artist = if has_artist {
+            let gap = if has_set {
+                full::constants::CREDITS_ARTIST_GAP
+            } else {
+                0.0
+            };
+            format!(
+                "<tspan dx=\"{gap}\" font-family=\"Alegreya\" font-size=\"19\" font-weight=\"700\" font-variation-settings=\"'wght' 700\" font-variant=\"small-caps\" letter-spacing=\"0\">{}</tspan>",
+                CardFace::escape_text(&credits.artist)
+            )
+        } else {
+            String::new()
+        };
+        let _ = write!(
+            out,
+            "<text x=\"{}\" y=\"{}\" font-family=\"Inter\" font-size=\"{}\" font-weight=\"600\" font-variation-settings=\"'wght' 600\" fill=\"#ffffff\" letter-spacing=\"1.2\">{prefix}{artist}</text>",
+            full::constants::CREDITS_X,
+            second_baseline.unwrap_or(first_baseline),
             full::constants::CREDITS_TEXT_SIZE,
         );
     }

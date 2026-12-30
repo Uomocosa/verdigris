@@ -16,5 +16,6 @@ pub const OUTER_BORDER: &str = "#15130f";
 /// alpha must un-premultiply.
 pub const MAX_CACHED_PICTURES: usize = 64;
 
-/// Side of the square noise tile drawn once per texture and repeated.
+/// Smallest side of a noise tile, drawn once per texture and repeated; a low
+/// frequency gets a larger tile (see `noise_texture`).
 pub const NOISE_TILE_SIZE: u32 = 128;

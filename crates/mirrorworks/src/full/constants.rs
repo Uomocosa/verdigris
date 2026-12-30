@@ -128,4 +128,9 @@ pub const CREDITS_COPYRIGHT_Y: f32 = 988.0;
 
 pub const CREDITS_TEXT_SIZE: f32 = 17.5;
 
+/// Line height of the two credits lines, and the gap before the artist after "EN".
+pub const CREDITS_LINE_HEIGHT: f32 = 19.0;
+
+pub const CREDITS_ARTIST_GAP: f32 = 8.0;
+
 pub const COPYRIGHT_TEXT_SIZE: f32 = 17.0;
