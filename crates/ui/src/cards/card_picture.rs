@@ -28,7 +28,7 @@ impl CardPicture {
     pub fn picture(&self, shape: Shape, width_px: u32) -> Option<TiltSource> {}
 
     #[must_use]
-    pub fn actionable_shadows(card: &CardSnapshot) -> Vec<BoxShadow> {}
+    pub fn actionable_shadows(card: &CardSnapshot, width: f32) -> Vec<BoxShadow> {}
 }
 
 impl CardPicture {

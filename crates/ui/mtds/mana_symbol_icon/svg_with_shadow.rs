@@ -1,10 +1,10 @@
-use std::path::Path;
+use std::sync::Arc;
 
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, img, px, rgb};
+use gpui::{AnyElement, IntoElement, ParentElement, RenderImage, Styled, div, img, px, rgb};
 
 use crate::cards;
 
-pub fn svg_with_shadow(path: &Path, diameter: f32) -> AnyElement {
+pub fn svg_with_shadow(image: &Arc<RenderImage>, diameter: f32) -> AnyElement {
     div()
         .relative()
         .w(px(diameter))
@@ -19,7 +19,14 @@ pub fn svg_with_shadow(path: &Path, diameter: f32) -> AnyElement {
                 .rounded_full()
                 .bg(rgb(cards::INK)),
         )
-        .child(img(path).absolute().left(px(0.0)).top(px(0.0)).w(px(diameter)).h(px(diameter)))
+        .child(
+            img(Arc::clone(image))
+                .absolute()
+                .left(px(0.0))
+                .top(px(0.0))
+                .w(px(diameter))
+                .h(px(diameter)),
+        )
         .into_any_element()
 }
 

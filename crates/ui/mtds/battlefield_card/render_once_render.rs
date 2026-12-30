@@ -19,13 +19,13 @@ pub fn render_once_render(
     let width = view.width;
     let height = view.height;
     let card = view.card;
-    let shadows = cards::CardPicture::actionable_shadows(&card);
+    let shadows = cards::CardPicture::actionable_shadows(&card, width);
     let corner = cards::BattlefieldCard::corner_radius(width);
     let source = cards::CardPicture::try_from_card(&card, &images).and_then(|picture| {
         let width_px = cards::TiltedImage::whole_number(width * window.scale_factor());
-        picture.picture(Shape::Battlefield, width_px.max(1))
+        picture.picture(Shape::Battlefield, width_px.saturating_mul(2).max(1))
     });
-    let mut tile = div().id(card.entity.to_bits()).relative().rounded(px(corner)).shadow(shadows);
+    let mut tile = div().id(card.entity.to_bits()).relative().rounded(px(corner));
     if let Some(handler) = view.on_click {
         tile = tile.on_click(
             move |event: &ClickEvent, window: &mut Window, app: &mut App| {
@@ -41,13 +41,22 @@ pub fn render_once_render(
             let angle = views::TAPPED_TILT_DEG * tap_progress;
             let (rotated_width, rotated_height) =
                 cards::TiltedImage::rotated_bounds(width, height, angle);
+            let box_height = rotated_height.max(height);
+            let shadow_carrier = div()
+                .absolute()
+                .left(px((rotated_width - width) * 0.5))
+                .top(px((box_height - height) * 0.5))
+                .w(px(width))
+                .h(px(height))
+                .rounded(px(corner))
+                .shadow(shadows.clone());
             let face = source.as_ref().map_or_else(
                 || div().w(px(width)).h(px(height)).into_any_element(),
                 |source| {
                     div()
                         .absolute()
                         .left(px((rotated_width - width) * 0.5))
-                        .top(px((rotated_height - height) * 0.5))
+                        .top(px((box_height - height) * 0.5))
                         .child(cards::TiltedImage {
                             source: source.clone(),
                             degrees: angle,
@@ -57,7 +66,7 @@ pub fn render_once_render(
                         .into_any_element()
                 },
             );
-            tile.w(px(rotated_width)).h(px(rotated_height.max(height))).child(face)
+            tile.w(px(rotated_width)).h(px(box_height)).child(shadow_carrier).child(face)
         },
     )
 }

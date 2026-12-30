@@ -20,6 +20,7 @@ pub fn fan_card(
     hovered_slot: Option<usize>,
     on_click: Option<views::ClickHandler>,
     scale_factor: f32,
+    renderer: gpui::SvgRenderer,
 ) -> AnyElement {
     let stride = views::HandFan::stride(page_visible, view.fan_width);
     let card_width = HAND_CARD_HEIGHT * CARD_ASPECT;
@@ -32,7 +33,6 @@ pub fn fan_card(
     let lift = f32::from(is_hovered) * HAND_FAN_HOVER_LIFT;
     let scale = f32::from(is_hovered).mul_add(HAND_FAN_HOVER_SCALE - 1.0, 1.0);
     let spread = views::HandFan::spread_for(fan_index, hovered_slot);
-    let brightness = if card.is_playable() { 1.0 } else { 0.85 };
     let entering = view.entering.contains(&card.entity);
     let fade_from = f32::from(!entering);
     let spawn_from = if entering { spawn } else { slot };
@@ -61,7 +61,7 @@ pub fn fan_card(
                         .with_spring(
                             ("hand-fan-fade", bits),
                             SpringAnimation::new(FAN_SPRING).to(1.0).from(fade_from),
-                            move |element, fade| element.opacity(fade * brightness),
+                            gpui::Styled::opacity,
                         )
                         .child(div().with_spring(
                             ("hand-fan-scale", bits),
@@ -77,6 +77,7 @@ pub fn fan_card(
                                     on_click.clone(),
                                     &images,
                                     scale_factor,
+                                    renderer.clone(),
                                 ))
                             },
                         )),

@@ -14,6 +14,13 @@ use crate::Resolve;
 /// that trigger on damage being dealt won’t trigger. It also means that replacement effects that
 /// would increase the damage dealt by that source, or would have that source deal that damage to a
 /// different object or player, have no event to replace, so they have no effect.
+///
+/// # Notes
+///
+/// Damage dealt to a battle is not modelled: 120.3h says “Damage dealt to a battle causes that
+/// many defense counters to be removed from that battle.” There is no battle card type, so no
+/// battle exists to take damage or be an “any target” choice (115.4). Needs a `Battle` card
+/// type first; no test can reach a battle until then.
 pub fn r120_3_damage_results(
     mut damage_dealt: MessageReader<Resolve<events::DealDamage>>,
     mut did_damage: MessageWriter<Did<events::DealDamage>>,

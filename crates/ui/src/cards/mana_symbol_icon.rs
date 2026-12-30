@@ -1,7 +1,8 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+use std::sync::Arc;
 
 use atomic_delegate_macros::atomic_delegates;
-use gpui::AnyElement;
+use gpui::{AnyElement, RenderImage, SvgRenderer};
 use verdigris_rule_engine::cards::{Color, ManaSymbol};
 
 use crate::cards;
@@ -14,13 +15,16 @@ pub struct ManaSymbolIcon {
 #[atomic_delegates]
 impl ManaSymbolIcon {
     #[must_use]
-    pub fn element(&self) -> AnyElement {}
+    pub fn element(&self, renderer: &SvgRenderer, scale_factor: f32) -> AnyElement {}
 
     #[must_use]
     pub fn svg_path(symbol: ManaSymbol) -> Option<PathBuf> {}
 
     #[must_use]
-    pub fn svg_with_shadow(path: &Path, diameter: f32) -> AnyElement {}
+    pub fn svg_with_shadow(image: &Arc<RenderImage>, diameter: f32) -> AnyElement {}
+
+    #[must_use]
+    pub fn image(&self, renderer: &SvgRenderer, scale_factor: f32) -> Option<Arc<RenderImage>> {}
 }
 
 impl ManaSymbolIcon {

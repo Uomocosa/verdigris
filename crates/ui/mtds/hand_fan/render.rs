@@ -10,6 +10,7 @@ pub fn render(
     cx: &Context<views::HandFan>,
 ) -> impl IntoElement {
     let scale_factor = window.scale_factor();
+    let renderer = cx.svg_renderer();
     let total = view.cards.len();
     let visible = view.page_visible_count(total);
     let mut root = div()
@@ -17,7 +18,7 @@ pub fn render(
         .flex_col()
         .gap(px(4.0))
         .id(("hand-fan", view.player.to_bits()))
-        .child(view.fan_strip(cx, scale_factor));
+        .child(view.fan_strip(cx, scale_factor, &renderer));
     if total > visible {
         root = root.child(view.page_slider(cx));
     }

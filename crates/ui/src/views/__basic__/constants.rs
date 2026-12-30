@@ -109,6 +109,12 @@ pub const SELECTED_GLOW: u32 = 0xffa5_31ff;
 /// Drop shadow under every card and plate: black at 60% (RRGGBBAA).
 pub const CARD_SHADOW: u32 = 0x0000_0099;
 
+/// Near card shadow from the plan: `0 1 2 black 73%` at a unit of a 140px-wide card (RRGGBBAA).
+pub const CARD_SHADOW_NEAR: u32 = 0x0000_00bb;
+
+/// Far card shadow from the plan: `0 7 14 black 53%` at a unit of a 140px-wide card (RRGGBBAA).
+pub const CARD_SHADOW_FAR: u32 = 0x0000_0088;
+
 /// Diameter of a player's round avatar.
 pub const AVATAR_SIZE: f32 = 72.0;
 

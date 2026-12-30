@@ -1,5 +1,5 @@
+mod area_rotate;
 mod bilinear_pixel;
-mod bilinear_rotate;
 mod blend_opaque;
 mod blend_premultiplied;
 mod fixed_point_index;
@@ -7,8 +7,8 @@ mod render_once_render;
 mod rotated;
 mod rotated_bounds;
 mod whole_number;
+pub use area_rotate::area_rotate;
 pub use bilinear_pixel::bilinear_pixel;
-pub use bilinear_rotate::bilinear_rotate;
 pub use blend_opaque::blend_opaque;
 pub use blend_premultiplied::blend_premultiplied;
 pub use fixed_point_index::fixed_point_index;

@@ -59,7 +59,13 @@ impl TiltedImage {
     ) -> image::Rgba<u8> {
     }
 
-    pub(crate) fn bilinear_rotate(source: &RgbaImage, degrees: f32) -> RgbaImage {}
+    pub(crate) fn area_rotate(
+        source: &RgbaImage,
+        degrees: f32,
+        width_px: u32,
+        height_px: u32,
+    ) -> RgbaImage {
+    }
 
     pub(crate) fn bilinear_pixel(
         source: &RgbaImage,
@@ -149,6 +155,67 @@ mod tests {
         eprintln!("45-degree rotate of a drawn full picture at 292x408: {rotate:?}");
         let again = TiltedImage::rotated(&source, 45, 292, 408).expect("cached frame");
         assert_eq!(image.id, again.id);
+    }
+
+    #[test]
+    fn tilt_ui_png_preview() {
+        use verdigris_rule_engine::testing::COLOSSAL_DREADMAW;
+
+        use crate::cards::BattlefieldCard;
+        use crate::layout;
+        use crate::views::HAND_FAN_HOVER_SCALE;
+
+        let config = testing::preview_config(800, 400);
+        let height = HAND_CARD_HEIGHT;
+        let width = HAND_CARD_HEIGHT * CARD_ASPECT;
+        let mut elements: Vec<PreviewElement> = [0.0_f32, 6.0, 12.0]
+            .into_iter()
+            .map(|degrees| PreviewElement {
+                label: format!("hand_{degrees:.0}_degrees"),
+                build: Box::new(move |_cx: &mut App| {
+                    let card = PreviewCard::new((COLOSSAL_DREADMAW.definition)()).build();
+                    let source =
+                        cards::CardPicture::try_from_card(&card, &cards::CardImageCache::offline())
+                            .expect("dreadmaw picture")
+                            .picture(
+                                Shape::Full,
+                                TiltedImage::whole_number(width * HAND_FAN_HOVER_SCALE),
+                            )
+                            .expect("full picture");
+                    TiltedImage {
+                        source,
+                        degrees,
+                        width,
+                        height,
+                    }
+                    .into_any_element()
+                }),
+            })
+            .collect();
+        for (label, tapped) in [
+            ("battlefield_straight", false),
+            ("battlefield_12_degrees", true),
+        ] {
+            elements.push(PreviewElement {
+                label: label.to_owned(),
+                build: Box::new(move |_cx: &mut App| {
+                    let mut builder = PreviewCard::new((COLOSSAL_DREADMAW.definition)());
+                    if tapped {
+                        builder = builder.tapped();
+                    }
+                    let tile_width = layout::PREFERRED_FIELD_TILE_WIDTH;
+                    BattlefieldCard {
+                        card: builder.build(),
+                        width: tile_width,
+                        height: BattlefieldCard::height_for(tile_width),
+                        on_click: None,
+                    }
+                    .into_any_element()
+                }),
+            });
+        }
+        let scene = testing::preview_scene("tilt", Kind::Component, elements);
+        scene.run(&config).expect("tilt PNG previews");
     }
 
     #[test]

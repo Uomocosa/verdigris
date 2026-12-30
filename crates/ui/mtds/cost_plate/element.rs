@@ -1,8 +1,8 @@
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px, rgba};
+use gpui::{AnyElement, IntoElement, ParentElement, Styled, SvgRenderer, div, px, rgba};
 
 use crate::cards;
 
-pub fn element(plate: &cards::CostPlate) -> AnyElement {
+pub fn element(plate: &cards::CostPlate, renderer: &SvgRenderer, scale_factor: f32) -> AnyElement {
     let width = plate.width;
     let padding = width * cards::COST_PLATE_PADDING_RATIO;
     let icon_diameter = width * cards::COST_PLATE_ICON_RATIO;
@@ -16,7 +16,7 @@ pub fn element(plate: &cards::CostPlate) -> AnyElement {
                 symbol: *symbol,
                 diameter: icon_diameter,
             }
-            .element()
+            .element(renderer, scale_factor)
         })
         .collect();
     div()

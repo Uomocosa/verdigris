@@ -26,4 +26,5 @@ from the art crop and the printing's data, never from a whole-card scan; the dra
 line shows the artist and the Wizards copyright. The same downloads also keep the printing's
 printed text, flavour text, collector number, set code, rarity, year and set icon beside the
 art in that cache; the bundled cards' printed data is committed in `crates/ui/assets/cards/`
-(`<snake_name>.printed.json`, see its `SOURCE.txt`).
+(`<snake_name>.printed.json`, see its `SOURCE.txt`). The board background pictures in
+`crates/ui/assets/table/` are our own work, made for this project.

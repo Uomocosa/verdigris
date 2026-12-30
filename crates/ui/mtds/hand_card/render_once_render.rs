@@ -22,7 +22,7 @@ pub fn render_once_render(
         .w(px(width))
         .h(px(height))
         .rounded(px(cards::HandCard::corner_radius(width)))
-        .shadow(cards::CardPicture::actionable_shadows(&card));
+        .shadow(cards::CardPicture::actionable_shadows(&card, width));
     if let Some(source) = cards::CardPicture::try_from_card(&card, &images).and_then(|picture| {
         let width_px = cards::TiltedImage::whole_number(width * window.scale_factor());
         picture.picture(Shape::Full, width_px.max(1))
