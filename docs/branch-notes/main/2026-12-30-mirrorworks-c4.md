@@ -23,3 +23,9 @@
 - Timing (throwaway, deleted): the C1 comparison face (no art, short text) draws a full card at 300 px in 7.2 ms best in release, as C1 measured; the real Dreadmaw with art and full text takes 16.3 ms best at 300 px in release — art decoding per draw and per-piece text shaping are the follow-up, not the measuring.
 - Known bug (recorded, ignored test in `src/text_box/text_box.rs`): rules text that is still taller than the box at the 18-unit minimum would be clipped by the page's text-box clip; no real card reaches this (The World Spell, 433 characters, fits at about 28).
 - No normal-layout Scryfall card carries a plain hybrid symbol such as `{2/W}` in its oracle text (searched), so `symbols.png` uses Birthing Pod (`{1}{G/P}, {T}` plus `{G}` in the reminder); the `{2/W}` → `2_W.svg` naming is covered by a unit test.
+
+### Round 2 (brief-c4-2)
+
+- `background_svg`: the right and bottom light-band rects used swapped positional `format!` arguments (a stray white line across the box, no light edge at right/bottom). All arguments are now named (`{right_band_x}`, `{bottom_band_y}`, …); new test `light_bands_lie_at_the_right_and_bottom_edge`, seen red first.
+- `laid_out`: the flavour fine line (and its 15/13 gaps) is now drawn only when rules text precedes the flavour; flavour-only text is centred without it. New test `flavor_without_rules_has_no_fine_line_and_centres_without_its_gaps`, seen red first; `flavor_sits_under_the_fine_line_and_empty_box_is_empty` now lays out rules before flavour.
+- Shots re-made (throwaway test, deleted): `dreadmaw.png`, `bears.png`, `emphasis.png` in `shots/c4/`.

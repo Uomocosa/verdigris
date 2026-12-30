@@ -49,18 +49,20 @@ pub fn laid_out(
         if let Some(flavor_lines) = flavor
             && flavor_lines.iter().any(|line| !line.is_empty())
         {
-            y = text_box::constants::FLAVOR_LINE_ABOVE.mul_add(scale, y);
-            rows.push(LaidRow {
-                pieces: Vec::new(),
-                kind: RowKind::FlavorLine,
-                change: Change::Printed,
-                top: y,
-                hard_line,
-            });
-            y = text_box::constants::FLAVOR_LINE_BELOW.mul_add(
-                scale,
-                text_box::constants::FLAVOR_LINE_HEIGHT.mul_add(scale, y),
-            );
+            if seen_content {
+                y = text_box::constants::FLAVOR_LINE_ABOVE.mul_add(scale, y);
+                rows.push(LaidRow {
+                    pieces: Vec::new(),
+                    kind: RowKind::FlavorLine,
+                    change: Change::Printed,
+                    top: y,
+                    hard_line,
+                });
+                y = text_box::constants::FLAVOR_LINE_BELOW.mul_add(
+                    scale,
+                    text_box::constants::FLAVOR_LINE_HEIGHT.mul_add(scale, y),
+                );
+            }
             TextBox::append_wrapped(
                 &mut rows,
                 flavor_lines,

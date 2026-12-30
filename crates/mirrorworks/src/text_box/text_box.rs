@@ -327,7 +327,26 @@ mod tests {
     }
 
     #[test]
-    fn flavor_sits_under_the_fine_line_and_empty_box_is_empty() {
+    fn light_bands_lie_at_the_right_and_bottom_edge() {
+        let svg = TextBox::background_svg(
+            Rectangle {
+                x: 56.0,
+                y: 651.0,
+                width: 632.0,
+                height: 310.0,
+            },
+            "#dbe8e0",
+        );
+        assert!(svg.contains(
+            "<rect x=\"684\" y=\"651\" width=\"4\" height=\"310\" fill=\"url(#tb-shadow-right)\"/>"
+        ));
+        assert!(svg.contains(
+            "<rect x=\"56\" y=\"958\" width=\"632\" height=\"3\" fill=\"url(#tb-shadow-bottom)\"/>"
+        ));
+    }
+
+    #[test]
+    fn flavor_without_rules_has_no_fine_line_and_centres_without_its_gaps() {
         let dir =
             std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../ui/assets/symbols"));
         let pictures = Pictures {
@@ -342,8 +361,56 @@ mod tests {
             &pictures,
             &options,
         );
+        let rectangle = Rectangle {
+            x: 56.0,
+            y: 651.0,
+            width: 632.0,
+            height: 310.0,
+        };
         let layout = TextBox::laid_out(
             &[],
+            Some(&flavor.hard_lines),
+            constants::TEXT_SIZE,
+            rectangle,
+        );
+        assert!(!layout.rows.iter().any(|row| row.kind == RowKind::FlavorLine));
+        let flavor_row = layout.rows.iter().find(|row| row.kind == RowKind::Flavor);
+        let available = rectangle.height - constants::PADDING_TOP - constants::PADDING_BOTTOM;
+        assert!(flavor_row.is_some_and(|row| row.top.abs() < 0.001));
+        assert!(
+            (available - layout.height)
+                .max(0.0)
+                .mul_add(-0.5, layout.shift - constants::PADDING_TOP)
+                .abs()
+                < 0.001
+        );
+    }
+
+    #[test]
+    fn flavor_sits_under_the_fine_line_and_empty_box_is_empty() {
+        let dir =
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../ui/assets/symbols"));
+        let pictures = Pictures {
+            mana_symbols_dir: dir,
+            ..Pictures::default()
+        };
+        let options = CardFace::svg_options(&pictures);
+        let rules = vec![TextBox::pieces_of_text(
+            "Some rules words.",
+            false,
+            Change::Printed,
+            &pictures,
+            &options,
+        )];
+        let flavor = TextBox::pieces_of_text(
+            "Some flavour words.",
+            true,
+            Change::Printed,
+            &pictures,
+            &options,
+        );
+        let layout = TextBox::laid_out(
+            &rules,
             Some(&flavor.hard_lines),
             constants::TEXT_SIZE,
             Rectangle {
