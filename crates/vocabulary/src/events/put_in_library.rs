@@ -9,7 +9,7 @@ use vocabulary_macros::EventArgs;
 /// put. With `random_order` (702.75a “in a random order”) the objects are shuffled first,
 /// through the seeded `GameRng` (701.24a).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]
-pub struct PutOnBottom {
+pub struct PutInLibrary {
     #[arg]
     pub player: terms::PlayerId,
     #[arg]
@@ -20,10 +20,12 @@ pub struct PutOnBottom {
     pub zone: terms::Zone,
     pub objects: Vec<Entity>,
     pub random_order: bool,
+    /// 401.4: the specific position in the library, “on top of” or “on the bottom of”.
+    pub position: terms::LibraryPosition,
 }
 
-impl Event for PutOnBottom {
-    const ID: terms::EventId = terms::EventId("401.4/put-on-bottom");
+impl Event for PutInLibrary {
+    const ID: terms::EventId = terms::EventId("401.4/put-in-library");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
 }
 
@@ -36,30 +38,34 @@ mod tests {
 
     use bevy::prelude::Entity;
 
-    use super::PutOnBottom;
+    use super::PutInLibrary;
 
     #[test]
     fn test_usage() {
         let player = terms::PlayerId(Entity::PLACEHOLDER);
-        let event = PutOnBottom {
+        let event = PutInLibrary {
             player,
-            cause: terms::EventId("401.4/put-on-bottom"),
+            cause: terms::EventId("401.4/put-in-library"),
             source: Entity::PLACEHOLDER,
             zone: LIBRARY.of(terms::arg_ref::YOU),
             objects: Vec::new(),
             random_order: true,
+            position: terms::LibraryPosition::Top,
         };
         assert_eq!(
-            event.arg(PutOnBottom::PLAYER),
+            event.arg(PutInLibrary::PLAYER),
             Some(crate::logic::ArgValue::Player(player))
         );
         assert_eq!(
-            event.arg(PutOnBottom::CAUSE),
+            event.arg(PutInLibrary::CAUSE),
             Some(crate::logic::ArgValue::Event(terms::EventId(
-                "401.4/put-on-bottom"
+                "401.4/put-in-library"
             )))
         );
-        assert_eq!(PutOnBottom::ID, terms::EventId("401.4/put-on-bottom"));
-        assert_eq!(PutOnBottom::HOLDER, terms::ArgRef::Arg(PutOnBottom::PLAYER));
+        assert_eq!(PutInLibrary::ID, terms::EventId("401.4/put-in-library"));
+        assert_eq!(
+            PutInLibrary::HOLDER,
+            terms::ArgRef::Arg(PutInLibrary::PLAYER)
+        );
     }
 }

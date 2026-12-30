@@ -1136,6 +1136,7 @@ mod tests {
                     from: None,
                     tapped: false,
                     enters_face: None,
+                    library_position: None,
                 })
             ),
             "702.96a: each target becomes each"

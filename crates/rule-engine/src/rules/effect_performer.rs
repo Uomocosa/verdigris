@@ -229,8 +229,8 @@ impl EffectPerformer {
         &self,
         context: &rules::EffectContext<'_, E>,
         affected: &[players::PlayerId],
-        cause: rules::EventId,
-        zone: &terms::Zone,
+        object: Option<bevy::prelude::Entity>,
+        kind: &terms::EffectKind,
     ) -> Vec<rules::EffectOutput> {
     }
 
@@ -425,6 +425,17 @@ impl EffectPerformer {
         from: Option<&terms::ZoneName>,
         tapped: bool,
         enters_face: Option<terms::Face>,
+        cause: rules::EventId,
+        then: Option<&logic::Effect>,
+    ) -> Option<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn put_into_zone_output<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        permanent_target: Option<bevy::prelude::Entity>,
+        kind: &terms::EffectKind,
         cause: rules::EventId,
         then: Option<&logic::Effect>,
     ) -> Option<rules::EffectOutput> {

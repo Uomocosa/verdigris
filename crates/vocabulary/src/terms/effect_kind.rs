@@ -45,6 +45,10 @@ pub enum EffectKind {
         /// 712.14a: the object enters with its other face up (“Return this card to the
         /// battlefield transformed”, 702.167a). Only meaningful for a battlefield destination.
         enters_face: Option<terms::Face>,
+        /// 401.4: “on top of” or “on the bottom of” a library. `None` is a plain put, which
+        /// appends the object at the bottom of a library. Only meaningful for a library
+        /// destination.
+        library_position: Option<terms::LibraryPosition>,
     },
     Counter,
     /// 701.3a To attach an Aura, Equipment, or Fortification to an object or player means to take
@@ -203,6 +207,8 @@ pub enum EffectKind {
         objects: terms::ArgRef,
         zone: terms::Zone,
         random_order: bool,
+        /// 401.4: the specific position in the library.
+        position: terms::LibraryPosition,
     },
     Draw(terms::Amount),
     Mill(terms::Amount),
@@ -265,6 +271,13 @@ pub enum EffectKind {
     /// 701.24a To shuffle a library or a face-down pile of cards, randomize the cards within it
     /// so that no player knows their order.
     Shuffle {
+        zone: terms::Zone,
+    },
+    /// 701.24c: “shuffle [objects] into [a library]”. The objects are the effect's target or
+    /// object; the performer moves each object into `zone` and then shuffles that library for
+    /// each object's owner, even if an object is moved elsewhere instead (701.24c, 903.9b) or
+    /// is no longer where it was expected to be.
+    ShuffleObjects {
         zone: terms::Zone,
     },
     /// 701.21a To sacrifice a permanent, its controller moves it from the battlefield directly

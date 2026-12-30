@@ -190,6 +190,7 @@ fn announce_move(
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face,
+            library_position: None,
             then: None,
         }));
     }

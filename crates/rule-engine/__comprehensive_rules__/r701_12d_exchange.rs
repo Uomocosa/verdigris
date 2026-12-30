@@ -155,6 +155,7 @@ fn exchange_plan(
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
         };
         if !rust::Evaluator::legal(answers, &movement) {
@@ -334,6 +335,7 @@ fn perform_exchange(
                 counters: Vec::new(),
                 is_entering_tapped: false,
                 enters_face: None,
+                library_position: None,
                 then: None,
             })
         };

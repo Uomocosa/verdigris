@@ -32,6 +32,12 @@ use crate::zones;
 /// while putting an object into a
 /// certain position in it, so “randomized except that the object is in the specified position”
 /// has no case to apply to.
+///
+/// 701.24d differs: “If an effect would cause a player to shuffle a set of objects into a
+/// library, that library is shuffled even if there are no objects in that set.” A
+/// shuffle-into-library with no objects performs no shuffle here, because the performer
+/// only shuffles for an object's owner and no card in the pool shuffles an empty set into a
+/// library (grep `shuffle(` fixtures: every shuffle-into names its object).
 pub fn r701_24a_r701_24b_r701_24e_r701_24g_shuffle(
     mut shuffles: MessageReader<Resolve<events::Shuffle>>,
     mut contents: Query<&mut zones::ZoneContents>,

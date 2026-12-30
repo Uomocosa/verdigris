@@ -212,8 +212,8 @@ pub use cast_during_resolution::CastDuringResolution;
 mod look_at_top;
 pub use look_at_top::{LOOK, LookAtTop};
 
-mod put_on_bottom;
-pub use put_on_bottom::PutOnBottom;
+mod put_in_library;
+pub use put_in_library::PutInLibrary;
 
 mod open_attraction;
 pub use open_attraction::OpenAttraction;

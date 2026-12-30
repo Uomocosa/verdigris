@@ -8,5 +8,6 @@ pub fn put(object: impl Into<logic::PutObject>) -> logic::PutEffect {
         tapped: false,
         enters_face: None,
         attacking: None,
+        library_position: None,
     }
 }

@@ -52,6 +52,7 @@ mod tests {
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: Some(Box::new(card_text::draw(1))),
         };
         let next = Box::new(card_text::draw(2));

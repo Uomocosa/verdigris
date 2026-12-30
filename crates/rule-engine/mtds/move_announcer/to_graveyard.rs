@@ -35,6 +35,7 @@ pub fn to_graveyard(announcer: &mut zones::MoveAnnouncer, object: Entity, cause:
         counters: Vec::new(),
         is_entering_tapped: false,
         enters_face: None,
+        library_position: None,
         then: None,
     }));
 }

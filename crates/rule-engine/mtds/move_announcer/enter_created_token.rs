@@ -40,6 +40,7 @@ pub fn enter_created_token(
         counters: Vec::new(),
         is_entering_tapped,
         enters_face: None,
+        library_position: None,
         then: None,
     }));
     commands.entity(token).remove::<cards::EnteringTapped>();

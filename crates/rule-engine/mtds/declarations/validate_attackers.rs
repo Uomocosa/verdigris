@@ -231,6 +231,7 @@ mod tests {
                 counters: Vec::new(),
                 is_entering_tapped: false,
                 enters_face: None,
+                library_position: None,
                 then: None,
             };
             let burying = events::MoveToZone {

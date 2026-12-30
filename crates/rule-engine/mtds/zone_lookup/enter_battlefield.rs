@@ -141,6 +141,7 @@ mod tests {
             counters: vec![2 * PLUS_ONE_PLUS_ONE],
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
         };
         let entered = game
@@ -204,6 +205,7 @@ mod tests {
                 counters: Vec::new(),
                 is_entering_tapped: false,
                 enters_face: None,
+                library_position: None,
                 then: None,
             };
             let entered = game

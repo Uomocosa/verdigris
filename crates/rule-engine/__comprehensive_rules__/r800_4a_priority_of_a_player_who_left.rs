@@ -138,6 +138,7 @@ fn objects_controlled_by_players_who_left_are_exiled(
                 counters: Vec::new(),
                 is_entering_tapped: false,
                 enters_face: None,
+                library_position: None,
                 then: None,
             }));
         }

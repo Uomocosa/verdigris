@@ -104,6 +104,7 @@ pub fn special_action_move(
             counters,
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: then.map(Box::new),
         },
     })

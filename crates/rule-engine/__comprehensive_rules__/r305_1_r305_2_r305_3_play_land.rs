@@ -98,6 +98,7 @@ pub fn r305_1_r305_2_r305_3_play_land(
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
         }));
     }

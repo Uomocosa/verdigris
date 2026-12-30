@@ -30,6 +30,7 @@ mod tests {
                 objects: terms::ArgRef::LookedRest,
                 zone: LIBRARY.of(terms::arg_ref::YOU),
                 random_order: true,
+                position: terms::LibraryPosition::Bottom,
             }
         );
         let plain = card_text::put(PutObject::Arg(Looked.rest()))
@@ -40,6 +41,7 @@ mod tests {
                 objects: terms::ArgRef::LookedRest,
                 zone: LIBRARY.of(terms::arg_ref::YOU),
                 random_order: false,
+                position: terms::LibraryPosition::Bottom,
             }
         );
     }

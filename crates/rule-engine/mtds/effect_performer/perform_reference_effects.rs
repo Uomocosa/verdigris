@@ -1,3 +1,4 @@
+use crate::cards;
 use crate::events;
 use crate::rules;
 use vocabulary::logic::event::Event;
@@ -34,6 +35,7 @@ pub fn perform_reference_effects<E: Event>(
             objects,
             zone,
             random_order,
+            position,
         } => {
             let found = performer.referenced_objects(context, objects);
             bevy::log::trace!(
@@ -41,38 +43,33 @@ pub fn perform_reference_effects<E: Event>(
                 reference = ?objects,
                 zone = ?zone,
                 random_order = random_order,
+                position = ?position,
                 objects = ?found,
                 created = ?context.created,
                 "401.4: performing a put of the named objects"
             );
-            if *random_order {
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutOnBottom(
-                    events::PutOnBottom {
-                        player: context.controller,
-                        cause,
-                        source: context.source,
-                        zone: *zone,
-                        objects: found,
-                        random_order: true,
-                    },
-                )));
-            } else {
-                let mut each = context.clone();
-                each.chosen_target = None;
-                for object in found {
-                    outputs.extend(performer.move_to_zone(
-                        &each,
-                        Some(object),
-                        zone,
-                        &[],
-                        None,
-                        false,
-                        None,
-                        cause,
-                        None,
-                    ));
-                }
-            }
+            let player = found
+                .first()
+                .and_then(|object| {
+                    context
+                        .answers
+                        .entities
+                        .get(*object)
+                        .ok()
+                        .and_then(|entity| entity.get::<cards::Owner>())
+                })
+                .map_or(context.controller, |owner| **owner);
+            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutInLibrary(
+                events::PutInLibrary {
+                    player,
+                    cause,
+                    source: context.source,
+                    zone: *zone,
+                    objects: found,
+                    random_order: *random_order,
+                    position: *position,
+                },
+            )));
         }
         terms::EffectKind::BecomeAttacking { objects, player } => {
             let tokens = performer.referenced_objects(context, objects);

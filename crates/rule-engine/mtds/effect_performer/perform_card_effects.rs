@@ -59,9 +59,8 @@ pub fn perform_card_effects<E: Event>(
         terms::EffectKind::Search { .. } => {
             outputs.extend(performer.search_outputs(context, affected, kind, cause, amount));
         }
-        terms::EffectKind::Shuffle { zone } => {
-            outputs.extend(performer.perform_shuffle_effects(context, affected, cause, zone));
-        }
+        terms::EffectKind::Shuffle { .. } | terms::EffectKind::ShuffleObjects { .. } => outputs
+            .extend(performer.perform_shuffle_effects(context, affected, permanent_target, kind)),
         terms::EffectKind::Sacrifice { count, filter } => {
             let controller_only = [context.controller];
             let affected = if affected.is_empty() {

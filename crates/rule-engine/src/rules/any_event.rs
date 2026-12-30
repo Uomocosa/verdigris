@@ -62,7 +62,7 @@ pub enum AnyEvent {
     RevealTop(events::RevealTop),
     Reveal(events::Reveal),
     LookAtTop(events::LookAtTop),
-    PutOnBottom(events::PutOnBottom),
+    PutInLibrary(events::PutInLibrary),
     IncreaseSpeed(events::IncreaseSpeed),
 }
 
@@ -168,7 +168,7 @@ impl AnyEvent {
             Self::RevealTop(happened) => Self::announce_attempt(commands, happened),
             Self::Reveal(happened) => Self::announce_attempt(commands, happened),
             Self::LookAtTop(happened) => Self::announce_attempt(commands, happened),
-            Self::PutOnBottom(happened) => Self::announce_attempt(commands, happened),
+            Self::PutInLibrary(happened) => Self::announce_attempt(commands, happened),
             Self::IncreaseSpeed(happened) => Self::announce_attempt(commands, happened),
         }
     }

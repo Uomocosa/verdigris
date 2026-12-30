@@ -60,8 +60,8 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             Attempt::<events::LookAtTop>::resolved_by(
                 comprehensive_rules::r701_20e_look_at_top::r701_20e_look_at_top(),
             ),
-            Attempt::<events::PutOnBottom>::resolved_by(
-                comprehensive_rules::r401_4_put_on_bottom::r401_4_put_on_bottom,
+            Attempt::<events::PutInLibrary>::resolved_by(
+                comprehensive_rules::r401_4_put_in_library::r401_4_put_in_library,
             ),
         )
             .chain(),

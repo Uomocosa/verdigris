@@ -151,7 +151,7 @@ pub use search::{SearchEffect, SearchZone, search};
 pub use secretly_choose_names::secretly_choose_names;
 pub use sector_choice::choose_sector_designation;
 pub use set_life_total::set_life_total;
-pub use shuffle::shuffle;
+pub use shuffle::{ShuffleArg, ShuffleInto, shuffle};
 pub use spell_ability::spell_ability;
 pub use state_based::state_based;
 pub use take_an_extra_turn::take_an_extra_turn;

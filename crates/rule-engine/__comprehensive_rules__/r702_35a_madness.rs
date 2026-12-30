@@ -96,6 +96,7 @@ fn put_the_not_cast_card_into_the_graveyard(
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
             exiled_by: None,
         };

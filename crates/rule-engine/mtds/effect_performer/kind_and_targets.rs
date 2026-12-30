@@ -119,6 +119,7 @@ mod tests {
                     from: None,
                     tapped: false,
                     enters_face: None,
+                    library_position: None,
                 };
                 let mut put = effects::draw(1);
                 put.kind = put_kind.clone();

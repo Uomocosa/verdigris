@@ -38,7 +38,7 @@ pub mod r305_6_basic_land_mana_ability;
 pub mod r400_6_move_to_zone;
 pub mod r400_7a_continuous_effects_continue_on_permanent;
 pub mod r400_7j_perform_follow_up_on_moved_object;
-pub mod r401_4_put_on_bottom;
+pub mod r401_4_put_in_library;
 pub mod r404_1_graveyard_top;
 pub mod r404_3_graveyard_order;
 pub mod r500_1_steps_proceed_in_order;

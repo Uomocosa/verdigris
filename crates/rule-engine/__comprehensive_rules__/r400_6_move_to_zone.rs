@@ -90,6 +90,10 @@ type MovingObject<'w, 's> = Query<
 /// checked. The event is registered after `DealDamage` so the 704.5g burial it performs is recorded
 /// after the 120.3 damage result that caused it.
 ///
+/// 401.4: a move carrying `library_position` Top is a put “on top of” a library: the new
+/// object is put first in the library, where the top card is the first card in its
+/// `ZoneContents` (121.1); Bottom and a plain move append it at the end.
+///
 /// 614.1c "enters with . . ." is a replacement effect on this move: "enters tapped" and "enters
 /// with counters" are `Modify` changes applied to the event before it is performed (616.1f), and
 /// the entry helper reads only `is_entering_tapped` and `event.counters`. A move’s own counters
@@ -204,12 +208,7 @@ pub fn r400_6_move_to_zone(
         }
         let (face_down, bestowed, prototyped, split_cast) =
             carried_from_stack(face_down, bestowed, prototyped, split_cast, from_stack);
-        commands
-            .entity(event.object)
-            .remove::<(cards::FaceDown, cards::Bestowed, cards::Prototyped)>()
-            .remove::<cards::SplitCast>()
-            .remove::<stack::SplicedCards>()
-            .remove::<stack::TargetsChecked>();
+        strip_stack_only_forms(&mut commands, event.object);
         if zones.contains(BATTLEFIELD, event.to) {
             bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = true, ?event.object, to = ?event.to, counters = ?event.counters, is_entering_tapped = event.is_entering_tapped, "move");
             let entered = zones.enter_battlefield(
@@ -242,6 +241,11 @@ pub fn r400_6_move_to_zone(
                 has_token.then_some(cards::Token),
                 event.to,
             );
+            if event.library_position == Some(vocabulary::terms::LibraryPosition::Top)
+                && zones.contains(zones::ZoneName::Library, event.to)
+            {
+                put_on_top_of_library(&mut commands, event.to, new_object);
+            }
             insert_exiled_by(&mut commands, event.object, new_object, event.exiled_by);
             insert_move_counters(
                 &mut commands,
@@ -255,6 +259,26 @@ pub fn r400_6_move_to_zone(
         did_moves.write(Did((**event).clone()));
         **state_based_actions_performed = true;
     }
+}
+
+fn strip_stack_only_forms(commands: &mut Commands, object: Entity) {
+    commands
+        .entity(object)
+        .remove::<(cards::FaceDown, cards::Bestowed, cards::Prototyped)>()
+        .remove::<cards::SplitCast>()
+        .remove::<stack::SplicedCards>()
+        .remove::<stack::TargetsChecked>();
+}
+
+fn put_on_top_of_library(commands: &mut Commands, library: Entity, new_object: Entity) {
+    commands.queue(move |world: &mut bevy::prelude::World| {
+        if let Some(mut contents) = world.get_mut::<zones::ZoneContents>(library)
+            && let Some(position) = contents.iter().position(|card| *card == new_object)
+        {
+            let card = contents.remove(position);
+            contents.insert(0, card);
+        }
+    });
 }
 
 fn insert_commander_designation(
@@ -479,6 +503,7 @@ mod tests {
             counters: Vec::new(),
             is_entering_tapped: false,
             enters_face: None,
+            library_position: None,
             then: None,
         };
         let modifications =

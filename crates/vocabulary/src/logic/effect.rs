@@ -334,6 +334,7 @@ mod tests {
                 from: None,
                 tapped: false,
                 enters_face: None,
+                library_position: None,
             }
         );
         let full = longer & card_text::gain_life(1) & card_text::discard(1);
