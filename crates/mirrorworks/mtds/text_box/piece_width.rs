@@ -9,3 +9,5 @@ pub fn piece_width(piece: &str, is_symbol: bool, size: f32, options: &usvg::Opti
         |(width, _height)| width,
     )
 }
+
+// no test_usage necessary

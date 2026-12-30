@@ -2,10 +2,10 @@ use atomic_delegate_macros::atomic_delegates;
 
 use crate::{CardFace, Pictures};
 
-pub struct FullCard;
+pub struct Page;
 
 #[atomic_delegates]
-impl FullCard {
+impl Page {
     pub fn svg(face: &CardFace, pictures: &Pictures) -> String {}
     pub fn art_svg(face: &CardFace, pictures: &Pictures) -> String {}
     pub fn mana_svg(face: &CardFace, pictures: &Pictures) -> String {}
@@ -14,11 +14,16 @@ impl FullCard {
     pub fn credits_svg(face: &CardFace) -> String {}
 }
 
+#[atomic_delegates]
+impl Page {
+    pub(crate) fn parse_view_box(header: &str) -> (f32, f32) {}
+}
+
 #[cfg(test)]
 mod tests {
     use crate::{CardFace, Change, Credits, Frame, Pictures, TextLine};
 
-    use super::FullCard;
+    use super::Page;
 
     #[test]
     fn test_usage() {
@@ -55,17 +60,17 @@ mod tests {
             mana_symbols_dir: dir,
             ..Pictures::default()
         };
-        let svg = FullCard::svg(&face, &pictures);
+        let svg = Page::svg(&face, &pictures);
         assert!(svg.contains("viewBox=\"0 0 744 1040\""));
         assert!(svg.contains("#2f7a4d"));
         assert!(svg.contains("Colossal Dreadmaw"));
         assert!(svg.contains("6/6"));
         assert!(svg.contains("A. Maker"));
         assert!(svg.contains("Wizards of the Coast"));
-        assert!(svg.contains("feTurbulence"));
-        assert!(FullCard::mana_svg(&face, &pictures).contains("<g"));
-        assert!(FullCard::plate_svg(&face).contains("6/6"));
-        assert!(FullCard::credits_svg(&face).contains("TST"));
-        assert!(FullCard::art_svg(&face, &pictures).contains("<rect"));
+        assert!(svg.contains("card-noise:"));
+        assert!(Page::mana_svg(&face, &pictures).contains("<g"));
+        assert!(Page::plate_svg(&face).contains("6/6"));
+        assert!(Page::credits_svg(&face).contains("TST"));
+        assert!(Page::art_svg(&face, &pictures).contains("<rect"));
     }
 }

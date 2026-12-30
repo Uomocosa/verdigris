@@ -2,10 +2,10 @@ use atomic_delegate_macros::atomic_delegates;
 
 use crate::{CardFace, Pictures};
 
-pub struct BattlefieldCard;
+pub struct Tile;
 
 #[atomic_delegates]
-impl BattlefieldCard {
+impl Tile {
     pub fn svg(face: &CardFace, pictures: &Pictures) -> String {}
     pub fn art_svg(face: &CardFace, pictures: &Pictures) -> String {}
     pub fn badges_svg(face: &CardFace) -> String {}
@@ -18,10 +18,11 @@ impl BattlefieldCard {
 mod tests {
     use crate::{Badge, CardFace, Change, Counter, Frame, Pictures, TextLine};
 
-    use super::BattlefieldCard;
+    use super::Tile;
 
-    fn face() -> CardFace {
-        CardFace {
+    #[test]
+    fn test_usage() {
+        let face = || CardFace {
             name: "Colossal Dreadmaw".to_owned(),
             frame: Frame::Green,
             mana_cost: Vec::new(),
@@ -42,20 +43,16 @@ mod tests {
             }],
             is_tapped: true,
             credits: None,
-        }
-    }
-
-    #[test]
-    fn test_usage() {
-        let svg = BattlefieldCard::svg(&face(), &Pictures::default());
+        };
+        let svg = Tile::svg(&face(), &Pictures::default());
         assert!(svg.contains("viewBox=\"0 0 140 110\""));
         assert!(svg.contains("#175636"));
         assert!(svg.contains("Colossal Dreadmaw"));
         assert!(svg.contains("6/6"));
-        assert!(svg.contains("feTurbulence"));
+        assert!(svg.contains("card-noise:"));
         assert!(svg.contains("#3d6fe0"));
-        assert!(BattlefieldCard::badges_svg(&face()).contains("translate(6 89)"));
-        assert!(BattlefieldCard::power_toughness_svg(&face()).contains("6/6"));
-        assert!(BattlefieldCard::tapped_svg(&face()).contains("opacity=\"0.72\""));
+        assert!(Tile::badges_svg(&face()).contains("translate(6 89)"));
+        assert!(Tile::power_toughness_svg(&face()).contains("6/6"));
+        assert!(Tile::tapped_svg(&face()).contains("opacity=\"0.72\""));
     }
 }

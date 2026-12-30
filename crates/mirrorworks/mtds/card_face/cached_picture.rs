@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use image::RgbaImage;
 
-use crate::constants::MAX_CACHED_PICTURES;
+use crate::constants;
 use crate::{CardFace, Pictures, Shape};
 
 pub fn cached_picture(
@@ -29,7 +29,7 @@ pub fn cached_picture(
         CACHE_ORDER.with(|order| {
             let mut order = order.borrow_mut();
             order.push_back(key);
-            while order.len() > MAX_CACHED_PICTURES {
+            while order.len() > constants::MAX_CACHED_PICTURES {
                 if let Some(oldest) = order.pop_front() {
                     if oldest != key {
                         let _ = cache.remove(&oldest);
@@ -42,3 +42,5 @@ pub fn cached_picture(
     });
     Some(picture)
 }
+
+// no test_usage necessary

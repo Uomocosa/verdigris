@@ -7,3 +7,5 @@ pub fn hash_into(pictures: &Pictures, hasher: &mut std::collections::hash_map::D
     pictures.set_symbol_svg.hash(hasher);
     pictures.mana_symbols_dir.hash(hasher);
 }
+
+// no test_usage necessary

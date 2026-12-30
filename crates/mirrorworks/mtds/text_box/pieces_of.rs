@@ -15,3 +15,5 @@ pub fn pieces_of(word: &str) -> Vec<(bool, String)> {
     }
     pieces
 }
+
+// no test_usage necessary

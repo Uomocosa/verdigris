@@ -9,7 +9,6 @@ pub fn picture_key(face: &CardFace, shape: Shape, width_px: u32, pictures: &Pict
     face.frame.hash(&mut hasher);
     for symbol in &face.mana_cost {
         symbol.hash(&mut hasher);
-        pictures.symbol_svg(symbol).hash(&mut hasher);
     }
     face.type_line.words.hash(&mut hasher);
     face.type_line.change.hash(&mut hasher);
@@ -28,3 +27,5 @@ pub fn picture_key(face: &CardFace, shape: Shape, width_px: u32, pictures: &Pict
     pictures.hash_into(&mut hasher);
     hasher.finish()
 }
+
+// no test_usage necessary

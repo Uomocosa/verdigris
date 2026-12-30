@@ -1,9 +1,8 @@
-use crate::full::FrameColors;
-use crate::full::constants;
+use crate::full;
 use crate::{CardFace, Change};
 
 pub fn plate_svg(face: &CardFace) -> String {
-    let colors = FrameColors::for_frame(face.frame);
+    let colors = full::FrameColors::for_frame(face.frame);
     face.power_toughness.as_ref().map_or_else(String::new, |pt| {
         let words = CardFace::escape_text(&pt.words);
         let fill = CardFace::changed_color(pt.change);
@@ -17,8 +16,10 @@ pub fn plate_svg(face: &CardFace) -> String {
             colors.plate_rim,
             colors.plate_field,
             colors.plate_light,
-            constants::PT_BASELINE_Y,
-            constants::PT_TEXT_SIZE
+            full::constants::PT_BASELINE_Y,
+            full::constants::PT_TEXT_SIZE
         )
     })
 }
+
+// no test_usage necessary

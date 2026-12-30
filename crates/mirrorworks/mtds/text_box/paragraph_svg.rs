@@ -1,6 +1,6 @@
+use crate::text_box;
 use std::fmt::Write as _;
 
-use crate::text_box::constants;
 use crate::text_box::{Rectangle, TextBox};
 use crate::{CardFace, Change, Pictures, TextLine};
 
@@ -14,7 +14,7 @@ pub fn paragraph_svg(
     inner_width: f32,
     top: f32,
 ) -> (Vec<String>, f32) {
-    let line_height = size * constants::LINE_HEIGHT_RATIO;
+    let line_height = size * text_box::constants::LINE_HEIGHT_RATIO;
     let mut fragments = Vec::new();
     let mut line_svg = String::new();
     let mut cursor = 0.0_f32;
@@ -31,7 +31,7 @@ pub fn paragraph_svg(
                 y += line_height;
                 cursor = 0.0;
             }
-            let piece_x = rectangle.x + constants::PADDING_X + cursor;
+            let piece_x = rectangle.x + text_box::constants::PADDING_X + cursor;
             let piece_y = rectangle.y + y;
             if *is_symbol {
                 line_svg.push_str(&pictures.symbol_markup(
@@ -67,3 +67,5 @@ pub fn paragraph_svg(
     y -= top;
     (fragments, y)
 }
+
+// no test_usage necessary

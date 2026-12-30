@@ -17,8 +17,13 @@ impl Pictures {
 
     #[must_use]
     pub fn symbol_markup(&self, name: &str, x: f32, y: f32, size: f32) -> String {}
+}
 
+#[atomic_delegates]
+impl Pictures {
     pub(crate) fn hash_into(&self, hasher: &mut std::collections::hash_map::DefaultHasher) {}
+
+    pub(crate) fn parse_view_box(header: &str) -> Option<(f32, f32, f32, f32)> {}
 }
 
 #[cfg(test)]

@@ -22,3 +22,14 @@ pub use basic::text_line::TextLine;
 pub use card_face::CardFace;
 pub use pictures::Pictures;
 pub use shape::Shape;
+
+#[cfg(test)]
+mod tests {
+    use crate::Shape;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(Shape::Battlefield.units(), (140.0, 110.0));
+        assert_eq!(Shape::Full.units(), (744.0, 1040.0));
+    }
+}

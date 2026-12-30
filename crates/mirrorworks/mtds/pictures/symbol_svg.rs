@@ -12,3 +12,5 @@ pub fn symbol_svg(pictures: &Pictures, name: &str) -> Option<String> {
     let path = pictures.mana_symbols_dir.join(format!("{cleaned}.svg"));
     std::fs::read_to_string(path).ok()
 }
+
+// no test_usage necessary

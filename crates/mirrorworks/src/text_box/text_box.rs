@@ -1,6 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::text_box::Rectangle;
+use crate::text_box;
 use crate::{CardFace, Pictures, TextLine};
 
 pub struct TextBox;
@@ -10,7 +10,7 @@ impl TextBox {
     pub fn svg(
         face: &CardFace,
         pictures: &Pictures,
-        rectangle: Rectangle,
+        rectangle: text_box::Rectangle,
         fill: &str,
         lines: &[TextLine],
     ) -> String {
@@ -19,7 +19,7 @@ impl TextBox {
     pub fn paragraph_svg(
         pictures: &Pictures,
         options: &usvg::Options,
-        rectangle: Rectangle,
+        rectangle: text_box::Rectangle,
         paragraph: &TextLine,
         is_flavor: bool,
         size: f32,
@@ -40,8 +40,9 @@ mod tests {
 
     use super::TextBox;
 
-    fn face() -> CardFace {
-        CardFace {
+    #[test]
+    fn test_usage() {
+        let face = || CardFace {
             name: "Test".to_owned(),
             frame: Frame::Green,
             mana_cost: Vec::new(),
@@ -56,11 +57,7 @@ mod tests {
             counters: Vec::new(),
             is_tapped: false,
             credits: None,
-        }
-    }
-
-    #[test]
-    fn test_usage() {
+        };
         let lines = vec![
             TextLine {
                 words: "Trample {G}".to_owned(),

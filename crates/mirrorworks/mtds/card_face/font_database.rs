@@ -16,3 +16,5 @@ pub fn font_database() -> &'static Arc<fontdb::Database> {
         Arc::new(database)
     })
 }
+
+// no test_usage necessary

@@ -1,3 +1,4 @@
+use crate::CardFace;
 pub fn measure_text(
     text: &str,
     size: f32,
@@ -5,7 +6,7 @@ pub fn measure_text(
     family: &str,
     options: &usvg::Options,
 ) -> Option<(f32, f32)> {
-    let escaped = crate::CardFace::escape_text(text);
+    let escaped = CardFace::escape_text(text);
     let svg = format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2000\" height=\"200\" \
          viewBox=\"0 0 2000 200\"><text x=\"0\" y=\"100\" font-family=\"{family}\" \
@@ -29,3 +30,5 @@ pub fn measure_text(
     }
     None
 }
+
+// no test_usage necessary

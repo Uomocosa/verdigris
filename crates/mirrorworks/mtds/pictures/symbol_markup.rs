@@ -30,7 +30,7 @@ pub fn symbol_markup(pictures: &Pictures, name: &str, x: f32, y: f32, size: f32)
     let header = svg.get(..=open_end).unwrap_or("");
     let inner = svg.get(open_end.saturating_add(1)..close_start).unwrap_or("");
     let (view_x, view_y, view_w, view_h) =
-        parse_view_box(header).unwrap_or((0.0, 0.0, 100.0, 100.0));
+        Pictures::parse_view_box(header).unwrap_or((0.0, 0.0, 100.0, 100.0));
     if view_w <= 0.0 || view_h <= 0.0 {
         return String::new();
     }
@@ -43,19 +43,4 @@ pub fn symbol_markup(pictures: &Pictures, name: &str, x: f32, y: f32, size: f32)
     )
 }
 
-fn parse_view_box(header: &str) -> Option<(f32, f32, f32, f32)> {
-    let start = header.find("viewBox")?;
-    let rest = header.get(start..)?;
-    let quote_start = rest.find(['"', '\''])?;
-    let quote = rest.get(quote_start..=quote_start)?;
-    let after = rest.get(quote_start.saturating_add(1)..)?;
-    let end = after.find(quote)?;
-    let values = after.get(..end)?;
-    let mut numbers = values.split_whitespace().filter_map(|part| part.parse::<f32>().ok());
-    Some((
-        numbers.next()?,
-        numbers.next()?,
-        numbers.next()?,
-        numbers.next()?,
-    ))
-}
+// no test_usage necessary

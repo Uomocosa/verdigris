@@ -58,8 +58,9 @@ check-crate CRATE:
         casebook) dir=crates/casebook ;;
         frogmyr) dir=crates/frogmyr ;;
         frogmyr-macros) dir=crates/frogmyr-macros ;;
+        mirrorworks) dir=crates/mirrorworks ;;
         *)
-            echo "check-crate: unknown crate '{{ CRATE }}'; known: vocabulary-macros verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-p2p verdigris-lint vocabulary casebook frogmyr frogmyr-macros" >&2
+            echo "check-crate: unknown crate '{{ CRATE }}'; known: vocabulary-macros verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-p2p verdigris-lint vocabulary casebook frogmyr frogmyr-macros mirrorworks" >&2
             exit 1
             ;;
     esac
@@ -90,7 +91,7 @@ lint:
     bad=0
     lint() { "$CARGO_TARGET_DIR/debug/verdigris-lint" --config lele.toml "$@" || bad=1; }
     lint --check crates/rule-engine
-    for crate in rule-engine vocabulary-macros parser game ui p2p verdigris-lint vocabulary casebook frogmyr frogmyr-macros; do
+    for crate in rule-engine vocabulary-macros parser game ui p2p verdigris-lint vocabulary casebook frogmyr frogmyr-macros mirrorworks; do
         lint "crates/$crate"
     done
     exit $bad

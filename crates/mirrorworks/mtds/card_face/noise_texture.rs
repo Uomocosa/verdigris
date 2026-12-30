@@ -1,3 +1,6 @@
+use crate::CardFace;
+use crate::constants;
+
 pub fn noise_texture(
     _width: f32,
     _height: f32,
@@ -6,11 +9,20 @@ pub fn noise_texture(
     seed: u32,
     _opacity: f32,
 ) -> String {
+    let size = constants::NOISE_TILE_SIZE;
+    let href = format!(
+        "card-noise:{seed}:{}:{}",
+        frequency_x.to_bits(),
+        frequency_y.to_bits()
+    );
+    if CardFace::noise_tile(&href).is_none() {
+        return String::new();
+    }
     format!(
-        "<filter id=\"card-noise\" x=\"0\" y=\"0\" width=\"100%\" height=\"100%\" \
-         color-interpolation-filters=\"sRGB\">\
-         <feTurbulence type=\"turbulence\" baseFrequency=\"{frequency_x} {frequency_y}\" \
-         numOctaves=\"3\" seed=\"{seed}\"/>\
-         <feColorMatrix values=\"0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.6 0 0 0 -.62\"/></filter>"
+        "<pattern id=\"card-noise\" width=\"{size}\" height=\"{size}\" \
+         patternUnits=\"userSpaceOnUse\"><image width=\"{size}\" height=\"{size}\" \
+         href=\"{href}\"/></pattern>"
     )
 }
+
+// no test_usage necessary

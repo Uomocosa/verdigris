@@ -32,3 +32,5 @@ pub fn draw(
     );
     RgbaImage::from_raw(width_px, height_px, pixmap.data().to_vec())
 }
+
+// no test_usage necessary

@@ -1,3 +1,2 @@
-pub mod svg;
-
+mod svg;
 pub use svg::svg;

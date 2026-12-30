@@ -10,5 +10,11 @@ pub const LOST_TEXT: &str = "#b3261e";
 /// Border colour of the card's outer edge.
 pub const OUTER_BORDER: &str = "#15130f";
 
-/// Smallest and largest entries kept by the picture cache.
+/// Smallest and largest entries kept by the picture cache. Pictures this crate returns
+/// hold premultiplied-alpha pixels, exactly as `tiny-skia` writes them: a half-transparent
+/// pixel's colour channels are already scaled by its alpha; callers that need straight
+/// alpha must un-premultiply.
 pub const MAX_CACHED_PICTURES: usize = 64;
+
+/// Side of the square noise tile drawn once per texture and repeated.
+pub const NOISE_TILE_SIZE: u32 = 128;

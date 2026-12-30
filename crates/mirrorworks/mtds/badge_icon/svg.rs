@@ -41,3 +41,5 @@ pub fn svg(badge: Badge, x: f32, y: f32, size: f32) -> String {
     };
     format!("<g transform=\"translate({x} {y}) scale({scale})\">{inner}</g>")
 }
+
+// no test_usage necessary
