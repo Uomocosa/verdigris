@@ -1356,6 +1356,12 @@ fn effect_context<'a, E: Event>(
         answers,
     );
     let source = lookups.abilities.get(spell).map_or(spell, |ability| ability.source);
+    let resolving_keyword_cause = lookups
+        .abilities
+        .get(spell)
+        .ok()
+        .and_then(|ability| ability.keyword)
+        .map_or(RESOLUTION_CAUSE, |keyword| rules::EventId(*keyword));
     let initial_created = lookups
         .abilities
         .get(spell)
@@ -1381,7 +1387,7 @@ fn effect_context<'a, E: Event>(
         hooked: None,
         answers,
         applied: &[],
-        cause: RESOLUTION_CAUSE,
+        cause: resolving_keyword_cause,
         life_lost_by_previous_effect: 0,
     }
 }

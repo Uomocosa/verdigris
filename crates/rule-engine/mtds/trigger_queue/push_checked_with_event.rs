@@ -92,6 +92,7 @@ mod tests {
         let (mut game, [_p1, _p2]) = MockGame::new([P1, P2]);
         let ability = abilities::TriggeredAbility {
             pair: None,
+            keyword: None,
             event: another(creature()).provided(ENTER).into(),
             intervening_if: None,
             effect: YOU.gain_life(1),

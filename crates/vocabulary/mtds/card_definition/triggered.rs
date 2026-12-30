@@ -37,6 +37,7 @@ mod tests {
         );
         let ability = terms::TriggeredAbility {
             pair: None,
+            keyword: None,
             event: another(creature()).provided(ENTER).into(),
             intervening_if: None,
             effect: YOU.gain_life(1),

@@ -23,6 +23,7 @@ where
     let trigger = trigger.into().trigger;
     terms::TriggeredAbility {
         pair: None,
+        keyword: None,
         event: trigger.event,
         intervening_if: trigger.intervening_if,
         effect: effect(E::Handle::default()).into(),
@@ -93,6 +94,7 @@ pub fn activated(
         zone: terms::ZoneName::Battlefield,
         timing: terms::Timing::Instant,
         instructions: terms::ActivationInstructions::default(),
+        keyword: None,
     }
 }
 

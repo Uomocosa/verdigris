@@ -19,20 +19,11 @@ pub struct TriggeredAbility {
     /// 607.1: the linked pair this ability belongs to. `with_keyword_abilities` numbers the pairs
     /// of an object's ability list; `None` for an ability that is in no pair.
     pub pair: Option<terms::LinkPair>,
-}
-
-impl TriggeredAbility {
-    /// Stamps the instance of keyword `id` onto this ability's intervening-if and effect
-    /// (702.157b), so its `cost_of(ID)` reads only that instance's payments.
-    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {
-        if let Some(condition) = &mut self.intervening_if {
-            condition.stamp_paid_instance(id, instance);
-        }
-        if let terms::TriggerEvent::Provided { subject, .. } = &mut self.event {
-            subject.stamp_paid_instance(id, instance);
-        }
-        self.effect.stamp_paid_instance(id, instance);
-    }
+    /// The keyword that wrote this ability, stamped by `stamp_paid_instance` when the keyword's
+    /// abilities are expanded (`Keyword::abilities_with_instance`); `None` for an ability no
+    /// keyword wrote. The resolving ability's keyword is written as the `cause` of the events it
+    /// makes (608.2), which `by_ability(..)` reads.
+    pub keyword: Option<terms::KeywordId>,
 }
 
 #[rustfmt::skip]
@@ -52,4 +43,8 @@ impl TriggeredAbility {
     /// 714.2a: the Roman numeral of this chapter ability, if this is one.
     #[must_use]
     pub fn chapter_number(&self) -> Option<u32> {}
+
+    /// Stamps the instance of keyword `id` onto this ability's intervening-if and effect
+    /// (702.157b), so its `cost_of(ID)` reads only that instance's payments.
+    pub(crate) fn stamp_paid_instance(&mut self, id: terms::KeywordId, instance: u32) {}
 }

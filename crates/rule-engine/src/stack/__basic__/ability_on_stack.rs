@@ -15,6 +15,7 @@ pub struct AbilityOnStack {
     pub looks_back: bool,
     pub activation: Option<events::Activate>,
     pub pair: Option<terms::LinkPair>,
+    pub keyword: Option<terms::KeywordId>,
 }
 
 impl From<stack::PendingTrigger> for AbilityOnStack {
@@ -27,6 +28,7 @@ impl From<stack::PendingTrigger> for AbilityOnStack {
             looks_back: trigger.looks_back,
             activation: None,
             pair: trigger.ability.pair,
+            keyword: trigger.ability.keyword,
         }
     }
 }

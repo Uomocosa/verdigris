@@ -8,6 +8,7 @@ pub fn when_you_do(
 ) -> logic::Effect {
     let triggered = terms::TriggeredAbility {
         pair: None,
+        keyword: None,
         event: terms::TriggerEvent::Immediately,
         intervening_if: None,
         effect: follow_up(logic::Created),

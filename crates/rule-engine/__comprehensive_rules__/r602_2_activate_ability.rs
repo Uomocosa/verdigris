@@ -280,10 +280,14 @@ fn activate_ability(
             rejected.write(reject());
             continue;
         };
-        let (cost, effect) = match ability {
+        let (cost, effect, keyword) = match ability {
             abilities::ActivatedAbility::Effect {
-                cost, effect, zone, ..
-            } if zones.contains(*zone, **in_zone) => (cost, effect),
+                cost,
+                effect,
+                zone,
+                keyword,
+                ..
+            } if zones.contains(*zone, **in_zone) => (cost, effect, *keyword),
             _ => {
                 rejected.write(reject());
                 continue;
@@ -317,6 +321,7 @@ fn activate_ability(
             cost,
             effect,
             activate,
+            keyword,
         );
         ask_cost_choices(
             &mut asks,
@@ -398,6 +403,7 @@ fn put_ability_on_stack(
     cost: &abilities::Cost,
     effect: &vocabulary::logic::Effect,
     activation: events::Activate,
+    keyword: Option<vocabulary::terms::KeywordId>,
 ) -> Entity {
     let ability = commands.spawn((
         zones::InZone(stack),
@@ -410,6 +416,7 @@ fn put_ability_on_stack(
             event_args: stack::TriggerEventArgs::EMPTY,
             looks_back: false,
             activation: Some(activation),
+            keyword,
         },
         stack::UnpaidCost {
             mana: cost.mana,

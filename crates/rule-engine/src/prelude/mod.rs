@@ -8,8 +8,8 @@ pub use crate::effects::{
     Filter, Modification, additional_phase, another, any_target, artifact, as_, attacking, black,
     blocking_or_blocked_by, card, controlled_by, counter, create, creature, destroy, discard,
     double_power, draw, enchantment, exile, gain, gain_control_of, gain_life, get, land, lose_life,
-    owned_by, pay, permanent, phase_in, phase_out, phased_out, regenerate, reveal, set_life_total,
-    spell, tap, tapped, target, token, up_to, win_the_game,
+    owned_by, pay, permanent, phase_in, phase_out, phased_out, regenerate, reveal, sacrifice,
+    set_life_total, spell, tap, tapped, target, token, up_to, win_the_game,
 };
 pub use crate::events::{
     Attack, Counter, Create, DealDamage, DeclareAttackers, DeclareBlocker, DeclareBlockers,
@@ -19,11 +19,11 @@ pub use crate::events::{
 pub use crate::keywords::{
     FLYING, PHASING, ascend, assist, aura_swap, backup, banding, changeling, choose_a_background,
     companion, deathtouch, decayed, defender, devoid, doctors_companion, double_agenda,
-    double_strike, enchant, enlist, equip, first_strike, flash, flying, forecast, friends_forever,
-    haste, hexproof, hexproof_from, hidden_agenda, indestructible, infect, ingest, lifelink,
-    max_speed, menace, mobilize, myriad, partner, partner_with, persist, phasing, protection,
-    reach, read_ahead, reconfigure, shadow, shroud, soulshift, start_your_engines, trample,
-    umbra_armor, undying, vigilance, ward, wither,
+    double_strike, enchant, enlist, equip, exploit, first_strike, flash, flying, forecast,
+    friends_forever, haste, hexproof, hexproof_from, hidden_agenda, indestructible, infect, ingest,
+    lifelink, max_speed, menace, mobilize, myriad, partner, partner_with, persist, phasing,
+    protection, reach, read_ahead, reconfigure, shadow, shroud, soulshift, start_your_engines,
+    trample, umbra_armor, undying, vigilance, ward, wither,
 };
 pub use crate::rules::{
     Amount, Change, Condition, Hooked, RestrictionId, RuleChange, Target, Then, Value, a,
@@ -40,7 +40,7 @@ pub use crate::{
 pub use vocabulary::card_text::abilities::activated;
 pub use vocabulary::card_text::restrictions::enter_the_battlefield;
 pub use vocabulary::card_text::with;
-pub use vocabulary::card_text::{at_least, at_most};
+pub use vocabulary::card_text::{at_least, at_most, one};
 pub use vocabulary::definitions::*;
 pub use vocabulary::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER};
 pub use vocabulary::terms::{activate, cast};

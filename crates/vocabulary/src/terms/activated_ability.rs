@@ -36,6 +36,11 @@ pub enum ActivatedAbility {
         zone: terms::ZoneName,
         timing: terms::Timing,
         instructions: terms::ActivationInstructions,
+        /// The keyword that wrote this ability, stamped by `stamp_paid_instance` when the
+        /// keyword's abilities are expanded (`Keyword::abilities_with_instance`); `None` for an
+        /// ability no keyword wrote. The resolving ability's keyword is written as the `cause`
+        /// of the events it makes (608.2), which `by_ability(..)` reads.
+        keyword: Option<terms::KeywordId>,
     },
 }
 

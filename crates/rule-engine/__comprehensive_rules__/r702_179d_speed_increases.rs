@@ -45,6 +45,7 @@ pub fn r702_179d_speed_increases() -> ScheduleConfigs<ScheduleSystem> {
 fn speed_trigger() -> abilities::TriggeredAbility {
     abilities::TriggeredAbility {
         pair: None,
+        keyword: None,
         event: PLAYER.provided(LOSE_LIFE).into(),
         intervening_if: Some(rules::speed().of(YOU).is(rules::less_than(4))),
         effect: YOU.increase_speed(1),

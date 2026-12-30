@@ -6,6 +6,7 @@ pub use crate::constants::*;
 pub use crate::definitions::*;
 pub use crate::events;
 pub use crate::events::*;
+pub use crate::keywords::{CHAMPION, EXPLOIT};
 pub use crate::logic;
 pub use crate::logic::{
     Ability, Additional, ArgValue, BlockedBy, Blocking, CardDefinition, CastPrototyped, Comparison,
