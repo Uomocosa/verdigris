@@ -185,6 +185,34 @@ mod tests {
         let tile_again =
             CardFace::noise_tile("card-noise:4:1036831949:1036831949").expect("cached noise tile");
         assert!(Arc::ptr_eq(&tile, &tile_again));
+        for href in [
+            "card-noise:9:1002740646:1024416809",
+            "card-noise:4:1033476506:1033476506",
+        ] {
+            let tile = CardFace::noise_tile(href).expect("white noise tile");
+            let pixmap = tiny_skia::Pixmap::decode_png(&tile).expect("noise tile decodes");
+            let mut alphas = Vec::new();
+            let (pixels, _) = pixmap.data().as_chunks::<4>();
+            for &[red, green, blue, alpha] in pixels {
+                if alpha > 0 {
+                    let straight = |channel: u8| (u16::from(channel) * 255) / u16::from(alpha);
+                    let (red, green, blue) = (straight(red), straight(green), straight(blue));
+                    assert!(
+                        red >= 250 && green >= 250 && blue >= 250,
+                        "{href} pixel is white noise, got straight ({red}, {green}, {blue}, {alpha})"
+                    );
+                }
+                alphas.push(alpha);
+            }
+            assert!(
+                !alphas.is_empty() && alphas.iter().any(|&alpha| alpha > 0),
+                "{href} has ink"
+            );
+            assert!(
+                alphas.iter().min() != alphas.iter().max(),
+                "{href} alpha varies across the tile"
+            );
+        }
         assert_eq!(CardFace::escape_text("<a&b>"), "&lt;a&amp;b&gt;");
     }
 
