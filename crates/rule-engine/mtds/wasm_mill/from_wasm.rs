@@ -3,16 +3,7 @@ use std::collections::HashMap;
 use crate::sdk;
 
 pub fn from_wasm(wasm: &[u8], fuel: u64, switch: u32) -> sdk::WasmMill {
-    let mut config = wasmi::Config::default();
-    config.consume_fuel(true);
-    let engine = wasmi::Engine::new(&config);
-    let (module, errors) = match wasmi::Module::new(&engine, wasm) {
-        Ok(module) => (Some(module), Vec::new()),
-        Err(error) => (
-            None,
-            vec![format!("701.17a wasm rule: loading the module: {error}")],
-        ),
-    };
+    let (module, errors) = sdk::WasmGuest::load_module(wasm, "701.17a wasm rule");
     sdk::WasmMill {
         module,
         fuel,

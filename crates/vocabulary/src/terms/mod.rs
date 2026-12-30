@@ -62,7 +62,7 @@ pub mod dealt_by_deathtouch;
 pub mod defending_player;
 pub mod definition_id;
 pub(crate) mod deserialize_entities;
-pub(crate) mod deserialize_entity;
+pub mod deserialize_entity;
 pub(crate) mod deserialize_name;
 pub mod designation;
 pub mod discarded;

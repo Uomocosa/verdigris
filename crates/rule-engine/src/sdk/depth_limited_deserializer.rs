@@ -8,13 +8,21 @@ pub const MAX_DEPTH: usize = 256;
 pub struct DepthLimitedDeserializer<D> {
     inner: D,
     remaining: Rc<Cell<usize>>,
+    elements: Rc<Cell<usize>>,
+    max_hint: usize,
 }
 
 impl<D> DepthLimitedDeserializer<D> {
     pub fn new(inner: D) -> Self {
+        Self::from_limits(inner, MAX_DEPTH, usize::MAX, usize::MAX)
+    }
+
+    pub fn from_limits(inner: D, max_depth: usize, max_elements: usize, max_hint: usize) -> Self {
         Self {
             inner,
-            remaining: Rc::new(Cell::new(MAX_DEPTH)),
+            remaining: Rc::new(Cell::new(max_depth)),
+            elements: Rc::new(Cell::new(max_elements)),
+            max_hint,
         }
     }
 }
@@ -22,6 +30,8 @@ impl<D> DepthLimitedDeserializer<D> {
 struct DepthSeed<S> {
     seed: S,
     remaining: Rc<Cell<usize>>,
+    elements: Rc<Cell<usize>>,
+    max_hint: usize,
 }
 
 impl<'de, S: DeserializeSeed<'de>> DeserializeSeed<'de> for DepthSeed<S> {
@@ -33,6 +43,8 @@ impl<'de, S: DeserializeSeed<'de>> DeserializeSeed<'de> for DepthSeed<S> {
         self.seed.deserialize(DepthLimitedDeserializer {
             inner: deserializer,
             remaining: self.remaining,
+            elements: self.elements,
+            max_hint: self.max_hint,
         })
     }
 }
@@ -40,6 +52,8 @@ impl<'de, S: DeserializeSeed<'de>> DeserializeSeed<'de> for DepthSeed<S> {
 struct DepthVisitor<V> {
     visitor: V,
     remaining: Rc<Cell<usize>>,
+    elements: Rc<Cell<usize>>,
+    max_hint: usize,
 }
 
 impl<'de, V: Visitor<'de>> Visitor<'de> for DepthVisitor<V> {
@@ -53,6 +67,8 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for DepthVisitor<V> {
         self.visitor.visit_seq(DepthSeqAccess {
             inner: seq,
             remaining: self.remaining,
+            elements: self.elements,
+            max_hint: self.max_hint,
         })
     }
 
@@ -60,6 +76,8 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for DepthVisitor<V> {
         self.visitor.visit_map(DepthMapAccess {
             inner: map,
             remaining: self.remaining,
+            elements: self.elements,
+            max_hint: self.max_hint,
         })
     }
 
@@ -67,6 +85,8 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for DepthVisitor<V> {
         self.visitor.visit_enum(DepthEnumAccess {
             inner: data,
             remaining: self.remaining,
+            elements: self.elements,
+            max_hint: self.max_hint,
         })
     }
 
@@ -77,6 +97,8 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for DepthVisitor<V> {
         self.visitor.visit_some(DepthLimitedDeserializer {
             inner: deserializer,
             remaining: self.remaining,
+            elements: self.elements,
+            max_hint: self.max_hint,
         })
     }
 
@@ -87,6 +109,8 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for DepthVisitor<V> {
         self.visitor.visit_newtype_struct(DepthLimitedDeserializer {
             inner: deserializer,
             remaining: self.remaining,
+            elements: self.elements,
+            max_hint: self.max_hint,
         })
     }
 }
@@ -94,6 +118,8 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for DepthVisitor<V> {
 struct DepthSeqAccess<A> {
     inner: A,
     remaining: Rc<Cell<usize>>,
+    elements: Rc<Cell<usize>>,
+    max_hint: usize,
 }
 
 impl<'de, A: SeqAccess<'de>> SeqAccess<'de> for DepthSeqAccess<A> {
@@ -103,20 +129,29 @@ impl<'de, A: SeqAccess<'de>> SeqAccess<'de> for DepthSeqAccess<A> {
         &mut self,
         seed: T,
     ) -> Result<Option<T::Value>, A::Error> {
+        let left = self.elements.get();
+        if left == 0 {
+            return Err(de::Error::custom("the bytes name too many items"));
+        }
+        self.elements.set(left.saturating_sub(1));
         self.inner.next_element_seed(DepthSeed {
             seed,
             remaining: Rc::clone(&self.remaining),
+            elements: Rc::clone(&self.elements),
+            max_hint: self.max_hint,
         })
     }
 
     fn size_hint(&self) -> Option<usize> {
-        self.inner.size_hint()
+        self.inner.size_hint().map(|hint| hint.min(self.max_hint).min(self.elements.get()))
     }
 }
 
 struct DepthMapAccess<A> {
     inner: A,
     remaining: Rc<Cell<usize>>,
+    elements: Rc<Cell<usize>>,
+    max_hint: usize,
 }
 
 impl<'de, A: MapAccess<'de>> MapAccess<'de> for DepthMapAccess<A> {
@@ -126,9 +161,16 @@ impl<'de, A: MapAccess<'de>> MapAccess<'de> for DepthMapAccess<A> {
         &mut self,
         seed: K,
     ) -> Result<Option<K::Value>, A::Error> {
+        let left = self.elements.get();
+        if left == 0 {
+            return Err(de::Error::custom("the bytes name too many items"));
+        }
+        self.elements.set(left.saturating_sub(1));
         self.inner.next_key_seed(DepthSeed {
             seed,
             remaining: Rc::clone(&self.remaining),
+            elements: Rc::clone(&self.elements),
+            max_hint: self.max_hint,
         })
     }
 
@@ -136,17 +178,21 @@ impl<'de, A: MapAccess<'de>> MapAccess<'de> for DepthMapAccess<A> {
         self.inner.next_value_seed(DepthSeed {
             seed,
             remaining: Rc::clone(&self.remaining),
+            elements: Rc::clone(&self.elements),
+            max_hint: self.max_hint,
         })
     }
 
     fn size_hint(&self) -> Option<usize> {
-        self.inner.size_hint()
+        self.inner.size_hint().map(|hint| hint.min(self.max_hint).min(self.elements.get()))
     }
 }
 
 struct DepthEnumAccess<E> {
     inner: E,
     remaining: Rc<Cell<usize>>,
+    elements: Rc<Cell<usize>>,
+    max_hint: usize,
 }
 
 impl<'de, E: EnumAccess<'de>> EnumAccess<'de> for DepthEnumAccess<E> {
@@ -160,12 +206,16 @@ impl<'de, E: EnumAccess<'de>> EnumAccess<'de> for DepthEnumAccess<E> {
         let (value, variant) = self.inner.variant_seed(DepthSeed {
             seed,
             remaining: Rc::clone(&self.remaining),
+            elements: Rc::clone(&self.elements),
+            max_hint: self.max_hint,
         })?;
         Ok((
             value,
             DepthVariantAccess {
                 inner: variant,
                 remaining: self.remaining,
+                elements: self.elements,
+                max_hint: self.max_hint,
             },
         ))
     }
@@ -174,6 +224,8 @@ impl<'de, E: EnumAccess<'de>> EnumAccess<'de> for DepthEnumAccess<E> {
 struct DepthVariantAccess<A> {
     inner: A,
     remaining: Rc<Cell<usize>>,
+    elements: Rc<Cell<usize>>,
+    max_hint: usize,
 }
 
 impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for DepthVariantAccess<A> {
@@ -187,6 +239,8 @@ impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for DepthVariantAccess<A> {
         self.inner.newtype_variant_seed(DepthSeed {
             seed,
             remaining: self.remaining,
+            elements: self.elements,
+            max_hint: self.max_hint,
         })
     }
 
@@ -196,6 +250,8 @@ impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for DepthVariantAccess<A> {
             DepthVisitor {
                 visitor,
                 remaining: self.remaining,
+                elements: self.elements,
+                max_hint: self.max_hint,
             },
         )
     }
@@ -210,6 +266,8 @@ impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for DepthVariantAccess<A> {
             DepthVisitor {
                 visitor,
                 remaining: self.remaining,
+                elements: self.elements,
+                max_hint: self.max_hint,
             },
         )
     }
@@ -336,6 +394,8 @@ impl<'de, D: de::Deserializer<'de>> de::Deserializer<'de> for DepthLimitedDeseri
         self.inner.deserialize_seq(DepthVisitor {
             visitor,
             remaining: Rc::clone(&self.remaining),
+            elements: Rc::clone(&self.elements),
+            max_hint: self.max_hint,
         })
     }
 
@@ -350,6 +410,8 @@ impl<'de, D: de::Deserializer<'de>> de::Deserializer<'de> for DepthLimitedDeseri
             DepthVisitor {
                 visitor,
                 remaining: Rc::clone(&self.remaining),
+                elements: Rc::clone(&self.elements),
+                max_hint: self.max_hint,
             },
         )
     }
@@ -367,6 +429,8 @@ impl<'de, D: de::Deserializer<'de>> de::Deserializer<'de> for DepthLimitedDeseri
             DepthVisitor {
                 visitor,
                 remaining: Rc::clone(&self.remaining),
+                elements: Rc::clone(&self.elements),
+                max_hint: self.max_hint,
             },
         )
     }
@@ -376,6 +440,8 @@ impl<'de, D: de::Deserializer<'de>> de::Deserializer<'de> for DepthLimitedDeseri
         self.inner.deserialize_map(DepthVisitor {
             visitor,
             remaining: Rc::clone(&self.remaining),
+            elements: Rc::clone(&self.elements),
+            max_hint: self.max_hint,
         })
     }
 
@@ -392,6 +458,8 @@ impl<'de, D: de::Deserializer<'de>> de::Deserializer<'de> for DepthLimitedDeseri
             DepthVisitor {
                 visitor,
                 remaining: Rc::clone(&self.remaining),
+                elements: Rc::clone(&self.elements),
+                max_hint: self.max_hint,
             },
         )
     }
@@ -409,6 +477,8 @@ impl<'de, D: de::Deserializer<'de>> de::Deserializer<'de> for DepthLimitedDeseri
             DepthVisitor {
                 visitor,
                 remaining: Rc::clone(&self.remaining),
+                elements: Rc::clone(&self.elements),
+                max_hint: self.max_hint,
             },
         )
     }

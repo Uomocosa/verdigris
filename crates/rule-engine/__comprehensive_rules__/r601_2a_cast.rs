@@ -43,6 +43,15 @@ use crate::zones;
 /// which the legality verdict reads; this system does not check split second itself. Mana
 /// abilities and special actions (702.61b) are not casts and are unaffected.
 ///
+/// Known bug (wasm-cards trial, 2026-12-30): 601.2a says “To propose the casting of a spell, a
+/// player first moves that card … to the stack”, but casting a plugin-loaded creature card
+/// from the first-built game whose hand also holds a second plugin-loaded card is rejected
+/// `CannotCast`. Each loaded card casts alone, both native twins cast from one hand, and the
+/// loaded definitions re-serialize to the native bytes (`sdk::wasm_cards` tests, scenario
+/// ignored there). Suspects: the cast program built from the first candidate
+/// (`mtds/solver/push_cast_actions.rs`) and first-game/global state in legal-actions
+/// computation; a later identical game casts fine.
+///
 /// The form announced on `Action::Cast` (601.2b) is checked here, before the move to the
 /// stack, and an announced `Alternative` is kept on the spell: its alternative cost is
 /// recorded as `stack::CastWithAlternativeCost` when the card goes to the stack, and

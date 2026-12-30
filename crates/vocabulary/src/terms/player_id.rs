@@ -1,6 +1,8 @@
 use bevy::prelude::Entity;
 use derive_more::Deref;
 
+use crate::terms;
+
 /// The entity that stands for a player in the game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deref)]
 pub struct PlayerId(pub Entity);
@@ -21,6 +23,12 @@ impl<'de> serde::Deserialize<'de> for PlayerId {
         D: serde::Deserializer<'de>,
     {
         let bits = <u64 as serde::Deserialize>::deserialize(deserializer)?;
+        if terms::deserialize_entity::real_entity_refused(bits) {
+            terms::deserialize_entity::note_real_entity_refused(bits);
+            return Err(serde::de::Error::custom(format!(
+                "card data named a real player entity ({bits}); real entities are refused while reading plugin cards"
+            )));
+        }
         let entity = Entity::try_from_bits(bits)
             .ok_or_else(|| serde::de::Error::custom("invalid player entity"))?;
         Ok(Self(entity))

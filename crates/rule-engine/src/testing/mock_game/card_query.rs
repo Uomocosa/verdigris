@@ -1,8 +1,9 @@
 use crate::testing;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub enum CardQuery {
     Named(testing::Card),
+    ByName(String),
     Exact(testing::TestCard),
 }
 
@@ -12,25 +13,32 @@ impl From<testing::Card> for CardQuery {
 }
 
 #[rustfmt::skip]
+impl From<&str> for CardQuery {
+    fn from(name: &str) -> Self { Self::ByName(name.to_string()) }
+}
+
+#[rustfmt::skip]
 impl From<testing::TestCard> for CardQuery {
     fn from(card: testing::TestCard) -> Self { Self::Exact(card) }
 }
 
 impl CardQuery {
-    pub(crate) fn matches(self, object: &testing::ZoneObject) -> Option<testing::TestCard> {
+    pub(crate) fn matches(&self, object: &testing::ZoneObject) -> Option<testing::TestCard> {
         let testing::ZoneObject::Card { card, names } = object else {
             return None;
         };
         let found = match self {
             Self::Named(query) => names.iter().any(|name| name.as_str() == *query.name),
-            Self::Exact(exact) => *card == exact,
+            Self::ByName(query) => names.iter().any(|name| name.as_str() == query.as_str()),
+            Self::Exact(exact) => card == exact,
         };
         found.then_some(*card)
     }
 
-    pub(crate) fn label(self) -> String {
+    pub(crate) fn label(&self) -> String {
         match self {
             Self::Named(query) => query.name.to_string(),
+            Self::ByName(query) => query.clone(),
             Self::Exact(exact) => format!("{exact:?}"),
         }
     }

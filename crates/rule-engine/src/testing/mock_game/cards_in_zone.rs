@@ -41,6 +41,11 @@ impl CardsInZone {
     pub fn has_trigger(&self, query: testing::TriggerQuery) -> bool { self.objects.iter().any(|object| query.matches(object).is_some()) }
 
     pub fn exactly<const N: usize>(&self, card: testing::Card) -> Result<[testing::TestCard; N], testing::CardsError> { self.matching(card).exactly::<N>() }
+
+    pub fn exactly_named<const N: usize>(&self, name: &str) -> Result<[testing::TestCard; N], testing::CardsError> { self.matching_named(name).exactly::<N>() }
+
+    #[must_use]
+    pub fn matching_named(&self, name: &str) -> testing::Cards { self.matching(name) }
 }
 
 impl CardsInZone {
@@ -93,6 +98,12 @@ mod tests {
         assert_eq!(cards.matching(LIGHTNING_BOLT).len(), 2);
         assert!(cards.matching(MURDER).is_empty());
         assert!(cards.exactly::<1>(LIGHTNING_BOLT).is_err());
+        assert_eq!(cards.matching_named("Lightning Bolt").len(), 2);
+        assert_eq!(
+            cards.exactly_named::<2>("Lightning Bolt").map(|found| found.len()),
+            Ok(2)
+        );
+        assert!(cards.exactly_named::<1>("Lightning Bolt").is_err());
     }
 
     #[test]

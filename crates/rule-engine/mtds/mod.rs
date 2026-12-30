@@ -69,5 +69,7 @@ pub mod test_card;
 pub mod test_player_actions;
 pub mod trigger_queue;
 pub mod turn_state;
+pub mod wasm_cards;
+pub mod wasm_guest;
 pub mod wasm_mill;
 pub mod zone_lookup;

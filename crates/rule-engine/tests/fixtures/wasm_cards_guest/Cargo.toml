@@ -1,0 +1,21 @@
+[package]
+name = "wasm-cards-guest"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+bevy = { version = "=0.20.1", default-features = false }
+postcard = { version = "=1.2.0", default-features = false, features = ["alloc"] }
+vocabulary = { path = "../../../../vocabulary" }
+
+[profile.release]
+panic = "abort"
+strip = true
+opt-level = "z"
+lto = true
+codegen-units = 1

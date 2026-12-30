@@ -15,6 +15,8 @@ pub mod events;
 mod plugin_change;
 mod plugin_rules;
 pub mod prelude;
+mod wasm_cards;
+mod wasm_guest;
 mod wasm_mill;
 
 pub use actor::Actor;
@@ -26,4 +28,7 @@ pub use depth_limited_deserializer::{DepthLimitedDeserializer, MAX_DEPTH};
 pub use events::Events;
 pub use plugin_change::PluginChange;
 pub use plugin_rules::PluginRules;
+pub(crate) use wasm_cards::{MAX_CARD_ELEMENTS, MAX_CARD_HINT};
+pub use wasm_cards::{MAX_PLUGIN_CARD_BYTES, MAX_PLUGIN_CARDS, WasmCards};
+pub use wasm_guest::WasmGuest;
 pub use wasm_mill::WasmMill;
