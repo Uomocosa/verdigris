@@ -74,7 +74,7 @@ fn ask_which_cards(
             player: affected.id,
             source: Some(search.source),
             among: actions::Candidates::Matching {
-                filter: effects::Filter::from_in_zone(zone) & search.filter.clone(),
+                filter: effects::in_zone(zone) & search.filter.clone(),
                 context: events::AbilityContext {
                     spell_or_ability: search.spell,
                 },
@@ -171,7 +171,7 @@ mod tests {
         assert!(!game.card(mountain).is_in(HAND).of(p1));
         let (mut game, [p1, _p2]) = MockGame::new([P1.library([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(LIBRARY).exactly::<1>(GRIZZLY_BEARS)?;
-        let filter = effects::Filter::from_in_zone(LIBRARY.of(YOU));
+        let filter = effects::in_zone(LIBRARY.of(YOU));
         let context = events::AbilityContext {
             spell_or_ability: *p1,
         };

@@ -125,7 +125,7 @@ mod tests {
                         spell: bevy::prelude::Entity::PLACEHOLDER,
                         count: 1,
                         filter: vocabulary::card_text::card(),
-                        zone: crate::LIBRARY.of(vocabulary::terms::arg_ref::YOU).into(),
+                        zone: crate::LIBRARY.of(vocabulary::YOU).into(),
                         then: Some(Box::new(crate::effects::draw(1))),
                         found: Vec::new(),
                     }))

@@ -50,7 +50,7 @@ fn ask_which_opponent(
         player: attacking_player.id,
         source: None,
         among: actions::Candidates::Matching {
-            filter: effects::Filter::from(rules::Players::Opponents),
+            filter: effects::Filter::from(rules::OPPONENT),
             context: events::AbilityContext {
                 spell_or_ability: *attacking_player.id,
             },

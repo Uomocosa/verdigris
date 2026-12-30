@@ -414,7 +414,7 @@ mod tests {
         assert!(
             !card_text::linked_to(EXILED, THIS)
                 .of(crate::YOU)
-                .mentions_linked(EXILED, terms::arg_ref::YOU)
+                .mentions_linked(EXILED, terms::ArgRef::from(crate::YOU))
         );
         assert!(!Condition::True.mentions_linked(EXILED, terms::ArgRef::from(THIS)));
     }

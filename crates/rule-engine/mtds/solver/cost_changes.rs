@@ -15,7 +15,7 @@ pub fn cost_changes(
     let context = events::AbilityContext {
         spell_or_ability: spell,
     };
-    let viewer = match answers.rules.resolve(rules::YOU, &context) {
+    let viewer = match answers.rules.resolve(rules::ArgRef::from(rules::YOU), &context) {
         Some(rules::ArgValue::Player(player)) => Some(player),
         Some(rules::ArgValue::Entity(entity)) => Some(players::PlayerId(entity)),
         _ => answers.rules.players_in_game(rules::Players::All, None).into_iter().next(),

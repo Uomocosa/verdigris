@@ -20,7 +20,7 @@ pub fn translate_pick_is_one_of_these_players(
     if set == rules::Players::All {
         return Ok(vec![vec![player]]);
     }
-    let you = match answers.resolve(rules::YOU, &context) {
+    let you = match answers.resolve(rules::ArgRef::from(rules::YOU), &context) {
         Some(rules::ArgValue::Entity(found)) => found,
         Some(rules::ArgValue::Player(player)) => *player,
         Some(_) | None => {

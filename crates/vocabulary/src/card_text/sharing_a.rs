@@ -1,3 +1,4 @@
+use crate::CREATURE_TYPES;
 use crate::logic;
 use crate::terms;
 
@@ -9,10 +10,33 @@ pub struct SharingA {
 impl SharingA {
     #[must_use]
     pub fn with(self, who: impl Into<terms::ArgRef>) -> logic::Filter {
-        match self.quality {
-            terms::SharedQuality::Color => logic::Filter::sharing_a_color_with(who),
-            terms::SharedQuality::CreatureType => logic::Filter::sharing_a_creature_type_with(who),
-        }
+        let who = who.into();
+        logic::Filter::from_condition(match self.quality {
+            terms::SharedQuality::Color => logic::Condition::Any(
+                [
+                    terms::Color::White,
+                    terms::Color::Blue,
+                    terms::Color::Black,
+                    terms::Color::Red,
+                    terms::Color::Green,
+                ]
+                .into_iter()
+                .map(|color| {
+                    logic::Condition::Color(color) & logic::Condition::Color(color).of(who)
+                })
+                .collect(),
+            ),
+            terms::SharedQuality::CreatureType => logic::Condition::Any(
+                CREATURE_TYPES
+                    .iter()
+                    .copied()
+                    .map(|subtype| {
+                        logic::Condition::Subtype(subtype)
+                            & logic::Condition::Subtype(subtype).of(who)
+                    })
+                    .collect(),
+            ),
+        })
     }
 }
 

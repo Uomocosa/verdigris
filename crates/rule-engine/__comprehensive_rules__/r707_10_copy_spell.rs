@@ -302,7 +302,7 @@ fn new_target_choice(
         player: controller,
         source: Some(copy),
         among: actions::Candidates::Matching {
-            filter: target.filter.clone() & !effects::Filter::source(),
+            filter: effects::another(target.filter.clone()),
             context: events::AbilityContext {
                 spell_or_ability: copy,
             },

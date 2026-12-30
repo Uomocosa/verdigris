@@ -40,6 +40,7 @@ impl Event for Search {
 #[cfg(test)]
 mod tests {
     use crate::LIBRARY;
+    use crate::YOU;
     use crate::card_text;
     use crate::logic;
     use crate::logic::event::Event;
@@ -61,7 +62,7 @@ mod tests {
             spell: Entity::PLACEHOLDER,
             count: 1,
             filter: card_text::card(),
-            zone: LIBRARY.of(terms::arg_ref::YOU).into(),
+            zone: LIBRARY.of(YOU).into(),
             then: None,
             found: vec![found_card],
         };

@@ -41,7 +41,10 @@ mod tests {
     #[test]
     fn test_usage() {
         let effect = YOU.may(card_text::draw(1)).otherwise(card_text::gain_life(1));
-        assert_eq!(effect.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        assert_eq!(
+            effect.may,
+            Some(terms::Subject::One(terms::ArgRef::from(crate::YOU)))
+        );
         let terms::EffectKind::MayOrElse { then, otherwise } = &effect.kind else {
             panic!("otherwise must build a may-or-else effect");
         };

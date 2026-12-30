@@ -12,7 +12,7 @@ pub fn translate_pick_controlled_by(
     set: rules::Players,
     context: events::AbilityContext,
 ) -> Result<Vec<Vec<Literal>>, datalog::TranslationError> {
-    let you = match answers.resolve(rules::YOU, &context) {
+    let you = match answers.resolve(rules::ArgRef::from(rules::YOU), &context) {
         Some(rules::ArgValue::Entity(found)) => found,
         Some(rules::ArgValue::Player(player)) => *player,
         Some(_) | None => {

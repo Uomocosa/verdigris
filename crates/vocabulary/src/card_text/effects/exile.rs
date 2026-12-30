@@ -1,3 +1,4 @@
+use crate::YOU;
 use crate::logic;
 use crate::terms;
 
@@ -39,7 +40,9 @@ fn exile_cost(selection: &terms::Selection) -> Option<logic::Cost> {
 fn zone_and_rest(filter: &logic::Filter) -> Option<(terms::ZoneName, logic::Condition)> {
     fn zone_of(condition: &logic::Condition) -> Option<terms::ZoneName> {
         match condition {
-            logic::Condition::InZone(zone, role) if *role == terms::arg_ref::YOU => Some(*zone),
+            logic::Condition::InZone(zone, role) if *role == terms::ArgRef::from(YOU) => {
+                Some(*zone)
+            }
             logic::Condition::InZoneOf(zone, players) if *players == logic::Players::You => {
                 Some(*zone)
             }

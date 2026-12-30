@@ -110,7 +110,7 @@ mod tests {
                     &enchantment,
                     Entity::from(bears)
                 ));
-                let not_source = effects::target(1, creature() & !effects::Filter::source());
+                let not_source = effects::target(1, effects::another(creature()));
                 assert!(!is_legal_target(
                     &targeting,
                     ability,

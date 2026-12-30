@@ -5,7 +5,9 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
-/// The player who controls the spell or ability being written.
+/// The player who controls the spell or ability being written: exactly one player, unlike
+/// `logic::Players`, so `HAND.of(YOU)` always becomes one `ArgRef` and `OPPONENT.draw(1)` cannot
+/// compile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct You;
 
@@ -54,7 +56,7 @@ impl You {
     #[must_use]
     pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
     #[must_use]
-    pub fn win_the_game(self) -> logic::Effect { card_text::win_the_game().affected_by(terms::arg_ref::YOU) }
+    pub fn win_the_game(self) -> logic::Effect { card_text::win_the_game().affected_by(self) }
     /// "you have the city's blessing" (702.131c): you hold this designation.
     #[must_use]
     pub fn is(self, designation: terms::Designation) -> logic::Condition {
@@ -155,7 +157,7 @@ mod tests {
         );
         assert_eq!(
             effect.affected,
-            Some(terms::Subject::One(terms::arg_ref::YOU))
+            Some(terms::Subject::One(terms::ArgRef::from(YOU)))
         );
         assert_eq!(effect.target, None);
         assert_eq!(
@@ -191,27 +193,27 @@ mod tests {
             You.cast(card_text::spell() & !card_text::card_type(CREATURE)),
             (card_text::spell()
                 & !card_text::card_type(terms::CardType::Creature)
-                & card_text::controlled_by(logic::Players::You))
+                & card_text::controlled_by(YOU))
             .provided(CAST)
         );
         assert_eq!(
             You.provided(GAIN_LIFE),
-            logic::Filter::from(logic::Players::You).provided(GAIN_LIFE)
+            logic::Filter::from(YOU).provided(GAIN_LIFE)
         );
         assert_eq!(
             You.win_the_game(),
-            card_text::win_the_game().affected_by(terms::arg_ref::YOU)
+            card_text::win_the_game().affected_by(YOU)
         );
         let blessing = YOU.get(CITYS_BLESSING).for_the_rest_of_the_game();
         assert_eq!(
             blessing.kind,
             terms::EffectKind::BecomeDesignation(CITYS_BLESSING)
         );
-        assert_eq!(blessing.object, Some(terms::arg_ref::YOU));
+        assert_eq!(blessing.object, Some(terms::ArgRef::from(YOU)));
         assert_eq!(blessing.affected, None);
         assert_eq!(blessing.duration, terms::Duration::UntilEndOfGame);
         assert_eq!(
-            card_text::put_counters(3 * POISON).on(terms::arg_ref::YOU).kind,
+            card_text::put_counters(3 * POISON).on(terms::ArgRef::from(YOU)).kind,
             terms::EffectKind::PutCounters {
                 kind: POISON,
                 amount: terms::Amount::Fixed(3),
@@ -221,15 +223,18 @@ mod tests {
         let done = YOU.do_(chained);
         assert_eq!(
             done.affected,
-            Some(terms::Subject::One(terms::arg_ref::YOU))
+            Some(terms::Subject::One(terms::ArgRef::from(YOU)))
         );
         let kept = YOU.do_(YOU.draw(1));
         assert_eq!(
             kept.affected,
-            Some(terms::Subject::One(terms::arg_ref::YOU))
+            Some(terms::Subject::One(terms::ArgRef::from(YOU)))
         );
         let optional = YOU.may(YOU.draw(1));
-        assert_eq!(optional.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        assert_eq!(
+            optional.may,
+            Some(terms::Subject::One(terms::ArgRef::from(YOU)))
+        );
         assert_eq!(optional.object, None);
         assert_eq!(YOU.choose_number(), terms::EnteringChoice::ChooseNumber);
         let optional_entering = YOU.may_have(card_text::enters_with(1 * POISON));

@@ -48,7 +48,7 @@ pub fn legal_modes(
             player: controller,
             source: Some(spell),
             among: actions::Candidates::Matching {
-                filter: requirement.filter.clone() & !effects::Filter::source(),
+                filter: effects::another(requirement.filter.clone()),
                 context: events::AbilityContext {
                     spell_or_ability: spell,
                 },

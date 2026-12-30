@@ -44,6 +44,6 @@ mod tests {
         let effect = to(card_text::get(3 * POISON), THIS);
         let target = effect.target.unwrap();
         assert_eq!(target.count, 1);
-        assert_eq!(target.filter, crate::creature() & logic::Filter::source());
+        assert_eq!(target.filter, crate::creature() & logic::Filter::from(THIS));
     }
 }

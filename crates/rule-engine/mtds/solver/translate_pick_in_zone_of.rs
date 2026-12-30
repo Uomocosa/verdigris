@@ -17,7 +17,7 @@ pub fn translate_pick_in_zone_of(
         || datalog::TranslationError::Untranslatable(rules::Condition::InZoneOf(zone, set));
     match set {
         rules::Players::You => {
-            let holder = match answers.resolve(rules::YOU, &context) {
+            let holder = match answers.resolve(rules::ArgRef::from(rules::YOU), &context) {
                 Some(rules::ArgValue::Entity(found)) => found,
                 Some(rules::ArgValue::ObjectOrPlayer(found)) => found.entity(),
                 Some(rules::ArgValue::Player(player)) => *player,

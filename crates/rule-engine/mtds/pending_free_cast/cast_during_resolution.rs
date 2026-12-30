@@ -40,7 +40,7 @@ pub fn cast_during_resolution(
         player: pending.player,
         source: Some(cast.card),
         among: actions::Candidates::Matching {
-            filter: target.filter.clone() & !effects::Filter::source(),
+            filter: effects::another(target.filter.clone()),
             context: events::AbilityContext {
                 spell_or_ability: cast.card,
             },

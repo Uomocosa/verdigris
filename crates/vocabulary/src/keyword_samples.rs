@@ -125,7 +125,7 @@ macro_rules! for_each_keyword_sample {
                 $crate::card_text::pay($crate::cost![R, R])
                     & $crate::card_text::exile(
                         $crate::terms::Amount::Fixed(8)
-                            * $crate::logic::Filter::from_in_zone($crate::GRAVEYARD.of($crate::YOU))
+                            * $crate::card_text::in_zone($crate::GRAVEYARD.of($crate::YOU))
                     )
             ),
             fear => $crate::keywords::fear(),

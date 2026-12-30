@@ -64,7 +64,10 @@ mod tests {
         assert!(matches!(before.kind, terms::EffectKind::PutCounters { .. }));
         assert_eq!(before.follow_ups, [None, None, None, None]);
         assert!(matches!(may.kind, terms::EffectKind::MayOrElse { .. }));
-        assert_eq!(may.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        assert_eq!(
+            may.may,
+            Some(terms::Subject::One(terms::ArgRef::from(crate::YOU)))
+        );
         assert!(split_at_may(&card_text::draw(1)).is_none());
         let first = YOU.may(card_text::draw(1)) & card_text::gain_life(1);
         assert!(split_at_may(&first).is_none(), "nothing follows the may");
@@ -72,7 +75,10 @@ mod tests {
         let (before, may) = split_at_may(&bare).expect("a bare may-or-else splits");
         assert!(matches!(before.kind, terms::EffectKind::Nothing));
         assert!(matches!(may.kind, terms::EffectKind::MayOrElse { .. }));
-        assert_eq!(may.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        assert_eq!(
+            may.may,
+            Some(terms::Subject::One(terms::ArgRef::from(crate::YOU)))
+        );
         let paying = YOU
             .may(card_text::pay(cost![1]).then(|_| card_text::lose_life(1)))
             .otherwise(card_text::gain_life(1));
@@ -96,7 +102,10 @@ mod tests {
         };
         assert!(matches!(then.kind, terms::EffectKind::Pay(_)));
         assert!(matches!(otherwise.kind, terms::EffectKind::Nothing));
-        assert_eq!(may.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        assert_eq!(
+            may.may,
+            Some(terms::Subject::One(terms::ArgRef::from(crate::YOU)))
+        );
         assert!(
             split_at_may(&YOU.may(card_text::draw(1))).is_none(),
             "a bare may that does not pay is asked without a split"

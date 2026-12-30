@@ -38,7 +38,7 @@ impl IsOfThis for logic::Filter {
 #[rustfmt::skip]
 impl std::ops::BitOr<logic::Filter> for This {
     type Output = logic::Filter;
-    fn bitor(self, rhs: logic::Filter) -> logic::Filter { logic::Filter::source() | rhs }
+    fn bitor(self, rhs: logic::Filter) -> logic::Filter { logic::Filter::from(self) | rhs }
 }
 
 #[rustfmt::skip]
@@ -60,7 +60,7 @@ impl This {
         self,
         definition: logic::Definition<E>,
     ) -> terms::ThisProvided<E> {
-        terms::ThisProvided(logic::Filter::source().provided(definition))
+        terms::ThisProvided(logic::Filter::from(self).provided(definition))
     }
     /// The owner of this spell or ability: the owner of the card it came from (110.2, 108.3).
     #[must_use]
@@ -102,7 +102,7 @@ impl This {
     /// "This permanent is a [type line] in addition to its other types" (702.161a,
     /// 205.1b): a continuous type change on THIS, creature or not.
     #[must_use]
-    pub fn is_also(self, line: impl Into<logic::TypeLine>) -> terms::Continuous { card_text::all(logic::Filter::source()).becomes(line) }
+    pub fn is_also(self, line: impl Into<logic::TypeLine>) -> terms::Continuous { card_text::all(self).becomes(line) }
     #[must_use]
     pub const fn is_every(self, _: terms::CreatureType) -> terms::Modification { terms::Modification::Characteristic(terms::Layered::BecomeEveryCreatureType) }
     #[must_use]
@@ -221,7 +221,7 @@ mod tests {
         );
         assert_eq!(
             THIS.is_also(crate::ARTIFACT & crate::CREATURE),
-            card_text::all(logic::Filter::source()).becomes(crate::ARTIFACT & crate::CREATURE),
+            card_text::all(THIS).becomes(crate::ARTIFACT & crate::CREATURE),
             "702.161a: an artifact creature in addition to its other types"
         );
         assert_eq!(

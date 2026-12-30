@@ -164,25 +164,6 @@ pub fn is(role: impl Into<terms::ArgRef>) -> logic::Condition {
 }
 
 #[must_use]
-pub fn in_zone(zone: impl Into<terms::Zone>) -> logic::Condition {
-    match zone.into() {
-        terms::Zone::Owned { name, of } => match of {
-            terms::Subject::One(reference) => logic::Condition::InZone(*name, reference),
-            terms::Subject::Each(players) | terms::Subject::An(players) => {
-                logic::Condition::InZoneOf(*name, players)
-            }
-        },
-        terms::Zone::Battlefield { name, under } => logic::Condition::InZone(*name, under),
-        terms::Zone::Exile => {
-            logic::Condition::InZoneOf(terms::ZoneName::Exile, logic::Players::All)
-        }
-        terms::Zone::Stack => {
-            logic::Condition::InZoneOf(terms::ZoneName::Stack, logic::Players::All)
-        }
-    }
-}
-
-#[must_use]
 pub fn was_cast_from(zone: impl Into<terms::ZoneName>) -> logic::Condition {
     logic::Condition::CastFromZone(zone.into())
 }

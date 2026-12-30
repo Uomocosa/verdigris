@@ -43,7 +43,7 @@ impl From<terms::An> for Subject {
 
 #[rustfmt::skip]
 impl From<logic::You> for Subject {
-    fn from(_: logic::You) -> Self { Self::One(terms::arg_ref::YOU) }
+    fn from(you: logic::You) -> Self { Self::One(terms::ArgRef::from(you)) }
 }
 
 #[rustfmt::skip]

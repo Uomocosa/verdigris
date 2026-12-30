@@ -69,7 +69,7 @@ mod tests {
                 context.source = *wings;
                 let filter = card_text::card()
                     & vocabulary::card_text::subtype(vocabulary::AURA)
-                    & vocabulary::logic::Filter::from_in_zone(vocabulary::HAND.of(vocabulary::YOU));
+                    & vocabulary::card_text::in_zone(vocabulary::HAND.of(vocabulary::YOU));
                 let outputs = perform_exchange_effect(
                     &rules::EffectPerformer,
                     &terms::EffectKind::Exchange(filter.clone()),
