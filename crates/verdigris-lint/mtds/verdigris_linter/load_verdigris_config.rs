@@ -31,7 +31,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -42,8 +42,8 @@ mod tests {
         let verdigris =
             load_verdigris_config(&project, rules::rule_file_name::RuleFileName::CODE).unwrap();
         assert_eq!(
-            verdigris.rules_dir,
-            std::path::PathBuf::from("__comprehensive_rules__")
+            verdigris.rules_dirs,
+            vec![std::path::PathBuf::from("__comprehensive_rules__")]
         );
         assert_eq!(
             verdigris.keywords_dir,
@@ -67,6 +67,6 @@ mod tests {
             violations[0].code,
             rules::rule_file_name::RuleFileName::CODE
         );
-        assert!(violations[0].message.contains("rules_dir"));
+        assert!(violations[0].message.contains("rules_dirs"));
     }
 }

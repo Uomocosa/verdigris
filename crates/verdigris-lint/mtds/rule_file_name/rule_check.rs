@@ -16,7 +16,7 @@ pub fn rule_check(
         Ok(verdigris) => verdigris,
         Err(violations) => return violations,
     };
-    let rules_dir = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir);
+    let rules_dirs = VerdigrisLinter::configured_dirs(project, &verdigris.rules_dirs);
     let keywords_dir = VerdigrisLinter::configured_dir(project, &verdigris.keywords_dir);
     let restrictions_dir = verdigris
         .restrictions_dir
@@ -29,7 +29,7 @@ pub fn rule_check(
             continue;
         }
         let parent = entry.relative_path.parent();
-        if rules_dir.as_deref().is_none_or(|dir| parent != Some(dir))
+        if !rules_dirs.iter().any(|dir| parent == Some(dir.as_path()))
             && keywords_dir.as_deref().is_none_or(|dir| parent != Some(dir))
             && restrictions_dir.as_deref().is_none_or(|dir| parent != Some(dir))
         {
@@ -74,7 +74,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -113,7 +113,7 @@ mod tests {
             let dir = tempfile::tempdir().unwrap();
             std::fs::write(
                 dir.path().join("lele.toml"),
-                "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+                "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
             )
             .unwrap();
             let project = Project {
@@ -148,7 +148,7 @@ mod tests {
             let dir = tempfile::tempdir().unwrap();
             std::fs::write(
                 dir.path().join("lele.toml"),
-                "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+                "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
             )
             .unwrap();
             let project = Project {
@@ -177,7 +177,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::create_dir_all(root.path().join("__keywords__")).unwrap();
@@ -201,7 +201,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::create_dir_all(root.path().join("__keywords__")).unwrap();
@@ -224,7 +224,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -258,7 +258,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -311,7 +311,7 @@ mod tests {
         std::fs::create_dir_all(&unrelated).unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/src/keywords\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"crates/rule-engine/__comprehensive_rules__\"]\nkeywords_dir = \"plugins/magic/vocabulary/src/keywords\"\n",
         )
         .unwrap();
         let project = Project {
@@ -342,7 +342,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"custom_rules\"\nkeywords_dir = \"custom_keywords\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"custom_rules\"]\nkeywords_dir = \"custom_keywords\"\n",
         )
         .unwrap();
         let project = Project {
@@ -356,5 +356,28 @@ mod tests {
         };
         let violations = rule_check(&rules::rule_file_name::RuleFileName, &project);
         assert_eq!(violations.len(), 0);
+    }
+
+    #[test]
+    fn bad_file_name_in_the_second_rules_dir_is_a_violation() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\", \"other_rules\"]\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
+        let project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
+            entries: vec![Entry {
+                relative_path: PathBuf::from("other_rules/helpers.rs"),
+                absolute_path: PathBuf::from("/crate/other_rules/helpers.rs"),
+                kind: EntryKind::File,
+            }],
+            ..Project::default()
+        };
+        let violations = rule_check(&rules::rule_file_name::RuleFileName, &project);
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].message.contains("helpers"));
     }
 }

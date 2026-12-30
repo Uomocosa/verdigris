@@ -1,9 +1,11 @@
 mod configured_dir;
+mod configured_dirs;
 mod from_error_format;
 mod include_rule_roots;
 mod keyword_files;
 mod load_verdigris_config;
 pub use configured_dir::configured_dir;
+pub use configured_dirs::configured_dirs;
 pub use from_error_format::from_error_format;
 pub use include_rule_roots::include_rule_roots;
 pub use keyword_files::keyword_files;

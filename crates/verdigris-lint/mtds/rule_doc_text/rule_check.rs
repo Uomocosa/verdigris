@@ -32,7 +32,7 @@ pub fn rule_check(
         Ok(verdigris) => verdigris,
         Err(violations) => return violations,
     };
-    let rules_dir = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir);
+    let rules_dirs = VerdigrisLinter::configured_dirs(project, &verdigris.rules_dirs);
     let keywords_dir = VerdigrisLinter::configured_dir(project, &verdigris.keywords_dir);
     let quoted_dirs: Vec<PathBuf> = verdigris
         .quoted_dirs
@@ -47,7 +47,7 @@ pub fn rule_check(
         }
         let parent = entry.relative_path.parent();
         let is_quoted = quoted_dirs.iter().any(|dir| parent == Some(dir.as_path()));
-        if rules_dir.as_deref().is_none_or(|dir| parent != Some(dir))
+        if !rules_dirs.iter().any(|dir| parent == Some(dir.as_path()))
             && keywords_dir.as_deref().is_none_or(|dir| parent != Some(dir))
             && !is_quoted
         {
@@ -126,7 +126,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -157,7 +157,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -203,7 +203,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -234,7 +234,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -262,7 +262,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -291,7 +291,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -319,7 +319,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"terms\"]\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"terms\"]\n",
         )
         .unwrap();
         std::fs::write(
@@ -351,7 +351,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"logic\"]\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"logic\"]\n",
         )
         .unwrap();
         std::fs::write(
@@ -384,7 +384,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"terms\"]\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"terms\"]\n",
         )
         .unwrap();
         std::fs::write(
@@ -414,7 +414,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(

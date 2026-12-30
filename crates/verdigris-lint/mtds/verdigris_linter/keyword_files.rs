@@ -67,7 +67,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -94,7 +94,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -110,7 +110,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -132,7 +132,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"elsewhere_keywords\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"elsewhere_keywords\"\n",
         )
         .unwrap();
         let project = Project {
@@ -156,7 +156,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"outer/__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"outer/__keywords__\"\n",
         )
         .unwrap();
         let project = Project {
@@ -182,7 +182,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"custom_keywords\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"custom_keywords\"\n",
         )
         .unwrap();
         let project = Project {
@@ -206,7 +206,7 @@ mod tests {
         }
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let project = Project {

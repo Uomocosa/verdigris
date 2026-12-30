@@ -37,6 +37,11 @@ impl VerdigrisLinter {
         configured: &Path,
     ) -> Option<std::path::PathBuf> {
     }
+    pub(crate) fn configured_dirs(
+        project: &Project,
+        configured: &[std::path::PathBuf],
+    ) -> Vec<std::path::PathBuf> {
+    }
     pub(crate) fn load_verdigris_config(
         project: &Project,
         code: &'static str,

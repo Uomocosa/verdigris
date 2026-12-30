@@ -26,4 +26,18 @@ pub enum VerdigrisConfigError {
         key: &'static str,
         dir: String,
     },
+    #[error(
+        "`{path}` `[verdigris.lint] {key}` is `{dir}`; expected a non-empty list of relative paths like `[\"crates/rule-engine/__comprehensive_rules__\"]`"
+    )]
+    InvalidDirs {
+        path: PathBuf,
+        key: &'static str,
+        dir: String,
+    },
+    #[error("`{path}` `[verdigris.lint] {key}` lists `{dir}`, which does not exist")]
+    MissingDir {
+        path: PathBuf,
+        key: &'static str,
+        dir: String,
+    },
 }

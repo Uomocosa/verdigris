@@ -117,7 +117,7 @@ mod tests {
     use super::rule_check;
     use crate::rules;
 
-    const CONFIG: &str = "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/src/keywords\"\n";
+    const CONFIG: &str = "[verdigris.lint]\nrules_dirs = [\"crates/rule-engine/__comprehensive_rules__\"]\nkeywords_dir = \"plugins/magic/vocabulary/src/keywords\"\n";
     const GOOD_DEFINITION: &str = "/// 508.3a Attacks.\npub const ATTACK: Definition = Definition::new(ID, default);\nconst ID: DefinitionId = DefinitionId(\"508.3a/attack\");\nfn default() -> Definition { Definition::event() }\n";
 
     #[test]

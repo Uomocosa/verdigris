@@ -15,19 +15,29 @@ pub fn include_rule_roots(
     let lele_path = dir.join(config::CONFIG_FILENAME);
     let verdigris = rules::verdigris_config::VerdigrisConfig::try_from(lele_path.as_path())
         .map_err(|error| Error::Prepare(Box::new(error)))?;
-    for configured in [
-        Some(&verdigris.rules_dir),
-        verdigris.restrictions_dir.as_ref(),
-    ]
-    .into_iter()
-    .flatten()
-    {
+    let mut listed: Vec<(&std::path::PathBuf, &'static str)> =
+        verdigris.rules_dirs.iter().map(|configured| (configured, "rules_dirs")).collect();
+    if let Some(configured) = verdigris.restrictions_dir.as_ref() {
+        listed.push((configured, "restrictions_dir"));
+    }
+    let mut seen_prefixes = Vec::new();
+    for (configured, key) in listed {
         let Some(prefix) = VerdigrisLinter::configured_dir(project, configured) else {
             continue;
         };
+        if seen_prefixes.contains(&prefix) {
+            continue;
+        }
+        seen_prefixes.push(prefix.clone());
         let source = dir.join(configured);
         if !source.is_dir() {
-            continue;
+            return Err(Error::Prepare(Box::new(
+                rules::verdigris_config_error::VerdigrisConfigError::MissingDir {
+                    path: lele_path,
+                    key,
+                    dir: configured.display().to_string(),
+                },
+            )));
         }
         let inner = Entry::walk(&source, &source)?;
         let prefixed: Vec<Entry> = inner
@@ -68,7 +78,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -85,7 +95,7 @@ mod tests {
     }
 
     #[test]
-    fn restrictions_dir_is_injected_like_rules_dir() {
+    fn restrictions_dir_is_injected_like_rules_dirs() {
         let root = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(root.path().join("__comprehensive_rules__")).unwrap();
         std::fs::write(
@@ -101,7 +111,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -121,11 +131,19 @@ mod tests {
     }
 
     #[test]
-    fn test_usage_crate_without_rules_root_is_unchanged() {
+    fn several_rules_dirs_are_all_included() {
         let root = tempfile::tempdir().unwrap();
+        for folder in ["__comprehensive_rules__", "other_rules"] {
+            std::fs::create_dir_all(root.path().join(folder)).unwrap();
+            std::fs::write(
+                root.path().join(folder).join("r100_1_probe.rs"),
+                "pub fn r100_1_probe() {}\n",
+            )
+            .unwrap();
+        }
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\", \"other_rules\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -133,12 +151,34 @@ mod tests {
             ..Project::default()
         };
         include_rule_roots(&mut project, root.path()).unwrap();
-        assert_eq!(project.parsed_files.len(), 0);
-        assert_eq!(project.extra_src_dirs.len(), 0);
+        assert!(
+            project
+                .parsed_files
+                .contains_key(&PathBuf::from("__comprehensive_rules__/r100_1_probe.rs"))
+        );
+        assert!(project.parsed_files.contains_key(&PathBuf::from("other_rules/r100_1_probe.rs")));
+        assert_eq!(project.extra_src_dirs.len(), 2);
     }
 
     #[test]
-    fn custom_rules_dir_name_is_used_as_prefix() {
+    fn missing_listed_rules_dirs_entry_is_an_error() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("__comprehensive_rules__")).unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\", \"missing_rules\"]\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
+        let mut project = Project {
+            root: root.path().to_path_buf(),
+            ..Project::default()
+        };
+        let error = include_rule_roots(&mut project, root.path()).unwrap_err();
+        assert!(format!("{error:?}").contains("missing_rules"));
+    }
+
+    #[test]
+    fn custom_rules_dirs_name_is_used_as_prefix() {
         let root = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(root.path().join("custom_rules")).unwrap();
         std::fs::write(
@@ -148,7 +188,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"custom_rules\"\nkeywords_dir = \"custom_keywords\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"custom_rules\"]\nkeywords_dir = \"custom_keywords\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -161,7 +201,7 @@ mod tests {
     }
 
     #[test]
-    fn rules_dir_outside_the_crate_root_is_skipped() {
+    fn rules_dirs_outside_the_crate_root_are_skipped() {
         let root = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(root.path().join("elsewhere_rules")).unwrap();
         std::fs::write(
@@ -171,7 +211,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"elsewhere_rules\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"elsewhere_rules\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -186,7 +226,7 @@ mod tests {
     }
 
     #[test]
-    fn nested_rules_dir_is_used_by_full_path() {
+    fn nested_rules_dirs_entry_is_used_by_full_path() {
         let root = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(root.path().join("outer").join("__comprehensive_rules__")).unwrap();
         std::fs::write(
@@ -196,7 +236,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"outer/__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"outer/__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -211,7 +251,7 @@ mod tests {
     }
 
     #[test]
-    fn workspace_config_resolves_rules_dir_relative_to_the_workspace() {
+    fn workspace_config_resolves_rules_dirs_relative_to_the_workspace() {
         let root = tempfile::tempdir().unwrap();
         let member = root.path().join("crates").join("demo");
         std::fs::create_dir_all(member.join("__comprehensive_rules__")).unwrap();
@@ -222,7 +262,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[workspace]\nmembers = [\"crates/demo\"]\n[verdigris.lint]\nrules_dir = \"crates/demo/__comprehensive_rules__\"\nkeywords_dir = \"crates/demo/__keywords__\"\n",
+            "[workspace]\nmembers = [\"crates/demo\"]\n[verdigris.lint]\nrules_dirs = [\"crates/demo/__comprehensive_rules__\"]\nkeywords_dir = \"crates/demo/__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(member.join("lele.toml"), "[package]\n").unwrap();

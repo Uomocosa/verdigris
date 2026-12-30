@@ -36,7 +36,7 @@ pub fn rule_check(
         }
         sources.push((relative.clone(), project.root.join(relative)));
     }
-    let rules_dir = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir);
+    let rules_dirs = VerdigrisLinter::configured_dirs(project, &verdigris.rules_dirs);
     let keywords_dir = VerdigrisLinter::configured_dir(project, &verdigris.keywords_dir);
     let restrictions_dir = verdigris
         .restrictions_dir
@@ -44,10 +44,9 @@ pub fn rule_check(
         .and_then(|dir| VerdigrisLinter::configured_dir(project, dir));
     let mut violations = Vec::new();
     for (relative, absolute) in &sources {
-        let in_rule_dir = [&rules_dir, &keywords_dir, &restrictions_dir]
-            .into_iter()
-            .flatten()
-            .any(|dir| relative.starts_with(dir));
+        let in_rule_dir = rules_dirs.iter().any(|dir| relative.starts_with(dir))
+            || keywords_dir.as_ref().is_some_and(|dir| relative.starts_with(dir))
+            || restrictions_dir.as_ref().is_some_and(|dir| relative.starts_with(dir));
         if in_rule_dir
             || relative.components().any(|component| {
                 matches!(
@@ -108,7 +107,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -150,7 +149,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -178,7 +177,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -206,7 +205,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -234,7 +233,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -260,7 +259,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -286,7 +285,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -312,7 +311,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\"]\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         let mut project = Project {
@@ -331,6 +330,32 @@ mod tests {
                 "#[cfg(test)] mod tests { #[test] fn r117_4_passing_resolves_the_spell() {} }",
             )
             .unwrap(),
+        );
+        let violations = rule_check(&rules::rule_placement::RulePlacement, &project);
+        assert_eq!(violations.len(), 0);
+    }
+
+    #[test]
+    fn rule_file_in_the_second_rules_dir_is_well_placed() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dirs = [\"__comprehensive_rules__\", \"other_rules\"]\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
+            entries: vec![Entry {
+                relative_path: PathBuf::from("other_rules/r117_4_priority.rs"),
+                absolute_path: PathBuf::from("/crate/other_rules/r117_4_priority.rs"),
+                kind: EntryKind::File,
+            }],
+            ..Project::default()
+        };
+        project.parsed_files.insert(
+            PathBuf::from("other_rules/r117_4_priority.rs"),
+            syn::parse_str("pub fn r117_4_priority() {}").unwrap(),
         );
         let violations = rule_check(&rules::rule_placement::RulePlacement, &project);
         assert_eq!(violations.len(), 0);

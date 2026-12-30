@@ -22,15 +22,26 @@ pub fn try_from_path(
         }
     })?;
     let section = table.get("verdigris").and_then(|section| section.get("lint"));
-    let rules_dir = section
-        .and_then(|section| section.get("rules_dir"))
-        .and_then(toml::Value::as_str)
-        .ok_or_else(
-            || rules::verdigris_config_error::VerdigrisConfigError::MissingKey {
+    let rules_dirs_value =
+        section.and_then(|section| section.get("rules_dirs")).ok_or_else(|| {
+            rules::verdigris_config_error::VerdigrisConfigError::MissingKey {
                 path: path.to_path_buf(),
-                key: "rules_dir",
-            },
-        )?;
+                key: "rules_dirs",
+            }
+        })?;
+    let invalid_rules_dirs = || rules::verdigris_config_error::VerdigrisConfigError::InvalidDirs {
+        path: path.to_path_buf(),
+        key: "rules_dirs",
+        dir: rules_dirs_value.to_string(),
+    };
+    let rules_dirs_array = rules_dirs_value
+        .as_array()
+        .filter(|dirs| !dirs.is_empty())
+        .ok_or_else(invalid_rules_dirs)?;
+    let mut rules_dirs = Vec::new();
+    for dir in rules_dirs_array {
+        rules_dirs.push(PathBuf::from(dir.as_str().ok_or_else(invalid_rules_dirs)?));
+    }
     let keywords_dir = section
         .and_then(|section| section.get("keywords_dir"))
         .and_then(toml::Value::as_str)
@@ -44,7 +55,6 @@ pub fn try_from_path(
         .and_then(|section| section.get("restrictions_dir"))
         .and_then(toml::Value::as_str)
         .map(PathBuf::from);
-    let rules_dir = PathBuf::from(rules_dir);
     let keywords_dir = PathBuf::from(keywords_dir);
     let quoted_dirs: Vec<PathBuf> = section
         .and_then(|section| section.get("quoted_dirs"))
@@ -52,7 +62,14 @@ pub fn try_from_path(
         .map_or_else(Vec::new, |dirs| {
             dirs.iter().filter_map(toml::Value::as_str).map(PathBuf::from).collect()
         });
-    for (key, dir) in [("rules_dir", &rules_dir), ("keywords_dir", &keywords_dir)] {
+    let mut checked_dirs: Vec<(&'static str, &PathBuf)> =
+        rules_dirs.iter().map(|dir| ("rules_dirs", dir)).collect();
+    checked_dirs.push(("keywords_dir", &keywords_dir));
+    if let Some(dir) = &restrictions_dir {
+        checked_dirs.push(("restrictions_dir", dir));
+    }
+    checked_dirs.extend(quoted_dirs.iter().map(|dir| ("quoted_dirs", dir)));
+    for (key, dir) in checked_dirs {
         if dir.is_absolute() || dir.file_name().is_none() {
             return Err(
                 rules::verdigris_config_error::VerdigrisConfigError::InvalidDir {
@@ -63,30 +80,8 @@ pub fn try_from_path(
             );
         }
     }
-    if let Some(dir) = &restrictions_dir
-        && (dir.is_absolute() || dir.file_name().is_none())
-    {
-        return Err(
-            rules::verdigris_config_error::VerdigrisConfigError::InvalidDir {
-                path: path.to_path_buf(),
-                key: "restrictions_dir",
-                dir: dir.display().to_string(),
-            },
-        );
-    }
-    for dir in &quoted_dirs {
-        if dir.is_absolute() || dir.file_name().is_none() {
-            return Err(
-                rules::verdigris_config_error::VerdigrisConfigError::InvalidDir {
-                    path: path.to_path_buf(),
-                    key: "quoted_dirs",
-                    dir: dir.display().to_string(),
-                },
-            );
-        }
-    }
     Ok(rules::verdigris_config::VerdigrisConfig {
-        rules_dir,
+        rules_dirs,
         keywords_dir,
         restrictions_dir,
         quoted_dirs,
@@ -102,13 +97,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\nrestrictions_dir = \"crates/rule-engine/__restrictions__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"crates/rule-engine/__comprehensive_rules__\"]\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\nrestrictions_dir = \"crates/rule-engine/__restrictions__\"\n",
         )
         .unwrap();
         let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
         assert_eq!(
-            config.rules_dir,
-            std::path::PathBuf::from("crates/rule-engine/__comprehensive_rules__")
+            config.rules_dirs,
+            vec![std::path::PathBuf::from(
+                "crates/rule-engine/__comprehensive_rules__"
+            )]
         );
         assert_eq!(
             config.keywords_dir,
@@ -127,7 +124,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"crates/rule-engine/__comprehensive_rules__\"]\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\n",
         )
         .unwrap();
         let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
@@ -139,7 +136,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\nquoted_dirs = [\"plugins/magic/vocabulary/src/terms\", \"plugins/magic/vocabulary/src/logic\"]\n",
+            "[verdigris.lint]\nrules_dirs = [\"crates/rule-engine/__comprehensive_rules__\"]\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\nquoted_dirs = [\"plugins/magic/vocabulary/src/terms\", \"plugins/magic/vocabulary/src/logic\"]\n",
         )
         .unwrap();
         let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
@@ -157,7 +154,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"crates/rule-engine/__comprehensive_rules__\"]\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\n",
         )
         .unwrap();
         let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
@@ -169,7 +166,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\nquoted_dirs = [\"/terms\"]\n",
+            "[verdigris.lint]\nrules_dirs = [\"crates/rule-engine/__comprehensive_rules__\"]\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\nquoted_dirs = [\"/terms\"]\n",
         )
         .unwrap();
         let error = try_from_path(dir.path().join("lele.toml").as_path()).unwrap_err();
@@ -177,7 +174,7 @@ mod tests {
     }
 
     #[test]
-    fn missing_rules_dir_key_is_an_error() {
+    fn missing_rules_dirs_key_is_an_error() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
@@ -185,7 +182,61 @@ mod tests {
         )
         .unwrap();
         let error = try_from_path(dir.path().join("lele.toml").as_path()).unwrap_err();
-        assert!(error.to_string().contains("rules_dir"));
+        assert!(error.to_string().contains("rules_dirs"));
+    }
+
+    #[test]
+    fn several_rules_dirs_are_parsed() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dirs = [\"crates/rule-engine/__comprehensive_rules__\", \"plugins/magic/rules/__comprehensive_rules__\"]\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\n",
+        )
+        .unwrap();
+        let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
+        assert_eq!(
+            config.rules_dirs,
+            vec![
+                std::path::PathBuf::from("crates/rule-engine/__comprehensive_rules__"),
+                std::path::PathBuf::from("plugins/magic/rules/__comprehensive_rules__")
+            ]
+        );
+    }
+
+    #[test]
+    fn old_rules_dir_key_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\n",
+        )
+        .unwrap();
+        let error = try_from_path(dir.path().join("lele.toml").as_path()).unwrap_err();
+        assert!(error.to_string().contains("rules_dirs"));
+    }
+
+    #[test]
+    fn rules_dirs_as_a_string_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dirs = \"__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\n",
+        )
+        .unwrap();
+        let error = try_from_path(dir.path().join("lele.toml").as_path()).unwrap_err();
+        assert!(error.to_string().contains("rules_dirs"));
+    }
+
+    #[test]
+    fn empty_rules_dirs_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dirs = []\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\n",
+        )
+        .unwrap();
+        let error = try_from_path(dir.path().join("lele.toml").as_path()).unwrap_err();
+        assert!(error.to_string().contains("rules_dirs"));
     }
 
     #[test]
@@ -193,7 +244,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"crates/rule-engine/__comprehensive_rules__\"]\n",
         )
         .unwrap();
         let error = try_from_path(dir.path().join("lele.toml").as_path()).unwrap_err();
@@ -205,11 +256,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"/rules\"\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"/rules\"]\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\n",
         )
         .unwrap();
         let error = try_from_path(dir.path().join("lele.toml").as_path()).unwrap_err();
-        assert!(error.to_string().contains("rules_dir"));
+        assert!(error.to_string().contains("rules_dirs"));
     }
 
     #[test]

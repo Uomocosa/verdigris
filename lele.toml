@@ -196,6 +196,6 @@ declared_dishonest = ["std::time::SystemTime::now", "std::time::Instant::now", "
 comprehensive_rules = "docs/MagicCompRules-20250919.txt"
 keywords_dir = "plugins/magic/vocabulary/src/keywords"
 restrictions_dir = "crates/rule-engine/__restrictions__"
-rules_dir = "crates/rule-engine/__comprehensive_rules__"
+rules_dirs = ["crates/rule-engine/__comprehensive_rules__"]
 quoted_dirs = ["plugins/magic/vocabulary/src/terms", "plugins/magic/vocabulary/src/logic", "crates/rule-engine/__restrictions__"]
 

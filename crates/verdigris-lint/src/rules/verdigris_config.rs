@@ -8,7 +8,7 @@ use crate::rules;
 
 #[derive(Debug)]
 pub struct VerdigrisConfig {
-    pub rules_dir: PathBuf,
+    pub rules_dirs: Vec<PathBuf>,
     pub keywords_dir: PathBuf,
     pub restrictions_dir: Option<PathBuf>,
     pub quoted_dirs: Vec<PathBuf>,
@@ -37,13 +37,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\nrestrictions_dir = \"crates/rule-engine/__restrictions__\"\n",
+            "[verdigris.lint]\nrules_dirs = [\"crates/rule-engine/__comprehensive_rules__\"]\nkeywords_dir = \"plugins/magic/vocabulary/__keywords__\"\nrestrictions_dir = \"crates/rule-engine/__restrictions__\"\n",
         )
         .unwrap();
         let config = VerdigrisConfig::try_from(dir.path().join("lele.toml").as_path()).unwrap();
         assert_eq!(
-            config.rules_dir,
-            PathBuf::from("crates/rule-engine/__comprehensive_rules__")
+            config.rules_dirs,
+            vec![PathBuf::from("crates/rule-engine/__comprehensive_rules__")]
         );
         assert_eq!(
             config.keywords_dir,
