@@ -17,12 +17,13 @@ use vocabulary::logic;
 /// its owner's hand or library (400.3 has already decided that zone at announcement). The
 /// owner's yes is the effect's own `may`, answered as the split optional replacement, so the
 /// owner — not the controller the 616.1 order choice would name — decides; a no lets the move
-/// happen. 614.5's once-only rule is lifted for this instance in the pipeline except right
-/// after its own decline: `still_applies` (in `r614_1a_r614_5_r616_1_replacement_effects`)
-/// skips the instance while it is the last applied one, where the event is unchanged by that
-/// decline and re-offering would loop. 903.9c (a melded or merged commander) is not covered:
-/// no melded or merged commander is in the pool (grep `meld` fixtures under
-/// `src/testing/cards/`: none is a commander).
+/// happen. 614.5's once-only rule is lifted for this instance in the pipeline only when
+/// another replacement changed the event since it was last offered: `still_applies` (in
+/// `r614_1a_r614_5_r616_1_replacement_effects`) compares the event's named arguments with
+/// the ones at its last offer, and a decline — its own or another replacement's — leaves
+/// them unchanged, so re-offering would loop and does not happen. 903.9c (a melded or merged
+/// commander) is not covered: no melded or merged commander is in the pool (grep `meld` fixtures
+/// under `src/testing/cards/`: none is a commander).
 pub fn r903_9b_commander_to_command_zone_instead(
     answers: &rules::Rules,
     object: Entity,
@@ -282,25 +283,86 @@ mod tests {
             p1.pass_priority(),
         ])?;
 
-        for _ in 0..6 {
-            let Some(actions::Choice::Replacement(choice)) = game.pending_choice() else {
+        let put_into_zone = |option: &rules::ReplacementOutcome| {
+            matches!(
+                option,
+                rules::ReplacementOutcome::Replaced(rules::Then::Effects(effects))
+                if effects.iter().any(|effect| matches!(
+                    effect.kind,
+                    vocabulary::terms::EffectKind::PutIntoZone { .. }
+                ))
+            )
+        };
+        let exile_instead = |option: &rules::ReplacementOutcome| {
+            matches!(
+                option,
+                rules::ReplacementOutcome::Replaced(rules::Then::Effects(effects))
+                if effects
+                    .iter()
+                    .any(|effect| matches!(effect.kind, vocabulary::terms::EffectKind::Exile))
+            )
+        };
+        let Some(actions::Choice::Replacement(first)) = game.pending_choice() else {
+            panic!(
+                "903.9b: the command zone and the exile replacement are offered before the commander moves"
+            );
+        };
+        let commander_offered = first.options.iter().position(&put_into_zone);
+        assert!(
+            commander_offered.is_some(),
+            "903.9b: the command zone is offered first, among {:?}",
+            first.options
+        );
+        assert!(
+            first.options.iter().any(&exile_instead),
+            "903.9b: the card's own exile replacement is offered beside the command zone, among {:?}",
+            first.options
+        );
+        let decline_commander = commander_offered.expect("checked above") + 1;
+        assert_eq!(
+            first.options.get(decline_commander),
+            Some(&rules::ReplacementOutcome::Declined),
+            "903.9b: declining the command zone is the branch after its offer"
+        );
+        game.play([p1.choose_replacement(decline_commander)])?;
+
+        let Some(actions::Choice::Replacement(second)) = game.pending_choice() else {
+            panic!(
+                "903.9b: after the command zone is declined, the exile replacement is offered on its own"
+            );
+        };
+        assert_eq!(
+            second.options.len(),
+            2,
+            "903.9b: only the exile replacement and its decline remain, among {:?}",
+            second.options
+        );
+        assert!(
+            second.options.iter().any(exile_instead),
+            "903.9b: the remaining offer is the card's own exile replacement, among {:?}",
+            second.options
+        );
+        assert!(
+            !second.options.iter().any(put_into_zone),
+            "903.9b: the command zone is not offered again beside the exile replacement, among {:?}",
+            second.options
+        );
+        let decline_exile = second
+            .options
+            .iter()
+            .position(|option| option == &rules::ReplacementOutcome::Declined)
+            .expect("the exile replacement's decline is offered");
+        game.play([p1.choose_replacement(decline_exile)])?;
+        for _ in 0..12 {
+            if game.pending_choice().is_none() {
                 break;
-            };
-            let decline = choice
-                .options
-                .iter()
-                .position(|option| option == &rules::ReplacementOutcome::Declined)
-                .unwrap_or(0);
-            if choice.player == p1.id {
-                game.play([p1.choose_replacement(decline)])?;
-            } else {
-                game.play([p2.choose_replacement(decline)])?;
             }
+            game.tick();
         }
 
         assert!(
             game.pending_choice().is_none(),
-            "903.9b: declining the command zone ends the question instead of offering it again"
+            "903.9b: declining the command zone and then the exile replacement ends the question instead of offering the command zone again"
         );
         assert!(
             game.player(p1).cards_in(HAND).has(TEST_COMMANDER_EXILE_INSTEAD),

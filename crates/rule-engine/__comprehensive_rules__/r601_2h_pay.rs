@@ -576,7 +576,9 @@ type MaterialsChosen<'w, 's> = Query<'w, 's, &'static stack::ExiledMaterialsChos
 /// window). With one possible colour the silent recolouring in that shared question fixes the
 /// cost and no question is asked; the pool still assigns any symbol this announcement did not
 /// reach. An activated ability's hybrid cost is not announced here (its payment is this same
-/// rule, but no fixture reaches it); it still pays only from the pool. {2/B} and the colorless
+/// rule, but `ask_for_hybrid_colours` skips abilities; Parapet Watchers reaches it, and
+/// `activating_parapet_watchers_announces_the_colour_paying_its_hybrid_cost` records it);
+/// it still pays only from the pool. {2/B} and the colorless
 /// hybrids are not modelled at all (`logic::Mana::with_hybrid`).
 ///
 /// A successful payment is when an activated ability has been activated (602.2), so `Did<Activate>`
@@ -1190,5 +1192,47 @@ mod tests {
             Some(creature_b),
             "702.48a: the second offering instance reads its own sacrificed permanent"
         );
+    }
+
+    #[test]
+    #[ignore = "known bug: an activated ability's hybrid cost is not announced (ask_for_hybrid_colours skips abilities), so the pool pays Parapet Watchers' {W/U} without the player announcing the nonhybrid equivalent; expected: 602.2b sends an activation through 601.2b, whose hybrid sentence makes the player announce the colour they intend to pay; fix: announce hybrid colours for abilities in ask_for_hybrid_colours/take_the_hybrid_announcement"]
+    fn activating_parapet_watchers_announces_the_colour_paying_its_hybrid_cost() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([PARAPET_WATCHERS]).mana_pool(mana![W, U]),
+            P2,
+        ]);
+        let [watchers] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(PARAPET_WATCHERS)?;
+        game.play([p1.activate_ability(watchers.activated_ability())])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "602.2b: Parapet Watchers' ability can be activated with either colour in the pool"
+        );
+        let mut announced = false;
+        for _ in 0..20 {
+            if matches!(game.pending_choice(), Some(actions::Choice::Modes(_))) {
+                announced = true;
+                break;
+            }
+            game.tick();
+        }
+        assert!(
+            announced,
+            "602.2b: activating an ability follows 601.2b, so the player announces the nonhybrid equivalent cost they intend to pay for {{W/U}}"
+        );
+        game.play([TestPlayerActions::of(p1).choose_modes(&[0])])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        assert_eq!(
+            game.pt(watchers),
+            Some(crate::pt!(2, 3)),
+            "602.2: Parapet Watchers gets +0/+1 from its ability once the announced colour pays"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![U],
+            "601.2b: mode 0 pays the {{W/U}} with white, so the blue mana is left over"
+        );
+        Ok(())
     }
 }

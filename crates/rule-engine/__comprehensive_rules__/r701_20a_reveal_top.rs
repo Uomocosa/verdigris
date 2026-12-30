@@ -56,7 +56,12 @@ use vocabulary::terms;
 /// allows that player to cast it and no rule or effect prohibits that player from
 /// casting it”; 702.50b epic: “A player can’t cast spells once a spell with epic
 /// they control resolves”). Epic itself cannot get there in ordinary play: it is
-/// on sorceries, so it cannot resolve while a ripple trigger waits.
+/// on sorceries, so it cannot resolve while a ripple trigger waits. Ordinary
+/// cards reach the same gap: Rule of Law (“Each player can’t cast more than one
+/// spell each turn”) prohibits the rippled cast when the spell that rippled was
+/// already that turn’s one spell, so the revealed card must not be cast and goes
+/// on the bottom of the library instead (702.60a), which
+/// `a_rippled_cast_rule_of_law_prohibits_stays_in_the_library` records.
 pub fn r701_20a_reveal_top() -> ScheduleConfigs<ScheduleSystem> {
     (
         reveal_the_cards,
@@ -505,6 +510,57 @@ mod tests {
         assert_eq!(game.life(p2), 16);
         assert!(game.moved(top_flame).to(GRAVEYARD).of(p1));
         assert!(game.moved(flame).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a rippled cast gets no verdict from the solver (a library card is not projected as a cast candidate), so Rule of Law does not prohibit it and the revealed Surging Flame is cast anyway; expected: 601.3 prohibits beginning the second cast that turn, so nothing casts it and it goes on the bottom of the library (702.60a); fix: give a cast during resolution a legality verdict for a library card, in prohibited_reasons (mtds/pending_free_cast/prohibited_reasons.rs)"]
+    fn a_rippled_cast_rule_of_law_prohibits_stays_in_the_library() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([RULE_OF_LAW]).hand([SURGING_FLAME]).mana_pool(mana![1, R]).library([
+                SURGING_FLAME,
+                MOUNTAIN,
+                FOREST,
+                GRIZZLY_BEARS,
+                LIGHTNING_BOLT,
+            ]),
+            P2,
+        ]);
+        let [flame] = game.player(p1).cards_in(HAND).exactly::<1>(SURGING_FLAME)?;
+        let [top_flame] = game.player(p1).cards_in(LIBRARY).exactly::<1>(SURGING_FLAME)?;
+
+        game.play([
+            p1.cast(flame).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.play([p1.accept()])?;
+        game.act(p1, actions::Action::Choose(vec![top_flame.into()]))?;
+        for _ in 0..40 {
+            if game.target_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        assert!(
+            game.target_choice().is_none(),
+            "601.3: Rule of Law prohibits beginning to cast a second spell this turn, so the rippled Surging Flame is not cast and no target is asked for it"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        assert_eq!(
+            game.life(p2),
+            18,
+            "702.60a: only the first Surging Flame was cast, so it alone deals 2 damage"
+        );
+        assert!(
+            game.player(p1).cards_in(LIBRARY).has(SURGING_FLAME),
+            "702.60a: the revealed card that was not cast goes on the bottom of the library"
+        );
+        assert!(
+            !game.moved(top_flame).to(GRAVEYARD).of(p1),
+            "601.3: the prohibited rippled cast never begins, so the revealed Surging Flame never reaches the stack or the graveyard"
+        );
         Ok(())
     }
 }

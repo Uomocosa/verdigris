@@ -6,6 +6,10 @@ pub struct ReplacementState<E> {
     pub entering: Vec<PendingEntering<E>>,
     pub delayed: VecDeque<(E, Vec<rules::ReplacementInstance>)>,
     pub sequence: bool,
+    pub commander_offers: Vec<(
+        rules::ReplacementInstance,
+        Vec<Option<vocabulary::logic::ArgValue>>,
+    )>,
 }
 
 impl<E> Default for ReplacementState<E> {
@@ -15,6 +19,7 @@ impl<E> Default for ReplacementState<E> {
             entering: Vec::new(),
             delayed: VecDeque::new(),
             sequence: false,
+            commander_offers: Vec::new(),
         }
     }
 }

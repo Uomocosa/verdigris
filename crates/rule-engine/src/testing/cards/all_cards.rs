@@ -227,6 +227,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::NEGATE,
     testing::NETWORK_DISRUPTOR,
     testing::PATRON_OF_THE_MOON,
+    testing::PARAPET_WATCHERS,
     testing::PATH_OF_PERIL,
     testing::PERILOUS_MYR,
     testing::PRESSURE_POINT,

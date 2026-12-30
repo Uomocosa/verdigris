@@ -598,15 +598,15 @@ fn commander_return_instance<E: Event>(
 
 fn still_applies(
     instance: &rules::ReplacementInstance,
-    applied: &[rules::ReplacementInstance],
     unused_applied: &mut Vec<rules::ReplacementInstance>,
     commander_return: Option<&rules::ReplacementInstance>,
+    commander_event_changed: bool,
 ) -> bool {
-    if commander_return == Some(instance) && applied.last() != Some(instance) {
+    if commander_return == Some(instance) && commander_event_changed {
         bevy::log::trace!(
             target: "verdigris::903.9b",
             ?instance,
-            "903.9b may apply more than once to the same event (exception to 614.5); another replacement has applied since its last offer, so the event may have changed (616.1f)"
+            "903.9b may apply more than once to the same event (exception to 614.5); another replacement changed the event since it was last offered, so it is offered again (616.1f)"
         );
         return true;
     }
@@ -703,19 +703,34 @@ fn choose<E: Event>(
     choices_to_ask: &mut Vec<rules::PendingReplacement<E>>,
     asked: &mut bool,
     instruction_only: bool,
+    commander_offers: &mut Vec<(
+        rules::ReplacementInstance,
+        Vec<Option<vocabulary::logic::ArgValue>>,
+    )>,
 ) -> Option<(rules::ReplacementInstance, rules::ReplacementOutcome)> {
     let mut unused_applied = applied.to_vec();
     let commander_return = commander_return_instance(answers, event);
+    let commander_args: Vec<Option<vocabulary::logic::ArgValue>> =
+        E::args().iter().map(|id| event.arg(*id)).collect();
+    let commander_event_changed = commander_return.as_ref().is_some_and(|instance| {
+        commander_offers
+            .iter()
+            .find(|(seen, _)| seen == instance)
+            .is_some_and(|(_, seen_args)| *seen_args != commander_args)
+    });
+    let mut offered_this_pass = false;
     let options: Vec<_> = answers
         .replacements(event)
         .into_iter()
         .filter(|(instance, _)| {
-            still_applies(
+            let kept = still_applies(
                 instance,
-                applied,
                 &mut unused_applied,
                 commander_return.as_ref(),
-            )
+                commander_event_changed,
+            );
+            offered_this_pass |= kept && commander_return.as_ref() == Some(instance);
+            kept
         })
         .filter(|(instance, _)| {
             !instruction_only
@@ -723,6 +738,12 @@ fn choose<E: Event>(
         })
         .flat_map(|(instance, outcome)| expand_outcome(answers, event, instance, outcome))
         .collect();
+    if offered_this_pass && let Some(instance) = &commander_return {
+        match commander_offers.iter_mut().find(|(seen, _)| seen == instance) {
+            Some((_, seen_args)) => *seen_args = commander_args,
+            None => commander_offers.push((instance.clone(), commander_args)),
+        }
+    }
     let step = ReplacementStep::IN_ORDER
         .into_iter()
         .find(|step| options.iter().any(|(_, outcome, _)| ReplacementStep::of(outcome) == *step))
@@ -1196,6 +1217,15 @@ fn replacement_rank<E: Event>(
     apnap_order.iter().position(|player| *player == replacement.player).unwrap_or(apnap_order.len())
 }
 
+struct ReplacementPass<'a, E> {
+    choices_to_ask: &'a mut Vec<rules::PendingReplacement<E>>,
+    entering: &'a mut Vec<rules::PendingEntering<E>>,
+    commander_offers: &'a mut Vec<(
+        rules::ReplacementInstance,
+        Vec<Option<vocabulary::logic::ArgValue>>,
+    )>,
+}
+
 fn process_attempt<E: Event>(
     event: E,
     applied: Vec<rules::ReplacementInstance>,
@@ -1204,8 +1234,7 @@ fn process_attempt<E: Event>(
     commands: &mut Commands,
     asks: &mut MessageWriter<May<E>>,
     performed: &mut StateBasedActionsPerformed,
-    choices_to_ask: &mut Vec<rules::PendingReplacement<E>>,
-    entering: &mut Vec<rules::PendingEntering<E>>,
+    pass: &mut ReplacementPass<E>,
 ) {
     if !rust::Evaluator::legal(answers_rules, &event) {
         return;
@@ -1217,9 +1246,10 @@ fn process_attempt<E: Event>(
         answers_rules,
         &event,
         &applied,
-        choices_to_ask,
+        pass.choices_to_ask,
         &mut asked,
         instruction,
+        pass.commander_offers,
     ) {
         Some(outcome) => {
             apply_outcome(
@@ -1230,7 +1260,7 @@ fn process_attempt<E: Event>(
                 commands,
                 asks,
                 performed,
-                entering,
+                &mut *pass.entering,
             );
         }
         None if asked => {}
@@ -1251,9 +1281,10 @@ fn process_attempt<E: Event>(
                     answers_rules,
                     individual,
                     &applied,
-                    choices_to_ask,
+                    pass.choices_to_ask,
                     &mut individual_asked,
                     false,
+                    pass.commander_offers,
                 ) {
                     Some(outcome) => {
                         apply_outcome(
@@ -1264,11 +1295,11 @@ fn process_attempt<E: Event>(
                             commands,
                             asks,
                             performed,
-                            entering,
+                            &mut *pass.entering,
                         );
                     }
                     None if individual_asked => {
-                        if let Some(entry) = choices_to_ask.last_mut() {
+                        if let Some(entry) = pass.choices_to_ask.last_mut() {
                             entry.remaining =
                                 individuals.iter().skip(index.saturating_add(1)).cloned().collect();
                         }
@@ -1276,7 +1307,7 @@ fn process_attempt<E: Event>(
                             target: "verdigris::616.1",
                             event = ?E::ID,
                             index,
-                            remaining = choices_to_ask.last().map_or(0, |entry| entry.remaining.len()),
+                            remaining = pass.choices_to_ask.last().map_or(0, |entry| entry.remaining.len()),
                             "individual draw asked; later draws wait for the answer"
                         );
                         break;
@@ -1368,9 +1399,14 @@ fn process_attempt<E: Event>(
 /// `Draw`, `Mill`, `Create`, `Counter`, `DealDamage`, `LoseLife` and `GainLife` carry it on
 /// `ReplacedAttempt`. The one exception modelled is 903.9b: “This replacement effect may apply
 /// more than once to the same event. This is an exception to rule 614.5.” — its instance is
-/// offered again once another replacement has applied after it (so the event may have
-/// changed, 616.1f), but not when it is the last applied instance, right after its own
-/// decline, where the event is unchanged and re-offering would loop.
+/// offered again only when another replacement changed the event since it was last offered
+/// (616.1f: the process is repeated for the modified event); a decline changes nothing, so
+/// after its own decline — and after another replacement's decline beside it — the event's
+/// named arguments are the ones it was last offered for and it is not offered again. No card
+/// in the pool changes a hand-or-library move into another hand-or-library move (searched
+/// `.would(` over `src/testing/cards/` in both crates: every `instead` there replaces a
+/// graveyard move, a draw or a life gain), so no test keeps the re-offer alive; the
+/// changed-event arm is modelled above for the first card that does.
 ///
 /// A `Modify` outcome keeps the event (614.1c): the modified event re-enters the pipeline, and when
 /// it has no modified form the unchanged event does, with the instance in the applied set. 616.1f:
@@ -1517,8 +1553,11 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
             &mut commands,
             &mut asks,
             &mut state_based_actions_performed,
-            &mut choices_to_ask,
-            &mut state.entering,
+            &mut ReplacementPass {
+                choices_to_ask: &mut choices_to_ask,
+                entering: &mut state.entering,
+                commander_offers: &mut state.commander_offers,
+            },
         );
         if choices_to_ask.last().is_some_and(|entry| !entry.remaining.is_empty()) {
             state.sequence = true;
@@ -1550,8 +1589,11 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
             &mut commands,
             &mut asks,
             &mut state_based_actions_performed,
-            &mut choices_to_ask,
-            &mut state.entering,
+            &mut ReplacementPass {
+                choices_to_ask: &mut choices_to_ask,
+                entering: &mut state.entering,
+                commander_offers: &mut state.commander_offers,
+            },
         );
         if choices_to_ask.last().is_some_and(|entry| !entry.remaining.is_empty()) {
             state.sequence = true;

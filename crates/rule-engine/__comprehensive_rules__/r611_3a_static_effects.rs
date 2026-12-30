@@ -66,7 +66,19 @@ type StaticCandidates<'w, 's, 'definition, 'controller, 'zone, 'attacking, 'toke
 /// description of an object that includes the word “spell,” it means a spell matching that
 /// description on the stack.”), so “spells you cast have convoke” grants to spells on the stack.
 /// A bare `Has(Creature)` (the marker, not the card type) is left as it is: it has the same
-/// one-pass lag for a newcomer, and no test reaches that case.
+/// one-pass lag for a newcomer, and no test reaches that case. Searched 2026-12-30: no card
+/// definition or keyword uses the bare marker as a condition for a static effect or an enter
+/// trigger — `grep -rn "has::<"` and `grep -rn "\\.is::<"` over
+/// `crates/rule-engine/src/testing/cards/`, `crates/vocabulary/src/testing/cards/`,
+/// `crates/vocabulary/src/keywords/`, `crates/vocabulary/src/definitions/` find no
+/// `has::<Creature>` or `.is::<Creature>` (the only `.is::<terms::Creature>()` is the
+/// `ArgId` builder's own usage test, `crates/vocabulary/src/terms/arg_id.rs:140`); enter
+/// triggers there are written on `THIS`, `another_creature()` (the `creature()` card-type
+/// filter, `crates/vocabulary/src/card_text/filters.rs:47`) or a typed filter, and static
+/// effects on `all(creature() …)` card-type filters. The marker itself is used only by the
+/// event restrictions (`crates/rule-engine/__restrictions__/r508_1a_declare_attackers.rs`,
+/// `r509_1a_declare_blockers.rs`, `r602_5a_activate_ability.rs`), which are not static-effect
+/// or enter-trigger conditions.
 pub fn r611_3a_static_effects(
     mut commands: Commands,
     sources: StaticSources<'_, '_, '_, '_, '_, '_>,
