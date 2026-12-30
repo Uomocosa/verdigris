@@ -3,7 +3,9 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px, rgb};
 use crate::CardSnapshot;
 use crate::CardVisibility;
 use crate::cards;
-use crate::views::{FIELD_TILE_WIDTH, HandFan, LIFE_BADGE_BACKGROUND, PlayerArea, TAPPED_TILT_DEG};
+use crate::views::{
+    FIELD_TILE_WIDTH, HandFan, LIFE_BADGE_BACKGROUND, PlayerArea, STACK_BACKGROUND, TAPPED_TILT_DEG,
+};
 
 const GROUP_OFFSET: f32 = 5.0;
 
@@ -48,10 +50,8 @@ pub fn field_group_tile(
                 .top(px(shift))
                 .w(px(tile_width))
                 .h(px(tile_height))
-                .rounded(px(tile_width * cards::FIELD_FRAME_CORNER_RATIO))
-                .border(px(cards::FIELD_RIM_PX * tile_width / FIELD_TILE_WIDTH))
-                .border_color(rgb(cards::CardFrame::frame_tint(&top.colors())))
-                .bg(rgb(cards::FRAME_FILL))
+                .rounded(px(cards::BattlefieldCard::corner_radius(tile_width)))
+                .bg(rgb(STACK_BACKGROUND))
         }))
         .child(div().absolute().left(px(face_offset)).top(px(face_offset)).child(face))
         .child(

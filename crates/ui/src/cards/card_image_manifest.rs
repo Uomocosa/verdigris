@@ -99,7 +99,6 @@ mod tests {
             id: "scryfall-id".to_owned(),
             artist: Some("D. J. Cleland-Hura".to_owned()),
             printed: None,
-            normal: Vec::new(),
             art_crop: Vec::new(),
         };
         let mut manifest = CardImageManifest::default();

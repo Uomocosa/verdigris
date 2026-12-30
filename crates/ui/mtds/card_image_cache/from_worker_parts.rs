@@ -50,7 +50,6 @@ mod tests {
                 id: "bears-id".to_owned(),
                 artist: None,
                 printed: None,
-                normal: Vec::new(),
                 art_crop: Vec::new(),
             })
         });
@@ -65,13 +64,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let fetches = Arc::new(AtomicUsize::new(0));
         let counter = Arc::clone(&fetches);
-        let source: Arc<dyn ImageSource> = Arc::new(move |name: &str| {
+        let source: Arc<dyn ImageSource> = Arc::new(move |_name: &str| {
             counter.fetch_add(1, Ordering::SeqCst);
             Ok(FetchedCardImage {
                 id: "bears-id".to_owned(),
                 artist: None,
                 printed: None,
-                normal: name.as_bytes().to_vec(),
                 art_crop: Vec::new(),
             })
         });

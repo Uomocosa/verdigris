@@ -10,6 +10,6 @@ pub use preview_data::{
 pub use previews::{
     ActionBarPreviewState, CardPreviewState, PlayerAreaPreviewState, PreviewBoardState,
     PreviewCardTap, PreviewElement, PreviewHandFan, PreviewHost, PreviewPointer, PreviewScene,
-    engine_for_preview, preview_config, preview_overlay_states, preview_scene,
+    busy_board_engine, engine_for_preview, preview_config, preview_overlay_states, preview_scene,
     preview_scene_with_timeline,
 };

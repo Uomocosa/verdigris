@@ -1,8 +1,9 @@
 /// Preferred battlefield tile width in pixels; tiles shrink below this to fit.
 pub const PREFERRED_FIELD_TILE_WIDTH: f32 = 110.0;
 
-/// Preferred battlefield tile height in pixels; mirrors the field tile size.
-pub const PREFERRED_FIELD_TILE_HEIGHT: f32 = 100.0;
+/// Preferred battlefield tile height in pixels: the battlefield shape is
+/// 140:110, so the height follows the preferred width in this one place.
+pub const PREFERRED_FIELD_TILE_HEIGHT: f32 = PREFERRED_FIELD_TILE_WIDTH * 110.0 / 140.0;
 
 /// Clearance between the midline seam and each player's nearest battlefield row.
 pub const BATTLEFIELD_SEAM_GAP: f32 = 24.0;

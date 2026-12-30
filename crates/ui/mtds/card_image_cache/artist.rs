@@ -25,7 +25,6 @@ mod tests {
             id: "unknown-id".to_owned(),
             artist: Some("D. J. Cleland-Hura".to_owned()),
             printed: None,
-            normal: Vec::new(),
             art_crop: Vec::new(),
         };
         manifest.record_fetch("Unknown Card", &image, 0);

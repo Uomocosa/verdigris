@@ -9,25 +9,19 @@ pub fn display_source(
     width_px: u32,
     height_px: u32,
 ) -> Option<Arc<RgbaImage>> {
-    match source {
-        cards::TiltSource::Scan(path) => {
-            cards::TiltedImage::display_source(path, width_px, height_px)
-        }
-        cards::TiltSource::Picture { image, .. } => {
-            if image.dimensions() == (width_px, height_px) {
-                return Some(Arc::clone(image));
-            }
-            if width_px == 0 || height_px == 0 {
-                return None;
-            }
-            Some(Arc::new(imageops::resize(
-                image.as_ref(),
-                width_px,
-                height_px,
-                imageops::FilterType::Triangle,
-            )))
-        }
+    let cards::TiltSource::Picture { image, .. } = source;
+    if image.dimensions() == (width_px, height_px) {
+        return Some(Arc::clone(image));
     }
+    if width_px == 0 || height_px == 0 {
+        return None;
+    }
+    Some(Arc::new(imageops::resize(
+        image.as_ref(),
+        width_px,
+        height_px,
+        imageops::FilterType::Triangle,
+    )))
 }
 
 #[cfg(test)]
@@ -50,9 +44,7 @@ mod tests {
         let scaled = display_source(&picture, 2, 3).expect("scaled size");
         assert_eq!(same.dimensions(), (4, 6));
         assert_eq!(scaled.dimensions(), (2, 3));
-        let cards::TiltSource::Picture { image, .. } = picture else {
-            panic!("picture source");
-        };
+        let cards::TiltSource::Picture { image, .. } = picture;
         assert!(Arc::ptr_eq(&image, &same));
     }
 }

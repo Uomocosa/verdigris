@@ -56,7 +56,6 @@ pub fn fetch(
         id: id.to_owned(),
         artist,
         printed: Some(printed),
-        normal: download(url("normal")?, "image/jpeg,image/*;q=0.8")?,
         art_crop: download(url("art_crop")?, "image/jpeg,image/*;q=0.8")?,
     })
 }

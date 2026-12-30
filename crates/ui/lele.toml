@@ -5,7 +5,7 @@
 [package]
 
 
-depends_on = ["verdigris-rule-engine"]
+depends_on = ["mirrorworks", "verdigris-rule-engine"]
 
 # LELECORE001 · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds…
 [rules.lint.atomic_file]

@@ -51,7 +51,6 @@ pub fn top_card_pile(
                 .h(px(stack.card_height))
                 .child(cards::HandCard {
                     card: card.clone(),
-                    mana_symbols: card.mana_cost(),
                     width: card_width,
                     on_click: None,
                 }),

@@ -1,12 +1,13 @@
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px};
 
+use crate::cards;
 use crate::layout;
 use crate::views;
 
 pub fn battlefield_rows(area: &views::PlayerArea, layout: &layout::BoardLayout) -> Vec<AnyElement> {
     let scale = area.tile_scale;
     let tile_width = views::FIELD_TILE_WIDTH * scale;
-    let tile_height = views::FIELD_TILE_HEIGHT * scale;
+    let tile_height = cards::BattlefieldCard::height_for(tile_width);
     let shown_rows = area.shown_field_rows(layout);
     let row_count = shown_rows.len();
     shown_rows

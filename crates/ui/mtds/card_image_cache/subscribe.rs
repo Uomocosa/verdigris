@@ -24,7 +24,7 @@ mod tests {
         let mut ready = subscribe(&cache);
         let signal = cards::ImageReady {
             name: "Grizzly Bears".to_owned(),
-            kind: cards::CardImageKind::Normal,
+            kind: cards::CardImageKind::ArtCrop,
         };
         if let Ok(senders) = cache.ready.lock()
             && let Some(sender) = senders.first()

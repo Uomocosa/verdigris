@@ -32,7 +32,6 @@ mod tests {
                 id: name.to_owned(),
                 artist: None,
                 printed: None,
-                normal: Vec::new(),
                 art_crop: Vec::new(),
             })
         };

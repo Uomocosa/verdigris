@@ -21,12 +21,10 @@ pub fn start(mut worker: cards::CardImageWorker) {
         let notify = |name: &str| {
             if let Ok(senders) = worker.ready.lock() {
                 for sender in senders.iter() {
-                    for kind in [cards::CardImageKind::Normal, cards::CardImageKind::ArtCrop] {
-                        let _ = sender.unbounded_send(cards::ImageReady {
-                            name: name.to_owned(),
-                            kind,
-                        });
-                    }
+                    let _ = sender.unbounded_send(cards::ImageReady {
+                        name: name.to_owned(),
+                        kind: cards::CardImageKind::ArtCrop,
+                    });
                 }
             }
         };
@@ -58,13 +56,12 @@ pub fn start(mut worker: cards::CardImageWorker) {
                     }
                     Ok(image) => {
                         let dir = worker.cache_dir.join(&image.id);
-                        let normal = write_image(&dir, "normal.jpg", &image.normal);
                         let art_crop = write_image(&dir, "art_crop.jpg", &image.art_crop);
                         let now = SystemTime::now()
                             .duration_since(UNIX_EPOCH)
                             .unwrap_or_default()
                             .as_secs();
-                        if normal.is_ok() && art_crop.is_ok() {
+                        if art_crop.is_ok() {
                             manifest.record_fetch(&name, &image, now);
                             manifest.save(&worker.cache_dir);
                             notify(&name);
@@ -124,12 +121,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (request_sender, requests) = unbounded();
         let (ready_sender, mut ready_receiver) = unbounded();
-        let source: Arc<dyn ImageSource> = Arc::new(|name: &str| {
+        let source: Arc<dyn ImageSource> = Arc::new(|_name: &str| {
             Ok(cards::FetchedCardImage {
                 id: "grizzly-bears-id".to_owned(),
                 artist: Some("D. J. Cleland-Hura".to_owned()),
                 printed: None,
-                normal: name.as_bytes().to_vec(),
                 art_crop: b"art".to_vec(),
             })
         });
@@ -146,13 +142,10 @@ mod tests {
         request_sender.unbounded_send(cards::CardImageRequest("Grizzly Bears".to_owned())).unwrap();
 
         let first = futures::executor::block_on(ready_receiver.next()).unwrap();
-        let second = futures::executor::block_on(ready_receiver.next()).unwrap();
-        let normal = dir.path().join("grizzly-bears-id/normal.jpg");
         let art_crop = dir.path().join("grizzly-bears-id/art_crop.jpg");
-        assert_eq!(fs::read(&normal).unwrap(), b"Grizzly Bears");
         assert_eq!(fs::read(&art_crop).unwrap(), b"art");
         assert_eq!(first.name, "Grizzly Bears");
-        assert_eq!(second.kind, cards::CardImageKind::ArtCrop);
+        assert_eq!(first.kind, cards::CardImageKind::ArtCrop);
     }
 
     #[test]
@@ -205,7 +198,6 @@ mod tests {
                     id: "bears-id".to_owned(),
                     artist: None,
                     printed: None,
-                    normal: Vec::new(),
                     art_crop: Vec::new(),
                 })
             }
@@ -222,9 +214,8 @@ mod tests {
         start(worker);
         request_sender.unbounded_send(cards::CardImageRequest("Grizzly Bears".to_owned())).unwrap();
         futures::executor::block_on(ready_receiver.next()).unwrap();
-        futures::executor::block_on(ready_receiver.next()).unwrap();
-        let normal = dir.path().join("bears-id/normal.jpg");
-        assert!(normal.exists());
+        let art_crop = dir.path().join("bears-id/art_crop.jpg");
+        assert!(art_crop.exists());
         assert!(sleeps.lock().unwrap().contains(&Duration::from_secs(60)));
     }
 
@@ -250,7 +241,6 @@ mod tests {
                 id: "bears-id".to_owned(),
                 artist: Some("D. J. Cleland-Hura".to_owned()),
                 printed: Some(sample_printed()),
-                normal: b"normal".to_vec(),
                 art_crop: b"art".to_vec(),
             })
         });
@@ -263,7 +253,6 @@ mod tests {
         );
         start(worker);
         request_sender.unbounded_send(cards::CardImageRequest("Grizzly Bears".to_owned())).unwrap();
-        futures::executor::block_on(ready_receiver.next()).unwrap();
         futures::executor::block_on(ready_receiver.next()).unwrap();
         let manifest = cards::CardImageManifest::from(dir.path());
         assert_eq!(
@@ -296,7 +285,6 @@ mod tests {
             id: "bears-id".to_owned(),
             artist: None,
             printed: None,
-            normal: Vec::new(),
             art_crop: Vec::new(),
         };
         manifest.record_fetch("Grizzly Bears", &old_image, 0);
@@ -308,7 +296,6 @@ mod tests {
                 id: "bears-id".to_owned(),
                 artist: Some("D. J. Cleland-Hura".to_owned()),
                 printed: Some(sample_printed()),
-                normal: b"new normal".to_vec(),
                 art_crop: b"new art".to_vec(),
             })
         });
@@ -364,7 +351,6 @@ mod tests {
                     id: "other-id".to_owned(),
                     artist: None,
                     printed: None,
-                    normal: Vec::new(),
                     art_crop: Vec::new(),
                 })
             }
@@ -378,7 +364,6 @@ mod tests {
                     id: "bears-id".to_owned(),
                     artist: self.printed.artist.clone(),
                     printed: Some(self.printed.clone()),
-                    normal: Vec::new(),
                     art_crop: Vec::new(),
                 })
             }
@@ -389,7 +374,6 @@ mod tests {
             id: "bears-id".to_owned(),
             artist: None,
             printed: None,
-            normal: Vec::new(),
             art_crop: Vec::new(),
         };
         manifest.record_fetch("Grizzly Bears", &old_image, 0);
@@ -411,7 +395,6 @@ mod tests {
         );
         start(worker);
         request_sender.unbounded_send(cards::CardImageRequest("Grizzly Bears".to_owned())).unwrap();
-        futures::executor::block_on(ready_receiver.next()).unwrap();
         futures::executor::block_on(ready_receiver.next()).unwrap();
         assert_eq!(
             calls.lock().unwrap().as_slice(),
@@ -442,12 +425,14 @@ mod tests {
             printed: cards::PrintedCard,
         }
         impl ImageSource for FakeSource {
-            fn fetch(&self, name: &str) -> Result<cards::FetchedCardImage, cards::ImageFetchError> {
+            fn fetch(
+                &self,
+                _name: &str,
+            ) -> Result<cards::FetchedCardImage, cards::ImageFetchError> {
                 Ok(cards::FetchedCardImage {
                     id: "sentinel-id".to_owned(),
                     artist: None,
                     printed: None,
-                    normal: name.as_bytes().to_vec(),
                     art_crop: b"art".to_vec(),
                 })
             }
@@ -460,7 +445,6 @@ mod tests {
                     id: "other-id".to_owned(),
                     artist: self.printed.artist.clone(),
                     printed: Some(self.printed.clone()),
-                    normal: Vec::new(),
                     art_crop: Vec::new(),
                 })
             }
@@ -475,7 +459,6 @@ mod tests {
             id: "bears-id".to_owned(),
             artist: None,
             printed: None,
-            normal: Vec::new(),
             art_crop: Vec::new(),
         };
         manifest.record_fetch("Grizzly Bears", &old_image, 0);
@@ -495,7 +478,6 @@ mod tests {
         start(worker);
         request_sender.unbounded_send(cards::CardImageRequest("Grizzly Bears".to_owned())).unwrap();
         request_sender.unbounded_send(cards::CardImageRequest("Sentinel Card".to_owned())).unwrap();
-        futures::executor::block_on(ready_receiver.next()).unwrap();
         futures::executor::block_on(ready_receiver.next()).unwrap();
         assert_eq!(
             fs::read(image_dir.join("normal.jpg")).unwrap(),

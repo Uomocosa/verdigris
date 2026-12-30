@@ -54,7 +54,6 @@ mod worker_types {
         pub id: String,
         pub artist: Option<String>,
         pub printed: Option<PrintedCard>,
-        pub normal: Vec<u8>,
         pub art_crop: Vec<u8>,
     }
 
@@ -113,7 +112,6 @@ mod tests {
                 id: name.to_owned(),
                 artist: None,
                 printed: None,
-                normal: Vec::new(),
                 art_crop: Vec::new(),
             })
         });

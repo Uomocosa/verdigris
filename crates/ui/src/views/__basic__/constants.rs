@@ -1,3 +1,5 @@
+use crate::layout;
+
 /// Aspect ratio of a printed Magic card: 63:88.
 pub const CARD_ASPECT: f32 = 63.0 / 88.0;
 
@@ -33,23 +35,18 @@ pub const PILE_STACK_MEDIUM: usize = 3;
 /// Underlayer count for a large pile (16+ cards, capped).
 pub const PILE_STACK_LARGE: usize = 4;
 
-/// Width of the artwork on a battlefield card.
-pub const FIELD_ART_WIDTH: f32 = 106.0;
-
-/// Height of the artwork on a battlefield card.
-pub const FIELD_ART_HEIGHT: f32 = 96.0;
-
-/// Corner radius of a battlefield field tile, which is not card-shaped.
+/// Corner radius of a face-down battlefield tile.
 pub const FIELD_TILE_RADIUS: f32 = 8.0;
 
-/// Width of the border around a battlefield card.
+/// Width of the border around a face-down battlefield tile.
 pub const FIELD_BORDER: f32 = 2.0;
 
-/// Width of a battlefield card, border included.
-pub const FIELD_TILE_WIDTH: f32 = 2.0_f32.mul_add(FIELD_BORDER, FIELD_ART_WIDTH);
+/// Width of a battlefield card: the preferred tile width from `layout`.
+pub const FIELD_TILE_WIDTH: f32 = layout::PREFERRED_FIELD_TILE_WIDTH;
 
-/// Height of a battlefield card, border included.
-pub const FIELD_TILE_HEIGHT: f32 = 2.0_f32.mul_add(FIELD_BORDER, FIELD_ART_HEIGHT);
+/// Height of a battlefield card: the preferred tile height from `layout`
+/// (the 140:110 shape), derived there in one place.
+pub const FIELD_TILE_HEIGHT: f32 = layout::PREFERRED_FIELD_TILE_HEIGHT;
 
 /// Extra vertical room below the fan in px; edge cards drop by this much.
 pub const HAND_FAN_EDGE_DROP: f32 = 30.0;
@@ -84,11 +81,9 @@ pub const CARD_BORDER: u32 = 0x0000_0000;
 /// Background of a face-down card back.
 pub const CARD_BACK_TINT: u32 = 0x001b_2a44;
 
-/// Resting angle of a tapped tile, clockwise, like MTG Arena.
-pub const TAPPED_TILT_DEG: f32 = 40.0;
-
-/// Opacity of a tapped card tile: 70% brightness.
-pub const TAPPED_CARD_OPACITY: f32 = 0.70;
+/// Resting angle of a tapped tile, clockwise. The greying and the mark are
+/// drawn into the tapped picture by `mirrorworks`.
+pub const TAPPED_TILT_DEG: f32 = 12.0;
 
 /// Background of the life badge.
 pub const LIFE_BADGE_BACKGROUND: u32 = 0x003a_3a4a;

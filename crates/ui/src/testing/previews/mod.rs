@@ -1,5 +1,6 @@
 #[path = "__basic__/mod.rs"]
 mod basic;
+mod busy_board_engine;
 mod engine_for_preview;
 mod preview_card_tap;
 mod preview_config;
@@ -14,6 +15,7 @@ pub use basic::{
     ActionBarPreviewState, CardPreviewState, PlayerAreaPreviewState, PreviewBoardState,
     PreviewElement, PreviewScene,
 };
+pub use busy_board_engine::busy_board_engine;
 pub use engine_for_preview::engine_for_preview;
 pub use preview_card_tap::PreviewCardTap;
 pub use preview_config::preview_config;

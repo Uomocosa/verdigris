@@ -22,7 +22,6 @@ pub fn fetch_printed(
         id: metadata.get("id").and_then(Value::as_str).unwrap_or(id).to_owned(),
         artist,
         printed: Some(printed),
-        normal: Vec::new(),
         art_crop: Vec::new(),
     })
 }

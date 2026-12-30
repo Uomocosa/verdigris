@@ -63,7 +63,6 @@ mod tests {
             id: "bears-id".to_owned(),
             artist: Some("D. J. Cleland-Hura".to_owned()),
             printed: Some(bears()),
-            normal: Vec::new(),
             art_crop: Vec::new(),
         };
         manifest.record_fetch("Cached Bears", &image, 0);
@@ -81,7 +80,6 @@ mod tests {
             id: "old-id".to_owned(),
             artist: None,
             printed: None,
-            normal: Vec::new(),
             art_crop: Vec::new(),
         };
         manifest.record_fetch("Old Card", &image, 0);

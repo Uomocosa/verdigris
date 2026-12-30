@@ -1,4 +1,3 @@
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use atomic_delegate_macros::atomic_delegates;
@@ -11,7 +10,7 @@ pub type RotatedFrameKey = (cards::TiltSourceKey, i32, u32, u32);
 
 #[derive(IntoElement)]
 pub struct TiltedImage {
-    pub path: PathBuf,
+    pub source: cards::TiltSource,
     pub degrees: f32,
     pub width: f32,
     pub height: f32,
@@ -36,24 +35,6 @@ impl TiltedImage {
 
 #[atomic_delegates]
 impl TiltedImage {
-    pub(crate) fn decoded_source(path: &Path) -> Option<Arc<RgbaImage>> {}
-
-    pub(crate) fn display_source(
-        path: &Path,
-        width_px: u32,
-        height_px: u32,
-    ) -> Option<Arc<RgbaImage>> {
-    }
-
-    pub(crate) fn rounded_corner_coverage(
-        x: f32,
-        y: f32,
-        width: f32,
-        height: f32,
-        radius: f32,
-    ) -> f32 {
-    }
-
     pub(crate) fn whole_number(value: f32) -> u32 {}
 
     pub(crate) fn fixed_point_index(value: f32) -> u32 {}
@@ -97,22 +78,20 @@ impl TiltedImage {
 
 #[cfg(test)]
 mod tests {
-    use std::path::{Path, PathBuf};
+    use std::sync::Arc;
     use std::time::Instant;
 
     use gpui::{App, IntoElement as _};
+    use image::RgbaImage;
     use lele_preview_core::scene::Kind;
+    use mirrorworks::Shape;
+    use verdigris_rule_engine::testing::GRIZZLY_BEARS;
 
     use crate::cards;
-    use crate::testing::{self, PreviewElement};
+    use crate::testing::{self, PreviewCard, PreviewElement};
     use crate::views::{CARD_ASPECT, HAND_CARD_HEIGHT};
 
     use super::TiltedImage;
-
-    const GRIZZLY_BEARS_SCAN: &str = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/assets/cards/grizzly_bears__normal.jpg"
-    );
 
     #[test]
     fn tilted_image_ui_png_preview() {
@@ -132,7 +111,16 @@ mod tests {
                 label: label.to_owned(),
                 build: Box::new(move |_cx: &mut App| {
                     TiltedImage {
-                        path: PathBuf::from(GRIZZLY_BEARS_SCAN),
+                        source: {
+                            let card = PreviewCard::new((GRIZZLY_BEARS.definition)()).build();
+                            cards::CardPicture::try_from_card(
+                                &card,
+                                &cards::CardImageCache::offline(),
+                            )
+                            .expect("bears picture")
+                            .picture(Shape::Full, 292)
+                            .expect("full picture")
+                        },
                         degrees,
                         width,
                         height,
@@ -146,52 +134,34 @@ mod tests {
     }
 
     #[test]
-    fn rotating_grizzly_bears_scan_by_45_degrees() {
-        let path = Path::new(GRIZZLY_BEARS_SCAN);
-        let (width_px, height_px) = (292_u32, 408_u32);
-
+    fn rotating_a_drawn_picture_by_45_degrees() {
+        let source = {
+            let card = PreviewCard::new((GRIZZLY_BEARS.definition)()).build();
+            cards::CardPicture::try_from_card(&card, &cards::CardImageCache::offline())
+                .expect("bears picture")
+                .picture(Shape::Full, 292)
+                .expect("full picture")
+        };
         let started = Instant::now();
-        let _decoded = TiltedImage::decoded_source(path).expect("scan decodes");
-        let decode = started.elapsed();
-
-        let started = Instant::now();
-        let _display = TiltedImage::display_source(path, width_px, height_px)
-            .expect("scan scales to the display size");
-        let resize = started.elapsed();
-
-        let display = TiltedImage::display_source(path, width_px, height_px)
-            .expect("display source is cached");
-        let started = Instant::now();
-        let rotated_pixels = TiltedImage::bilinear_rotate(&display, 45.0);
-        let bilinear = started.elapsed();
-
-        let started = Instant::now();
-        let image = TiltedImage::rotated(
-            &cards::TiltSource::Scan(path.to_path_buf()),
-            45,
-            width_px,
-            height_px,
-        )
-        .expect("grizzly bears scan rotates");
+        let image = TiltedImage::rotated(&source, 45, 292, 408).expect("picture rotates");
         let rotate = started.elapsed();
-
         assert_eq!(image.frame_count(), 1);
-        eprintln!(
-            "45-degree rotate of grizzly_bears__normal.jpg at {width_px}x{height_px}: decode+mask {decode:?}, resize {resize:?}, bilinear {bilinear:?}, rotate {rotate:?} (bilinear pixels {}x{})",
-            rotated_pixels.width(),
-            rotated_pixels.height()
-        );
+        eprintln!("45-degree rotate of a drawn full picture at 292x408: {rotate:?}");
+        let again = TiltedImage::rotated(&source, 45, 292, 408).expect("cached frame");
+        assert_eq!(image.id, again.id);
     }
 
     #[test]
     fn test_usage() {
         let view = TiltedImage {
-            path: PathBuf::from(GRIZZLY_BEARS_SCAN),
+            source: cards::TiltSource::Picture {
+                key: 7,
+                image: Arc::new(RgbaImage::from_pixel(4, 5, image::Rgba([1, 2, 3, 255]))),
+            },
             degrees: 12.0,
             width: HAND_CARD_HEIGHT * CARD_ASPECT,
             height: HAND_CARD_HEIGHT,
         };
         assert_eq!(view.degrees, 12.0);
-        assert!(view.path.exists());
     }
 }

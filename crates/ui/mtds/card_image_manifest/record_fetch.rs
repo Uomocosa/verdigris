@@ -33,7 +33,6 @@ mod tests {
             id: "scryfall-id".to_owned(),
             artist: None,
             printed: None,
-            normal: Vec::new(),
             art_crop: Vec::new(),
         };
         let mut manifest = cards::CardImageManifest::default();

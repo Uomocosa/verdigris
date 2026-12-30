@@ -13,7 +13,6 @@ mod image_cache_types {
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     pub enum CardImageKind {
-        Normal,
         ArtCrop,
     }
 
@@ -109,10 +108,10 @@ mod tests {
     fn test_usage() {
         let cache = CardImageCache::offline();
         assert_eq!(
-            cache.path_for("Grizzly Bears", CardImageKind::Normal),
+            cache.path_for("Grizzly Bears", CardImageKind::ArtCrop),
             PathBuf::from(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/assets/cards/grizzly_bears__normal.jpg"
+                "/assets/cards/grizzly_bears__art_crop.jpg"
             ))
         );
         assert!(cache.cache_dir.is_none());

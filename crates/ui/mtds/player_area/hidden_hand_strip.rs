@@ -28,7 +28,6 @@ pub fn hidden_hand_strip(area: &PlayerArea) -> AnyElement {
                     .top(px(sag))
                     .child(cards::HandCard {
                         card: (*card).clone(),
-                        mana_symbols: card.mana_cost(),
                         width: HAND_CARD_HEIGHT * CARD_ASPECT,
                         on_click: None,
                     })
