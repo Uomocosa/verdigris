@@ -24,12 +24,12 @@ pub fn this() -> logic::ObjectsGroup {
 
 #[must_use]
 pub fn enchanted() -> logic::ObjectsGroup {
-    card_text::all(creature() & logic::Filter::enchanted())
+    card_text::all(creature() & logic::Condition::Enchanted)
 }
 
 #[must_use]
 pub fn equipped() -> logic::ObjectsGroup {
-    card_text::all(creature() & logic::Filter::equipped())
+    card_text::all(creature() & logic::Condition::Enchanted)
 }
 
 #[must_use]

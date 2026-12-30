@@ -22,7 +22,7 @@ pub const fn any_source() -> logic::Filter {
 /// 110.1. A permanent is a card or token on the battlefield.
 #[must_use]
 pub const fn permanent() -> logic::Filter {
-    logic::Filter::permanent()
+    logic::Filter::from_condition(card_text::has::<terms::OnBattlefield>())
 }
 
 /// 110.5: a permanent whose status is phased out (702.26b). An effect that specifically
@@ -35,7 +35,7 @@ pub const fn phased_out() -> logic::Filter {
 /// 702.89a: the "enchanted permanent" an Aura's static ability applies to.
 #[must_use]
 pub fn enchanted_permanent() -> logic::Filter {
-    permanent() & logic::Filter::enchanted()
+    permanent() & logic::Condition::Enchanted
 }
 
 /// A creature is a permanent of the creature card type on the battlefield.
@@ -45,7 +45,7 @@ pub fn enchanted_permanent() -> logic::Filter {
 /// “scheme,” it means a permanent of that card type or subtype on the battlefield.
 #[must_use]
 pub fn creature() -> logic::Filter {
-    logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Creature)
+    permanent() & card_type(terms::CardType::Creature)
 }
 
 /// 510.1c: the creatures blocking the referenced attacker.
@@ -63,22 +63,22 @@ pub const fn with(keyword: terms::KeywordId) -> logic::Filter {
 
 #[must_use]
 pub const fn card_type(card: terms::CardType) -> logic::Filter {
-    logic::Filter::card_type(card)
+    logic::Filter::from_condition(logic::Condition::CardType(card))
 }
 
 #[must_use]
 pub const fn subtype(subtype: terms::SubtypeId) -> logic::Filter {
-    logic::Filter::subtype(subtype)
+    logic::Filter::from_condition(logic::Condition::Subtype(subtype))
 }
 
 #[must_use]
 pub const fn supertype(supertype: terms::Supertype) -> logic::Filter {
-    logic::Filter::supertype(supertype)
+    logic::Filter::from_condition(logic::Condition::Supertype(supertype))
 }
 
 #[must_use]
 pub const fn color(color: terms::Color) -> logic::Filter {
-    logic::Filter::color(color)
+    logic::Filter::from_condition(logic::Condition::Color(color))
 }
 
 #[must_use]
@@ -103,7 +103,7 @@ pub const fn green() -> logic::Filter {
 
 #[must_use]
 pub fn land() -> logic::Filter {
-    logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Land)
+    permanent() & card_type(terms::CardType::Land)
 }
 
 /// An artifact is a permanent of the artifact card type on the battlefield.
@@ -113,32 +113,32 @@ pub fn land() -> logic::Filter {
 /// “scheme,” it means a permanent of that card type or subtype on the battlefield.
 #[must_use]
 pub fn artifact() -> logic::Filter {
-    logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Artifact)
+    permanent() & card_type(terms::CardType::Artifact)
 }
 
 #[must_use]
 pub fn planeswalker() -> logic::Filter {
-    logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Planeswalker)
+    permanent() & card_type(terms::CardType::Planeswalker)
 }
 
 #[must_use]
 pub const fn instant() -> logic::Filter {
-    logic::Filter::card_type(terms::CardType::Instant)
+    card_type(terms::CardType::Instant)
 }
 
 #[must_use]
 pub const fn sorcery() -> logic::Filter {
-    logic::Filter::card_type(terms::CardType::Sorcery)
+    card_type(terms::CardType::Sorcery)
 }
 
 #[must_use]
 pub const fn black() -> logic::Filter {
-    logic::Filter::color(terms::Color::Black)
+    color(terms::Color::Black)
 }
 
 #[must_use]
 pub fn enchantment() -> logic::Filter {
-    logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Enchantment)
+    permanent() & card_type(terms::CardType::Enchantment)
 }
 
 /// 205.3h: Auras are enchantments with the Aura subtype (109.2; 702.16c).
@@ -197,17 +197,25 @@ pub fn another_player() -> logic::Filter {
 /// 112.1. A spell is a card on the stack.
 #[must_use]
 pub const fn spell() -> logic::Filter {
-    logic::Filter::spell()
+    logic::Filter::from_condition(logic::Condition::Spell)
 }
 
 #[must_use]
 pub fn controlled_by(who: impl Into<logic::Controllers>) -> logic::Filter {
-    logic::Filter::controlled_by(who)
+    logic::Filter::from_condition(match who.into() {
+        logic::Controllers::Players(players) => logic::Condition::ControlledBy(players),
+        logic::Controllers::Role(reference) => {
+            card_text::conditions::points_to::<terms::Controller>(reference)
+        }
+        logic::Controllers::Target(target) => {
+            logic::Condition::ControlledByTarget(Box::new(target))
+        }
+    })
 }
 
 #[must_use]
 pub fn owned_by(players: impl Into<logic::Players>) -> logic::Filter {
-    logic::Filter::owned_by(players)
+    logic::Filter::from_condition(logic::Condition::OwnedBy(players.into()))
 }
 
 /// 702.140a: the objects with the same owner as the referenced object.
@@ -313,5 +321,9 @@ pub fn under_your_control_since_turn_began() -> logic::Filter {
 
 #[must_use]
 pub fn blocking_or_blocked_by(who: impl Into<terms::ArgRef>) -> logic::Filter {
-    logic::Filter::blocking_or_blocked_by(who)
+    let who = who.into();
+    logic::Filter::from_condition(
+        card_text::conditions::points_to::<logic::Blocking>(who)
+            | card_text::conditions::points_to::<logic::BlockedBy>(who),
+    )
 }

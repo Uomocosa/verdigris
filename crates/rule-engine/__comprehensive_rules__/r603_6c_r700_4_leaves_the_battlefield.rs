@@ -485,7 +485,7 @@ mod tests {
                 );
                 assert!(
                     answers.eval_for_trigger(
-                        &rules::subtype(vocabulary::prelude::ELEMENTAL).of(THIS),
+                        &vocabulary::card_text::subtype(vocabulary::prelude::ELEMENTAL).of(THIS),
                         &context,
                         None
                     ),

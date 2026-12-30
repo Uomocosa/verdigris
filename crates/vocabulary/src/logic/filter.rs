@@ -53,7 +53,7 @@ impl From<terms::This> for Filter {
 
 #[rustfmt::skip]
 impl From<terms::CardType> for Filter {
-    fn from(card_type: terms::CardType) -> Self { Self::card_type(card_type) }
+    fn from(card_type: terms::CardType) -> Self { Self(logic::Condition::CardType(card_type)) }
 }
 
 impl Filter {
@@ -64,65 +64,10 @@ impl Filter {
     }
 
     #[must_use]
-    pub const fn card_type(card: terms::CardType) -> Self {
-        Self(card_text::conditions::card_type(card))
-    }
-
-    #[must_use]
-    pub const fn color(color: terms::Color) -> Self {
-        Self(card_text::conditions::color(color))
-    }
-
-    #[must_use]
-    pub const fn subtype(subtype: terms::SubtypeId) -> Self {
-        Self(card_text::conditions::subtype(subtype))
-    }
-
-    #[must_use]
-    pub const fn supertype(supertype: terms::Supertype) -> Self {
-        Self(card_text::conditions::supertype(supertype))
-    }
-
-    #[must_use]
-    pub const fn permanent() -> Self {
-        Self(card_text::has::<terms::OnBattlefield>())
-    }
-
-    #[must_use]
-    pub const fn spell() -> Self {
-        Self(card_text::conditions::spell())
-    }
-
-    #[must_use]
-    pub const fn player() -> Self {
-        Self(card_text::has::<terms::Player>())
-    }
-
-    #[must_use]
     pub fn source() -> Self {
         Self(card_text::is(terms::ArgRef::SourceOf(
             events::AbilityContext::SPELL_OR_ABILITY,
         )))
-    }
-
-    #[must_use]
-    pub const fn enchanted() -> Self {
-        Self(card_text::enchanted())
-    }
-
-    #[must_use]
-    pub const fn equipped() -> Self {
-        Self(card_text::conditions::equipped())
-    }
-
-    #[must_use]
-    pub fn controlled_by(who: impl Into<logic::Controllers>) -> Self {
-        Self(card_text::conditions::controlled_by(who))
-    }
-
-    #[must_use]
-    pub fn owned_by(players: impl Into<logic::Players>) -> Self {
-        Self(card_text::conditions::owned_by(players))
     }
 
     #[must_use]
@@ -145,15 +90,6 @@ impl Filter {
         } else {
             Self(stripped & card_text::in_zone(zone))
         }
-    }
-
-    #[must_use]
-    pub fn blocking_or_blocked_by(who: impl Into<terms::ArgRef>) -> Self {
-        let who = who.into();
-        Self(
-            card_text::points_to::<logic::Blocking>(who)
-                | card_text::points_to::<logic::BlockedBy>(who),
-        )
     }
 
     #[must_use]
@@ -235,37 +171,37 @@ impl std::ops::BitAnd<logic::Condition> for Filter {
 #[rustfmt::skip]
 impl std::ops::BitAnd<terms::CardType> for Filter {
     type Output = Self;
-    fn bitand(self, rhs: terms::CardType) -> Self { self & Self::card_type(rhs) }
+    fn bitand(self, rhs: terms::CardType) -> Self { self & Self(logic::Condition::CardType(rhs)) }
 }
 
 #[rustfmt::skip]
 impl std::ops::BitAnd<terms::Supertype> for Filter {
     type Output = Self;
-    fn bitand(self, rhs: terms::Supertype) -> Self { self & Self::supertype(rhs) }
+    fn bitand(self, rhs: terms::Supertype) -> Self { self & Self(logic::Condition::Supertype(rhs)) }
 }
 
 #[rustfmt::skip]
 impl std::ops::BitAnd<terms::SubtypeId> for Filter {
     type Output = Self;
-    fn bitand(self, rhs: terms::SubtypeId) -> Self { self & Self::subtype(rhs) }
+    fn bitand(self, rhs: terms::SubtypeId) -> Self { self & Self(logic::Condition::Subtype(rhs)) }
 }
 
 #[rustfmt::skip]
 impl std::ops::Not for terms::CardType {
     type Output = Filter;
-    fn not(self) -> Filter { !Filter::card_type(self) }
+    fn not(self) -> Filter { !Filter(logic::Condition::CardType(self)) }
 }
 
 #[rustfmt::skip]
 impl std::ops::Not for terms::Supertype {
     type Output = Filter;
-    fn not(self) -> Filter { !Filter::supertype(self) }
+    fn not(self) -> Filter { !Filter(logic::Condition::Supertype(self)) }
 }
 
 #[rustfmt::skip]
 impl std::ops::Not for terms::SubtypeId {
     type Output = Filter;
-    fn not(self) -> Filter { !Filter::subtype(self) }
+    fn not(self) -> Filter { !Filter(logic::Condition::Subtype(self)) }
 }
 
 #[rustfmt::skip]
@@ -295,11 +231,10 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let filter =
-            logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Creature);
+        let filter = card_text::permanent() & card_text::card_type(terms::CardType::Creature);
         assert_eq!(
             filter,
-            logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Creature)
+            card_text::permanent() & card_text::card_type(terms::CardType::Creature)
         );
         assert_eq!(
             logic::Filter::from(logic::Players::You),
@@ -308,39 +243,39 @@ mod tests {
             ))
         );
         assert_eq!(
-            logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Land),
-            logic::Filter::permanent() & logic::Condition::CardType(terms::CardType::Land)
+            card_text::permanent() & card_text::card_type(terms::CardType::Land),
+            card_text::permanent() & logic::Condition::CardType(terms::CardType::Land)
         );
         assert_eq!(!card_text::token(), !card_text::token());
         assert_eq!(card_text::card(), card_text::card());
         assert_ne!(card_text::card(), card_text::token());
         assert_eq!(
-            terms::TriggerEvent::from(logic::Filter::permanent().provided(ATTACK)),
+            terms::TriggerEvent::from(card_text::permanent().provided(ATTACK)),
             terms::TriggerEvent::Provided {
-                subject: logic::Filter::permanent(),
+                subject: card_text::permanent(),
                 definition: ATTACK.into(),
             }
         );
         assert_eq!(
-            terms::TriggerEvent::from(logic::Filter::spell().provided(CAST)),
+            terms::TriggerEvent::from(card_text::spell().provided(CAST)),
             terms::TriggerEvent::Provided {
-                subject: logic::Filter::spell(),
+                subject: card_text::spell(),
                 definition: CAST.into(),
             }
         );
         assert_eq!(
-            logic::Filter::owned_by(logic::Players::You),
-            logic::Filter::owned_by(logic::Players::You)
+            card_text::owned_by(logic::Players::You),
+            card_text::owned_by(logic::Players::You)
         );
         assert_eq!(
             card_text::creature().in_zone(crate::HAND.of(crate::YOU)),
-            logic::Filter::card_type(terms::CardType::Creature)
+            card_text::card_type(terms::CardType::Creature)
                 & logic::Filter::from_in_zone(crate::HAND.of(crate::YOU)),
             "109.2: a stated zone replaces the battlefield, it is not added to it"
         );
         assert_eq!(
             card_text::artifact().in_zone(crate::GRAVEYARD.of(crate::YOU)),
-            logic::Filter::card_type(terms::CardType::Artifact)
+            card_text::card_type(terms::CardType::Artifact)
                 & logic::Filter::from_in_zone(crate::GRAVEYARD.of(crate::YOU))
         );
         assert_eq!(
@@ -349,7 +284,7 @@ mod tests {
         );
         assert_eq!(
             card_text::artifact(),
-            logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Artifact),
+            card_text::permanent() & card_text::card_type(terms::CardType::Artifact),
             "109.2: artifact() means a permanent on the battlefield, like creature()"
         );
         let died = card_text::happened(card_text::creature().provided(DIE));
@@ -392,23 +327,23 @@ mod tests {
     fn type_constants_equal_the_glued_filters() {
         assert_eq!(
             card_text::spell() & crate::CREATURE,
-            logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Creature)
+            card_text::spell() & card_text::card_type(terms::CardType::Creature)
         );
         assert_eq!(
             card_text::spell() & !crate::CREATURE,
-            logic::Filter::spell() & !logic::Filter::card_type(terms::CardType::Creature)
+            card_text::spell() & !card_text::card_type(terms::CardType::Creature)
         );
         assert_eq!(
             card_text::spell() & crate::INSTANT,
-            logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Instant)
+            card_text::spell() & card_text::card_type(terms::CardType::Instant)
         );
         assert_eq!(
             card_text::spell() & crate::ENCHANTMENT,
-            logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Enchantment)
+            card_text::spell() & card_text::card_type(terms::CardType::Enchantment)
         );
         assert_eq!(
             card_text::creature() & !card_text::black(),
-            card_text::creature() & !logic::Filter::color(terms::Color::Black)
+            card_text::creature() & !card_text::color(terms::Color::Black)
         );
         assert_eq!(
             card_text::another(card_text::creature()),
@@ -420,15 +355,15 @@ mod tests {
         );
         assert_eq!(
             card_text::permanent() & crate::LEGENDARY,
-            logic::Filter::permanent() & logic::Filter::supertype(terms::Supertype::Legendary)
+            card_text::permanent() & card_text::supertype(terms::Supertype::Legendary)
         );
         assert_eq!(
             card_text::creature() & !crate::ELEMENTAL,
-            card_text::creature() & !logic::Filter::subtype(crate::ELEMENTAL)
+            card_text::creature() & !card_text::subtype(crate::ELEMENTAL)
         );
         assert_eq!(
             card_text::spell() & !crate::LEGENDARY,
-            card_text::spell() & !logic::Filter::supertype(terms::Supertype::Legendary)
+            card_text::spell() & !card_text::supertype(terms::Supertype::Legendary)
         );
     }
 }

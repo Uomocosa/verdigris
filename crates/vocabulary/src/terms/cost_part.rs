@@ -1,3 +1,4 @@
+use crate::card_text;
 use crate::logic;
 use crate::terms;
 
@@ -137,7 +138,7 @@ impl CostPart {
     pub const fn discard_land_from_hand(count: u32) -> Self {
         Self::Discard {
             count,
-            filter: logic::Filter::card_type(terms::CardType::Land),
+            filter: card_text::card_type(terms::CardType::Land),
         }
     }
 
@@ -278,7 +279,7 @@ mod tests {
         assert_eq!(retrace_part.from_zone(), terms::ZoneName::Hand);
         assert_eq!(
             retrace_part.filter(),
-            Some(&crate::logic::Filter::card_type(terms::CardType::Land))
+            Some(&crate::card_text::card_type(terms::CardType::Land))
         );
         let sacrifice_part = CostPart::Sacrifice {
             count: 1,

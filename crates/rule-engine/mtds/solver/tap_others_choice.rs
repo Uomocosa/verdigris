@@ -23,9 +23,9 @@ pub fn tap_others_choice(
         player,
         source: pick_source,
         among: actions::Candidates::Matching {
-            filter: effects::Filter::permanent()
-                & effects::Filter::card_type(terms::CardType::Creature)
-                & effects::Filter::controlled_by(rules::Players::You)
+            filter: effects::permanent()
+                & vocabulary::card_text::card_type(terms::CardType::Creature)
+                & effects::controlled_by(rules::Players::You)
                 & !effects::Filter::source()
                 & !effects::tapped(),
             context: events::AbilityContext {

@@ -28,7 +28,7 @@ pub fn doctors_companion() -> logic::Keyword {
         .copied()
         .filter(|creature_type| *creature_type != TIME_LORD && *creature_type != DOCTOR)
         .fold(
-            logic::Filter::card_type(terms::CardType::Creature) & LEGENDARY & TIME_LORD & DOCTOR,
+            card_text::card_type(terms::CardType::Creature) & LEGENDARY & TIME_LORD & DOCTOR,
             |quality, creature_type| quality & !creature_type,
         );
     THIS.may_be_commander_with(only_time_lord_doctor)

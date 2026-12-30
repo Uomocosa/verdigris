@@ -25,7 +25,6 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::datalog;
-    use crate::effects;
     use crate::testing::*;
     use vocabulary::terms;
 
@@ -41,7 +40,7 @@ mod tests {
         let [skiff] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SKY_SKIFF)?;
         let spec = terms::ExileMaterials::exactly(
             2,
-            effects::Filter::card_type(terms::CardType::Artifact),
+            vocabulary::card_text::card_type(terms::CardType::Artifact),
         );
         game.app.update();
         game.app
@@ -59,7 +58,7 @@ mod tests {
                 );
                 let three = terms::ExileMaterials::exactly(
                     3,
-                    effects::Filter::card_type(terms::CardType::Artifact),
+                    vocabulary::card_text::card_type(terms::CardType::Artifact),
                 );
                 assert_eq!(
                     enough_exile_materials_candidates(&answers, *bears, p1.id, &three),

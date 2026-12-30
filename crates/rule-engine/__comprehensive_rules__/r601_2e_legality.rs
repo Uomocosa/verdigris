@@ -57,11 +57,11 @@ fn cost_part_choice(
     let unpayable = vocabulary::logic::Cost::unpayable_part()
         .filter()
         .cloned()
-        .unwrap_or_else(effects::Filter::permanent);
+        .unwrap_or_else(effects::permanent);
     let filter = match part {
         terms::CostPart::Tap { filter, .. } => {
             filter.clone()
-                & effects::Filter::controlled_by(rules::Players::You)
+                & effects::controlled_by(rules::Players::You)
                 & !effects::tapped()
                 & !effects::Filter::source()
         }
@@ -69,7 +69,7 @@ fn cost_part_choice(
         terms::CostPart::Sacrifice { filter, .. }
         | terms::CostPart::ReturnToHand { filter, .. } => {
             filter.clone()
-                & effects::Filter::controlled_by(rules::Players::You)
+                & effects::controlled_by(rules::Players::You)
                 & !effects::Filter::source()
         }
         terms::CostPart::Permanent(_)

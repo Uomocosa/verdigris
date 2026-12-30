@@ -159,7 +159,7 @@ mod tests {
         );
         assert_eq!(
             translate_subject_condition(
-                &rules::card_type(cards::CardType::Land),
+                &rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Land)),
                 None,
                 datalog::Solver::X_VAR
             ),
@@ -174,7 +174,7 @@ mod tests {
         let color_relation = datalog::Solver::CONSIDERED_COLOR;
         assert_eq!(
             translate_subject_condition(
-                &rules::color(cards::Color::Black),
+                &rules::Condition::from(vocabulary::card_text::color(cards::Color::Black)),
                 None,
                 datalog::Solver::X_VAR
             ),

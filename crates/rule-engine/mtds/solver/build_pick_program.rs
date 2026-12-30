@@ -225,7 +225,7 @@ mod tests {
             player: p1.id,
             source: None,
             among: actions::Candidates::Matching {
-                filter: effects::Filter::enchanted(),
+                filter: effects::Filter::from(vocabulary::logic::Condition::Enchanted),
                 context: events::AbilityContext {
                     spell_or_ability: *bears,
                 },

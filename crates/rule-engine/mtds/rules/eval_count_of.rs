@@ -22,7 +22,6 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::cards;
-    use crate::effects;
     use crate::rules;
     use crate::testing::*;
 
@@ -39,7 +38,7 @@ mod tests {
                     attacker: *bears,
                     player: p1.id,
                 };
-                let creatures = effects::Filter::card_type(cards::CardType::Creature);
+                let creatures = vocabulary::card_text::card_type(cards::CardType::Creature);
                 assert!(eval_count_of(
                     &answers,
                     &creatures,

@@ -42,7 +42,7 @@ mod tests {
             cause: rules::EventId("701.23/search"),
             spell: Entity::PLACEHOLDER,
             count: 1,
-            filter: effects::Filter::permanent(),
+            filter: effects::permanent(),
             zone: LIBRARY.of(YOU).into(),
             then: None,
         };

@@ -23,7 +23,7 @@ mod tests {
     fn test_usage() {
         let keyword = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), vec![]);
         let ability = as_long_as(
-            card_text::all(logic::Filter::card_type(terms::CardType::Creature)).gain(keyword),
+            card_text::all(card_text::card_type(terms::CardType::Creature)).gain(keyword),
             card_text::life().of(YOU).is(terms::Value(30).or_more()),
         );
         assert_eq!(
@@ -32,7 +32,7 @@ mod tests {
         );
         assert_eq!(
             ability.filter,
-            logic::Filter::card_type(terms::CardType::Creature)
+            card_text::card_type(terms::CardType::Creature)
         );
     }
 }

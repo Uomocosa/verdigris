@@ -41,8 +41,7 @@ mod tests {
     fn test_usage() {
         let (_game, [p1, _]) = MockGame::new([P1, P2]);
         let source = Entity::from_raw_u32(1).unwrap();
-        let choice =
-            return_to_hand_choice(p1.id, Some(source), source, effects::Filter::permanent());
+        let choice = return_to_hand_choice(p1.id, Some(source), source, effects::permanent());
         assert_eq!(choice.id, actions::ChoiceId("602.2/return-to-hand"));
         assert_eq!(choice.player, p1.id);
         assert_eq!(choice.source, Some(source));

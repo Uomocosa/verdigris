@@ -41,7 +41,7 @@ mod tests {
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
         let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
         let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>()[0].head.clone();
-        let quality = rules::color(cards::Color::Black);
+        let quality = rules::Condition::from(vocabulary::card_text::color(cards::Color::Black));
         let mut holds = Vec::new();
         let mut next_hold = 0;
         let root = translate_source_holds(

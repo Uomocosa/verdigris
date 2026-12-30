@@ -154,7 +154,7 @@ mod tests {
                     false,
                 ));
                 let each_assigned = rules::Condition::EachAssigned(
-                    Box::new(vocabulary::logic::Filter::permanent()),
+                    Box::new(vocabulary::card_text::permanent()),
                     vocabulary::LETHAL_DAMAGE.named().unwrap(),
                 );
                 assert!(!eval_with_proposal(
@@ -220,7 +220,7 @@ mod tests {
                 ));
                 assert!(
                     answers.eval(
-                        &rules::count(effects::Filter::card_type(cards::CardType::Creature))
+                        &rules::count(vocabulary::card_text::card_type(cards::CardType::Creature))
                             .is(rules::exactly(25)),
                         &tapped,
                         None,
@@ -228,7 +228,7 @@ mod tests {
                 );
                 assert!(
                     !answers.eval(
-                        &rules::count(effects::Filter::card_type(cards::CardType::Creature))
+                        &rules::count(vocabulary::card_text::card_type(cards::CardType::Creature))
                             .is(rules::exactly(24)),
                         &tapped,
                         None,
@@ -480,11 +480,12 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let is_land = rules::card_type(cards::CardType::Land).of(TestRule::ATTACKER);
+                let is_land = TestRule::ATTACKER
+                    .is_a(vocabulary::card_text::card_type(cards::CardType::Land));
                 assert!(answers.eval(&is_land, &cast_forest, None));
                 assert!(!answers.eval(&is_land, &cast_bears, None));
-                let is_creature =
-                    rules::card_type(cards::CardType::Creature).of(TestRule::ATTACKER);
+                let is_creature = TestRule::ATTACKER
+                    .is_a(vocabulary::card_text::card_type(cards::CardType::Creature));
                 assert!(!answers.eval(&is_creature, &cast_forest, None));
                 assert!(answers.eval(&is_creature, &cast_bears, None));
             })

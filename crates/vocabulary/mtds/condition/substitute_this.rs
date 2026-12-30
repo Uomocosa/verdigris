@@ -63,7 +63,7 @@ mod tests {
             (*card_text::sharing_a(COLOR).with(THIS)).substitute_this(attacker),
             *card_text::sharing_a(COLOR).with(attacker)
         );
-        let lands = logic::Filter::card_type(terms::CardType::Land);
+        let lands = card_text::card_type(terms::CardType::Land);
         assert_eq!(
             terms::arg_ref::DEFENDING_PLAYER.control(lands.clone()).substitute_this(attacker),
             terms::ArgRef::DefendingPlayerOf(attacker).control(lands)
