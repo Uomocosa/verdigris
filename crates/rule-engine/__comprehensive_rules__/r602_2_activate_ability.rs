@@ -681,7 +681,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: datalog::Answers| {
                 assert!(
-                    !answers.rules.eval(&has_keyword(flying().id).of(THIS), &context, None),
+                    !answers.rules.eval(&has_keyword(FLYING).of(THIS), &context, None),
                     "603.10: live evaluation must not read last-known keywords"
                 );
             })

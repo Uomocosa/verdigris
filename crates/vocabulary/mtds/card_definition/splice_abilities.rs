@@ -51,7 +51,7 @@ mod tests {
         );
         let id_only = plain.keyword(logic::Keyword::from_plain(
             terms::KeywordId("702.47a/splice"),
-            Vec::new,
+            vec![],
         ));
         assert_eq!(
             splice_abilities(&id_only),

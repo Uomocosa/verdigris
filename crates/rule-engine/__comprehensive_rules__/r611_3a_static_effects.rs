@@ -355,7 +355,7 @@ mod tests {
                         .characteristics(creature_spell, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance().id),
+                        .any(|keyword| keyword.id == keywords::VIGILANCE),
                     "109.2: a creature() grant names permanents on the battlefield, not a creature spell"
                 );
             })
@@ -370,14 +370,14 @@ mod tests {
                         .characteristics(*bears, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance().id)
+                        .any(|keyword| keyword.id == keywords::VIGILANCE)
                 );
                 assert!(
                     !answers
                         .characteristics(*foe, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance().id)
+                        .any(|keyword| keyword.id == keywords::VIGILANCE)
                 );
             })
             .unwrap();
@@ -392,7 +392,7 @@ mod tests {
                             .characteristics(*soldier, false)
                             .keywords
                             .iter()
-                            .any(|keyword| keyword.id == keywords::vigilance().id)
+                            .any(|keyword| keyword.id == keywords::VIGILANCE)
                     );
                 })
                 .unwrap();
@@ -424,7 +424,7 @@ mod tests {
                         .characteristics(*foe, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance().id)
+                        .any(|keyword| keyword.id == keywords::VIGILANCE)
                 );
             })
             .unwrap();
@@ -513,7 +513,7 @@ mod tests {
                         .characteristics(*sovereign, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance().id)
+                        .any(|keyword| keyword.id == keywords::VIGILANCE)
                 );
             })
             .unwrap();
@@ -536,7 +536,7 @@ mod tests {
                         .characteristics(*sovereign, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance().id)
+                        .any(|keyword| keyword.id == keywords::VIGILANCE)
                 );
             })
             .unwrap();
@@ -571,7 +571,7 @@ mod tests {
                         .characteristics(*bears, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance().id)
+                        .any(|keyword| keyword.id == keywords::VIGILANCE)
                 );
             })
             .unwrap();
@@ -588,7 +588,7 @@ mod tests {
                         .characteristics(*bears, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance().id)
+                        .any(|keyword| keyword.id == keywords::VIGILANCE)
                 );
             })
             .unwrap();
@@ -740,7 +740,7 @@ mod tests {
                         .characteristics(*serra, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::flying().id)
+                        .any(|keyword| keyword.id == keywords::FLYING)
                 );
             })
             .unwrap();
@@ -758,7 +758,7 @@ mod tests {
                         .characteristics(*serra, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::flying().id)
+                        .any(|keyword| keyword.id == keywords::FLYING)
                 );
             })
             .unwrap();
@@ -783,7 +783,7 @@ mod tests {
                         .characteristics(*hound_on_battlefield, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::haste().id)
+                        .any(|keyword| keyword.id == keywords::HASTE)
                 );
             })
             .unwrap();
@@ -811,7 +811,7 @@ mod tests {
                         .characteristics(*resting, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::haste().id)
+                        .any(|keyword| keyword.id == keywords::HASTE)
                 );
             })
             .unwrap();
@@ -874,7 +874,7 @@ mod tests {
                         .characteristics(*forest, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance().id),
+                        .any(|keyword| keyword.id == keywords::VIGILANCE),
                     "611.3a: an awakened land gains vigilance from Always Watching"
                 );
             })

@@ -163,17 +163,14 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let characteristics = answers.characteristics(*ludevic, false);
                 assert!(
-                    characteristics
-                        .keywords
-                        .iter()
-                        .any(|keyword| keyword.id == keywords::trample().id),
+                    characteristics.keywords.iter().any(|keyword| keyword.id == keywords::TRAMPLE),
                     "back face: trample"
                 );
                 assert!(
                     !characteristics
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::defender().id),
+                        .any(|keyword| keyword.id == keywords::DEFENDER),
                     "front face gone: no defender"
                 );
             })

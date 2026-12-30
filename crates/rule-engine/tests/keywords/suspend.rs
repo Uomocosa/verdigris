@@ -137,7 +137,7 @@ fn a_creature_cast_by_suspend_has_haste_until_its_controller_loses_control() -> 
                 .characteristics(*baloth, false)
                 .keywords
                 .iter()
-                .any(|keyword| keyword.id == crate::keywords::haste().id),
+                .any(|keyword| keyword.id == crate::keywords::HASTE),
             "702.62a: haste from suspend ends when you lose control of the permanent, even after control returns"
         );
     }).unwrap();

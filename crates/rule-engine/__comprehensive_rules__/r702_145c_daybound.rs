@@ -74,7 +74,7 @@ pub fn r702_145c_daybound(
         );
         return;
     }
-    let keyword = keywords::daybound().id;
+    let keyword = keywords::DAYBOUND;
     let grants = |modification: &terms::Modification| {
         let gained = |modification: &terms::Modification| {
             matches!(

@@ -46,7 +46,7 @@ const fn gap_sample(
 pub fn sample(template: &rules::Condition) -> testing::Sample {
     match template {
         rules::Condition::Has(_) => agreed_sample(testing::EventKind::Play, rules::has::<cards::Tapped>().of(events::Play::CARD)),
-        rules::Condition::HasKeyword(_) => agreed_sample(testing::EventKind::Play, rules::has_keyword(keywords::flying().id).of(events::Play::CARD)),
+        rules::Condition::HasKeyword(_) => agreed_sample(testing::EventKind::Play, rules::has_keyword(keywords::FLYING).of(events::Play::CARD)),
         rules::Condition::HasDesignation(_) => agreed_sample(testing::EventKind::Play, rules::Condition::HasDesignation(vocabulary::RENOWNED).of(events::Play::CARD)),
         rules::Condition::PointsTo(..) => agreed_sample(testing::EventKind::Play, rules::points_to::<cards::Owner>(events::Play::PLAYER).of(events::Play::CARD)),
         rules::Condition::LinkedTo(..) => gap_sample(testing::EventKind::Play, "LinkedTo", rules::Condition::LinkedTo(vocabulary::EXILED, events::Play::PLAYER.into()).of(events::Play::CARD)),

@@ -41,7 +41,7 @@ mod tests {
             cards::sorcery("Alive", logic::Mana::default()),
             cards::sorcery("Well", logic::Mana::default()).keyword(logic::Keyword::from_plain(
                 terms::KeywordId("702.102a/fuse"),
-                Vec::new,
+                vec![],
             )),
         );
         assert!(

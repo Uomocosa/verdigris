@@ -19,7 +19,7 @@ pub fn write_triggered_markers(
             }
         }
     }
-    let desired_at_step = (!at_step.is_empty()).then(|| cards::TriggeredAtStep(at_step));
+    let desired_at_step = (!at_step.is_empty()).then_some(cards::TriggeredAtStep(at_step));
     if current.at_step != desired_at_step.as_ref() {
         if let Some(at_step) = desired_at_step {
             entity.insert(at_step);

@@ -265,6 +265,9 @@ mod tests {
         assert!(
             matches!(flying, Some((_, keyword)) if keyword.id == terms::KeywordId("702.9/flying"))
         );
+        for (_name, keyword) in &samples {
+            let _ = keyword.abilities();
+        }
     }
 
     #[test]

@@ -40,7 +40,7 @@ impl<E: logic::RoleSet> From<card_text::abilities::typed_trigger::TypedTrigger<E
                 subject,
                 definition,
             } => Self::Provided(Box::new(terms::ProvidedEvent {
-                definition: logic::Condition::from(definition),
+                definition,
                 subject,
                 at: None,
             })),

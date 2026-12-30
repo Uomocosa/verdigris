@@ -88,7 +88,7 @@ fn backup_grants_vigilance_and_a_counter_to_another_creature_until_end_of_turn()
                     .characteristics(*bears, false)
                     .keywords
                     .iter()
-                    .any(|keyword| keyword.id == keywords::vigilance().id),
+                    .any(|keyword| keyword.id == keywords::VIGILANCE),
                 "702.165a/613.1f: another creature gains vigilance until end of turn"
             );
         })
@@ -102,7 +102,7 @@ fn backup_grants_vigilance_and_a_counter_to_another_creature_until_end_of_turn()
                     .characteristics(*bears, false)
                     .keywords
                     .iter()
-                    .any(|keyword| keyword.id == keywords::vigilance().id),
+                    .any(|keyword| keyword.id == keywords::VIGILANCE),
                 "702.165a: the granted ability ends at cleanup"
             );
         })
@@ -169,7 +169,7 @@ fn granted_backup_gives_counters_only() -> TestResult {
         .run_system_once(move |answers: rules::Rules| {
             let held = answers.characteristics(*bears, false).keywords;
             assert!(
-                !held.iter().any(|keyword| keyword.id == keywords::vigilance().id),
+                !held.iter().any(|keyword| keyword.id == keywords::VIGILANCE),
                 "702.165a/702.165c: a granted backup grants no printed ability of its source"
             );
             assert!(
@@ -202,7 +202,7 @@ fn backup_does_not_grant_an_ability_printed_above_it() -> TestResult {
         .run_system_once(move |answers: rules::Rules| {
             let characteristics = answers.characteristics(*bears, false);
             assert!(
-                characteristics.keywords.iter().any(|keyword| keyword.id == keywords::trample().id),
+                characteristics.keywords.iter().any(|keyword| keyword.id == keywords::TRAMPLE),
                 "702.165a: the target gains trample, printed below backup"
             );
             assert!(
@@ -238,21 +238,21 @@ fn backup_does_not_grant_an_ability_the_creature_has_lost() -> TestResult {
                 !characteristics
                     .keywords
                     .iter()
-                    .any(|keyword| keyword.id == keywords::flying().id),
+                    .any(|keyword| keyword.id == keywords::FLYING),
                 "702.165a: Boon-Bringer Valkyrie lost flying to Gravity Sphere, so backup does not grant it"
             );
             assert!(
                 characteristics
                     .keywords
                     .iter()
-                    .any(|keyword| keyword.id == keywords::first_strike().id),
+                    .any(|keyword| keyword.id == keywords::FIRST_STRIKE),
                 "702.165a: the target still gains first strike, printed below backup and not lost"
             );
             assert!(
                 characteristics
                     .keywords
                     .iter()
-                    .any(|keyword| keyword.id == keywords::lifelink().id),
+                    .any(|keyword| keyword.id == keywords::LIFELINK),
                 "702.165a: the target still gains lifelink, printed below backup and not lost"
             );
         })
@@ -293,7 +293,7 @@ fn backup_grant_still_happens_when_the_source_leaves_in_response() -> TestResult
                     .characteristics(*bears, false)
                     .keywords
                     .iter()
-                    .any(|keyword| keyword.id == keywords::vigilance().id),
+                    .any(|keyword| keyword.id == keywords::VIGILANCE),
                 "702.165d: the granted abilities were fixed as the ability was put on the stack"
             );
         })
@@ -339,7 +339,7 @@ fn each_backup_of_conclave_sledge_captain_grants_its_triggered_ability() -> Test
         .run_system_once(move |answers: rules::Rules| {
             let characteristics = answers.characteristics(*bears, false);
             assert!(
-                characteristics.keywords.iter().any(|keyword| keyword.id == keywords::trample().id),
+                characteristics.keywords.iter().any(|keyword| keyword.id == keywords::TRAMPLE),
                 "702.165a: the target gains trample"
             );
             assert_eq!(

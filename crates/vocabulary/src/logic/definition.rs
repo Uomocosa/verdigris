@@ -12,10 +12,10 @@ pub use role_set::{NoRoles, RoleSet};
 ///
 /// A named definition is a constant, so it cannot build its boxed meaning at
 /// compile time; it keeps the `default` fn in its own file until it is turned
-/// into a condition, and that conversion builds the meaning. A `Definition`
-/// itself is therefore never stored in card data: stored data holds the
-/// condition a definition turns into, whose `DefinitionRef` carries the
-/// meaning as data.
+/// into a condition, and that conversion builds the meaning. The stored forms
+/// are all plain data by type: `TriggerEvent::Provided` and `CountsAsDefinition`
+/// hold the condition a definition turns into, whose `DefinitionRef` carries
+/// the meaning as data, so nothing stored can hold the `default` fn.
 #[derive(Clone)]
 enum Data {
     Named {

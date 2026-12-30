@@ -28,7 +28,7 @@ use crate::prelude::*;
 pub fn epic() -> logic::Keyword {
     spell_ability(YOU.cant(cast_spells()).for_the_rest_of_the_game());
     spell_ability(
-        at_each(beginning_of(UPKEEP).of(YOU), |_| copy(THIS).except(&epic()))
+        at_each(beginning_of(UPKEEP).of(YOU), |_| copy(THIS).except(EPIC))
             .for_the_rest_of_the_game(),
     )
 }

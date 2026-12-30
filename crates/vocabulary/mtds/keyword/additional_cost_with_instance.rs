@@ -5,22 +5,12 @@ pub fn additional_cost_with_instance(
     keyword: &logic::Keyword,
     instance: u32,
 ) -> Option<terms::ActionCost> {
-    keyword
-        .params::<terms::ActionCost>()
-        .cloned()
-        .filter(|cost| cost.rather_than.is_none())
-        .map(|mut cost| {
-            cost.instance = instance;
-            cost
-        })
-        .or_else(|| {
-            keyword.abilities_with_instance(instance).into_iter().find_map(|modification| {
-                match modification {
-                    terms::Modification::Cost(cost) if cost.rather_than.is_none() => Some(*cost),
-                    _ => None,
-                }
-            })
-        })
+    keyword.abilities_with_instance(instance).into_iter().find_map(
+        |modification| match modification {
+            terms::Modification::Cost(cost) if cost.rather_than.is_none() => Some(*cost),
+            _ => None,
+        },
+    )
 }
 
 #[cfg(test)]

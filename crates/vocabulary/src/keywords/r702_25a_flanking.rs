@@ -18,7 +18,7 @@ use crate::prelude::*;
 /// attacking creature; the blocking creature's missing flanking is a 509.3f characteristic check
 /// at the point it becomes a blocking creature. Interacting cards: Chub Toad and Ezuri's Archers
 /// (509.3b/c triggers on this event), Devoted Retainer's bushido and Khenra Eternal's afflict
-/// (other block triggers), Sidewinder Sliver and Agility (grant flanking, so `with(flanking())`
+/// (other block triggers), Sidewinder Sliver and Agility (grant flanking, so `with(FLANKING)`
 /// reads current characteristics), and Wall of Tears (608.2k: the blocker is named by the trigger,
 /// so its entity id is held in the snapshot). None changes this ability's wording.
 ///
@@ -30,7 +30,7 @@ use crate::prelude::*;
 #[keyword("702.25/flanking")]
 pub fn flanking() -> logic::Keyword {
     whenever(
-        THIS.provided(BECOME_BLOCKED_BY & (creature() & !with(flanking())).of(BLOCKING_CREATURE)),
+        THIS.provided(BECOME_BLOCKED_BY & (creature() & !with(FLANKING)).of(BLOCKING_CREATURE)),
         |block| block.blocker().get(pt!(-1, -1)).until_end_of_turn(),
     )
 }

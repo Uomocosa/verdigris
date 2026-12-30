@@ -36,7 +36,7 @@ mod tests {
         );
         let id_only = cards::conspiracy("Immediate Action").keyword(logic::Keyword::from_plain(
             terms::KeywordId("702.106/hidden-agenda"),
-            Vec::new,
+            vec![],
         ));
         assert_eq!(
             id_only.secretly_chosen_names(),

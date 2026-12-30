@@ -35,8 +35,8 @@ mod tests {
     #[test]
     fn test_usage() {
         let blocker = events::DeclareBlocker::BLOCKER;
-        let flying = card_text::with(keywords::flying());
-        let reach = card_text::with(keywords::reach());
+        let flying = card_text::with(keywords::FLYING);
+        let reach = card_text::with(keywords::REACH);
         let filtered = (!(flying.clone() | reach.clone())).of(blocker);
         assert_eq!(
             filtered.distribute_of(),

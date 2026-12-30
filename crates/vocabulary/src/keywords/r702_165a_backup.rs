@@ -25,15 +25,15 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The triggered ability is the keyword's own body below. It reads the card's text
-/// through the `text` parameter: `CardDefinition::keywords` attaches the object's
-/// current text and this backup's position in it (worked out from which occurrence
-/// of backup this is) every time the keywords are read, so a copy or a cast form
-/// reads its own text and the printed order is maintained (702.165b). The text is
-/// not a parameter of the card's `backup(1)`: `backup(1) == backup(1)` either way.
-/// The granted list is fixed in the triggered ability as it is put on the stack, so
-/// it won't change if the permanent with backup loses abilities after that
-/// (702.165d).
+/// The triggered ability is the keyword's own body below. Its effect gains the
+/// data word `PRINTED_BELOW_THIS_ONE`: the engine fills it with "the non-backup
+/// abilities of this creature printed below this one" where it expands the keyword
+/// from the object's current text (`abilities_with_instance`, after
+/// `with_present_text` trimmed that text to the abilities still on the object),
+/// so a copy or a cast form reads its own text and the printed order is maintained
+/// (702.165b). The granted list is fixed in the triggered ability as it is put on
+/// the stack, so it won't change if the permanent with backup loses abilities
+/// after that (702.165d).
 ///
 /// A granted backup carries no text, so it gives its counters and nothing else:
 /// 702.165c "Only abilities printed on the object with backup are granted by its
@@ -69,11 +69,11 @@ use crate::prelude::*;
 /// Sledge-Captain's "put that many +1/+1 counters on it") reads it from the stored
 /// triggering event at resolution, as every other `TriggerArg` role does.
 #[keyword(ID)]
-pub fn backup(n: i32, text: terms::CardText) -> logic::Keyword {
+pub fn backup(n: i32) -> logic::Keyword {
     let chosen = target(1, creature());
     when(THIS.provided(ENTER), |_| {
         put_counters(n * PLUS_ONE_PLUS_ONE).to(chosen.clone())
-            & chosen.clone().gain(text.below().except(backup)).until_end_of_turn().if_(!is(THIS))
+            & chosen.clone().gain(terms::PRINTED_BELOW_THIS_ONE).until_end_of_turn().if_(!is(THIS))
     })
 }
 

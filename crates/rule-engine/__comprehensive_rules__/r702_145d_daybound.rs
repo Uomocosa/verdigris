@@ -37,7 +37,7 @@ pub fn r702_145d_daybound(
     let any_daybound = players
         .still_in_the_game()
         .into_iter()
-        .any(|player| player.controls_a_permanent_with(keywords::daybound().id, &answers));
+        .any(|player| player.controls_a_permanent_with(keywords::DAYBOUND, &answers));
     bevy::log::trace!(
         target: "verdigris::702.145d",
         any_daybound,

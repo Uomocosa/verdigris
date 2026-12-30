@@ -11,7 +11,7 @@ pub struct IgnoresRestriction {
 /// A definition that a value counts as until a condition says when.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CountsAsDefinition {
-    pub(crate) definition: logic::Definition,
+    pub(crate) definition: logic::Condition,
 }
 
 /// An event that may happen despite a restriction that would forbid it.
@@ -52,7 +52,7 @@ impl CountsAsDefinition {
     /// Count as the definition if the condition holds.
     #[must_use]
     pub fn if_(self, when: impl Into<logic::Condition>) -> terms::Modification {
-        self.definition.widened(when.into())
+        logic::Definition::<logic::NoRoles>::from(self.definition).widened(when.into())
     }
 }
 

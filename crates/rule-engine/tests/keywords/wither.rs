@@ -54,13 +54,13 @@ fn wither_damage_puts_minus_one_minus_one_counters_instead_of_marking_damage() -
             };
             assert!(answers.replaced(DAMAGE_MARKED, &damage).is_some());
             assert!(answers.eval_for_trigger(
-                &rules::has_keyword(keywords::wither().id).of(events::DealDamage::SOURCE),
+                &rules::has_keyword(keywords::WITHER).of(events::DealDamage::SOURCE),
                 &damage,
                 None,
             ));
             assert!(
                 !answers.eval(
-                    &rules::has_keyword(keywords::wither().id).of(events::DealDamage::SOURCE),
+                    &rules::has_keyword(keywords::WITHER).of(events::DealDamage::SOURCE),
                     &damage,
                     None,
                 ),

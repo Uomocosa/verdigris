@@ -23,7 +23,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let flying = logic::Keyword::from_plain(terms::KeywordId("test/flying"), Vec::new);
+        let flying = logic::Keyword::from_plain(terms::KeywordId("test/flying"), vec![]);
         let definition = cards::creature(
             "Grizzly Bears",
             logic::Mana {
@@ -44,7 +44,7 @@ mod tests {
             Some(terms::Abilities(definition.text.clone())),
             "each keyword read carries its card's current text and its position in it"
         );
-        let added = logic::Keyword::from_plain(terms::KeywordId("test/added"), Vec::new);
+        let added = logic::Keyword::from_plain(terms::KeywordId("test/added"), vec![]);
         let mut copied = definition;
         copied.added_keywords.push(added.clone());
         let collected: Vec<_> = definition_keywords(&copied).collect();

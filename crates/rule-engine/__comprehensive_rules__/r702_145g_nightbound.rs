@@ -35,10 +35,10 @@ pub fn r702_145g_nightbound(
     let still_in_the_game = players.still_in_the_game();
     let any_nightbound = still_in_the_game
         .iter()
-        .any(|player| player.controls_a_permanent_with(keywords::nightbound().id, &answers));
+        .any(|player| player.controls_a_permanent_with(keywords::NIGHTBOUND, &answers));
     let any_daybound = still_in_the_game
         .iter()
-        .any(|player| player.controls_a_permanent_with(keywords::daybound().id, &answers));
+        .any(|player| player.controls_a_permanent_with(keywords::DAYBOUND, &answers));
     bevy::log::trace!(
         target: "verdigris::702.145g",
         any_nightbound,

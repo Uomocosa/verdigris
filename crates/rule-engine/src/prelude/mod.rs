@@ -17,13 +17,13 @@ pub use crate::events::{
     OpeningHandAction, Untap, attack, declare_blocker,
 };
 pub use crate::keywords::{
-    ascend, assist, aura_swap, backup, banding, changeling, choose_a_background, companion,
-    deathtouch, decayed, defender, devoid, doctors_companion, double_agenda, double_strike,
-    enchant, enlist, equip, first_strike, flash, flying, forecast, friends_forever, haste,
-    hexproof, hexproof_from, hidden_agenda, indestructible, infect, ingest, lifelink, max_speed,
-    menace, mobilize, myriad, partner, partner_with, persist, phasing, protection, reach,
-    read_ahead, reconfigure, shadow, shroud, soulshift, start_your_engines, trample, umbra_armor,
-    undying, vigilance, ward, wither,
+    FLYING, PHASING, ascend, assist, aura_swap, backup, banding, changeling, choose_a_background,
+    companion, deathtouch, decayed, defender, devoid, doctors_companion, double_agenda,
+    double_strike, enchant, enlist, equip, first_strike, flash, flying, forecast, friends_forever,
+    haste, hexproof, hexproof_from, hidden_agenda, indestructible, infect, ingest, lifelink,
+    max_speed, menace, mobilize, myriad, partner, partner_with, persist, phasing, protection,
+    reach, read_ahead, reconfigure, shadow, shroud, soulshift, start_your_engines, trample,
+    umbra_armor, undying, vigilance, ward, wither,
 };
 pub use crate::rules::{
     Amount, Change, Condition, Hooked, RestrictionId, RuleChange, Target, Then, Value, a,

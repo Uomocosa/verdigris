@@ -3,7 +3,7 @@ use crate::terms;
 
 pub fn counts_as(
     _: terms::This,
-    definition: impl Into<logic::Definition>,
+    definition: impl Into<logic::Condition>,
 ) -> logic::CountsAsDefinition {
     logic::CountsAsDefinition {
         definition: definition.into(),

@@ -1,5 +1,5 @@
 use crate::logic;
-use std::hash::{Hash, Hasher};
+use std::hash::Hash;
 
 /// 111.1.
 ///
@@ -12,7 +12,7 @@ use std::hash::{Hash, Hasher};
 /// named (`create(2, servo_token)` calls `servo_token` there and then), so
 /// card data holds no function. A token whose text creates itself cannot
 /// be built this way; a self-copying token is `create(1, copy_of(THIS))`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct TokenDefinition {
     definition: Box<logic::CardDefinition>,
 }
@@ -23,11 +23,6 @@ impl<F: Fn() -> logic::CardDefinition + Send + Sync + 'static> From<F> for Token
             definition: Box::new(definition()),
         }
     }
-}
-
-#[rustfmt::skip]
-impl Hash for TokenDefinition {
-    fn hash<H: Hasher>(&self, state: &mut H) { self.definition.name.hash(state); }
 }
 
 #[rustfmt::skip]

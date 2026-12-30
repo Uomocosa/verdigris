@@ -48,29 +48,6 @@ impl CardText {
     pub fn all(&self) -> terms::Abilities { terms::Abilities((*self.text).clone()) }
 }
 
-/// A list of abilities, as read from a card's text (`CardText::below`).
-///
-/// `except` leaves one keyword out ("the non-backup abilities … printed below this
-/// one", 702.165a); a list is gained as one `GainAbilities` list (613.1f).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
-pub struct Abilities(pub Vec<logic::Ability>);
-
-impl logic::Gains for Abilities {
-    fn gain_kind(self) -> terms::EffectKind {
-        let Self(abilities) = self;
-        let layered = terms::Layered::GainAbilities(abilities);
-        terms::EffectKind::ApplyModification(terms::Modification::Characteristic(layered))
-    }
-}
-
-#[atomic_delegates]
-impl Abilities {
-    /// This list with every instance of the named keyword left out, whatever its
-    /// parameters: `except(backup)` names the constructor as written on the card.
-    #[must_use]
-    pub fn except<Args>(self, keyword: impl logic::KeywordConstructor<Args>) -> Self {}
-}
-
 #[atomic_delegates]
 impl CardText {
     /// The abilities printed above this one, in printed order.
@@ -119,7 +96,7 @@ mod tests {
             terms::Abilities(vec![logic::Ability::from(keywords::trample())])
         );
         assert_eq!(
-            at_backup.below().except(keywords::backup),
+            at_backup.below().except(keywords::BACKUP),
             terms::Abilities(vec![logic::Ability::from(keywords::trample())]),
             "702.165a: the non-backup abilities printed below this one"
         );
@@ -132,12 +109,12 @@ mod tests {
             0,
         );
         assert_eq!(
-            two_backups.below().except(keywords::backup),
+            two_backups.below().except(keywords::BACKUP),
             terms::Abilities(vec![logic::Ability::from(keywords::vigilance())]),
             "except leaves out every instance of the keyword, whatever its parameters"
         );
         assert_eq!(
-            two_backups.below().except(keywords::vigilance),
+            two_backups.below().except(keywords::VIGILANCE),
             terms::Abilities(vec![logic::Ability::from(keywords::backup(2))]),
             "except takes any keyword constructor as written"
         );

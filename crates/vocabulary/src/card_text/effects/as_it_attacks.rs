@@ -13,13 +13,13 @@ where
     let trigger: TypedTrigger<E> = trigger.into();
     let definition = match trigger.trigger.event {
         terms::TriggerEvent::Provided { definition, .. } => definition,
-        _ => logic::Definition::from(!logic::Condition::True),
+        _ => !logic::Condition::True,
     };
     terms::Replacement::Rule(Box::new(terms::RuleChange {
         target: terms::Target::event::<E>(),
         change: terms::Change::Hook {
             holder: E::HOLDER,
-            when: logic::Condition::from(definition).of(E::HOLDER),
+            when: definition.of(E::HOLDER),
             then: terms::Then::Effects(vec![effect.into()]),
             cause: terms::EventId(""),
         },

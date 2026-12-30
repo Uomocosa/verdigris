@@ -182,9 +182,13 @@ Ask in this order; stop at the first "yes".
    variant needs the user's go.
 7. **Is it a CR keyword?** → a keyword file whose `abilities()` uses only blocks 1–6. A keyword with
    abilities is written as one `pub fn` under `#[keyword("CR id")]` (`crates/vocabulary/src/keywords/r702_67a_fortify.rs`):
-   the body is its abilities, separated by `;`, with `let` lines allowed before them; the macro stores the
-   parameters as the keyword's data and writes the `ID` const. `#[keyword(ID)]` uses a const written by hand.
-   `logic::Keyword::from_data` is for a keyword with data only (backup, morph, ..). A keyword whose
+   the body is its abilities, separated by `;`, with `let` lines allowed before them; the macro builds the
+   abilities when the keyword is written (a keyword is plain data: id, abilities, redundant flag) and writes
+   the named constant beside the fn (`pub const FLYING: terms::KeywordId`). A keyword that is only named is
+   its constant — `with(FLYING)`, `!with(SHADOW)`, `.except(BACKUP)`, `X.has(FLYING)` — and a keyword that
+   is given stays a call (`gain(haste())`, `.keyword(flying())`); the five names taken elsewhere
+   (`EXPLOIT`, `MUTATE`, `VISIT`, `SOLVED`, `INFINITY`) are named with their module (`keywords::MUTATE`).
+   `#[keyword(ID)]` uses a const written by hand. A keyword whose
    parameter is a filter it restricts to (enchant, 702.5a) writes that filter as data
    (`THIS.targets(quality)`, a `Modification::Targets`) beside its rule change, and the reader
    reads the written data, never the keyword's id. The same shape carries a payment option

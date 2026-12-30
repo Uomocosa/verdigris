@@ -10,7 +10,6 @@ pub struct KeywordExpansion {
     id: KeywordId,
     redundant: bool,
     params: Vec<syn::Ident>,
-    text_params: Vec<syn::Ident>,
     item: syn::ItemFn,
     abilities: Vec<Ability>,
 }
@@ -28,13 +27,11 @@ impl KeywordExpansion {
         item: syn::ItemFn,
     ) -> syn::Result<Self> {
         let params = Self::signature(&item)?;
-        let text_params = Self::text_params(&item);
         let abilities = Self::abilities_from(&item.block.stmts, true)?;
         Ok(Self {
             id,
             redundant,
             params,
-            text_params,
             item,
             abilities,
         })
@@ -97,37 +94,6 @@ impl KeywordExpansion {
     pub(crate) fn signature(item: &syn::ItemFn) -> syn::Result<Vec<syn::Ident>> {
         Self::check_return(item)?;
         Self::param_names(item)
-    }
-
-    pub(crate) fn text_params(item: &syn::ItemFn) -> Vec<syn::Ident> {
-        let inputs = &item.sig.inputs;
-        let found = inputs.iter().filter_map(Self::text_param_of);
-        found.collect()
-    }
-
-    pub(crate) fn text_param_of(input: &syn::FnArg) -> Option<syn::Ident> {
-        match input {
-            syn::FnArg::Typed(typed) if Self::is_card_text_type(&typed.ty) => {
-                Self::ident_of(&typed.pat)
-            }
-            _ => None,
-        }
-    }
-
-    pub(crate) fn ident_of(pat: &syn::Pat) -> Option<syn::Ident> {
-        match pat {
-            syn::Pat::Ident(ident) => Some(ident.ident.clone()),
-            _ => None,
-        }
-    }
-
-    pub(crate) fn is_card_text_type(ty: &syn::Type) -> bool {
-        match ty {
-            syn::Type::Path(path) => {
-                path.path.segments.last().is_some_and(|segment| segment.ident == "CardText")
-            }
-            _ => false,
-        }
     }
 
     pub(crate) fn check_return(item: &syn::ItemFn) -> syn::Result<()> {
@@ -276,21 +242,15 @@ impl KeywordExpansion {
         allow_empty: bool,
     ) -> syn::Result<Vec<Ability>> {
         if abilities.is_empty() && !allow_empty {
-            Err(Self::error(
-                "a #[keyword] fn needs at least one ability; a keyword with data only uses `logic::Keyword::from_data`",
-            ))
+            Err(Self::error("a #[keyword] fn needs at least one ability"))
         } else {
             Ok(abilities)
         }
     }
 
-    pub(crate) fn ability_block(
-        params: &[syn::Ident],
-        text_params: &[syn::Ident],
-        ability: &Ability,
-    ) -> TokenStream {
+    pub(crate) fn ability_block(params: &[syn::Ident], ability: &Ability) -> TokenStream {
         let Ability { lets, expr } = ability;
-        let prelude = Self::prelude(params, text_params);
+        let prelude = Self::prelude(params);
         quote!({
             #prelude
             #(#lets)*
@@ -298,50 +258,55 @@ impl KeywordExpansion {
         })
     }
 
-    pub(crate) fn prelude(params: &[syn::Ident], text_params: &[syn::Ident]) -> TokenStream {
-        let destructure = Self::destructure(params, text_params);
-        let reads = Self::reads(params, text_params);
+    pub(crate) fn prelude(params: &[syn::Ident]) -> TokenStream {
+        let destructure = Self::destructure(params);
+        let reads = Self::reads(params);
         quote!(#destructure #(#reads)*)
     }
 
-    pub(crate) fn destructure(params: &[syn::Ident], text_params: &[syn::Ident]) -> TokenStream {
-        let data = Self::data_params(params, text_params);
-        if data.is_empty() {
+    pub(crate) fn destructure(params: &[syn::Ident]) -> TokenStream {
+        if params.is_empty() {
             TokenStream::new()
         } else {
-            quote!(let (#(#data,)*) = __keyword_params.clone();)
+            quote!(let (#(#params,)*) = __keyword_params.clone();)
         }
     }
 
-    pub(crate) fn reads(params: &[syn::Ident], text_params: &[syn::Ident]) -> Vec<TokenStream> {
-        let lines = params.iter().map(|param| Self::read_line(param, text_params));
-        let unused = text_params.is_empty().then(|| quote!(let _ = __keyword_text;));
-        lines.chain(unused).collect()
-    }
-
-    pub(crate) fn read_line(param: &syn::Ident, text_params: &[syn::Ident]) -> TokenStream {
-        if text_params.contains(param) {
-            quote!(let #param = __keyword_text.cloned().unwrap_or_default(); let _ = &#param;)
-        } else {
-            quote!(let _ = &#param;)
-        }
+    pub(crate) fn const_name(&self) -> syn::Ident {
+        let name = self.item.sig.ident.to_string().to_uppercase();
+        syn::Ident::new(&name, proc_macro2::Span::call_site())
     }
 
     pub(crate) fn id_parts(&self) -> (TokenStream, TokenStream) {
+        let name = self.const_name();
         match &self.id {
             KeywordId::Generated(text) => (
-                quote!(const ID: crate::terms::KeywordId = crate::terms::KeywordId(#text);),
+                quote! {
+                    pub const #name: crate::terms::KeywordId = crate::terms::KeywordId(#text);
+                    const ID: crate::terms::KeywordId = #name;
+                },
                 quote!(ID),
             ),
-            KeywordId::Given(expr) => (TokenStream::new(), quote!(#expr)),
+            KeywordId::Given(expr) => {
+                let is_id = matches!(&**expr, syn::Expr::Path(path) if path.path.is_ident("ID"));
+                if is_id {
+                    (
+                        quote!(pub const #name: crate::terms::KeywordId = #expr;),
+                        quote!(#expr),
+                    )
+                } else {
+                    (
+                        quote!(pub const #name: crate::terms::KeywordId = #expr;),
+                        quote!(#name),
+                    )
+                }
+            }
         }
     }
 
     pub(crate) fn blocks(&self) -> Vec<TokenStream> {
-        let blocks = self
-            .abilities
-            .iter()
-            .map(|ability| Self::ability_block(&self.params, &self.text_params, ability));
+        let blocks =
+            self.abilities.iter().map(|ability| Self::ability_block(&self.params, ability));
         blocks.collect()
     }
 
@@ -356,34 +321,17 @@ impl KeywordExpansion {
         quote!(#header { #call })
     }
 
-    pub(crate) fn header(&self) -> TokenStream {
-        let sig = Self::stripped_sig(&self.item);
-        Self::header_tokens(&self.item, &sig)
-    }
-
     pub(crate) fn header_tokens(item: &syn::ItemFn, sig: &syn::Signature) -> TokenStream {
         let (vis, attrs) = (&item.vis, &item.attrs);
         quote!(#(#attrs)* #[must_use] #vis #sig)
     }
 
-    pub(crate) fn stripped_sig(item: &syn::ItemFn) -> syn::Signature {
-        let mut sig = item.sig.clone();
-        sig.inputs = sig.inputs.into_iter().filter(Self::kept_input).collect();
-        sig
-    }
-
-    pub(crate) fn kept_input(input: &syn::FnArg) -> bool {
-        match input {
-            syn::FnArg::Typed(syn::PatType { ty, .. }) => !Self::is_card_text_type(ty),
-            syn::FnArg::Receiver(_) => true,
-        }
-    }
-
     pub(crate) fn call(&self, id_expr: &TokenStream, blocks: &[TokenStream]) -> TokenStream {
-        let data = Self::data_params(&self.params, &self.text_params);
+        let data = &self.params;
         let mark = self.redundant.then(|| quote!(.redundant()));
         quote! {
-            crate::logic::Keyword::from_params(#id_expr, (#(#data,)*), |__keyword_params, __keyword_text| {
+            crate::logic::Keyword::from_plain(#id_expr, {
+                let __keyword_params = (#(#data,)*);
                 let abilities: Vec<Vec<crate::terms::Modification>> = vec![#(#blocks),*];
                 abilities.concat()
             })
@@ -391,13 +339,15 @@ impl KeywordExpansion {
         }
     }
 }
-
 #[rustfmt::skip]
 impl KeywordExpansion {
-    pub(crate) fn data_params<'a>(params: &'a [syn::Ident], text_params: &[syn::Ident]) -> Vec<&'a syn::Ident> {
-        params.iter().filter(|param| !text_params.contains(param)).collect()
+    pub(crate) fn reads(params: &[syn::Ident]) -> Vec<TokenStream> {
+        params.iter().map(|param| quote!(let _ = &#param;)).collect()
     }
 
+    pub(crate) fn header(&self) -> TokenStream {
+        Self::header_tokens(&self.item, &self.item.sig)
+    }
 }
 
 #[cfg(test)]
@@ -415,11 +365,12 @@ mod tests {
         };
         let expanded =
             KeywordExpansion::expanded(quote!("702.67/fortify"), input).unwrap().to_string();
-        assert!(expanded.contains("const ID : crate :: terms :: KeywordId"));
+        assert!(expanded.contains("pub const FORTIFY : crate :: terms :: KeywordId"));
+        assert!(expanded.contains("const ID : crate :: terms :: KeywordId = FORTIFY"));
         assert!(expanded.contains("KeywordId (\"702.67/fortify\")"));
         assert!(expanded.contains("# [must_use]"));
         assert!(expanded.contains("pub fn fortify"));
-        assert!(expanded.contains("from_params (ID , (cost ,)"));
+        assert!(expanded.contains("from_plain (ID , { let __keyword_params = (cost ,)"));
         assert!(expanded.contains("let (cost ,) = __keyword_params . clone ()"));
         assert!(expanded.contains("IntoModifications :: into_modifications"));
         assert!(expanded.contains("only_as_a_sorcery"));
@@ -436,7 +387,8 @@ mod tests {
         let expanded = KeywordExpansion::expanded(quote!("702.9/flying", redundant), input)
             .unwrap()
             .to_string();
-        assert!(expanded.contains("from_params (ID , () , | __keyword_params , __keyword_text |"));
+        assert!(expanded.contains("pub const FLYING : crate :: terms :: KeywordId"));
+        assert!(expanded.contains("from_plain (ID , { let __keyword_params = ()"));
         assert!(expanded.contains(". redundant ()"));
         let unknown = quote!("702.9/flying", other);
         assert!(
@@ -462,8 +414,8 @@ mod tests {
             }
         };
         let expanded = KeywordExpansion::expanded(quote!(ID), input).unwrap().to_string();
-        assert!(!expanded.contains("const ID"));
-        assert!(expanded.contains("from_params (ID , (cost , n ,)"));
+        assert!(expanded.contains("pub const CONSPIRE : crate :: terms :: KeywordId = ID"));
+        assert!(expanded.contains("from_plain (ID , { let __keyword_params = (cost , n ,)"));
         assert_eq!(
             expanded.matches("IntoModifications :: into_modifications").count(),
             2
@@ -514,7 +466,7 @@ mod tests {
         )
         .unwrap()
         .to_string();
-        assert!(expanded.contains("from_params (ID , (filter ,)"));
+        assert!(expanded.contains("from_plain (ID , { let __keyword_params = (filter ,)"));
         assert!(
             expanded.contains("vec ! []"),
             "expected an empty vec, got: {expanded}"
@@ -532,7 +484,7 @@ mod tests {
     }
 
     #[test]
-    fn test_usage_card_text_param_is_not_the_cards_to_pass() {
+    fn test_usage_card_text_param_is_an_ordinary_param() {
         let expanded = KeywordExpansion::expanded(
             quote!(ID),
             quote! {
@@ -544,16 +496,12 @@ mod tests {
         .unwrap()
         .to_string();
         assert!(
-            expanded.contains("pub fn backup (n : i32)"),
-            "the card passes only the data params, as a plain fn: {expanded}"
+            expanded.contains("pub fn backup (n : i32 , text : terms :: CardText)"),
+            "every parameter is passed by the caller, as a plain fn: {expanded}"
         );
         assert!(
-            expanded.contains("from_params (ID , (n ,)"),
-            "the text is not a parameter: {expanded}"
-        );
-        assert!(
-            expanded.contains("let text = __keyword_text . cloned () . unwrap_or_default ()"),
-            "the body reads the attached text: {expanded}"
+            expanded.contains("from_plain (ID , { let __keyword_params = (n , text ,)"),
+            "the abilities are built when the keyword is written: {expanded}"
         );
     }
 }

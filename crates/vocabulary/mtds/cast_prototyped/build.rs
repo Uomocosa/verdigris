@@ -7,7 +7,11 @@ pub fn build(prototyped: &logic::CastPrototyped) -> terms::Modification {
         prototyped.cost,
         prototyped.power_toughness.unwrap_or_default(),
     );
-    terms::Modification::Cost(Box::new(ability.alternative_cost()))
+    let mut cost = ability.alternative_cost();
+    if prototyped.power_toughness.is_none() {
+        cost.prototype_power_toughness = None;
+    }
+    terms::Modification::Cost(Box::new(cost))
 }
 
 #[cfg(test)]
@@ -25,6 +29,7 @@ mod tests {
             build(&crate::card_text::cast_prototyped(THIS).using(cost![3, G, G], pt!(3, 5))),
             terms::Modification::Cost(Box::new(terms::ActionCost {
                 form: terms::CastFormKind::Prototype,
+                prototype_power_toughness: Some(pt!(3, 5)),
                 ..terms::ActionCost::mana_only(
                     terms::KeywordId(""),
                     cost![3, G, G],

@@ -43,9 +43,9 @@ impl Effect {
     /// Copies of a spell leave out the spell ability of the named keyword, as in 702.50a (“copy
     /// this spell except for its epic ability”).
     #[must_use]
-    pub const fn except(mut self, keyword: &logic::Keyword) -> Self {
+    pub const fn except(mut self, keyword: terms::KeywordId) -> Self {
         if let terms::EffectKind::CopySpell { except, .. } = &mut self.kind {
-            *except = Some(keyword.id);
+            *except = Some(keyword);
         }
         self
     }

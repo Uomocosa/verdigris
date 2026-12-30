@@ -54,10 +54,11 @@ pub fn creature_blocking(who: impl Into<terms::ArgRef>) -> logic::Filter {
     creature() & logic::Filter::from_condition(card_text::points_to::<logic::Blocking>(who))
 }
 
-/// The objects that have this keyword (CR 702.1).
+/// The objects that have this keyword (CR 702.1), named by its constant
+/// (`with(FLYING)`): a keyword that is only named needs only its id.
 #[must_use]
-pub fn with(keyword: impl Into<terms::KeywordId>) -> logic::Filter {
-    logic::Filter::has_keyword(keyword.into())
+pub const fn with(keyword: terms::KeywordId) -> logic::Filter {
+    logic::Filter::has_keyword(keyword)
 }
 
 #[must_use]

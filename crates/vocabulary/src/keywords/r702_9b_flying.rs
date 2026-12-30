@@ -9,7 +9,7 @@ use crate::prelude::*;
 #[keyword("702.9/flying", redundant)]
 pub fn flying() -> logic::Keyword {
     THIS.cant_be(blocked())
-        .except_by(creature() & (with(flying()) | with(keywords::reach())))
+        .except_by(creature() & (with(FLYING) | with(keywords::REACH)))
         .per(BLOCKERS)
 }
 

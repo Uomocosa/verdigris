@@ -55,9 +55,10 @@ const TEST_TAP_ALTERNATIVE: Card = Card {
     definition: || {
         card! {
             cards::sorcery("Test Tap Alternative", cost![5, R, R]);
-            vocabulary::logic::Keyword::from_plain(terms::KeywordId("test/tap-alternative"), || {
-                vec![YOU.may(pay(cost![3]) & tap(one(creature()))).rather_than(MANA_COST).into()]
-            }),
+            vocabulary::logic::Keyword::from_plain(
+                terms::KeywordId("test/tap-alternative"),
+                vec![YOU.may(pay(cost![3]) & tap(one(creature()))).rather_than(MANA_COST).into()],
+            ),
         }
     },
 };

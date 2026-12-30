@@ -134,7 +134,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let before = answers.characteristics(*drake, false);
                 assert!(
-                    before.keywords.iter().any(|keyword| keyword.id == keywords::flying().id),
+                    before.keywords.iter().any(|keyword| keyword.id == keywords::FLYING),
                     "flying before"
                 );
                 assert_eq!(before.colors, vec![cards::Color::Blue], "blue before");
@@ -444,7 +444,7 @@ mod tests {
                 let back = answers.characteristics(*returned, false);
                 assert_eq!(&*back.name, "Wind Drake", "400.7: the printed card again");
                 assert!(
-                    back.keywords.iter().any(|keyword| keyword.id == keywords::flying().id),
+                    back.keywords.iter().any(|keyword| keyword.id == keywords::FLYING),
                     "400.7: flying is back face up, got {:?}",
                     back.keywords
                 );

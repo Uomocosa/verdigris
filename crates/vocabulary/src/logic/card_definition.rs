@@ -25,7 +25,7 @@ use bevy::prelude::Component;
 /// the face that's up, which is 712.8d/e for a permanent. The mana-value exception
 /// (712.8e) is not `Deref`'s: mana value is computed from the printed characteristics
 /// in the layers, and a back face's own cost is not its mana value.
-#[derive(Component, Debug, Clone, PartialEq, Eq)]
+#[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
 pub enum CardDefinition {
     /// One printed face.
     Single(logic::CardFace),
@@ -543,7 +543,7 @@ mod tests {
             "712.8a: outside the battlefield and stack only the front face"
         );
         let indestructible =
-            logic::Keyword::from_plain(terms::KeywordId("test/indestructible"), Vec::new);
+            logic::Keyword::from_plain(terms::KeywordId("test/indestructible"), vec![]);
         let myr = cards::artifact_creature(
             "Darksteel Myr",
             logic::Mana {
@@ -618,7 +618,7 @@ mod tests {
 
     #[test]
     fn card_macro_lists_one_ability_per_line() {
-        let vigilant = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), Vec::new);
+        let vigilant = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), vec![]);
         let definition = cards::creature(
             "Grizzly Bears",
             logic::Mana {

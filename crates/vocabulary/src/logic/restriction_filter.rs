@@ -67,7 +67,7 @@ mod tests {
     fn test_usage() {
         let filter = RestrictionFilter::from(
             card_text::creature()
-                & (card_text::with(keywords::flying()) | card_text::with(keywords::reach())),
+                & (card_text::with(keywords::FLYING) | card_text::with(keywords::REACH)),
         );
         assert_eq!(
             filter.condition(
@@ -75,7 +75,7 @@ mod tests {
                 events::DeclareBlocker::BLOCKER
             ),
             (card_text::creature()
-                & (card_text::with(keywords::flying()) | card_text::with(keywords::reach())))
+                & (card_text::with(keywords::FLYING) | card_text::with(keywords::REACH)))
             .of(events::DeclareBlocker::BLOCKER)
         );
         let matching = RestrictionFilter::from(

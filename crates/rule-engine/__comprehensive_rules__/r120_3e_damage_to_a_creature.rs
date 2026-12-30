@@ -76,7 +76,7 @@ pub fn r120_3e_damage_to_a_creature(
             marked_totals.insert(event.recipient, total);
             commands.entity(event.recipient).insert(damage::Damage(total));
             if answers.eval_for_trigger(
-                &rules::has_keyword(keywords::deathtouch().id).of(events::DealDamage::SOURCE),
+                &rules::has_keyword(keywords::DEATHTOUCH).of(events::DealDamage::SOURCE),
                 &**event,
                 None,
             ) {

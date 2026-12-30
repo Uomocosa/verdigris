@@ -18,8 +18,8 @@ impl ArgId {
     pub const fn owner(self) -> terms::ArgRef { terms::ArgRef::OwnerOf(self) }
 
     #[must_use]
-    pub fn has(self, keyword: impl Into<terms::KeywordId>) -> logic::Condition {
-        card_text::has_keyword(keyword.into()).of(self)
+    pub fn has(self, keyword: terms::KeywordId) -> logic::Condition {
+        card_text::has_keyword(keyword).of(self)
     }
 
     #[must_use]

@@ -239,6 +239,7 @@ mod tests {
                             from: Some(terms::ZoneName::Hand),
                             listed: None,
                             turn_up_cost: None,
+                            prototype_power_toughness: None,
                             target: None,
                             otherwise: None,
 
