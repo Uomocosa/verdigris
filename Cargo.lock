@@ -4213,6 +4213,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mirrorworks"
+version = "0.0.2"
+dependencies = [
+ "atomic-delegate-macros 0.0.19",
+ "fontdb 0.24.0",
+ "image",
+ "resvg",
+ "tiny-skia",
+ "usvg",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
