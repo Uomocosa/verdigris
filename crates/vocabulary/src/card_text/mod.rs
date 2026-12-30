@@ -40,7 +40,7 @@ pub use conditions::{
     BACK_FACE_UP, FRONT_FACE_UP, a, active_player, always, an, at_least, at_most, attacked_by,
     cards_in_hand, cards_in_library, cost_of, could_begin_to_cast, count, counters, damage,
     day_night_is, each, entering_choice, exactly, exiled_this_turn, forbid, greater_than, happened,
-    has, has_keyword, has_priority, haunted_by, in_zone, is, land_play_available, less_than, life,
+    has, has_keyword, has_priority, haunted_by, is, land_play_available, less_than, life,
     linked_to, main_phase, mana_value, never, paid_with, points_to, power, related_to,
     represented_by_card, same_name_as, speed, stack_empty, step_is, tapped_creature_power,
     toughness, was_cast_from, zone_is,
@@ -51,9 +51,9 @@ pub use filters::{
     another, another_player, any_source, any_target, artifact, attacking, aura, black,
     blocking_or_blocked_by, blue, card, card_type, chosen_to_attack, color, commander,
     controlled_by, creature, creature_blocking, enchanted_permanent, enchantment, equipment,
-    fortification, green, instant, land, owned_by, paired, paired_with, permanent, phased_out,
-    planeswalker, red, same_owner_as, sorcery, spell, subtype, supertype, tapped, token, unblocked,
-    under_your_control_since_turn_began, unpaired, white, with,
+    fortification, green, in_zone, instant, land, owned_by, paired, paired_with, permanent,
+    phased_out, planeswalker, red, same_owner_as, sorcery, spell, subtype, supertype, tapped,
+    token, unblocked, under_your_control_since_turn_began, unpaired, white, with,
 };
 pub use keywords::*;
 pub use last_counter_removed::last_counter_removed;

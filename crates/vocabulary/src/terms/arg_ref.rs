@@ -74,9 +74,6 @@ pub enum ArgRef {
     ChosenTargetPlayer(u32),
 }
 
-/// The controller of the spell or ability being written.
-pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controller();
-
 /// 110.2a If an effect instructs a player to put an object onto the battlefield, that object enters
 /// the battlefield under that player’s control unless the effect states otherwise.
 ///
@@ -136,7 +133,7 @@ impl From<terms::This> for ArgRef {
 
 #[rustfmt::skip]
 impl From<logic::You> for ArgRef {
-    fn from(_: logic::You) -> Self { YOU }
+    fn from(_: logic::You) -> Self { events::AbilityContext::SPELL_OR_ABILITY.controller() }
 }
 
 #[atomic_delegates]

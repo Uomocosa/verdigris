@@ -15,7 +15,7 @@ use derive_more::Deref;
 /// `under` builder:
 ///
 /// ```compile_fail
-/// use vocabulary::{HAND, terms::arg_ref::YOU};
+/// use vocabulary::{HAND, YOU};
 ///
 /// let _ = HAND.under(YOU);
 /// ```

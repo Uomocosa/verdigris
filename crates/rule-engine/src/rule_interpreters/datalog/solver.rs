@@ -1481,10 +1481,9 @@ impl Solver {
         if unpaid.generic == 0 {
             return None;
         }
-        let filter = effects::Filter::from_in_zone(
+        let filter = effects::another(effects::in_zone(
             terms::OwnedZoneName::new(with.from_zone()).of(rules::YOU),
-        ) & !effects::Filter::source()
-            & with.filter().cloned().unwrap_or_else(effects::permanent);
+        )) & with.filter().cloned().unwrap_or_else(effects::permanent);
         Some((Self::DELVE_CARDS, filter, unpaid.generic))
     }
 
@@ -1506,11 +1505,12 @@ impl Solver {
     }
 
     pub(crate) fn tap_filter(colors: &[terms::Color], with: &terms::CostPart) -> effects::Filter {
-        let mut filter = effects::permanent()
-            & with.filter().cloned().unwrap_or_else(effects::permanent)
-            & !effects::tapped()
-            & effects::controlled_by(rules::Players::You)
-            & !effects::Filter::source();
+        let mut filter = effects::another(
+            effects::permanent()
+                & with.filter().cloned().unwrap_or_else(effects::permanent)
+                & !effects::tapped()
+                & effects::controlled_by(rules::YOU),
+        );
         if let Some(any_color) = colors
             .iter()
             .map(|color| vocabulary::card_text::color(*color))

@@ -15,7 +15,7 @@ pub fn ability_line(input: &mut &str) -> ModalResult<Vec<terms::TriggeredAbility
     .parse_next(input)?;
     let events = cut_err(grammar::ability_line::AbilityLine::trigger_event).parse_next(input)?;
     cut_err(literal(", ")).parse_next(input)?;
-    let this = vocabulary::logic::Filter::source();
+    let this = vocabulary::logic::Filter::from(vocabulary::THIS);
     let this_subject = !events.iter().any(
         |event| matches!(event, terms::TriggerEvent::Provided { subject, .. } if *subject != this),
     );

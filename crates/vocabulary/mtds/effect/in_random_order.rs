@@ -12,6 +12,7 @@ pub const fn in_random_order(effect: logic::Effect) -> logic::Effect {
 #[cfg(test)]
 mod tests {
     use crate::LIBRARY;
+    use crate::YOU;
     use crate::card_text;
     use crate::logic::{Looked, PutObject};
     use crate::terms;
@@ -21,25 +22,23 @@ mod tests {
     #[test]
     fn test_usage() {
         let bottom = in_random_order(
-            card_text::put(PutObject::Arg(Looked.rest()))
-                .on_bottom_of(LIBRARY.of(terms::arg_ref::YOU)),
+            card_text::put(PutObject::Arg(Looked.rest())).on_bottom_of(LIBRARY.of(YOU)),
         );
         assert_eq!(
             bottom.kind,
             terms::EffectKind::PutObjects {
                 objects: terms::ArgRef::LookedRest,
-                zone: LIBRARY.of(terms::arg_ref::YOU).into(),
+                zone: LIBRARY.of(YOU).into(),
                 random_order: true,
                 position: terms::LibraryPosition::Bottom,
             }
         );
-        let plain = card_text::put(PutObject::Arg(Looked.rest()))
-            .on_bottom_of(LIBRARY.of(terms::arg_ref::YOU));
+        let plain = card_text::put(PutObject::Arg(Looked.rest())).on_bottom_of(LIBRARY.of(YOU));
         assert_eq!(
             plain.kind,
             terms::EffectKind::PutObjects {
                 objects: terms::ArgRef::LookedRest,
-                zone: LIBRARY.of(terms::arg_ref::YOU).into(),
+                zone: LIBRARY.of(YOU).into(),
                 random_order: false,
                 position: terms::LibraryPosition::Bottom,
             }

@@ -1,3 +1,4 @@
+use crate::THIS;
 use crate::YOU;
 use crate::card_text;
 use crate::logic;
@@ -22,7 +23,7 @@ pub fn tap(what: impl Into<terms::TapSubject>) -> logic::CostOrEffect {
     });
     if what.fixed_count() == Some(1)
         && what.fixed_minimum() == Some(1)
-        && what.filter == logic::Filter::source()
+        && what.filter == logic::Filter::from(THIS)
         && what.total_power.is_none()
     {
         return logic::CostOrEffect::new(

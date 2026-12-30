@@ -37,13 +37,13 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let filter = effects::permanent()
             & vocabulary::card_text::card_type(terms::CardType::Creature)
-            & effects::controlled_by(rules::Players::You);
+            & effects::controlled_by(rules::YOU);
         game.app.update();
         game.app
             .world_mut()
             .run_system_once(move |answers: datalog::Answers| {
                 assert_eq!(return_candidates(&answers, *bears, p1.id, &filter), Some(1));
-                let none = effects::permanent() & effects::controlled_by(rules::Players::Opponents);
+                let none = effects::permanent() & effects::controlled_by(rules::OPPONENT);
                 assert_eq!(return_candidates(&answers, *bears, p1.id, &none), None);
             })
             .unwrap();

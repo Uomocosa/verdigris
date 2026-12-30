@@ -37,11 +37,11 @@ impl Selection {
 
 /// `THIS` as a selection: exactly the source, one object.
 impl From<terms::This> for Selection {
-    fn from(_: terms::This) -> Self {
+    fn from(this: terms::This) -> Self {
         Self {
             count: terms::Amount::Fixed(1),
             minimum: 1,
-            filter: logic::Filter::source(),
+            filter: logic::Filter::from(this),
             total_power: None,
         }
     }

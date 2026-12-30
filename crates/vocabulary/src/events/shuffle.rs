@@ -26,6 +26,7 @@ impl Event for Shuffle {
 #[cfg(test)]
 mod tests {
     use crate::LIBRARY;
+    use crate::YOU;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
@@ -42,7 +43,7 @@ mod tests {
             player,
             cause: terms::EventId("608.2/resolve"),
             source: Entity::PLACEHOLDER,
-            zone: LIBRARY.of(terms::arg_ref::YOU).into(),
+            zone: LIBRARY.of(YOU).into(),
         };
         assert_eq!(
             event.arg(Shuffle::PLAYER),

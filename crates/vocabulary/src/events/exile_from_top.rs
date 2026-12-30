@@ -39,6 +39,7 @@ impl Event for ExileFromTop {
 #[cfg(test)]
 mod tests {
     use crate::LIBRARY;
+    use crate::THIS;
     use crate::YOU;
     use crate::card_text::creature;
     use crate::logic::event_args::EventArgs;
@@ -71,6 +72,6 @@ mod tests {
             ExileFromTop::HOLDER,
             terms::ArgRef::Arg(ExileFromTop::PLAYER)
         );
-        let _ = logic::Filter::source();
+        let _ = logic::Filter::from(THIS);
     }
 }

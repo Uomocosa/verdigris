@@ -157,8 +157,8 @@ impl logic::May for CostOrEffect {
 mod tests {
     use crate::HAND;
     use crate::card_text::{
-        another, any_number_of, at_least, cast_without_paying, creature, discard, draw, exile, one,
-        pay, put, sacrifice, tap,
+        another, any_number_of, at_least, cast_without_paying, creature, discard, draw, exile,
+        in_zone, one, pay, put, sacrifice, tap,
     };
     use crate::cost;
     use crate::logic;
@@ -212,7 +212,7 @@ mod tests {
         );
         let discarded: logic::Cost = discard(1).into();
         assert_eq!(discarded.parts, vec![terms::CostPart::discard_from_hand(1)]);
-        let exiled: logic::Cost = exile(one(logic::Filter::from_in_zone(GRAVEYARD.of(YOU)))).into();
+        let exiled: logic::Cost = exile(one(in_zone(GRAVEYARD.of(YOU)))).into();
         assert_eq!(exiled.parts, vec![terms::CostPart::exile_from_graveyard(1)]);
         let zoneless: logic::Cost = exile(one(creature())).into();
         assert_eq!(zoneless, logic::Cost::not_a_cost());

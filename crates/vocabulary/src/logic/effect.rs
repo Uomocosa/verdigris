@@ -414,7 +414,10 @@ mod tests {
     #[test]
     fn otherwise_keeps_the_may_and_offers_two_branches() {
         let effect = YOU.may(card_text::draw(1)).otherwise(card_text::gain_life(1));
-        assert_eq!(effect.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        assert_eq!(
+            effect.may,
+            Some(terms::Subject::One(terms::ArgRef::from(crate::YOU)))
+        );
         let terms::EffectKind::MayOrElse { then, otherwise } = &effect.kind else {
             panic!("otherwise must build a may-or-else effect");
         };
@@ -470,7 +473,7 @@ mod tests {
         assert_eq!(drawn.target, Some(creature));
         assert_eq!(
             drawn.then.as_deref().map(|effect| effect.affected),
-            Some(Some(terms::Subject::One(terms::arg_ref::YOU))),
+            Some(Some(terms::Subject::One(terms::ArgRef::from(crate::YOU)))),
             "the second effect's affected player survives"
         );
         let sequenced = card_text::draw(1).then(|_| card_text::lose_life(1));
@@ -602,6 +605,9 @@ mod tests {
     #[test]
     fn a_chained_may_belongs_to_the_chain() {
         let chained = card_text::draw(1) & YOU.may(card_text::gain_life(1));
-        assert_eq!(chained.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        assert_eq!(
+            chained.may,
+            Some(terms::Subject::One(terms::ArgRef::from(crate::YOU)))
+        );
     }
 }

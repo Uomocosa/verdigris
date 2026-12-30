@@ -147,7 +147,7 @@ mod tests {
                     mana: cost![1],
                     per: Some(vocabulary::terms::Count::Matching(
                         vocabulary::card_text::artifact()
-                            & vocabulary::card_text::controlled_by(vocabulary::logic::Players::You),
+                            & vocabulary::card_text::controlled_by(vocabulary::YOU),
                     )),
                     paid_with: None,
                 },

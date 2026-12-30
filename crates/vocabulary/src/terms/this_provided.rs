@@ -76,7 +76,7 @@ mod tests {
         let provided: ThisProvided<_> = THIS.provided(ATTACK);
         assert_eq!(
             terms::TriggerEvent::from(provided.clone()),
-            terms::TriggerEvent::from(logic::Filter::source().provided(ATTACK))
+            terms::TriggerEvent::from(logic::Filter::from(THIS).provided(ATTACK))
         );
         let conditional = provided.if_(logic::Condition::True);
         assert_eq!(

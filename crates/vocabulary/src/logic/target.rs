@@ -1,3 +1,4 @@
+use crate::THIS;
 use crate::card_text;
 use crate::creature;
 use crate::events;
@@ -32,7 +33,7 @@ impl From<terms::This> for Target {
         Self {
             min: 1,
             count: 1,
-            filter: creature() & logic::Filter::source(),
+            filter: creature() & logic::Filter::from(THIS),
             when: None,
         }
     }

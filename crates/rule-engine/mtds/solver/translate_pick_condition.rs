@@ -170,7 +170,7 @@ mod tests {
             assert_eq!(
                 translate_pick_condition(
                     &answers.rules,
-                    &effects::controlled_by(rules::Players::Opponents),
+                    &effects::controlled_by(rules::OPPONENT),
                     player_context
                 ),
                 Ok(vec![vec![
@@ -200,7 +200,7 @@ mod tests {
             assert_eq!(
                 translate_pick_condition(
                     &answers.rules,
-                    &effects::Filter::from_in_zone(HAND.of(rules::YOU)),
+                    &effects::in_zone(HAND.of(rules::YOU)),
                     player_context
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {
@@ -284,7 +284,7 @@ mod tests {
             assert_eq!(
                 translate_pick_condition(
                     &answers.rules,
-                    &effects::Filter::from_in_zone(crate::GRAVEYARD.of(vocabulary::YOU)),
+                    &effects::in_zone(crate::GRAVEYARD.of(vocabulary::YOU)),
                     context,
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {
@@ -307,7 +307,7 @@ mod tests {
             spell_or_ability: *p1,
         };
         game.read_rules(|answers, _| {
-            let any_hand = effects::Filter::from_in_zone(HAND.of(vocabulary::ANY));
+            let any_hand = effects::in_zone(HAND.of(vocabulary::ANY));
             assert_eq!(
                 translate_pick_condition(&answers.rules, &any_hand, player_context),
                 Err(datalog::TranslationError::Untranslatable(
@@ -351,12 +351,20 @@ mod tests {
         };
         game.read_rules(|answers, _| {
             assert_eq!(
-                translate_pick_condition(&answers.rules, &effects::Filter::source(), context),
+                translate_pick_condition(
+                    &answers.rules,
+                    &effects::Filter::from(crate::THIS),
+                    context
+                ),
                 Ok(Vec::new()),
                 "nothing is the missing source entity"
             );
             assert_eq!(
-                translate_pick_condition(&answers.rules, &!effects::Filter::source(), context),
+                translate_pick_condition(
+                    &answers.rules,
+                    &!effects::Filter::from(crate::THIS),
+                    context
+                ),
                 Ok(vec![Vec::new()]),
                 "everything is not the missing source entity"
             );

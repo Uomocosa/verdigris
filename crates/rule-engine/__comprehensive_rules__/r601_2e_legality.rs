@@ -28,7 +28,7 @@ fn cost_part_choice(
         | terms::ZoneName::Command => terms::OwnedZoneName::new(part.from_zone()).of(rules::YOU),
         terms::ZoneName::Battlefield => terms::Zone::Battlefield {
             name: terms::BattlefieldName::new(terms::ZoneName::Battlefield),
-            under: rules::YOU,
+            under: rules::YOU.into(),
         },
         terms::ZoneName::Exile => terms::Zone::Exile,
         terms::ZoneName::Stack => terms::Zone::Stack,
@@ -59,28 +59,19 @@ fn cost_part_choice(
         .cloned()
         .unwrap_or_else(effects::permanent);
     let filter = match part {
-        terms::CostPart::Tap { filter, .. } => {
-            filter.clone()
-                & effects::controlled_by(rules::Players::You)
-                & !effects::tapped()
-                & !effects::Filter::source()
-        }
+        terms::CostPart::Tap { filter, .. } => effects::another(
+            filter.clone() & effects::controlled_by(rules::YOU) & !effects::tapped(),
+        ),
         terms::CostPart::ChooseOpponent { filter } => filter.clone(),
         terms::CostPart::Sacrifice { filter, .. }
         | terms::CostPart::ReturnToHand { filter, .. } => {
-            filter.clone()
-                & effects::controlled_by(rules::Players::You)
-                & !effects::Filter::source()
+            effects::another(filter.clone() & effects::controlled_by(rules::YOU))
         }
         terms::CostPart::Permanent(_)
         | terms::CostPart::SelfCost(_)
         | terms::CostPart::TapOthers(_)
         | terms::CostPart::ExileMaterials(_) => unpayable,
-        _ => {
-            part.filter().cloned().unwrap_or(unpayable)
-                & effects::Filter::from_in_zone(zone)
-                & !effects::Filter::source()
-        }
+        _ => effects::another(part.filter().cloned().unwrap_or(unpayable) & effects::in_zone(zone)),
     };
     actions::PickChoice {
         id: PAY_COST_CARDS,
@@ -158,7 +149,7 @@ fn target_choice(
         player: controller,
         source: Some(spell),
         among: actions::Candidates::Matching {
-            filter: target.filter.clone() & !effects::Filter::source(),
+            filter: effects::another(target.filter.clone()),
             context: events::AbilityContext {
                 spell_or_ability: spell,
             },

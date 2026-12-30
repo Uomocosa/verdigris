@@ -1,8 +1,8 @@
 pub use vocabulary::card_text::conditions::{
     a, active_player, always, an, cards_in_hand, cards_in_library, count, counters, damage,
-    day_night_is, each, exactly, greater_than, happened, has, has_keyword, has_priority, in_zone,
-    is, land_play_available, less_than, life, main_phase, never, points_to, power, speed,
-    stack_empty, step_is, toughness,
+    day_night_is, each, exactly, greater_than, happened, has, has_keyword, has_priority, is,
+    land_play_available, less_than, life, main_phase, never, points_to, power, speed, stack_empty,
+    step_is, toughness,
 };
 pub use vocabulary::card_text::may;
 pub use vocabulary::logic::Definition;
@@ -20,7 +20,11 @@ pub use vocabulary::terms::ArgId;
 
 pub use vocabulary::logic::Comparison;
 
-pub use vocabulary::terms::arg_ref::{ArgRef, YOU};
+pub use vocabulary::card_text::in_zone;
+
+pub use vocabulary::terms::arg_ref::ArgRef;
+
+pub use vocabulary::{ANY, OPPONENT, YOU};
 
 pub use vocabulary::logic::ArgValue;
 

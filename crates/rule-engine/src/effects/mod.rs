@@ -6,8 +6,8 @@ pub use basic::components::{ContinuousEffect, SourceTimestamp};
 pub use vocabulary::card_text::{
     additional_phase, another, any_target, artifact, as_, attacking, become_color, black,
     blocking_or_blocked_by, card, controlled_by, counter, creature, destroy, discard, double_power,
-    draw, enchantment, exile, face_down, gain, gain_control_of, gain_life, get, land, lose_life,
-    mill, owned_by, pay, permanent, phase_in, phase_out, phased_out, regenerate,
+    draw, enchantment, exile, face_down, gain, gain_control_of, gain_life, get, in_zone, land,
+    lose_life, mill, owned_by, pay, permanent, phase_in, phase_out, phased_out, regenerate,
     regeneration_applied, reveal, sacrifice, set_life_total, spell, take_an_extra_turn, tap,
     tapped, target, token, turn_face_down, up_to, win_the_game,
 };

@@ -45,7 +45,7 @@ fn an_opponent_cannot_target_a_creature_with_hexproof() -> TestResult {
         player: p1.id,
         source: Some(blade_back.into()),
         among: actions::Candidates::Matching {
-            filter: effects::creature() & !effects::black() & !effects::Filter::source(),
+            filter: effects::another(effects::creature() & !effects::black()),
             context: events::AbilityContext {
                 spell_or_ability: blade_back.into(),
             },

@@ -7,7 +7,7 @@ pub fn eval_each<E: Event>(
     inner: &rules::Condition,
     event: &E,
 ) -> bool {
-    let you = match answers.resolve(rules::YOU, event) {
+    let you = match answers.resolve(rules::ArgRef::from(rules::YOU), event) {
         Some(rules::ArgValue::Player(player)) => Some(player),
         Some(_) | None => None,
     };

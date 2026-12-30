@@ -93,6 +93,7 @@ mod tests {
     use crate::HAND;
     use crate::LIBRARY;
     use crate::Resolve;
+    use crate::YOU;
     use crate::actions;
     use crate::cards;
     use crate::events;
@@ -159,7 +160,7 @@ mod tests {
             player: p1.id,
             cause: terms::EventId("401.4/put-in-library"),
             source: *bears,
-            zone: LIBRARY.of(terms::arg_ref::YOU).into(),
+            zone: LIBRARY.of(YOU).into(),
             objects: vec![*bears, *bolt],
             random_order: false,
             position: terms::LibraryPosition::Bottom,

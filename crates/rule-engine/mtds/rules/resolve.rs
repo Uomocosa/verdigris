@@ -50,7 +50,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::GiftRecipient | rules::ArgRef::LookedOne | rules::ArgRef::LookedRest | rules::ArgRef::ExiledLast | rules::ArgRef::ChosenTargetPlayer(_)
         | rules::ArgRef::EachPlayer | rules::ArgRef::EachObject => return None,
     };
-    let fallback = (reference == rules::YOU).then_some(E::WOULD_BE_CONTROLLER).flatten();
+    let fallback = (reference == rules::ArgRef::from(rules::YOU)).then_some(E::WOULD_BE_CONTROLLER).flatten();
     let found_arg = event.arg(id).or_else(|| fallback.and_then(|arg| event.arg(arg)));
     if found_arg.is_none() && matches!(reference, rules::ArgRef::DefendingPlayerOf(_)) {
         return defending_player().map(|player| players::PlayerId(player).into());

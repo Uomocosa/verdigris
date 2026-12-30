@@ -1,6 +1,8 @@
 use crate::BATTLEFIELD;
 use crate::OPPONENT;
 use crate::PLAYER;
+use crate::THIS;
+use crate::YOU;
 use crate::card_text;
 use crate::creature;
 use crate::events;
@@ -19,7 +21,7 @@ pub const fn you() -> logic::PlayersGroup {
 
 #[must_use]
 pub fn this() -> logic::ObjectsGroup {
-    card_text::all(creature() & logic::Filter::source())
+    card_text::all(creature() & logic::Filter::from(THIS))
 }
 
 #[must_use]
@@ -127,7 +129,7 @@ pub fn if_(filter: impl Into<logic::Filter>) -> terms::If {
 
 #[must_use]
 pub fn if_you() -> terms::If {
-    terms::If(logic::Filter::from(logic::Players::You))
+    terms::If(logic::Filter::from(YOU))
 }
 
 #[must_use]

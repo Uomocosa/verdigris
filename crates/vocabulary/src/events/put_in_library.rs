@@ -32,6 +32,7 @@ impl Event for PutInLibrary {
 #[cfg(test)]
 mod tests {
     use crate::LIBRARY;
+    use crate::YOU;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
@@ -47,7 +48,7 @@ mod tests {
             player,
             cause: terms::EventId("401.4/put-in-library"),
             source: Entity::PLACEHOLDER,
-            zone: LIBRARY.of(terms::arg_ref::YOU).into(),
+            zone: LIBRARY.of(YOU).into(),
             objects: Vec::new(),
             random_order: true,
             position: terms::LibraryPosition::Top,

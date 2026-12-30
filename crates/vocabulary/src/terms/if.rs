@@ -1,3 +1,4 @@
+use crate::THIS;
 use crate::logic;
 use crate::terms;
 use derive_more::Deref;
@@ -70,7 +71,7 @@ impl IfBecomes {
 
     fn on_stack(&self, layered: terms::Layered) -> terms::Modification {
         terms::Modification::Continuous(Box::new(terms::Continuous {
-            filter: logic::Filter::source(),
+            filter: logic::Filter::from(THIS),
             modification: terms::Modification::Characteristic(layered),
             as_long_as: Some(self.when.clone()),
             functions_in: Some(terms::ZoneName::Stack),

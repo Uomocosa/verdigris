@@ -1519,7 +1519,9 @@ fn resolve_player_targets(
         lookups.lives.iter().map(|(player, _)| players::PlayerId(player)).collect();
     match effect.affected {
         Some(rules::Subject::Each(set)) => set.resolve(Some(controller), &in_game),
-        Some(rules::Subject::One(reference)) if reference == rules::YOU => vec![controller],
+        Some(rules::Subject::One(reference)) if reference == rules::ArgRef::from(rules::YOU) => {
+            vec![controller]
+        }
         Some(rules::Subject::One(_) | rules::Subject::An(_)) | None => Vec::new(),
     }
 }

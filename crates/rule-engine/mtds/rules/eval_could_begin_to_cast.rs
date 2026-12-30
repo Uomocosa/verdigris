@@ -16,7 +16,7 @@ pub fn eval_could_begin_to_cast<E: Event>(
         return false;
     };
     let holder = answers
-        .resolve(rules::YOU, event)
+        .resolve(rules::ArgRef::from(rules::YOU), event)
         .and_then(|value| value.entity().or_else(|| value.player().map(|player| *player)));
     let Some(holder) = holder else {
         return false;

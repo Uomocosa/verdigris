@@ -70,7 +70,7 @@ pub fn translate_condition(
         rules::Condition::True => Ok(Vec::new()),
         rules::Condition::ArgAmount(..) => datalog::Solver::translate_arg_amount(condition),
         rules::Condition::InZone(zone, zone_holder)
-            if is_holder(zone_holder) || *zone_holder == rules::YOU =>
+            if is_holder(zone_holder) || *zone_holder == rules::ArgRef::from(rules::YOU) =>
         {
             Ok(in_zone(*zone))
         }
@@ -212,8 +212,8 @@ mod tests {
             ],
         })]);
         for condition in [
-            rules::in_zone(GRAVEYARD.of(events::Play::PLAYER)),
-            rules::in_zone(GRAVEYARD.of(rules::YOU)),
+            rules::in_zone(GRAVEYARD.of(events::Play::PLAYER)).into(),
+            rules::in_zone(GRAVEYARD.of(rules::YOU)).into(),
             rules::Condition::InZoneOf(zones::ZoneName::Graveyard, rules::Players::You),
         ] {
             assert_eq!(
@@ -568,7 +568,7 @@ mod tests {
             ("Any", rules::main_phase(), vec![(bears, p1.id, true), (wolf, p2.id, true)]),
             ("Not", !rules::Condition::True, vec![(bears, p1.id, true), (drake, p1.id, false)]),
             ("True", rules::Condition::True, vec![(bears, p1.id, true), (forest, p2.id, true)]),
-            ("InZone", rules::in_zone(GRAVEYARD.of(events::Play::PLAYER)), vec![(corpse, p1.id, true), (bears, p1.id, false), (corpse, p2.id, false)]),
+            ("InZone", rules::in_zone(GRAVEYARD.of(events::Play::PLAYER)).into(), vec![(corpse, p1.id, true), (bears, p1.id, false), (corpse, p2.id, false)]),
             ("StepIs", rules::step_is(turns::Step::PrecombatMain), vec![(bears, p1.id, true), (forest, p2.id, true)]),
             ("StackEmpty", rules::stack_empty(), vec![(bears, p1.id, true), (forest, p1.id, true)]),
             ("ActivePlayer", rules::active_player(events::Play::PLAYER), vec![(bears, p1.id, true), (bears, p2.id, false)]),

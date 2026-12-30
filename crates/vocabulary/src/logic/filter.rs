@@ -4,7 +4,6 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
-use crate::CREATURE_TYPES;
 use crate::events;
 
 /// The objects or players an ability applies to.
@@ -48,7 +47,11 @@ impl From<&logic::PlayersGroup> for Filter {
 
 #[rustfmt::skip]
 impl From<terms::This> for Filter {
-    fn from(_: terms::This) -> Self { Self::source() }
+    fn from(_: terms::This) -> Self {
+        Self(card_text::is(terms::ArgRef::SourceOf(
+            events::AbilityContext::SPELL_OR_ABILITY,
+        )))
+    }
 }
 
 #[rustfmt::skip]
@@ -63,18 +66,6 @@ impl Filter {
         Self(condition)
     }
 
-    #[must_use]
-    pub fn source() -> Self {
-        Self(card_text::is(terms::ArgRef::SourceOf(
-            events::AbilityContext::SPELL_OR_ABILITY,
-        )))
-    }
-
-    #[must_use]
-    pub fn from_in_zone(zone: impl Into<terms::Zone>) -> Self {
-        Self(card_text::in_zone(zone))
-    }
-
     /// This filter, in the stated zone: stating a zone replaces the battlefield a type word
     /// carries (109.2), instead of adding a second zone that could never match.
     ///
@@ -86,48 +77,10 @@ impl Filter {
         let zone = zone.into();
         let stripped = (*self).clone().without_battlefield();
         if stripped == logic::Condition::True {
-            Self::from_in_zone(zone)
+            card_text::in_zone(zone)
         } else {
-            Self(stripped & card_text::in_zone(zone))
+            Self::from_condition(stripped) & card_text::in_zone(zone)
         }
-    }
-
-    #[must_use]
-    pub const fn has_keyword(id: terms::KeywordId) -> Self {
-        Self(card_text::has_keyword(id))
-    }
-
-    /// The objects that share at least one creature type with the referenced object (CR 702.76a).
-    #[must_use]
-    pub fn sharing_a_creature_type_with(who: impl Into<terms::ArgRef>) -> Self {
-        let who = who.into();
-        Self(logic::Condition::Any(
-            CREATURE_TYPES
-                .iter()
-                .copied()
-                .map(|subtype| {
-                    logic::Condition::Subtype(subtype) & logic::Condition::Subtype(subtype).of(who)
-                })
-                .collect(),
-        ))
-    }
-
-    /// The objects that share at least one color with the referenced object (CR 105.1).
-    #[must_use]
-    pub fn sharing_a_color_with(who: impl Into<terms::ArgRef>) -> Self {
-        let who = who.into();
-        Self(logic::Condition::Any(
-            [
-                terms::Color::White,
-                terms::Color::Blue,
-                terms::Color::Black,
-                terms::Color::Red,
-                terms::Color::Green,
-            ]
-            .into_iter()
-            .map(|color| logic::Condition::Color(color) & logic::Condition::Color(color).of(who))
-            .collect(),
-        ))
     }
 }
 
@@ -270,17 +223,17 @@ mod tests {
         assert_eq!(
             card_text::creature().in_zone(crate::HAND.of(crate::YOU)),
             card_text::card_type(terms::CardType::Creature)
-                & logic::Filter::from_in_zone(crate::HAND.of(crate::YOU)),
+                & card_text::in_zone(crate::HAND.of(crate::YOU)),
             "109.2: a stated zone replaces the battlefield, it is not added to it"
         );
         assert_eq!(
             card_text::artifact().in_zone(crate::GRAVEYARD.of(crate::YOU)),
             card_text::card_type(terms::CardType::Artifact)
-                & logic::Filter::from_in_zone(crate::GRAVEYARD.of(crate::YOU))
+                & card_text::in_zone(crate::GRAVEYARD.of(crate::YOU))
         );
         assert_eq!(
             card_text::permanent().in_zone(crate::LIBRARY.of(crate::YOU)),
-            logic::Filter::from_in_zone(crate::LIBRARY.of(crate::YOU))
+            card_text::in_zone(crate::LIBRARY.of(crate::YOU))
         );
         assert_eq!(
             card_text::artifact(),
@@ -294,7 +247,7 @@ mod tests {
         assert_eq!(provided.definition, logic::Condition::from(DIE));
         let attacker = events::DeclareBlocker::ATTACKER;
         assert_eq!(
-            *logic::Filter::sharing_a_creature_type_with(attacker),
+            *card_text::sharing_a(crate::constants::CREATURE_TYPE).with(attacker),
             logic::Condition::Any(
                 crate::CREATURE_TYPES
                     .iter()
@@ -305,7 +258,7 @@ mod tests {
             )
         );
         assert_eq!(
-            *logic::Filter::sharing_a_color_with(attacker),
+            *card_text::sharing_a(crate::constants::COLOR).with(attacker),
             logic::Condition::Any(
                 [
                     terms::Color::White,
@@ -347,11 +300,11 @@ mod tests {
         );
         assert_eq!(
             card_text::another(card_text::creature()),
-            card_text::creature() & !logic::Filter::source()
+            card_text::creature() & !logic::Filter::from(crate::THIS)
         );
         assert_eq!(
             card_text::another(card_text::permanent()),
-            card_text::permanent() & !logic::Filter::source()
+            card_text::permanent() & !logic::Filter::from(crate::THIS)
         );
         assert_eq!(
             card_text::permanent() & crate::LEGENDARY,

@@ -41,7 +41,7 @@ mod tests {
             logic::MayBeCommanderWith {
                 quality: crate::card_text::card_type(crate::terms::CardType::Creature)
                     & crate::card_text::supertype(crate::LEGENDARY)
-                    & crate::logic::Filter::has_keyword(crate::terms::KeywordId("702.124/partner")),
+                    & crate::card_text::with(crate::terms::KeywordId("702.124/partner")),
                 the_other_commander_must_match_too: true,
             },
             "702.124h: each of them has partner, so the other commander is a legendary \

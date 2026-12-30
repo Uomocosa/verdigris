@@ -13,19 +13,18 @@ pub fn exile_materials_choice(
     source: Entity,
     spec: &terms::ExileMaterials,
 ) -> actions::PickChoice {
-    let filter = ((*spec.filter).clone()
-        & effects::permanent()
-        & effects::controlled_by(rules::Players::You))
-        | ((*spec.filter).clone()
-            & effects::Filter::from_in_zone(
-                terms::OwnedZoneName::new(terms::ZoneName::Graveyard).of(rules::YOU),
-            ));
+    let filter =
+        ((*spec.filter).clone() & effects::permanent() & effects::controlled_by(rules::YOU))
+            | ((*spec.filter).clone()
+                & effects::in_zone(
+                    terms::OwnedZoneName::new(terms::ZoneName::Graveyard).of(rules::YOU),
+                ));
     actions::PickChoice {
         id: actions::ChoiceId("702.167a/materials"),
         player,
         source: pick_source,
         among: actions::Candidates::Matching {
-            filter: filter & !effects::Filter::source(),
+            filter: effects::another(filter),
             context: events::AbilityContext {
                 spell_or_ability: source,
             },

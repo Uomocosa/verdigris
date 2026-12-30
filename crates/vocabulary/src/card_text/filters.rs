@@ -1,4 +1,6 @@
+use crate::ANY;
 use crate::PLAYER;
+use crate::THIS;
 use crate::card_text;
 use crate::constants;
 use crate::logic;
@@ -58,7 +60,22 @@ pub fn creature_blocking(who: impl Into<terms::ArgRef>) -> logic::Filter {
 /// (`with(FLYING)`): a keyword that is only named needs only its id.
 #[must_use]
 pub const fn with(keyword: terms::KeywordId) -> logic::Filter {
-    logic::Filter::has_keyword(keyword)
+    logic::Filter::from_condition(card_text::has_keyword(keyword))
+}
+
+#[must_use]
+pub fn in_zone(zone: impl Into<terms::Zone>) -> logic::Filter {
+    logic::Filter::from_condition(match zone.into() {
+        terms::Zone::Owned { name, of } => match of {
+            terms::Subject::One(reference) => logic::Condition::InZone(*name, reference),
+            terms::Subject::Each(players) | terms::Subject::An(players) => {
+                logic::Condition::InZoneOf(*name, players)
+            }
+        },
+        terms::Zone::Battlefield { name, under } => logic::Condition::InZone(*name, under),
+        terms::Zone::Exile => logic::Condition::InZoneOf(terms::ZoneName::Exile, ANY),
+        terms::Zone::Stack => logic::Condition::InZoneOf(terms::ZoneName::Stack, ANY),
+    })
 }
 
 #[must_use]
@@ -175,7 +192,7 @@ pub fn any_target() -> logic::Filter {
 /// "Another": the filter, but never the spell or ability's own source (e.g. "another creature").
 #[must_use]
 pub fn another(filter: logic::Filter) -> logic::Filter {
-    filter & !logic::Filter::source()
+    filter & !logic::Filter::from(THIS)
 }
 
 /// “Another player” (702.132a: “you may choose another player”).

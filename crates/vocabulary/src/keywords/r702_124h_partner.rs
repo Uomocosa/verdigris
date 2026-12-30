@@ -20,9 +20,7 @@ use crate::prelude::*;
 #[keyword("702.124/partner")]
 pub fn partner() -> logic::Keyword {
     THIS.may_be_commander_with(
-        card_text::card_type(terms::CardType::Creature)
-            & LEGENDARY
-            & logic::Filter::has_keyword(ID),
+        card_text::card_type(terms::CardType::Creature) & LEGENDARY & with(ID),
     )
     .the_other_commander_must_match_too()
 }

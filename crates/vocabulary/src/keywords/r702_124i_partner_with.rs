@@ -34,7 +34,7 @@ pub fn partner_with(name: &'static str) -> logic::Keyword {
     THIS.may_be_commander_with(
         card_text::card_type(terms::CardType::Creature)
             & LEGENDARY
-            & logic::Filter::has_keyword(ID)
+            & with(ID)
             & logic::Filter::from_condition(named),
     )
     .the_other_commander_must_match_too();

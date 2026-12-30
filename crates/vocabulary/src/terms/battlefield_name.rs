@@ -5,9 +5,9 @@ use derive_more::Deref;
 /// The battlefield: a shared zone entered under a player's control (110.2a, 610.3c).
 ///
 /// ```
-/// use vocabulary::{terms, BATTLEFIELD};
+/// use vocabulary::{BATTLEFIELD, YOU};
 ///
-/// let battlefield = BATTLEFIELD.under(terms::arg_ref::YOU);
+/// let battlefield = BATTLEFIELD.under(YOU);
 /// assert!(matches!(battlefield, terms::Zone::Battlefield { .. }));
 /// ```
 ///

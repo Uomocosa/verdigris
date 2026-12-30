@@ -19,7 +19,8 @@ pub fn happened_count<E: Event>(
 ) -> Option<i32> {
     #[rustfmt::skip]
     let (current, active, current_step) = answers.state.single().map_or((0, None, None), |state| (state.turn.number, Some(state.turn.active), Some(state.turn.step)));
-    let you = answers.resolve(rules::YOU, event).and_then(|value| value.player());
+    let you =
+        answers.resolve(rules::ArgRef::from(rules::YOU), event).and_then(|value| value.player());
     let Ok(history) = answers.history.single() else {
         return None;
     };
@@ -41,7 +42,9 @@ pub fn happened_count<E: Event>(
             } else {
                 None
             };
-            let you = answers.resolve(rules::YOU, event).and_then(|value| value.player());
+            let you = answers
+                .resolve(rules::ArgRef::from(rules::YOU), event)
+                .and_then(|value| value.player());
             #[rustfmt::skip]
             let wanted: Vec<players::PlayerId> = pinned.map_or_else(|| answers.players_in_game(*caster, you), |player| vec![player]);
             let mut casts = 0i32;
