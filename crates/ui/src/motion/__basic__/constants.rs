@@ -14,4 +14,6 @@ pub const PULSE_MIN_STRENGTH: f32 = 0.7;
 
 pub const PULSE_STEPS: usize = 16;
 
+pub const PULSE_STEP_MS: u32 = 100;
+
 pub const LIFE_MS: u32 = 300;

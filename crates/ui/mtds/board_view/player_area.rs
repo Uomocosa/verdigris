@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::BoardLayout;
+use crate::LifeMotion;
 use crate::views;
 use crate::{BoardSnapshot, PlayerSnapshot};
 
@@ -12,7 +13,9 @@ pub fn player_area(
     layout: &BoardLayout,
     is_opponent: bool,
     hidden: Vec<Entity>,
-    life_from: Option<i32>,
+    life_motion: Option<LifeMotion>,
+    life_elapsed_ms: u32,
+    pulse_elapsed_ms: u32,
 ) -> views::PlayerArea {
     views::PlayerArea {
         player: player.id,
@@ -25,7 +28,9 @@ pub fn player_area(
         is_opponent,
         has_priority: board.priority_player == Some(player.id),
         hidden,
-        life_from,
+        life_motion,
+        life_elapsed_ms,
+        pulse_elapsed_ms,
         on_card_click: Some(on_card_click),
         on_hover: Some(on_hover),
         layout: layout.clone(),
@@ -58,6 +63,8 @@ mod tests {
             false,
             Vec::new(),
             None,
+            0,
+            0,
         );
         assert_eq!(area.hand.len(), 7);
         assert!(!area.is_opponent);
@@ -89,6 +96,8 @@ mod tests {
                 seat == 1,
                 Vec::new(),
                 None,
+                0,
+                0,
             );
             assert_eq!(area.has_priority, expected, "nobody has priority");
         }
@@ -102,6 +111,8 @@ mod tests {
             false,
             Vec::new(),
             None,
+            0,
+            0,
         );
         assert!(mine.has_priority);
         board.priority_player = Some(board.players[1].id);
@@ -114,6 +125,8 @@ mod tests {
             true,
             Vec::new(),
             None,
+            0,
+            0,
         );
         assert!(opponent.has_priority);
         let mine = player_area(
@@ -125,6 +138,8 @@ mod tests {
             false,
             Vec::new(),
             None,
+            0,
+            0,
         );
         assert!(!mine.has_priority);
     }

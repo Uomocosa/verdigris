@@ -3,7 +3,8 @@ use bevy::prelude::Entity;
 
 use crate::layout;
 use crate::{
-    BoardSnapshot, CardSnapshot, FlightMotion, LifeMotion, PlacedCard, SlideMotion, TapMotion,
+    BoardSnapshot, CardSnapshot, FlightMotion, LifeMotion, PlacedCard, SlideMember, SlideMotion,
+    TapMotion,
 };
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -121,11 +122,44 @@ impl BoardMotion {
 
 #[rustfmt::skip]
 impl BoardMotion {
-    #[must_use] pub fn life_from(&self, player: Entity) -> Option<i32> { self.life.iter().find(|motion| motion.player == player).map(|motion| motion.from) }
+    #[must_use] pub fn life_for(&self, player: Entity) -> Option<LifeMotion> { self.life.iter().find(|motion| motion.player == player).copied() }
 }
 
 #[atomic_delegates]
 impl BoardMotion {
+    #[must_use]
+    pub(crate) fn pile_top_count(board: &BoardSnapshot, place: &PlacedCard) -> usize {}
+
+    #[must_use]
+    pub(crate) fn flight_for(
+        old_place: &PlacedCard,
+        place: &PlacedCard,
+        old: &BoardSnapshot,
+        new: &BoardSnapshot,
+    ) -> FlightMotion {
+    }
+
+    #[must_use]
+    pub(crate) fn single_slide(old: &PlacedCard, new: &PlacedCard) -> SlideMotion {}
+
+    #[must_use]
+    pub(crate) fn grouped_slide(group: &[(PlacedCard, PlacedCard)]) -> Option<SlideMotion> {}
+
+    #[must_use]
+    pub(crate) fn slid_members(
+        state: &BoardMotion,
+        slide: &SlideMotion,
+        elapsed_ms: u32,
+    ) -> Vec<SlideMember> {
+    }
+
+    #[must_use]
+    pub(crate) fn field_places(
+        board: &BoardSnapshot,
+        layout: &layout::BoardLayout,
+    ) -> Vec<PlacedCard> {
+    }
+
     #[must_use]
     pub(crate) fn slot_rects(
         layout: &layout::BoardLayout,
@@ -156,5 +190,6 @@ mod tests {
         assert_eq!(motion.flights.len(), 0);
         assert_eq!(motion.total_ms(), 0);
         assert_eq!(BoardMotion::default().generation, 0);
+        assert_eq!(motion.life_for(view.snapshot.players[0].id), None);
     }
 }

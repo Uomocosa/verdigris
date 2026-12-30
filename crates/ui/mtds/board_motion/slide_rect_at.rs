@@ -36,6 +36,9 @@ mod tests {
                 width: 10.0,
                 height: 10.0,
             },
+            angle_degrees: 0.0,
+            pile_count: 0,
+            members: Vec::new(),
             delay_ms: 0,
             duration_ms: 200,
         };

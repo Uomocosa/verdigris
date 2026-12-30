@@ -9,15 +9,15 @@ use crate::cards;
 use crate::layout;
 use crate::views::{self, CardClickResolver, CardClickTarget};
 use crate::{
-    BoardLayout, BoardMotion, BoardSnapshot, CardSnapshot, EngineHost, PlacedCard, PlayerSnapshot,
-    ZoneKind, constants, settings,
+    BoardLayout, BoardMotion, BoardSnapshot, CardSnapshot, EngineHost, LifeMotion, MotionClock,
+    PlacedCard, PlayerSnapshot, SlideMotion, TapMotion, ZoneKind, constants, settings,
 };
 
 pub struct BoardView {
     pub engine: EngineHost,
     pub snapshot: BoardSnapshot,
     pub motion: BoardMotion,
-    pub motion_start: Option<std::time::Instant>,
+    pub clock: MotionClock,
     pub motion_layout: BoardLayout,
     pub last_layout: BoardLayout,
     pub last_places: Vec<PlacedCard>,
@@ -38,7 +38,7 @@ impl From<EngineHost> for BoardView {
             engine,
             snapshot,
             motion: BoardMotion::default(),
-            motion_start: None,
+            clock: MotionClock::default(),
             motion_layout: layout.clone(),
             last_layout: layout,
             last_places,
@@ -101,7 +101,33 @@ impl BoardView {
 
     pub fn clear_motion(&mut self) {
         self.motion = BoardMotion::default();
-        self.motion_start = None;
+        self.clock.motion_start_us = None;
+        self.clock.motion_pending = false;
+    }
+
+    pub fn now_us(&mut self) -> u64 {
+        let origin = self.clock.real_origin.get_or_insert_with(std::time::Instant::now);
+        self.clock
+            .virtual_us
+            .unwrap_or_else(|| u64::try_from(origin.elapsed().as_micros()).unwrap_or(u64::MAX))
+    }
+
+    pub fn motion_elapsed_ms(&mut self) -> u32 {
+        let now = self.now_us();
+        let started =
+            self.clock.motion_start_us.map_or(0, |start| now.saturating_sub(start) / 1000);
+        u32::try_from(started).unwrap_or(u32::MAX)
+    }
+
+    pub const fn use_virtual_clock(&mut self) {
+        if self.clock.virtual_us.is_none() {
+            self.clock.virtual_us = Some(0);
+        }
+    }
+
+    pub fn tick_virtual_clock(&mut self) {
+        let current = self.clock.virtual_us.unwrap_or(0).saturating_add(16_667);
+        self.clock.virtual_us = Some(current);
     }
 
     #[must_use]
@@ -182,7 +208,9 @@ impl BoardView {
         on_card_click: &views::CardClickResolver,
         on_hover: &views::HoverResolver,
         hidden: &[Vec<Entity>],
-        life_from: &[Option<i32>],
+        life: &[Option<LifeMotion>],
+        life_elapsed_ms: u32,
+        pulse_elapsed_ms: u32,
     ) -> (views::PlayerArea, views::PlayerArea) {
     }
     pub(crate) fn player_area(
@@ -193,14 +221,18 @@ impl BoardView {
         layout: &BoardLayout,
         is_opponent: bool,
         hidden: Vec<Entity>,
-        life_from: Option<i32>,
+        life_motion: Option<LifeMotion>,
+        life_elapsed_ms: u32,
+        pulse_elapsed_ms: u32,
     ) -> views::PlayerArea {
     }
     pub(crate) fn motion_overlay(
         motion: &BoardMotion,
         elapsed_ms: u32,
+        layout: &BoardLayout,
         scale_factor: f32,
         cache: &cards::CardImageCache,
+        renderer: &gpui::SvgRenderer,
     ) -> gpui::AnyElement {
     }
     pub(crate) fn action_bar_for(
@@ -215,45 +247,62 @@ impl BoardView {
         &mut self,
         width: f32,
         height: f32,
-    ) -> ([Vec<Entity>; 2], [Option<i32>; 2]) {
-    }
-    pub(crate) fn at_centre(
-        face: gpui::AnyElement,
-        rect: layout::Rect,
-        rotated_width: f32,
-        rotated_height: f32,
-    ) -> gpui::AnyElement {
+    ) -> ([Vec<Entity>; 2], [Option<LifeMotion>; 2], u32, u32) {
     }
     pub(crate) fn card_layer(
         card: &CardSnapshot,
         zone: ZoneKind,
         rect: layout::Rect,
+        angle_degrees: f32,
+        pile_count: usize,
+        picture_width: f32,
         cache: &cards::CardImageCache,
         scale_factor: f32,
+        renderer: &gpui::SvgRenderer,
     ) -> gpui::AnyElement {
     }
-    pub(crate) fn battlefield_picture(
+    pub(crate) fn pile_layer(
         card: &CardSnapshot,
+        zone: ZoneKind,
         rect: layout::Rect,
-        degrees: f32,
+        pile_count: usize,
+        picture_width: f32,
         cache: &cards::CardImageCache,
         scale_factor: f32,
     ) -> gpui::AnyElement {
     }
-    pub(crate) fn full_picture(
-        card: &CardSnapshot,
-        rect: layout::Rect,
+    pub(crate) fn tap_layer(
+        tap: &TapMotion,
+        elapsed_ms: u32,
         cache: &cards::CardImageCache,
         scale_factor: f32,
     ) -> gpui::AnyElement {
     }
-    pub(crate) fn at_rect(face: gpui::AnyElement, rect: layout::Rect) -> gpui::AnyElement {}
+    pub(crate) fn group_slide_layer(
+        slide: &SlideMotion,
+        elapsed_ms: u32,
+        layout: &BoardLayout,
+        cache: &cards::CardImageCache,
+        scale_factor: f32,
+        renderer: &gpui::SvgRenderer,
+    ) -> Vec<gpui::AnyElement> {
+    }
+    pub(crate) fn motion_part(
+        &mut self,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> Option<gpui::AnyElement> {
+    }
     pub(crate) fn motion_child(
         view: &BoardView,
+        elapsed_ms: u32,
         scale_factor: f32,
-        cache: cards::CardImageCache,
+        cache: &cards::CardImageCache,
+        renderer: &gpui::SvgRenderer,
     ) -> gpui::AnyElement {
     }
+    pub(crate) fn start_pulse_timer(&mut self, cx: &Context<Self>) {}
+    pub(crate) fn begin_motion_if_pending(&mut self) {}
     pub(crate) fn phase_bar(
         board: &BoardSnapshot,
         toast: Option<String>,
@@ -370,7 +419,9 @@ mod tests {
     use crate::testing;
     use crate::testing::{PreviewBoardState, PreviewElement};
     use crate::views;
-    use crate::{BoardLayout, BoardMotion, BoardView, EngineHost, settings};
+    use crate::{
+        BoardLayout, BoardMotion, BoardView, CardSnapshot, EngineHost, MotionClock, settings,
+    };
 
     #[test]
     fn board_view_ui_png_preview() {
@@ -401,7 +452,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -433,7 +484,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -473,7 +524,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -531,7 +582,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -568,7 +619,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -595,7 +646,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -620,7 +671,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -653,7 +704,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -685,7 +736,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -727,7 +778,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -759,7 +810,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -797,7 +848,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -830,7 +881,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -862,7 +913,7 @@ mod tests {
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
                         motion: BoardMotion::default(),
-                        motion_start: None,
+                        clock: MotionClock::default(),
                         motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_layout: BoardLayout::from_viewport(1280.0, 800.0),
                         last_places: Vec::new(),
@@ -1074,8 +1125,8 @@ mod tests {
             }],
             timeline: Some(GpuiTimeline {
                 label: "cast a creature".to_owned(),
-                frames: 36,
-                fps: 30,
+                frames: 88,
+                fps: 60,
                 apply: testing::PreviewMotion::apply,
             }),
         };
@@ -1104,8 +1155,8 @@ mod tests {
             }],
             timeline: Some(GpuiTimeline {
                 label: "tap a forest".to_owned(),
-                frames: 36,
-                fps: 30,
+                frames: 66,
+                fps: 60,
                 apply: testing::PreviewMotion::apply,
             }),
         };
@@ -1134,8 +1185,8 @@ mod tests {
             }],
             timeline: Some(GpuiTimeline {
                 label: "murder the spider".to_owned(),
-                frames: 40,
-                fps: 30,
+                frames: 70,
+                fps: 60,
                 apply: testing::PreviewMotion::apply,
             }),
         };
@@ -1164,12 +1215,42 @@ mod tests {
             }],
             timeline: Some(GpuiTimeline {
                 label: "two draws".to_owned(),
-                frames: 52,
-                fps: 30,
+                frames: 112,
+                fps: 60,
                 apply: testing::PreviewMotion::apply,
             }),
         };
         scene.run(&config).expect("B4 draw MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b4_life_mp4_preview() {
+        let config = testing::preview_config(1280, 800);
+        testing::PreviewMotion::reset_life();
+        let scene = GpuiScene {
+            name: "board_view_b4_life".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|cx| {
+                    let view = BoardView::from(testing::motion_life_engine());
+                    testing::PreviewMotion::capture(cx.weak_entity());
+                    view
+                })
+                .into()
+            },
+            states: vec![GpuiState {
+                label: "bolt in hand".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "bolt to the face".to_owned(),
+                frames: 72,
+                fps: 60,
+                apply: testing::PreviewMotion::apply,
+            }),
+        };
+        scene.run(&config).expect("B4 life MP4 preview");
     }
 
     #[test]
@@ -1194,12 +1275,151 @@ mod tests {
             }],
             timeline: Some(GpuiTimeline {
                 label: "the priority glow breathes".to_owned(),
-                frames: 48,
-                fps: 30,
+                frames: 204,
+                fps: 60,
                 apply: testing::PreviewMotion::apply,
             }),
         };
         scene.run(&config).expect("B4 pulse MP4 preview");
+    }
+
+    #[test]
+    fn the_motion_clock_starts_after_the_first_picture_and_skips_late_frames() {
+        let host = testing::engine_for_preview(PreviewBoardState::BusyBoard);
+        let mut view = BoardView::from(host);
+        view.use_virtual_clock();
+        let mut next = view.snapshot.clone();
+        let tapped = next.players[0].battlefield[0].clone().with_tapped(true);
+        next.players[0].battlefield[0] = tapped;
+        view.advance_motion(&next);
+        assert!(
+            view.clock.motion_pending,
+            "the motion waits for its first picture"
+        );
+        view.tick_virtual_clock();
+        assert_eq!(
+            view.motion_elapsed_ms(),
+            0,
+            "pending means not started, whatever the clock says"
+        );
+        view.begin_motion_if_pending();
+        assert_eq!(view.clock.motion_start_us, Some(16_667));
+        assert_eq!(view.motion_elapsed_ms(), 0);
+        view.tick_virtual_clock();
+        assert_eq!(view.motion_elapsed_ms(), 16);
+        view.clock.virtual_us = Some(256_667);
+        assert_eq!(view.motion_elapsed_ms(), 240, "a late frame skips ahead");
+        let _expired = view.expire_motion(1280.0, 800.0);
+        assert!(!view.motion.is_empty(), "still inside the grace window");
+        view.clock.virtual_us = Some(60_000_000);
+        let _expired = view.expire_motion(1280.0, 800.0);
+        assert!(view.motion.is_empty(), "expired after total plus grace");
+    }
+
+    #[test]
+    fn motion_frame_timing() {
+        use std::sync::Arc;
+        use std::time::Instant;
+
+        use gpui::SvgRenderer;
+        use mirrorworks::Shape;
+        use verdigris_rule_engine::BATTLEFIELD;
+
+        use crate::cards::{CardImageCache, CardPicture, TiltedImage};
+        use crate::testing::PreviewBoardState;
+
+        fn measure(label: &str, run: u32, mut frame: impl FnMut()) {
+            let mut times = Vec::new();
+            for _ in 0..30 {
+                let started = Instant::now();
+                frame();
+                times.push(started.elapsed());
+            }
+            times.sort();
+            let median = times[times.len() / 2];
+            let worst = *times.last().expect("one frame");
+            eprintln!("motion timing run {run} {label}: median {median:?}, worst {worst:?}");
+        }
+
+        let layout = BoardLayout::from_viewport(1280.0, 800.0);
+        let cache = CardImageCache::offline();
+        let renderer = SvgRenderer::new(Arc::new(()));
+        let mut host = testing::motion_destroy_engine();
+        let before = host.snapshot();
+        let players = host.players;
+        let entity_named = |cards: &[CardSnapshot], name: &str| {
+            cards.iter().find(|c| c.name() == name).expect(name).entity
+        };
+        let murder = entity_named(&before.players[0].hand, "Murder");
+        let spider = entity_named(&before.players[1].battlefield, "Giant Spider");
+        let _ = host.game.play([
+            players[0].cast(murder).targeting(spider),
+            players[0].pass_priority(),
+            players[1].pass_priority(),
+        ]);
+        let after = host.snapshot();
+        let flight_motion = BoardMotion::from_places(
+            &BoardMotion::placements(&before, &layout),
+            &before,
+            &after,
+            &layout,
+        );
+        let mut tap_host = testing::engine_for_preview(PreviewBoardState::BusyBoard);
+        let tap_before = tap_host.snapshot();
+        let forest = tap_before.players[0]
+            .battlefield
+            .iter()
+            .find(|card| card.name() == "Forest" && !card.is_tapped())
+            .expect("a forest")
+            .clone();
+        let (player, action) = tap_host
+            .action_for_click(tap_before.players[0].id, &forest, BATTLEFIELD)
+            .expect("tap for mana");
+        let _ = tap_host.submit(player, action);
+        let tap_after = tap_host.snapshot();
+        let tap_motion = BoardMotion::from_places(
+            &BoardMotion::placements(&tap_before, &layout),
+            &tap_before,
+            &tap_after,
+            &layout,
+        );
+        let tap_card = tap_motion.taps.first().expect("a tap motion").to_card.clone();
+        let plain_source = CardPicture::try_from_card(&tap_card.with_tapped(false), &cache)
+            .and_then(|picture| picture.picture(Shape::Battlefield, 220))
+            .expect("plain picture");
+        let shadow = TiltedImage::shadow_source(&plain_source, 110.0, false).expect("shadow");
+        for degrees in 0..=12 {
+            let _ = TiltedImage::rotated(&plain_source, degrees, 260, 210);
+            let _ = TiltedImage::rotated(&shadow, degrees, 320, 260);
+        }
+        for elapsed in (0..=400).step_by(16) {
+            let _ =
+                BoardView::motion_overlay(&flight_motion, elapsed, &layout, 1.0, &cache, &renderer);
+            let _ =
+                BoardView::motion_overlay(&tap_motion, elapsed, &layout, 1.0, &cache, &renderer);
+        }
+        let mut area = testing::player_area_for_preview(&tap_after.players[0]);
+        area.has_priority = true;
+        area.pulse_elapsed_ms = 800;
+        for run in 1..=2 {
+            measure("flight+slide", run, || {
+                let _ =
+                    BoardView::motion_overlay(&flight_motion, 120, &layout, 1.0, &cache, &renderer);
+            });
+            measure("tap", run, || {
+                let _ = BoardView::motion_overlay(&tap_motion, 80, &layout, 1.0, &cache, &renderer);
+                if let Some(tap) = tap_motion.taps.first() {
+                    let degrees =
+                        i32::try_from(TiltedImage::whole_number(BoardMotion::angle_at(tap, 80)))
+                            .unwrap_or(i32::MAX);
+                    let _ = TiltedImage::rotated(&plain_source, degrees, 260, 210);
+                    let _ = TiltedImage::rotated(&shadow, degrees, 320, 260);
+                }
+            });
+            measure("pulse", run, || {
+                let _ = views::PlayerArea::avatar(&area);
+            });
+        }
     }
 
     #[test]

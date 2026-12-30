@@ -1,10 +1,11 @@
 use crate::BoardMotion;
 
+use crate::TAP_MS;
 use crate::TapMotion;
 
 #[must_use]
 pub fn grey_at(tap: &TapMotion, elapsed_ms: u32) -> f32 {
-    let t = BoardMotion::local_t(elapsed_ms, tap.delay_ms, tap.duration_ms);
+    let t = BoardMotion::local_t(elapsed_ms, tap.delay_ms, TAP_MS);
     let eased = BoardMotion::ease_out(t);
     tap.grey_from.mul_add(1.0 - eased, tap.grey_to * eased)
 }

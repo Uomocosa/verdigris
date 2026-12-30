@@ -11,9 +11,10 @@ pub fn hidden_for(state: &BoardMotion, seat: usize) -> Vec<Entity> {
         .map(|flight| flight.to_card.entity)
         .collect();
     hidden.extend(state.taps.iter().filter(|tap| tap.seat == seat).map(|tap| tap.to_card.entity));
-    hidden.extend(
-        state.slides.iter().filter(|slide| slide.seat == seat).map(|slide| slide.card.entity),
-    );
+    for slide in state.slides.iter().filter(|slide| slide.seat == seat) {
+        hidden.push(slide.card.entity);
+        hidden.extend(slide.members.iter().map(|member| member.card.entity));
+    }
     hidden.dedup();
     hidden
 }

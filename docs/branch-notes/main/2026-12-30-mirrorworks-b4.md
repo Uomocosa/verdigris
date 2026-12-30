@@ -26,3 +26,28 @@
 - A flight's rectangles are fixed at the layout of the action that started it; resizing mid-flight (or within the 500 ms grace after it) clears the motion instead of moving the card.
 - The priority pulse repaints at 10 steps/s and only the avatar element animates; measured against the B1 later-frame figure (0.63 ms release) that is well under 5 % of one core even for a full-frame repaint.
 - Known bugs recorded in the report: opening-hand snapshot pairs (e.g. the first snapshot after a refresh that spans the stack) fly directly hand → battlefield without showing the stack (the snapshot has no stack zone); hover stays on springs, not the brief's 140 ms ease-out.
+
+## 2026-12-30 (mirrorworks-b4-2: one clock for every motion)
+
+### Agreed with the user
+
+- Round 2 of B4 (`brief-b4-2.md`): a card that slides and taps at the same time does both (slide keeps the card's angle); a moving card looks exactly as at rest (shadow turned with it, glow, pile badge — last motion frame and first rest frame are the same picture); one motion clock for the board (real time in the app, exactly 1/60 s per frame in a preview; a late frame skips ahead; a motion's pictures are drawn before its time starts); release speed measured per frame kind, limit 8 ms including the first run. Hover springs, the missing stack picture (M4) and resize-ends-motion are accepted as they are.
+
+### Changed
+
+- `BoardView` carries one `MotionClock` (`src/motion/__basic__/structs.rs:83`, fields at `src/board_view.rs:108` `now_us`/`motion_elapsed_ms`/`tick_virtual_clock`): every motion reads elapsed time from it, `with_animation` is gone from flights, taps, slides, life and pulse. While a motion runs, render asks for the next display frame (`window.request_animation_frame` in `mtds/board_view/motion_part.rs:6`); at rest it asks for none, except the pulse's 10 wakes a second (`mtds/board_view/start_pulse_timer.rs:8`, a 100 ms timer task that stops when priority or the virtual clock ends it). In previews `PreviewMotion::apply` ticks the clock by exactly 1/60 s per frame. A new motion is `pending` until its first render has drawn it, then its start is stamped (`begin_motion_if_pending`), so its pictures are drawn before its time runs; elapsed time is computed from the stamp, so a late frame skips ahead instead of stretching.
+- Slides keep the card's angle and a slide-plus-tap does both: placements carry each card's rest angle (`PlacedCard::angle_degrees`), flights carry from/to angles, and a tapped card whose rect also moved gets a tap motion over the slide's 200 ms for its rect while the turn itself still finishes in 160 ms (`angle_at`/`grey_at` read `TAP_MS`). Tests at `from_places.rs:419` (does both), `:466` (sliding tapped card keeps 12°), `:520` (land pile slides as one pile).
+- Moving cards look exactly as at rest: the battlefield rests' shadow+face drawing is now `BattlefieldCard::visual`/`face_visual`/`shadow_visual` (`mtds/battlefield_card/{visual,face_visual,shadow_visual}.rs`), shared by the rest renderer and the overlay (tap: shadow once, two faces cross-faded). Slides of a land pile are one grouped slide drawn as the pile with its badge (`group_slide_layer.rs:14`); flights to/from a graveyard or library top draw the pile with underlayers and count badge (`pile_layer.rs`); hand cards keep their cost plate and shadow in flight. Flight/slide/tap pictures are drawn at their resting width (`picture_width`), not at every interpolated width, so no picture is drawn inside a motion.
+- Life: a second life change mid-count continues from the number shown (`continued.rs:5` retargets `from` through `life_at` and shifts the delay); life and pulse values are computed by `BoardView` from the clock and passed into `PlayerArea` (`life_motion`, `life_elapsed_ms`, `pulse_elapsed_ms`), so the avatar and life plate draw plain values with no animation of their own. Test at `retarget.rs:92`.
+- Previews: the six B4 scenes now run at 60 fps with the virtual clock (actions delayed until the fan's entrance springs have settled) plus a new `life` scene (Lightning Bolt, 20 → 17); `board_view_b4_life_mp4_preview` added.
+- Deleted: `BoardView::battlefield_picture`, `full_picture`, `at_rect`, `at_centre` and the `mtds/player_area/life_text.rs` delegate (inlined into `PlayerArea`).
+
+### Touched outside the home area
+
+- Only `crates/ui/**` plus this note. `PlayerArea` lost `life_from` and gained `life_motion`, `life_elapsed_ms`, `pulse_elapsed_ms`; `BoardView` lost `motion_start` and gained `clock: MotionClock`; `BattlefieldCard::visual`/`face_visual`/`shadow_visual` are new public helpers (the rest renderer uses them too). `PULSE_STEP_MS` added to the motion constants. No `lele.toml`, justfile, `mirrorworks` or rule-engine change.
+
+### Heads-up for other branches
+
+- B4 round 2 is report-first again (not landed). While a motion runs the board asks for a frame per display refresh; the pulse wakes the board 10 times a second via a detached timer task that ends itself when priority ends or a virtual clock starts.
+- Release timing (`motion_frame_timing`, nextest `--release`): flight+slide median ~0.25–0.5 ms, tap ~0.5–1.1 ms, pulse ~3 µs, worst frames under 1.4 ms in both runs (limit 8 ms). The first measurement before the resting-width fix had a 15.4 ms worst flight frame (a new picture size drawn mid-flight); the fix is in.
+- Known bug recorded in the report: a card flying onto a land pile lands as a single card — the pile's behind-cards and badge pop in when the flight ends (the flight does not carry its destination slot's members yet).

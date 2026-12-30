@@ -1,19 +1,18 @@
 use std::sync::Arc;
 
 use gpui::{
-    Animation, AnimationExt, AnyElement, BoxShadow, FontFeatures, FontWeight, IntoElement,
-    ParentElement, Styled, div, linear_color_stop, linear_gradient, px, rgb, rgba,
+    AnyElement, BoxShadow, FontFeatures, FontWeight, IntoElement, ParentElement, Styled, div,
+    linear_color_stop, linear_gradient, px, rgb, rgba,
 };
 
 use crate::BoardMotion;
-use crate::cards;
+use crate::PULSE_STEP_MS;
 use crate::constants;
 use crate::layout;
 use crate::views::{
     AVATAR_RING_FROM, AVATAR_RING_TO, BUTTON_SHADOW, LIFE_PLATE_FROM, LIFE_PLATE_TO,
     PLAYER_ONE_SHADE, PLAYER_ONE_TINT, PLAYER_TWO_SHADE, PLAYER_TWO_TINT, PlayerArea,
 };
-use crate::{PULSE_MS, PULSE_STEPS};
 
 const DISC_SIZE: f32 = 74.0;
 
@@ -27,6 +26,13 @@ pub fn avatar(area: &PlayerArea) -> AnyElement {
         (rgb(PLAYER_ONE_TINT), rgb(PLAYER_ONE_SHADE))
     };
     let life_text = PlayerArea::life_text(area);
+    let pulse_strength = if area.has_priority {
+        let stepped =
+            area.pulse_elapsed_ms.saturating_sub(area.pulse_elapsed_ms.rem_euclid(PULSE_STEP_MS));
+        BoardMotion::pulse_strength(stepped)
+    } else {
+        1.0
+    };
     let plate = div()
         .absolute()
         .left(px(
@@ -82,30 +88,17 @@ pub fn avatar(area: &PlayerArea) -> AnyElement {
             linear_color_stop(rgb(AVATAR_RING_FROM), 0.0),
             linear_color_stop(rgb(AVATAR_RING_TO), 1.0),
         ))
-        .shadow(PlayerArea::avatar_shadows(area.has_priority, scale, 1.0))
+        .shadow(PlayerArea::avatar_shadows(
+            area.has_priority,
+            scale,
+            pulse_strength,
+        ))
         .flex()
         .items_center()
         .justify_center()
         .child(inside)
         .child(plate);
-    if area.has_priority {
-        let pulse_ms = f32::from(u16::try_from(PULSE_MS).unwrap_or(u16::MAX));
-        let player_bits = area.player.to_bits();
-        root.with_animation(
-            ("priority-pulse", player_bits),
-            Animation::new(std::time::Duration::from_millis(u64::from(PULSE_MS)))
-                .repeat()
-                .with_steps(PULSE_STEPS),
-            move |element, delta| {
-                let elapsed = cards::TiltedImage::whole_number(delta * pulse_ms);
-                let strength = BoardMotion::pulse_strength(elapsed);
-                element.shadow(PlayerArea::avatar_shadows(true, scale, strength))
-            },
-        )
-        .into_any_element()
-    } else {
-        root.into_any_element()
-    }
+    root.into_any_element()
 }
 
 #[cfg(test)]

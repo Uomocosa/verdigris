@@ -24,23 +24,13 @@ pub fn from_places(
     let mut flights: Vec<FlightMotion> = Vec::new();
     let mut taps: Vec<TapMotion> = Vec::new();
     let mut slides: Vec<SlideMotion> = Vec::new();
+    let mut slide_places: Vec<(PlacedCard, PlacedCard)> = Vec::new();
     for place in &new_places {
         let Some(old_place) = old_by_origin.get(&place.card.origin_entity) else {
             continue;
         };
         if old_place.zone != place.zone || old_place.seat != place.seat {
-            flights.push(FlightMotion {
-                from_card: old_place.card.clone(),
-                to_card: place.card.clone(),
-                from_zone: old_place.zone,
-                from_seat: old_place.seat,
-                to_zone: place.zone,
-                to_seat: place.seat,
-                from_rect: old_place.rect,
-                to_rect: place.rect,
-                delay_ms: 0,
-                duration_ms: FLIGHT_MS,
-            });
+            flights.push(BoardMotion::flight_for(old_place, place, old, new));
         } else if place.zone == ZoneKind::Battlefield
             && old_place.card.is_tapped() != place.card.is_tapped()
         {
@@ -48,6 +38,11 @@ pub fn from_places(
                 (0.0, layout::TAPPED_CARD_DEG, 0.0, 1.0)
             } else {
                 (layout::TAPPED_CARD_DEG, 0.0, 1.0, 0.0)
+            };
+            let duration_ms = if BoardMotion::rects_moved(old_place.rect, place.rect) {
+                SLIDE_MS
+            } else {
+                TAP_MS
             };
             taps.push(TapMotion {
                 from_card: old_place.card.clone(),
@@ -60,20 +55,31 @@ pub fn from_places(
                 grey_from,
                 grey_to,
                 delay_ms: 0,
-                duration_ms: TAP_MS,
+                duration_ms,
             });
         } else if BoardMotion::rects_moved(old_place.rect, place.rect)
             && !(place.zone == ZoneKind::Hand && place.seat == 0)
+            && (place.zone != ZoneKind::Graveyard && place.zone != ZoneKind::Library
+                || BoardMotion::pile_top_count(new, place) > 0)
         {
-            slides.push(SlideMotion {
-                card: place.card.clone(),
-                zone: place.zone,
-                seat: place.seat,
-                from_rect: old_place.rect,
-                to_rect: place.rect,
-                delay_ms: 0,
-                duration_ms: SLIDE_MS,
-            });
+            slide_places.push((old_place.clone(), place.clone()));
+        }
+    }
+    let mut slot_groups: Vec<(u64, Vec<(PlacedCard, PlacedCard)>)> = Vec::new();
+    for (old_place, place) in slide_places {
+        if place.zone == ZoneKind::Battlefield && place.slot_count >= 2 {
+            if let Some((_, group)) = slot_groups.iter_mut().find(|(id, _)| *id == place.slot_id) {
+                group.push((old_place, place));
+            } else {
+                slot_groups.push((place.slot_id, vec![(old_place, place)]));
+            }
+        } else {
+            slides.push(BoardMotion::single_slide(&old_place, &place));
+        }
+    }
+    for (_, group) in slot_groups {
+        if let Some(slide) = BoardMotion::grouped_slide(&group) {
+            slides.push(slide);
         }
     }
     let latest_delay = FLIGHT_MAX_TOTAL_MS.saturating_sub(FLIGHT_MS);
@@ -263,7 +269,7 @@ mod tests {
         assert_eq!(tap.angle_to, crate::layout::TAPPED_CARD_DEG);
         assert_eq!(tap.grey_from, 0.0);
         assert_eq!(tap.grey_to, 1.0);
-        assert_eq!(tap.duration_ms, crate::motion::TAP_MS);
+        assert_eq!(tap.duration_ms, crate::motion::SLIDE_MS);
         let _ = FOREST;
     }
 
@@ -407,5 +413,143 @@ mod tests {
         let delays: Vec<u32> = motion.flights.iter().map(|flight| flight.delay_ms).collect();
         assert_eq!(delays, vec![0, 40, 80, 120, 160, 160]);
         assert!(motion.total_ms() <= crate::motion::FLIGHT_MAX_TOTAL_MS);
+    }
+
+    #[test]
+    fn a_card_that_slides_and_taps_does_both() {
+        use crate::testing::{PreviewBoardState, engine_for_preview};
+
+        let mut host = engine_for_preview(PreviewBoardState::Opening);
+        let mut old = host.snapshot();
+        let mut new = old.clone();
+        let forest_at = |bits: u64, tapped: bool| {
+            use bevy::prelude::Entity;
+            use verdigris_rule_engine::testing::FOREST;
+
+            use crate::testing::PreviewCard;
+
+            let card = PreviewCard::new((FOREST.definition)())
+                .entity(Entity::from_bits(bits))
+                .origin(Entity::from_bits(bits));
+            if tapped {
+                card.tapped().build()
+            } else {
+                card.build()
+            }
+        };
+        old.players[0].battlefield = vec![forest_at(920_001, false), forest_at(920_002, false)];
+        new.players[0].battlefield = vec![forest_at(920_002, false), forest_at(920_001, true)];
+        let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
+        let motion =
+            BoardMotion::from_places(&BoardMotion::placements(&old, &layout), &old, &new, &layout);
+        let tap = motion
+            .taps
+            .iter()
+            .find(|tap| tap.to_card.origin_entity.to_bits() == 920_001)
+            .expect("the forest that tapped");
+        assert_eq!(tap.duration_ms, crate::motion::SLIDE_MS, "{motion:?}");
+        assert!(BoardMotion::rects_moved(tap.from_rect, tap.to_rect));
+        assert_eq!(BoardMotion::angle_at(tap, crate::motion::TAP_MS), 12.0);
+        assert_eq!(BoardMotion::grey_at(tap, crate::motion::TAP_MS), 1.0);
+        assert_ne!(
+            BoardMotion::tap_rect_at(tap, crate::motion::TAP_MS),
+            tap.to_rect,
+            "at 160 ms the turn is done but the slide is still going"
+        );
+        assert_eq!(
+            BoardMotion::tap_rect_at(tap, crate::motion::SLIDE_MS),
+            tap.to_rect
+        );
+    }
+
+    #[test]
+    fn a_sliding_tapped_card_keeps_its_angle() {
+        use bevy::prelude::Entity;
+        use verdigris_rule_engine::testing::{FOREST, MOUNTAIN};
+
+        use crate::testing::{PreviewBoardState, PreviewCard, engine_for_preview};
+
+        let mut host = engine_for_preview(PreviewBoardState::Opening);
+        let mut old = host.snapshot();
+        let mut new = old.clone();
+        let forest_at = |bits: u64, tapped: bool| {
+            use bevy::prelude::Entity;
+            use verdigris_rule_engine::testing::FOREST;
+
+            use crate::testing::PreviewCard;
+
+            let card = PreviewCard::new((FOREST.definition)())
+                .entity(Entity::from_bits(bits))
+                .origin(Entity::from_bits(bits));
+            if tapped {
+                card.tapped().build()
+            } else {
+                card.build()
+            }
+        };
+        old.players[0].battlefield = vec![forest_at(930_001, true), forest_at(930_002, false)];
+        let mountain = PreviewCard::new((MOUNTAIN.definition)())
+            .entity(Entity::from_bits(930_003))
+            .origin(Entity::from_bits(930_003))
+            .build();
+        new.players[0].battlefield = vec![
+            mountain,
+            forest_at(930_001, true),
+            forest_at(930_002, false),
+        ];
+        let _ = FOREST;
+        let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
+        let motion =
+            BoardMotion::from_places(&BoardMotion::placements(&old, &layout), &old, &new, &layout);
+        let tapped_slide = motion
+            .slides
+            .iter()
+            .find(|slide| slide.card.origin_entity.to_bits() == 930_001)
+            .expect("the tapped forest slides");
+        assert_eq!(tapped_slide.angle_degrees, layout::TAPPED_CARD_DEG);
+        assert!(motion.taps.iter().all(|tap| tap.to_card.origin_entity.to_bits() != 930_001));
+        let plain_slide = motion
+            .slides
+            .iter()
+            .find(|slide| slide.card.origin_entity.to_bits() == 930_002)
+            .expect("the untapped forest slides");
+        assert_eq!(plain_slide.angle_degrees, 0.0);
+    }
+
+    #[test]
+    fn a_land_pile_slides_as_one_pile() {
+        use crate::testing::{PreviewBoardState, engine_for_preview};
+
+        let mut host = engine_for_preview(PreviewBoardState::Opening);
+        let mut old = host.snapshot();
+        let mut new = old.clone();
+        let forest_at = |bits: u64, tapped: bool| {
+            use bevy::prelude::Entity;
+            use verdigris_rule_engine::testing::FOREST;
+
+            use crate::testing::PreviewCard;
+
+            let card = PreviewCard::new((FOREST.definition)())
+                .entity(Entity::from_bits(bits))
+                .origin(Entity::from_bits(bits));
+            if tapped {
+                card.tapped().build()
+            } else {
+                card.build()
+            }
+        };
+        old.players[0].battlefield =
+            (0..4u64).map(|index| forest_at(940_001 + index, false)).collect::<Vec<_>>();
+        let mut grown = old.players[0].battlefield.clone();
+        grown.push(forest_at(940_005, false));
+        new.players[0].battlefield = grown;
+        let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
+        let motion =
+            BoardMotion::from_places(&BoardMotion::placements(&old, &layout), &old, &new, &layout);
+        let piles: Vec<_> = motion.slides.iter().filter(|slide| slide.members.len() >= 2).collect();
+        assert_eq!(piles.len(), 1, "{motion:?}");
+        assert_eq!(piles[0].members.len(), 4);
+        assert_eq!(piles[0].card.origin_entity.to_bits(), 940_001);
+        assert!(piles[0].members.iter().all(|member| member.from_rect != member.to_rect));
     }
 }

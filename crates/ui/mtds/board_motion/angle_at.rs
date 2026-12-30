@@ -1,10 +1,11 @@
 use crate::BoardMotion;
 
+use crate::TAP_MS;
 use crate::TapMotion;
 
 #[must_use]
 pub fn angle_at(tap: &TapMotion, elapsed_ms: u32) -> f32 {
-    let t = BoardMotion::local_t(elapsed_ms, tap.delay_ms, tap.duration_ms);
+    let t = BoardMotion::local_t(elapsed_ms, tap.delay_ms, TAP_MS);
     let eased = BoardMotion::ease_out(t);
     let angle = tap.angle_from.mul_add(1.0 - eased, tap.angle_to * eased);
     angle.round()

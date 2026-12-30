@@ -3,6 +3,7 @@ use gpui::{App, IntoElement, RenderOnce, Window};
 use mirrorworks::Shape;
 
 use crate::CardSnapshot;
+use crate::cards;
 use crate::views;
 
 #[derive(IntoElement)]
@@ -16,6 +17,43 @@ pub struct BattlefieldCard {
 #[atomic_delegates]
 impl RenderOnce for BattlefieldCard {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {}
+}
+
+#[atomic_delegates]
+impl BattlefieldCard {
+    #[must_use]
+    pub fn visual(
+        card: &CardSnapshot,
+        width: f32,
+        height: f32,
+        picture_width: f32,
+        degrees: f32,
+        cache: &cards::CardImageCache,
+        scale_factor: f32,
+    ) -> gpui::AnyElement {
+    }
+    #[must_use]
+    pub fn face_visual(
+        card: &CardSnapshot,
+        width: f32,
+        height: f32,
+        picture_width: f32,
+        degrees: f32,
+        cache: &cards::CardImageCache,
+        scale_factor: f32,
+    ) -> gpui::AnyElement {
+    }
+    #[must_use]
+    pub fn shadow_visual(
+        card: &CardSnapshot,
+        width: f32,
+        height: f32,
+        picture_width: f32,
+        degrees: f32,
+        cache: &cards::CardImageCache,
+        scale_factor: f32,
+    ) -> gpui::AnyElement {
+    }
 }
 
 impl BattlefieldCard {

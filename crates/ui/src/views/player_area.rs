@@ -1,8 +1,9 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
-use gpui::{App, IntoElement, RenderOnce, Window};
+use gpui::{App, IntoElement, ParentElement, RenderOnce, Window};
 
 use crate::CardSnapshot;
+use crate::LifeMotion;
 use crate::layout;
 use crate::views;
 
@@ -18,7 +19,9 @@ pub struct PlayerArea {
     pub is_opponent: bool,
     pub has_priority: bool,
     pub hidden: Vec<Entity>,
-    pub life_from: Option<i32>,
+    pub life_motion: Option<LifeMotion>,
+    pub life_elapsed_ms: u32,
+    pub pulse_elapsed_ms: u32,
     pub on_card_click: Option<views::CardClickResolver>,
     pub on_hover: Option<views::HoverResolver>,
     pub layout: layout::BoardLayout,
@@ -27,6 +30,20 @@ pub struct PlayerArea {
 #[atomic_delegates]
 impl RenderOnce for PlayerArea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {}
+}
+
+impl PlayerArea {
+    pub(crate) fn life_text(&self) -> gpui::AnyElement {
+        match &self.life_motion {
+            Some(motion) if motion.from != self.life => gpui::div()
+                .child(format!(
+                    "{}",
+                    crate::BoardMotion::life_at(motion, self.life_elapsed_ms)
+                ))
+                .into_any_element(),
+            _ => gpui::div().child(format!("{}", self.life)).into_any_element(),
+        }
+    }
 }
 
 #[atomic_delegates]
@@ -45,8 +62,6 @@ impl PlayerArea {
     pub(crate) fn person_outline(scale: f32) -> gpui::AnyElement {}
 
     pub(crate) fn avatar(&self) -> gpui::AnyElement {}
-
-    pub(crate) fn life_text(&self) -> gpui::AnyElement {}
 
     pub(crate) fn piles(&self) -> gpui::AnyElement {}
 
@@ -90,6 +105,7 @@ mod tests {
     use lele_preview_core::scene::Kind;
 
     use crate::EngineHost;
+    use crate::LifeMotion;
     use crate::layout;
     use crate::testing;
     use crate::testing::{PlayerAreaPreviewState, PreviewElement};
@@ -123,7 +139,9 @@ mod tests {
                         is_opponent: false,
                         has_priority: false,
                         hidden: Vec::new(),
-                        life_from: None,
+                        life_motion: None,
+                        life_elapsed_ms: 0,
+                        pulse_elapsed_ms: 0,
                         on_card_click: None,
                         on_hover: None,
                         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
@@ -139,7 +157,9 @@ mod tests {
                         is_opponent: true,
                         has_priority: false,
                         hidden: Vec::new(),
-                        life_from: None,
+                        life_motion: None,
+                        life_elapsed_ms: 0,
+                        pulse_elapsed_ms: 0,
                         on_card_click: None,
                         on_hover: None,
                         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
@@ -165,8 +185,16 @@ mod tests {
                     testing::player_snapshot_for_preview(PlayerAreaPreviewState::OpeningSeat);
                 let mut area = testing::player_area_for_preview(&snapshot);
                 area.has_priority = true;
-                area.life_from = Some(17);
+                let live_ms = testing::PreviewMotion::live_elapsed_ms();
+                area.life_motion = Some(LifeMotion {
+                    player: snapshot.id,
+                    from: 17,
+                    to: 20,
+                    delay_ms: 0,
+                });
                 area.life = 20;
+                area.life_elapsed_ms = live_ms;
+                area.pulse_elapsed_ms = live_ms;
                 area.into_any_element()
             }),
         }];
@@ -190,7 +218,7 @@ mod tests {
         let mut host = EngineHost::new_two_player();
         let [player, _] = host.players;
         let snapshot = host.snapshot().players.first().expect("two players").clone();
-        let view = PlayerArea {
+        let mut view = PlayerArea {
             player: Entity::from(player),
             life: snapshot.life,
             library_count: snapshot.library.len(),
@@ -201,11 +229,22 @@ mod tests {
             is_opponent: false,
             has_priority: false,
             hidden: Vec::new(),
-            life_from: None,
+            life_motion: None,
+            life_elapsed_ms: 0,
+            pulse_elapsed_ms: 0,
             on_card_click: None,
             on_hover: None,
             layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
         };
+        view.life_motion = Some(LifeMotion {
+            player: view.player,
+            from: 17,
+            to: 20,
+            delay_ms: 0,
+        });
+        view.life_elapsed_ms = 150;
+        let shown = PlayerArea::life_text(&view);
+        let _ = shown;
         assert_eq!(view.life, 20);
         assert_eq!(view.hand.len(), 7);
         assert!(!view.is_opponent);

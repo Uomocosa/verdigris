@@ -26,8 +26,8 @@ pub use engine_host::EngineHost;
 pub use layout::{BoardLayout, Corner, FieldRow, FieldSlot, Orientation};
 pub use motion::{
     BoardMotion, FLIGHT_MAX_TOTAL_MS, FLIGHT_MS, FLIGHT_STAGGER_MS, FlightMotion, LIFE_MS,
-    LifeMotion, PULSE_MIN_STRENGTH, PULSE_MS, PULSE_STEPS, PlacedCard, SLIDE_MS, SlideMotion,
-    TAP_MS, TapMotion, ZoneKind,
+    LifeMotion, MotionClock, PULSE_MIN_STRENGTH, PULSE_MS, PULSE_STEP_MS, PULSE_STEPS, PlacedCard,
+    SLIDE_MS, SlideMember, SlideMotion, TAP_MS, TapMotion, ZoneKind,
 };
 pub use settings::Error as SettingsError;
 pub use settings::{DownloadMode, ImageSettings, Settings, SettingsLoad};

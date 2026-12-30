@@ -3,6 +3,7 @@ use std::rc::Rc;
 use bevy::prelude::Entity;
 
 use crate::BoardLayout;
+use crate::LifeMotion;
 use crate::views;
 use crate::{BoardSnapshot, BoardView};
 
@@ -12,7 +13,9 @@ pub fn scaled_areas(
     on_card_click: &views::CardClickResolver,
     on_hover: &views::HoverResolver,
     hidden: &[Vec<Entity>],
-    life_from: &[Option<i32>],
+    life: &[Option<LifeMotion>],
+    life_elapsed_ms: u32,
+    pulse_elapsed_ms: u32,
 ) -> (views::PlayerArea, views::PlayerArea) {
     let take = |seat: usize, values: &[Vec<Entity>]| values.get(seat).cloned().unwrap_or_default();
     let opponent = BoardView::player_area(
@@ -23,7 +26,9 @@ pub fn scaled_areas(
         layout,
         true,
         take(1, hidden),
-        life_from.get(1).copied().flatten(),
+        life.get(1).copied().flatten(),
+        life_elapsed_ms,
+        pulse_elapsed_ms,
     );
     let active = BoardView::player_area(
         board,
@@ -33,7 +38,9 @@ pub fn scaled_areas(
         layout,
         false,
         take(0, hidden),
-        life_from.first().copied().flatten(),
+        life.first().copied().flatten(),
+        life_elapsed_ms,
+        pulse_elapsed_ms,
     );
     (opponent, active)
 }
@@ -53,8 +60,16 @@ mod tests {
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let no_click: views::CardClickResolver = Rc::new(|_, _, _| {});
         let no_hover: views::HoverResolver = Rc::new(|_, _, _| {});
-        let (opponent, mine) =
-            scaled_areas(&view.snapshot, &layout, &no_click, &no_hover, &[], &[]);
+        let (opponent, mine) = scaled_areas(
+            &view.snapshot,
+            &layout,
+            &no_click,
+            &no_hover,
+            &[],
+            &[],
+            0,
+            0,
+        );
         assert!(opponent.is_opponent);
         assert!(!mine.is_opponent);
         assert_eq!(opponent.layout, mine.layout);

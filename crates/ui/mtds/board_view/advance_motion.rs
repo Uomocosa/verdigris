@@ -8,27 +8,13 @@ pub fn advance_motion(view: &mut BoardView, next: &BoardSnapshot) {
         merged.retain(|seen| seen.card.origin_entity != place.card.origin_entity);
         merged.push(place);
     }
-    let now = std::time::Instant::now();
-    let (motion, started) = match view.motion_start {
-        Some(start) if !view.motion.is_empty() => {
-            let elapsed = u32::try_from(start.elapsed().as_millis()).unwrap_or(u32::MAX);
-            let total = view.motion.total_ms();
-            if elapsed <= total.saturating_add(500) {
-                (
-                    view.motion.retarget(&merged, &view.snapshot, next, &layout, elapsed),
-                    start,
-                )
-            } else {
-                (
-                    BoardMotion::from_places(&merged, &view.snapshot, next, &layout),
-                    now,
-                )
-            }
-        }
-        _ => (
-            BoardMotion::from_places(&merged, &view.snapshot, next, &layout),
-            now,
-        ),
+    let active = view.clock.motion_start_us.is_some() && !view.motion.is_empty();
+    let elapsed = view.motion_elapsed_ms();
+    let fresh_enough = elapsed <= view.motion.total_ms().saturating_add(500);
+    let motion = if active && fresh_enough {
+        view.motion.retarget(&merged, &view.snapshot, next, &layout, elapsed)
+    } else {
+        BoardMotion::from_places(&merged, &view.snapshot, next, &layout)
     };
     view.last_places = merged;
     for place in BoardMotion::placements(next, &layout) {
@@ -37,10 +23,15 @@ pub fn advance_motion(view: &mut BoardView, next: &BoardSnapshot) {
     }
     if motion.is_empty() {
         view.motion = motion;
-        view.motion_start = None;
+        view.clock.motion_start_us = None;
+        view.clock.motion_pending = false;
+    } else if active && fresh_enough {
+        view.motion = motion;
+        view.motion_layout = layout;
     } else {
         view.motion = motion;
-        view.motion_start = Some(started);
+        view.clock.motion_start_us = None;
+        view.clock.motion_pending = true;
         view.motion_layout = layout;
     }
 }

@@ -7,6 +7,7 @@ use crate::testing;
 use crate::{BoardView, CardSnapshot};
 
 thread_local! {
+    static LIVE_FRAME: Cell<usize> = const { Cell::new(0) };
     static FRAME: Cell<usize> = const { Cell::new(0) };
     static KIND: Cell<testing::MotionKind> = const { Cell::new(testing::MotionKind::Play) };
     static VIEW: RefCell<Option<WeakEntity<BoardView>>> = const { RefCell::new(None) };
@@ -21,19 +22,31 @@ impl PreviewMotion {
     pub fn reset_destroy() { Self::reset(testing::MotionKind::Destroy) }
     pub fn reset_draw() { Self::reset(testing::MotionKind::Draw) }
     pub fn reset_pulse() { Self::reset(testing::MotionKind::Pulse) }
+    pub fn reset_life() { Self::reset(testing::MotionKind::Life) }
     pub fn capture(view: WeakEntity<BoardView>) { VIEW.with(|stored| *stored.borrow_mut() = Some(view)) }
 }
 
 impl PreviewMotion {
+    pub fn live_elapsed_ms() -> u32 {
+        let frame = LIVE_FRAME.with(Cell::get);
+        u32::try_from(frame.saturating_mul(33)).unwrap_or(u32::MAX)
+    }
+
     pub fn apply_live(window: &mut Window, cx: &mut App) {
         cx.set_reduce_motion(false);
+        LIVE_FRAME.with(|stored| stored.set(stored.get().saturating_add(1)));
         window.refresh();
     }
 
     pub fn apply(window: &mut Window, cx: &mut App) {
-        let frame = Self::frame_next();
-        let _ = Self::view()
-            .map(|view| view.update(cx, |view, cx| Self::at_frame(view, cx, Self::kind(), frame)));
+        let _ = Self::view().map(|view| {
+            view.update(cx, |view, cx| {
+                cx.set_reduce_motion(false);
+                view.use_virtual_clock();
+                view.tick_virtual_clock();
+                Self::at_frame(view, cx, Self::kind(), Self::frame_next());
+            })
+        });
         window.refresh();
     }
 }
@@ -58,14 +71,15 @@ impl PreviewMotion {
         frame: usize,
     ) {
         match (kind, frame) {
-            (testing::MotionKind::Play, 18) => {
+            (testing::MotionKind::Play, 40) => {
                 Self::click_named(view, cx, 0, zones::ZoneName::Hand, "Grizzly Bears");
             }
-            (testing::MotionKind::Play, 24 | 30) => view.pass_priority(cx),
-            (testing::MotionKind::Tap, 18) => Self::click_forest(view, cx),
-            (testing::MotionKind::Destroy, 18) => Self::play_murder(view, cx),
-            (testing::MotionKind::Draw, 18) => Self::draw_own(view, cx),
-            (testing::MotionKind::Draw, 34) => Self::draw_opponent(view, cx),
+            (testing::MotionKind::Play, 52 | 58) => view.pass_priority(cx),
+            (testing::MotionKind::Tap, 40) => Self::click_forest(view, cx),
+            (testing::MotionKind::Destroy, 40) => Self::play_murder(view, cx),
+            (testing::MotionKind::Draw, 40) => Self::draw_own(view, cx),
+            (testing::MotionKind::Draw, 82) => Self::draw_opponent(view, cx),
+            (testing::MotionKind::Life, 40) => Self::play_bolt(view, cx),
             _ => {}
         }
     }
@@ -74,6 +88,42 @@ impl PreviewMotion {
         let players = view.engine.players;
         let _ = Self::murder_of(view, players)
             .map(|(murder, spider)| Self::cast_murder(view, cx, players, murder, spider));
+    }
+
+    pub(crate) fn play_bolt(view: &mut BoardView, cx: &mut Context<BoardView>) {
+        let players = view.engine.players;
+        let cast = Self::bolt_of(view, players).map(|bolt| (players, bolt));
+        let _ = cast.map(|(players, bolt)| Self::cast_bolt(view, cx, players, bolt));
+    }
+
+    pub(crate) fn bolt_of(
+        view: &BoardView,
+        players: [verdigris_rule_engine::testing::TestPlayer; 2],
+    ) -> Option<verdigris_rule_engine::testing::TestCard> {
+        use verdigris_rule_engine::testing::LIGHTNING_BOLT;
+        use verdigris_rule_engine::zones;
+
+        view.engine
+            .game
+            .player(players[0])
+            .cards_in(zones::ZoneName::Hand)
+            .exactly::<1>(LIGHTNING_BOLT)
+            .ok()
+            .map(|[bolt]| bolt)
+    }
+
+    pub(crate) fn cast_bolt(
+        view: &mut BoardView,
+        cx: &mut Context<BoardView>,
+        players: [verdigris_rule_engine::testing::TestPlayer; 2],
+        bolt: verdigris_rule_engine::testing::TestCard,
+    ) {
+        let _ = view.engine.game.play([
+            players[0].cast(bolt).targeting(players[1]),
+            players[0].pass_priority(),
+            players[1].pass_priority(),
+        ]);
+        view.refresh(None, cx);
     }
 
     pub(crate) fn murder_of(

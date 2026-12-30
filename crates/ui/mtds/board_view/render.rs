@@ -8,7 +8,6 @@ use gpui::{
 
 use crate::BoardLayout;
 use crate::BoardView;
-use crate::cards;
 use crate::constants::{MAT_EDGE, TEXT};
 use crate::views::{CardClickResolver, CardClickTarget, ClickHandler, HoverResolver};
 
@@ -49,14 +48,17 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
         f32::from(window.viewport_size().height),
     );
     let layout = BoardLayout::from_viewport(width, height);
-    let (hidden, life_from) = view.expire_motion(width, height);
+    let (hidden, life, pulse_elapsed, life_elapsed) = view.expire_motion(width, height);
+    BoardView::begin_motion_if_pending(view);
     let (opponent, active) = BoardView::scaled_areas(
         &view.snapshot,
         &layout,
         &resolver,
         &hovered,
         &hidden,
-        &life_from,
+        &life,
+        life_elapsed,
+        pulse_elapsed,
     );
 
     let action_bar = BoardView::action_bar_for(view, &layout, on_pass, on_next, on_attack);
@@ -95,12 +97,8 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
             &view.snapshot,
         ));
     }
-    if !view.motion.is_empty() {
-        let cache = cx
-            .try_global::<cards::CardImageCache>()
-            .cloned()
-            .unwrap_or_else(cards::CardImageCache::offline);
-        root = root.child(BoardView::motion_child(view, window.scale_factor(), cache));
+    if let Some(motion_child) = BoardView::motion_part(view, window, cx) {
+        root = root.child(motion_child);
     }
     if let Some(overlay) = BoardView::win_overlay(&view.snapshot) {
         root = root.child(overlay);

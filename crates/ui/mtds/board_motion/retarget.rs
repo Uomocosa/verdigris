@@ -87,4 +87,46 @@ mod tests {
         assert_eq!(bears.delay_ms, 120);
         assert_eq!(second.generation, first.generation + 1);
     }
+
+    #[test]
+    fn a_second_life_change_continues_from_the_shown_number() {
+        use crate::LifeMotion;
+
+        let player = {
+            use verdigris_rule_engine::testing::GRIZZLY_BEARS;
+
+            use crate::testing::PreviewCard;
+
+            PreviewCard::new((GRIZZLY_BEARS.definition)()).build().entity
+        };
+        let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
+        let mut host = EngineHost::new_two_player();
+        let board = host.snapshot();
+        let state = BoardMotion {
+            life: vec![LifeMotion {
+                player,
+                from: 20,
+                to: 17,
+                delay_ms: 0,
+            }],
+            ..BoardMotion::default()
+        };
+        let fresh = BoardMotion {
+            life: vec![LifeMotion {
+                player,
+                from: 17,
+                to: 14,
+                delay_ms: 0,
+            }],
+            ..BoardMotion::default()
+        };
+        let shown = BoardMotion::life_at(&state.life[0], 150);
+        let continued = state.continued(fresh, &board, &layout, 150);
+        assert_eq!(continued.life.len(), 1, "{continued:?}");
+        assert_eq!(continued.life[0].from, shown);
+        assert_eq!(continued.life[0].delay_ms, 150);
+        assert_eq!(BoardMotion::life_at(&continued.life[0], 150), shown);
+        assert_eq!(BoardMotion::life_at(&continued.life[0], 450), 14);
+        let _ = &mut host;
+    }
 }

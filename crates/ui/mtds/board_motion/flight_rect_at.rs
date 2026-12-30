@@ -43,6 +43,10 @@ mod tests {
                 width: 100.0,
                 height: 100.0,
             },
+            from_angle_degrees: 0.0,
+            to_angle_degrees: 0.0,
+            from_pile_count: 0,
+            to_pile_count: 0,
             delay_ms: 40,
             duration_ms: 240,
         };

@@ -5,4 +5,5 @@ pub enum MotionKind {
     Destroy,
     Draw,
     Pulse,
+    Life,
 }
