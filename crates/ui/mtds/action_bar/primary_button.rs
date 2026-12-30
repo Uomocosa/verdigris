@@ -1,35 +1,21 @@
 use gpui::{
-    AnyElement, BoxShadow, ClickEvent, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px, rgb,
-    rgba,
+    AnyElement, ClickEvent, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, px, rgb,
 };
 
 use crate::layout;
 use crate::views::{
-    ACTIONABLE_GLOW, CARD_SHADOW, ClickHandler, PRIMARY_FROM, PRIMARY_GLOW_BLUR,
-    PRIMARY_GLOW_SPREAD, PRIMARY_TO,
+    ActionBar, ClickHandler, PRIMARY_FROM, PRIMARY_HOVER_FROM, PRIMARY_HOVER_TO, PRIMARY_TO,
 };
 
 pub fn primary_button(
     label: &'static str,
     handler: Option<ClickHandler>,
-    has_priority: bool,
     rect: layout::Rect,
     scale: f32,
 ) -> AnyElement {
-    let mut shadow = vec![
-        BoxShadow::new(px(0.0), px(6.0 * scale), rgba(CARD_SHADOW).into())
-            .blur_radius(px(14.0 * scale)),
-    ];
-    if has_priority {
-        shadow.insert(
-            0,
-            BoxShadow::new(px(0.0), px(0.0), rgba(ACTIONABLE_GLOW).into())
-                .blur_radius(px(PRIMARY_GLOW_BLUR * scale))
-                .spread_radius(px(PRIMARY_GLOW_SPREAD * scale)),
-        );
-    }
-    let button = div()
+    let enabled = ActionBar::clickable(handler.as_ref());
+    let mut button = div()
         .id("primary-action")
         .absolute()
         .left(px(rect.x))
@@ -37,30 +23,35 @@ pub fn primary_button(
         .w(px(rect.width))
         .h(px(rect.height))
         .rounded(px(12.0 * scale))
-        .bg(linear_gradient(
-            180.0,
-            linear_color_stop(rgb(PRIMARY_FROM), 0.0),
-            linear_color_stop(rgb(PRIMARY_TO), 1.0),
-        ))
-        .shadow(shadow)
+        .bg(ActionBar::main_gradient(PRIMARY_FROM, PRIMARY_TO))
+        .shadow(ActionBar::button_shadows(scale, false))
         .flex()
         .items_center()
         .justify_center()
+        .font_family("Alegreya")
         .text_color(rgb(0x00ff_ffff))
         .text_size(px(23.0 * scale))
-        .font_weight(FontWeight::SEMIBOLD)
+        .font_weight(FontWeight::EXTRA_BOLD)
         .child(label);
-    if let Some(handler) = handler {
-        button
+    if enabled {
+        let pressed_shadow = ActionBar::button_shadows(scale, true);
+        button = button
+            .hover(|style| {
+                style.bg(ActionBar::main_gradient(
+                    PRIMARY_HOVER_FROM,
+                    PRIMARY_HOVER_TO,
+                ))
+            })
+            .active(|style| style.mt(px(scale)).shadow(pressed_shadow))
             .on_click(
                 move |event: &ClickEvent, window: &mut Window, app: &mut gpui::App| {
-                    handler(event, window, app);
+                    if let Some(handler) = handler.as_ref() {
+                        handler(event, window, app);
+                    }
                 },
-            )
-            .into_any_element()
-    } else {
-        button.into_any_element()
+            );
     }
+    button.opacity(ActionBar::opacity_of(enabled)).into_any_element()
 }
 
 #[cfg(test)]
@@ -73,7 +64,7 @@ mod tests {
     fn test_usage() {
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let rect = layout.main_button_rect();
-        let _ = primary_button("Pass", None, false, rect, 1.0);
+        let _ = primary_button("Pass", None, rect, 1.0);
         assert_eq!(rect.width, 194.0);
     }
 }

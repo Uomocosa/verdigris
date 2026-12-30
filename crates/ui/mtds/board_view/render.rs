@@ -49,10 +49,8 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
 
     let game_over = view.snapshot.is_game_over;
     let can_attack = !game_over && BoardView::attack_action(&view.snapshot).is_some();
-    let has_priority = view.snapshot.priority_player == Some(view.snapshot.players[0].id);
     let action_bar = views::ActionBar {
         can_attack,
-        has_priority,
         on_pass: if game_over { None } else { Some(on_pass) },
         on_next: if game_over { None } else { Some(on_next) },
         on_attack: if can_attack { Some(on_attack) } else { None },

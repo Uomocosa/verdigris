@@ -6,12 +6,13 @@ use crate::views::{HandFan, PlayerArea};
 
 pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let layout = view.layout.clone();
-    let rows = view.battlefield_rows(&layout);
+    let rows = view.battlefield_rows(&layout, window.scale_factor());
     let avatar = view.avatar();
     let avatar_rect = layout.avatar_rect(view.is_opponent);
     let pile_rect = layout.pile_rect(view.is_opponent, false);
     let piles = view.piles();
-    let hidden_strip = view.is_opponent.then(|| view.hidden_hand_strip());
+    let scale_factor = window.scale_factor();
+    let hidden_strip = view.is_opponent.then(|| view.hidden_hand_strip(scale_factor));
     let PlayerArea {
         player,
         hand,

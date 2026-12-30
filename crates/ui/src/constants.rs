@@ -14,7 +14,7 @@ pub const BEARS_IN_HAND: usize = 3;
 pub const TEXT: u32 = 0x00e0_e0e0;
 
 /// Colour of a pending-choice prompt in the header.
-pub const CHOICE_TEXT: u32 = 0x00ff_d166;
+pub const CHOICE_TEXT: u32 = 0x00ff_d98a;
 
 /// Dimming background of the game-over overlay (RRGGBBAA).
 pub const WIN_OVERLAY: u32 = 0x0000_00cc;

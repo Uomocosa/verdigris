@@ -7,7 +7,6 @@ use crate::views;
 #[derive(IntoElement)]
 pub struct ActionBar {
     pub can_attack: bool,
-    pub has_priority: bool,
     pub on_pass: Option<views::ClickHandler>,
     pub on_next: Option<views::ClickHandler>,
     pub on_attack: Option<views::ClickHandler>,
@@ -19,7 +18,22 @@ impl RenderOnce for ActionBar {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {}
 }
 
+#[rustfmt::skip]
 impl ActionBar {
+    pub(crate) fn clickable(handler: Option<&views::ClickHandler>) -> bool {
+        handler.is_some()
+    }
+}
+
+impl ActionBar {
+    pub(crate) const fn opacity_of(enabled: bool) -> f32 {
+        if enabled {
+            1.0
+        } else {
+            views::DISABLED_OPACITY
+        }
+    }
+
     pub(crate) fn primary_action(&self) -> (&'static str, Option<views::ClickHandler>) {
         if self.can_attack && self.on_attack.is_some() {
             ("Attack", self.on_attack.clone())
@@ -33,6 +47,14 @@ impl ActionBar {
 
 #[atomic_delegates]
 impl ActionBar {
+    pub(crate) fn button_shadows(scale: f32, pressed: bool) -> Vec<gpui::BoxShadow> {}
+
+    pub(crate) fn main_gradient(from: u32, to: u32) -> gpui::Background {}
+
+    pub(crate) fn quiet_text_size(label: &str, box_width: f32, scale: f32) -> f32 {}
+
+    pub(crate) fn quiet_shadows(scale: f32) -> Vec<gpui::BoxShadow> {}
+
     pub(crate) fn quiet_button(
         label: &'static str,
         handler: Option<views::ClickHandler>,
@@ -44,7 +66,6 @@ impl ActionBar {
     pub(crate) fn primary_button(
         label: &'static str,
         handler: Option<views::ClickHandler>,
-        has_priority: bool,
         rect: layout::Rect,
         scale: f32,
     ) -> gpui::AnyElement {
@@ -81,7 +102,6 @@ mod tests {
                 let bar = match state {
                     ActionBarPreviewState::Enabled => ActionBar {
                         can_attack: true,
-                        has_priority: true,
                         on_pass: click_handler(),
                         on_next: click_handler(),
                         on_attack: click_handler(),
@@ -89,7 +109,6 @@ mod tests {
                     },
                     ActionBarPreviewState::Disabled => ActionBar {
                         can_attack: false,
-                        has_priority: false,
                         on_pass: None,
                         on_next: None,
                         on_attack: None,
@@ -111,7 +130,6 @@ mod tests {
         assert!(enabled.primary_action().1.is_some());
         let bar = ActionBar {
             can_attack: false,
-            has_priority: false,
             on_pass: None,
             on_next: None,
             on_attack: None,

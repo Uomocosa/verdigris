@@ -19,6 +19,7 @@ pub fn field_slot(
     slot: &FieldSlot,
     tile_width: f32,
     tile_height: f32,
+    scale_factor: f32,
 ) -> AnyElement {
     let click_for = |card: &CardSnapshot| {
         let resolver = area.on_card_click.as_ref()?;
@@ -44,7 +45,12 @@ pub fn field_slot(
                 .overflow_hidden()
                 .border(px(FIELD_BORDER))
                 .border_color(rgb(CARD_BORDER))
-                .child(CountStack::back_layer(radius))
+                .child(CountStack::back_layer(
+                    radius,
+                    tile_width,
+                    tile_height,
+                    scale_factor,
+                ))
                 .into_any_element()
         } else {
             cards::BattlefieldCard {
@@ -125,6 +131,7 @@ mod tests {
             slot,
             layout::FIELD_CARD_WIDTH * layout.scale,
             layout::FIELD_CARD_HEIGHT * layout.scale,
+            1.0,
         );
     }
 }

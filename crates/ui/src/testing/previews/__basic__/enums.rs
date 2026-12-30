@@ -8,6 +8,7 @@ pub enum PreviewBoardState {
     GameOver,
     GroupedLands,
     OpponentPermanents,
+    PlayableBoard,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

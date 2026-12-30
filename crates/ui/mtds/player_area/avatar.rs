@@ -1,23 +1,28 @@
+use std::sync::Arc;
+
 use gpui::{
-    AnyElement, BoxShadow, FontWeight, IntoElement, ParentElement, Styled, div, linear_color_stop,
-    linear_gradient, px, rgb, rgba,
+    AnyElement, BoxShadow, FontFeatures, FontWeight, IntoElement, ParentElement, Styled, div,
+    linear_color_stop, linear_gradient, px, rgb, rgba,
 };
 
+use crate::constants;
 use crate::layout;
 use crate::views::{
-    CARD_SHADOW, GOLD_RIM, PLATE_BACKGROUND, PLAYER_ONE_SHADE, PLAYER_ONE_TINT, PLAYER_TWO_SHADE,
-    PLAYER_TWO_TINT, PlayerArea,
+    AVATAR_RING_FROM, AVATAR_RING_TO, BUTTON_SHADOW, LIFE_PLATE_FROM, LIFE_PLATE_TO,
+    PLAYER_ONE_SHADE, PLAYER_ONE_TINT, PLAYER_TWO_SHADE, PLAYER_TWO_TINT, PlayerArea,
 };
+
+const DISC_SIZE: f32 = 74.0;
 
 pub fn avatar(area: &PlayerArea) -> AnyElement {
     let scale = area.layout.scale;
     let size = layout::AVATAR_SIZE_DESIGN * area.layout.scale;
+    let disc = DISC_SIZE * scale;
     let (tint, shade) = if area.is_opponent {
         (rgb(PLAYER_TWO_TINT), rgb(PLAYER_TWO_SHADE))
     } else {
         (rgb(PLAYER_ONE_TINT), rgb(PLAYER_ONE_SHADE))
     };
-    let initial = area.label.split_whitespace().last().map_or("P", |part| part);
     let plate = div()
         .absolute()
         .left(px(
@@ -26,17 +31,43 @@ pub fn avatar(area: &PlayerArea) -> AnyElement {
         .top(px(layout::LIFE_PLATE_TOP_DESIGN * scale))
         .w(px(layout::LIFE_PLATE_WIDTH_DESIGN * scale))
         .h(px(layout::LIFE_PLATE_HEIGHT_DESIGN * scale))
-        .rounded(px(10.0 * scale))
-        .bg(rgba(PLATE_BACKGROUND))
-        .border_1()
-        .border_color(rgba(GOLD_RIM))
+        .rounded(px(11.0 * scale))
+        .bg(linear_gradient(
+            180.0,
+            linear_color_stop(rgb(LIFE_PLATE_FROM), 0.0),
+            linear_color_stop(rgb(LIFE_PLATE_TO), 1.0),
+        ))
+        .border(px(2.0 * scale))
+        .border_color(rgb(constants::BRASS))
+        .shadow(vec![
+            BoxShadow::new(px(0.0), px(2.0 * scale), rgba(BUTTON_SHADOW).into())
+                .blur_radius(px(6.0 * scale)),
+        ])
         .flex()
         .items_center()
         .justify_center()
+        .font_family("Alegreya")
+        .font_features(FontFeatures(Arc::new(vec![("lnum".to_owned(), 1)])))
         .text_color(rgb(0x00ff_ffff))
-        .text_size(px(22.0 * scale))
-        .font_weight(FontWeight::BOLD)
+        .text_size(px(PlayerArea::life_text_size(area.life, scale)))
+        .font_weight(FontWeight::EXTRA_BOLD)
         .child(format!("{}", area.life));
+    let inside = div()
+        .relative()
+        .w(px(disc))
+        .h(px(disc))
+        .rounded(px(disc * 0.5))
+        .bg(linear_gradient(
+            180.0,
+            linear_color_stop(tint, 0.0),
+            linear_color_stop(shade, 1.0),
+        ))
+        .shadow(vec![
+            BoxShadow::new(px(0.0), px(3.0 * scale), rgba(0x0000_00aa).into())
+                .blur_radius(px(8.0 * scale))
+                .inset(),
+        ])
+        .child(PlayerArea::person_outline(scale));
     div()
         .relative()
         .w(px(size))
@@ -44,20 +75,14 @@ pub fn avatar(area: &PlayerArea) -> AnyElement {
         .rounded(px(size * 0.5))
         .bg(linear_gradient(
             180.0,
-            linear_color_stop(tint, 0.0),
-            linear_color_stop(shade, 1.0),
+            linear_color_stop(rgb(AVATAR_RING_FROM), 0.0),
+            linear_color_stop(rgb(AVATAR_RING_TO), 1.0),
         ))
-        .shadow(vec![
-            BoxShadow::new(px(0.0), px(6.0 * scale), rgba(CARD_SHADOW).into())
-                .blur_radius(px(14.0 * scale)),
-        ])
+        .shadow(PlayerArea::avatar_shadows(area.has_priority, scale))
         .flex()
         .items_center()
         .justify_center()
-        .text_color(rgb(0x00ff_ffff))
-        .text_size(px(32.0 * scale))
-        .font_weight(FontWeight::BOLD)
-        .child(initial.to_owned())
+        .child(inside)
         .child(plate)
         .into_any_element()
 }
@@ -75,6 +100,5 @@ mod tests {
         let area = testing::player_area_for_preview(&snapshot);
         avatar(&area);
         assert_eq!(area.life, 20);
-        assert_eq!(area.label, "Player 1");
     }
 }

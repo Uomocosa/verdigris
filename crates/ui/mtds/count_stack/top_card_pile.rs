@@ -14,6 +14,7 @@ pub fn top_card_pile(
     corner_radius: f32,
     pad: f32,
     underlayers: usize,
+    scale_factor: f32,
 ) -> AnyElement {
     let entity = card.entity;
     let hovered = stack.on_hover.clone();
@@ -40,7 +41,12 @@ pub fn top_card_pile(
                 .h(px(stack.card_height))
                 .rounded(px(corner_radius))
                 .overflow_hidden()
-                .child(CountStack::back_layer(corner_radius))
+                .child(CountStack::back_layer(
+                    corner_radius,
+                    card_width,
+                    stack.card_height,
+                    scale_factor,
+                ))
         }))
         .child(
             div()
@@ -71,7 +77,7 @@ mod tests {
         let stack = testing::count_stack_for_preview("Graveyard", 3);
         let card =
             testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
-        top_card_pile(&stack, &card, HAND_CARD_HEIGHT, 8.0, 5.0, 2);
+        top_card_pile(&stack, &card, HAND_CARD_HEIGHT, 8.0, 5.0, 2, 1.0);
         assert_eq!(stack.label, "Graveyard");
         assert_eq!(stack.count, 3);
     }

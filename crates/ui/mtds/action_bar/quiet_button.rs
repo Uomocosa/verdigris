@@ -1,10 +1,10 @@
 use gpui::{
-    AnyElement, ClickEvent, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px, rgb, rgba,
+    AnyElement, ClickEvent, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px, rgb,
 };
 
 use crate::layout;
-use crate::views::{ClickHandler, GOLD_RIM, MUTED_TEXT, PLATE_BACKGROUND};
+use crate::views::{ActionBar, ClickHandler, QUIET_FROM, QUIET_TO};
 
 pub fn quiet_button(
     label: &'static str,
@@ -12,34 +12,40 @@ pub fn quiet_button(
     rect: layout::Rect,
     scale: f32,
 ) -> AnyElement {
-    let element = div()
+    let enabled = ActionBar::clickable(handler.as_ref());
+    let mut element = div()
+        .id(label)
         .absolute()
         .left(px(rect.x))
         .top(px(rect.y))
         .w(px(rect.width))
         .h(px(rect.height))
         .rounded(px(8.0 * scale))
-        .bg(rgba(PLATE_BACKGROUND))
-        .border_1()
-        .border_color(rgba(GOLD_RIM))
+        .bg(linear_gradient(
+            180.0,
+            linear_color_stop(rgb(QUIET_FROM), 0.0),
+            linear_color_stop(rgb(QUIET_TO), 1.0),
+        ))
+        .shadow(ActionBar::quiet_shadows(scale))
         .flex()
         .items_center()
         .justify_center()
-        .text_size(px(12.5 * scale))
-        .text_color(rgb(MUTED_TEXT))
-        .child(label)
-        .id(label);
-    if let Some(handler) = handler {
-        element
-            .on_click(
-                move |event: &ClickEvent, window: &mut Window, app: &mut gpui::App| {
+        .px(px(8.0 * scale))
+        .font_family("Inter")
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_size(px(ActionBar::quiet_text_size(label, rect.width, scale)))
+        .text_color(rgb(0x00ff_ffff))
+        .child(label);
+    if enabled {
+        element = element.on_click(
+            move |event: &ClickEvent, window: &mut Window, app: &mut gpui::App| {
+                if let Some(handler) = handler.as_ref() {
                     handler(event, window, app);
-                },
-            )
-            .into_any_element()
-    } else {
-        element.opacity(0.45).into_any_element()
+                }
+            },
+        );
     }
+    element.opacity(ActionBar::opacity_of(enabled)).into_any_element()
 }
 
 #[cfg(test)]

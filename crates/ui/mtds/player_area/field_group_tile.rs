@@ -1,10 +1,11 @@
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px, rgb};
+use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, Styled, div, px, rgb, rgba};
 
 use crate::CardSnapshot;
 use crate::CardVisibility;
 use crate::cards;
+use crate::constants;
 use crate::layout;
-use crate::views::{LIFE_BADGE_BACKGROUND, PlayerArea, TAPPED_TILT_DEG};
+use crate::views::{BADGE_BACKGROUND, CREAM_TEXT, PlayerArea, TAPPED_TILT_DEG};
 
 pub fn field_group_tile(
     area: &PlayerArea,
@@ -52,10 +53,18 @@ pub fn field_group_tile(
                 .absolute()
                 .left(px(12.0_f32.mul_add(-unit, 0.0)))
                 .top(px(6.0_f32.mul_add(-unit, front_top)))
-                .rounded(px(4.0 * unit))
-                .bg(rgb(LIFE_BADGE_BACKGROUND))
-                .px(px(4.0 * unit))
+                .h(px(20.0 * unit))
+                .rounded(px(5.0 * unit))
+                .bg(rgba(BADGE_BACKGROUND))
+                .border(px(unit))
+                .border_color(rgb(constants::BRASS))
+                .px(px(6.0 * unit))
+                .flex()
+                .items_center()
+                .font_family("Inter")
+                .font_weight(FontWeight::BOLD)
                 .text_size(px(12.0 * unit))
+                .text_color(rgb(CREAM_TEXT))
                 .child(format!("\u{00d7}{count}")),
         );
     }

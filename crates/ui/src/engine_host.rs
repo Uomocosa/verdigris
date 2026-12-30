@@ -1,6 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
 use verdigris_rule_engine::actions;
+use verdigris_rule_engine::cards;
 use verdigris_rule_engine::testing;
 use verdigris_rule_engine::zones;
 
@@ -61,6 +62,53 @@ impl EngineHost {
     ) -> Option<actions::Rejected> {
         let _ = self.game.act(player, action);
         self.game.last_rejection().cloned()
+    }
+}
+
+#[atomic_delegates]
+impl EngineHost {
+    #[must_use]
+    pub(crate) fn available_mana(
+        host: &EngineHost,
+        seat_player: testing::TestPlayer,
+        battlefield: &[CardSnapshot],
+    ) -> [u32; 6] {
+    }
+
+    pub(crate) fn take_generic(counts: &mut [u32; 6], amount: u32) -> bool {}
+
+    pub(crate) fn take_one(counts: &mut [u32; 6], first: usize, second: usize) -> bool {}
+
+    pub(crate) fn can_afford(cost: &[cards::ManaSymbol], available: [u32; 6]) -> bool {}
+}
+
+impl EngineHost {
+    pub(crate) const fn mana_index(color: cards::Color) -> usize {
+        match color {
+            cards::Color::White => 0,
+            cards::Color::Blue => 1,
+            cards::Color::Black => 2,
+            cards::Color::Red => 3,
+            cards::Color::Green => 4,
+        }
+    }
+
+    pub(crate) const fn symbol_colors(symbol: cards::ManaSymbol) -> (usize, usize) {
+        match symbol {
+            cards::ManaSymbol::White => (0, usize::MAX),
+            cards::ManaSymbol::Blue => (1, usize::MAX),
+            cards::ManaSymbol::Black => (2, usize::MAX),
+            cards::ManaSymbol::Red => (3, usize::MAX),
+            cards::ManaSymbol::Green => (4, usize::MAX),
+            cards::ManaSymbol::Colorless => (5, usize::MAX),
+            cards::ManaSymbol::Hybrid(one, other)
+            | cards::ManaSymbol::PhyrexianHybrid(one, other) => {
+                (Self::mana_index(one), Self::mana_index(other))
+            }
+            cards::ManaSymbol::ColorlessHybrid(color) => (5, Self::mana_index(color)),
+            cards::ManaSymbol::Phyrexian(color) => (Self::mana_index(color), usize::MAX),
+            _ => (usize::MAX, usize::MAX),
+        }
     }
 }
 

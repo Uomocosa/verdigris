@@ -1,10 +1,12 @@
-use gpui::{IntoElement, ParentElement, Styled, div, px, rgb, rgba};
+use gpui::{FontWeight, IntoElement, ParentElement, Styled, div, px, rgb};
 
 use crate::BoardSnapshot;
 use crate::BoardView;
 use crate::constants;
 use crate::layout;
-use crate::views::{self, ACTIONABLE_GLOW, ActionBar, MUTED_TEXT};
+use crate::views::{self, ActionBar, CREAM_TEXT};
+
+const MARKS_PADDING_X: f32 = 22.0;
 
 pub fn phase_bar(
     board: &BoardSnapshot,
@@ -16,48 +18,47 @@ pub fn phase_bar(
     let (main_label, main_handler) = action_bar.primary_action();
     let ActionBar {
         can_attack,
-        has_priority,
         on_next,
         on_attack,
         ..
     } = action_bar;
-    let text_line = |text: String, colour: u32, rect: layout::Rect| {
-        div()
-            .absolute()
-            .left(px(rect.x))
-            .top(px(rect.y))
-            .w(px(rect.width))
-            .h(px(rect.height))
-            .text_right()
-            .text_size(px(13.0 * scale))
-            .text_color(rgb(colour))
-            .child(text)
-            .into_any_element()
-    };
     let mut parts: Vec<gpui::AnyElement> = Vec::new();
     let prompt = BoardView::choice_label(board).unwrap_or_default();
     if !prompt.is_empty() {
-        parts.push(text_line(
+        parts.push(BoardView::plate_line(
             prompt,
             constants::CHOICE_TEXT,
             layout.prompt_rect(),
+            layout,
         ));
     }
     let notice = toast.unwrap_or_default();
     if !notice.is_empty() {
-        parts.push(text_line(notice, MUTED_TEXT, layout.toast_rect()));
+        parts.push(BoardView::plate_line(
+            notice,
+            CREAM_TEXT,
+            layout.toast_rect(),
+            layout,
+        ));
     }
-    let dot = if board.priority_player.is_some() {
-        div()
-            .w(px(6.0 * scale))
-            .h(px(6.0 * scale))
-            .rounded(px(3.0 * scale))
-            .bg(rgba(ACTIONABLE_GLOW))
-            .into_any_element()
-    } else {
-        div().into_any_element()
-    };
     let turn_rect = layout.turn_text_rect();
+    let lit = BoardView::lit_phase(board.step);
+    let marks = BoardView::marks_rect(turn_rect, scale, layout.orientation);
+    parts.push(
+        div()
+            .absolute()
+            .left(px(marks.x))
+            .top(px(marks.y))
+            .w(px(marks.width))
+            .h(px(marks.height))
+            .px(px(MARKS_PADDING_X * scale))
+            .flex()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .children((0..5).map(|index| BoardView::phase_mark(index, index == lit, scale)))
+            .into_any_element(),
+    );
     parts.push(
         div()
             .absolute()
@@ -69,21 +70,20 @@ pub fn phase_bar(
             .flex_row()
             .items_center()
             .justify_center()
-            .gap(px(8.0 * scale))
+            .font_family("Inter")
+            .font_weight(FontWeight::SEMIBOLD)
             .text_size(px(13.0 * scale))
-            .text_color(rgb(MUTED_TEXT))
+            .text_color(rgb(CREAM_TEXT))
             .child(format!(
                 "Turn {} \u{00b7} {}",
                 board.turn_number,
                 BoardView::step_label(board.step)
             ))
-            .child(dot)
             .into_any_element(),
     );
     parts.push(ActionBar::primary_button(
         main_label,
         main_handler,
-        has_priority,
         layout.main_button_rect(),
         scale,
     ));

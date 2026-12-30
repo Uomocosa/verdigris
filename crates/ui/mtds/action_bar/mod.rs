@@ -1,6 +1,14 @@
+mod button_shadows;
+mod main_gradient;
 mod primary_button;
 mod quiet_button;
+mod quiet_shadows;
+mod quiet_text_size;
 mod render_once_render;
+pub use button_shadows::button_shadows;
+pub use main_gradient::main_gradient;
 pub use primary_button::primary_button;
 pub use quiet_button::quiet_button;
+pub use quiet_shadows::quiet_shadows;
+pub use quiet_text_size::quiet_text_size;
 pub use render_once_render::render_once_render;

@@ -2,7 +2,7 @@ use gpui::{BoxShadow, px, rgba};
 
 use crate::CardSnapshot;
 use crate::views::{
-    ACTIONABLE_GLOW, CARD_GLOW_BLUR, CARD_GLOW_SPREAD, CARD_SHADOW_FAR, CARD_SHADOW_NEAR,
+    CARD_GLOW_BLUR, CARD_GLOW_SPREAD, CARD_SHADOW_FAR, CARD_SHADOW_NEAR, PLAYABLE_GLOW,
 };
 
 pub fn actionable_shadows(card: &CardSnapshot, width: f32) -> Vec<BoxShadow> {
@@ -15,9 +15,9 @@ pub fn actionable_shadows(card: &CardSnapshot, width: f32) -> Vec<BoxShadow> {
     ];
     if card.is_playable() {
         shadows.push(
-            BoxShadow::new(px(0.0), px(0.0), rgba(ACTIONABLE_GLOW).into())
-                .blur_radius(px(CARD_GLOW_BLUR))
-                .spread_radius(px(CARD_GLOW_SPREAD)),
+            BoxShadow::new(px(0.0), px(0.0), rgba(PLAYABLE_GLOW).into())
+                .blur_radius(px(CARD_GLOW_BLUR * unit))
+                .spread_radius(px(CARD_GLOW_SPREAD * unit)),
         );
     }
     shadows
@@ -29,7 +29,7 @@ mod tests {
     use verdigris_rule_engine::testing::GRIZZLY_BEARS;
 
     use crate::testing::PreviewCard;
-    use crate::views::{CARD_SHADOW_FAR, CARD_SHADOW_NEAR};
+    use crate::views::{CARD_SHADOW_FAR, CARD_SHADOW_NEAR, PLAYABLE_GLOW};
 
     use super::actionable_shadows;
 
@@ -47,6 +47,10 @@ mod tests {
         assert_eq!(plain_shadows[1].blur_radius, px(14.0));
         assert_eq!(plain_shadows[1].color, gpui::rgba(CARD_SHADOW_FAR).into());
         assert_eq!(actionable_shadows(&plain, 70.0)[0].offset.y, px(0.5));
-        assert_eq!(actionable_shadows(&playable, 140.0).len(), 3);
+        let glowing = actionable_shadows(&playable, 140.0);
+        assert_eq!(glowing.len(), 3);
+        assert_eq!(glowing[2].color, gpui::rgba(PLAYABLE_GLOW).into());
+        assert_eq!(glowing[2].blur_radius, px(16.0));
+        assert_eq!(glowing[2].spread_radius, px(4.0));
     }
 }

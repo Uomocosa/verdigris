@@ -6,7 +6,6 @@ use crate::views;
 pub fn player_area_for_preview(snapshot: &PlayerSnapshot) -> views::PlayerArea {
     views::PlayerArea {
         player: snapshot.id,
-        label: "Player 1".to_owned(),
         life: snapshot.life,
         library_count: snapshot.library.len(),
         graveyard_count: snapshot.graveyard.len(),
@@ -14,6 +13,7 @@ pub fn player_area_for_preview(snapshot: &PlayerSnapshot) -> views::PlayerArea {
         battlefield: snapshot.battlefield.clone(),
         hand: snapshot.hand.clone(),
         is_opponent: false,
+        has_priority: false,
         on_card_click: None,
         on_hover: None,
         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),

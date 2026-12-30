@@ -46,6 +46,9 @@ pub fn scaled_card_face(
             .overflow_hidden()
             .child(views::CountStack::back_layer(
                 width * views::CARD_CORNER_RATIO,
+                width,
+                card_height_design * scale,
+                scale_factor,
             ));
         stack = stack.child(if let Some(on_click) = on_click {
             back.on_click(

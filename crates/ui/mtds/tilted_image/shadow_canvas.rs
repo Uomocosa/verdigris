@@ -3,6 +3,7 @@ use std::sync::Arc;
 use image::{Rgba, RgbaImage};
 
 use crate::cards;
+use crate::views::{CARD_GLOW_BLUR, PLAYABLE_GLOW};
 
 pub fn shadow_canvas(source_image: &RgbaImage, playable: bool) -> Option<Arc<RgbaImage>> {
     let index_of = |x: usize, y: usize, width: usize| {
@@ -24,7 +25,16 @@ pub fn shadow_canvas(source_image: &RgbaImage, playable: bool) -> Option<Arc<Rgb
         let pixel_count = width_usize.saturating_mul(height_usize);
         let mut layers: Vec<([f32; 3], f32, f32, f32)> = Vec::new();
         if playable {
-            layers.push(([53.0 / 255.0, 208.0 / 255.0, 1.0], 0.63, 20.0, 0.0));
+            let red = f32::from(u8::try_from((PLAYABLE_GLOW >> 24) & 0xff).unwrap_or(u8::MAX));
+            let green = f32::from(u8::try_from((PLAYABLE_GLOW >> 16) & 0xff).unwrap_or(u8::MAX));
+            let blue = f32::from(u8::try_from((PLAYABLE_GLOW >> 8) & 0xff).unwrap_or(u8::MAX));
+            let alpha = f32::from(u8::try_from(PLAYABLE_GLOW & 0xff).unwrap_or(u8::MAX)) / 255.0;
+            layers.push((
+                [red / 255.0, green / 255.0, blue / 255.0],
+                alpha,
+                CARD_GLOW_BLUR,
+                0.0,
+            ));
         }
         layers.push(([0.0, 0.0, 0.0], 0.53, 14.0, 7.0));
         layers.push(([0.0, 0.0, 0.0], 0.73, 2.0, 1.0));

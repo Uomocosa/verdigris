@@ -1,6 +1,6 @@
 use crate::BoardLayout;
 use crate::views;
-use crate::{BoardSnapshot, BoardView, PlayerSnapshot};
+use crate::{BoardSnapshot, PlayerSnapshot};
 
 pub fn player_area(
     board: &BoardSnapshot,
@@ -12,7 +12,6 @@ pub fn player_area(
 ) -> views::PlayerArea {
     views::PlayerArea {
         player: player.id,
-        label: BoardView::label_for(board, player.id),
         life: player.life,
         library_count: player.library.len(),
         graveyard_count: player.graveyard.len(),
@@ -20,6 +19,7 @@ pub fn player_area(
         battlefield: player.battlefield.clone(),
         hand: player.hand.clone(),
         is_opponent,
+        has_priority: board.priority_player == Some(player.id),
         on_card_click: Some(on_card_click),
         on_hover: Some(on_hover),
         layout: layout.clone(),
@@ -44,8 +44,58 @@ mod tests {
         let no_click: views::CardClickResolver = Rc::new(|_, _, _| {});
         let no_hover: views::HoverResolver = Rc::new(|_, _, _| {});
         let area = player_area(&view.snapshot, player, no_click, no_hover, &layout, false);
-        assert_eq!(area.label, "Player 1");
         assert_eq!(area.hand.len(), 7);
         assert!(!area.is_opponent);
+    }
+
+    #[test]
+    fn only_the_player_with_priority_has_it() {
+        use std::rc::Rc;
+
+        use crate::views;
+        use crate::{BoardLayout, BoardView, EngineHost};
+
+        use super::player_area;
+
+        let view = BoardView::from(EngineHost::new_two_player());
+        let layout = BoardLayout::from_viewport(1280.0, 800.0);
+        let no_click: views::CardClickResolver = Rc::new(|_, _, _| {});
+        let no_hover: views::HoverResolver = Rc::new(|_, _, _| {});
+        let mut board = view.snapshot;
+        board.priority_player = None;
+        for (seat, expected) in [(0, false), (1, false)] {
+            let player = &board.players[seat];
+            let area = player_area(
+                &board,
+                player,
+                Rc::clone(&no_click),
+                Rc::clone(&no_hover),
+                &layout,
+                seat == 1,
+            );
+            assert_eq!(area.has_priority, expected, "nobody has priority");
+        }
+        board.priority_player = Some(board.players[0].id);
+        let mine = player_area(
+            &board,
+            &board.players[0],
+            Rc::clone(&no_click),
+            Rc::clone(&no_hover),
+            &layout,
+            false,
+        );
+        assert!(mine.has_priority);
+        board.priority_player = Some(board.players[1].id);
+        let opponent = player_area(&board, &board.players[1], no_click, no_hover, &layout, true);
+        assert!(opponent.has_priority);
+        let mine = player_area(
+            &board,
+            &board.players[0],
+            Rc::new(|_, _, _| {}),
+            Rc::new(|_, _, _| {}),
+            &layout,
+            false,
+        );
+        assert!(!mine.has_priority);
     }
 }

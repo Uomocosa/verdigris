@@ -9,7 +9,6 @@ pub fn render_once_render(
     _cx: &mut App,
 ) -> impl IntoElement {
     let can_attack = view.can_attack;
-    let has_priority = view.has_priority;
     let on_pass = view.on_pass;
     let on_next = view.on_next;
     let on_attack = view.on_attack;
@@ -43,7 +42,6 @@ pub fn render_once_render(
         .child(views::ActionBar::primary_button(
             label,
             handler,
-            has_priority,
             relative(main_rect),
             scale,
         ))

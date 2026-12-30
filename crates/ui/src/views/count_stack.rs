@@ -1,13 +1,14 @@
 use atomic_delegate_macros::atomic_delegates;
+use std::sync::Arc;
+
 use gpui::{
-    AnyElement, App, IntoElement, ObjectFit, RenderOnce, Styled, StyledImage as _, Window, div,
-    img, px, rgb,
+    AnyElement, App, IntoElement, ObjectFit, RenderImage, RenderOnce, Styled, StyledImage as _,
+    Window, div, img, px, rgb,
 };
 
 use crate::CardSnapshot;
+use crate::cards;
 use crate::views;
-
-const CARD_BACK_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/card_back.jpg");
 
 #[derive(Clone, IntoElement)]
 pub struct CountStack {
@@ -34,25 +35,39 @@ impl CountStack {
         corner_radius: f32,
         pad: f32,
         underlayers: usize,
+        scale_factor: f32,
     ) -> AnyElement {
     }
+
+    #[must_use]
+    pub(crate) fn back_image(width_px: u32, height_px: u32) -> Option<Arc<RenderImage>> {}
 }
 
 impl CountStack {
-    pub(crate) fn back_layer(corner_radius: f32) -> AnyElement {
-        if std::path::Path::new(CARD_BACK_PATH).exists() {
-            img(std::path::Path::new(CARD_BACK_PATH))
-                .object_fit(ObjectFit::Cover)
-                .size_full()
-                .rounded(px(corner_radius))
-                .into_any_element()
-        } else {
-            div()
-                .size_full()
-                .rounded(px(corner_radius))
-                .bg(rgb(views::CARD_BACK_TINT))
-                .into_any_element()
-        }
+    pub(crate) fn back_layer(
+        corner_radius: f32,
+        width: f32,
+        height: f32,
+        scale_factor: f32,
+    ) -> AnyElement {
+        let width_px = cards::TiltedImage::whole_number(width * scale_factor);
+        let height_px = cards::TiltedImage::whole_number(height * scale_factor);
+        Self::back_image(width_px, height_px).map_or_else(
+            || {
+                div()
+                    .size_full()
+                    .rounded(px(corner_radius))
+                    .bg(rgb(views::CARD_BACK_TINT))
+                    .into_any_element()
+            },
+            |image| {
+                img(image)
+                    .object_fit(ObjectFit::Cover)
+                    .size_full()
+                    .rounded(px(corner_radius))
+                    .into_any_element()
+            },
+        )
     }
 }
 

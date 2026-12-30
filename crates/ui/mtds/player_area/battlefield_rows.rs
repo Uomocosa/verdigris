@@ -4,7 +4,11 @@ use crate::cards;
 use crate::layout;
 use crate::views::{self, TAPPED_TILT_DEG};
 
-pub fn battlefield_rows(area: &views::PlayerArea, layout: &layout::BoardLayout) -> Vec<AnyElement> {
+pub fn battlefield_rows(
+    area: &views::PlayerArea,
+    layout: &layout::BoardLayout,
+    scale_factor: f32,
+) -> Vec<AnyElement> {
     let slot_box_size = |slot: &layout::FieldSlot, card_width: f32, card_height: f32| {
         let (top, count) = match slot {
             layout::FieldSlot::Single(card) => (card, 1),
@@ -59,7 +63,7 @@ pub fn battlefield_rows(area: &views::PlayerArea, layout: &layout::BoardLayout) 
                         .absolute()
                         .left(px(box_width.mul_add(-0.5, centre_x)))
                         .top(px(box_height.mul_add(-0.5, centre_y)))
-                        .child(area.field_slot(slot, card_width, card_height))
+                        .child(area.field_slot(slot, card_width, card_height, scale_factor))
                         .into_any_element(),
                 );
                 cursor += box_width + gap;
@@ -82,7 +86,7 @@ mod tests {
         let snapshot =
             testing::player_snapshot_for_preview(testing::PlayerAreaPreviewState::OpeningSeat);
         let area = testing::player_area_for_preview(&snapshot);
-        assert_eq!(battlefield_rows(&area, &layout).len(), 0);
+        assert_eq!(battlefield_rows(&area, &layout, 1.0).len(), 0);
     }
 
     #[test]
@@ -92,7 +96,7 @@ mod tests {
             testing::PlayerAreaPreviewState::DamagedSeatWithTappedCreature,
         );
         let area = testing::player_area_for_preview(&snapshot);
-        assert_eq!(battlefield_rows(&area, &layout).len(), 1);
+        assert_eq!(battlefield_rows(&area, &layout, 1.0).len(), 1);
     }
 
     #[test]
@@ -104,7 +108,7 @@ mod tests {
         let area = testing::player_area_for_preview(&snapshot);
         let mut opponent = testing::player_area_for_preview(&snapshot);
         opponent.is_opponent = true;
-        assert_eq!(battlefield_rows(&area, &layout).len(), 1);
-        assert_eq!(battlefield_rows(&opponent, &layout).len(), 1);
+        assert_eq!(battlefield_rows(&area, &layout, 1.0).len(), 1);
+        assert_eq!(battlefield_rows(&opponent, &layout, 1.0).len(), 1);
     }
 }

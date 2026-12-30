@@ -60,7 +60,7 @@ pub fn fan_card_face(
         views::HandFan::tilt_at(slot, visible)
     };
     let tilt_from = views::HandFan::tilt_at(spawn_from, visible);
-    let shadows = is_hovered.then(|| cards::CardPicture::actionable_shadows(card, width));
+    let shadows = cards::CardPicture::actionable_shadows(card, width);
     let cost_symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost());
     div()
         .with_spring(
@@ -83,9 +83,8 @@ pub fn fan_card_face(
                     width,
                     height,
                 });
-                if let Some(shadows) = shadows.clone() {
-                    face = face.rounded(px(cards::HandCard::corner_radius(width))).shadow(shadows);
-                }
+                face =
+                    face.rounded(px(cards::HandCard::corner_radius(width))).shadow(shadows.clone());
                 if let Some(on_click) = on_click.clone() {
                     face = face.on_click(
                         move |event: &ClickEvent, window: &mut Window, app: &mut App| {

@@ -36,7 +36,7 @@ impl BattlefieldCard {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{App, IntoElement as _, ParentElement as _, Styled as _, div, px, rgb};
+    use gpui::{App, IntoElement as _, ParentElement as _, Styled as _, div, px, rgb, rgba};
     use lele_gpui_preview::scene::GpuiTimeline;
     use lele_preview_core::scene::Kind;
     use verdigris_rule_engine::PLUS_ONE_PLUS_ONE;
@@ -112,7 +112,7 @@ mod tests {
                             .w(px(width))
                             .h(px(height))
                             .rounded(px(BattlefieldCard::corner_radius(width)))
-                            .bg(rgb(views::LIFE_BADGE_BACKGROUND))
+                            .bg(rgb(views::BADGE_BACKGROUND))
                     }))
                     .child(
                         div().absolute().left(px(2.0 * shift)).top(px(2.0 * shift)).child(
@@ -130,7 +130,7 @@ mod tests {
                             .bottom(px(2.0))
                             .right(px(2.0))
                             .rounded(px(4.0))
-                            .bg(rgb(views::LIFE_BADGE_BACKGROUND))
+                            .bg(rgba(views::BADGE_BACKGROUND))
                             .px(px(4.0))
                             .child("x3"),
                     )

@@ -9,7 +9,6 @@ use crate::views;
 #[derive(IntoElement)]
 pub struct PlayerArea {
     pub player: Entity,
-    pub label: String,
     pub life: i32,
     pub library_count: usize,
     pub graveyard_count: usize,
@@ -17,6 +16,7 @@ pub struct PlayerArea {
     pub battlefield: Vec<CardSnapshot>,
     pub hand: Vec<CardSnapshot>,
     pub is_opponent: bool,
+    pub has_priority: bool,
     pub on_card_click: Option<views::CardClickResolver>,
     pub on_hover: Option<views::HoverResolver>,
     pub layout: layout::BoardLayout,
@@ -29,13 +29,24 @@ impl RenderOnce for PlayerArea {
 
 #[atomic_delegates]
 impl PlayerArea {
-    pub(crate) fn hidden_hand_strip(&self) -> gpui::AnyElement {}
+    pub(crate) fn hidden_hand_strip(&self, scale_factor: f32) -> gpui::AnyElement {}
+
+    pub(crate) fn avatar_shadows(has_priority: bool, scale: f32) -> Vec<gpui::BoxShadow> {}
+
+    pub(crate) fn life_text_size(life: i32, scale: f32) -> f32 {}
+
+    pub(crate) fn person_outline(scale: f32) -> gpui::AnyElement {}
 
     pub(crate) fn avatar(&self) -> gpui::AnyElement {}
 
     pub(crate) fn piles(&self) -> gpui::AnyElement {}
 
-    pub(crate) fn battlefield_rows(&self, layout: &layout::BoardLayout) -> Vec<gpui::AnyElement> {}
+    pub(crate) fn battlefield_rows(
+        &self,
+        layout: &layout::BoardLayout,
+        scale_factor: f32,
+    ) -> Vec<gpui::AnyElement> {
+    }
 
     pub(crate) fn shown_field_rows(
         &self,
@@ -48,6 +59,7 @@ impl PlayerArea {
         slot: &layout::FieldSlot,
         tile_width: f32,
         tile_height: f32,
+        scale_factor: f32,
     ) -> gpui::AnyElement {
     }
 
@@ -93,7 +105,6 @@ mod tests {
                 let area = match state {
                     PlayerAreaPreviewState::OpeningSeat => PlayerArea {
                         player: snapshot.id,
-                        label: "Player 1".to_owned(),
                         life: snapshot.life,
                         library_count: snapshot.library.len(),
                         graveyard_count: snapshot.graveyard.len(),
@@ -101,13 +112,13 @@ mod tests {
                         battlefield: snapshot.battlefield.clone(),
                         hand: snapshot.hand.clone(),
                         is_opponent: false,
+                        has_priority: false,
                         on_card_click: None,
                         on_hover: None,
                         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
                     },
                     PlayerAreaPreviewState::DamagedSeatWithTappedCreature => PlayerArea {
                         player: snapshot.id,
-                        label: "Player 2".to_owned(),
                         life: snapshot.life,
                         library_count: snapshot.library.len(),
                         graveyard_count: snapshot.graveyard.len(),
@@ -115,6 +126,7 @@ mod tests {
                         battlefield: snapshot.battlefield.clone(),
                         hand: snapshot.hand.clone(),
                         is_opponent: true,
+                        has_priority: false,
                         on_card_click: None,
                         on_hover: None,
                         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
@@ -135,7 +147,6 @@ mod tests {
         let snapshot = host.snapshot().players.first().expect("two players").clone();
         let view = PlayerArea {
             player: Entity::from(player),
-            label: "Player 1".to_owned(),
             life: snapshot.life,
             library_count: snapshot.library.len(),
             graveyard_count: snapshot.graveyard.len(),
@@ -143,11 +154,11 @@ mod tests {
             battlefield: snapshot.battlefield,
             hand: snapshot.hand,
             is_opponent: false,
+            has_priority: false,
             on_card_click: None,
             on_hover: None,
             layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
         };
-        assert_eq!(view.label, "Player 1");
         assert_eq!(view.life, 20);
         assert_eq!(view.hand.len(), 7);
         assert!(!view.is_opponent);

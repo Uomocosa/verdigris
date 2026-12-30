@@ -2,7 +2,9 @@
 mod basic;
 mod busy_board_engine;
 mod busy_board_many_engine;
+mod can_attack_engine;
 mod engine_for_preview;
+mod playable_board_engine;
 mod preview_card_tap;
 mod preview_config;
 mod preview_hand_fan;
@@ -18,7 +20,9 @@ pub use basic::{
 };
 pub use busy_board_engine::busy_board_engine;
 pub use busy_board_many_engine::busy_board_many_engine;
+pub use can_attack_engine::can_attack_engine;
 pub use engine_for_preview::engine_for_preview;
+pub use playable_board_engine::playable_board_engine;
 pub use preview_card_tap::PreviewCardTap;
 pub use preview_config::preview_config;
 pub use preview_hand_fan::PreviewHandFan;

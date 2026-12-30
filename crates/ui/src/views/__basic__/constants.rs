@@ -36,11 +36,12 @@ pub const HAND_FAN_NEAR_SPREAD: f32 = 24.0;
 /// Distance the next neighbours of a hovered card move aside, in px.
 pub const HAND_FAN_FAR_SPREAD: f32 = 12.0;
 
-/// Blur of the cyan glow around an actionable card, in px.
-pub const CARD_GLOW_BLUR: f32 = 14.0;
+/// Blur of the cyan playable glow around a card, in px: cyan means only
+/// "you can play this now" (one meaning per colour).
+pub const CARD_GLOW_BLUR: f32 = 16.0;
 
-/// Spread of the cyan glow around an actionable card, in px.
-pub const CARD_GLOW_SPREAD: f32 = 2.0;
+/// Spread of the cyan playable glow around a card, in px.
+pub const CARD_GLOW_SPREAD: f32 = 4.0;
 
 /// Thin black frame around a card tile or count stack.
 pub const CARD_BORDER: u32 = 0x0000_0000;
@@ -52,9 +53,6 @@ pub const CARD_BACK_TINT: u32 = 0x001b_2a44;
 /// drawn into the tapped picture by `mirrorworks`.
 pub const TAPPED_TILT_DEG: f32 = 12.0;
 
-/// Background of the life badge.
-pub const LIFE_BADGE_BACKGROUND: u32 = 0x003a_3a4a;
-
 /// Dark rounded plate shared by life, phase and count badges (RRGGBBAA, 85%).
 pub const PLATE_BACKGROUND: u32 = 0x1418_1cd9;
 
@@ -64,8 +62,47 @@ pub const GOLD_RIM: u32 = 0xc9a2_4a99;
 /// Faint gold rim used by an empty pile (RRGGBBAA, 25%).
 pub const GOLD_RIM_FAINT: u32 = 0xc9a2_4a40;
 
-/// Cyan rim/shadow for a card or action that can be taken (RRGGBBAA, 90%).
-pub const ACTIONABLE_GLOW: u32 = 0x35d0_ffe6;
+/// Cyan shadow of a card that can be played now (RRGGBBAA, 63%).
+pub const PLAYABLE_GLOW: u32 = 0x35d0_ffa0;
+
+/// Hard ring drawn around the avatar of the player who has priority (117.1).
+pub const PRIORITY_RING: u32 = 0x00ff_e2a0;
+
+/// Soft glow around the avatar of the player who has priority (RRGGBBAA, 56%).
+pub const PRIORITY_GLOW: u32 = 0xffc8_5a90;
+
+/// Transparency of a button nothing can be pressed on.
+pub const DISABLED_OPACITY: f32 = 0.45;
+
+/// Drop shadow under the main button and the avatars: black at 67% (RRGGBBAA).
+pub const BUTTON_SHADOW: u32 = 0x0000_00ab;
+
+/// Gradient start of the brass avatar ring.
+pub const AVATAR_RING_FROM: u32 = 0x00d9_b56a;
+
+/// Gradient end of the brass avatar ring.
+pub const AVATAR_RING_TO: u32 = 0x007a_5a25;
+
+/// Gradient start of the life plate.
+pub const LIFE_PLATE_FROM: u32 = 0x0030_343a;
+
+/// Gradient end of the life plate.
+pub const LIFE_PLATE_TO: u32 = 0x0015_171b;
+
+/// Pale cream text on stone: count badges, turn text and toasts.
+pub const CREAM_TEXT: u32 = 0x00f3_ead0;
+
+/// Background of a count badge (RRGGBBAA, 91%).
+pub const BADGE_BACKGROUND: u32 = 0x1417_1ce8;
+
+/// Fill of the lit turn mark.
+pub const PHASE_LIT: u32 = 0x00ff_d98a;
+
+/// Edge of the lit turn mark.
+pub const PHASE_LIT_EDGE: u32 = 0x00ff_f3d0;
+
+/// Dark fill of a turn mark that is not lit (RRGGBBAA, 67%).
+pub const PHASE_DARK: u32 = 0x0b0d_10aa;
 
 /// Orange-gold rim for a hovered or inspected card.
 pub const SELECTED_GLOW: u32 = 0xffa5_31ff;
@@ -80,32 +117,34 @@ pub const CARD_SHADOW_NEAR: u32 = 0x0000_00bb;
 pub const CARD_SHADOW_FAR: u32 = 0x0000_0088;
 
 /// Gradient start of the local player's avatar.
-pub const PLAYER_ONE_TINT: u32 = 0x002f_6fb0;
+pub const PLAYER_ONE_TINT: u32 = 0x003f_8fdc;
 
 /// Gradient end of the local player's avatar.
 pub const PLAYER_ONE_SHADE: u32 = 0x001d_4a78;
 
 /// Gradient start of the opponent's avatar.
-pub const PLAYER_TWO_TINT: u32 = 0x00b0_3a2f;
+pub const PLAYER_TWO_TINT: u32 = 0x00d0_523f;
 
 /// Gradient end of the opponent's avatar.
 pub const PLAYER_TWO_SHADE: u32 = 0x007a_2018;
 
-/// Gradient start of the glowing primary action button.
-pub const PRIMARY_FROM: u32 = 0x002a_7fd4;
+/// Gradient start of the main action button.
+pub const PRIMARY_FROM: u32 = 0x00f0_8a34;
 
-/// Gradient end of the glowing primary action button.
-pub const PRIMARY_TO: u32 = 0x001a_4f9a;
+/// Gradient end of the main action button.
+pub const PRIMARY_TO: u32 = 0x00b9_500f;
 
-/// Muted grey for phase text and secondary actions.
-pub const MUTED_TEXT: u32 = 0x00c8_c8c8;
+/// Gradient start of the main action button under the mouse: a bit lighter.
+pub const PRIMARY_HOVER_FROM: u32 = 0x00ff_a04d;
 
-/// Diameter of the round count badge on a pile.
-pub const COUNT_BADGE_SIZE: f32 = 20.0;
+/// Gradient end of the main action button under the mouse: a bit lighter.
+pub const PRIMARY_HOVER_TO: u32 = 0x00cd_6520;
 
-/// Blur and spread of the primary button's cyan glow in pixels.
-pub const PRIMARY_GLOW_BLUR: f32 = 14.0;
-pub const PRIMARY_GLOW_SPREAD: f32 = 2.0;
+/// Gradient start of a quiet button.
+pub const QUIET_FROM: u32 = 0x003b_4048;
+
+/// Gradient end of a quiet button.
+pub const QUIET_TO: u32 = 0x0023_272d;
 
 /// Fixed width of the About panel and the first-run dialog (RRGGBBAA-free, pixels).
 pub const ABOUT_PANEL_WIDTH: f32 = 460.0;
