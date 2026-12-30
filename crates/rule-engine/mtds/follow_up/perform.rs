@@ -2,7 +2,7 @@ use bevy::prelude::Commands;
 
 use crate::events;
 use crate::rules;
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 pub fn perform(
     follow_up: &rules::FollowUp,
@@ -26,7 +26,7 @@ mod tests {
     use crate::events;
     use crate::testing::*;
     use crate::{effects, rules};
-    use vocabulary::logic::event::Event as _;
+    use magic_vocabulary::logic::event::Event as _;
 
     use super::perform;
 

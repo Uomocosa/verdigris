@@ -4,7 +4,7 @@ use frogmyr::Literal;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::datalog;
 use crate::effects;
@@ -149,7 +149,7 @@ mod tests {
                                 == vec![
                                     Term::Var(datalog::X_VAR),
                                     Term::Val(Value::Sym(datalog::Solver::zone_name(
-                                        vocabulary::terms::ZoneName::Graveyard,
+                                        magic_vocabulary::terms::ZoneName::Graveyard,
                                     ))),
                                 ]
                 )),

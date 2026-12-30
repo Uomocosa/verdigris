@@ -10,7 +10,7 @@ use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 type LockingInTheTotalCost<'w, 's> = Query<
     'w,
@@ -325,7 +325,7 @@ fn payment_queue(
     let mut colored: Vec<terms::CostPart> = Vec::new();
     let mut generic: Vec<terms::CostPart> = Vec::new();
     for modification in
-        characteristics.keywords.iter().flat_map(vocabulary::logic::Keyword::abilities)
+        characteristics.keywords.iter().flat_map(magic_vocabulary::logic::Keyword::abilities)
     {
         let effects::Modification::Rule(rule) = modification else {
             continue;
@@ -354,7 +354,7 @@ fn payment_queue(
         }
     }
     for slot in 0..total.hybrid.len() {
-        let Some((first, second)) = vocabulary::logic::hybrid_pair(slot) else {
+        let Some((first, second)) = magic_vocabulary::logic::hybrid_pair(slot) else {
             continue;
         };
         let count = total.hybrid.get(slot).copied().unwrap_or(0);
@@ -462,8 +462,9 @@ mod tests {
 
     #[test]
     fn thalia_does_not_tax_a_face_down_spell() -> TestResult {
-        let morph =
-            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let morph = magic_vocabulary::terms::CastForm::FaceDown(
+            magic_vocabulary::terms::KeywordId("702.37a/morph"),
+        );
         let (mut game, [p1, _p2]) = MockGame::new([
             P1.battlefield([THALIA_GUARDIAN_OF_THRABEN]).hand([ZOETIC_CAVERN]).mana_pool(mana![3]),
             P2,

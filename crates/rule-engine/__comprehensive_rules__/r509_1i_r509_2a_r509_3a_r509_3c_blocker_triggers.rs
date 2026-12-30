@@ -51,10 +51,11 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
 
-    const DEVOTED_RETAINER: Card = Card::from_reference(vocabulary::testing::DEVOTED_RETAINER);
-    const FROST_GIANT: Card = Card::from_reference(vocabulary::testing::FROST_GIANT);
-    const KHENRA_ETERNAL: Card = Card::from_reference(vocabulary::testing::KHENRA_ETERNAL);
-    const MTENDA_HERDER: Card = Card::from_reference(vocabulary::testing::MTENDA_HERDER);
+    const DEVOTED_RETAINER: Card =
+        Card::from_reference(magic_vocabulary::testing::DEVOTED_RETAINER);
+    const FROST_GIANT: Card = Card::from_reference(magic_vocabulary::testing::FROST_GIANT);
+    const KHENRA_ETERNAL: Card = Card::from_reference(magic_vocabulary::testing::KHENRA_ETERNAL);
+    const MTENDA_HERDER: Card = Card::from_reference(magic_vocabulary::testing::MTENDA_HERDER);
 
     #[test]
     fn a_blocker_triggers_then_grows_once_the_trigger_resolves() -> TestResult {

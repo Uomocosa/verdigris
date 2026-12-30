@@ -25,7 +25,7 @@ fn declining_the_suspend_cast_leaves_the_card_exiled_with_no_time_counters() -> 
         game.play([p1.pass_priority(), p2.pass_priority()])?;
     }
     assert_eq!(
-        game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(vocabulary::TIME)),
+        game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(magic_vocabulary::TIME)),
         0
     );
     for _ in 0..40 {
@@ -43,7 +43,7 @@ fn declining_the_suspend_cast_leaves_the_card_exiled_with_no_time_counters() -> 
         "702.62a: if you don’t, it remains exiled"
     );
     assert_eq!(
-        game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(vocabulary::TIME)),
+        game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(magic_vocabulary::TIME)),
         0
     );
     Ok(())
@@ -59,7 +59,7 @@ fn a_creature_cast_by_suspend_has_haste_until_its_controller_loses_control() -> 
     game.play([p1.suspend(baloth)])?;
     let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(DURKWOOD_BALOTH)?;
     assert_eq!(
-        game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(vocabulary::TIME)),
+        game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(magic_vocabulary::TIME)),
         5
     );
 
@@ -70,7 +70,7 @@ fn a_creature_cast_by_suspend_has_haste_until_its_controller_loses_control() -> 
         game.play([p1.pass_priority(), p2.pass_priority()])?;
     }
     assert_eq!(
-        game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(vocabulary::TIME)),
+        game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(magic_vocabulary::TIME)),
         0
     );
     for _ in 0..40 {
@@ -251,7 +251,7 @@ fn a_sorcery_speed_card_can_be_suspended_on_an_opponents_turn_with_leyline_of_an
 
     let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(ANCESTRAL_VISION)?;
     assert_eq!(
-        game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(vocabulary::TIME)),
+        game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(magic_vocabulary::TIME)),
         4,
         "702.62a: exiled with four time counters"
     );

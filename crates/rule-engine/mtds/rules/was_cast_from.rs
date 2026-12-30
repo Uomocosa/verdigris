@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::rules;
 use crate::stack;
@@ -42,7 +42,7 @@ mod tests {
     use crate::testing::P1;
     use crate::testing::P2;
     use crate::testing::TestResult;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::was_cast_from;
 

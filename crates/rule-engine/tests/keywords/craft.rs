@@ -3,7 +3,7 @@ use crate::cards;
 use crate::mana;
 use crate::testing::*;
 use crate::{BATTLEFIELD, EXILE, GRAVEYARD};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn craft_exiles_the_permanent_and_a_material_and_returns_it_transformed() -> TestResult {

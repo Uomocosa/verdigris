@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::rules;
 use crate::stack;
@@ -36,7 +36,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::paid_additional_cost;
 

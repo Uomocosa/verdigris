@@ -145,7 +145,8 @@ mod tests {
         game.play([p1.suspend(vision)])?;
         let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(ANCESTRAL_VISION)?;
         let time_counters = |game: &MockGame| {
-            game.get::<counters::Counters>(exiled).map_or(0, |held| held.get(vocabulary::TIME))
+            game.get::<counters::Counters>(exiled)
+                .map_or(0, |held| held.get(magic_vocabulary::TIME))
         };
         assert_eq!(time_counters(&game), 4);
 

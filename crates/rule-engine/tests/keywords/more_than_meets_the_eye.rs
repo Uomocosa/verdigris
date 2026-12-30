@@ -2,7 +2,7 @@ use crate::cards;
 use crate::mana;
 use crate::testing::*;
 use crate::{BATTLEFIELD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn cyclonus_cast_converted_enters_with_its_back_face_up() -> TestResult {

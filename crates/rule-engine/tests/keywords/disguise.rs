@@ -9,8 +9,9 @@ use crate::testing::*;
 
 #[test]
 fn without_the_disguise_cost_turning_face_up_is_not_listed_as_legal_and_is_refused() -> TestResult {
-    let disguise =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.168a/disguise"));
+    let disguise = magic_vocabulary::terms::CastForm::FaceDown(magic_vocabulary::terms::KeywordId(
+        "702.168a/disguise",
+    ));
     let (mut game, [p1, p2]) = MockGame::new([P1.hand([ALLEY_ASSAILANT]).mana_pool(mana![3]), P2]);
     let [alley] = game.player(p1).cards_in(HAND).exactly::<1>(ALLEY_ASSAILANT)?;
     game.play([
@@ -59,8 +60,9 @@ fn without_the_disguise_cost_turning_face_up_is_not_listed_as_legal_and_is_refus
 
 #[test]
 fn alley_assailant_cast_face_down_has_ward_and_its_turn_up_trigger_resolves() -> TestResult {
-    let disguise =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.168a/disguise"));
+    let disguise = magic_vocabulary::terms::CastForm::FaceDown(magic_vocabulary::terms::KeywordId(
+        "702.168a/disguise",
+    ));
     let (mut game, [p1, p2]) =
         MockGame::new([P1.hand([ALLEY_ASSAILANT]).mana_pool(mana![3, 4, B, B]), P2]);
     let [alley] = game.player(p1).cards_in(HAND).exactly::<1>(ALLEY_ASSAILANT)?;
@@ -80,7 +82,9 @@ fn alley_assailant_cast_face_down_has_ward_and_its_turn_up_trigger_resolves() ->
         );
         assert_eq!(spell.mana_value, 0, "702.168a: no mana cost on the stack");
         assert!(
-            spell.keywords.contains(&vocabulary::keywords::ward(vocabulary::cost![2])),
+            spell.keywords.contains(&magic_vocabulary::keywords::ward(magic_vocabulary::cost![
+                2
+            ])),
             "702.168a: ward {{2}} on the stack, got {:?}",
             spell.keywords
         );
@@ -109,7 +113,9 @@ fn alley_assailant_cast_face_down_has_ward_and_its_turn_up_trigger_resolves() ->
             "702.168a: no subtypes face down"
         );
         assert!(
-            permanent.keywords.contains(&vocabulary::keywords::ward(vocabulary::cost![2])),
+            permanent.keywords.contains(&magic_vocabulary::keywords::ward(
+                magic_vocabulary::cost![2]
+            )),
             "702.168a: ward {{2}} on the battlefield, got {:?}",
             permanent.keywords
         );
@@ -131,7 +137,9 @@ fn alley_assailant_cast_face_down_has_ward_and_its_turn_up_trigger_resolves() ->
             "702.168d: normal characteristics again"
         );
         assert!(
-            !permanent.keywords.contains(&vocabulary::keywords::ward(vocabulary::cost![2])),
+            !permanent.keywords.contains(&magic_vocabulary::keywords::ward(
+                magic_vocabulary::cost![2]
+            )),
             "708.2a: the listed ward {{2}} ends when turned face up, got {:?}",
             permanent.keywords
         );
@@ -158,8 +166,9 @@ fn alley_assailant_cast_face_down_has_ward_and_its_turn_up_trigger_resolves() ->
 
 #[test]
 fn bubble_smuggler_turned_face_up_puts_four_plus_one_plus_one_counters_on_it() -> TestResult {
-    let disguise =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.168a/disguise"));
+    let disguise = magic_vocabulary::terms::CastForm::FaceDown(magic_vocabulary::terms::KeywordId(
+        "702.168a/disguise",
+    ));
     let (mut game, [p1, p2]) =
         MockGame::new([P1.hand([BUBBLE_SMUGGLER]).mana_pool(mana![3, 5, U]), P2]);
     let [smuggler] = game.player(p1).cards_in(HAND).exactly::<1>(BUBBLE_SMUGGLER)?;

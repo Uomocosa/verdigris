@@ -15,7 +15,7 @@ pub(super) const TEST_ENLIST_RIDER: Card = Card {
 
 #[test]
 fn exalted_pumps_a_creature_that_attacks_alone_once_per_instance() -> TestResult {
-    const AKRASAN_SQUIRE: Card = Card::from_reference(vocabulary::testing::AKRASAN_SQUIRE);
+    const AKRASAN_SQUIRE: Card = Card::from_reference(magic_vocabulary::testing::AKRASAN_SQUIRE);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([AKRASAN_SQUIRE, AKRASAN_SQUIRE, GRIZZLY_BEARS, GRIZZLY_BEARS]),
         P2,
@@ -119,7 +119,7 @@ fn exalted_pumps_a_creature_that_attacks_alone_once_per_instance() -> TestResult
 
 #[test]
 fn exalted_on_an_opponents_permanent_does_not_trigger_for_a_lone_attacker() -> TestResult {
-    const AKRASAN_SQUIRE: Card = Card::from_reference(vocabulary::testing::AKRASAN_SQUIRE);
+    const AKRASAN_SQUIRE: Card = Card::from_reference(magic_vocabulary::testing::AKRASAN_SQUIRE);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([GRIZZLY_BEARS]),
         P2.battlefield([AKRASAN_SQUIRE]),

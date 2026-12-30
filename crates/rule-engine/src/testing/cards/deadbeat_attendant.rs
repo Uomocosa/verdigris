@@ -1,4 +1,4 @@
 use crate::testing;
 
 pub const DEADBEAT_ATTENDANT: testing::Card =
-    testing::Card::from_reference(vocabulary::testing::DEADBEAT_ATTENDANT);
+    testing::Card::from_reference(magic_vocabulary::testing::DEADBEAT_ATTENDANT);

@@ -6,8 +6,8 @@ use crate::rules;
 use crate::testing::*;
 use crate::{BATTLEFIELD, HAND};
 use bevy::ecs::system::RunSystemOnce;
-use vocabulary::prelude::VEHICLE;
-use vocabulary::terms;
+use magic_vocabulary::prelude::VEHICLE;
+use magic_vocabulary::terms;
 
 #[test]
 fn crew_taps_another_creature_and_the_vehicle_becomes_a_creature_until_end_of_turn() -> TestResult {

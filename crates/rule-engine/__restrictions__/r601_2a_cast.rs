@@ -40,7 +40,7 @@ pub fn r601_2a_cast() -> Vec<rules::Restriction> {
         forbid(
             !(Cast::SPELL.is_in(HAND_ZONE.of(Cast::CASTER))
                 | (Cast::SPELL.is_in(COMMAND_ZONE.of(Cast::CASTER))
-                    & Cast::SPELL.is_a(vocabulary::card_text::commander()))),
+                    & Cast::SPELL.is_a(magic_vocabulary::card_text::commander()))),
         )
         .citing(cast::NOT_IN_HAND),
         forbid(!Cast::SPELL.is_owned_by(Cast::CASTER)).citing(cast::NOT_OWNED),
@@ -58,7 +58,7 @@ mod tests {
     use crate::datalog::assert_datalog::assert_datalog;
     use crate::datalog::relations::*;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;

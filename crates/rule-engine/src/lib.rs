@@ -1,6 +1,6 @@
 #![recursion_limit = "256"]
 #![cfg_attr(test, allow(clippy::panic_in_result_fn))]
-pub use vocabulary::{cost, mana_symbol};
+pub use magic_vocabulary::{cost, mana_symbol};
 pub mod abilities;
 pub mod actions;
 mod attempt;
@@ -15,7 +15,7 @@ pub mod declarations;
 pub mod effects;
 #[path = "../__restrictions__/mod.rs"]
 mod restrictions;
-pub use vocabulary::events;
+pub use magic_vocabulary::events;
 mod game;
 mod game_mut;
 pub mod history;
@@ -60,8 +60,8 @@ pub use constants::{
 pub use effects::{
     another, any_target, attacking, controlled_by, creature, enchantment, spell, token,
 };
-pub use vocabulary::PLAYER;
-pub use vocabulary::{
+pub use magic_vocabulary::PLAYER;
+pub use magic_vocabulary::{
     ATTACK, ATTACK_ALONE, ATTRACTION, BATTLEFIELD, BEGINNING_OF_COMBAT, CITYS_BLESSING, CLEANUP,
     COMBAT_DAMAGE, COMMAND_ZONE, COMMANDER_RETURN_ASKED, DAMAGE_MARKED, DECLARE_ATTACKERS,
     DECLARE_BLOCKERS, END_STEP, EQUIPMENT, EXILE, EXILED, FACE_DOWN, FACE_DOWN_CONSPIRACY,

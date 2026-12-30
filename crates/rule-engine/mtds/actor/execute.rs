@@ -1,4 +1,4 @@
-use vocabulary::logic::{Action, Outcome};
+use magic_vocabulary::logic::{Action, Outcome};
 
 use crate::Attempt;
 use crate::events;
@@ -27,8 +27,8 @@ pub fn execute(actor: &mut sdk::Actor, outcome: &Outcome, cause: rules::EventId)
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::{Entity, MessageReader};
-    use vocabulary::logic::Outcome;
-    use vocabulary::prelude::{GRAVEYARD, put, top};
+    use magic_vocabulary::logic::Outcome;
+    use magic_vocabulary::prelude::{GRAVEYARD, put, top};
 
     use crate::Attempt;
     use crate::HAND;
@@ -58,7 +58,8 @@ mod tests {
                 assert_eq!(outcome.actions.len(), 1);
             })
             .unwrap();
-        let top_outcome = put(top(1).of(vocabulary::LIBRARY.of(p2.id))).into(GRAVEYARD.of(p2.id));
+        let top_outcome =
+            put(top(1).of(magic_vocabulary::LIBRARY.of(p2.id))).into(GRAVEYARD.of(p2.id));
         game.app
             .world_mut()
             .run_system_once(move |mut actor: Actor| {

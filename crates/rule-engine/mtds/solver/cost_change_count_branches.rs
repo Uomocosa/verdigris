@@ -143,11 +143,11 @@ mod tests {
             );
             assert!(branches.iter().all(|branch| !branch.is_empty()));
             let counted_increase = rules::Change::CostIncrease {
-                amount: vocabulary::terms::CostAmount {
+                amount: magic_vocabulary::terms::CostAmount {
                     mana: cost![1],
-                    per: Some(vocabulary::terms::Count::Matching(
-                        vocabulary::card_text::artifact()
-                            & vocabulary::card_text::controlled_by(vocabulary::YOU),
+                    per: Some(magic_vocabulary::terms::Count::Matching(
+                        magic_vocabulary::card_text::artifact()
+                            & magic_vocabulary::card_text::controlled_by(magic_vocabulary::YOU),
                     )),
                     paid_with: None,
                 },

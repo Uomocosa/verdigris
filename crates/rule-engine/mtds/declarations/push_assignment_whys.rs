@@ -90,7 +90,7 @@ mod tests {
     use crate::turns;
     use bevy::prelude::Entity;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() -> TestResult {

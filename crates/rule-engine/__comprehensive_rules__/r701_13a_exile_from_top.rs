@@ -10,8 +10,8 @@ use crate::events;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::logic::event::Event as _;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event as _;
+use magic_vocabulary::terms;
 
 /// 701.13a To exile an object, move it to the exile zone from wherever it is. See rule 406,
 /// “Exile.”
@@ -223,7 +223,7 @@ mod tests {
     const EXILE_CAST_AND_GAIN: Card = Card {
         name: TestCardName("Exile Cast And Gain"),
         definition: || {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             cards::sorcery("Exile Cast And Gain", cost![W]).spell(
                 exile_from_top_of(LIBRARY.of(YOU)).until(card_type(CREATURE)).then(|exiled| {
                     YOU.may(cast_without_paying(exiled.last()))

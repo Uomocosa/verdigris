@@ -24,7 +24,7 @@ pub fn push_companion_actions(
         }
         let has_companion_ability = answers.rules.definitions.get(card).is_ok_and(|definition| {
             definition
-                .special_action_for(vocabulary::terms::KeywordId("702.139/companion"))
+                .special_action_for(magic_vocabulary::terms::KeywordId("702.139/companion"))
                 .is_some()
         });
         if !has_companion_ability {

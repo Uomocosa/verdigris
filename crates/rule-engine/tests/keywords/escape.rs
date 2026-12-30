@@ -5,7 +5,7 @@ use crate::mana;
 use crate::stack;
 use crate::testing::*;
 use crate::{BATTLEFIELD, EXILE, GRAVEYARD, PLUS_ONE_PLUS_ONE};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn casting_ox_of_agonas_with_escape_exiles_eight_chosen_cards_and_enters_with_a_counter()

@@ -11,7 +11,7 @@ pub enum TestAbility {
     },
     ActivatedAt {
         source: Entity,
-        ability: vocabulary::terms::AbilityIndex,
+        ability: magic_vocabulary::terms::AbilityIndex,
     },
     Only {
         source: Entity,
@@ -28,7 +28,7 @@ impl TestAbility {
     pub fn activated_ability(
         self,
         game: &testing::MockGame,
-    ) -> Option<vocabulary::terms::AbilityIndex> {
+    ) -> Option<magic_vocabulary::terms::AbilityIndex> {
     }
 }
 

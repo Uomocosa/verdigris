@@ -61,7 +61,7 @@ pub fn r116_2f_suspend_special_action(
                 card,
                 player: action.player,
             },
-            vocabulary::terms::KeywordId("702.62a/suspend"),
+            magic_vocabulary::terms::KeywordId("702.62a/suspend"),
             datalog::Solver::suspend_legality,
             |card| actions::Rejected::CannotSuspend { card },
             "702.62a: cannot suspend",
@@ -101,7 +101,7 @@ mod tests {
 
         let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(ANCESTRAL_VISION)?;
         assert_eq!(
-            game.get::<counters::Counters>(*exiled).map(|held| held.get(vocabulary::TIME)),
+            game.get::<counters::Counters>(*exiled).map(|held| held.get(magic_vocabulary::TIME)),
             Some(4),
             "702.62a: exiled with four time counters on it"
         );

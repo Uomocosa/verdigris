@@ -11,8 +11,8 @@ use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PaymentChoice {

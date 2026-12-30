@@ -6,7 +6,7 @@ use crate::prelude::*;
 use crate::stack;
 use crate::testing::*;
 use crate::turns;
-use vocabulary::{OX, RED, WARRIOR};
+use magic_vocabulary::{OX, RED, WARRIOR};
 
 const DALKOVAN_PACKBEASTS: Card = Card {
     name: TestCardName("Dalkovan Packbeasts"),
@@ -22,7 +22,9 @@ const DALKOVAN_PACKBEASTS: Card = Card {
 
 const WARRIOR_TOKEN: Card = Card {
     name: TestCardName("Warrior Token"),
-    definition: || vocabulary::card_text::cards::token([RED]).creature(pt!(1, 1)).subtype(WARRIOR),
+    definition: || {
+        magic_vocabulary::card_text::cards::token([RED]).creature(pt!(1, 1)).subtype(WARRIOR)
+    },
 };
 
 #[test]

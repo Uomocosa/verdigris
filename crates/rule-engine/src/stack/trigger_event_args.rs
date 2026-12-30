@@ -1,5 +1,5 @@
-use vocabulary::logic::{self, event::Event};
-use vocabulary::terms::{ArgId, EventId};
+use magic_vocabulary::logic::{self, event::Event};
+use magic_vocabulary::terms::{ArgId, EventId};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TriggerEventArgs {
@@ -42,9 +42,9 @@ mod tests {
 
     use crate::events;
     use crate::stack;
-    use vocabulary::logic;
-    use vocabulary::logic::event::Event;
-    use vocabulary::terms;
+    use magic_vocabulary::logic;
+    use magic_vocabulary::logic::event::Event;
+    use magic_vocabulary::terms;
 
     #[test]
     fn test_usage() {

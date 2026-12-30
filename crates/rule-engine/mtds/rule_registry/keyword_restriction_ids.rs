@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use crate::effects;
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
     terms::ALL
@@ -23,7 +23,7 @@ pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
 #[cfg(test)]
 mod tests {
     use crate::keywords;
-    use vocabulary::keywords::{fear, horsemanship, intimidate};
+    use magic_vocabulary::keywords::{fear, horsemanship, intimidate};
 
     use super::keyword_restriction_ids;
 

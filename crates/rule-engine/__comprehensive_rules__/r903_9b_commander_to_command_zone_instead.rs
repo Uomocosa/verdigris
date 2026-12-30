@@ -4,7 +4,7 @@ use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::zones;
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 /// 903.9b If a commander would be put into its owner’s hand or library from anywhere, its owner
 /// may put it into the command zone instead. This replacement effect may apply more than once to
@@ -63,11 +63,12 @@ pub fn r903_9b_commander_to_command_zone_instead(
         applies = true,
         "its owner may put it into the command zone instead"
     );
-    let owner_ref = vocabulary::terms::arg_ref::OWNER;
-    let mut effect: logic::Effect =
-        vocabulary::card_text::put(vocabulary::terms::ArgRef::Arg(events::MoveToZone::OBJECT))
-            .into(vocabulary::COMMAND_ZONE.of(owner_ref))
-            .into();
+    let owner_ref = magic_vocabulary::terms::arg_ref::OWNER;
+    let mut effect: logic::Effect = magic_vocabulary::card_text::put(
+        magic_vocabulary::terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+    )
+    .into(magic_vocabulary::COMMAND_ZONE.of(owner_ref))
+    .into();
     effect.may = Some(owner_ref.into());
     let then = rules::Then::Effects(vec![effect]);
     let change = rules::Change::Instead {
@@ -289,7 +290,7 @@ mod tests {
                 rules::ReplacementOutcome::Replaced(rules::Then::Effects(effects))
                 if effects.iter().any(|effect| matches!(
                     effect.kind,
-                    vocabulary::terms::EffectKind::PutIntoZone { .. }
+                    magic_vocabulary::terms::EffectKind::PutIntoZone { .. }
                 ))
             )
         };
@@ -299,7 +300,7 @@ mod tests {
                 rules::ReplacementOutcome::Replaced(rules::Then::Effects(effects))
                 if effects
                     .iter()
-                    .any(|effect| matches!(effect.kind, vocabulary::terms::EffectKind::Exile))
+                    .any(|effect| matches!(effect.kind, magic_vocabulary::terms::EffectKind::Exile))
             )
         };
         let Some(actions::Choice::Replacement(first)) = game.pending_choice() else {

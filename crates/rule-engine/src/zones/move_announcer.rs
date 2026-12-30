@@ -36,7 +36,7 @@ impl MoveAnnouncer<'_, '_> {
         &mut self,
         object: Entity,
         cause: rules::EventId,
-        then: Option<Box<vocabulary::logic::Effect>>,
+        then: Option<Box<magic_vocabulary::logic::Effect>>,
     ) {
     }
 }

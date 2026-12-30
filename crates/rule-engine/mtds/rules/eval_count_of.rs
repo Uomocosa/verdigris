@@ -1,4 +1,4 @@
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::rules;
 
@@ -38,7 +38,7 @@ mod tests {
                     attacker: *bears,
                     player: p1.id,
                 };
-                let creatures = vocabulary::card_text::card_type(cards::CardType::Creature);
+                let creatures = magic_vocabulary::card_text::card_type(cards::CardType::Creature);
                 assert!(eval_count_of(
                     &answers,
                     &creatures,

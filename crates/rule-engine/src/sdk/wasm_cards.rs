@@ -1,6 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::resource::Resource;
-use vocabulary::logic::Cards;
+use magic_vocabulary::logic::Cards;
 
 pub const MAX_PLUGIN_CARD_BYTES: u32 = 262_144;
 
@@ -37,14 +37,15 @@ impl WasmCards {
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
-    use vocabulary::logic::{CardDefinition, CardRequest, Cards};
+    use magic_vocabulary::logic::{CardDefinition, CardRequest, Cards};
 
     use crate::sdk::{KnownCards, WasmCards};
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND, PLUS_ONE_PLUS_ONE, counters, mana};
 
-    const GUEST: &[u8] = include_bytes!("../../tests/fixtures/wasm_cards_guest/custom_cards.wasm");
+    const GUEST: &[u8] =
+        include_bytes!("../../../../plugins/examples/custom-cards/custom_cards.wasm");
 
     #[test]
     fn test_usage() {
@@ -69,43 +70,43 @@ mod tests {
     #[test]
     fn cards_from_the_wasm_equal_cards_written_natively() {
         fn moss_librarian_native() -> CardDefinition {
-            use vocabulary::prelude::*;
-            const OVERGROW: vocabulary::terms::KeywordId =
-                vocabulary::terms::KeywordId("moss/overgrow");
-            const OVERGROWS_ID: vocabulary::terms::DefinitionId =
-                vocabulary::terms::DefinitionId("moss/overgrows");
-            fn overgrows_default() -> vocabulary::logic::Definition {
-                let overgrows: vocabulary::logic::Definition<vocabulary::events::Mill> =
-                    vocabulary::logic::Definition::event::<vocabulary::events::Mill>()
+            use magic_vocabulary::prelude::*;
+            const OVERGROW: magic_vocabulary::terms::KeywordId =
+                magic_vocabulary::terms::KeywordId("moss/overgrow");
+            const OVERGROWS_ID: magic_vocabulary::terms::DefinitionId =
+                magic_vocabulary::terms::DefinitionId("moss/overgrows");
+            fn overgrows_default() -> magic_vocabulary::logic::Definition {
+                let overgrows: magic_vocabulary::logic::Definition<magic_vocabulary::events::Mill> =
+                    magic_vocabulary::logic::Definition::event::<magic_vocabulary::events::Mill>()
                         & by_ability(OVERGROW);
                 overgrows.into()
             }
-            const OVERGROWS: vocabulary::logic::Definition<vocabulary::events::Mill> =
-                vocabulary::logic::Definition::new(OVERGROWS_ID, overgrows_default);
-            let overgrow = vocabulary::logic::Keyword::from_plain(OVERGROW, {
+            const OVERGROWS: magic_vocabulary::logic::Definition<magic_vocabulary::events::Mill> =
+                magic_vocabulary::logic::Definition::new(OVERGROWS_ID, overgrows_default);
+            let overgrow = magic_vocabulary::logic::Keyword::from_plain(OVERGROW, {
                 let mill = whenever(THIS.provided(DEAL_COMBAT_DAMAGE), |_| YOU.mill(2));
-                vocabulary::terms::IntoModifications::into_modifications(mill)
+                magic_vocabulary::terms::IntoModifications::into_modifications(mill)
             });
             card! {
                 cards::creature("Moss Librarian", cost![1, G], pt!(1, 3));
                 overgrow,
                 when(THIS.provided(ENTER), |_| YOU.mill(3)),
                 whenever(YOU.provided(OVERGROWS), |_| YOU.gain_life(1)),
-                whenever(YOU.provided(GAIN_LIFE), |_| put_counters(vocabulary::terms::CounterAmount { count: vocabulary::terms::Amount::Fixed(1), kind: PLUS_ONE_PLUS_ONE }).on(THIS)),
+                whenever(YOU.provided(GAIN_LIFE), |_| put_counters(magic_vocabulary::terms::CounterAmount { count: magic_vocabulary::terms::Amount::Fixed(1), kind: PLUS_ONE_PLUS_ONE }).on(THIS)),
             }
         }
 
         fn quiet_lantern_native() -> CardDefinition {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             card! {
                 CardDefinition::from_artifact("Quiet Lantern", cost![2]);
-                all(creature() & controlled_by(YOU) & with(vocabulary::terms::KeywordId("moss/overgrow"))).get(pt!(+1, +1)),
+                all(creature() & controlled_by(YOU) & with(magic_vocabulary::terms::KeywordId("moss/overgrow"))).get(pt!(+1, +1)),
                 activated(tap(THIS), YOU.gain_life(1)),
             }
         }
 
         fn lightning_bolt_v2_native() -> CardDefinition {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             card! {
                 cards::instant("Lightning Bolt", cost![R])
                     .spell(THIS.deal(damage(4)).to(target(1, any_target())));
@@ -301,42 +302,42 @@ mod tests {
     #[test]
     fn bad_plugin_cards_are_refused_at_load() {
         fn entity_card() -> CardDefinition {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             card! {
                 cards::creature("Bad Entity", cost![1], pt!(1, 1));
-                whenever(YOU.provided(GAIN_LIFE), |_| put_counters(vocabulary::terms::CounterAmount { count: vocabulary::terms::Amount::Fixed(1), kind: PLUS_ONE_PLUS_ONE })
-                    .on(vocabulary::terms::ArgRef::Entity(Entity::from_bits(42)))),
+                whenever(YOU.provided(GAIN_LIFE), |_| put_counters(magic_vocabulary::terms::CounterAmount { count: magic_vocabulary::terms::Amount::Fixed(1), kind: PLUS_ONE_PLUS_ONE })
+                    .on(magic_vocabulary::terms::ArgRef::Entity(Entity::from_bits(42)))),
             }
         }
 
         fn unattached_card() -> CardDefinition {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             card! {
                 cards::creature("Bad Duration", cost![1], pt!(1, 1));
                 whenever(YOU.provided(GAIN_LIFE), |_| {
                     let mut effect = THIS.get(pt!(+1, +0)).until_end_of_turn();
                     effect.duration =
-                        vocabulary::terms::Duration::UntilUnattached(Entity::from_bits(9));
+                        magic_vocabulary::terms::Duration::UntilUnattached(Entity::from_bits(9));
                     effect
                 }),
             }
         }
 
         fn placeholder_card() -> CardDefinition {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             card! {
                 cards::creature("Placeholder Card", cost![1], pt!(1, 1));
-                whenever(YOU.provided(GAIN_LIFE), |_| put_counters(vocabulary::terms::CounterAmount { count: vocabulary::terms::Amount::Fixed(1), kind: PLUS_ONE_PLUS_ONE })
-                    .on(vocabulary::terms::ArgRef::Entity(Entity::PLACEHOLDER))),
+                whenever(YOU.provided(GAIN_LIFE), |_| put_counters(magic_vocabulary::terms::CounterAmount { count: magic_vocabulary::terms::Amount::Fixed(1), kind: PLUS_ONE_PLUS_ONE })
+                    .on(magic_vocabulary::terms::ArgRef::Entity(Entity::PLACEHOLDER))),
             }
         }
 
         fn moss_card() -> CardDefinition {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             card! {
                 cards::creature("Moss Librarian", cost![1, G], pt!(1, 3));
                 when(THIS.provided(ENTER), |_| YOU.mill(3)),
-                whenever(YOU.provided(GAIN_LIFE), |_| put_counters(vocabulary::terms::CounterAmount { count: vocabulary::terms::Amount::Fixed(1), kind: PLUS_ONE_PLUS_ONE }).on(THIS)),
+                whenever(YOU.provided(GAIN_LIFE), |_| put_counters(magic_vocabulary::terms::CounterAmount { count: magic_vocabulary::terms::Amount::Fixed(1), kind: PLUS_ONE_PLUS_ONE }).on(THIS)),
             }
         }
 
@@ -349,7 +350,7 @@ mod tests {
         };
         let moss = moss_card();
         let mut unnamed = moss.clone();
-        unnamed.name = vocabulary::terms::CardName::from("");
+        unnamed.name = magic_vocabulary::terms::CardName::from("");
         assert!(unnamed.name.is_empty());
         let mut oversized_claim = postcard::to_allocvec(&u32::MAX).unwrap();
         oversized_claim.extend_from_slice(&[0_u8; 4_096]);

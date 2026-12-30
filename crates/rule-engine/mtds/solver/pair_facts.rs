@@ -7,7 +7,7 @@ use crate::rules;
 use crate::zones;
 use frogmyr::Facts;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::datalog;
 
@@ -89,7 +89,7 @@ mod tests {
     use frogmyr::Facts;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::pair_facts;
 

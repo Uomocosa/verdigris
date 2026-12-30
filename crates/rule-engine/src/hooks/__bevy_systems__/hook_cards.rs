@@ -7,7 +7,7 @@ use crate::cards;
 use crate::rules;
 use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 use crate::rust;
-use vocabulary::logic::hook_event::HookEvent;
+use magic_vocabulary::logic::hook_event::HookEvent;
 
 pub fn hook_cards<E: HookEvent>(
     mut queue: ResMut<rules::HookQueue<E>>,

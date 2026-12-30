@@ -1,8 +1,8 @@
-use vocabulary::logic::{Condition, Filter};
-use vocabulary::terms;
+use magic_vocabulary::logic::{Condition, Filter};
+use magic_vocabulary::terms;
 
-use vocabulary::logic::All;
-use vocabulary::terms::Card;
+use magic_vocabulary::logic::All;
+use magic_vocabulary::terms::Card;
 
 use crate::Game;
 
@@ -35,7 +35,7 @@ mod tests {
 
     use crate::Game;
     use crate::testing::*;
-    use vocabulary::card_text::{creature, permanent};
+    use magic_vocabulary::card_text::{creature, permanent};
 
     use super::all;
 
@@ -51,7 +51,8 @@ mod tests {
                 assert_eq!(
                     all(
                         &game,
-                        permanent() & vocabulary::card_text::supertype(vocabulary::LEGENDARY)
+                        permanent()
+                            & magic_vocabulary::card_text::supertype(magic_vocabulary::LEGENDARY)
                     )
                     .len(),
                     1
@@ -59,14 +60,17 @@ mod tests {
                 assert_eq!(all(&game, creature()).len(), 2);
                 let legendary = all(
                     &game,
-                    permanent() & vocabulary::card_text::supertype(vocabulary::LEGENDARY),
+                    permanent()
+                        & magic_vocabulary::card_text::supertype(magic_vocabulary::LEGENDARY),
                 );
                 let isamaru = legendary.first().expect("the legendary permanent");
                 assert_eq!(isamaru.controller(), p1.id);
                 assert_eq!(
                     isamaru.name(),
-                    vocabulary::terms::Name {
-                        names: vec![vocabulary::terms::CardName::from("Isamaru, Hound of Konda")],
+                    magic_vocabulary::terms::Name {
+                        names: vec![magic_vocabulary::terms::CardName::from(
+                            "Isamaru, Hound of Konda"
+                        )],
                     }
                 );
             })

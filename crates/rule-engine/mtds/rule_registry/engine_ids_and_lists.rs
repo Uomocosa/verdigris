@@ -2,8 +2,8 @@ use crate::events;
 use crate::rules;
 #[cfg(any(test, feature = "testing"))]
 use crate::testing;
-use vocabulary::logic::event::Event;
-use vocabulary::logic::hook_event::HookEvent;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::logic::hook_event::HookEvent;
 
 pub fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restriction>>) {
     #[rustfmt::skip]
@@ -107,7 +107,7 @@ pub fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restrictio
 mod tests {
     use crate::events;
     use crate::rules;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::engine_ids_and_lists;
 

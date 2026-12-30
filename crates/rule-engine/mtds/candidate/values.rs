@@ -28,7 +28,7 @@ mod tests {
     use crate::datalog::Candidate;
     use crate::events;
     use crate::players;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::values;
 

@@ -1,7 +1,7 @@
 use crate::BATTLEFIELD;
 use crate::events;
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn hooks<E: Event>(
     answers: &rules::Rules,

@@ -13,7 +13,10 @@ pub fn skips_split_cast_restriction(
     target == rules::Target::event::<events::Cast>()
         && matches!(change, rules::Change::Restrict { .. })
         && holder == events::Cast::SPELL.into()
-        && answers.definitions.get(entity).is_ok_and(vocabulary::logic::CardDefinition::is_split)
+        && answers
+            .definitions
+            .get(entity)
+            .is_ok_and(magic_vocabulary::logic::CardDefinition::is_split)
 }
 
 #[cfg(test)]
@@ -34,8 +37,8 @@ mod tests {
         let [plain] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         let change = rules::Change::Restrict {
             holder: events::Cast::SPELL.into(),
-            restriction: vocabulary::logic::RestrictionId::rule("601.2a/test")
-                .restriction(vocabulary::logic::Condition::True),
+            restriction: magic_vocabulary::logic::RestrictionId::rule("601.2a/test")
+                .restriction(magic_vocabulary::logic::Condition::True),
         };
         game.app
             .world_mut()

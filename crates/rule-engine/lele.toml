@@ -7,7 +7,7 @@ e2e_test_dirs = ["tests"]
 [package]
 
 
-depends_on = ["frogmyr", "vocabulary-macros", "vocabulary"]
+depends_on = ["frogmyr", "vocabulary-macros", "magic-vocabulary"]
 
 
 [[boundary]]

@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::cards;
 use crate::datalog;
@@ -13,12 +13,12 @@ pub fn special_action_whys<E: Event>(
     card: Entity,
     player: players::PlayerId,
     event: &E,
-    subject: vocabulary::terms::ArgId,
+    subject: magic_vocabulary::terms::ArgId,
     restrictions: &rules::SpecialActionRestrictions,
-    keyword: vocabulary::terms::KeywordId,
+    keyword: magic_vocabulary::terms::KeywordId,
 ) -> Vec<rules::Why> {
     let mut why: Vec<rules::Why> = Vec::new();
-    let push = |why: &mut Vec<rules::Why>, id: Option<vocabulary::logic::RestrictionId>| {
+    let push = |why: &mut Vec<rules::Why>, id: Option<magic_vocabulary::logic::RestrictionId>| {
         if let Some(id) = id
             && !why.contains(&rules::Why::Restriction(id))
         {
@@ -45,7 +45,7 @@ pub fn special_action_whys<E: Event>(
     };
     if let Some(zone) = action.functions_in {
         let zone_holder = match zone {
-            vocabulary::terms::ZoneName::Exile | vocabulary::terms::ZoneName::Stack => None,
+            magic_vocabulary::terms::ZoneName::Exile | magic_vocabulary::terms::ZoneName::Stack => None,
             _ => Some(player),
         };
         let zone_entity = answers.zones.find(zone, zone_holder);
@@ -126,7 +126,7 @@ mod tests {
                     },
                     events::Foretell::CARD,
                     &restrictions,
-                    vocabulary::terms::KeywordId("702.143a/foretell"),
+                    magic_vocabulary::terms::KeywordId("702.143a/foretell"),
                 ),
                 Vec::<rules::Why>::new(),
                 "702.143a: the written foretell action reads legal in hand on own turn, paid"
@@ -142,7 +142,7 @@ mod tests {
                     },
                     events::Foretell::CARD,
                     &restrictions,
-                    vocabulary::terms::KeywordId("702.143a/foretell"),
+                    magic_vocabulary::terms::KeywordId("702.143a/foretell"),
                 ),
                 vec![rules::Why::Restriction(
                     events::foretell::NO_FORETELL_ABILITY

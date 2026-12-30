@@ -1,9 +1,9 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn put_into_zone_output<E: Event>(
     performer: &rules::EffectPerformer,
@@ -54,7 +54,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::put_into_zone_output;
 

@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::rules;
 
@@ -22,7 +22,7 @@ pub fn eval_event_is<E: Event>(
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
     use crate::events;

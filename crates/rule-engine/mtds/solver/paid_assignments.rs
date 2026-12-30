@@ -1,4 +1,4 @@
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::datalog;
 use crate::effects;
@@ -60,7 +60,7 @@ mod tests {
     use crate::datalog;
     use crate::effects;
     use crate::rules;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::paid_assignments;
 

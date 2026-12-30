@@ -6,23 +6,23 @@ use crate::events;
 use crate::rules;
 
 pub struct SpecialActionMove {
-    pub cost: vocabulary::logic::Mana,
+    pub cost: magic_vocabulary::logic::Mana,
     pub movement: events::MoveToZone,
 }
 
 pub struct SpecialActionRestrictions {
-    pub not_own_turn: Option<vocabulary::logic::RestrictionId>,
-    pub not_main_phase: Option<vocabulary::logic::RestrictionId>,
-    pub stack_not_empty: Option<vocabulary::logic::RestrictionId>,
-    pub not_in_hand: Option<vocabulary::logic::RestrictionId>,
-    pub not_owned: Option<vocabulary::logic::RestrictionId>,
-    pub no_ability: vocabulary::logic::RestrictionId,
-    pub cannot_pay: vocabulary::logic::RestrictionId,
+    pub not_own_turn: Option<magic_vocabulary::logic::RestrictionId>,
+    pub not_main_phase: Option<magic_vocabulary::logic::RestrictionId>,
+    pub stack_not_empty: Option<magic_vocabulary::logic::RestrictionId>,
+    pub not_in_hand: Option<magic_vocabulary::logic::RestrictionId>,
+    pub not_owned: Option<magic_vocabulary::logic::RestrictionId>,
+    pub no_ability: magic_vocabulary::logic::RestrictionId,
+    pub cannot_pay: magic_vocabulary::logic::RestrictionId,
     pub designation: Option<(
-        vocabulary::terms::Designation,
-        vocabulary::logic::RestrictionId,
+        magic_vocabulary::terms::Designation,
+        magic_vocabulary::logic::RestrictionId,
     )>,
-    pub cannot_begin_casting: Option<vocabulary::logic::RestrictionId>,
+    pub cannot_begin_casting: Option<magic_vocabulary::logic::RestrictionId>,
 }
 
 pub struct PendingEntering<E> {
@@ -30,7 +30,7 @@ pub struct PendingEntering<E> {
     pub event: E,
     pub applied: Vec<rules::ReplacementInstance>,
     pub instance: rules::ReplacementInstance,
-    pub modification: vocabulary::terms::EnteringModification,
+    pub modification: magic_vocabulary::terms::EnteringModification,
 }
 
 pub struct FunctioningStaticChange {
@@ -40,7 +40,7 @@ pub struct FunctioningStaticChange {
 }
 
 pub struct ComponentTableEntry {
-    pub id: vocabulary::terms::ComponentId,
+    pub id: magic_vocabulary::terms::ComponentId,
     pub has: rules::HasComponent,
     pub targets: Option<rules::ComponentTargets>,
 }

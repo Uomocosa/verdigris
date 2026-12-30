@@ -6,7 +6,7 @@ pub const BRINELIN_THE_MOON_KRAKEN: Card = Card {
         card! {
             cards::creature("Brinelin, the Moon Kraken", cost![6, U, U], pt!(6, 8))
                 .supertype(cards::Supertype::Legendary)
-                .subtype(vocabulary::KRAKEN);
+                .subtype(magic_vocabulary::KRAKEN);
             partner(),
         }
     },

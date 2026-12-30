@@ -4,7 +4,7 @@ use frogmyr::Literal;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::datalog;
 use crate::events;
@@ -129,7 +129,7 @@ mod tests {
     use crate::testing::P2;
     use crate::testing::TEST_BATTLE_FERVOR;
     use crate::testing::TestResult;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::waiver_rules;
     use crate::testing;

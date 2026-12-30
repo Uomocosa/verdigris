@@ -5,7 +5,7 @@ use crate::BATTLEFIELD;
 use crate::cards;
 use crate::events;
 use crate::zones;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn enter_created_token(
     announcer: &mut zones::MoveAnnouncer,

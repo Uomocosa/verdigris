@@ -4,7 +4,7 @@ use crate::datalog;
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn project_declare_blocker_pair_facts(
     answers: &datalog::Answers,

@@ -1,4 +1,4 @@
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::rules;
 
@@ -19,7 +19,7 @@ pub fn eval_happened<E: Event>(
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
-    use vocabulary::logic::EventWithSource;
+    use magic_vocabulary::logic::EventWithSource;
 
     use crate::BATTLEFIELD;
     use crate::HAND;
@@ -87,8 +87,8 @@ mod tests {
     #[test]
     fn a_past_event_is_checked_against_its_definition() -> TestResult {
         let within = rules::happened(
-            vocabulary::DEAL_DAMAGE
-                & vocabulary::logic::Filter::from(OPPONENT).of(events::DealDamage::RECIPIENT),
+            magic_vocabulary::DEAL_DAMAGE
+                & magic_vocabulary::logic::Filter::from(OPPONENT).of(events::DealDamage::RECIPIENT),
         )
         .within(rules::Window::ThisTurn);
         let pattern = within.pattern.clone();

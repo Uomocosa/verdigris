@@ -39,7 +39,7 @@ pub fn eval_subtype(
     let printed = viewpoint.and_then(|subject| answers.definitions.get(subject).ok()).is_some_and(
         |definition| {
             definition.type_line.subtypes.contains(&subtype)
-                || definition.has_keyword(&vocabulary::keywords::changeling())
+                || definition.has_keyword(&magic_vocabulary::keywords::changeling())
         },
     );
     let result = marker.as_ref().map_or(printed, |effective| effective.contains(subtype));

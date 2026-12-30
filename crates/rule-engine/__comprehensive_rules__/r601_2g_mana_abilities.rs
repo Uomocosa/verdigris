@@ -52,7 +52,7 @@ fn untap_the_chosen_tap_cards(commands: &mut Commands, paid_parts: &stack::Unpai
     for entry in &paid_parts.parts {
         let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
         for card in chosen.by_ref().take(count) {
-            if matches!(entry.part, vocabulary::terms::CostPart::Tap { .. }) {
+            if matches!(entry.part, magic_vocabulary::terms::CostPart::Tap { .. }) {
                 commands.entity(*card).remove::<cards::Tapped>();
             }
         }

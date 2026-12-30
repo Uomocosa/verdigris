@@ -297,7 +297,13 @@ mod tests {
     #[test]
     fn unrelated_keywords_folder_is_not_the_configured_dir() {
         let root = tempfile::tempdir().unwrap();
-        let configured = root.path().join("crates").join("vocabulary").join("src").join("keywords");
+        let configured = root
+            .path()
+            .join("plugins")
+            .join("magic")
+            .join("vocabulary")
+            .join("src")
+            .join("keywords");
         std::fs::create_dir_all(&configured).unwrap();
         let crate_root = root.path().join("crates").join("rule-engine");
         let crate_src = crate_root.join("src");
@@ -305,7 +311,7 @@ mod tests {
         std::fs::create_dir_all(&unrelated).unwrap();
         std::fs::write(
             root.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"crates/vocabulary/src/keywords\"\n",
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/src/keywords\"\n",
         )
         .unwrap();
         let project = Project {

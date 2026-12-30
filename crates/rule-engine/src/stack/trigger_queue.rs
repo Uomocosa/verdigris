@@ -1,7 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Entity, Resource};
 use derive_more::Deref;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::abilities;
 use crate::events;
@@ -67,7 +67,7 @@ impl TriggerQueue {
 
 #[atomic_delegates]
 impl TriggerQueue {
-    pub(crate) fn push_provided_with_controller<E: vocabulary::logic::event::Event>(
+    pub(crate) fn push_provided_with_controller<E: magic_vocabulary::logic::event::Event>(
         &mut self,
         event: &E,
         sources: impl IntoIterator<Item = Entity>,
@@ -90,7 +90,7 @@ impl TriggerQueue {
 
 #[rustfmt::skip]
 impl TriggerQueue {
-    pub(crate) fn push_provided<E: vocabulary::logic::event::Event>(
+    pub(crate) fn push_provided<E: magic_vocabulary::logic::event::Event>(
         &mut self,
         event: &E,
         sources: impl IntoIterator<Item = Entity>,
@@ -125,7 +125,7 @@ mod tests {
             ability: abilities::TriggeredAbility {
                 pair: None,
                 keyword: None,
-                event: another(creature()).provided(vocabulary::ENTER).into(),
+                event: another(creature()).provided(magic_vocabulary::ENTER).into(),
                 intervening_if: None,
                 effect: YOU.gain_life(1),
                 functions_in: None,

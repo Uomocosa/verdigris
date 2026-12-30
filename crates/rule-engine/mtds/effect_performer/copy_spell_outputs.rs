@@ -1,8 +1,8 @@
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn copy_spell_outputs<E: Event>(
     performer: &rules::EffectPerformer,
@@ -48,7 +48,7 @@ mod tests {
     use crate::rules;
     use crate::rules::EffectContext;
     use crate::testing::*;
-    use vocabulary::{THIS, card_text, terms};
+    use magic_vocabulary::{THIS, card_text, terms};
 
     use super::copy_spell_outputs;
 

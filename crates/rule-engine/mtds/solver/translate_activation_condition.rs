@@ -2,7 +2,7 @@ use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::terms::{ActivationLimit, PermanentActivation, Timing, Window};
+use magic_vocabulary::terms::{ActivationLimit, PermanentActivation, Timing, Window};
 
 use crate::datalog;
 use crate::rules;
@@ -104,8 +104,8 @@ mod tests {
     use frogmyr::Literal;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::terms::ActivationLimit;
-    use vocabulary::terms::{PermanentActivation, Timing, Window};
+    use magic_vocabulary::terms::ActivationLimit;
+    use magic_vocabulary::terms::{PermanentActivation, Timing, Window};
 
     use super::translate_activation_condition;
 

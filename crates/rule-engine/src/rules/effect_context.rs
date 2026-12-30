@@ -3,7 +3,7 @@ use bevy::prelude::Entity;
 
 use crate::players;
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 #[derive(Clone)]
 pub struct EffectContext<'a, E: Event> {
@@ -20,7 +20,7 @@ pub struct EffectContext<'a, E: Event> {
     pub applied: &'a [rules::ReplacementInstance],
     pub cause: rules::EventId,
     pub life_lost_by_previous_effect: u32,
-    pub pair: Option<vocabulary::terms::LinkPair>,
+    pub pair: Option<magic_vocabulary::terms::LinkPair>,
     pub agreed: bool,
 }
 
@@ -47,7 +47,7 @@ impl<E: Event> EffectContext<'_, E> {
     #[must_use]
     pub(crate) fn resolve_subject(
         &self,
-        subject: &vocabulary::terms::Subject,
+        subject: &magic_vocabulary::terms::Subject,
     ) -> Vec<players::PlayerId> {
     }
 }
@@ -59,7 +59,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::EffectContext;
 

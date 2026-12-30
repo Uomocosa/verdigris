@@ -7,15 +7,15 @@ use crate::datalog;
 use crate::players;
 use crate::rules;
 use crate::zones;
-use vocabulary::terms::CastForm;
-use vocabulary::terms::Face;
+use magic_vocabulary::terms::CastForm;
+use magic_vocabulary::terms::Face;
 
 pub fn form_facts(
     answers: &rules::Rules,
     facts: &mut Facts,
     card: Entity,
     caster: players::PlayerId,
-    form: vocabulary::terms::CastForm,
+    form: magic_vocabulary::terms::CastForm,
 ) {
     let card_value = Value::Entity(card.to_bits());
     macro_rules! add {
@@ -129,7 +129,7 @@ mod tests {
     use crate::testing::TestResult;
     use frogmyr::Facts;
     use frogmyr::Value;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::form_facts;
 

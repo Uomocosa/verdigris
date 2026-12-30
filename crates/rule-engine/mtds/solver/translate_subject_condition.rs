@@ -1,4 +1,4 @@
-use vocabulary::logic::ComponentIdentity;
+use magic_vocabulary::logic::ComponentIdentity;
 
 use crate::cards;
 use crate::players;
@@ -28,12 +28,12 @@ pub fn translate_subject_condition(
             **id,
         ))),
         rules::Condition::HasDesignation(designation) => {
-            let vocabulary::terms::Designation(name) = *designation;
+            let magic_vocabulary::terms::Designation(name) = *designation;
             Ok(Some(positive(datalog::HAS_DESIGNATION, name)))
         }
         rules::Condition::NameIs(name) => Ok(Some(positive(
             datalog::NAME,
-            vocabulary::datalog::Symbols::interned_name(name.as_str()),
+            magic_vocabulary::datalog::Symbols::interned_name(name.as_str()),
         ))),
         rules::Condition::Characteristic(characteristic, comparison) => {
             Ok(Some(datalog::Solver::translate_characteristic_condition(
@@ -101,7 +101,7 @@ pub fn translate_subject_condition(
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::logic::ComponentIdentity;
+    use magic_vocabulary::logic::ComponentIdentity;
 
     use crate::cards;
     use crate::datalog;
@@ -154,7 +154,9 @@ mod tests {
         );
         assert_eq!(
             translate_subject_condition(
-                &rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Land)),
+                &rules::Condition::from(magic_vocabulary::card_text::card_type(
+                    cards::CardType::Land
+                )),
                 None,
                 datalog::X_VAR
             ),
@@ -169,7 +171,7 @@ mod tests {
         let color_relation = datalog::Solver::CONSIDERED_COLOR;
         assert_eq!(
             translate_subject_condition(
-                &rules::Condition::from(vocabulary::card_text::color(cards::Color::Black)),
+                &rules::Condition::from(magic_vocabulary::card_text::color(cards::Color::Black)),
                 None,
                 datalog::X_VAR
             ),

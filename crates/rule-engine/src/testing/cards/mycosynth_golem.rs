@@ -6,17 +6,17 @@ pub const MYCOSYNTH_GOLEM: Card = Card {
         card! {
             cards::artifact_creature("Mycosynth Golem", cost![11], pt!(4, 5))
                 .subtype(cards::SubtypeId("205.3m/golem"));
-            vocabulary::keywords::affinity_for(vocabulary::card_text::card_type(
-                vocabulary::ARTIFACT,
+            magic_vocabulary::keywords::affinity_for(magic_vocabulary::card_text::card_type(
+                magic_vocabulary::ARTIFACT,
             )),
             all(
                 spell() & CREATURE
-                    & vocabulary::ARTIFACT
+                    & magic_vocabulary::ARTIFACT
                     & controlled_by(YOU),
             )
             .gain(
-                vocabulary::keywords::affinity_for(vocabulary::card_text::card_type(
-                    vocabulary::ARTIFACT,
+                magic_vocabulary::keywords::affinity_for(magic_vocabulary::card_text::card_type(
+                    magic_vocabulary::ARTIFACT,
                 )),
             ),
         }

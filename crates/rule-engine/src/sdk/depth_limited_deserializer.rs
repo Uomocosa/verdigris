@@ -514,8 +514,8 @@ impl<D> DepthLimitedDeserializer<D> {
 
 #[cfg(test)]
 mod tests {
+    use magic_vocabulary::logic::Condition;
     use serde::Deserialize;
-    use vocabulary::logic::Condition;
 
     use super::{DepthLimitedDeserializer, MAX_DEPTH};
 

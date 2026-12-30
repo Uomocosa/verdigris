@@ -17,9 +17,9 @@ use crate::rules;
 use crate::rust;
 use crate::turns;
 
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 const ATTACK_COST_CHOICE: terms::ChoiceId = terms::ChoiceId("508.1g/attack-cost");
 

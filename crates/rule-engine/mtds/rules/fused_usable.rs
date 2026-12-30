@@ -19,8 +19,8 @@ pub fn fused_usable(answers: &rules::Rules, spell: Entity, caster: players::Play
         && answers.definitions.get(spell).is_ok_and(|definition| {
             definition.is_split()
                 && definition.has_fuse()
-                && !definition.aftermath_on(vocabulary::terms::Face::Front)
-                && !definition.aftermath_on(vocabulary::terms::Face::Back)
+                && !definition.aftermath_on(magic_vocabulary::terms::Face::Front)
+                && !definition.aftermath_on(magic_vocabulary::terms::Face::Back)
         })
 }
 

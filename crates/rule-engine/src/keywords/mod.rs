@@ -1,4 +1,4 @@
-pub use vocabulary::keywords::{
+pub use magic_vocabulary::keywords::{
     ASCEND, ASSIST, AURA_SWAP, BACKUP, BANDING, CHANGELING, CHOOSE_A_BACKGROUND, COMPANION,
     CONVOKE, DAYBOUND, DEATHTOUCH, DECAYED, DEFENDER, DELVE, DEVOID, DOCTORS_COMPANION,
     DOUBLE_AGENDA, DOUBLE_STRIKE, ENCHANT, ENLIST, EPIC, EQUIP, EVOLVE, EXPLOIT, FEAR,
@@ -17,7 +17,7 @@ pub use vocabulary::keywords::{
     shroud, skulk, soulshift, space_sculptor, split_second, start_your_engines, training, trample,
     umbra_armor, undying, unleash, vigilance, visit, ward, wither,
 };
-pub use vocabulary::terms::{ALL, KeywordId};
+pub use magic_vocabulary::terms::{ALL, KeywordId};
 
 mod keyword;
 pub use keyword::Keyword;

@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::CHOOSE_TARGETS;
 use crate::actions;
@@ -87,7 +87,7 @@ mod tests {
     use crate::datalog;
     use crate::mana;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::legal_modes;
 

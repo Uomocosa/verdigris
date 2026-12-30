@@ -1,4 +1,4 @@
-use vocabulary::terms::PlayerId;
+use magic_vocabulary::terms::PlayerId;
 
 use crate::players;
 use crate::sdk;
@@ -18,7 +18,7 @@ pub fn translate_player(
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
-    use vocabulary::terms::PlayerId;
+    use magic_vocabulary::terms::PlayerId;
 
     use crate::players;
     use crate::sdk::WasmMill;

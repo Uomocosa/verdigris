@@ -60,7 +60,7 @@ fn create_effect_when_attached_to_a_creature(
     applied: Query<(Entity, &effects::ContinuousEffect)>,
     answers: rules::Rules,
 ) {
-    let reconfigure = keywords::reconfigure(vocabulary::logic::Mana::default()).id;
+    let reconfigure = keywords::reconfigure(magic_vocabulary::logic::Mana::default()).id;
     let mut created: Vec<(Entity, Entity)> = Vec::new();
     for attach in attaches.read() {
         let equipment = attach.object;
@@ -69,7 +69,7 @@ fn create_effect_when_attached_to_a_creature(
         let has_reconfigure =
             equipment_characteristics.keywords.iter().any(|keyword| keyword.id == reconfigure);
         let is_equipment =
-            equipment_characteristics.subtypes.listed.contains(&vocabulary::EQUIPMENT);
+            equipment_characteristics.subtypes.listed.contains(&magic_vocabulary::EQUIPMENT);
         let host_is_creature =
             answers.characteristics(host, false).types.contains(&cards::CardType::Creature);
         if !has_reconfigure || !is_equipment || !host_is_creature {
@@ -137,7 +137,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use bevy::ecs::system::RunSystemOnce;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn attaching_a_reconfigure_equipment_stops_it_being_a_creature_and_the_host_gets_its_bonus()
@@ -168,8 +168,8 @@ mod tests {
         assert_eq!(game.pt(rabbit_battery), None);
         assert!(
             game.get::<cards::EffectiveSubtypes>(rabbit_battery)
-                .is_some_and(|subtypes| subtypes.contains(vocabulary::EQUIPMENT)
-                    && !subtypes.contains(vocabulary::RABBIT)),
+                .is_some_and(|subtypes| subtypes.contains(magic_vocabulary::EQUIPMENT)
+                    && !subtypes.contains(magic_vocabulary::RABBIT)),
             "205.1a: losing the creature type also removes its creature subtypes"
         );
         assert_eq!(game.pt(bears), Some(crate::pt!(3, 3)));

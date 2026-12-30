@@ -11,7 +11,7 @@ pub fn cast_accepted(
     game: &mut testing::MockGame,
     holder: players::PlayerId,
     spell: Entity,
-    form: vocabulary::terms::CastForm,
+    form: magic_vocabulary::terms::CastForm,
 ) -> bool {
     game.app
         .world_mut()
@@ -32,7 +32,7 @@ pub fn cast_accepted(
 mod tests {
     use crate::HAND;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::cast_accepted;
 

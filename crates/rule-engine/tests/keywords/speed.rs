@@ -190,7 +190,7 @@ fn max_speed_grants_its_ability_to_a_noncreature_permanent() -> TestResult {
         Some(4)
     );
     game.play([p1
-        .activate_ability(raceway.activated_ability_at(vocabulary::terms::AbilityIndex(1)))
+        .activate_ability(raceway.activated_ability_at(magic_vocabulary::terms::AbilityIndex(1)))
         .targeting(bears)])?;
     assert!(
         game.last_rejection().is_none(),
@@ -266,7 +266,7 @@ fn max_speed_granted_activated_ability_works_from_the_graveyard_at_speed_four() 
         p1.activate_ability(mountain_4.ability()),
         p1.activate_ability(mountain_5.ability()),
         p1.activate_ability(mountain_6.ability()),
-        p1.activate_ability(loxodon.activated_ability_at(vocabulary::terms::AbilityIndex(0))),
+        p1.activate_ability(loxodon.activated_ability_at(magic_vocabulary::terms::AbilityIndex(0))),
     ])?;
     assert!(
         game.last_rejection().is_none(),

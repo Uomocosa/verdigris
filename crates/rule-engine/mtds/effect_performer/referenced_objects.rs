@@ -1,8 +1,8 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn referenced_objects<E: Event>(
     _performer: &rules::EffectPerformer,
@@ -35,7 +35,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::referenced_objects;
 

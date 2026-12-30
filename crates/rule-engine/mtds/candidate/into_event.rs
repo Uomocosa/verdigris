@@ -1,4 +1,4 @@
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::datalog;
 

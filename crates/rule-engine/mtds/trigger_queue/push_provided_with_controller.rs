@@ -1,6 +1,6 @@
 use bevy::prelude::Entity;
-use vocabulary::logic::EventWithSource;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::EventWithSource;
+use magic_vocabulary::logic::event::Event;
 
 use crate::abilities;
 use crate::events;
@@ -38,21 +38,23 @@ pub fn push_provided_with_controller<E: Event>(
                 continue;
             };
             let named = match definition {
-                vocabulary::logic::Condition::Defines(named) => Some(named.id),
+                magic_vocabulary::logic::Condition::Defines(named) => Some(named.id),
                 _ => None,
             };
             let looks_back = named.is_some_and(|id| {
-                [vocabulary::DIE.id(), vocabulary::LEAVE_THE_BATTLEFIELD.id()]
-                    .into_iter()
-                    .flatten()
-                    .any(|look_back| look_back == id)
+                [
+                    magic_vocabulary::DIE.id(),
+                    magic_vocabulary::LEAVE_THE_BATTLEFIELD.id(),
+                ]
+                .into_iter()
+                .flatten()
+                .any(|look_back| look_back == id)
             });
             let definition_condition = definition.clone();
-            let definition_events =
-                vocabulary::logic::Definition::<vocabulary::logic::NoRoles>::from(
-                    definition.clone(),
-                )
-                .events();
+            let definition_events = magic_vocabulary::logic::Definition::<
+                magic_vocabulary::logic::NoRoles,
+            >::from(definition.clone())
+            .events();
             let checked = EventWithSource {
                 event: event.clone(),
                 source,
@@ -108,8 +110,8 @@ mod tests {
     use crate::rules;
     use crate::stack;
     use crate::testing::*;
-    use vocabulary::logic;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic;
+    use magic_vocabulary::logic::event::Event;
 
     use super::push_provided_with_controller;
 
@@ -174,12 +176,13 @@ mod tests {
                 let plain = abilities.remove(0);
                 assert!(!answers.triggered_ability_functions_in_zone(&plain, *jace_hand));
                 assert!(answers.triggered_ability_functions_in_zone(&plain, *jace_battlefield));
-                let from_hand = plain.clone().functions_in(vocabulary::terms::ZoneName::Hand);
+                let from_hand = plain.clone().functions_in(magic_vocabulary::terms::ZoneName::Hand);
                 assert!(answers.triggered_ability_functions_in_zone(&from_hand, *jace_hand));
                 assert!(
                     !answers.triggered_ability_functions_in_zone(&from_hand, *jace_battlefield)
                 );
-                let from_graveyard = plain.functions_in(vocabulary::terms::ZoneName::Graveyard);
+                let from_graveyard =
+                    plain.functions_in(magic_vocabulary::terms::ZoneName::Graveyard);
                 assert!(!answers.triggered_ability_functions_in_zone(&from_graveyard, *jace_hand));
                 assert!(
                     !answers

@@ -120,7 +120,7 @@ pub fn r305_6_basic_land_mana_ability(
                 |effective| {
                     effective
                         .iter_known()
-                        .filter_map(vocabulary::logic::LandType::from_subtype)
+                        .filter_map(magic_vocabulary::logic::LandType::from_subtype)
                         .find(|land_type| land_type.color() == color)
                 },
             ) else {

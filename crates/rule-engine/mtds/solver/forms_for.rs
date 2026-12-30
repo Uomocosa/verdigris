@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::rules;
 use crate::zones;
@@ -62,7 +62,7 @@ mod tests {
     use crate::testing::THINK_TWICE;
     use crate::testing::TestResult;
     use crate::testing::ZOETIC_CAVERN;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::forms_for;
 

@@ -51,7 +51,7 @@ pub fn r116_2k_plot_special_action(
                 card,
                 player: action.player,
             },
-            vocabulary::terms::KeywordId("702.170a/plot"),
+            magic_vocabulary::terms::KeywordId("702.170a/plot"),
             datalog::Solver::plot_legality,
             |card| actions::Rejected::CannotPlot { card },
             "702.170a: cannot plot",
@@ -70,7 +70,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
 
-    const PLOTTED: vocabulary::terms::Designation = vocabulary::keywords::plot::PLOTTED;
+    const PLOTTED: magic_vocabulary::terms::Designation = magic_vocabulary::keywords::plot::PLOTTED;
 
     #[test]
     fn plotting_exiles_the_card_face_up_and_pays_the_plot_cost() -> TestResult {

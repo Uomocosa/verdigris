@@ -122,7 +122,7 @@ impl GameBuilder {
 
     #[must_use]
     pub(crate) fn deck_condition_matches(
-        condition: &vocabulary::logic::Condition,
+        condition: &magic_vocabulary::logic::Condition,
         subject: Option<&cards::CardDefinition>,
         deck: &[cards::CardDefinition],
     ) -> bool {
@@ -140,36 +140,40 @@ impl GameBuilder {
 impl GameBuilder {
     #[must_use]
     pub(crate) fn condition_matches(
-        condition: &vocabulary::logic::Condition,
+        condition: &magic_vocabulary::logic::Condition,
         definition: &cards::CardDefinition,
     ) -> bool {
         match condition {
-            vocabulary::logic::Condition::True => true,
-            vocabulary::logic::Condition::All(children) => {
+            magic_vocabulary::logic::Condition::True => true,
+            magic_vocabulary::logic::Condition::All(children) => {
                 children.iter().all(|child| Self::condition_matches(child, definition))
             }
-            vocabulary::logic::Condition::Any(children) => {
+            magic_vocabulary::logic::Condition::Any(children) => {
                 children.iter().any(|child| Self::condition_matches(child, definition))
             }
-            vocabulary::logic::Condition::Not(child) => !Self::condition_matches(child, definition),
-            vocabulary::logic::Condition::CardType(card_type) => {
+            magic_vocabulary::logic::Condition::Not(child) => {
+                !Self::condition_matches(child, definition)
+            }
+            magic_vocabulary::logic::Condition::CardType(card_type) => {
                 definition.front().type_line.types.contains(card_type)
             }
-            vocabulary::logic::Condition::Supertype(supertype) => {
+            magic_vocabulary::logic::Condition::Supertype(supertype) => {
                 definition.front().type_line.supertypes.contains(supertype)
             }
-            vocabulary::logic::Condition::Subtype(subtype) => {
+            magic_vocabulary::logic::Condition::Subtype(subtype) => {
                 definition.front().type_line.subtypes.contains(subtype)
             }
-            vocabulary::logic::Condition::NameIs(name) => definition.names().contains(&name),
-            vocabulary::logic::Condition::HasKeyword(id) => {
+            magic_vocabulary::logic::Condition::NameIs(name) => definition.names().contains(&name),
+            magic_vocabulary::logic::Condition::HasKeyword(id) => {
                 definition.keywords().any(|keyword| keyword.id == *id)
             }
-            vocabulary::logic::Condition::Has(component) => {
+            magic_vocabulary::logic::Condition::Has(component) => {
                 *component
-                    == vocabulary::logic::ComponentRef::of::<vocabulary::logic::CardDefinition>()
+                    == magic_vocabulary::logic::ComponentRef::of::<
+                        magic_vocabulary::logic::CardDefinition,
+                    >()
             }
-            vocabulary::logic::Condition::Color(color) => definition.colors().contains(color),
+            magic_vocabulary::logic::Condition::Color(color) => definition.colors().contains(color),
             _ => false,
         }
     }
@@ -228,7 +232,7 @@ impl GameBuilder {
 
 #[rustfmt::skip]
 impl GameBuilder {
-    pub(crate) fn starting_deck_fulfils(condition: &vocabulary::logic::Condition, deck: &[cards::CardDefinition]) -> bool { Self::deck_condition_matches(condition, None, deck) }
+    pub(crate) fn starting_deck_fulfils(condition: &magic_vocabulary::logic::Condition, deck: &[cards::CardDefinition]) -> bool { Self::deck_condition_matches(condition, None, deck) }
 }
 
 #[cfg(test)]

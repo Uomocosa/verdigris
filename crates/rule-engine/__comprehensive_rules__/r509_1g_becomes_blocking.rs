@@ -1,5 +1,5 @@
+use magic_vocabulary::logic::event::Event;
 use std::collections::{BTreeMap, BTreeSet};
-use vocabulary::logic::event::Event;
 
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query};
 

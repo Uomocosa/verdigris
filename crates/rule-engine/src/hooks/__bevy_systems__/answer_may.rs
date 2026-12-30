@@ -5,7 +5,7 @@ use crate::Resolve;
 use crate::actions;
 use crate::rules;
 use crate::rust;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn answer_may<E: Event>(
     mut answered: MessageReader<actions::Answered>,

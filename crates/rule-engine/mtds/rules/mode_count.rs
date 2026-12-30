@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::effects;
 use crate::rules;
@@ -28,7 +28,7 @@ mod tests {
     use crate::rules;
     use crate::testing::TestResult;
     use crate::testing::{MockGame, P1, P2, THUNDER_MAGIC};
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::mode_count;
 

@@ -16,7 +16,7 @@ fn tamiyo_cast_paying_life_for_the_phyrexian_symbol_enters_with_two_fewer_loyalt
 
     let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAMIYO_COMPLEATED_SAGE)?;
     let mut expected = counters::Counters::default();
-    expected.add(vocabulary::LOYALTY, 3);
+    expected.add(magic_vocabulary::LOYALTY, 3);
     assert_eq!(
         game.get::<counters::Counters>(entered),
         Some(expected),
@@ -50,7 +50,7 @@ fn tamiyo_cast_announcing_life_for_the_hybrid_phyrexian_symbol_enters_with_three
 
     let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAMIYO_COMPLEATED_SAGE)?;
     let mut expected = counters::Counters::default();
-    expected.add(vocabulary::LOYALTY, 3);
+    expected.add(magic_vocabulary::LOYALTY, 3);
     assert_eq!(
         game.get::<counters::Counters>(entered),
         Some(expected),
@@ -80,7 +80,7 @@ fn nissa_cast_paying_life_for_both_phyrexian_symbols_enters_with_four_fewer_loya
 
     let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NISSA_ASCENDED_ANIMIST)?;
     let mut expected = counters::Counters::default();
-    expected.add(vocabulary::LOYALTY, 3);
+    expected.add(magic_vocabulary::LOYALTY, 3);
     assert_eq!(
         game.get::<counters::Counters>(entered),
         Some(expected),

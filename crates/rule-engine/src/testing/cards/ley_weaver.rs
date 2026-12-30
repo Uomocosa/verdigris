@@ -5,8 +5,8 @@ pub const LEY_WEAVER: Card = Card {
     definition: || {
         card! {
             cards::creature("Ley Weaver", cost![3, G], pt!(2, 2))
-                .subtype(vocabulary::HUMAN)
-                .subtype(vocabulary::DRUID);
+                .subtype(magic_vocabulary::HUMAN)
+                .subtype(magic_vocabulary::DRUID);
             partner_with("Lore Weaver"),
             activated(cost![] & tap(THIS), target(2, land()).untap()),
         }

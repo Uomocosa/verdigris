@@ -141,8 +141,8 @@ impl KeywordExpansion {
             written.as_str(),
             "logic::Keyword"
                 | "Keyword"
-                | "vocabulary::logic::Keyword"
-                | "::vocabulary::logic::Keyword"
+                | "magic_vocabulary::logic::Keyword"
+                | "::magic_vocabulary::logic::Keyword"
         )
     }
 
@@ -292,7 +292,7 @@ impl KeywordExpansion {
         quote!({
             #prelude
             #(#lets)*
-            ::vocabulary::terms::IntoModifications::into_modifications(#expr)
+            ::magic_vocabulary::terms::IntoModifications::into_modifications(#expr)
         })
     }
 
@@ -321,7 +321,7 @@ impl KeywordExpansion {
             return match &self.id {
                 KeywordId::Generated(text) => (
                     quote! {
-                        const ID: ::vocabulary::terms::KeywordId = ::vocabulary::terms::KeywordId(#text);
+                        const ID: ::magic_vocabulary::terms::KeywordId = ::magic_vocabulary::terms::KeywordId(#text);
                     },
                     quote!(ID),
                 ),
@@ -331,8 +331,8 @@ impl KeywordExpansion {
         match &self.id {
             KeywordId::Generated(text) => (
                 quote! {
-                    pub const #name: ::vocabulary::terms::KeywordId = ::vocabulary::terms::KeywordId(#text);
-                    const ID: ::vocabulary::terms::KeywordId = #name;
+                    pub const #name: ::magic_vocabulary::terms::KeywordId = ::magic_vocabulary::terms::KeywordId(#text);
+                    const ID: ::magic_vocabulary::terms::KeywordId = #name;
                 },
                 quote!(ID),
             ),
@@ -340,12 +340,12 @@ impl KeywordExpansion {
                 let is_id = matches!(&**expr, syn::Expr::Path(path) if path.path.is_ident("ID"));
                 if is_id {
                     (
-                        quote!(pub const #name: ::vocabulary::terms::KeywordId = #expr;),
+                        quote!(pub const #name: ::magic_vocabulary::terms::KeywordId = #expr;),
                         quote!(#expr),
                     )
                 } else {
                     (
-                        quote!(pub const #name: ::vocabulary::terms::KeywordId = #expr;),
+                        quote!(pub const #name: ::magic_vocabulary::terms::KeywordId = #expr;),
                         quote!(#name),
                     )
                 }
@@ -379,9 +379,9 @@ impl KeywordExpansion {
         let data = &self.params;
         let mark = self.redundant.then(|| quote!(.redundant()));
         quote! {
-            ::vocabulary::logic::Keyword::from_plain(#id_expr, {
+            ::magic_vocabulary::logic::Keyword::from_plain(#id_expr, {
                 let __keyword_params = (#(#data,)*);
-                let abilities: Vec<Vec<::vocabulary::terms::Modification>> = vec![#(#blocks),*];
+                let abilities: Vec<Vec<::magic_vocabulary::terms::Modification>> = vec![#(#blocks),*];
                 abilities.concat()
             })
             #mark
@@ -414,8 +414,10 @@ mod tests {
         };
         let expanded =
             KeywordExpansion::expanded(quote!("702.67/fortify"), input).unwrap().to_string();
-        assert!(expanded.contains("pub const FORTIFY : :: vocabulary :: terms :: KeywordId"));
-        assert!(expanded.contains("const ID : :: vocabulary :: terms :: KeywordId = FORTIFY"));
+        assert!(expanded.contains("pub const FORTIFY : :: magic_vocabulary :: terms :: KeywordId"));
+        assert!(
+            expanded.contains("const ID : :: magic_vocabulary :: terms :: KeywordId = FORTIFY")
+        );
         assert!(expanded.contains("KeywordId (\"702.67/fortify\")"));
         assert!(expanded.contains("# [must_use]"));
         assert!(expanded.contains("pub fn fortify"));
@@ -436,7 +438,7 @@ mod tests {
         let expanded = KeywordExpansion::expanded(quote!("702.9/flying", redundant), input)
             .unwrap()
             .to_string();
-        assert!(expanded.contains("pub const FLYING : :: vocabulary :: terms :: KeywordId"));
+        assert!(expanded.contains("pub const FLYING : :: magic_vocabulary :: terms :: KeywordId"));
         assert!(expanded.contains("from_plain (ID , { let __keyword_params = ()"));
         assert!(expanded.contains(". redundant ()"));
         let unknown = quote!("702.9/flying", other);
@@ -467,7 +469,7 @@ mod tests {
             !expanded.contains("pub const SOLVED"),
             "no constant is written: {expanded}"
         );
-        assert!(expanded.contains("const ID : :: vocabulary :: terms :: KeywordId"));
+        assert!(expanded.contains("const ID : :: magic_vocabulary :: terms :: KeywordId"));
         assert!(expanded.contains("KeywordId (\"702.169/solved\")"));
         assert!(expanded.contains("from_plain (ID ,"));
         let both = KeywordExpansion::expanded(
@@ -494,7 +496,10 @@ mod tests {
             }
         };
         let expanded = KeywordExpansion::expanded(quote!(ID), input).unwrap().to_string();
-        assert!(expanded.contains("pub const CONSPIRE : :: vocabulary :: terms :: KeywordId = ID"));
+        assert!(
+            expanded
+                .contains("pub const CONSPIRE : :: magic_vocabulary :: terms :: KeywordId = ID")
+        );
         assert!(expanded.contains("from_plain (ID , { let __keyword_params = (cost , n ,)"));
         assert_eq!(
             expanded.matches("IntoModifications :: into_modifications").count(),
@@ -576,7 +581,7 @@ mod tests {
         .unwrap()
         .to_string();
         assert!(
-            expanded.contains("pub const OVERGROW : :: vocabulary :: terms :: KeywordId"),
+            expanded.contains("pub const OVERGROW : :: magic_vocabulary :: terms :: KeywordId"),
             "{expanded}"
         );
         assert!(
@@ -584,11 +589,11 @@ mod tests {
             "{expanded}"
         );
         assert!(
-            expanded.contains(":: vocabulary :: logic :: Keyword :: from_plain"),
+            expanded.contains(":: magic_vocabulary :: logic :: Keyword :: from_plain"),
             "{expanded}"
         );
         assert!(
-            expanded.contains(":: vocabulary :: terms :: IntoModifications"),
+            expanded.contains(":: magic_vocabulary :: terms :: IntoModifications"),
             "{expanded}"
         );
         assert!(

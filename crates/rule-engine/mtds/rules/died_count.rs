@@ -1,6 +1,6 @@
 use bevy::prelude::Entity;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::events;
 use crate::history;
@@ -9,7 +9,7 @@ use crate::rules;
 pub fn died_count<E: Event>(
     answers: &rules::Rules,
     history: &history::GameHistory,
-    subject: &vocabulary::logic::Filter,
+    subject: &magic_vocabulary::logic::Filter,
     event: &E,
     current: u32,
     window_start: u32,

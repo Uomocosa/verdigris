@@ -9,7 +9,7 @@ pub fn usable_alternative_costs(
     answers: &rules::Rules,
     spell: Entity,
     caster: players::PlayerId,
-) -> Vec<vocabulary::terms::ActionCost> {
+) -> Vec<magic_vocabulary::terms::ActionCost> {
     let Some(in_zone) =
         answers.entities.get(spell).ok().and_then(|found| found.get::<zones::InZone>())
     else {
@@ -55,7 +55,7 @@ mod tests {
                 assert_eq!(usable.len(), 1);
                 assert_eq!(
                     usable[0].id,
-                    vocabulary::terms::KeywordId("702.34a/flashback")
+                    magic_vocabulary::terms::KeywordId("702.34a/flashback")
                 );
             })
             .unwrap();

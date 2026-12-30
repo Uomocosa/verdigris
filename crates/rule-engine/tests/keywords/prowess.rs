@@ -8,7 +8,7 @@ use crate::testing::*;
 #[test]
 fn prowess_pumps_until_end_of_turn_when_its_controller_casts_a_noncreature_spell() -> TestResult {
     const MONASTERY_SWIFTSPEAR: Card =
-        Card::from_reference(vocabulary::testing::MONASTERY_SWIFTSPEAR);
+        Card::from_reference(magic_vocabulary::testing::MONASTERY_SWIFTSPEAR);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([MONASTERY_SWIFTSPEAR])
             .hand([LIGHTNING_BOLT, GRIZZLY_BEARS, NYXBORN_WOLF])
@@ -33,8 +33,9 @@ fn prowess_pumps_until_end_of_turn_when_its_controller_casts_a_noncreature_spell
     assert_eq!(game.pt(swiftspear), Some(pt!(2, 3)));
 
     let [wolf] = game.player(p1).cards_in(HAND).exactly::<1>(NYXBORN_WOLF)?;
-    let bestow =
-        vocabulary::terms::CastForm::Bestowed(vocabulary::terms::KeywordId("702.103a/bestow"));
+    let bestow = magic_vocabulary::terms::CastForm::Bestowed(magic_vocabulary::terms::KeywordId(
+        "702.103a/bestow",
+    ));
     game.play([p1.cast_in_form(wolf, bestow).targeting(swiftspear)])?;
     assert_eq!(
         game.trigger_sources().len(),

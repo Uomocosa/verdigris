@@ -1,6 +1,6 @@
 use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, ResMut};
-use vocabulary::logic::Effect;
-use vocabulary::terms;
+use magic_vocabulary::logic::Effect;
+use magic_vocabulary::terms;
 
 use crate::Did;
 use crate::events;

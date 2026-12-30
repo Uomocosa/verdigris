@@ -2,8 +2,8 @@ use bevy::prelude::Entity;
 use frogmyr::Facts;
 use frogmyr::Rel;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;

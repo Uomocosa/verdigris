@@ -5,7 +5,7 @@ use derive_more::Deref;
 
 use crate::players;
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 #[derive(Message, Clone, Debug, Deref)]
 pub struct Resolve<E>(pub E);

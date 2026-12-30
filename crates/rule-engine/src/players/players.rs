@@ -54,7 +54,7 @@ impl Players<'_, '_> {
     pub fn as_player(&self, entity: Entity) -> Option<players::PlayerId> { self.statuses.contains(entity).then_some(players::PlayerId(entity)) }
 
     #[must_use]
-    pub fn names_active(&self, who: vocabulary::logic::Players, controller: players::PlayerId, active: players::PlayerId) -> bool { who.resolve(Some(controller), &self.in_turn_order()).contains(&active) }
+    pub fn names_active(&self, who: magic_vocabulary::logic::Players, controller: players::PlayerId, active: players::PlayerId) -> bool { who.resolve(Some(controller), &self.in_turn_order()).contains(&active) }
 }
 
 #[atomic_delegates]
@@ -68,7 +68,7 @@ impl Players<'_, '_> {
     #[must_use]
     pub fn affected_by(
         &self,
-        event: &impl vocabulary::logic::event::Event,
+        event: &impl magic_vocabulary::logic::event::Event,
     ) -> Vec<players::PlayerView<'_, '_>> {
     }
 }
@@ -103,11 +103,19 @@ mod tests {
                 assert!(!players.is_two_player_game());
                 assert_eq!(players.as_player(*p1), Some(p1.id));
                 assert_eq!(players.as_player(Entity::PLACEHOLDER), None);
-                assert!(players.names_active(vocabulary::logic::Players::You, p1.id, p1.id));
-                assert!(!players.names_active(vocabulary::logic::Players::You, p1.id, p2.id));
-                assert!(players.names_active(vocabulary::logic::Players::Opponents, p1.id, p2.id));
-                assert!(!players.names_active(vocabulary::logic::Players::Opponents, p1.id, p1.id));
-                assert!(players.names_active(vocabulary::logic::Players::All, p1.id, p3.id));
+                assert!(players.names_active(magic_vocabulary::logic::Players::You, p1.id, p1.id));
+                assert!(!players.names_active(magic_vocabulary::logic::Players::You, p1.id, p2.id));
+                assert!(players.names_active(
+                    magic_vocabulary::logic::Players::Opponents,
+                    p1.id,
+                    p2.id
+                ));
+                assert!(!players.names_active(
+                    magic_vocabulary::logic::Players::Opponents,
+                    p1.id,
+                    p1.id
+                ));
+                assert!(players.names_active(magic_vocabulary::logic::Players::All, p1.id, p3.id));
             })
             .unwrap();
         Ok(())

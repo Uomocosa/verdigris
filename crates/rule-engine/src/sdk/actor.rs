@@ -23,27 +23,27 @@ pub struct Actor<'w, 's> {
 
 #[atomic_delegates]
 impl Actor<'_, '_> {
-    pub fn execute(&mut self, outcome: &vocabulary::logic::Outcome, cause: rules::EventId) {}
+    pub fn execute(&mut self, outcome: &magic_vocabulary::logic::Outcome, cause: rules::EventId) {}
 
     pub fn ask(&mut self, question: &sdk::PendingQuestion) {}
 
     pub fn carry_outcome(
         &mut self,
-        carried: (vocabulary::logic::Outcome, Vec<sdk::PendingQuestion>),
+        carried: (magic_vocabulary::logic::Outcome, Vec<sdk::PendingQuestion>),
         cause: rules::EventId,
     ) {
     }
 }
 
 impl Actor<'_, '_> {
-    pub(crate) fn objects_of(&self, objects: &vocabulary::logic::PutObjects) -> Vec<Entity> {
+    pub(crate) fn objects_of(&self, objects: &magic_vocabulary::logic::PutObjects) -> Vec<Entity> {
         match objects {
-            vocabulary::logic::PutObjects::Cards(cards) => cards.clone(),
-            vocabulary::logic::PutObjects::TopOf { zone, count } => self.top_of(zone, *count),
+            magic_vocabulary::logic::PutObjects::Cards(cards) => cards.clone(),
+            magic_vocabulary::logic::PutObjects::TopOf { zone, count } => self.top_of(zone, *count),
         }
     }
 
-    pub(crate) fn top_of(&self, zone: &vocabulary::terms::Zone, count: u32) -> Vec<Entity> {
+    pub(crate) fn top_of(&self, zone: &magic_vocabulary::terms::Zone, count: u32) -> Vec<Entity> {
         let Some(player) = Self::player_of(zone) else {
             bevy::log::trace!(target: "verdigris::701.17a", ?zone, "top of a zone with no named player");
             return Vec::new();
@@ -64,9 +64,12 @@ impl Actor<'_, '_> {
         )
     }
 
-    pub(crate) const fn player_of(zone: &vocabulary::terms::Zone) -> Option<players::PlayerId> {
-        let vocabulary::terms::Zone::Owned {
-            of: vocabulary::terms::Subject::One(vocabulary::terms::ArgRef::Entity(entity)),
+    pub(crate) const fn player_of(
+        zone: &magic_vocabulary::terms::Zone,
+    ) -> Option<players::PlayerId> {
+        let magic_vocabulary::terms::Zone::Owned {
+            of:
+                magic_vocabulary::terms::Subject::One(magic_vocabulary::terms::ArgRef::Entity(entity)),
             ..
         } = zone
         else {
@@ -78,7 +81,7 @@ impl Actor<'_, '_> {
     pub(crate) fn put_into(
         &mut self,
         object: Entity,
-        zone: &vocabulary::terms::Zone,
+        zone: &magic_vocabulary::terms::Zone,
         cause: rules::EventId,
     ) {
         let kind: zones::ZoneName = (*zone).into();
@@ -103,7 +106,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::prelude::{GRAVEYARD, OWNER, put};
+    use magic_vocabulary::prelude::{GRAVEYARD, OWNER, put};
 
     use super::Actor;
 

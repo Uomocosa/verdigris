@@ -1,6 +1,6 @@
 #[cfg(test)]
-use vocabulary::logic::ComponentIdentity;
-use vocabulary::terms;
+use magic_vocabulary::logic::ComponentIdentity;
+use magic_vocabulary::terms;
 
 use crate::rules::prelude::*;
 
@@ -21,7 +21,7 @@ use frogmyr::Term;
 #[cfg(test)]
 use frogmyr::Value;
 #[cfg(test)]
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 /// 107.5. The tap symbol is {T}. The tap symbol in an activation cost means “Tap this permanent.”
 /// A permanent that’s already tapped can’t be tapped again to pay the cost. A creature’s activated

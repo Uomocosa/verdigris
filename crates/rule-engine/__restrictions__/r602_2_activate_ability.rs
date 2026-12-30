@@ -1,6 +1,6 @@
 use crate::rules::prelude::*;
 #[cfg(test)]
-use vocabulary::logic::ComponentIdentity;
+use magic_vocabulary::logic::ComponentIdentity;
 
 #[cfg(test)]
 use crate::BATTLEFIELD;
@@ -23,7 +23,7 @@ use frogmyr::Term;
 #[cfg(test)]
 use frogmyr::Value;
 #[cfg(test)]
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 /// 602.2. To activate an ability is to put it onto the stack and pay its costs, so that it will
 /// eventually resolve and have its effect. Only an object’s controller (or its owner, if it
@@ -213,7 +213,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: ancestor.into(),
-                ability: vocabulary::terms::AbilityIndex(0),
+                ability: magic_vocabulary::terms::AbilityIndex(0),
             },
         )?;
         assert_eq!(

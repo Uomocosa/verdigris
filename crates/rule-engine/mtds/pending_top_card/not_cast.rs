@@ -1,5 +1,5 @@
 use bevy::prelude::{Entity, Query};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::EXILE;
 use crate::stack;
@@ -36,7 +36,7 @@ mod tests {
     use crate::stack;
     use crate::testing::*;
     use crate::zones;
-    use vocabulary::logic::event::Event as _;
+    use magic_vocabulary::logic::event::Event as _;
 
     use super::not_cast;
 

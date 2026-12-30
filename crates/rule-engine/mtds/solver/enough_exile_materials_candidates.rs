@@ -3,7 +3,7 @@ use bevy::prelude::Entity;
 use crate::datalog;
 use crate::players;
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn enough_exile_materials_candidates(
     answers: &datalog::Answers,
@@ -26,7 +26,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::datalog;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::enough_exile_materials_candidates;
 
@@ -40,7 +40,7 @@ mod tests {
         let [skiff] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SKY_SKIFF)?;
         let spec = terms::ExileMaterials::exactly(
             2,
-            vocabulary::card_text::card_type(terms::CardType::Artifact),
+            magic_vocabulary::card_text::card_type(terms::CardType::Artifact),
         );
         game.app.update();
         game.app
@@ -58,7 +58,7 @@ mod tests {
                 );
                 let three = terms::ExileMaterials::exactly(
                     3,
-                    vocabulary::card_text::card_type(terms::CardType::Artifact),
+                    magic_vocabulary::card_text::card_type(terms::CardType::Artifact),
                 );
                 assert_eq!(
                     enough_exile_materials_candidates(&answers, *bears, p1.id, &three),

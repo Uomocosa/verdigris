@@ -7,8 +7,11 @@ use crate::mana;
 use crate::testing::*;
 use crate::turns;
 
-const IMPENDING_FORM: vocabulary::terms::CastForm =
-    vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.176a/impending"), 0);
+const IMPENDING_FORM: magic_vocabulary::terms::CastForm =
+    magic_vocabulary::terms::CastForm::Alternative(
+        magic_vocabulary::terms::KeywordId("702.176a/impending"),
+        0,
+    );
 
 #[test]
 fn impending_cast_enters_with_time_counters_and_is_not_a_creature_until_the_last_is_removed()
@@ -25,7 +28,7 @@ fn impending_cast_enters_with_time_counters_and_is_not_a_creature_until_the_last
     let [entered] =
         game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OVERLORD_OF_THE_BOILERBILGES)?;
     let time_counters = |game: &MockGame| {
-        game.get::<counters::Counters>(entered).map_or(0, |held| held.get(vocabulary::TIME))
+        game.get::<counters::Counters>(entered).map_or(0, |held| held.get(magic_vocabulary::TIME))
     };
     assert_eq!(
         time_counters(&game),
@@ -104,7 +107,7 @@ fn casting_for_the_mana_cost_enters_as_a_creature_with_no_time_counters() -> Tes
     );
     assert_eq!(game.pt(entered), Some(crate::pt!(5, 5)));
     assert_eq!(
-        game.get::<counters::Counters>(entered).map_or(0, |held| held.get(vocabulary::TIME)),
+        game.get::<counters::Counters>(entered).map_or(0, |held| held.get(magic_vocabulary::TIME)),
         0,
         "702.176a: no time counters without paying the impending cost"
     );

@@ -74,8 +74,10 @@ mod tests {
     use crate::testing::TestResult;
     use crate::testing::WIND_DRAKE;
     use crate::testing::compile_card_pool_part;
-    use vocabulary::keywords::{defender, fear, flying, hexproof, indestructible, shadow, shroud};
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::keywords::{
+        defender, fear, flying, hexproof, indestructible, shadow, shroud,
+    };
+    use magic_vocabulary::logic::event::Event;
 
     use super::compile_card;
 

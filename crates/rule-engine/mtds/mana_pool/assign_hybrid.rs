@@ -5,7 +5,7 @@ pub fn assign_hybrid(pool: &mut cards::ManaPool, cost: cards::Mana) -> bool {
         .printed_symbols()
         .iter()
         .filter_map(|symbol| match symbol {
-            vocabulary::terms::ManaSymbol::Hybrid(first, second) => Some((*first, *second)),
+            magic_vocabulary::terms::ManaSymbol::Hybrid(first, second) => Some((*first, *second)),
             _ => None,
         })
         .collect();

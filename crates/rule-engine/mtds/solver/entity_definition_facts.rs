@@ -37,7 +37,7 @@ pub fn entity_definition_facts(answers: &rules::Rules, facts: &mut Facts, entity
         if !face_down {
             let terms = vec![
                 entity_value,
-                Value::Sym(vocabulary::datalog::Symbols::interned_name(
+                Value::Sym(magic_vocabulary::datalog::Symbols::interned_name(
                     &definition.name,
                 )),
             ];

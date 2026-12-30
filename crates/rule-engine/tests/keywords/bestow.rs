@@ -3,7 +3,7 @@ use crate::mana;
 use crate::testing::*;
 use crate::turns;
 use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn nyxborn_wolf_cast_bestowed_enters_attached_as_an_aura() -> TestResult {

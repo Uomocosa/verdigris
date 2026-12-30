@@ -6,7 +6,7 @@ use crate::cards;
 use crate::mana;
 use crate::stack;
 use crate::testing::*;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn casting_a_flashback_spell_from_graveyard_pays_flashback_cost() -> TestResult {

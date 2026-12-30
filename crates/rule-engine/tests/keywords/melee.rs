@@ -7,9 +7,10 @@ use bevy::prelude::Entity;
 
 #[test]
 fn melee_pumps_for_each_opponent_attacked() -> TestResult {
-    const WINGS_OF_THE_GUARD: Card = Card::from_reference(vocabulary::testing::WINGS_OF_THE_GUARD);
+    const WINGS_OF_THE_GUARD: Card =
+        Card::from_reference(magic_vocabulary::testing::WINGS_OF_THE_GUARD);
     const ADRIANA_CAPTAIN_OF_THE_GUARD: Card =
-        Card::from_reference(vocabulary::testing::ADRIANA_CAPTAIN_OF_THE_GUARD);
+        Card::from_reference(magic_vocabulary::testing::ADRIANA_CAPTAIN_OF_THE_GUARD);
     let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([WINGS_OF_THE_GUARD]), P2]);
     let [wings] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WINGS_OF_THE_GUARD)?;
     game.play([
@@ -77,7 +78,8 @@ fn melee_pumps_for_each_opponent_attacked() -> TestResult {
 #[test]
 #[ignore = "needs 802.2 multi-defender: declare attackers takes one defending player"]
 fn melee_counts_each_opponent_attacked_this_combat() -> TestResult {
-    const WINGS_OF_THE_GUARD: Card = Card::from_reference(vocabulary::testing::WINGS_OF_THE_GUARD);
+    const WINGS_OF_THE_GUARD: Card =
+        Card::from_reference(magic_vocabulary::testing::WINGS_OF_THE_GUARD);
     let (mut game, [p1, p2, p3]) = MockGame::new([P1.battlefield([WINGS_OF_THE_GUARD]), P2, P3]);
     let [wings] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WINGS_OF_THE_GUARD)?;
     game.play([

@@ -11,9 +11,9 @@ use crate::cost;
 use crate::mana;
 use crate::pt;
 use crate::testing::*;
-use vocabulary::card;
-use vocabulary::prelude::{FAERIE, champion, creature, subtype, whenever};
-use vocabulary::{CHAMPIONED, YOU};
+use magic_vocabulary::card;
+use magic_vocabulary::prelude::{FAERIE, champion, creature, subtype, whenever};
+use magic_vocabulary::{CHAMPIONED, YOU};
 
 #[test]
 fn champion_exiles_another_creature_you_control_and_returns_it_when_it_leaves() -> TestResult {

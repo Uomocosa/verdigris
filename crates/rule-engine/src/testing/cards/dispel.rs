@@ -1,3 +1,3 @@
 use crate::testing;
 
-pub const DISPEL: testing::Card = testing::Card::from_reference(vocabulary::testing::DISPEL);
+pub const DISPEL: testing::Card = testing::Card::from_reference(magic_vocabulary::testing::DISPEL);

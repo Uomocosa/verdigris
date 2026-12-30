@@ -34,7 +34,7 @@ pub fn translate_condition(
         return Ok(player_fact(datalog::STACK_EMPTY));
     }
     let in_zone =
-        |zone: vocabulary::terms::ZoneName| datalog::Solver::in_zone_literals(zone, subject);
+        |zone: magic_vocabulary::terms::ZoneName| datalog::Solver::in_zone_literals(zone, subject);
     match condition {
         rules::Condition::HasPriority(reference) if is_holder(reference) => {
             Ok(player_fact(datalog::PRIORITY))
@@ -135,8 +135,8 @@ mod tests {
     use frogmyr::Literal;
     use frogmyr::Term;
     use frogmyr::Value;
+    use magic_vocabulary::terms::{ActivationLimit, PermanentActivation, Timing, Window};
     use std::collections::HashMap;
-    use vocabulary::terms::{ActivationLimit, PermanentActivation, Timing, Window};
 
     use super::translate_condition;
 
@@ -258,8 +258,9 @@ mod tests {
         let holder = rules::ArgRef::Arg(events::Play::PLAYER);
         assert_eq!(
             translate_condition(
-                &events::Play::CARD
-                    .is_a(vocabulary::card_text::card_type(cards::CardType::Instant)),
+                &events::Play::CARD.is_a(magic_vocabulary::card_text::card_type(
+                    cards::CardType::Instant
+                )),
                 &card,
                 &holder,
                 datalog::X_VAR
@@ -271,12 +272,12 @@ mod tests {
         );
         for (condition, relation, name) in [
             (
-                rules::Condition::from(vocabulary::card_text::subtype(cards::FOREST)),
+                rules::Condition::from(magic_vocabulary::card_text::subtype(cards::FOREST)),
                 "considered_subtype",
                 *cards::FOREST,
             ),
             (
-                rules::Condition::from(vocabulary::card_text::supertype(
+                rules::Condition::from(magic_vocabulary::card_text::supertype(
                     cards::Supertype::Legendary,
                 )),
                 "considered_supertype",
@@ -373,7 +374,8 @@ mod tests {
         let card = rules::ArgRef::Arg(events::Play::CARD);
         let holder = rules::ArgRef::Arg(events::Play::PLAYER);
         let foreign_card = rules::ArgRef::Arg(rules::ArgId("other"));
-        let condition = vocabulary::card_text::card_type(cards::CardType::Land).of(foreign_card);
+        let condition =
+            magic_vocabulary::card_text::card_type(cards::CardType::Land).of(foreign_card);
         assert_eq!(
             translate_condition(&condition, &card, &holder, datalog::X_VAR),
             Err(datalog::TranslationError::Untranslatable(condition.clone()))
@@ -538,14 +540,14 @@ mod tests {
             ("HasKeyword", rules::has_keyword(keywords::flying().id), vec![(drake, p1.id, true), (bears, p1.id, false), (elves, p1.id, false)]),
             ("PointsTo", rules::points_to::<cards::Owner>(events::Play::PLAYER), vec![(bears, p1.id, true), (wolf, p1.id, false), (bears, p2.id, false)]),
             ("Is", rules::is(events::Play::PLAYER.controller()), vec![(bears, p1.id, false), (wolf, p1.id, false)]),
-            ("CardType", rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Land)), vec![(forest, p1.id, true), (bears, p1.id, false), (corpse, p1.id, false)]),
-            ("Color", rules::Condition::from(vocabulary::card_text::color(cards::Color::Green)), vec![(bears, p1.id, true), (drake, p1.id, false)]),
-            ("Subtype", rules::Condition::from(vocabulary::card_text::subtype(vocabulary::FOREST)), vec![(forest, p1.id, true), (bears, p1.id, false)]),
-            ("Supertype", rules::Condition::from(vocabulary::card_text::supertype(cards::Supertype::Legendary)), vec![(azusa, p1.id, true), (bears, p1.id, false)]),
+            ("CardType", rules::Condition::from(magic_vocabulary::card_text::card_type(cards::CardType::Land)), vec![(forest, p1.id, true), (bears, p1.id, false), (corpse, p1.id, false)]),
+            ("Color", rules::Condition::from(magic_vocabulary::card_text::color(cards::Color::Green)), vec![(bears, p1.id, true), (drake, p1.id, false)]),
+            ("Subtype", rules::Condition::from(magic_vocabulary::card_text::subtype(magic_vocabulary::FOREST)), vec![(forest, p1.id, true), (bears, p1.id, false)]),
+            ("Supertype", rules::Condition::from(magic_vocabulary::card_text::supertype(cards::Supertype::Legendary)), vec![(azusa, p1.id, true), (bears, p1.id, false)]),
             ("Characteristic", rules::power().is(rules::Value(3).or_more()), vec![(wolf, p1.id, true), (bears, p1.id, false)]),
-            ("PlayerValue", rules::counters(vocabulary::PLUS_ONE_PLUS_ONE).is(rules::Value(1).or_more()), vec![(feeder, p1.id, true), (bears, p1.id, false)]),
+            ("PlayerValue", rules::counters(magic_vocabulary::PLUS_ONE_PLUS_ONE).is(rules::Value(1).or_more()), vec![(feeder, p1.id, true), (bears, p1.id, false)]),
             ("Of", rules::Condition::True.of(events::Play::CARD), vec![(bears, p1.id, true), (drake, p1.id, false)]),
-            ("All", rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Creature)) & rules::has::<cards::Tapped>(), vec![(drake, p1.id, true), (bears, p1.id, false), (forest, p1.id, false)]),
+            ("All", rules::Condition::from(magic_vocabulary::card_text::card_type(cards::CardType::Creature)) & rules::has::<cards::Tapped>(), vec![(drake, p1.id, true), (bears, p1.id, false), (forest, p1.id, false)]),
             ("Any", rules::main_phase(), vec![(bears, p1.id, true), (wolf, p2.id, true)]),
             ("Not", !rules::Condition::True, vec![(bears, p1.id, true), (drake, p1.id, false)]),
             ("True", rules::Condition::True, vec![(bears, p1.id, true), (forest, p2.id, true)]),
@@ -555,7 +557,7 @@ mod tests {
             ("ActivePlayer", rules::active_player(events::Play::PLAYER), vec![(bears, p1.id, true), (bears, p2.id, false)]),
             ("HasPriority", rules::has_priority(events::Play::PLAYER), vec![(bears, p2.id, true), (bears, p1.id, false)]),
             ("LandPlayAvailable", rules::land_play_available(events::Play::PLAYER), vec![(forest, p1.id, true), (forest, p2.id, true)]),
-            ("CountOf", rules::Condition::CountOf(Box::new(rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Creature))), rules::Comparison::Exactly(1)), vec![(bears, p1.id, true), (forest, p2.id, true)]),
+            ("CountOf", rules::Condition::CountOf(Box::new(rules::Condition::from(magic_vocabulary::card_text::card_type(cards::CardType::Creature))), rules::Comparison::Exactly(1)), vec![(bears, p1.id, true), (forest, p2.id, true)]),
             ("IsOneOfThesePlayers", rules::Condition::IsOneOfThesePlayers(rules::Players::All).of(events::Play::PLAYER), vec![(bears, p1.id, true), (bears, p2.id, true), (wolf, p2.id, true)]),
         ];
         game.read_rules(|answers, _legal| {
@@ -727,7 +729,7 @@ mod tests {
 
     #[test]
     fn exiled_this_turn_agrees_after_a_graveyard_move() -> TestResult {
-        use vocabulary::prelude::*;
+        use magic_vocabulary::prelude::*;
         let (mut game, [p1, _p2]) = MockGame::new([
             P1.battlefield([GRIZZLY_BEARS]).hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
             P2,
@@ -741,7 +743,8 @@ mod tests {
         let [moved_bears] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(GRIZZLY_BEARS)?;
         let moved = *moved_bears;
         let exiled_this_turn = happened(
-            MOVE_TO_ZONE & zone_is(vocabulary::terms::ZoneName::Exile).of(events::MoveToZone::TO),
+            MOVE_TO_ZONE
+                & zone_is(magic_vocabulary::terms::ZoneName::Exile).of(events::MoveToZone::TO),
         )
         .at(events::MoveToZone::OBJECT)
         .this_turn()
@@ -782,7 +785,7 @@ mod tests {
 
     #[test]
     fn discarded_this_turn_agrees_after_the_spell_resolves_to_the_graveyard() -> TestResult {
-        use vocabulary::prelude::*;
+        use magic_vocabulary::prelude::*;
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([FAITHLESS_SALVAGING, ELECTROS_BOLT, GRIZZLY_BEARS]).mana_pool(mana![2, R, R]),
             P2.battlefield([GRIZZLY_BEARS]),
@@ -804,8 +807,8 @@ mod tests {
             game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
         game.play([p1.cast_in_form(
             bolt_in_graveyard,
-            vocabulary::terms::CastForm::Alternative(
-                vocabulary::terms::KeywordId("702.187a/mayhem"),
+            magic_vocabulary::terms::CastForm::Alternative(
+                magic_vocabulary::terms::KeywordId("702.187a/mayhem"),
                 0,
             ),
         )])?;
@@ -850,7 +853,7 @@ mod tests {
     #[rustfmt::skip]
     fn each_assigned_holds_when_every_permanent_takes_lethal_damage() -> TestResult {
         let SnapshotCombat { mut game, rats, blocker, bystander, .. } = snapshot_combat()?;
-        let condition = sample(&rules::Condition::EachAssigned(Box::new(vocabulary::card_text::permanent()), vocabulary::LETHAL_DAMAGE.named().unwrap())).condition;
+        let condition = sample(&rules::Condition::EachAssigned(Box::new(magic_vocabulary::card_text::permanent()), magic_vocabulary::LETHAL_DAMAGE.named().unwrap())).condition;
         let event = events::AssignCombatDamage { target: blocker, source: rats, amount: 1 };
         game.read_rules(|answers, _legal| {
             let lethal = HashMap::from([(rats, 1), (blocker, 1), (bystander, 1)]);
@@ -867,14 +870,14 @@ mod tests {
         let (mut game, [p1, ..]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]).graveyard([THINK_TWICE]).mana_pool(mana![2, U]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
-        game.play([p1.cast_in_form(think_twice, vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.34a/flashback"), 0))])?;
+        game.play([p1.cast_in_form(think_twice, magic_vocabulary::terms::CastForm::Alternative(magic_vocabulary::terms::KeywordId("702.34a/flashback"), 0))])?;
         let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
-        let condition = sample(&rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback"), 0)).condition;
+        let condition = sample(&rules::Condition::PaidAlternativeCost(magic_vocabulary::terms::KeywordId("702.34a/flashback"), 0)).condition;
         game.read_rules(|answers, _legal| {
             let event = events::Play { card: *on_stack, player: p1.id };
             assert!(answers.rules.eval(&condition, &event, Some(*on_stack)), "PaidAlternativeCost(flashback): Think Twice cast from the graveyard paid flashback");
             assert!(!answers.rules.eval(&condition, &event, Some(*bears)), "PaidAlternativeCost(flashback): Grizzly Bears paid no alternative cost");
-            let flashback = vocabulary::terms::KeywordId("702.34a/flashback");
+            let flashback = magic_vocabulary::terms::KeywordId("702.34a/flashback");
             let was_paid = rules::Condition::PaidAdditionalCost(flashback, 0) | rules::Condition::PaidAlternativeCost(flashback, 0);
             assert!(answers.rules.eval(&was_paid, &event, Some(*on_stack)), "cost_of(flashback).was_paid(): Think Twice cast with flashback has paid it");
             assert!(!answers.rules.eval(&was_paid, &event, Some(*bears)), "cost_of(flashback).was_paid(): Grizzly Bears paid no flashback cost");
@@ -890,7 +893,7 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.pass_to(turns::Step::DeclareAttackers), p2.pass_to(turns::Step::DeclareAttackers), p1.declare_attackers([freeblade])])?;
         game.play([p1.pass_to(turns::Step::CombatDamage), p2.pass_to(turns::Step::CombatDamage), p1.pass_priority(), p2.pass_priority()])?;
-        let condition = sample(&rules::Condition::HasDesignation(vocabulary::RENOWNED)).condition;
+        let condition = sample(&rules::Condition::HasDesignation(magic_vocabulary::RENOWNED)).condition;
         game.read_rules(|answers, _legal| {
             assert!(answers.rules.eval(&condition, &events::Play { card: *freeblade, player: p1.id }, Some(*freeblade)), "HasDesignation(RENOWNED): Topan Freeblade became renowned");
             assert!(!answers.rules.eval(&condition, &events::Play { card: *bears, player: p1.id }, Some(*bears)), "HasDesignation(RENOWNED): Grizzly Bears did not become renowned");

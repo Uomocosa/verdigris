@@ -1,8 +1,8 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Component, Entity, EntityRef};
-use vocabulary::logic;
-use vocabulary::logic::entity_component::EntityComponent;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::entity_component::EntityComponent;
+use magic_vocabulary::terms;
 
 use crate::cards;
 use crate::effects;
@@ -78,7 +78,7 @@ mod tests {
     use crate::cards;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::ComponentTable;
 
@@ -143,7 +143,7 @@ mod tests {
 
     #[test]
     fn every_datalog_state_has_a_component_table_entry() {
-        for state in vocabulary::datalog::constants::DATALOG_STATES {
+        for state in magic_vocabulary::datalog::constants::DATALOG_STATES {
             assert!(
                 ComponentTable::lookup(*state).is_some(),
                 "datalog state {state:?} has no component table entry"

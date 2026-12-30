@@ -1,7 +1,7 @@
 use bevy::prelude::Component;
 use derive_more::Deref;
-use vocabulary::logic;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::terms;
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct RegenerationShield(pub u32);

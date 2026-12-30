@@ -3,7 +3,7 @@ use crate::counters;
 use crate::mana;
 use crate::testing::*;
 use crate::{BATTLEFIELD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn level_up_puts_a_level_counter_on_resolution_but_is_refused_outside_sorcery_timing() -> TestResult
@@ -39,7 +39,7 @@ fn level_up_puts_a_level_counter_on_resolution_but_is_refused_outside_sorcery_ti
     game.play([p1.pass_priority(), p2.pass_priority()])?;
 
     let mut counters = counters::Counters::default();
-    counters.add(vocabulary::LEVEL, 1);
+    counters.add(magic_vocabulary::LEVEL, 1);
     assert_eq!(game.get::<counters::Counters>(leveler), Some(counters));
     assert_eq!(game.mana_pool(p1), mana![]);
     Ok(())

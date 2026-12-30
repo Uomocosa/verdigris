@@ -2,7 +2,7 @@ use frogmyr::Program;
 
 use crate::datalog;
 use crate::events;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn program_for_all(ruleset: &datalog::Ruleset) -> Program {
     let mut rules = Vec::new();

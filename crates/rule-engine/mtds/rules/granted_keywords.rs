@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::terms::ZoneName;
+use magic_vocabulary::terms::ZoneName;
 
 use crate::STACK;
 use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
@@ -7,7 +7,10 @@ use crate::effects;
 use crate::rules;
 use crate::zones;
 
-pub fn granted_keywords(answers: &rules::Rules, spell: Entity) -> Vec<vocabulary::logic::Keyword> {
+pub fn granted_keywords(
+    answers: &rules::Rules,
+    spell: Entity,
+) -> Vec<magic_vocabulary::logic::Keyword> {
     let on_stack = answers
         .entities
         .get(spell)
@@ -34,8 +37,8 @@ pub fn granted_keywords(answers: &rules::Rules, spell: Entity) -> Vec<vocabulary
                     abilities,
                 )) => {
                     for ability in abilities {
-                        if let vocabulary::logic::Ability::Static(
-                            vocabulary::terms::StaticAbility::Keyword(keyword),
+                        if let magic_vocabulary::logic::Ability::Static(
+                            magic_vocabulary::terms::StaticAbility::Keyword(keyword),
                         ) = ability
                         {
                             granted.push(keyword.clone());
@@ -83,7 +86,8 @@ mod tests {
                 assert!(
                     granted
                         .iter()
-                        .any(|keyword| keyword.id == vocabulary::terms::KeywordId("702.76a/prowl")),
+                        .any(|keyword| keyword.id
+                            == magic_vocabulary::terms::KeywordId("702.76a/prowl")),
                     "Hunting Velociraptor grants prowl to the dinosaur spell: {granted:?}"
                 );
             })

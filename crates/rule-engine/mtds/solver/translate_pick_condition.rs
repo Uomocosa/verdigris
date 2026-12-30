@@ -7,7 +7,7 @@ use frogmyr::CmpOp;
 use frogmyr::Literal;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::terms::ZoneName;
+use magic_vocabulary::terms::ZoneName;
 
 pub fn translate_pick_condition(
     answers: &rules::Rules,
@@ -117,7 +117,7 @@ pub fn translate_pick_condition(
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::logic::ComponentIdentity;
+    use magic_vocabulary::logic::ComponentIdentity;
 
     use crate::BATTLEFIELD;
     use crate::HAND;
@@ -256,7 +256,8 @@ mod tests {
                 translate_pick_condition(
                     &answers.rules,
                     &effects::Filter::from(
-                        vocabulary::card_text::color(cards::Color::Green).of(vocabulary::THIS)
+                        magic_vocabulary::card_text::color(cards::Color::Green)
+                            .of(magic_vocabulary::THIS)
                     ),
                     context,
                 ),
@@ -283,7 +284,7 @@ mod tests {
             assert_eq!(
                 translate_pick_condition(
                     &answers.rules,
-                    &effects::in_zone(crate::GRAVEYARD.of(vocabulary::YOU)),
+                    &effects::in_zone(crate::GRAVEYARD.of(magic_vocabulary::YOU)),
                     context,
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {
@@ -306,7 +307,7 @@ mod tests {
             spell_or_ability: *p1,
         };
         game.read_rules(|answers, _| {
-            let any_hand = effects::in_zone(HAND.of(vocabulary::ANY));
+            let any_hand = effects::in_zone(HAND.of(magic_vocabulary::ANY));
             assert_eq!(
                 translate_pick_condition(&answers.rules, &any_hand, player_context),
                 Err(datalog::TranslationError::Untranslatable(
@@ -379,7 +380,7 @@ mod tests {
             spell_or_ability: *bears,
         };
         let lesser_power = effects::creature()
-            & rules::power().is(rules::less_than(rules::power().of(vocabulary::THIS)));
+            & rules::power().is(rules::less_than(rules::power().of(magic_vocabulary::THIS)));
         game.read_rules(|answers, _| {
             let translated = translate_pick_condition(&answers.rules, &lesser_power, context);
             assert!(translated.is_ok(), "{translated:?}");
@@ -405,7 +406,7 @@ mod tests {
                 translate_pick_condition(
                     &answers.rules,
                     &rules::Condition::InZoneOf(
-                        vocabulary::terms::ZoneName::Exile,
+                        magic_vocabulary::terms::ZoneName::Exile,
                         rules::Players::All
                     ),
                     context,

@@ -8,7 +8,7 @@ use crate::events;
 use crate::mana;
 use crate::testing::*;
 use bevy::ecs::system::RunSystemOnce;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn unattached_a_reconfigure_equipment_is_a_creature_again_with_its_printed_characteristics()
@@ -37,7 +37,7 @@ fn unattached_a_reconfigure_equipment_is_a_creature_again_with_its_printed_chara
     assert_eq!(game.pt(rabbit_battery), Some(crate::pt!(1, 1)));
     assert!(
         game.get::<cards::EffectiveSubtypes>(rabbit_battery)
-            .is_some_and(|subtypes| subtypes.contains(vocabulary::RABBIT)),
+            .is_some_and(|subtypes| subtypes.contains(magic_vocabulary::RABBIT)),
         "702.151b: unattached, it has its printed creature subtype again"
     );
     assert_eq!(game.pt(bears), Some(crate::pt!(2, 2)));
@@ -109,7 +109,7 @@ fn when_the_host_dies_the_reconfigure_equipment_becomes_a_creature_again() -> Te
     assert_eq!(game.pt(rabbit_battery), Some(crate::pt!(1, 1)));
     assert!(
         game.get::<cards::EffectiveSubtypes>(rabbit_battery)
-            .is_some_and(|subtypes| subtypes.contains(vocabulary::RABBIT))
+            .is_some_and(|subtypes| subtypes.contains(magic_vocabulary::RABBIT))
     );
     Ok(())
 }

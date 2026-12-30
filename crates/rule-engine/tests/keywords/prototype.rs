@@ -3,7 +3,7 @@ use crate::cards;
 use crate::mana;
 use crate::testing::*;
 use crate::{BATTLEFIELD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn rust_goliath_cast_prototyped_uses_the_alternative_characteristics() -> TestResult {
@@ -134,8 +134,9 @@ fn a_prototyped_rust_goliath_dies_and_is_normal_in_the_graveyard() -> TestResult
 
 #[test]
 fn a_copy_of_a_prototyped_permanent_has_the_alternative_characteristics() -> TestResult {
-    let prototype =
-        vocabulary::terms::CastForm::Prototype(vocabulary::terms::KeywordId("702.160a/prototype"));
+    let prototype = magic_vocabulary::terms::CastForm::Prototype(
+        magic_vocabulary::terms::KeywordId("702.160a/prototype"),
+    );
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([RUST_GOLIATH, REPLICATION_TECHNIQUE]).mana_pool(mana![3, G, G, 4, U]),
         P2.battlefield([FOREST]),

@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::events;
 use crate::players;
@@ -31,8 +31,11 @@ pub fn eval_could_begin_to_cast<E: Event>(
         false,
         None,
     );
-    answers.eval_card_type(vocabulary::terms::CardType::Instant, Some(card), look_back)
-        || waived
+    answers.eval_card_type(
+        magic_vocabulary::terms::CardType::Instant,
+        Some(card),
+        look_back,
+    ) || waived
         || (answers.state.single().is_ok_and(|state| {
             *state.turn.active == holder
                 && matches!(

@@ -12,7 +12,7 @@ pub fn designation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Enti
         && let Some(held) = found.get::<cards::Designations>()
     {
         for designation in held.iter() {
-            let vocabulary::terms::Designation(name) = *designation;
+            let magic_vocabulary::terms::Designation(name) = *designation;
             let _ = facts.add(
                 datalog::HAS_DESIGNATION,
                 vec![Value::Entity(entity.to_bits()), Value::Sym(name)],
@@ -33,7 +33,7 @@ mod tests {
     use crate::turns;
     use frogmyr::Facts;
     use frogmyr::Value;
-    use vocabulary::RENOWNED;
+    use magic_vocabulary::RENOWNED;
 
     use super::designation_facts;
 

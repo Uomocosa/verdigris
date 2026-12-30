@@ -146,7 +146,10 @@ fn casting_the_second_blitz_by_its_announced_form_pays_only_that_blitz() -> Test
     let [goons] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_GOONS)?;
     game.play([p1.cast_in_form(
         goons,
-        vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.152a/blitz"), 1),
+        magic_vocabulary::terms::CastForm::Alternative(
+            magic_vocabulary::terms::KeywordId("702.152a/blitz"),
+            1,
+        ),
     )])?;
     assert_eq!(
         game.last_rejection(),

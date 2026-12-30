@@ -105,8 +105,8 @@ mod tests {
     use crate::testing::*;
     use crate::zones;
     use bevy::ecs::system::RunSystemOnce;
-    use vocabulary::HATCHLING;
-    use vocabulary::terms;
+    use magic_vocabulary::HATCHLING;
+    use magic_vocabulary::terms;
 
     #[test]
     fn fifth_hatchling_counter_transforms_ludevic_in_place() -> TestResult {

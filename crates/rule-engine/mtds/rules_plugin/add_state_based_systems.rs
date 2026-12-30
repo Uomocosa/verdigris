@@ -26,7 +26,7 @@ pub fn add_state_based_systems(app: &mut App) {
         (
             sdk::bevy_systems::ingest_answered::ingest_answered,
             comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness
-                .pipe(move |In(outcome): In<vocabulary::logic::Outcome>, mut actor: sdk::Actor| {
+                .pipe(move |In(outcome): In<magic_vocabulary::logic::Outcome>, mut actor: sdk::Actor| {
                     actor.carry_outcome((outcome, Vec::new()), rules::EventId("704.5f/zero-toughness"));
                 })
                 .in_set(Rule("704.5f")),
@@ -36,7 +36,7 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r122_3_remove_counters::r122_3_remove_counters()
                 .in_set(Rule("122.3")),
             comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule
-                .pipe(move |In(outcome): In<Result<vocabulary::logic::Outcome, sdk::Waiting>>, mut actor: sdk::Actor| {
+                .pipe(move |In(outcome): In<Result<magic_vocabulary::logic::Outcome, sdk::Waiting>>, mut actor: sdk::Actor| {
                     actor.carry_outcome(
                         sdk::traits::into_outcome::IntoOutcome::into_outcome(outcome),
                         rules::EventId("704.5j/legend-rule"),
@@ -49,7 +49,7 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield,
             comprehensive_rules::r704_5e_copy_outside_stack::r704_5e_copy_outside_stack,
             comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life
-                .pipe(sdk::bevy_systems::carry_state_based::carry_state_based::<vocabulary::logic::Outcome>)
+                .pipe(sdk::bevy_systems::carry_state_based::carry_state_based::<magic_vocabulary::logic::Outcome>)
                 .in_set(Rule("704.5a")),
             comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library,
             comprehensive_rules::r704_5c_poison::r704_5c_poison,

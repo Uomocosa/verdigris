@@ -3,14 +3,14 @@ use bevy::prelude::Entity;
 use crate::cards;
 use crate::rules;
 
-pub fn form_of(answers: &rules::Rules, entity: Entity) -> vocabulary::terms::CastForm {
+pub fn form_of(answers: &rules::Rules, entity: Entity) -> magic_vocabulary::terms::CastForm {
     answers
         .entities
         .get(entity)
         .ok()
         .and_then(|found| found.get::<cards::Prototyped>())
         .copied()
-        .map(|prototyped| vocabulary::terms::CastForm::Prototype(*prototyped))
+        .map(|prototyped| magic_vocabulary::terms::CastForm::Prototype(*prototyped))
         .or_else(|| {
             answers
                 .entities
@@ -18,7 +18,7 @@ pub fn form_of(answers: &rules::Rules, entity: Entity) -> vocabulary::terms::Cas
                 .ok()
                 .and_then(|found| found.get::<cards::Bestowed>())
                 .copied()
-                .map(|bestowed| vocabulary::terms::CastForm::Bestowed(*bestowed))
+                .map(|bestowed| magic_vocabulary::terms::CastForm::Bestowed(*bestowed))
         })
         .or_else(|| {
             answers
@@ -33,7 +33,7 @@ pub fn form_of(answers: &rules::Rules, entity: Entity) -> vocabulary::terms::Cas
             if answers.is_on_stack(entity) {
                 answers.announced_form(entity)
             } else {
-                vocabulary::terms::CastForm::default()
+                magic_vocabulary::terms::CastForm::default()
             }
         })
 }
@@ -62,7 +62,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
                     form_of(&answers, *bolt),
-                    vocabulary::terms::CastForm::Normal,
+                    magic_vocabulary::terms::CastForm::Normal,
                     "601.2a: a card off the stack with no cast state is cast as printed"
                 );
             })

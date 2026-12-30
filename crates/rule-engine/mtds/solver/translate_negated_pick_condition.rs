@@ -2,7 +2,7 @@ use frogmyr::CmpOp;
 use frogmyr::Literal;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::ArgValue;
+use magic_vocabulary::logic::ArgValue;
 
 use crate::datalog;
 use crate::events;
@@ -71,7 +71,7 @@ mod tests {
         game.read_rules(|answers, _| {
             let land = datalog::Solver::translate_negated_pick_condition(
                 &answers.rules,
-                &rules::Condition::CardType(vocabulary::terms::CardType::Land),
+                &rules::Condition::CardType(magic_vocabulary::terms::CardType::Land),
                 context,
             )
             .unwrap();
@@ -81,7 +81,7 @@ mod tests {
             );
             let source = datalog::Solver::translate_negated_pick_condition(
                 &answers.rules,
-                &rules::Condition::Is(vocabulary::THIS.into()),
+                &rules::Condition::Is(magic_vocabulary::THIS.into()),
                 context,
             );
             assert!(source.is_ok(), "{source:?}");

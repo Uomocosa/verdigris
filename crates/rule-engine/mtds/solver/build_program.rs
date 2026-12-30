@@ -98,10 +98,10 @@ mod tests {
     use frogmyr::Program;
     use frogmyr::Scope;
     use frogmyr::traits::to_datalog::ToDatalog;
+    use magic_vocabulary::keywords::flying;
+    use magic_vocabulary::logic::KeywordRuleChange;
+    use magic_vocabulary::terms::Modification;
     use std::collections::BTreeSet;
-    use vocabulary::keywords::flying;
-    use vocabulary::logic::KeywordRuleChange;
-    use vocabulary::terms::Modification;
 
     use super::build_program;
     use crate::BATTLEFIELD;
@@ -120,7 +120,7 @@ mod tests {
     use crate::testing::TestResult;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() {
@@ -630,7 +630,7 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
         game.read_rules(|answers, _legal| {
             let event = events::BecomeTarget {
-                target: vocabulary::terms::ObjectOrPlayer::Object(*forest),
+                target: magic_vocabulary::terms::ObjectOrPlayer::Object(*forest),
                 targeted_by: *forest,
             };
             let program = build_program(answers, &event).unwrap();

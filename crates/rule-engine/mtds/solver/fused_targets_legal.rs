@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::CHOOSE_TARGETS;
 use crate::actions;
@@ -89,7 +89,7 @@ mod tests {
     use crate::datalog;
     use crate::stack;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::fused_targets_legal;
 

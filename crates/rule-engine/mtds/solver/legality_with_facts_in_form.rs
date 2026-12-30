@@ -8,7 +8,7 @@ pub fn legality_with_facts_in_form(
     event: &events::Cast,
     viewer: players::PlayerId,
     facts: &frogmyr::Facts,
-    form: vocabulary::terms::CastForm,
+    form: magic_vocabulary::terms::CastForm,
 ) -> Result<Option<rules::Legality>, datalog::TranslationError> {
     let mut extended = facts.clone();
     datalog::Solver::form_facts(&answers.rules, &mut extended, event.spell, viewer, form);
@@ -26,7 +26,7 @@ mod tests {
     use crate::testing::P2;
     use crate::testing::THINK_TWICE;
     use crate::testing::TestResult;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::legality_with_facts_in_form;
 

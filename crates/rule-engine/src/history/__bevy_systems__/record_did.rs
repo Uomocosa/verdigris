@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 use bevy::prelude::MessageReader;
 use bevy::prelude::ParamSet;
 use bevy::prelude::Query;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::Did;
 use crate::events;

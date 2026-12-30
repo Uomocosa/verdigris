@@ -117,8 +117,9 @@ mod tests {
 
         let [entered] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LOVE_SONG_OF_NIGHT_AND_DAY)?;
-        let lore =
-            game.get::<counters::Counters>(entered).map_or(0, |held| held.get(vocabulary::LORE));
+        let lore = game
+            .get::<counters::Counters>(entered)
+            .map_or(0, |held| held.get(magic_vocabulary::LORE));
         assert_eq!(
             lore, 3,
             "702.155b: it enters with the chosen number of lore counters"

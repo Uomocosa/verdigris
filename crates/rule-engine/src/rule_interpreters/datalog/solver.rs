@@ -22,7 +22,7 @@ use crate::rules;
 use crate::stack;
 use crate::turns;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Solver;
@@ -96,8 +96,8 @@ impl Solver {
         answers: &datalog::Answers,
         spell: Entity,
         controller: players::PlayerId,
-        form: vocabulary::terms::CastForm,
-        modes: &vocabulary::terms::Modes,
+        form: magic_vocabulary::terms::CastForm,
+        modes: &magic_vocabulary::terms::Modes,
         failures: &mut datalog::TranslationFailures,
     ) -> std::collections::BTreeSet<usize> {
     }
@@ -116,7 +116,7 @@ impl Solver {
         answers: &datalog::Answers,
         card: Entity,
         viewer: players::PlayerId,
-        form: vocabulary::terms::CastForm,
+        form: magic_vocabulary::terms::CastForm,
         verdict: rules::Legality,
         failures: &mut datalog::TranslationFailures,
     ) -> rules::Legality {
@@ -135,7 +135,7 @@ impl Solver {
         player: players::PlayerId,
         pick_source: Option<Entity>,
         source: Entity,
-        spec: vocabulary::terms::TapOthers,
+        spec: magic_vocabulary::terms::TapOthers,
         candidates: u32,
     ) -> actions::PickChoice {
     }
@@ -144,7 +144,7 @@ impl Solver {
         answers: &datalog::Answers,
         source: Entity,
         player: players::PlayerId,
-        spec: vocabulary::terms::TapOthers,
+        spec: magic_vocabulary::terms::TapOthers,
     ) -> Option<u32> {
     }
     #[must_use]
@@ -152,7 +152,7 @@ impl Solver {
         player: players::PlayerId,
         pick_source: Option<Entity>,
         source: Entity,
-        filter: vocabulary::logic::Filter,
+        filter: magic_vocabulary::logic::Filter,
     ) -> actions::PickChoice {
     }
     #[must_use]
@@ -160,7 +160,7 @@ impl Solver {
         answers: &datalog::Answers,
         source: Entity,
         player: players::PlayerId,
-        filter: &vocabulary::logic::Filter,
+        filter: &magic_vocabulary::logic::Filter,
     ) -> Option<u32> {
     }
     #[must_use]
@@ -168,7 +168,7 @@ impl Solver {
         player: players::PlayerId,
         pick_source: Option<Entity>,
         source: Entity,
-        spec: &vocabulary::terms::ExileMaterials,
+        spec: &magic_vocabulary::terms::ExileMaterials,
     ) -> actions::PickChoice {
     }
     #[must_use]
@@ -176,7 +176,7 @@ impl Solver {
         answers: &datalog::Answers,
         source: Entity,
         player: players::PlayerId,
-        spec: &vocabulary::terms::ExileMaterials,
+        spec: &magic_vocabulary::terms::ExileMaterials,
     ) -> Option<u32> {
     }
     pub fn cost_changes(
@@ -236,7 +236,7 @@ impl Solver {
     pub(crate) fn forms_for(
         answers: &rules::Rules,
         card: bevy::prelude::Entity,
-    ) -> Vec<vocabulary::terms::CastForm> {
+    ) -> Vec<magic_vocabulary::terms::CastForm> {
     }
     pub(crate) fn push_three_term_actions(
         answers: &datalog::Answers,
@@ -295,7 +295,7 @@ impl Solver {
     ) -> rules::Legality {
     }
     #[must_use]
-    pub(crate) fn special_action_condition_whys<E: vocabulary::logic::event::Event>(
+    pub(crate) fn special_action_condition_whys<E: magic_vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         card: bevy::prelude::Entity,
         event: &E,
@@ -304,14 +304,14 @@ impl Solver {
     ) -> Vec<rules::Why> {
     }
     #[must_use]
-    pub(crate) fn special_action_whys<E: vocabulary::logic::event::Event>(
+    pub(crate) fn special_action_whys<E: magic_vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         card: bevy::prelude::Entity,
         player: players::PlayerId,
         event: &E,
         subject: terms::ArgId,
         restrictions: &rules::SpecialActionRestrictions,
-        keyword: vocabulary::terms::KeywordId,
+        keyword: magic_vocabulary::terms::KeywordId,
     ) -> Vec<rules::Why> {
     }
     #[must_use]
@@ -392,7 +392,7 @@ impl Solver {
     ) -> rules::Legality {
     }
     #[must_use]
-    pub(crate) fn candidate_restriction_ids<E: vocabulary::logic::event::Event>(
+    pub(crate) fn candidate_restriction_ids<E: magic_vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         modifications: &rules::ModificationsCache<'_, '_, '_>,
         event: &E,
@@ -439,13 +439,13 @@ impl Solver {
     }
     #[must_use]
     pub(crate) fn in_zone_literals(
-        zone: vocabulary::terms::ZoneName,
+        zone: magic_vocabulary::terms::ZoneName,
         subject: &'static str,
     ) -> Vec<frogmyr::Literal> {
     }
     #[must_use]
     pub(crate) fn shared_zone_literals(
-        zone: vocabulary::terms::ZoneName,
+        zone: magic_vocabulary::terms::ZoneName,
         subject: &'static str,
     ) -> Vec<frogmyr::Literal> {
     }
@@ -454,7 +454,7 @@ impl Solver {
         answers: &rules::Rules,
         entity: Entity,
         found: &bevy::ecs::world::EntityRef<'_>,
-    ) -> Vec<vocabulary::terms::SubtypeId> {
+    ) -> Vec<magic_vocabulary::terms::SubtypeId> {
     }
     pub(crate) fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     pub(crate) fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
@@ -462,7 +462,7 @@ impl Solver {
     pub(crate) fn blocking_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     pub(crate) fn designation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     #[must_use]
-    pub(crate) fn event_reasons<E: vocabulary::logic::event::Event>(
+    pub(crate) fn event_reasons<E: magic_vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         derived: &frogmyr::Facts,
         candidate: u64,
@@ -494,7 +494,7 @@ impl Solver {
         modifications: &[effects::Modification],
     ) -> Result<datalog::CompiledCardRules, datalog::TranslationError> {
     }
-    pub(crate) fn compile_card_restrictions<E: vocabulary::logic::event::Event>(
+    pub(crate) fn compile_card_restrictions<E: magic_vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         source: bevy::prelude::Entity,
         modifications: &[effects::Modification],
@@ -507,7 +507,7 @@ impl Solver {
         restriction_ids: &mut Vec<rules::RestrictionId>,
     ) -> Result<(), datalog::TranslationError> {
     }
-    pub(crate) fn compile_card_waivers<E: vocabulary::logic::event::Event>(
+    pub(crate) fn compile_card_waivers<E: magic_vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         source: bevy::prelude::Entity,
         modifications: &[effects::Modification],
@@ -633,7 +633,7 @@ impl Solver {
     ) -> Result<bool, datalog::TranslationError> {
     }
     #[must_use]
-    pub(crate) fn holder_changes<E: vocabulary::logic::event::Event>(
+    pub(crate) fn holder_changes<E: magic_vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         modifications: &rules::ModificationsCache<'_, '_, '_>,
         event: &E,
@@ -658,7 +658,7 @@ impl Solver {
         holder_ref: &rules::ArgRef,
     ) {
     }
-    pub(crate) fn card_restriction_rules<E: vocabulary::logic::event::Event>(
+    pub(crate) fn card_restriction_rules<E: magic_vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         modifications: &rules::ModificationsCache<'_, '_, '_>,
         event: &E,
@@ -671,7 +671,7 @@ impl Solver {
     ) -> Result<(), datalog::TranslationError> {
     }
     #[must_use]
-    pub(crate) fn translatable_restriction<E: vocabulary::logic::event::Event>(
+    pub(crate) fn translatable_restriction<E: magic_vocabulary::logic::event::Event>(
         event: &E,
         restriction: &rules::Restriction,
         card: &rules::ArgRef,
@@ -710,7 +710,10 @@ impl Solver {
     #[must_use]
     pub(crate) fn step_literal(step: turns::Step) -> Vec<frogmyr::Literal> {}
     #[must_use]
-    pub(crate) fn translate_zone_is(zone: vocabulary::terms::ZoneName) -> Vec<frogmyr::Literal> {}
+    pub(crate) fn translate_zone_is(
+        zone: magic_vocabulary::terms::ZoneName,
+    ) -> Vec<frogmyr::Literal> {
+    }
     pub(crate) fn translate_subject_condition(
         condition: &rules::Condition,
         holder: Option<rules::ArgRef>,
@@ -766,7 +769,7 @@ impl Solver {
     ) -> Result<Vec<frogmyr::Literal>, datalog::TranslationError> {
     }
     #[must_use]
-    pub(crate) fn untranslated_waiver<E: vocabulary::logic::event::Event>(
+    pub(crate) fn untranslated_waiver<E: magic_vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         modifications: &rules::ModificationsCache<'_, '_, '_>,
         event: &E,
@@ -777,7 +780,7 @@ impl Solver {
         proposal: Option<&HashMap<Entity, u32>>,
     ) -> bool {
     }
-    pub(crate) fn waiver_rules<E: vocabulary::logic::event::Event>(
+    pub(crate) fn waiver_rules<E: magic_vocabulary::logic::event::Event>(
         modifications: &rules::ModificationsCache<'_, '_, '_>,
         event: &E,
         id: rules::RestrictionId,
@@ -827,7 +830,7 @@ impl Solver {
         event: &events::Cast,
         viewer: players::PlayerId,
         facts: &frogmyr::Facts,
-        form: vocabulary::terms::CastForm,
+        form: magic_vocabulary::terms::CastForm,
     ) -> Result<Option<rules::Legality>, datalog::TranslationError> {
     }
     pub(crate) fn legality_or_illegal_in_form(
@@ -835,7 +838,7 @@ impl Solver {
         event: &events::Cast,
         viewer: players::PlayerId,
         failures: &mut datalog::TranslationFailures,
-        form: vocabulary::terms::CastForm,
+        form: magic_vocabulary::terms::CastForm,
     ) -> Option<rules::Legality> {
     }
     pub(crate) fn form_facts(
@@ -843,7 +846,7 @@ impl Solver {
         facts: &mut frogmyr::Facts,
         card: bevy::prelude::Entity,
         caster: players::PlayerId,
-        form: vocabulary::terms::CastForm,
+        form: magic_vocabulary::terms::CastForm,
     ) {
     }
     pub(crate) fn announced_form_facts(
@@ -851,7 +854,7 @@ impl Solver {
         facts: &mut frogmyr::Facts,
         card: bevy::prelude::Entity,
         caster: players::PlayerId,
-        form: vocabulary::terms::CastForm,
+        form: magic_vocabulary::terms::CastForm,
     ) {
     }
     pub(crate) fn count_holds(
@@ -889,7 +892,7 @@ impl Solver {
     pub(crate) fn cast_caster_of(inner: &rules::EventPattern) -> Option<rules::Players> {}
     pub(crate) fn happened_provided_holds(
         condition: &rules::Condition,
-        provided: &vocabulary::terms::ProvidedEvent,
+        provided: &magic_vocabulary::terms::ProvidedEvent,
         comparison: &rules::Comparison,
         subject: &'static str,
         candidate: &frogmyr::Atom,
@@ -900,7 +903,7 @@ impl Solver {
     }
     pub(crate) fn zone_check_literals(
         definition: &rules::Condition,
-        event_id: vocabulary::terms::EventId,
+        event_id: magic_vocabulary::terms::EventId,
         event_specs: usize,
         root: &rules::Condition,
     ) -> Result<Vec<frogmyr::Literal>, datalog::TranslationError> {
@@ -925,7 +928,7 @@ impl Solver {
     pub(crate) fn searched_zone_cards(
         answers: &rules::Rules,
         facts: &mut Facts,
-        zone: vocabulary::terms::Zone,
+        zone: magic_vocabulary::terms::Zone,
         player: players::PlayerId,
     ) -> Vec<Entity> {
     }
@@ -974,7 +977,7 @@ impl Solver {
     #[must_use]
     pub(crate) fn translate_pick_in_zone_of(
         answers: &rules::Rules,
-        zone: vocabulary::terms::ZoneName,
+        zone: magic_vocabulary::terms::ZoneName,
         set: rules::Players,
         context: events::AbilityContext,
     ) -> Result<Vec<Vec<frogmyr::Literal>>, datalog::TranslationError> {
@@ -1227,11 +1230,11 @@ impl Solver {
     #[must_use]
     pub(crate) fn cast_origin_literals(
         spell_term: Term,
-        origin: vocabulary::terms::OriginZone,
+        origin: magic_vocabulary::terms::OriginZone,
     ) -> Vec<Literal> {
         let (name, not_in) = match origin {
-            vocabulary::terms::OriginZone::In(name) => (name, false),
-            vocabulary::terms::OriginZone::NotIn(name) => (name, true),
+            magic_vocabulary::terms::OriginZone::In(name) => (name, false),
+            magic_vocabulary::terms::OriginZone::NotIn(name) => (name, true),
         };
         let zone = Term::Val(Value::Sym(Self::zone_name(name)));
         if not_in {
@@ -1288,7 +1291,7 @@ impl Solver {
 #[rustfmt::skip]
 impl Solver {
     #[must_use]
-    pub(crate) const fn zone_name(zone: zones::ZoneName) -> &'static str { vocabulary::datalog::Symbols::zone(zone) }
+    pub(crate) const fn zone_name(zone: zones::ZoneName) -> &'static str { magic_vocabulary::datalog::Symbols::zone(zone) }
 }
 
 impl Solver {
@@ -1487,7 +1490,7 @@ impl Solver {
         );
         if let Some(any_color) = colors
             .iter()
-            .map(|color| vocabulary::card_text::color(*color))
+            .map(|color| magic_vocabulary::card_text::color(*color))
             .reduce(|left, right| left | right)
         {
             filter = filter & any_color;
@@ -1498,7 +1501,7 @@ impl Solver {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::logic::ComponentIdentity;
+    use magic_vocabulary::logic::ComponentIdentity;
 
     use std::collections::BTreeSet;
 

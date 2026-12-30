@@ -1,6 +1,6 @@
 use crate::EQUIPMENT;
 use crate::testing::prelude::*;
-use vocabulary::RABBIT;
+use magic_vocabulary::RABBIT;
 
 pub const RABBIT_BATTERY: Card = Card {
     name: TestCardName("Rabbit Battery"),

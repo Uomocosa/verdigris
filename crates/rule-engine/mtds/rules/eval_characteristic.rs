@@ -3,9 +3,9 @@ use bevy::prelude::Entity;
 use crate::cards;
 use crate::rules;
 use crate::zones;
-use vocabulary::logic::ArgValue;
-use vocabulary::logic::event_args::EventArgs;
-use vocabulary::terms;
+use magic_vocabulary::logic::ArgValue;
+use magic_vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::terms;
 
 pub fn eval_characteristic<E: EventArgs>(
     answers: &rules::Rules,

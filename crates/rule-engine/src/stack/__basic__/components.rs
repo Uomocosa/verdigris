@@ -6,7 +6,7 @@ use crate::cards;
 use crate::players;
 use crate::rules;
 use crate::stack;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct ChosenTarget(pub Entity);

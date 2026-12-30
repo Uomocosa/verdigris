@@ -7,6 +7,10 @@ use criterion::criterion_group;
 use criterion::criterion_main;
 use criterion::measurement::WallTime;
 use frogmyr::Facts;
+use magic_vocabulary::datalog::constants;
+use magic_vocabulary::logic::ArgValue;
+use magic_vocabulary::logic::EventArgs;
+use magic_vocabulary::logic::event::Event;
 use verdigris_rule_engine::BATTLEFIELD;
 use verdigris_rule_engine::GRAVEYARD;
 use verdigris_rule_engine::HAND;
@@ -34,10 +38,6 @@ use verdigris_rule_engine::testing::TYPHOID_RATS;
 use verdigris_rule_engine::testing::WALKING_CORPSE;
 use verdigris_rule_engine::testing::WALL_OF_STONE;
 use verdigris_rule_engine::testing::WIND_DRAKE;
-use vocabulary::datalog::constants;
-use vocabulary::logic::ArgValue;
-use vocabulary::logic::EventArgs;
-use vocabulary::logic::event::Event;
 
 struct Board {
     game: MockGame,

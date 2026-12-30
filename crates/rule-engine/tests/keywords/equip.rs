@@ -6,7 +6,7 @@ use crate::rules;
 use crate::testing::*;
 use crate::turns;
 use crate::{BATTLEFIELD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn equip_cannot_be_activated_during_combat() -> TestResult {

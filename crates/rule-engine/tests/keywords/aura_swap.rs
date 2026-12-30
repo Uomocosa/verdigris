@@ -5,7 +5,7 @@ use crate::cards;
 use crate::mana;
 use crate::pt;
 use crate::testing::*;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn aura_swap_player_picks_one_of_two_aura_cards_in_hand() -> TestResult {
@@ -46,7 +46,7 @@ fn aura_swap_player_picks_one_of_two_aura_cards_in_hand() -> TestResult {
         game.did_rows::<crate::events::Exchange>().iter().any(|row| {
             row.arg == *crate::events::Exchange::CAUSE
                 && row.value
-                    == frogmyr::Value::from(vocabulary::terms::EventId("702.65a/aura-swap"))
+                    == frogmyr::Value::from(magic_vocabulary::terms::EventId("702.65a/aura-swap"))
         }),
         "the resolving aura swap ability writes its keyword id as the exchange's cause"
     );

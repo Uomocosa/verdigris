@@ -1,11 +1,11 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn eval_face_is(answers: &rules::Rules, face: terms::Face, viewpoint: Option<Entity>) -> bool {
     let up = viewpoint.and_then(|subject| {
-        answers.definitions.get(subject).ok().map(vocabulary::logic::CardDefinition::up)
+        answers.definitions.get(subject).ok().map(magic_vocabulary::logic::CardDefinition::up)
     });
     bevy::log::trace!(
         target: "verdigris::712.8",
@@ -24,7 +24,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::eval_face_is;
 

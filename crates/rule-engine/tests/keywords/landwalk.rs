@@ -3,13 +3,13 @@ use crate::actions;
 use crate::rules;
 use crate::testing::*;
 use crate::turns;
-use vocabulary::keywords::landwalk;
+use magic_vocabulary::keywords::landwalk;
 
 #[test]
 fn a_creature_with_swampwalk_cannot_be_blocked_while_the_defending_player_controls_a_swamp()
 -> TestResult {
-    const BOG_WRAITH: Card = Card::from_reference(vocabulary::testing::BOG_WRAITH);
-    const SWAMP: Card = Card::from_reference(vocabulary::testing::SWAMP);
+    const BOG_WRAITH: Card = Card::from_reference(magic_vocabulary::testing::BOG_WRAITH);
+    const SWAMP: Card = Card::from_reference(magic_vocabulary::testing::SWAMP);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([BOG_WRAITH, SWAMP]),
         P2.battlefield([GRIZZLY_BEARS, SWAMP]),

@@ -134,8 +134,9 @@ fn a_soulbond_creature_entering_with_no_other_unpaired_creature_does_not_trigger
 
 #[test]
 fn zoetic_cavern_cast_face_down_pairs_then_turning_it_face_up_ends_the_pair() -> TestResult {
-    let morph =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+    let morph = magic_vocabulary::terms::CastForm::FaceDown(magic_vocabulary::terms::KeywordId(
+        "702.37a/morph",
+    ));
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3, 2]).battlefield([WOLFIR_SILVERHEART]),
         P2,

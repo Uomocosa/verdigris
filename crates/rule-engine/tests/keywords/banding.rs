@@ -6,7 +6,7 @@ use crate::turns;
 
 #[test]
 fn a_band_without_a_legal_composition_is_refused() -> TestResult {
-    const BENALISH_HERO: Card = Card::from_reference(vocabulary::testing::BENALISH_HERO);
+    const BENALISH_HERO: Card = Card::from_reference(magic_vocabulary::testing::BENALISH_HERO);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([BENALISH_HERO, GRIZZLY_BEARS, GRIZZLY_BEARS]),
         P2,
@@ -81,7 +81,7 @@ fn the_active_player_divides_a_blockers_damage_among_a_band_it_blocks() -> TestR
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
 
-    const BENALISH_HERO: Card = Card::from_reference(vocabulary::testing::BENALISH_HERO);
+    const BENALISH_HERO: Card = Card::from_reference(magic_vocabulary::testing::BENALISH_HERO);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([BENALISH_HERO, BENALISH_HERO, GRIZZLY_BEARS]),
         P2.battlefield([GRIZZLY_BEARS]),
@@ -122,7 +122,8 @@ fn the_active_player_divides_a_blockers_damage_among_a_band_it_blocks() -> TestR
 
 #[test]
 fn legendary_creatures_may_attack_in_a_band_with_bands_with_other() -> TestResult {
-    const CATHEDRAL_OF_SERRA: Card = Card::from_reference(vocabulary::testing::CATHEDRAL_OF_SERRA);
+    const CATHEDRAL_OF_SERRA: Card =
+        Card::from_reference(magic_vocabulary::testing::CATHEDRAL_OF_SERRA);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([
             CATHEDRAL_OF_SERRA,
@@ -145,7 +146,8 @@ fn legendary_creatures_may_attack_in_a_band_with_bands_with_other() -> TestResul
 
 #[test]
 fn a_band_with_a_creature_outside_the_quality_is_refused() -> TestResult {
-    const CATHEDRAL_OF_SERRA: Card = Card::from_reference(vocabulary::testing::CATHEDRAL_OF_SERRA);
+    const CATHEDRAL_OF_SERRA: Card =
+        Card::from_reference(magic_vocabulary::testing::CATHEDRAL_OF_SERRA);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([CATHEDRAL_OF_SERRA, ISAMARU_HOUND_OF_KONDA, GRIZZLY_BEARS]),
         P2,
@@ -189,7 +191,8 @@ fn a_band_with_a_creature_outside_the_quality_is_refused() -> TestResult {
 fn a_blocker_of_a_quality_band_divides_its_damage_as_the_active_player_chooses() -> TestResult {
     use crate::GRAVEYARD;
 
-    const CATHEDRAL_OF_SERRA: Card = Card::from_reference(vocabulary::testing::CATHEDRAL_OF_SERRA);
+    const CATHEDRAL_OF_SERRA: Card =
+        Card::from_reference(magic_vocabulary::testing::CATHEDRAL_OF_SERRA);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([
             CATHEDRAL_OF_SERRA,
@@ -233,7 +236,8 @@ fn a_blocker_of_a_quality_band_divides_its_damage_as_the_active_player_chooses()
 fn a_quality_band_blocking_lets_the_defending_player_divide_the_attackers_damage() -> TestResult {
     use crate::GRAVEYARD;
 
-    const CATHEDRAL_OF_SERRA: Card = Card::from_reference(vocabulary::testing::CATHEDRAL_OF_SERRA);
+    const CATHEDRAL_OF_SERRA: Card =
+        Card::from_reference(magic_vocabulary::testing::CATHEDRAL_OF_SERRA);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([GRIZZLY_BEARS]),
         P2.battlefield([
@@ -281,7 +285,7 @@ fn a_banding_blocker_lets_the_defending_player_divide_the_attackers_damage() -> 
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
 
-    const BENALISH_HERO: Card = Card::from_reference(vocabulary::testing::BENALISH_HERO);
+    const BENALISH_HERO: Card = Card::from_reference(magic_vocabulary::testing::BENALISH_HERO);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([GRIZZLY_BEARS]),
         P2.battlefield([BENALISH_HERO, GRIZZLY_BEARS]),

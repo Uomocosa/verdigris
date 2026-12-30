@@ -1,15 +1,15 @@
 use crate::FACE_DOWN;
 use crate::cards;
 use crate::rules;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn exile_objects<E: Event>(
     performer: &rules::EffectPerformer,
     context: &rules::EffectContext<'_, E>,
     reference: &terms::ArgRef,
     cause: rules::EventId,
-    then: Option<&vocabulary::logic::Effect>,
+    then: Option<&magic_vocabulary::logic::Effect>,
 ) -> Vec<rules::EffectOutput> {
     let objects: Vec<_> = performer
         .referenced_objects(context, reference)
@@ -64,7 +64,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::exile_objects;
 
@@ -100,7 +100,7 @@ mod tests {
                     None,
                 );
                 assert_eq!(outputs.len(), 1);
-                let follow_up = vocabulary::card_text::draw(1);
+                let follow_up = magic_vocabulary::card_text::draw(1);
                 let outputs = exile_objects(
                     &rules::EffectPerformer,
                     &context,
@@ -136,8 +136,8 @@ mod tests {
                         "no move carries the follow-up when several objects move: it runs once"
                     );
                 }
-                let exiled: vocabulary::logic::Effect =
-                    vocabulary::card_text::exile(vocabulary::THIS).into();
+                let exiled: magic_vocabulary::logic::Effect =
+                    magic_vocabulary::card_text::exile(magic_vocabulary::THIS).into();
                 let mark =
                     exiled.face_down().then.expect("406.3: the face-down mark is the follow-up");
                 let facedown = exile_objects(

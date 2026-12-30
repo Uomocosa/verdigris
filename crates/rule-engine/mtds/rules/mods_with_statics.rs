@@ -20,7 +20,7 @@ pub fn mods_with_statics(
         .collect();
     let mut modifications: Vec<effects::Modification> = Vec::new();
     for (keyword, current) in
-        vocabulary::logic::Keyword::instances_in_order(characteristics.keywords)
+        magic_vocabulary::logic::Keyword::instances_in_order(characteristics.keywords)
     {
         modifications.extend(keyword.abilities_with_instance(current));
     }

@@ -8,7 +8,7 @@ pub fn from_printed(
     let keywords: Vec<_> = definition.keywords().collect();
     let defining: Vec<effects::Layered> = keywords
         .iter()
-        .flat_map(vocabulary::logic::Keyword::abilities)
+        .flat_map(magic_vocabulary::logic::Keyword::abilities)
         .filter_map(|modification| match modification {
             effects::Modification::Characteristic(layered) => Some(layered),
             _ => None,
@@ -17,16 +17,18 @@ pub fn from_printed(
     let mut keywords_before_spell_ability: usize = 0;
     for ability in &definition.text {
         match ability {
-            vocabulary::logic::Ability::Spell(_) => break,
-            vocabulary::logic::Ability::Static(vocabulary::terms::StaticAbility::Keyword(_)) => {
+            magic_vocabulary::logic::Ability::Spell(_) => break,
+            magic_vocabulary::logic::Ability::Static(
+                magic_vocabulary::terms::StaticAbility::Keyword(_),
+            ) => {
                 keywords_before_spell_ability = keywords_before_spell_ability.saturating_add(1);
             }
             _ => {}
         }
     }
     let mana_value_from_front_face = definition.kind()
-        == Some(vocabulary::logic::DoubleFacedKind::Nonmodal)
-        && definition.up() == vocabulary::terms::Face::Back;
+        == Some(magic_vocabulary::logic::DoubleFacedKind::Nonmodal)
+        && definition.up() == magic_vocabulary::terms::Face::Back;
     let mut characteristics = cards::Characteristics {
         on_battlefield,
         name: definition.name.clone(),

@@ -436,14 +436,14 @@ mod tests {
             let definition = (card.definition)();
             let bytes = postcard::to_allocvec(&definition)
                 .unwrap_or_else(|error| panic!("{}: {error}", card.name));
-            let back: vocabulary::logic::CardDefinition = postcard::from_bytes(&bytes)
+            let back: magic_vocabulary::logic::CardDefinition = postcard::from_bytes(&bytes)
                 .unwrap_or_else(|error| panic!("{}: {error}", card.name));
             assert_eq!(back, definition, "{}", card.name);
             let mut deserializer = postcard::Deserializer::from_bytes(&bytes);
-            let limited: Result<vocabulary::logic::CardDefinition, postcard::Error> =
-                vocabulary::logic::CardDefinition::deserialize(sdk::DepthLimitedDeserializer::new(
-                    &mut deserializer,
-                ));
+            let limited: Result<magic_vocabulary::logic::CardDefinition, postcard::Error> =
+                magic_vocabulary::logic::CardDefinition::deserialize(
+                    sdk::DepthLimitedDeserializer::new(&mut deserializer),
+                );
             assert_eq!(
                 limited.unwrap(),
                 definition,
@@ -451,11 +451,11 @@ mod tests {
                 card.name
             );
         }
-        for keyword in vocabulary::terms::ALL {
+        for keyword in magic_vocabulary::terms::ALL {
             let keyword = keyword();
             let bytes = postcard::to_allocvec(&keyword)
                 .unwrap_or_else(|error| panic!("{}: {error}", *keyword.id));
-            let back: vocabulary::logic::Keyword = postcard::from_bytes(&bytes)
+            let back: magic_vocabulary::logic::Keyword = postcard::from_bytes(&bytes)
                 .unwrap_or_else(|error| panic!("{}: {error}", *keyword.id));
             assert_eq!(back, keyword, "{}", *keyword.id);
             assert_eq!(

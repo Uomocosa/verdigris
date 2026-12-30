@@ -6,13 +6,13 @@ use crate::mana;
 use crate::stack;
 use crate::testing::*;
 use crate::{BATTLEFIELD, GRAVEYARD};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn casting_ravens_crime_with_retrace_discards_a_land_makes_the_target_discard_and_returns_to_graveyard()
 -> TestResult {
     const MONASTERY_SWIFTSPEAR: Card =
-        Card::from_reference(vocabulary::testing::MONASTERY_SWIFTSPEAR);
+        Card::from_reference(magic_vocabulary::testing::MONASTERY_SWIFTSPEAR);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([SWAMP, MONASTERY_SWIFTSPEAR]).hand([FOREST]).graveyard([RAVENS_CRIME]),
         P2.hand([GRIZZLY_BEARS]),
@@ -90,9 +90,9 @@ const RETRACE_TWICE: Card = Card {
     name: TestCardName("Retrace Twice"),
     definition: || {
         cards::sorcery("Retrace Twice", cost![G])
-            .keyword(vocabulary::keywords::retrace())
-            .keyword(vocabulary::keywords::retrace())
-            .spell(vocabulary::card_text::gain_life(3))
+            .keyword(magic_vocabulary::keywords::retrace())
+            .keyword(magic_vocabulary::keywords::retrace())
+            .spell(magic_vocabulary::card_text::gain_life(3))
     },
 };
 #[test]

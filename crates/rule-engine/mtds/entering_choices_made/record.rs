@@ -1,4 +1,4 @@
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::stack;
 
@@ -23,7 +23,7 @@ pub fn record(
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use crate::stack::EnteringChoicesMade;
 

@@ -17,9 +17,9 @@ use crate::rules;
 use crate::rust;
 use crate::stack;
 use crate::zones;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 /// 608.2. If the object that’s resolving is an instant spell, a sorcery spell, or an ability, its
 /// resolution may involve several steps. The steps described in rules 608.2a and 608.2b are
@@ -1038,7 +1038,7 @@ fn fused_target_legal(
         } else {
             terms::ObjectOrPlayer::Object(target)
         };
-    let context = vocabulary::logic::EventWithSource {
+    let context = magic_vocabulary::logic::EventWithSource {
         event: events::BecomeTarget {
             target: chosen,
             targeted_by: spell,
@@ -1366,9 +1366,11 @@ fn effect_context<'a, E: Event>(
         .abilities
         .get(spell)
         .ok()
-        .and_then(|ability| ability.event_args.arg(vocabulary::card_text::effects::RESULT_OBJECTS))
+        .and_then(|ability| {
+            ability.event_args.arg(magic_vocabulary::card_text::effects::RESULT_OBJECTS)
+        })
         .and_then(|value| match value {
-            vocabulary::logic::ArgValue::Entities(entities) => Some(entities),
+            magic_vocabulary::logic::ArgValue::Entities(entities) => Some(entities),
             _ => None,
         })
         .unwrap_or_default();
@@ -1805,13 +1807,14 @@ mod tests {
     const PUMP_AND_RAZE: Card = Card {
         name: TestCardName("Pump And Raze"),
         definition: || {
-            let victim = vocabulary::card_text::target(1, vocabulary::card_text::creature());
+            let victim =
+                magic_vocabulary::card_text::target(1, magic_vocabulary::card_text::creature());
             cards::sorcery("Pump And Raze", cost![B]).spell(
                 victim.clone().get(pt!(+1, +1)).until_end_of_turn()
-                    & victim.gain(vocabulary::keywords::flying()).until_end_of_turn()
-                    & vocabulary::card_text::destroy(vocabulary::card_text::target(
+                    & victim.gain(magic_vocabulary::keywords::flying()).until_end_of_turn()
+                    & magic_vocabulary::card_text::destroy(magic_vocabulary::card_text::target(
                         1,
-                        vocabulary::card_text::land(),
+                        magic_vocabulary::card_text::land(),
                     )),
             )
         },

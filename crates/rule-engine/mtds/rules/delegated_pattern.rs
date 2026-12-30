@@ -1,19 +1,19 @@
 use crate::rules;
 
 pub fn delegated_pattern(
-    provided: &vocabulary::terms::ProvidedEvent,
+    provided: &magic_vocabulary::terms::ProvidedEvent,
 ) -> Option<rules::EventPattern> {
-    let named = vocabulary::logic::Definition::<vocabulary::logic::NoRoles>::from(
+    let named = magic_vocabulary::logic::Definition::<magic_vocabulary::logic::NoRoles>::from(
         provided.definition.clone(),
     )
     .id();
-    if named.is_some_and(|id| Some(id) == vocabulary::DIE.id()) {
+    if named.is_some_and(|id| Some(id) == magic_vocabulary::DIE.id()) {
         let stripped = (*provided.subject).clone().without_battlefield();
         return Some(rules::EventPattern::Died {
-            subject: Box::new(vocabulary::logic::Filter::from(stripped)),
+            subject: Box::new(magic_vocabulary::logic::Filter::from(stripped)),
         });
     }
-    if named.is_some_and(|id| Some(id) == vocabulary::CAST.id()) {
+    if named.is_some_and(|id| Some(id) == magic_vocabulary::CAST.id()) {
         let conjuncts: Vec<&rules::Condition> = match &*provided.subject {
             rules::Condition::All(children) => children.iter().collect(),
             single => vec![single],

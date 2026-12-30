@@ -7,7 +7,7 @@ use crate::events;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 /// 702.35a Madness is a keyword that represents two abilities. The first is a static ability
 /// that functions while the card with madness is in a player’s hand. The second is a triggered
@@ -34,8 +34,8 @@ use vocabulary::terms;
 ///
 /// # Notes
 ///
-/// The keyword is built in `vocabulary::keywords::r702_35a_madness`: the replacement exiles and
-/// opens a linked pair (607.2b), the trigger joins it with the `this_way()` the `.when_you_do`
+/// The keyword is built in `magic_vocabulary::keywords::r702_35a_madness`: the replacement exiles
+/// and opens a linked pair (607.2b), the trigger joins it with the `this_way()` the `.when_you_do`
 /// builder adds, and its “may cast” falls back to the graveyard. Declining runs that fallback
 /// as the trigger resolves. The system below is the same “If that player doesn’t” part for a
 /// cast that starts and is undone (732.1): the fallback effect rides on the cast's cost

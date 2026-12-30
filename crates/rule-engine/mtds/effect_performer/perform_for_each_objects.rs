@@ -1,6 +1,6 @@
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
 
 pub fn perform_for_each_objects<E: Event>(
     performer: &rules::EffectPerformer,
@@ -32,8 +32,8 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::card_text;
-    use vocabulary::terms;
+    use magic_vocabulary::card_text;
+    use magic_vocabulary::terms;
 
     use super::perform_for_each_objects;
 

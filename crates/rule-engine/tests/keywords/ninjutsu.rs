@@ -4,7 +4,7 @@ use crate::events;
 use crate::testing::*;
 use crate::turns;
 use crate::{BATTLEFIELD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn ninjutsu_returns_the_unblocked_attacker_and_the_ninja_deals_combat_damage() -> TestResult {

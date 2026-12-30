@@ -8,7 +8,7 @@ use crate::testing::*;
 use crate::zones;
 use bevy::prelude::Entity;
 
-const FACE_DOWN: vocabulary::terms::Designation = vocabulary::FACE_DOWN;
+const FACE_DOWN: magic_vocabulary::terms::Designation = magic_vocabulary::FACE_DOWN;
 
 #[test]
 fn hideaway_exiles_one_looked_at_card_face_down_and_puts_the_rest_on_the_bottom() -> TestResult {
@@ -49,7 +49,7 @@ fn hideaway_exiles_one_looked_at_card_face_down_and_puts_the_rest_on_the_bottom(
         game.get::<cards::ExileLink>(*exiled),
         Some(cards::ExileLink {
             source: *watcher_now,
-            pair: vocabulary::terms::LinkPair(0),
+            pair: magic_vocabulary::terms::LinkPair(0),
         }),
         "607.2a/702.75a: the exile recorded its link to the permanent that exiled it, \
          whose controller may look"

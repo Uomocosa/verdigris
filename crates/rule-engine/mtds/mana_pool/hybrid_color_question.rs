@@ -1,5 +1,5 @@
 use crate::cards;
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 pub fn hybrid_color_question(
     pool: &cards::ManaPool,

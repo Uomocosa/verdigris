@@ -6,10 +6,10 @@ pub const BARBARA_WRIGHT: Card = Card {
         card! {
             cards::creature("Barbara Wright", cost![1, W], pt!(1, 3))
                 .supertype(cards::Supertype::Legendary)
-                .subtype(vocabulary::HUMAN)
-                .subtype(vocabulary::ADVISOR);
+                .subtype(magic_vocabulary::HUMAN)
+                .subtype(magic_vocabulary::ADVISOR);
             all(enchantment()
-                & vocabulary::SAGA
+                & magic_vocabulary::SAGA
                 & controlled_by(YOU))
                 .gain(read_ahead()),
             doctors_companion(),

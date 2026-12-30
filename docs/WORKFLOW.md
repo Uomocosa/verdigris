@@ -11,6 +11,8 @@
 3. `main` only moves by fast-forward, from the push clone. No force-push.
 4. No other branches or clones. Only the user creates one.
 
+The epic branch `plugin-sdk-trial` exists (approved by the user 2026-12-30): its jobs land there, and it goes to GitHub from the push clone after each milestone.
+
 Any job may edit any path. The branch notes list, under "Touched outside the home area", every edit outside the job's
 own subject and every change to a type another crate reads.
 

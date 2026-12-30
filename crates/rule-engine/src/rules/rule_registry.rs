@@ -55,8 +55,8 @@ mod tests {
     use crate::keywords;
     use crate::rules;
     use crate::testing;
-    use vocabulary::logic;
-    use vocabulary::terms;
+    use magic_vocabulary::logic;
+    use magic_vocabulary::terms;
 
     #[test]
     fn test_usage() {

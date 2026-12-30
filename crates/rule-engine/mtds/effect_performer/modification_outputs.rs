@@ -1,7 +1,7 @@
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn modification_outputs(
     _performer: &rules::EffectPerformer,
@@ -30,7 +30,7 @@ mod tests {
     use crate::effects;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::modification_outputs;
 

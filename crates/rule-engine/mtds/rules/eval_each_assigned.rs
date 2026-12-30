@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use bevy::prelude::Entity;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::events;
 use crate::rules;
@@ -9,7 +9,7 @@ use crate::rules;
 pub fn eval_each_assigned<E: Event>(
     answers: &rules::Rules,
     filter: &rules::Condition,
-    definition: &vocabulary::logic::DefinitionRef,
+    definition: &magic_vocabulary::logic::DefinitionRef,
     event: &E,
     proposal: Option<&HashMap<Entity, u32>>,
 ) -> bool {
@@ -84,7 +84,7 @@ mod tests {
             source: *companion,
             amount: 3,
         };
-        let definition = vocabulary::LETHAL_DAMAGE.named().unwrap();
+        let definition = magic_vocabulary::LETHAL_DAMAGE.named().unwrap();
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
@@ -149,7 +149,7 @@ mod tests {
             source: *rats,
             amount: 1,
         };
-        let definition = vocabulary::LETHAL_DAMAGE.named().unwrap();
+        let definition = magic_vocabulary::LETHAL_DAMAGE.named().unwrap();
         let one = HashMap::from([(*bears, 1)]);
         game.app
             .world_mut()

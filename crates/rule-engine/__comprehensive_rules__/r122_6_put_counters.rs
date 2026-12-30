@@ -150,7 +150,7 @@ mod tests {
         let [entered] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAMIYO_COMPLEATED_SAGE)?;
         let mut expected = counters::Counters::default();
-        expected.add(vocabulary::LOYALTY, 5);
+        expected.add(magic_vocabulary::LOYALTY, 5);
         assert_eq!(
             game.get::<counters::Counters>(entered),
             Some(expected),
@@ -199,7 +199,7 @@ mod tests {
         let [returned_tamiyo] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAMIYO_COMPLEATED_SAGE)?;
         let mut expected = counters::Counters::default();
-        expected.add(vocabulary::LOYALTY, 5);
+        expected.add(magic_vocabulary::LOYALTY, 5);
         assert_eq!(
             game.get::<counters::Counters>(returned_tamiyo),
             Some(expected),

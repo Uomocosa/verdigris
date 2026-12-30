@@ -4,7 +4,7 @@ use crate::events;
 use crate::pt;
 use crate::testing::*;
 use crate::turns;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn every_players_daybound_permanent_transforms_together() -> TestResult {

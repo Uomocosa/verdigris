@@ -13,12 +13,12 @@ fn fused_cast_pays_both_halves_and_resolves_left_then_right() -> TestResult {
         P2,
     ]);
     let [card] = game.player(p1).cards_in(HAND).exactly::<1>(ALIVE_WELL)?;
-    game.play([p1.cast_in_form(card, vocabulary::terms::CastForm::Fused)])?;
+    game.play([p1.cast_in_form(card, magic_vocabulary::terms::CastForm::Fused)])?;
     let [on_stack] = game.stack().exactly::<1>(ALIVE_WELL)?;
     game.read_rules(|answers, _legal| {
         assert_eq!(
             answers.rules.announced_form(*on_stack),
-            vocabulary::terms::CastForm::Fused
+            magic_vocabulary::terms::CastForm::Fused
         );
         let spell = answers.rules.characteristics(*on_stack, false);
         assert_eq!(spell.mana_value, 5, "702.102b/709.4d: both halves combined");
@@ -48,7 +48,7 @@ fn fused_left_then_right_counts_the_new_centaur() -> TestResult {
         P2,
     ]);
     let [card] = game.player(p1).cards_in(HAND).exactly::<1>(ALIVE_WELL)?;
-    game.play([p1.cast_in_form(card, vocabulary::terms::CastForm::Fused)])?;
+    game.play([p1.cast_in_form(card, magic_vocabulary::terms::CastForm::Fused)])?;
     game.play([p1.pass_priority(), p2.pass_priority()])?;
     assert_eq!(
         game.life(p1),
@@ -64,7 +64,7 @@ fn a_split_card_cannot_be_cast_fused_from_the_graveyard() -> TestResult {
     let [card] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ALIVE_WELL)?;
     game.act(
         p1,
-        actions::Action::from_cast_in_form(card.into(), vocabulary::terms::CastForm::Fused),
+        actions::Action::from_cast_in_form(card.into(), magic_vocabulary::terms::CastForm::Fused),
     )?;
     assert_eq!(
         game.last_rejection(),
@@ -85,7 +85,7 @@ fn fused_wear_tear_asks_a_target_for_each_half_and_destroys_both() -> TestResult
     let [myr] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(PERILOUS_MYR)?;
     let [rule] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(RULE_OF_LAW)?;
     game.play([
-        p1.cast_in_form(card, vocabulary::terms::CastForm::Fused)
+        p1.cast_in_form(card, magic_vocabulary::terms::CastForm::Fused)
             .targeting(myr)
             .targeting(rule)
             .pass_priority(),
@@ -113,7 +113,9 @@ fn fused_wear_tear_still_destroys_the_enchantment_when_the_artifact_is_gone() ->
     let [rule] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(RULE_OF_LAW)?;
     let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
     game.play([
-        p1.cast_in_form(card, vocabulary::terms::CastForm::Fused).targeting(myr).targeting(rule),
+        p1.cast_in_form(card, magic_vocabulary::terms::CastForm::Fused)
+            .targeting(myr)
+            .targeting(rule),
         p1.pass_priority(),
         p2.cast(murder).targeting(myr).pass_priority(),
         p1.pass_priority(),
@@ -143,11 +145,15 @@ fn fused_wear_tear_without_an_enchantment_to_target_cannot_be_cast() -> TestResu
     let legal = game.app.world().resource::<actions::LegalActions>().clone();
     assert!(
         legal.actions.iter().any(|(action, legality)| *action
-            == actions::Action::from_cast_in_form(card.into(), vocabulary::terms::CastForm::Fused)
+            == actions::Action::from_cast_in_form(
+                card.into(),
+                magic_vocabulary::terms::CastForm::Fused
+            )
             && matches!(legality, crate::rules::Legality::Illegal(_))),
         "601.2c/702.102: a fused spell needs a legal target for each half, so it is not listed as castable"
     );
-    let err = game.play([p1.cast_in_form(card, vocabulary::terms::CastForm::Fused)]).unwrap_err();
+    let err =
+        game.play([p1.cast_in_form(card, magic_vocabulary::terms::CastForm::Fused)]).unwrap_err();
     let [card_back] = game.player(p1).cards_in(HAND).exactly::<1>(WEAR_TEAR)?;
     assert_eq!(
         err.rejection(),

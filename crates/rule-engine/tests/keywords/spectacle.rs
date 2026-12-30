@@ -3,7 +3,7 @@ use crate::actions;
 use crate::mana;
 use crate::stack;
 use crate::testing::*;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn casting_skewer_the_critics_for_its_spectacle_cost_after_an_opponent_lost_life() -> TestResult {

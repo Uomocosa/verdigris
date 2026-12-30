@@ -5,10 +5,10 @@ use crate::rules;
 pub fn additional_cast_costs(
     answers: &rules::Rules,
     spell: Entity,
-) -> Vec<vocabulary::terms::ActionCost> {
+) -> Vec<magic_vocabulary::terms::ActionCost> {
     let keywords = answers.cast_keywords(spell);
-    let mut costs: Vec<vocabulary::terms::ActionCost> = Vec::new();
-    for (keyword, current) in vocabulary::logic::Keyword::instances_in_order(keywords) {
+    let mut costs: Vec<magic_vocabulary::terms::ActionCost> = Vec::new();
+    for (keyword, current) in magic_vocabulary::logic::Keyword::instances_in_order(keywords) {
         if let Some(additional) = keyword.additional_cost_with_instance(current)
             && !costs.contains(&additional)
         {

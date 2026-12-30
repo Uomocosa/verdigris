@@ -74,7 +74,7 @@ where
 #[cfg(test)]
 mod tests {
     use crate::sdk::{Events, PluginRules};
-    use vocabulary::logic::Outcome;
+    use magic_vocabulary::logic::Outcome;
 
     use super::replace;
 

@@ -104,7 +104,7 @@ mod tests {
     use crate::stack;
     use crate::testing::*;
     use crate::zones;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::cast_during_resolution;
 
@@ -231,7 +231,7 @@ mod tests {
                             form: terms::CastFormKind::Alternative,
                             id: terms::KeywordId("702.35a/madness"),
                             instance: 0,
-                            pay: vocabulary::logic::Cost {
+                            pay: magic_vocabulary::logic::Cost {
                                 mana: cost![R],
                                 parts: vec![terms::CostPart::exile_from_graveyard(1)],
                             },

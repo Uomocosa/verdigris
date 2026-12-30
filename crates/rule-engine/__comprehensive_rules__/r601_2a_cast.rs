@@ -127,12 +127,12 @@ pub fn r601_2a_cast(
             announced_alternative_cost(&spells, &zone_lookup, &answers, spell, action.player, form);
         if matches!(
             form,
-            vocabulary::terms::CastForm::Alternative(..)
-                | vocabulary::terms::CastForm::FaceDown(_)
-                | vocabulary::terms::CastForm::Bestowed(_)
-                | vocabulary::terms::CastForm::BackFace(_)
-                | vocabulary::terms::CastForm::Prototype(_)
-                | vocabulary::terms::CastForm::Mutating(_)
+            magic_vocabulary::terms::CastForm::Alternative(..)
+                | magic_vocabulary::terms::CastForm::FaceDown(_)
+                | magic_vocabulary::terms::CastForm::Bestowed(_)
+                | magic_vocabulary::terms::CastForm::BackFace(_)
+                | magic_vocabulary::terms::CastForm::Prototype(_)
+                | magic_vocabulary::terms::CastForm::Mutating(_)
         ) && announced.is_none()
         {
             bevy::log::trace!(
@@ -203,7 +203,7 @@ pub fn r601_2a_cast(
             commands.entity(moved).insert(stack::NormalZonePermission);
         }
         insert_cast_form(&mut commands, moved, definition, form);
-        if let vocabulary::terms::CastForm::FaceDown(_) = form
+        if let magic_vocabulary::terms::CastForm::FaceDown(_) = form
             && let Some(ability) = form.face_down_ability(definition)
         {
             commands.entity(moved).insert(cards::FaceDown::new(ability.listed));
@@ -264,21 +264,20 @@ fn refuse_misannounced_split_form(
     )>,
     spell: bevy::prelude::Entity,
     player: players::PlayerId,
-    form: vocabulary::terms::CastForm,
+    form: magic_vocabulary::terms::CastForm,
 ) -> bool {
     let definition_is_split =
         spells.get(spell).is_ok_and(|(definition, _, _, _)| definition.is_split());
     let split_form_announced_correctly = match form {
-        vocabulary::terms::CastForm::Normal
-        | vocabulary::terms::CastForm::Alternative(..)
-        | vocabulary::terms::CastForm::FaceDown(_)
-        | vocabulary::terms::CastForm::Bestowed(_)
-        | vocabulary::terms::CastForm::BackFace(_)
-        | vocabulary::terms::CastForm::Prototype(_)
-        | vocabulary::terms::CastForm::Mutating(_) => !definition_is_split,
-        vocabulary::terms::CastForm::SplitHalf(_) | vocabulary::terms::CastForm::Fused => {
-            definition_is_split
-        }
+        magic_vocabulary::terms::CastForm::Normal
+        | magic_vocabulary::terms::CastForm::Alternative(..)
+        | magic_vocabulary::terms::CastForm::FaceDown(_)
+        | magic_vocabulary::terms::CastForm::Bestowed(_)
+        | magic_vocabulary::terms::CastForm::BackFace(_)
+        | magic_vocabulary::terms::CastForm::Prototype(_)
+        | magic_vocabulary::terms::CastForm::Mutating(_) => !definition_is_split,
+        magic_vocabulary::terms::CastForm::SplitHalf(_)
+        | magic_vocabulary::terms::CastForm::Fused => definition_is_split,
     };
     if split_form_announced_correctly {
         return false;
@@ -298,27 +297,28 @@ fn insert_cast_form(
     commands: &mut Commands,
     moved: bevy::prelude::Entity,
     definition: &cards::CardDefinition,
-    form: vocabulary::terms::CastForm,
+    form: magic_vocabulary::terms::CastForm,
 ) {
     match form {
-        vocabulary::terms::CastForm::Bestowed(keyword) => {
+        magic_vocabulary::terms::CastForm::Bestowed(keyword) => {
             commands.entity(moved).insert(cards::Bestowed(keyword));
         }
-        vocabulary::terms::CastForm::Prototype(keyword) => {
+        magic_vocabulary::terms::CastForm::Prototype(keyword) => {
             commands.entity(moved).insert(cards::Prototyped(keyword));
         }
-        vocabulary::terms::CastForm::BackFace(_) => {
+        magic_vocabulary::terms::CastForm::BackFace(_) => {
             let mut back_face_up = definition.clone();
-            back_face_up.set_up(vocabulary::terms::Face::Back);
+            back_face_up.set_up(magic_vocabulary::terms::Face::Back);
             commands.entity(moved).insert(back_face_up);
         }
-        vocabulary::terms::CastForm::SplitHalf(_) | vocabulary::terms::CastForm::Fused => {
+        magic_vocabulary::terms::CastForm::SplitHalf(_)
+        | magic_vocabulary::terms::CastForm::Fused => {
             commands.entity(moved).insert(cards::SplitCast(form));
         }
-        vocabulary::terms::CastForm::Normal
-        | vocabulary::terms::CastForm::Alternative(..)
-        | vocabulary::terms::CastForm::Mutating(_)
-        | vocabulary::terms::CastForm::FaceDown(_) => {}
+        magic_vocabulary::terms::CastForm::Normal
+        | magic_vocabulary::terms::CastForm::Alternative(..)
+        | magic_vocabulary::terms::CastForm::Mutating(_)
+        | magic_vocabulary::terms::CastForm::FaceDown(_) => {}
     }
 }
 
@@ -333,27 +333,33 @@ fn announced_alternative_cost(
     answers: &datalog::Answers,
     spell: bevy::prelude::Entity,
     caster: players::PlayerId,
-    form: vocabulary::terms::CastForm,
-) -> Option<vocabulary::terms::ActionCost> {
-    if let vocabulary::terms::CastForm::FaceDown(keyword) = form {
+    form: magic_vocabulary::terms::CastForm,
+) -> Option<magic_vocabulary::terms::ActionCost> {
+    if let magic_vocabulary::terms::CastForm::FaceDown(keyword) = form {
         return spells.get(spell).ok().and_then(|(definition, _, in_zone, _)| {
             zone_lookup.get(**in_zone).ok().and_then(|(_, zone_name, _)| {
                 definition.face_down_ability(keyword).map(|ability| {
-                    vocabulary::terms::ActionCost::mana_only(keyword, ability.cast_cost, *zone_name)
+                    magic_vocabulary::terms::ActionCost::mana_only(
+                        keyword,
+                        ability.cast_cost,
+                        *zone_name,
+                    )
                 })
             })
         });
     }
     let (keyword, instance) = match form {
-        vocabulary::terms::CastForm::Alternative(keyword, instance) => (keyword, Some(instance)),
-        vocabulary::terms::CastForm::Bestowed(keyword)
-        | vocabulary::terms::CastForm::BackFace(keyword)
-        | vocabulary::terms::CastForm::Prototype(keyword)
-        | vocabulary::terms::CastForm::Mutating(keyword) => (keyword, None),
-        vocabulary::terms::CastForm::Normal
-        | vocabulary::terms::CastForm::FaceDown(_)
-        | vocabulary::terms::CastForm::SplitHalf(_)
-        | vocabulary::terms::CastForm::Fused => {
+        magic_vocabulary::terms::CastForm::Alternative(keyword, instance) => {
+            (keyword, Some(instance))
+        }
+        magic_vocabulary::terms::CastForm::Bestowed(keyword)
+        | magic_vocabulary::terms::CastForm::BackFace(keyword)
+        | magic_vocabulary::terms::CastForm::Prototype(keyword)
+        | magic_vocabulary::terms::CastForm::Mutating(keyword) => (keyword, None),
+        magic_vocabulary::terms::CastForm::Normal
+        | magic_vocabulary::terms::CastForm::FaceDown(_)
+        | magic_vocabulary::terms::CastForm::SplitHalf(_)
+        | magic_vocabulary::terms::CastForm::Fused => {
             return None;
         }
     };
@@ -459,7 +465,7 @@ mod tests {
             assert!(
                 land.activated_abilities.iter().any(|ability| matches!(
                     ability,
-                    vocabulary::terms::ActivatedAbility::Mana { .. }
+                    magic_vocabulary::terms::ActivatedAbility::Mana { .. }
                 )),
                 "305.1: the land's own mana ability is there face up"
             );
@@ -470,8 +476,9 @@ mod tests {
 
     #[test]
     fn a_countered_face_down_spell_is_the_printed_card_in_the_graveyard() -> TestResult {
-        let morph =
-            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let morph = magic_vocabulary::terms::CastForm::FaceDown(
+            magic_vocabulary::terms::KeywordId("702.37a/morph"),
+        );
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3]),
             P2.hand([CANCEL]).mana_pool(mana![1, U, U]),
@@ -615,7 +622,8 @@ mod tests {
 
     #[test]
     fn alive_cast_as_the_left_half_creates_a_centaur() -> TestResult {
-        let alive = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Front);
+        let alive =
+            magic_vocabulary::terms::CastForm::SplitHalf(magic_vocabulary::terms::Face::Front);
         let (mut game, [p1, p2]) =
             MockGame::new([P1.hand([ALIVE_WELL]).mana_pool(mana![3, G]), P2]);
         let [card] = game.player(p1).cards_in(HAND).exactly::<1>(ALIVE_WELL)?;
@@ -646,7 +654,8 @@ mod tests {
 
     #[test]
     fn well_cast_as_the_right_half_gains_life_for_creatures_you_control() -> TestResult {
-        let well = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Back);
+        let well =
+            magic_vocabulary::terms::CastForm::SplitHalf(magic_vocabulary::terms::Face::Back);
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]).hand([ALIVE_WELL]).mana_pool(mana![W]),
             P2,

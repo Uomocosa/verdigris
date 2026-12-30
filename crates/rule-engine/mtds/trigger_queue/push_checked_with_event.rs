@@ -1,8 +1,8 @@
 use bevy::prelude::Entity;
-use vocabulary::logic::ArgValue;
-use vocabulary::logic::EventWithSource;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::ArgValue;
+use magic_vocabulary::logic::EventWithSource;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 use crate::abilities;
 use crate::cards;
@@ -83,7 +83,7 @@ mod tests {
     use crate::stack;
     use crate::testing::*;
     use crate::{another, creature};
-    use vocabulary::ENTER;
+    use magic_vocabulary::ENTER;
 
     use super::push_checked_with_event;
 

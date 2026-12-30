@@ -2,8 +2,8 @@ use bevy::prelude::Entity;
 
 use crate::events;
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::terms;
 
 pub fn bind_then_condition(
     performer: &rules::EffectPerformer,
@@ -48,8 +48,8 @@ mod tests {
 
     use crate::events;
     use crate::rules;
-    use vocabulary::logic;
-    use vocabulary::terms;
+    use magic_vocabulary::logic;
+    use magic_vocabulary::terms;
 
     use super::bind_then_condition;
 

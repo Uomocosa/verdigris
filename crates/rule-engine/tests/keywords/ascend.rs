@@ -6,8 +6,8 @@ use crate::cards;
 use crate::mana;
 use crate::testing::prelude::*;
 use crate::testing::*;
-use vocabulary::prelude::put;
-use vocabulary::terms::arg_ref::OWNER;
+use magic_vocabulary::prelude::put;
+use magic_vocabulary::terms::arg_ref::OWNER;
 
 const EXPEL_PROBE: Card = Card {
     name: TestCardName("Expel from Orazca"),

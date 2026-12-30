@@ -1,21 +1,21 @@
-//! Guest side of the wasm-mill trial: a plugin rule written with `vocabulary`, plus
+//! Guest side of the wasm-mill trial: a plugin rule written with `magic-vocabulary`, plus
 //! the wire shim the host calls.
 //!
 //! Wire, both ways postcard bytes:
 //! input:  `(switch, Vec<Mill>)` — the mill events, each naming its player by the
 //!         handle the host issued (a `PlayerId` whose entity bits are the handle;
 //!         the guest never sees a real entity)
-//! output: `vocabulary::logic::Outcome`
+//! output: `magic_vocabulary::logic::Outcome`
 //!
 //! `switch` is host-supplied for the misbehaving-plugin tests only: 0 run the rule,
 //! 1 loop forever, 2 panic, 3 return an unknown player handle, 4 allocate far more
 //! memory than the host allows.
 
 use bevy::prelude::Entity;
-use vocabulary::events::Mill;
-use vocabulary::logic::Outcome;
-use vocabulary::prelude::{put, top, EXILE, LIBRARY};
-use vocabulary::terms::{Subject, Zone};
+use magic_vocabulary::events::Mill;
+use magic_vocabulary::logic::Outcome;
+use magic_vocabulary::prelude::{put, top, EXILE, LIBRARY};
+use magic_vocabulary::terms::{Subject, Zone};
 
 /// What the host handed the guest: the mill events to resolve. (In a plugin `Events`
 /// cannot be the engine's Bevy type; this small one holds what the host sends.)
@@ -75,7 +75,7 @@ pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
     let mut outcome = mill_into_exile(Events { mills });
     if switch == 3 {
         for action in &mut outcome.actions {
-            if let vocabulary::logic::Action::Put {
+            if let magic_vocabulary::logic::Action::Put {
                 zone:
                     Zone::Owned {
                         of: Subject::One(entity),
@@ -84,7 +84,7 @@ pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
                 ..
             } = action
             {
-                *entity = vocabulary::terms::ArgRef::Entity(Entity::from_bits(424_242));
+                *entity = magic_vocabulary::terms::ArgRef::Entity(Entity::from_bits(424_242));
             }
         }
     }

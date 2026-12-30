@@ -6,7 +6,7 @@ pub const BJORNA_NIGHTFALL_ALCHEMIST: Card = Card {
         card! {
             cards::creature("Bjorna, Nightfall Alchemist", cost![U, R], pt!(1, 3))
                 .supertype(cards::Supertype::Legendary)
-                .subtype(vocabulary::HUMAN);
+                .subtype(magic_vocabulary::HUMAN);
             friends_forever(),
         }
     },

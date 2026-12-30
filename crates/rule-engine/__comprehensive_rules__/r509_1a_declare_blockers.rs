@@ -319,7 +319,7 @@ mod tests {
 
     #[test]
     fn creatures_with_power_two_or_less_cannot_block_under_timid_field() -> TestResult {
-        const BOGGART_BRUTE: Card = Card::from_reference(vocabulary::testing::BOGGART_BRUTE);
+        const BOGGART_BRUTE: Card = Card::from_reference(magic_vocabulary::testing::BOGGART_BRUTE);
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([TYPHOID_RATS]),
             P2.battlefield([GRIZZLY_BEARS, WATCHWOLF, MOGG_FLUNKIES, TEST_TIMID_FIELD]),

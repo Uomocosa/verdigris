@@ -10,7 +10,7 @@ use crate::rules;
 
 pub fn happened_provided_holds(
     condition: &rules::Condition,
-    provided: &vocabulary::terms::ProvidedEvent,
+    provided: &magic_vocabulary::terms::ProvidedEvent,
     comparison: &rules::Comparison,
     subject: &'static str,
     candidate: &Atom,
@@ -22,8 +22,8 @@ pub fn happened_provided_holds(
     if *comparison != rules::Comparison::OrMore(1) {
         return Err(datalog::TranslationError::Untranslatable(condition.clone()));
     }
-    let definition: vocabulary::logic::Definition<vocabulary::logic::NoRoles> =
-        vocabulary::logic::Definition::from(provided.definition.clone());
+    let definition: magic_vocabulary::logic::Definition<magic_vocabulary::logic::NoRoles> =
+        magic_vocabulary::logic::Definition::from(provided.definition.clone());
     let event_specs = definition.events();
     if event_specs.is_empty() {
         return Err(datalog::TranslationError::Untranslatable(condition.clone()));

@@ -66,7 +66,7 @@ pub fn r704_5m_aura_illegal(
         if phased_out.contains(aura) || phased_out.contains(**enchanted) {
             continue;
         }
-        if !answers.characteristics(aura, false).subtypes.contains(vocabulary::AURA) {
+        if !answers.characteristics(aura, false).subtypes.contains(magic_vocabulary::AURA) {
             continue;
         }
         let attachment = events::Attach {
@@ -77,7 +77,7 @@ pub fn r704_5m_aura_illegal(
         let enchant_filter = bestowed.map_or_else(
             || definition.enchant(),
             |keyword| {
-                vocabulary::terms::CastForm::Bestowed(**keyword)
+                magic_vocabulary::terms::CastForm::Bestowed(**keyword)
                     .considered_definition(definition)
                     .enchant()
             },
@@ -118,7 +118,7 @@ mod tests {
     use crate::mana;
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn aura_goes_to_the_graveyard_when_its_creature_dies() -> TestResult {

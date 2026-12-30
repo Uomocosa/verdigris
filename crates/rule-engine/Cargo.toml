@@ -17,11 +17,11 @@ postcard.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 vocabulary-macros.workspace = true
-vocabulary = { path = "../vocabulary" }
+magic-vocabulary = { path = "../../plugins/magic/vocabulary" }
 wasmi = "=2.0.6"
 
 [features]
-testing = ["vocabulary/testing"]
+testing = ["magic-vocabulary/testing"]
 
 # No dev-dependency on this crate itself: it makes every test run build the engine twice.
 # Tests need the `testing` feature: `--all-features`, as the just recipes do.

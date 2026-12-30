@@ -131,7 +131,9 @@ mod tests {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let lands = rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Land));
+        let lands = rules::Condition::from(magic_vocabulary::card_text::card_type(
+            cards::CardType::Land,
+        ));
         let head = count_holds(
             &lands,
             &rules::Comparison::OrMore(1),
@@ -152,8 +154,9 @@ mod tests {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let creatures =
-            rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Creature));
+        let creatures = rules::Condition::from(magic_vocabulary::card_text::card_type(
+            cards::CardType::Creature,
+        ));
         let head = count_holds(
             &creatures,
             &rules::Comparison::OrMore(2),
@@ -182,8 +185,9 @@ mod tests {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let creatures =
-            rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Creature));
+        let creatures = rules::Condition::from(magic_vocabulary::card_text::card_type(
+            cards::CardType::Creature,
+        ));
         let head = count_holds(
             &creatures,
             &rules::Comparison::Exactly(1),
@@ -215,8 +219,9 @@ mod tests {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let creatures =
-            rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Creature));
+        let creatures = rules::Condition::from(magic_vocabulary::card_text::card_type(
+            cards::CardType::Creature,
+        ));
         let head = count_holds(
             &creatures,
             &rules::Comparison::OrLess(1),
@@ -257,8 +262,9 @@ mod tests {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let creatures =
-            rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Creature));
+        let creatures = rules::Condition::from(magic_vocabulary::card_text::card_type(
+            cards::CardType::Creature,
+        ));
         let head = count_holds(
             &creatures,
             &rules::Comparison::OrMore(0),

@@ -1,6 +1,6 @@
 use crate::history;
 use crate::testing;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn did_rows<E: Event>(game: &testing::MockGame) -> Vec<history::HappenedRow> {
     game.app

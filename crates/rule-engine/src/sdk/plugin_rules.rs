@@ -37,7 +37,7 @@ impl PluginRules {
 #[cfg(test)]
 mod tests {
     use crate::sdk::{Events, PluginRules};
-    use vocabulary::logic::Outcome;
+    use magic_vocabulary::logic::Outcome;
 
     #[test]
     fn test_usage() {

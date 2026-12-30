@@ -5,8 +5,8 @@ use crate::events;
 use crate::players;
 use crate::rust;
 use crate::stack;
-use vocabulary::logic::EventWithSource;
-use vocabulary::terms;
+use magic_vocabulary::logic::EventWithSource;
+use magic_vocabulary::terms;
 
 pub fn is_legal_target(
     targeting: &stack::Targeting,

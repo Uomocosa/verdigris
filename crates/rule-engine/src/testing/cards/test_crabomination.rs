@@ -1,5 +1,5 @@
 use crate::testing::prelude::*;
-use vocabulary::keywords::emerge_from;
+use magic_vocabulary::keywords::emerge_from;
 
 pub const TEST_CRABOMINATION: Card = Card {
     name: TestCardName("Test Crabomination"),

@@ -4,7 +4,7 @@ use crate::actions;
 use crate::mana;
 use crate::stack;
 use crate::testing::*;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn casting_goblin_freerunner_for_its_surge_cost_after_casting_another_spell() -> TestResult {

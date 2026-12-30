@@ -3,8 +3,8 @@ use bevy::prelude::Entity;
 use crate::cards;
 use crate::players;
 use crate::rules;
-use vocabulary::logic::ArgValue;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::ArgValue;
+use magic_vocabulary::logic::event::Event;
 
 pub fn for_event<'a, E: Event>(
     event: &'a E,

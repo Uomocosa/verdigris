@@ -16,7 +16,7 @@ impl TestCard {
     #[must_use]
     pub fn activated_ability_at(
         self,
-        ability: vocabulary::terms::AbilityIndex,
+        ability: magic_vocabulary::terms::AbilityIndex,
     ) -> testing::TestAbility {
     }
 }

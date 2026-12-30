@@ -7,7 +7,7 @@ use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 /// 401.4. If an effect puts two or more cards in a specific position in a library at the same
 /// time, the owner of those cards may arrange them in any order. That library’s owner doesn’t
@@ -147,7 +147,7 @@ mod tests {
 
     #[test]
     fn each_card_goes_to_its_owners_library_when_several_are_put_together() -> TestResult {
-        use vocabulary::terms;
+        use magic_vocabulary::terms;
 
         let (mut game, [p1, p2]) = MockGame::new([
             P1.exile([GRIZZLY_BEARS]).library([MOUNTAIN]),

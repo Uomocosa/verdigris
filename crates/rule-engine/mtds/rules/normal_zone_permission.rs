@@ -118,7 +118,9 @@ mod tests {
         let [_permission] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_GRAVEYARD_PERMISSION)?;
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
-        game.play([p1.cast_in_form(think_twice, vocabulary::terms::CastForm::Normal).decline()])?;
+        game.play([p1
+            .cast_in_form(think_twice, magic_vocabulary::terms::CastForm::Normal)
+            .decline()])?;
         assert_eq!(
             game.mana_pool(p1),
             mana![1],

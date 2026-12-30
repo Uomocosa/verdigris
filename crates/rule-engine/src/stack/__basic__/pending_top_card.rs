@@ -1,6 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Entity, Query};
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 use crate::players;
 use crate::rules;
@@ -14,7 +14,7 @@ pub struct PendingTopCard {
     pub player: players::PlayerId,
     pub cause: rules::EventId,
     pub kind: stack::PendingTopKind,
-    pub zone: vocabulary::terms::Zone,
+    pub zone: magic_vocabulary::terms::Zone,
     pub cards: Vec<Entity>,
     pub then: Option<logic::Effect>,
     pub rest: Option<logic::Effect>,

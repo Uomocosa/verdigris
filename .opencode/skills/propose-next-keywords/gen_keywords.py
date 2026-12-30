@@ -1,6 +1,6 @@
 import re, os, sys
 cr = open("docs/MagicCompRules-20250919.txt", encoding="utf-8-sig").read().splitlines()
-done = {int(m.group(1)) for f in os.listdir("crates/vocabulary/src/keywords")
+done = {int(m.group(1)) for f in os.listdir("plugins/magic/vocabulary/src/keywords")
         for m in [re.match(r"r702_(\d+)", f)] if m}
 kws, cur = [], None
 for line in cr:
@@ -20,7 +20,7 @@ for n, name, subs in kws:
     box = "[x]" if n in done else "[ ]"
     out.append(f"- {box} **702.{n} {name}**\n" + "".join(f"  > {s}\n" for s in pick))
 print("# Keyword abilities (CR 702) — implementation checklist\n")
-print(f"Generated from `docs/MagicCompRules-20250919.txt` and `crates/vocabulary/src/keywords/`"
+print(f"Generated from `docs/MagicCompRules-20250919.txt` and `plugins/magic/vocabulary/src/keywords/`"
       f". Done: {len([1 for n,_,_ in kws if n in done])} / {len(seen)}.\n")
 print("Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py`"
       " from the repo root, redirect into this file.\n")

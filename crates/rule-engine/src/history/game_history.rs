@@ -34,7 +34,7 @@ mod tests {
     use crate::history;
     use crate::players;
     use crate::rules;
-    use vocabulary::logic;
+    use magic_vocabulary::logic;
 
     use super::GameHistory;
 

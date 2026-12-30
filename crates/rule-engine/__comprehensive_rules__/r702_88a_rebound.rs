@@ -12,7 +12,7 @@ use crate::datalog;
 use crate::events;
 use crate::stack;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 /// 702.88a Rebound appears on some instants and sorceries. It represents a static ability that
 /// functions while the spell is on the stack and may create a delayed triggered ability.

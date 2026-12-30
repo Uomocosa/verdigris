@@ -4,7 +4,7 @@ use crate::mana;
 use crate::stack;
 use crate::testing::*;
 use crate::{BATTLEFIELD, GRAVEYARD};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn casting_electros_bolt_with_mayhem_after_discarding_it_this_turn_deals_four_damage() -> TestResult

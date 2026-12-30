@@ -1,0 +1,179 @@
+# CRITICAL (agents): never change this file unless the user asked for that change in this
+# conversation. A lint error is fixed in the code, not here.
+# A rule runs only if its table is listed; `lele-lint --check` validates this file.
+
+[package]
+
+
+depends_on = ["vocabulary-macros", "frogmyr"]
+
+
+[[boundary]]
+name = "magic-vocabulary is headless"
+why = "Rules read world state and write messages/choices/components; time, randomness and input arrive as resources, never as hidden I/O."
+folders = ["src"]
+cannot_use = ["bevy::render", "bevy::ui", "bevy::window", "std::time", "rand", "std::fs"]
+require = "honest"
+[[flat_dir]]
+path = "src/terms"
+reason = "One term per file, companions inline."
+
+[[flat_dir]]
+path = "src/events"
+reason = "Holds only game event types, one file per event; event bodies stay in the crate-root mtds/."
+
+[[flat_dir]]
+path = "src/definitions"
+reason = "One CR-defined term per file: a const used bare (ATTACKS_ALONE) and the default() that gives its meaning."
+
+[[flat_dir]]
+path = "src/keywords"
+reason = "Holds only the r702_* CR keyword files and mod.rs; the keyword domain types live in terms/, logic/ and card_text/."
+
+[[glob_import]]
+module = "prelude"
+folders = ["src/testing/cards", "src/keywords", "src/definitions"]
+reason = "Card text (fixtures, keyword abilities, definition defaults) reads like Oracle text; DSL words (whenever, draw, creature, ...) are used bare, never card_text::whenever."
+
+[[prelude]]
+path = "src/prelude.rs"
+reason = "Card DSL names for fixture cards."
+
+# LELECORE002 · File and folder names are snake_case.
+[rules.lint.snake_case_files]
+workspace = true
+
+# LELECORE004 · Unit tests live in the same file as the code (no `tests/` folders under `src/`, no `*_tests.rs`…
+[rules.lint.test_inline]
+workspace = true
+
+# LELECORE006 · Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with…
+[rules.lint.test_usage]
+workspace = true
+mode = "branching-only"
+folders = ["src/logic"]
+[[rules.lint.test_usage.exempt]]
+path = "src/definitions"
+reason = "A definition file is one const and its default(); logic::Definition's tests and the rule tests of the cards that use it cover it."
+[[rules.lint.test_usage.exempt]]
+path = "src/terms"
+reason = "Tests are allowed next to a term (lifted from no_tests 2026-12-17) but not required; the logic and rule tests that use the term cover it."
+[[rules.lint.test_usage.exempt]]
+path = "src/events"
+reason = "Tests are allowed next to an event (lifted from no_tests 2026-12-17) but not required; event args and restriction ids are checked in each event file where needed."
+
+# LELECORE008 · No positional field access (`.0`, `.1`).
+[rules.lint.no_positional]
+workspace = true
+
+# LELECORE009 · Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in…
+[rules.lint.mtds]
+workspace = true
+
+# LELECORE011 · No `#[allow(...)]`/`#[expect(...)]` unless whitelisted in `lele.toml` with the exact lint, file and…
+[rules.lint.no_allow_attributes]
+workspace = true
+
+# LELECORE012 · `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13…
+[rules.lint.clippy_config]
+workspace = true
+
+# LELECORE015 · No comments in `src/` or `mtds/`, except `///` doc comments in `constants.rs` and under a `docs`…
+[rules.lint.no_comments]
+workspace = true
+[[rules.lint.no_comments.exempt]]
+path = "src/keywords"
+reason = "Every keyword file starts with a doc comment quoting the Comprehensive Rules text it implements; that quotation is the keyword's specification next to its builder, and VRDG003 enforces the stricter verdigris version (the quoted text checked word-for-word against the rule text), outside the single constants.rs comment exception."
+replaced_by = "rule_doc_text"
+[[rules.lint.no_comments.exempt]]
+path = "src/definitions"
+reason = "Every definition file starts with a doc comment quoting the Comprehensive Rules text that defines the term; that quotation is the definition's specification next to its default()."
+[[rules.lint.no_comments.exempt]]
+path = "src/card_text/filters.rs"
+reason = "F2 user decision: each vocabulary fn keeps the CR citation its constants.rs const had (109.2, 115.5/115.2, 105.1/202.2); the citations moved with the vocabulary from constants.rs, where doc comments are allowed, to the builders file."
+
+# LELECORE018 · A dunder folder or file (`__basic__/`) is declared `#[path = "__basic__/mod.rs"] mod basic;` under…
+[rules.lint.dunder_module_name]
+workspace = true
+
+# LELECORE019 · A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a…
+[rules.lint.errors]
+workspace = true
+
+# LELE016 · Import the domain, not the item: `use crate::stock;` then `stock::Item`.
+[rules.lint.imports]
+workspace = true
+
+# LELE023 · `mod.rs` holds only `mod`/`pub mod` declarations and `pub use` re-exports.
+[rules.lint.mod_rs_purity]
+workspace = true
+
+# LELE033 · A `[[boundary]]` folder may not use any path from its `cannot_use` list.
+[rules.lint.boundary_imports]
+workspace = true
+
+# LELE044 · A `[[flat_dir]]` dir holds only files, no subdirectories.
+[rules.lint.flat_dir]
+workspace = true
+
+# LELE045 · Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
+[rules.lint.no_tests]
+workspace = true
+folders = ["src/card_text", "src/keywords"]
+
+# LELE046 · Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a…
+[rules.lint.docs]
+workspace = true
+folders = ["src/terms", "src/logic", "src/events"]
+
+# LELE047 · `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and…
+[rules.lint.dependency_allowlist]
+workspace = true
+
+# LELE048 · A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a…
+[rules.lint.companion_colocation]
+workspace = true
+folders = ["src/terms", "src/logic", "src/events"]
+
+# LELETEST005 · A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and…
+[rules.lint.test_module_items]
+workspace = true
+
+# VRDG001 · Every `.rs` file directly inside `__comprehensive_rules__/` or `__keywords__/` or…
+[rules.verdigris.rule_file_name]
+workspace = true
+
+# VRDG002 · Every `__comprehensive_rules__/` file holds exactly one `pub fn` Bevy system named after the file…
+[rules.verdigris.rule_one_system]
+workspace = true
+
+# VRDG003 · Every `__comprehensive_rules__/` system fn's, every `__keywords__/` file's public item's and every…
+[rules.verdigris.rule_doc_text]
+workspace = true
+
+# VRDG004 · Every `__comprehensive_rules__/` system is declared in `__comprehensive_rules__/mod.rs` and…
+[rules.verdigris.rule_registered]
+workspace = true
+
+# VRDG005 · Every `__comprehensive_rules__/` file keeps a `#[cfg(test)] mod tests` with at least one `#[test]`…
+[rules.verdigris.rule_tests]
+workspace = true
+
+# VRDG006 · Every rule system lives in `__comprehensive_rules__/` or `__keywords__/`; no fn or file outside…
+[rules.verdigris.rule_placement]
+workspace = true
+
+# VRDG007 · Every `__comprehensive_rules__/` file holds only its system fn's doc comment; every other comment…
+[rules.verdigris.rule_comments]
+workspace = true
+
+# VRDG014 · A Comprehensive Rules paragraph quoted by a `__keywords__/` file is implemented nowhere else: no…
+[rules.verdigris.rule_implemented_once]
+workspace = true
+
+# VRDG015 · A CR term is a named `pub const` in `definitions/`; anything else composes named pieces with `&`.
+[rules.verdigris.definition_named]
+workspace = true
+[[rules.verdigris.definition_named.exempt]]
+path = "src/keywords"
+reason = "An event a keyword's own CR rule (702.x) defines sits in that keyword's file, below the keyword fn, and its `Definition::new` would otherwise be flagged outside `definitions/`; the skill `verdigris-style` §10 holds the rule."

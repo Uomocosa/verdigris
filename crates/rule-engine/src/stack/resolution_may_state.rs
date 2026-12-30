@@ -1,7 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::message::MessageCursor;
 use bevy::prelude::{Entity, Resource};
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 use crate::players;
 use crate::stack;

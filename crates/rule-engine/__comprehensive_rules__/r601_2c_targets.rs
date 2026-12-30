@@ -16,7 +16,7 @@ use crate::stack;
 use crate::turns;
 use crate::zones;
 use crate::{CHOOSE_TARGETS, EXILE, GRAVEYARD, HAND, MAY, SPLICE, STACK};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 const fn with_announced_x(mana: cards::Mana, chosen_x: Option<u32>) -> cards::Mana {
     let mut mana = mana;
@@ -276,7 +276,7 @@ fn spell_chain(
     form: terms::CastForm,
     spell: Entity,
     considered: &cards::CardDefinition,
-) -> Option<vocabulary::logic::Effect> {
+) -> Option<magic_vocabulary::logic::Effect> {
     let spliced = answers
         .rules
         .entities
@@ -1299,7 +1299,7 @@ fn offer_splice_choice(
     true
 }
 
-fn chain_after(head: &mut vocabulary::logic::Effect, tail: vocabulary::logic::Effect) {
+fn chain_after(head: &mut magic_vocabulary::logic::Effect, tail: magic_vocabulary::logic::Effect) {
     match head.then.as_deref_mut() {
         Some(then) => chain_after(then, tail),
         None => head.then = Some(Box::new(tail)),
@@ -1342,7 +1342,7 @@ fn append_spliced_cards(
             marker.mana = marker.mana.increased_by(ability.cost);
         }
         for text_ability in &mut spliced_definition.text {
-            if let vocabulary::logic::Ability::Spell(spell_effect) = text_ability {
+            if let magic_vocabulary::logic::Ability::Spell(spell_effect) = text_ability {
                 chain_after(spell_effect, effect);
                 break;
             }
@@ -2234,7 +2234,7 @@ fn untapped_mana_sources(rules: &rules::Rules, controller: players::PlayerId) ->
         let has_mana_ability = characteristics
             .subtypes
             .iter_known()
-            .any(|subtype| vocabulary::logic::LandType::from_subtype(subtype).is_some())
+            .any(|subtype| magic_vocabulary::logic::LandType::from_subtype(subtype).is_some())
             || characteristics.activated_abilities.iter().any(|ability| {
                 matches!(
                     ability,
@@ -2832,7 +2832,10 @@ mod tests {
         let legal = game.app.world().resource::<actions::LegalActions>().clone();
         let verdict = legal.actions.iter().find_map(|(action, verdict)| {
             (*action
-                == actions::Action::from_cast_in_form(*murder, vocabulary::terms::CastForm::Normal))
+                == actions::Action::from_cast_in_form(
+                    *murder,
+                    magic_vocabulary::terms::CastForm::Normal,
+                ))
             .then_some(verdict.clone())
         });
         assert_eq!(
@@ -2851,7 +2854,10 @@ mod tests {
         let legal = game.app.world().resource::<actions::LegalActions>().clone();
         let verdict = legal.actions.iter().find_map(|(action, verdict)| {
             (*action
-                == actions::Action::from_cast_in_form(*murder, vocabulary::terms::CastForm::Normal))
+                == actions::Action::from_cast_in_form(
+                    *murder,
+                    magic_vocabulary::terms::CastForm::Normal,
+                ))
             .then_some(verdict.clone())
         });
         assert_eq!(
@@ -3241,8 +3247,9 @@ mod tests {
 
     #[test]
     fn essence_scatter_can_counter_a_face_down_spell() -> TestResult {
-        let morph =
-            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let morph = magic_vocabulary::terms::CastForm::FaceDown(
+            magic_vocabulary::terms::KeywordId("702.37a/morph"),
+        );
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3]),
             P2.hand([ESSENCE_SCATTER]).mana_pool(mana![1, U]),
@@ -3265,8 +3272,9 @@ mod tests {
 
     #[test]
     fn negate_cannot_counter_a_face_down_creature_spell() -> TestResult {
-        let morph =
-            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let morph = magic_vocabulary::terms::CastForm::FaceDown(
+            magic_vocabulary::terms::KeywordId("702.37a/morph"),
+        );
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3]),
             P2.hand([NEGATE]).mana_pool(mana![1, U]),
@@ -3290,8 +3298,9 @@ mod tests {
 
     #[test]
     fn gainsay_cannot_counter_a_face_down_glacial_stalker_but_counters_it_face_up() -> TestResult {
-        let morph =
-            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let morph = magic_vocabulary::terms::CastForm::FaceDown(
+            magic_vocabulary::terms::KeywordId("702.37a/morph"),
+        );
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([GLACIAL_STALKER, GLACIAL_STALKER]).mana_pool(mana![9, U, U]),
             P2.hand([GAINSAY, GAINSAY]).mana_pool(mana![1, U]),
@@ -3465,14 +3474,14 @@ mod tests {
         name: TestCardName("Same Twice"),
         definition: || {
             cards::sorcery("Same Twice", cost![B]).spell(
-                vocabulary::card_text::destroy(vocabulary::card_text::target(
+                magic_vocabulary::card_text::destroy(magic_vocabulary::card_text::target(
                     1,
-                    vocabulary::card_text::creature(),
+                    magic_vocabulary::card_text::creature(),
                 ))
                 .then(|_| {
-                    vocabulary::card_text::destroy(vocabulary::card_text::target(
+                    magic_vocabulary::card_text::destroy(magic_vocabulary::card_text::target(
                         1,
-                        vocabulary::card_text::creature(),
+                        magic_vocabulary::card_text::creature(),
                     ))
                 }),
             )
@@ -3519,14 +3528,14 @@ mod tests {
         name: TestCardName("Up To Then Land"),
         definition: || {
             cards::sorcery("Up To Then Land", cost![1, U]).spell(
-                vocabulary::card_text::destroy(vocabulary::card_text::target_up_to(
+                magic_vocabulary::card_text::destroy(magic_vocabulary::card_text::target_up_to(
                     1,
-                    vocabulary::card_text::creature(),
+                    magic_vocabulary::card_text::creature(),
                 ))
                 .then(|_| {
-                    vocabulary::card_text::destroy(vocabulary::card_text::target(
+                    magic_vocabulary::card_text::destroy(magic_vocabulary::card_text::target(
                         1,
-                        vocabulary::card_text::land(),
+                        magic_vocabulary::card_text::land(),
                     ))
                 }),
             )

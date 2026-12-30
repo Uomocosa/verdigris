@@ -3,11 +3,11 @@ use crate::actions;
 use crate::rules;
 use crate::testing::*;
 use crate::turns;
-use vocabulary::keywords::fear;
+use magic_vocabulary::keywords::fear;
 
 #[test]
 fn a_nonartifact_nonblack_creature_cannot_block_a_creature_with_fear() -> TestResult {
-    const RAZORTOOTH_RATS: Card = Card::from_reference(vocabulary::testing::RAZORTOOTH_RATS);
+    const RAZORTOOTH_RATS: Card = Card::from_reference(magic_vocabulary::testing::RAZORTOOTH_RATS);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([RAZORTOOTH_RATS]),
         P2.battlefield([GRIZZLY_BEARS, DARKSTEEL_MYR, TYPHOID_RATS]),

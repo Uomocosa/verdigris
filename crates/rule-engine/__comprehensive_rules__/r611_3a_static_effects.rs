@@ -69,12 +69,12 @@ type StaticCandidates<'w, 's, 'definition, 'controller, 'zone, 'attacking, 'toke
 /// one-pass lag for a newcomer, and no test reaches that case. Searched 2026-12-30: no card
 /// definition or keyword uses the bare marker as a condition for a static effect or an enter
 /// trigger — `grep -rn "has::<"` and `grep -rn "\\.is::<"` over
-/// `crates/rule-engine/src/testing/cards/`, `crates/vocabulary/src/testing/cards/`,
-/// `crates/vocabulary/src/keywords/`, `crates/vocabulary/src/definitions/` find no
+/// `crates/rule-engine/src/testing/cards/`, `plugins/magic/vocabulary/src/testing/cards/`,
+/// `plugins/magic/vocabulary/src/keywords/`, `plugins/magic/vocabulary/src/definitions/` find no
 /// `has::<Creature>` or `.is::<Creature>` (the only `.is::<terms::Creature>()` is the
-/// `ArgId` builder's own usage test, `crates/vocabulary/src/terms/arg_id.rs:140`); enter
+/// `ArgId` builder's own usage test, `plugins/magic/vocabulary/src/terms/arg_id.rs:140`); enter
 /// triggers there are written on `THIS`, `another(creature())` (the `creature()` card-type
-/// filter, `crates/vocabulary/src/card_text/filters.rs:47`) or a typed filter, and static
+/// filter, `plugins/magic/vocabulary/src/card_text/filters.rs:47`) or a typed filter, and static
 /// effects on `all(creature() …)` card-type filters. The marker itself is used only by the
 /// event restrictions (`crates/rule-engine/__restrictions__/r508_1a_declare_attackers.rs`,
 /// `r509_1a_declare_blockers.rs`, `r602_5a_activate_ability.rs`), which are not static-effect
@@ -205,12 +205,11 @@ fn zone_is_affected(
         || ability.functions_in.is_some_and(|stated| zones.contains(stated, zone))
 }
 
-fn names_spell(condition: &vocabulary::logic::Condition) -> bool {
+fn names_spell(condition: &magic_vocabulary::logic::Condition) -> bool {
     match condition {
-        vocabulary::logic::Condition::Spell => true,
-        vocabulary::logic::Condition::All(parts) | vocabulary::logic::Condition::Any(parts) => {
-            parts.iter().any(names_spell)
-        }
+        magic_vocabulary::logic::Condition::Spell => true,
+        magic_vocabulary::logic::Condition::All(parts)
+        | magic_vocabulary::logic::Condition::Any(parts) => parts.iter().any(names_spell),
         _ => false,
     }
 }
@@ -329,7 +328,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     #[test]
     fn always_watching_gives_nontoken_creatures_you_control_vigilance_and_plus_one() -> TestResult {

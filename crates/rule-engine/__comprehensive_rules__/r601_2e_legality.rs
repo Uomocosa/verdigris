@@ -13,7 +13,7 @@ use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 fn cost_part_choice(
     spell: Entity,
@@ -53,7 +53,7 @@ fn cost_part_choice(
         terms::CostPart::Tap { .. } => actions::Count::up_to(part.count()),
         _ => actions::Count::exactly(part.count()),
     };
-    let unpayable = vocabulary::logic::Cost::unpayable_part()
+    let unpayable = magic_vocabulary::logic::Cost::unpayable_part()
         .filter()
         .cloned()
         .unwrap_or_else(effects::permanent);
@@ -566,8 +566,8 @@ mod tests {
     use crate::testing::Card;
     use crate::testing::MOUNTAIN;
     use crate::testing::*;
-    use vocabulary::prelude::*;
-    use vocabulary::terms;
+    use magic_vocabulary::prelude::*;
+    use magic_vocabulary::terms;
 
     const TOTAL_POWER_ALTERNATIVE: Card = Card {
         name: TestCardName("Test Total Power Alternative"),

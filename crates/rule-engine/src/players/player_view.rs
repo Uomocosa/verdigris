@@ -45,15 +45,15 @@ impl PlayerView<'_, '_> {
     pub fn hand(&self) -> Vec<cards::CardId> {}
 
     #[must_use]
-    pub fn lose_the_game(&self) -> vocabulary::logic::Outcome {}
+    pub fn lose_the_game(&self) -> magic_vocabulary::logic::Outcome {}
 
     #[must_use]
-    pub fn lose_life(&self, amount: u32) -> vocabulary::logic::Outcome {}
+    pub fn lose_life(&self, amount: u32) -> magic_vocabulary::logic::Outcome {}
 
     #[must_use]
     pub fn controls_a_permanent_with(
         &self,
-        keyword: vocabulary::terms::KeywordId,
+        keyword: magic_vocabulary::terms::KeywordId,
         answers: &rules::Rules,
     ) -> bool {
     }

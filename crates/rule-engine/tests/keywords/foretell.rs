@@ -10,8 +10,11 @@ use crate::rules;
 use crate::testing::*;
 use crate::turns;
 
-const FORETELL_FORM: vocabulary::terms::CastForm =
-    vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.143a/foretell"), 0);
+const FORETELL_FORM: magic_vocabulary::terms::CastForm =
+    magic_vocabulary::terms::CastForm::Alternative(
+        magic_vocabulary::terms::KeywordId("702.143a/foretell"),
+        0,
+    );
 
 #[test]
 fn foretelling_without_two_mana_is_not_listed_as_legal_and_is_refused() -> TestResult {
@@ -79,7 +82,7 @@ fn foretelling_with_a_non_empty_stack_is_allowed() -> TestResult {
     let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(SAW_IT_COMING)?;
     assert!(
         game.get::<cards::Designations>(*exiled)
-            .is_some_and(|held| held.contains(vocabulary::keywords::foretell::FORETOLD)),
+            .is_some_and(|held| held.contains(magic_vocabulary::keywords::foretell::FORETOLD)),
         "116.2h: any time they have priority during their turn, even in response"
     );
     assert_eq!(
@@ -128,7 +131,7 @@ fn a_foretold_card_can_be_cast_next_turn_for_its_foretell_cost() -> TestResult {
 
     game.act(
         p1,
-        actions::Action::from_cast_in_form(*exiled, vocabulary::terms::CastForm::Normal),
+        actions::Action::from_cast_in_form(*exiled, magic_vocabulary::terms::CastForm::Normal),
     )?;
     assert_eq!(
         game.last_rejection(),

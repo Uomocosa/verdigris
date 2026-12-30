@@ -1,2 +1,2 @@
-pub use vocabulary::logic::Damage;
-pub use vocabulary::terms::{AssignedDamage, DealtByDeathtouch};
+pub use magic_vocabulary::logic::Damage;
+pub use magic_vocabulary::terms::{AssignedDamage, DealtByDeathtouch};

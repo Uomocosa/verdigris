@@ -2,8 +2,8 @@ use bevy::prelude::Entity;
 
 use crate::events;
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::terms;
 
 pub fn bind_then_source(
     performer: &rules::EffectPerformer,
@@ -96,8 +96,8 @@ mod tests {
     use crate::THIS;
     use crate::events;
     use crate::rules;
-    use vocabulary::card_text::linked;
-    use vocabulary::terms;
+    use magic_vocabulary::card_text::linked;
+    use magic_vocabulary::terms;
 
     use super::bind_then_source;
 
@@ -134,12 +134,12 @@ mod tests {
             }
         );
         let effect = linked(terms::ArgRef::Created, terms::ArgRef::Chosen, EXILED)
-            .if_(vocabulary::logic::Condition::True);
+            .if_(magic_vocabulary::logic::Condition::True);
         let bound = bind_then_source(&performer, &effect, source, Some(other));
         assert_eq!(
             bound.kind,
             terms::EffectKind::Conditional {
-                when: vocabulary::logic::Condition::True,
+                when: magic_vocabulary::logic::Condition::True,
                 then: Box::new(terms::EffectKind::LinkObjects {
                     to: terms::ArgRef::Entity(other),
                     designation: EXILED,
@@ -148,9 +148,9 @@ mod tests {
             }
         );
         let this = terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY);
-        let counted = vocabulary::logic::Condition::CountOf(
-            Box::new(vocabulary::logic::Condition::Is(this)),
-            vocabulary::logic::Comparison::Exactly(1),
+        let counted = magic_vocabulary::logic::Condition::CountOf(
+            Box::new(magic_vocabulary::logic::Condition::Is(this)),
+            magic_vocabulary::logic::Comparison::Exactly(1),
         );
         let effect = linked(terms::ArgRef::Created, THIS, EXILED).if_(counted.clone());
         let bound = bind_then_source(&performer, &effect, source, None);

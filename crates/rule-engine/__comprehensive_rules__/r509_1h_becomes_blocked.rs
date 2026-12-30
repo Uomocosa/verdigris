@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, With};
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::Did;
 use crate::Game;

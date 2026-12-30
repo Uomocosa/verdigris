@@ -82,8 +82,8 @@ mod tests {
     use crate::HAND;
     use crate::mana;
     use crate::testing::*;
-    use vocabulary::card_text::{activated, put};
-    use vocabulary::terms::arg_ref::OWNER;
+    use magic_vocabulary::card_text::{activated, put};
+    use magic_vocabulary::terms::arg_ref::OWNER;
 
     #[test]
     fn a_follow_up_finds_the_object_an_effect_moved_to_the_battlefield() -> TestResult {
@@ -94,7 +94,7 @@ mod tests {
                     cards::creature("Graveyard Wanderer", cost![G], pt!(1, 1));
                     activated(
                         cost![G],
-                        put(vocabulary::terms::ArgRef::from(THIS))
+                        put(magic_vocabulary::terms::ArgRef::from(THIS))
                             .into(BATTLEFIELD.under(OWNER))
                             .then(|_| draw(1)),
                     )

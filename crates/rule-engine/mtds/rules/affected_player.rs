@@ -1,8 +1,8 @@
 use crate::cards;
 use crate::players;
 use crate::rules;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<players::PlayerId> {
     let arg = match event.affected().into_iter().next() {

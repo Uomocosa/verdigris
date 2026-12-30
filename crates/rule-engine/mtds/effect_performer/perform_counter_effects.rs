@@ -6,8 +6,8 @@ use crate::counters;
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn perform_counter_effects<E: Event>(
     _performer: &rules::EffectPerformer,
@@ -123,7 +123,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::perform_counter_effects;
 
@@ -143,7 +143,7 @@ mod tests {
                 let outputs = perform_counter_effects(
                     &rules::EffectPerformer,
                     &terms::EffectKind::PutCounters {
-                        kind: vocabulary::PLUS_ONE_PLUS_ONE,
+                        kind: magic_vocabulary::PLUS_ONE_PLUS_ONE,
                         amount: terms::Amount::Fixed(1),
                     },
                     &context,

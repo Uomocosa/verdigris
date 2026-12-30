@@ -44,15 +44,15 @@ pub fn r704_5n_equipment_illegal(
     zones: zones::ZoneLookup,
     answers: rules::Rules,
 ) {
-    let reconfigure = keywords::reconfigure(vocabulary::logic::Mana::default()).id;
+    let reconfigure = keywords::reconfigure(magic_vocabulary::logic::Mana::default()).id;
     for (equipment, enchanted) in attached.iter() {
         if phased_out.contains(equipment) || phased_out.contains(**enchanted) {
             continue;
         }
         let current_subtypes = answers.characteristics(equipment, false).subtypes;
-        let is_equipment = current_subtypes.contains(vocabulary::EQUIPMENT);
+        let is_equipment = current_subtypes.contains(magic_vocabulary::EQUIPMENT);
         let is_equipment_or_fortification =
-            is_equipment || current_subtypes.contains(vocabulary::FORTIFICATION);
+            is_equipment || current_subtypes.contains(magic_vocabulary::FORTIFICATION);
         if !is_equipment_or_fortification {
             continue;
         }

@@ -8,8 +8,10 @@ use crate::testing::*;
 
 #[test]
 fn consign_from_hand_then_oblivion_from_the_graveyard_exiles_the_card() -> TestResult {
-    let consign = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Front);
-    let oblivion = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Back);
+    let consign =
+        magic_vocabulary::terms::CastForm::SplitHalf(magic_vocabulary::terms::Face::Front);
+    let oblivion =
+        magic_vocabulary::terms::CastForm::SplitHalf(magic_vocabulary::terms::Face::Back);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([CONSIGN_OBLIVION]).mana_pool(mana![1, U, 4, B]),
         P2.battlefield([GRIZZLY_BEARS]).hand([GRIZZLY_BEARS, GRIZZLY_BEARS]),
@@ -55,7 +57,8 @@ fn consign_from_hand_then_oblivion_from_the_graveyard_exiles_the_card() -> TestR
 }
 #[test]
 fn oblivion_cannot_be_cast_from_hand() -> TestResult {
-    let oblivion = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Back);
+    let oblivion =
+        magic_vocabulary::terms::CastForm::SplitHalf(magic_vocabulary::terms::Face::Back);
     let (mut game, [p1, _p2]) =
         MockGame::new([P1.hand([CONSIGN_OBLIVION]).mana_pool(mana![4, B]), P2]);
     let [card] = game.player(p1).cards_in(HAND).exactly::<1>(CONSIGN_OBLIVION)?;
@@ -75,7 +78,8 @@ fn oblivion_cannot_be_cast_from_hand() -> TestResult {
 }
 #[test]
 fn consign_cannot_be_cast_from_the_graveyard() -> TestResult {
-    let consign = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Front);
+    let consign =
+        magic_vocabulary::terms::CastForm::SplitHalf(magic_vocabulary::terms::Face::Front);
     let (mut game, [p1, _p2]) =
         MockGame::new([P1.graveyard([CONSIGN_OBLIVION]).mana_pool(mana![1, U]), P2]);
     let [card] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CONSIGN_OBLIVION)?;
@@ -92,7 +96,8 @@ fn consign_cannot_be_cast_from_the_graveyard() -> TestResult {
 }
 #[test]
 fn a_countered_oblivion_is_exiled_instead_of_the_graveyard() -> TestResult {
-    let oblivion = vocabulary::terms::CastForm::SplitHalf(vocabulary::terms::Face::Back);
+    let oblivion =
+        magic_vocabulary::terms::CastForm::SplitHalf(magic_vocabulary::terms::Face::Back);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.graveyard([CONSIGN_OBLIVION]).mana_pool(mana![4, B]),
         P2.hand([CANCEL]).mana_pool(mana![1, U, U]),

@@ -49,18 +49,18 @@ check-crate CRATE:
     case "{{ CRATE }}" in
         vocabulary-macros) dir=crates/vocabulary-macros ;;
         verdigris-rule-engine) dir=crates/rule-engine ;;
-        verdigris-parser) dir=crates/parser ;;
+        verdigris-parser) dir=plugins/magic/parser ;;
         verdigris-game) dir=crates/game ;;
         verdigris-ui) dir=crates/ui ;;
         verdigris-p2p) dir=crates/p2p ;;
         verdigris-lint) dir=crates/verdigris-lint ;;
-        vocabulary) dir=crates/vocabulary ;;
+        magic-vocabulary) dir=plugins/magic/vocabulary ;;
         casebook) dir=crates/casebook ;;
         frogmyr) dir=crates/frogmyr ;;
         frogmyr-macros) dir=crates/frogmyr-macros ;;
         mirrorworks) dir=crates/mirrorworks ;;
         *)
-            echo "check-crate: unknown crate '{{ CRATE }}'; known: vocabulary-macros verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-p2p verdigris-lint vocabulary casebook frogmyr frogmyr-macros mirrorworks" >&2
+            echo "check-crate: unknown crate '{{ CRATE }}'; known: vocabulary-macros verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-p2p verdigris-lint magic-vocabulary casebook frogmyr frogmyr-macros mirrorworks" >&2
             exit 1
             ;;
     esac
@@ -91,9 +91,11 @@ lint:
     bad=0
     lint() { "$CARGO_TARGET_DIR/debug/verdigris-lint" --config lele.toml "$@" || bad=1; }
     lint --check crates/rule-engine
-    for crate in rule-engine vocabulary-macros parser game ui p2p verdigris-lint vocabulary casebook frogmyr frogmyr-macros mirrorworks; do
+    for crate in rule-engine vocabulary-macros game ui p2p verdigris-lint casebook frogmyr frogmyr-macros mirrorworks; do
         lint "crates/$crate"
     done
+    lint "plugins/magic/vocabulary"
+    lint "plugins/magic/parser"
     exit $bad
 
 # Regenerate the mtds indexes after adding or removing #[atomic_delegates] shells.
@@ -102,7 +104,7 @@ lint:
 sync-methods:
     #!/usr/bin/env bash
     set -euo pipefail
-    for dir in crates/*/; do
+    for dir in crates/*/ plugins/magic/*/; do
         if [ -d "${dir}mtds" ]; then
             cargo run --quiet -p verdigris-lint -- --sync-methods --config lele.toml "${dir%/}"
         fi

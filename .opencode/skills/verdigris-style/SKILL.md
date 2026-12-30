@@ -193,7 +193,7 @@ callers reaching for internals.
 ## 10. Definitions are logic units
 
 A CR-defined term ("attacks", "attacks alone", "lethal damage") is a `logic::Definition` const in its
-own file, `crates/vocabulary/src/definitions/<name>.rs`, used bare (`ATTACK_ALONE`, never
+own file, `plugins/magic/vocabulary/src/definitions/<name>.rs`, used bare (`ATTACK_ALONE`, never
 `definitions::ATTACK_ALONE` or `terms::…`). An event that a keyword's own rule (702.x) defines
 sits in that keyword's file, below the keyword fn; every other definition in `definitions/`, one
 per file. The linter doesn't check this, so the reviewer does. The file quotes the CR sentence and

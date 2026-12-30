@@ -151,7 +151,11 @@ impl TestPlayerActions {
     }
 
     #[must_use]
-    pub fn cast_in_form(self, spell: impl Into<Entity>, form: vocabulary::terms::CastForm) -> Self {
+    pub fn cast_in_form(
+        self,
+        spell: impl Into<Entity>,
+        form: magic_vocabulary::terms::CastForm,
+    ) -> Self {
         let player = *self.player;
         let spell = spell.into();
         self.with_step(testing::PlayStep::Act(

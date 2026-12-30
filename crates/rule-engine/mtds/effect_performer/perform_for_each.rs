@@ -1,8 +1,8 @@
 use crate::players;
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn perform_for_each<E: Event>(
     performer: &rules::EffectPerformer,
@@ -37,8 +37,8 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::OPPONENT;
-    use vocabulary::card_text;
+    use magic_vocabulary::OPPONENT;
+    use magic_vocabulary::card_text;
 
     use super::perform_for_each;
 
@@ -55,7 +55,8 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
-                let effect = card_text::draw(1).affected_by(vocabulary::terms::ArgRef::EachPlayer);
+                let effect =
+                    card_text::draw(1).affected_by(magic_vocabulary::terms::ArgRef::EachPlayer);
                 let outputs =
                     perform_for_each(&rules::EffectPerformer, OPPONENT, &effect, &context);
                 assert_eq!(outputs.len(), 2, "one round per opponent");

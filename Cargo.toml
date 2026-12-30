@@ -3,14 +3,14 @@ resolver = "3"
 members = [
     "crates/vocabulary-macros",
     "crates/rule-engine",
-    "crates/parser",
+    "plugins/magic/parser",
     "crates/game",
     "crates/ui",
     "crates/p2p",
     "crates/verdigris-lint",
     "crates/frogmyr",
     "crates/frogmyr-macros",
-    "crates/vocabulary",
+    "plugins/magic/vocabulary",
     "crates/casebook",
     "crates/mirrorworks",
 ]

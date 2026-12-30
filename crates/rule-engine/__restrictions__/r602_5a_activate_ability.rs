@@ -31,7 +31,7 @@ pub fn r602_5a_activate_ability() -> Vec<rules::Restriction> {
 mod tests {
     use crate::datalog::assert_datalog::assert_datalog;
     use crate::datalog::relations::*;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::*;
 

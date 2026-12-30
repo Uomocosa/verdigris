@@ -4,7 +4,7 @@ use crate::mana;
 use crate::stack;
 use crate::testing::*;
 use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn barbed_lightning_entwined_deals_damage_with_both_modes_for_the_entwine_cost() -> TestResult {

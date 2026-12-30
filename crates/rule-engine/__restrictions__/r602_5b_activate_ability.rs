@@ -1,4 +1,4 @@
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::rules::prelude::*;
 
@@ -19,7 +19,7 @@ use frogmyr::Term;
 #[cfg(test)]
 use frogmyr::Value;
 #[cfg(test)]
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 /// 602.5b If an activated ability has a restriction on its use (for example, “Activate only once
 /// each turn”), the restriction continues to apply to that object even if its controller changes.

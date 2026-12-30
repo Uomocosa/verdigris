@@ -51,7 +51,7 @@ pub fn r116_2g_companion_special_action(
                 card,
                 player: action.player,
             },
-            vocabulary::terms::KeywordId("702.139/companion"),
+            magic_vocabulary::terms::KeywordId("702.139/companion"),
             datalog::Solver::companion_legality,
             |card| actions::Rejected::CannotCompanion { card },
             "702.139a: cannot take the companion special action",

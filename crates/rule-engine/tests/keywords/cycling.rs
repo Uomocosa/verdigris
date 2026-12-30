@@ -8,7 +8,7 @@ use crate::testing::*;
 use crate::zones;
 use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn cycling_from_hand_discards_itself_as_a_cost_and_draws_a_card() -> TestResult {

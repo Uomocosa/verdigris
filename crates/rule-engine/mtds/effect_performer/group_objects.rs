@@ -2,8 +2,8 @@ use bevy::prelude::Entity;
 
 use crate::BATTLEFIELD;
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
 
 pub fn group_objects<E: Event>(
     _performer: &rules::EffectPerformer,

@@ -2,8 +2,8 @@ use bevy::prelude::Entity;
 
 use crate::cards;
 use crate::rules;
-use vocabulary::logic::event_args::EventArgs;
-use vocabulary::terms;
+use magic_vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::terms;
 
 pub fn eval_same_name_as<E: EventArgs>(
     answers: &rules::Rules,
@@ -49,7 +49,7 @@ mod tests {
     use super::eval_same_name_as;
     use crate::events;
     use crate::rules;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn test_usage() -> TestResult {

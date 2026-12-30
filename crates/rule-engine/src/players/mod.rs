@@ -1,11 +1,11 @@
-pub use vocabulary::logic::LandsPlayedThisTurn;
-pub use vocabulary::terms::PlayerId;
-pub use vocabulary::terms::{
+pub use magic_vocabulary::logic::LandsPlayedThisTurn;
+pub use magic_vocabulary::terms::PlayerId;
+pub use magic_vocabulary::terms::{
     AttemptedDrawFromEmptyLibrary, DefendingPlayer, GameIsADraw, LeftTheGame, Life, Lost, Player,
     Speed, Won,
 };
-pub use vocabulary::terms::{LostOrGameIsADraw, StillInTheGame};
-pub use vocabulary::terms::{Status, StatusItem};
+pub use magic_vocabulary::terms::{LostOrGameIsADraw, StillInTheGame};
+pub use magic_vocabulary::terms::{Status, StatusItem};
 
 mod cards_drawn_this_turn;
 pub use cards_drawn_this_turn::CardsDrawnThisTurn;

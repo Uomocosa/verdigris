@@ -27,7 +27,7 @@ pub fn requirement_holds(
             Some(stack::Paid::Alternative(id, instance)) => match paid_alternative {
                 stack::PaidAlternative::Settled(paid) => {
                     paid == Some((id, instance))
-                        || (instance == vocabulary::terms::ANY_INSTANCE
+                        || (instance == magic_vocabulary::terms::ANY_INSTANCE
                             && paid.is_some_and(|(paid_id, _)| paid_id == id))
                 }
                 stack::PaidAlternative::InWorld => answers.eval(
@@ -39,7 +39,7 @@ pub fn requirement_holds(
             Some(stack::Paid::Additional(id, instance)) => match paid_additional {
                 stack::PaidAdditional::Settled(paid) => {
                     paid.contains(&(id, instance))
-                        || (instance == vocabulary::terms::ANY_INSTANCE
+                        || (instance == magic_vocabulary::terms::ANY_INSTANCE
                             && paid.iter().any(|(paid_id, _)| *paid_id == id))
                 }
                 stack::PaidAdditional::InWorld => answers.eval(
@@ -61,7 +61,7 @@ mod tests {
     use crate::rules;
     use crate::stack::{PaidAdditional, PaidAlternative};
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::requirement_holds;
 
@@ -70,7 +70,7 @@ mod tests {
         let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let awake = terms::KeywordId("702.113a/awaken");
-        let paid = vocabulary::card_text::cost_of(awake).was_paid();
+        let paid = magic_vocabulary::card_text::cost_of(awake).was_paid();
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {

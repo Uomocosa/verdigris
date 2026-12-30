@@ -3,7 +3,7 @@ use frogmyr::Scope;
 #[cfg(test)]
 use frogmyr::Term;
 #[cfg(test)]
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 #[cfg(test)]
 use crate::datalog;
@@ -72,7 +72,7 @@ mod tests {
     use crate::datalog;
     use frogmyr::Scope;
     use frogmyr::Term;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::events;
     use crate::rules;

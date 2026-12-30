@@ -48,7 +48,7 @@ fn encode_card(
     for _ in 0..40 {
         let encoded =
             game.app.world().get::<cards::LinkedObjects>(creature.into()).map_or(0, |linked| {
-                linked.linked(vocabulary::keywords::cipher::ENCODED).len()
+                linked.linked(magic_vocabulary::keywords::cipher::ENCODED).len()
             });
         if encoded == encoded_count {
             break;
@@ -57,7 +57,7 @@ fn encode_card(
     }
     let encoded =
         game.app.world().get::<cards::LinkedObjects>(creature.into()).map_or(0, |linked| {
-            linked.linked(vocabulary::keywords::cipher::ENCODED).len()
+            linked.linked(magic_vocabulary::keywords::cipher::ENCODED).len()
         });
     assert_eq!(
         encoded,
@@ -156,7 +156,7 @@ fn last_thoughts_draws_then_may_be_encoded_on_a_chosen_creature() -> TestResult 
     for _ in 0..40 {
         let linked_to_bears =
             game.app.world().get::<cards::LinkedObjects>(exiled.into()).is_some_and(|linked| {
-                linked.linked(vocabulary::keywords::cipher::ENCODED) == [*bears]
+                linked.linked(magic_vocabulary::keywords::cipher::ENCODED) == [*bears]
             });
         if linked_to_bears {
             break;
@@ -165,14 +165,15 @@ fn last_thoughts_draws_then_may_be_encoded_on_a_chosen_creature() -> TestResult 
     }
     let on_exiled = game.app.world().get::<cards::LinkedObjects>(exiled.into());
     assert!(
-        on_exiled
-            .is_some_and(|linked| linked.linked(vocabulary::keywords::cipher::ENCODED) == [*bears]),
+        on_exiled.is_some_and(
+            |linked| linked.linked(magic_vocabulary::keywords::cipher::ENCODED) == [*bears]
+        ),
         "702.99b: the exiled card is encoded on the chosen creature"
     );
     let on_bears = game.app.world().get::<cards::LinkedObjects>(bears.into());
     assert!(
         on_bears.is_some_and(
-            |linked| linked.linked(vocabulary::keywords::cipher::ENCODED) == [*exiled]
+            |linked| linked.linked(magic_vocabulary::keywords::cipher::ENCODED) == [*exiled]
         ),
         "702.99b: the creature knows the card encoded on it"
     );
@@ -232,7 +233,9 @@ fn two_encoded_cards_give_the_creature_two_granted_triggers() -> TestResult {
     let on_bears = game.app.world().get::<cards::LinkedObjects>(bears.into());
     assert!(
         on_bears
-            .is_some_and(|linked| linked.linked(vocabulary::keywords::cipher::ENCODED).len() == 2),
+            .is_some_and(
+                |linked| linked.linked(magic_vocabulary::keywords::cipher::ENCODED).len() == 2
+            ),
         "702.99b: several cards can be encoded on one creature"
     );
 
@@ -302,8 +305,9 @@ fn declining_cipher_puts_last_thoughts_into_the_graveyard() -> TestResult {
     assert!(!game.player(p1).cards_in(EXILE).has(LAST_THOUGHTS));
     let on_bears = game.app.world().get::<cards::LinkedObjects>(bears.into());
     assert!(
-        on_bears
-            .is_none_or(|linked| linked.linked(vocabulary::keywords::cipher::ENCODED).is_empty()),
+        on_bears.is_none_or(|linked| linked
+            .linked(magic_vocabulary::keywords::cipher::ENCODED)
+            .is_empty()),
         "702.99b: nothing is encoded when the may is declined"
     );
     Ok(())
@@ -581,7 +585,7 @@ fn two_different_encoded_cards_each_copy_their_own_card() -> TestResult {
 #[test]
 fn casting_the_copy_is_seen_by_a_whenever_you_cast_trigger() -> TestResult {
     const MONASTERY_SWIFTSPEAR: Card =
-        Card::from_reference(vocabulary::testing::MONASTERY_SWIFTSPEAR);
+        Card::from_reference(magic_vocabulary::testing::MONASTERY_SWIFTSPEAR);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([LAST_THOUGHTS, MONASTERY_SWIFTSPEAR])
             .mana_pool(mana![3, U, R])

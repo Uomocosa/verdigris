@@ -111,7 +111,7 @@ mod tests {
 
     #[test]
     fn blocking_one_member_of_a_band_blocks_the_whole_band() -> TestResult {
-        const BENALISH_HERO: Card = Card::from_reference(vocabulary::testing::BENALISH_HERO);
+        const BENALISH_HERO: Card = Card::from_reference(magic_vocabulary::testing::BENALISH_HERO);
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([BENALISH_HERO, BENALISH_HERO, GRIZZLY_BEARS]),
             P2.battlefield([GRIZZLY_BEARS]),

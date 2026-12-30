@@ -30,11 +30,11 @@ the regenerated `KEYWORDS.md`.
    (especially "Syntax preferences" and §3 step 1, the rules check) and
    `.opencode/skills/verdigris-style/references/RATIONALE.md` + `SMELLS.md`.
 2. Read `AGENTS.md` "Verdigris rules" 1–12: card text is the syntax (rule 2), red first (6–8).
-3. List what exists: `ls crates/vocabulary/src/keywords/`, and read 4–6 keyword files of
+3. List what exists: `ls plugins/magic/vocabulary/src/keywords/`, and read 4–6 keyword files of
    different shapes (static restriction, trigger with roles, KeywordAmount param, dies trigger,
    whole-declaration check). Note their `abilities()` bodies; they are the syntax you extend.
 4. Read the newest plan(s) in `.local-run/orchestrator/*keyword*/PLAN.md` and their "Parked"
-   lists, and `git log --oneline -30 -- crates/vocabulary/src/keywords`. Never propose a keyword
+   lists, and `git log --oneline -30 -- plugins/magic/vocabulary/src/keywords`. Never propose a keyword
    that already has a file, and re-judge parked items against what exists now.
 5. Map the building blocks that exist today, each with a `file:line` you read: amounts
    (`terms/amount.rs`), comparisons (`card_text/conditions.rs`), restrictions (`cant_be`,
@@ -76,7 +76,7 @@ Before previewing an engine seam, read where it actually runs (definition time v
 chosen targets) only exist in the engine.
 
 **Compose with `&`.** Triggers and conditions combine with `&` / `|` / `!` on definitions
-(`crates/vocabulary/src/logic/definition.rs:101-122`). Write a compound phrase with `&` unless the
+(`plugins/magic/vocabulary/src/logic/definition.rs:101-122`). Write a compound phrase with `&` unless the
 CR defines the whole phrase as one term with its own timing (509.3g "attacks and isn't blocked",
 506.5 "attacks alone"). If you use a named definition where a reader might expect `&`, quote that
 CR rule next to the preview and say why `&` would be wrong. See verdigris-style SMELLS

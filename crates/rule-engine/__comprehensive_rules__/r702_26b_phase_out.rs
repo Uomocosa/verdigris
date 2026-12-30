@@ -87,9 +87,9 @@ pub fn r702_26b_phase_out(
             let mut grew = false;
             for (candidate, attached_to, _definition) in &attachments {
                 let subtypes = answers.characteristics(candidate, false).subtypes;
-                let is_attachment = subtypes.contains(vocabulary::AURA)
-                    || subtypes.contains(vocabulary::EQUIPMENT)
-                    || subtypes.contains(vocabulary::FORTIFICATION);
+                let is_attachment = subtypes.contains(magic_vocabulary::AURA)
+                    || subtypes.contains(magic_vocabulary::EQUIPMENT)
+                    || subtypes.contains(magic_vocabulary::FORTIFICATION);
                 if is_attachment
                     && hosts.contains(&**attached_to)
                     && phased_in.get(candidate).is_ok()

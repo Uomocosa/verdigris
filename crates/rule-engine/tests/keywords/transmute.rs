@@ -4,7 +4,7 @@ use crate::mana;
 use crate::testing::*;
 use crate::turns;
 use crate::{GRAVEYARD, HAND, LIBRARY};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn transmute_discards_itself_searches_for_the_same_mana_value_and_shuffles() -> TestResult {

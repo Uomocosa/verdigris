@@ -6,7 +6,7 @@ use crate::cards;
 use crate::counters;
 use crate::effects;
 use crate::players;
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Characteristics {

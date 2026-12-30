@@ -75,8 +75,8 @@ mod tests {
     use crate::mana;
     use crate::sdk;
     use crate::testing::*;
-    use vocabulary::logic::Outcome;
-    use vocabulary::prelude::{put, top};
+    use magic_vocabulary::logic::Outcome;
+    use magic_vocabulary::prelude::{put, top};
 
     use super::apply_plugins;
 

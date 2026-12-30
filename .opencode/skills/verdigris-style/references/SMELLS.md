@@ -285,7 +285,7 @@ count(creature_blocking(THIS)) - 1
 
 **A compound trigger hand-written instead of `&`, or `&` that changes the CR timing.**
 Definitions compose: `Definition & Definition`, `Definition & Condition`, `!Definition`
-(`crates/vocabulary/src/logic/definition.rs:101-122`). If the Oracle phrase is a conjunction of
+(`plugins/magic/vocabulary/src/logic/definition.rs:101-122`). If the Oracle phrase is a conjunction of
 terms that hold at the SAME event, write it with `&`. Add a new named definition only when the CR
 defines the whole phrase as one term with its own timing. When you keep or propose such a name
 instead of `&`, quote that CR rule and say in one line why `&` would be wrong.
@@ -334,9 +334,9 @@ exile(target(1, creature()))
 
 **A token defined again in another test card.**
 A token that a keyword creates (Germ, Rebel, Hero, Servo, Spirit, Warrior, Fish, Food,
-Octopus, ...) lives once in `crates/vocabulary/src/tokens/`, one `fn` per file named as the
+Octopus, ...) lives once in `plugins/magic/vocabulary/src/tokens/`, one `fn` per file named as the
 card says, re-exported by the prelude, so no production code imports `crate::testing`. A token
-that only test cards create lives in `crates/vocabulary/src/testing/tokens/` instead; its
+that only test cards create lives in `plugins/magic/vocabulary/src/testing/tokens/` instead; its
 `ReferenceCard` points at the `tokens/` fn when the token came from a keyword. The parser
 still builds each token from the card's own text: a printed card states every characteristic
 of its token.
@@ -383,7 +383,7 @@ by the CR rule it names; keep the log.
 `logic::Definition::event::<…>()` or raw event conditions bound to a `let` or passed inline in a keyword or card body, instead of named pieces combined with `&`. A CR-defined term built this way has no `DefinitionId`, so a rule change can't target it and logs can't name it (RATIONALE #15).
 
 ```rust
-// Bad — crates/vocabulary/src/keywords/r702_63a_vanishing.rs:38-41 (before 2026-12-08)
+// Bad — plugins/magic/vocabulary/src/keywords/r702_63a_vanishing.rs:38-41 (before 2026-12-08)
 let last_time_counter_removed: logic::Definition<events::RemoveCounters> =
     logic::Definition::event::<events::RemoveCounters>()
         & events::RemoveCounters::KIND.is_counter(TIME)

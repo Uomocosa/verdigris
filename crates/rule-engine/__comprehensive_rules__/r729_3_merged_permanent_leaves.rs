@@ -60,7 +60,7 @@ pub fn r729_3_merged_permanent_leaves(
         let Some(from) = event.from else {
             continue;
         };
-        if !zones.contains(vocabulary::terms::ZoneName::Battlefield, from) {
+        if !zones.contains(magic_vocabulary::terms::ZoneName::Battlefield, from) {
             continue;
         }
         let Ok(components) = merged.get(event.object) else {
@@ -116,7 +116,7 @@ mod tests {
     use crate::mana;
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn a_merged_permanent_destroyed_puts_each_component_into_its_owners_graveyard() -> TestResult {

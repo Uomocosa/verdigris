@@ -141,8 +141,8 @@ pub fn r608_2b_illegal_targets(
                 );
                 continue;
             }
-            let requirements = vocabulary::terms::fused_target_requirements(effect);
-            if split_cast.is_some_and(|split| **split == vocabulary::terms::CastForm::Fused)
+            let requirements = magic_vocabulary::terms::fused_target_requirements(effect);
+            if split_cast.is_some_and(|split| **split == magic_vocabulary::terms::CastForm::Fused)
                 || spliced.is_some()
                 || requirements.len() > 1
             {
@@ -207,7 +207,7 @@ fn modal_still_resolves(
     burials: &mut zones::MoveAnnouncer,
     targeting: &stack::Targeting,
     object: Entity,
-    modes: &vocabulary::terms::Modes,
+    modes: &magic_vocabulary::terms::Modes,
     chosen_modes: Option<&stack::ChosenModes>,
 ) {
     let Some(chosen_modes) = chosen_modes else {
@@ -258,7 +258,7 @@ fn fused_still_resolves(
     chosen: Option<&stack::ChosenTarget>,
     all_chosen: Option<&stack::ChosenTargets>,
 ) {
-    let requirements = vocabulary::terms::fused_target_requirements(effect);
+    let requirements = magic_vocabulary::terms::fused_target_requirements(effect);
     if requirements.is_empty() {
         return;
     }

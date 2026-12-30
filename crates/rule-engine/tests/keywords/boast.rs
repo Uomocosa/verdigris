@@ -7,12 +7,13 @@ use crate::mana;
 use crate::rules;
 use crate::testing::*;
 use crate::turns;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
-const USHER_OF_THE_FALLEN: Card = Card::from_reference(vocabulary::testing::USHER_OF_THE_FALLEN);
+const USHER_OF_THE_FALLEN: Card =
+    Card::from_reference(magic_vocabulary::testing::USHER_OF_THE_FALLEN);
 
 const HUMAN_WARRIOR_TOKEN: Card =
-    Card::from_reference(vocabulary::testing::tokens::HUMAN_WARRIOR_TOKEN);
+    Card::from_reference(magic_vocabulary::testing::tokens::HUMAN_WARRIOR_TOKEN);
 
 #[test]
 fn boast_only_after_attacking_and_once_each_turn() -> TestResult {

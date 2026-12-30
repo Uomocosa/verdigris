@@ -79,7 +79,7 @@ mod tests {
     use crate::testing::P1;
     use crate::testing::P2;
     use crate::testing::TestResult;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::assert_new_translation_matches_old;
 

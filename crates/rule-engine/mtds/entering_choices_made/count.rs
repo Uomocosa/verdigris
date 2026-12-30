@@ -1,4 +1,4 @@
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::stack;
 
@@ -14,7 +14,7 @@ pub fn count(made: &stack::EnteringChoicesMade, id: terms::KeywordId, instance: 
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use crate::stack::{EnteringChoicesMade, EnteringChoicesMadeItem};
 

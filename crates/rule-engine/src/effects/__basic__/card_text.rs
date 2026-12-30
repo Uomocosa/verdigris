@@ -1,5 +1,5 @@
 use crate::effects;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[must_use]
 pub const fn create(count: u32, definition: effects::TokenDefinition) -> effects::Effect {

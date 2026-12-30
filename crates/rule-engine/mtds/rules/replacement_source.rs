@@ -3,7 +3,7 @@ use bevy::prelude::Entity;
 use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
 use crate::effects;
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn replacement_source(
     answers: &rules::Rules,

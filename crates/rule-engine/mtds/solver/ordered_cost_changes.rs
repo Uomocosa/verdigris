@@ -21,7 +21,7 @@ pub fn ordered_cost_changes(
         }
     }
     for modification in
-        characteristics.keywords.iter().flat_map(vocabulary::logic::Keyword::abilities)
+        characteristics.keywords.iter().flat_map(magic_vocabulary::logic::Keyword::abilities)
     {
         let keep = match &modification {
             effects::Modification::Rule(rule) => matches!(
@@ -58,7 +58,7 @@ mod tests {
             matches!(&thalia_changes[0], effects::Modification::Continuous(continuous)
             if matches!(&continuous.modification, effects::Modification::Rule(rule)
                 if rule.change == rules::Change::CostIncrease {
-                    amount: vocabulary::terms::CostAmount::from(cost![1]),
+                    amount: magic_vocabulary::terms::CostAmount::from(cost![1]),
                 })),
             "Thalia's printed continuous cost increase is ordinal 0: {thalia_changes:?}"
         );
@@ -70,8 +70,8 @@ mod tests {
         assert!(
             matches!(&frogmite_changes[0], effects::Modification::Rule(rule)
             if matches!(&rule.change, rules::Change::CostReduction {
-                amount: vocabulary::terms::CostAmount {
-                    per: Some(vocabulary::terms::Count::Matching(_)),
+                amount: magic_vocabulary::terms::CostAmount {
+                    per: Some(magic_vocabulary::terms::Count::Matching(_)),
                     ..
                 },
             })),

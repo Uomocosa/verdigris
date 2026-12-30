@@ -1,7 +1,7 @@
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn perform<E: Event>(
     performer: &rules::EffectPerformer,
@@ -118,10 +118,10 @@ mod tests {
     use crate::rules::EffectContext;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::THIS;
-    use vocabulary::card_text;
-    use vocabulary::logic;
-    use vocabulary::terms::arg_ref::HOOKED_PLAYER;
+    use magic_vocabulary::THIS;
+    use magic_vocabulary::card_text;
+    use magic_vocabulary::logic;
+    use magic_vocabulary::terms::arg_ref::HOOKED_PLAYER;
 
     use super::perform;
 

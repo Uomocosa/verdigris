@@ -5,7 +5,7 @@ use crate::May;
 use crate::StateBasedActionsPerformed;
 use crate::rules;
 use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn hooks_on_did<E: Event>(
     mut happened: MessageReader<Did<E>>,

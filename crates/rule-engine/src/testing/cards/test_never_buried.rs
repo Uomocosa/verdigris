@@ -1,5 +1,5 @@
 use crate::testing::prelude::*;
-use vocabulary::logic::Event;
+use magic_vocabulary::logic::Event;
 
 pub const TEST_NEVER_BURIED: Card = Card {
     name: TestCardName("Test Never Buried"),

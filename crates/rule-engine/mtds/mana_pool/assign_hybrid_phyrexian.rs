@@ -5,7 +5,7 @@ pub fn assign_hybrid_phyrexian(pool: &mut cards::ManaPool, cost: cards::Mana) ->
         .phyrexian_symbols()
         .iter()
         .filter_map(|symbol| match symbol {
-            vocabulary::terms::ManaSymbol::PhyrexianHybrid(first, second) => {
+            magic_vocabulary::terms::ManaSymbol::PhyrexianHybrid(first, second) => {
                 Some((*first, *second))
             }
             _ => None,

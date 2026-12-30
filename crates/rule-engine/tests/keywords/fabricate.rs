@@ -8,10 +8,10 @@ use crate::{BATTLEFIELD, GRAVEYARD, HAND, PLUS_ONE_PLUS_ONE};
 const SERVO_TOKEN: Card = Card {
     name: TestCardName("Servo Token"),
     definition: || {
-        vocabulary::card_text::cards::token([])
+        magic_vocabulary::card_text::cards::token([])
             .artifact()
             .creature(pt!(1, 1))
-            .subtype(vocabulary::SERVO)
+            .subtype(magic_vocabulary::SERVO)
     },
 };
 

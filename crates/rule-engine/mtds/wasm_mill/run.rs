@@ -1,8 +1,8 @@
 use bevy::prelude::Entity;
-use vocabulary::events::Mill;
-use vocabulary::logic::Outcome;
-use vocabulary::logic::event::Event;
-use vocabulary::terms::PlayerId;
+use magic_vocabulary::events::Mill;
+use magic_vocabulary::logic::Outcome;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms::PlayerId;
 
 use crate::players;
 use crate::sdk;

@@ -57,7 +57,7 @@ impl CostPayment<'_, '_> {
         materials: Option<&stack::ExiledMaterialsChosen>,
     ) -> bool {
     }
-    pub fn run_special_action<E: vocabulary::logic::event::Event>(
+    pub fn run_special_action<E: magic_vocabulary::logic::event::Event>(
         run: &mut stack::SpecialActionRun<
             '_,
             '_,
@@ -78,7 +78,7 @@ impl CostPayment<'_, '_> {
         card: Entity,
         player: players::PlayerId,
         event: E,
-        keyword: vocabulary::terms::KeywordId,
+        keyword: magic_vocabulary::terms::KeywordId,
         legality_of: fn(&rules::Rules, Entity, players::PlayerId) -> rules::Legality,
         rejection: fn(Entity) -> actions::Rejected,
         cannot_log: &'static str,
@@ -116,7 +116,7 @@ impl CostPayment<'_, '_> {
     pub fn materials_still_payable(
         &self,
         chosen: &stack::ExiledMaterialsChosen,
-        spec: &vocabulary::terms::ExileMaterials,
+        spec: &magic_vocabulary::terms::ExileMaterials,
         player: players::PlayerId,
     ) -> bool {
     }

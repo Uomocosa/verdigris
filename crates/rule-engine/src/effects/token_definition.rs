@@ -1,4 +1,4 @@
-pub use vocabulary::logic::TokenDefinition;
+pub use magic_vocabulary::logic::TokenDefinition;
 
 #[cfg(test)]
 mod tests {

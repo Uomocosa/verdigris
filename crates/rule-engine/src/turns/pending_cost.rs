@@ -1,5 +1,5 @@
 use crate::players;
-use vocabulary::logic::{Effect, Mana};
+use magic_vocabulary::logic::{Effect, Mana};
 
 #[derive(Debug, Clone)]
 pub struct PendingCost {

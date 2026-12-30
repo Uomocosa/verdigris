@@ -231,26 +231,26 @@ pub fn r613_1_r613_4c_layers(
                             || {
                                 split_cast.map_or_else(
                                     || {
-                                        vocabulary::terms::CastForm::Normal
+                                        magic_vocabulary::terms::CastForm::Normal
                                             .considered_definition(definition)
                                     },
                                     |split_cast| (**split_cast).considered_definition(definition),
                                 )
                             },
                             |bestowed| {
-                                vocabulary::terms::CastForm::Bestowed(**bestowed)
+                                magic_vocabulary::terms::CastForm::Bestowed(**bestowed)
                                     .considered_definition(definition)
                             },
                         )
                     },
                     |prototyped| {
-                        vocabulary::terms::CastForm::Prototype(**prototyped)
+                        magic_vocabulary::terms::CastForm::Prototype(**prototyped)
                             .considered_definition(definition)
                     },
                 )
             },
             |top_definition| {
-                vocabulary::terms::CastForm::Normal.considered_definition(top_definition)
+                magic_vocabulary::terms::CastForm::Normal.considered_definition(top_definition)
             },
         );
         let characteristics = cards::Characteristics::from_printed(&considered, on_battlefield)
@@ -330,7 +330,7 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-    use vocabulary::prelude::SLIVER;
+    use magic_vocabulary::prelude::SLIVER;
 
     #[test]
     fn battlefield_cards_get_derived_markers() -> TestResult {

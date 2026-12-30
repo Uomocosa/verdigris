@@ -174,10 +174,10 @@ pub fn r121_1_r121_2_draw(
 
 fn opens_a_choice_at_the_draw(answers: &rules::Rules, card: Entity) -> bool {
     answers.characteristics(card, true).triggered_abilities.iter().any(|ability| {
-        ability.functions_in == Some(vocabulary::terms::ZoneName::Hand)
+        ability.functions_in == Some(magic_vocabulary::terms::ZoneName::Hand)
             && matches!(
                 ability.effect.kind,
-                vocabulary::terms::EffectKind::CastForAlternativeCost(_)
+                magic_vocabulary::terms::EffectKind::CastForAlternativeCost(_)
             )
     })
 }
@@ -194,7 +194,7 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     #[test]
     fn divination_draws_two_until_spirit_of_the_labyrinth_caps_it_at_one() -> TestResult {

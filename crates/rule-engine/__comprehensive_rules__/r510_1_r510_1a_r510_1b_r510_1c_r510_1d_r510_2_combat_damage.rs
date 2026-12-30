@@ -1,5 +1,5 @@
+use magic_vocabulary::logic::event::Event;
 use std::collections::BTreeMap;
-use vocabulary::logic::event::Event;
 
 use crate::events;
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs, SystemCondition};

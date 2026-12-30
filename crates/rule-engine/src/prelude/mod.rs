@@ -37,10 +37,10 @@ pub use crate::{
     CITYS_BLESSING, GRAVEYARD, MAIN_2, OPPONENT, PLAYER, PLUS_ONE_PLUS_ONE, THIS, UNTAP, UPKEEP,
     YOU, card, cost, pt,
 };
-pub use vocabulary::card_text::abilities::activated;
-pub use vocabulary::card_text::restrictions::enter_the_battlefield;
-pub use vocabulary::card_text::with;
-pub use vocabulary::card_text::{at_least, at_most, one};
-pub use vocabulary::definitions::*;
-pub use vocabulary::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER};
-pub use vocabulary::terms::{activate, cast};
+pub use magic_vocabulary::card_text::abilities::activated;
+pub use magic_vocabulary::card_text::restrictions::enter_the_battlefield;
+pub use magic_vocabulary::card_text::with;
+pub use magic_vocabulary::card_text::{at_least, at_most, one};
+pub use magic_vocabulary::definitions::*;
+pub use magic_vocabulary::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER};
+pub use magic_vocabulary::terms::{activate, cast};

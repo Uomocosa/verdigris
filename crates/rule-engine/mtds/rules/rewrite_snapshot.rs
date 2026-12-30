@@ -84,23 +84,24 @@ pub fn rewrite_snapshot(
                 row.characteristic == "CardType"
                     && row.value
                         == Value::Sym(match *card {
-                            vocabulary::terms::CardType::Creature => "Creature",
-                            vocabulary::terms::CardType::Instant => "Instant",
-                            vocabulary::terms::CardType::Sorcery => "Sorcery",
-                            vocabulary::terms::CardType::Land => "Land",
-                            vocabulary::terms::CardType::Artifact => "Artifact",
-                            vocabulary::terms::CardType::Enchantment => "Enchantment",
-                            vocabulary::terms::CardType::Planeswalker => "Planeswalker",
-                            vocabulary::terms::CardType::Conspiracy => "Conspiracy",
-                            vocabulary::terms::CardType::Kindred => "Kindred",
+                            magic_vocabulary::terms::CardType::Creature => "Creature",
+                            magic_vocabulary::terms::CardType::Instant => "Instant",
+                            magic_vocabulary::terms::CardType::Sorcery => "Sorcery",
+                            magic_vocabulary::terms::CardType::Land => "Land",
+                            magic_vocabulary::terms::CardType::Artifact => "Artifact",
+                            magic_vocabulary::terms::CardType::Enchantment => "Enchantment",
+                            magic_vocabulary::terms::CardType::Planeswalker => "Planeswalker",
+                            magic_vocabulary::terms::CardType::Conspiracy => "Conspiracy",
+                            magic_vocabulary::terms::CardType::Kindred => "Kindred",
                         })
             });
             if listed { rules::Condition::True } else { no() }
         }
         #[rustfmt::skip]
-        rules::Condition::Has(component) if *component == rules::ComponentRef::of::<vocabulary::terms::Commander>() => if rows.iter().any(|row| row.characteristic == "Commander") { rules::Condition::True } else { no() },
+        rules::Condition::Has(component) if *component == rules::ComponentRef::of::<magic_vocabulary::terms::Commander>() => if rows.iter().any(|row| row.characteristic == "Commander") { rules::Condition::True } else { no() },
         rules::Condition::Has(component)
-            if *component == rules::ComponentRef::of::<vocabulary::terms::OnBattlefield>() =>
+            if *component
+                == rules::ComponentRef::of::<magic_vocabulary::terms::OnBattlefield>() =>
         {
             let zone = rows.iter().find_map(|row| match (row.characteristic, row.value) {
                 ("Zone", Value::Sym(name)) => Some(name),

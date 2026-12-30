@@ -1,5 +1,5 @@
 use crate::players;
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HappenedRow {

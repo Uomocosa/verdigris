@@ -19,9 +19,9 @@ pub use basic::structs::{
 };
 pub use choice::Choice;
 pub use count::Count;
+pub use magic_vocabulary::terms::ChoiceId;
 pub use pending_choice::PendingChoice;
 pub use pick_choice::PickChoice;
-pub use vocabulary::terms::ChoiceId;
 
 #[path = "__bevy_systems__/mod.rs"]
 pub mod bevy_systems;

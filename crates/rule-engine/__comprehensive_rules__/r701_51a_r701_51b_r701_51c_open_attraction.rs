@@ -11,7 +11,7 @@ use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::zones;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 /// 701.51b To open an Attraction, move the top card of your Attraction deck off the Attraction
 /// deck, turn it face up, and put it onto the battlefield under your control.

@@ -4,7 +4,7 @@ use frogmyr::Program;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event as _;
+use magic_vocabulary::logic::event::Event as _;
 
 use crate::datalog;
 use crate::datalog::traits::datalog_event::DatalogEvent;

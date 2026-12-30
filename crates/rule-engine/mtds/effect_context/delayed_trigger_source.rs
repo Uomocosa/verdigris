@@ -5,7 +5,7 @@ use crate::STACK;
 use crate::events;
 use crate::rules;
 use crate::zones;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn delayed_trigger_source<E: Event>(context: &rules::EffectContext<'_, E>) -> Entity {
     let from_stack_to_battlefield = E::ID == events::MoveToZone::ID

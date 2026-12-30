@@ -11,7 +11,7 @@ use crate::rules;
 use crate::testing::*;
 use crate::turns;
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn saddle_cannot_be_activated_during_combat_but_is_legal_in_the_main_phase() -> TestResult {

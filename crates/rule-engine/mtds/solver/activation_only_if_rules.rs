@@ -3,7 +3,7 @@ use frogmyr::Literal;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::datalog;
 use crate::datalog::traits::datalog_event::DatalogEvent;
@@ -70,8 +70,8 @@ mod tests {
     use frogmyr::Facts;
     use frogmyr::Program;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
-    use vocabulary::terms;
+    use magic_vocabulary::logic::event::Event;
+    use magic_vocabulary::terms;
 
     use crate::abilities;
     use crate::datalog;
@@ -130,9 +130,11 @@ mod tests {
     #[test]
     fn boast_and_forecast_only_if_translate() {
         let mut next_hold = 0;
-        let boast_like = vocabulary::logic::Condition::from(
-            vocabulary::card_text::happened(vocabulary::THIS.provided(vocabulary::ATTACK))
-                .within(vocabulary::terms::THIS_TURN),
+        let boast_like = magic_vocabulary::logic::Condition::from(
+            magic_vocabulary::card_text::happened(
+                magic_vocabulary::THIS.provided(magic_vocabulary::ATTACK),
+            )
+            .within(magic_vocabulary::terms::THIS_TURN),
         );
         let boast_rules =
             activation_only_if_rules(&boast_like, &ACTIVATION, &mut next_hold).unwrap();

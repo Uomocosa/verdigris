@@ -4,7 +4,7 @@ use crate::actions;
 use crate::mana;
 use crate::stack;
 use crate::testing::*;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn casting_spider_man_web_slinger_with_web_slinging_returns_a_tapped_creature_to_its_owners_hand()

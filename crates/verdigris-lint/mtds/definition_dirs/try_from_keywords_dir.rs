@@ -33,15 +33,19 @@ mod tests {
             ..Project::default()
         };
         let dirs =
-            try_from_keywords_dir(&project, Path::new("crates/vocabulary/src/keywords")).unwrap();
+            try_from_keywords_dir(&project, Path::new("plugins/magic/vocabulary/src/keywords"))
+                .unwrap();
         assert_eq!(
             dirs.definitions,
-            dir.path().join("crates/vocabulary/src/definitions")
+            dir.path().join("plugins/magic/vocabulary/src/definitions")
         );
-        assert_eq!(dirs.logic, dir.path().join("crates/vocabulary/src/logic"));
+        assert_eq!(
+            dirs.logic,
+            dir.path().join("plugins/magic/vocabulary/src/logic")
+        );
         assert_eq!(
             dirs.definition_mtds,
-            dir.path().join("crates/vocabulary/mtds/definition")
+            dir.path().join("plugins/magic/vocabulary/mtds/definition")
         );
     }
 }

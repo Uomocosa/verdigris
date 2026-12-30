@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
 
-use vocabulary::logic::Question;
-use vocabulary::terms::Card;
+use magic_vocabulary::logic::Question;
+use magic_vocabulary::terms::Card;
 
 use crate::Game;
 use crate::StoredAnswer;
@@ -77,8 +77,8 @@ mod tests {
 
     use crate::Game;
     use crate::testing::*;
-    use vocabulary::CONTROLLER;
-    use vocabulary::logic::Groups;
+    use magic_vocabulary::CONTROLLER;
+    use magic_vocabulary::logic::Groups;
 
     use super::ask;
 
@@ -93,8 +93,8 @@ mod tests {
             .world_mut()
             .run_system_once(move |game: Game| {
                 let copies = game.all(
-                    vocabulary::card_text::permanent()
-                        & vocabulary::card_text::supertype(vocabulary::LEGENDARY),
+                    magic_vocabulary::card_text::permanent()
+                        & magic_vocabulary::card_text::supertype(magic_vocabulary::LEGENDARY),
                 );
                 let groups = copies
                     .group_by(|a, b| a.name() == b.name() && a.controller() == b.controller());

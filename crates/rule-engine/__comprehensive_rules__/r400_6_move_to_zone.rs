@@ -194,7 +194,7 @@ pub fn r400_6_move_to_zone(
         let from_stack = event.from.is_some_and(|from| zones.contains(STACK, from));
         let definition = printed_when_leaving_stack(spliced, from_stack, definition);
         if zones.contains(BATTLEFIELD, event.to)
-            && event.enters_face == Some(vocabulary::terms::Face::Back)
+            && event.enters_face == Some(magic_vocabulary::terms::Face::Back)
             && !definition.is_double_faced()
         {
             bevy::log::trace!(
@@ -241,7 +241,7 @@ pub fn r400_6_move_to_zone(
                 has_token.then_some(cards::Token),
                 event.to,
             );
-            if event.library_position == Some(vocabulary::terms::LibraryPosition::Top)
+            if event.library_position == Some(magic_vocabulary::terms::LibraryPosition::Top)
                 && zones.contains(zones::ZoneName::Library, event.to)
             {
                 put_on_top_of_library(&mut commands, event.to, new_object);
@@ -309,7 +309,7 @@ fn insert_exiled_by(
     commands: &mut Commands,
     old_object: bevy::prelude::Entity,
     new_object: bevy::prelude::Entity,
-    link: Option<vocabulary::terms::ExileLink>,
+    link: Option<magic_vocabulary::terms::ExileLink>,
 ) {
     if let Some(mut link) = link {
         if link.source == old_object {
@@ -336,7 +336,7 @@ fn insert_copy_markers(
 fn insert_move_counters(
     commands: &mut Commands,
     new_object: Entity,
-    amounts: &[vocabulary::terms::CounterAmount],
+    amounts: &[magic_vocabulary::terms::CounterAmount],
     commander: Option<(
         &cards::Commander,
         Option<&cards::CommanderCastsFromCommandZone>,
@@ -348,7 +348,7 @@ fn insert_move_counters(
     insert_copy_markers(commands, new_object, has_copy, has_card_copy);
     let mut held = counters::Counters::default();
     for amount in amounts {
-        if let vocabulary::terms::Amount::Fixed(count) = amount.count {
+        if let magic_vocabulary::terms::Amount::Fixed(count) = amount.count {
             held.add(amount.kind, count);
         }
     }

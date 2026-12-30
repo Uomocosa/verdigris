@@ -1,7 +1,7 @@
 # Keywords (CR 702)
 
 The checklist moved: `.opencode/skills/propose-next-keywords/KEYWORDS.md`. It is generated from
-`docs/MagicCompRules-20250919.txt` and `crates/vocabulary/src/keywords/`, so it cannot drift:
+`docs/MagicCompRules-20250919.txt` and `plugins/magic/vocabulary/src/keywords/`, so it cannot drift:
 
 ```bash
 python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py > .opencode/skills/propose-next-keywords/KEYWORDS.md

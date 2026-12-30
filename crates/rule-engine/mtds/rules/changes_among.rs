@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::terms::OriginZone;
+use magic_vocabulary::terms::OriginZone;
 
 use crate::effects;
 use crate::events;

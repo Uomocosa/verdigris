@@ -6,9 +6,9 @@ use crate::mana;
 use crate::stack;
 use crate::testing::*;
 use crate::{BATTLEFIELD, EXILE, GRAVEYARD};
-use vocabulary::card;
-use vocabulary::prelude::{MANA_COST, YOU, creature, one, pay, tap};
-use vocabulary::terms;
+use magic_vocabulary::card;
+use magic_vocabulary::prelude::{MANA_COST, YOU, creature, one, pay, tap};
+use magic_vocabulary::terms;
 
 #[test]
 fn casting_channeled_dragonfire_with_harmonize_tapping_a_two_power_creature_reduces_the_generic_cost()
@@ -55,7 +55,7 @@ const TEST_TAP_ALTERNATIVE: Card = Card {
     definition: || {
         card! {
             cards::sorcery("Test Tap Alternative", cost![5, R, R]);
-            vocabulary::logic::Keyword::from_plain(
+            magic_vocabulary::logic::Keyword::from_plain(
                 terms::KeywordId("test/tap-alternative"),
                 vec![YOU.may(pay(cost![3]) & tap(one(creature()))).rather_than(MANA_COST).into()],
             ),

@@ -4,7 +4,7 @@ use crate::cards;
 use crate::mana;
 use crate::testing::*;
 use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn beloved_beggar_cast_with_disturb_enters_with_its_back_face_up() -> TestResult {

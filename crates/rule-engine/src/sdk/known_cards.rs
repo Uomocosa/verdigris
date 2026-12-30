@@ -1,6 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
-use vocabulary::logic::{CardDefinition, Cards};
+use magic_vocabulary::logic::{CardDefinition, Cards};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deref)]
 pub struct KnownCards {
@@ -42,15 +42,15 @@ impl KnownCards {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::logic::{CardDefinition, CardRequest, Cards};
-    use vocabulary::prelude::*;
+    use magic_vocabulary::logic::{CardDefinition, CardRequest, Cards};
+    use magic_vocabulary::prelude::*;
 
     use super::KnownCards;
     use crate::testing::{GRIZZLY_BEARS, LIGHTNING_BOLT};
 
     #[test]
     fn test_usage() {
-        fn face(name: &str) -> vocabulary::logic::CardFace {
+        fn face(name: &str) -> magic_vocabulary::logic::CardFace {
             let card = card! {
                 cards::creature(name, cost![1], pt!(1, 1));
             };
@@ -89,7 +89,7 @@ mod tests {
         let mut known = KnownCards::from(vec![bears(), bolt()]);
         assert_eq!(known.get("Grizzly Bears"), Some(&bears()));
         let mut unnamed = bears();
-        unnamed.name = vocabulary::terms::CardName::from(String::new());
+        unnamed.name = magic_vocabulary::terms::CardName::from(String::new());
 
         known.add(moss()).unwrap();
         assert!(known.get("Moss Librarian").is_some());
@@ -107,10 +107,10 @@ mod tests {
         assert_eq!(known.get("Lightning Bolt"), Some(&new_bolt));
 
         let bears_with_bolts_back = CardDefinition::DoubleFaced {
-            kind: vocabulary::logic::DoubleFacedKind::Nonmodal,
+            kind: magic_vocabulary::logic::DoubleFacedKind::Nonmodal,
             front: Box::new(face("Grizzly Bears")),
             back: Box::new(face("Lightning Bolt")),
-            up: vocabulary::terms::Face::Front,
+            up: magic_vocabulary::terms::Face::Front,
         };
         let refused = known.replace(bears_with_bolts_back);
         assert!(
@@ -158,7 +158,7 @@ mod tests {
 
         let mut via_wire = Cards::default();
         via_wire.add(moss());
-        via_wire.requests.push(CardRequest::Remove(vocabulary::terms::CardName(
+        via_wire.requests.push(CardRequest::Remove(magic_vocabulary::terms::CardName(
             String::from("Grizzly Bears"),
         )));
         let bytes = postcard::to_allocvec(&via_wire).unwrap();

@@ -32,7 +32,7 @@ mod tests {
     use crate::effects;
     use crate::players;
     use crate::rules;
-    use vocabulary::YOU;
+    use magic_vocabulary::YOU;
 
     #[test]
     fn test_usage() {

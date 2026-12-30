@@ -6,7 +6,7 @@ pub const HARGILDE_KINDLY_RUNECHANTER: Card = Card {
         card! {
             cards::creature("Hargilde, Kindly Runechanter", cost![2, W, U], pt!(2, 3))
                 .supertype(cards::Supertype::Legendary)
-                .subtype(vocabulary::HUMAN);
+                .subtype(magic_vocabulary::HUMAN);
             friends_forever(),
         }
     },

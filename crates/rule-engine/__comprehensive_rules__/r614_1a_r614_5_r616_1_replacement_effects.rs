@@ -16,13 +16,15 @@ use crate::rules;
 use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 use crate::rust;
 use crate::stack;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
-const SACRIFICE_PICK: vocabulary::terms::ChoiceId =
-    vocabulary::terms::ChoiceId("614.12a/sacrifice");
-const REVEAL_PICK: vocabulary::terms::ChoiceId = vocabulary::terms::ChoiceId("614.12a/reveal");
-const CHOOSE_OPPONENT_PICK: vocabulary::terms::ChoiceId =
-    vocabulary::terms::ChoiceId("614.12a/choose-opponent");
+const SACRIFICE_PICK: magic_vocabulary::terms::ChoiceId =
+    magic_vocabulary::terms::ChoiceId("614.12a/sacrifice");
+const REVEAL_PICK: magic_vocabulary::terms::ChoiceId =
+    magic_vocabulary::terms::ChoiceId("614.12a/reveal");
+const CHOOSE_OPPONENT_PICK: magic_vocabulary::terms::ChoiceId =
+    magic_vocabulary::terms::ChoiceId("614.12a/choose-opponent");
 const SACRIFICE_CAUSE: rules::EventId = rules::EventId("614.12a/sacrifice");
 
 fn entering_object<E: Event>(event: &E) -> Option<Entity> {
@@ -49,14 +51,14 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
         | rules::ArgRef::EachObject => return None,
     };
     match event.arg(id) {
-        Some(vocabulary::logic::ArgValue::Entity(entity)) => Some(entity),
+        Some(magic_vocabulary::logic::ArgValue::Entity(entity)) => Some(entity),
         _ => None,
     }
 }
 
 fn finish_entering<E: Event>(
     pending: rules::PendingEntering<E>,
-    counters: Option<vocabulary::terms::CounterAmount>,
+    counters: Option<magic_vocabulary::terms::CounterAmount>,
     count: u32,
     commands: &mut Commands,
 ) {
@@ -70,7 +72,7 @@ fn finish_entering<E: Event>(
     let mut modified_event = pending.event.clone();
     if let Some(amount) = counters {
         modified_event = modified_event
-            .modified(&vocabulary::terms::EnteringModification::EntersWithCounters(amount))
+            .modified(&magic_vocabulary::terms::EnteringModification::EntersWithCounters(amount))
             .unwrap_or(modified_event);
     }
     let mut applied = pending.applied;
@@ -86,7 +88,7 @@ fn record_entering_choice<E: Event>(
     count: u32,
     commands: &mut Commands,
 ) {
-    let vocabulary::terms::EnteringModification::AsEnters {
+    let magic_vocabulary::terms::EnteringModification::AsEnters {
         record_id: Some(id),
         record_instance,
         ..
@@ -118,14 +120,14 @@ fn record_entering_choice<E: Event>(
 }
 
 const fn entering_pick_id(
-    modification: &vocabulary::terms::EnteringModification,
-) -> Option<vocabulary::terms::ChoiceId> {
+    modification: &magic_vocabulary::terms::EnteringModification,
+) -> Option<magic_vocabulary::terms::ChoiceId> {
     match modification {
-        vocabulary::terms::EnteringModification::AsEnters { choice, .. } => match &**choice {
-            vocabulary::terms::EnteringChoice::Sacrifice(_) => Some(SACRIFICE_PICK),
-            vocabulary::terms::EnteringChoice::Reveal(_) => Some(REVEAL_PICK),
-            vocabulary::terms::EnteringChoice::ChooseNumber => None,
-            vocabulary::terms::EnteringChoice::ChooseOpponent => Some(CHOOSE_OPPONENT_PICK),
+        magic_vocabulary::terms::EnteringModification::AsEnters { choice, .. } => match &**choice {
+            magic_vocabulary::terms::EnteringChoice::Sacrifice(_) => Some(SACRIFICE_PICK),
+            magic_vocabulary::terms::EnteringChoice::Reveal(_) => Some(REVEAL_PICK),
+            magic_vocabulary::terms::EnteringChoice::ChooseNumber => None,
+            magic_vocabulary::terms::EnteringChoice::ChooseOpponent => Some(CHOOSE_OPPONENT_PICK),
         },
         _ => None,
     }
@@ -133,7 +135,7 @@ const fn entering_pick_id(
 
 fn entering_already_asked<E: Event>(
     entering: &[rules::PendingEntering<E>],
-    pick_id: vocabulary::terms::ChoiceId,
+    pick_id: magic_vocabulary::terms::ChoiceId,
     object: Entity,
 ) -> bool {
     entering.iter().any(|pending| {
@@ -144,7 +146,7 @@ fn entering_already_asked<E: Event>(
 
 fn ask_choose_number_choice<E: Event>(
     instance: rules::ReplacementInstance,
-    modification: vocabulary::terms::EnteringModification,
+    modification: magic_vocabulary::terms::EnteringModification,
     event: &E,
     applied: Vec<rules::ReplacementInstance>,
     answers_rules: &rules::Rules,
@@ -163,7 +165,7 @@ fn ask_choose_number_choice<E: Event>(
         .characteristics(object, false)
         .triggered_abilities
         .iter()
-        .filter_map(vocabulary::terms::TriggeredAbility::chapter_number)
+        .filter_map(magic_vocabulary::terms::TriggeredAbility::chapter_number)
         .max()
         .unwrap_or(0);
     if final_chapter == 0 {
@@ -211,19 +213,21 @@ fn ask_choose_number_choice<E: Event>(
 }
 
 fn as_enters_candidates(
-    choice: &vocabulary::terms::EnteringChoice,
+    choice: &magic_vocabulary::terms::EnteringChoice,
     object: Entity,
     context: events::AbilityContext,
 ) -> Option<actions::Candidates> {
     match choice {
-        vocabulary::terms::EnteringChoice::Reveal(cards) => Some(actions::Candidates::Matching {
-            filter: cards.filter.clone(),
-            context: events::AbilityContext {
-                spell_or_ability: object,
-            },
-            check: actions::CandidateCheck::None,
-        }),
-        vocabulary::terms::EnteringChoice::Sacrifice(cards) => {
+        magic_vocabulary::terms::EnteringChoice::Reveal(cards) => {
+            Some(actions::Candidates::Matching {
+                filter: cards.filter.clone(),
+                context: events::AbilityContext {
+                    spell_or_ability: object,
+                },
+                check: actions::CandidateCheck::None,
+            })
+        }
+        magic_vocabulary::terms::EnteringChoice::Sacrifice(cards) => {
             Some(actions::Candidates::Matching {
                 filter: cards.filter.clone() & effects::controlled_by(rules::You),
                 context,
@@ -232,18 +236,20 @@ fn as_enters_candidates(
                 },
             })
         }
-        vocabulary::terms::EnteringChoice::ChooseNumber => None,
-        vocabulary::terms::EnteringChoice::ChooseOpponent => Some(actions::Candidates::Matching {
-            filter: effects::Filter::from(vocabulary::OPPONENT),
-            context,
-            check: actions::CandidateCheck::None,
-        }),
+        magic_vocabulary::terms::EnteringChoice::ChooseNumber => None,
+        magic_vocabulary::terms::EnteringChoice::ChooseOpponent => {
+            Some(actions::Candidates::Matching {
+                filter: effects::Filter::from(magic_vocabulary::OPPONENT),
+                context,
+                check: actions::CandidateCheck::None,
+            })
+        }
     }
 }
 
 fn ask_entering_choice<E: Event>(
     instance: rules::ReplacementInstance,
-    modification: vocabulary::terms::EnteringModification,
+    modification: magic_vocabulary::terms::EnteringModification,
     event: &E,
     applied: Vec<rules::ReplacementInstance>,
     answers_rules: &rules::Rules,
@@ -261,10 +267,10 @@ fn ask_entering_choice<E: Event>(
     };
     if matches!(
         &modification,
-        vocabulary::terms::EnteringModification::AsEnters {
+        magic_vocabulary::terms::EnteringModification::AsEnters {
             choice,
             ..
-        } if matches!(&**choice, vocabulary::terms::EnteringChoice::ChooseNumber)
+        } if matches!(&**choice, magic_vocabulary::terms::EnteringChoice::ChooseNumber)
     ) {
         ask_choose_number_choice(
             instance,
@@ -286,11 +292,14 @@ fn ask_entering_choice<E: Event>(
         return;
     }
     let (id, among, count) = match &modification {
-        vocabulary::terms::EnteringModification::AsEnters { choice, .. } => {
+        magic_vocabulary::terms::EnteringModification::AsEnters { choice, .. } => {
             let Some(among) = as_enters_candidates(choice, object, context) else {
                 return;
             };
-            let count = if matches!(&**choice, vocabulary::terms::EnteringChoice::ChooseOpponent) {
+            let count = if matches!(
+                &**choice,
+                magic_vocabulary::terms::EnteringChoice::ChooseOpponent
+            ) {
                 actions::Count::exactly(1)
             } else {
                 actions::Count::up_to(u32::MAX)
@@ -336,8 +345,8 @@ fn apply_choose_number_answer<E: Event>(
             if pending_asked.player == asked.player && pending_asked.source == asked.source)
             && matches!(
                 &pending.modification,
-                vocabulary::terms::EnteringModification::AsEnters { choice, .. }
-                if matches!(&**choice, vocabulary::terms::EnteringChoice::ChooseNumber)
+                magic_vocabulary::terms::EnteringModification::AsEnters { choice, .. }
+                if matches!(&**choice, magic_vocabulary::terms::EnteringChoice::ChooseNumber)
             )
     }) else {
         return true;
@@ -351,7 +360,7 @@ fn apply_choose_number_answer<E: Event>(
     let pending = entering.remove(index);
     let count = u32::try_from(mode.saturating_add(1)).unwrap_or(u32::MAX);
     let counters = match &pending.modification {
-        vocabulary::terms::EnteringModification::AsEnters { then, .. } => {
+        magic_vocabulary::terms::EnteringModification::AsEnters { then, .. } => {
             chosen_counters(then, count)
         }
         _ => None,
@@ -386,15 +395,17 @@ fn apply_entering_answers<E: Event>(
             continue;
         };
         let pending = entering.remove(index);
-        if let vocabulary::terms::EnteringModification::AsEnters { choice, then, .. } =
+        if let magic_vocabulary::terms::EnteringModification::AsEnters { choice, then, .. } =
             &pending.modification.clone()
         {
             let is_opponent_choice = matches!(
                 &pending.choice,
                 actions::Choice::Pick(pick) if pick.id == CHOOSE_OPPONENT_PICK
             );
-            if matches!(**choice, vocabulary::terms::EnteringChoice::ChooseOpponent)
-                && is_opponent_choice
+            if matches!(
+                **choice,
+                magic_vocabulary::terms::EnteringChoice::ChooseOpponent
+            ) && is_opponent_choice
             {
                 let Some(&opponent) = chosen.first() else {
                     continue;
@@ -421,8 +432,10 @@ fn apply_entering_answers<E: Event>(
                     ..pending
                 });
             } else {
-                let sacrificed =
-                    matches!(**choice, vocabulary::terms::EnteringChoice::Sacrifice(_));
+                let sacrificed = matches!(
+                    **choice,
+                    magic_vocabulary::terms::EnteringChoice::Sacrifice(_)
+                );
                 if sacrificed {
                     let controller = answers_rules.affected_player(&pending.event);
                     let object = entering_object(&pending.event);
@@ -445,32 +458,39 @@ fn apply_entering_answers<E: Event>(
 }
 
 fn chosen_counters(
-    then: &vocabulary::terms::EnteringModification,
+    then: &magic_vocabulary::terms::EnteringModification,
     revealed: u32,
-) -> Option<vocabulary::terms::CounterAmount> {
-    let vocabulary::terms::EnteringModification::EntersWithCounters(amount) = then else {
+) -> Option<magic_vocabulary::terms::CounterAmount> {
+    let magic_vocabulary::terms::EnteringModification::EntersWithCounters(amount) = then else {
         return None;
     };
     let count = chosen_amount(&amount.count, revealed);
-    (!matches!(count, vocabulary::terms::Amount::Fixed(0))).then_some(
-        vocabulary::terms::CounterAmount {
+    (!matches!(count, magic_vocabulary::terms::Amount::Fixed(0))).then_some(
+        magic_vocabulary::terms::CounterAmount {
             count,
             kind: amount.kind,
         },
     )
 }
 
-fn chosen_amount(amount: &vocabulary::terms::Amount, revealed: u32) -> vocabulary::terms::Amount {
+fn chosen_amount(
+    amount: &magic_vocabulary::terms::Amount,
+    revealed: u32,
+) -> magic_vocabulary::terms::Amount {
     match amount {
-        vocabulary::terms::Amount::ChosenAsEntersCount => {
-            vocabulary::terms::Amount::Fixed(revealed)
+        magic_vocabulary::terms::Amount::ChosenAsEntersCount => {
+            magic_vocabulary::terms::Amount::Fixed(revealed)
         }
-        vocabulary::terms::Amount::Times(factor, inner) => match chosen_amount(inner, revealed) {
-            vocabulary::terms::Amount::Fixed(count) => vocabulary::terms::Amount::Fixed(
-                u32::try_from(**factor).unwrap_or_default().saturating_mul(count),
-            ),
-            other => vocabulary::terms::Amount::Times(*factor, Box::new(other)),
-        },
+        magic_vocabulary::terms::Amount::Times(factor, inner) => {
+            match chosen_amount(inner, revealed) {
+                magic_vocabulary::terms::Amount::Fixed(count) => {
+                    magic_vocabulary::terms::Amount::Fixed(
+                        u32::try_from(**factor).unwrap_or_default().saturating_mul(count),
+                    )
+                }
+                other => magic_vocabulary::terms::Amount::Times(*factor, Box::new(other)),
+            }
+        }
         other => other.clone(),
     }
 }
@@ -520,21 +540,21 @@ fn then_refers_to_amount(then: &rules::Then, amount: rules::ArgId) -> bool {
 }
 
 fn effect_kind_refers_to_amount(
-    kind: &vocabulary::terms::EffectKind,
+    kind: &magic_vocabulary::terms::EffectKind,
     amount: rules::ArgId,
 ) -> bool {
     matches!(
         kind,
-        vocabulary::terms::EffectKind::Draw(rules::Amount::FromArg(id))
-            | vocabulary::terms::EffectKind::LoseLife(rules::Amount::FromArg(id))
-            | vocabulary::terms::EffectKind::Discard(rules::Amount::FromArg(id))
-            | vocabulary::terms::EffectKind::GainLife(rules::Amount::FromArg(id))
-            | vocabulary::terms::EffectKind::Mill(rules::Amount::FromArg(id))
-            | vocabulary::terms::EffectKind::PutCounters {
+        magic_vocabulary::terms::EffectKind::Draw(rules::Amount::FromArg(id))
+            | magic_vocabulary::terms::EffectKind::LoseLife(rules::Amount::FromArg(id))
+            | magic_vocabulary::terms::EffectKind::Discard(rules::Amount::FromArg(id))
+            | magic_vocabulary::terms::EffectKind::GainLife(rules::Amount::FromArg(id))
+            | magic_vocabulary::terms::EffectKind::Mill(rules::Amount::FromArg(id))
+            | magic_vocabulary::terms::EffectKind::PutCounters {
                 amount: rules::Amount::FromArg(id),
                 ..
             }
-            | vocabulary::terms::EffectKind::Damage(rules::Amount::FromArg(id))
+            | magic_vocabulary::terms::EffectKind::Damage(rules::Amount::FromArg(id))
             if *id == amount
     )
 }
@@ -562,10 +582,12 @@ impl ReplacementStep {
     const fn of(outcome: &rules::ReplacementOutcome) -> Self {
         match outcome {
             rules::ReplacementOutcome::Modified(
-                vocabulary::terms::EnteringModification::EntersFace(vocabulary::terms::Face::Back),
+                magic_vocabulary::terms::EnteringModification::EntersFace(
+                    magic_vocabulary::terms::Face::Back,
+                ),
             ) => Self::BackFaceUp,
             rules::ReplacementOutcome::Modified(
-                vocabulary::terms::EnteringModification::InsteadEntersWithCounters(_),
+                magic_vocabulary::terms::EnteringModification::InsteadEntersWithCounters(_),
             ) => Self::InsteadEntersWithCounters,
             rules::ReplacementOutcome::Replaced(_)
             | rules::ReplacementOutcome::Modified(_)
@@ -578,7 +600,9 @@ impl ReplacementStep {
 const fn is_follow_up_without_modification(outcome: &rules::ReplacementOutcome) -> bool {
     matches!(
         outcome,
-        rules::ReplacementOutcome::Modified(vocabulary::terms::EnteringModification::FollowUp(_))
+        rules::ReplacementOutcome::Modified(
+            magic_vocabulary::terms::EnteringModification::FollowUp(_)
+        )
     )
 }
 
@@ -641,7 +665,7 @@ fn expand_outcome<E: Event>(
 )> {
     match outcome {
         rules::ReplacementOutcome::Modified(
-            vocabulary::terms::EnteringModification::Optional {
+            magic_vocabulary::terms::EnteringModification::Optional {
                 modification,
                 otherwise,
             },
@@ -654,7 +678,7 @@ fn expand_outcome<E: Event>(
             (
                 instance,
                 rules::ReplacementOutcome::Modified(
-                    vocabulary::terms::EnteringModification::Declined(otherwise),
+                    magic_vocabulary::terms::EnteringModification::Declined(otherwise),
                 ),
                 None,
             ),
@@ -690,7 +714,7 @@ fn may_chooser<E: Event>(
 ) -> Option<players::PlayerId> {
     let rules::Then::Effects(effects) = then;
     effects.iter().find_map(|effect| match &effect.may {
-        Some(vocabulary::terms::Subject::One(reference)) => {
+        Some(magic_vocabulary::terms::Subject::One(reference)) => {
             answers.resolve(*reference, event).and_then(|value| value.player())
         }
         _ => None,
@@ -706,12 +730,12 @@ fn choose<E: Event>(
     instruction_only: bool,
     commander_offers: &mut Vec<(
         rules::ReplacementInstance,
-        Vec<Option<vocabulary::logic::ArgValue>>,
+        Vec<Option<magic_vocabulary::logic::ArgValue>>,
     )>,
 ) -> Option<(rules::ReplacementInstance, rules::ReplacementOutcome)> {
     let mut unused_applied = applied.to_vec();
     let commander_return = commander_return_instance(answers, event);
-    let commander_args: Vec<Option<vocabulary::logic::ArgValue>> =
+    let commander_args: Vec<Option<magic_vocabulary::logic::ArgValue>> =
         E::args().iter().map(|id| event.arg(*id)).collect();
     let commander_event_changed = commander_return.as_ref().is_some_and(|instance| {
         commander_offers
@@ -827,13 +851,15 @@ fn first_without_a_choice(
 }
 
 fn resolve_entering_amount<E: Event>(
-    modification: vocabulary::terms::EnteringModification,
+    modification: magic_vocabulary::terms::EnteringModification,
     event: &E,
     answers_rules: &rules::Rules,
-) -> vocabulary::terms::EnteringModification {
+) -> magic_vocabulary::terms::EnteringModification {
     let (amount, instead) = match &modification {
-        vocabulary::terms::EnteringModification::EntersWithCounters(amount) => (amount, false),
-        vocabulary::terms::EnteringModification::InsteadEntersWithCounters(amount) => {
+        magic_vocabulary::terms::EnteringModification::EntersWithCounters(amount) => {
+            (amount, false)
+        }
+        magic_vocabulary::terms::EnteringModification::InsteadEntersWithCounters(amount) => {
             (&**amount, true)
         }
         _ => return modification,
@@ -842,21 +868,21 @@ fn resolve_entering_amount<E: Event>(
     if count == amount.count {
         return modification;
     }
-    let resolved = vocabulary::terms::CounterAmount {
+    let resolved = magic_vocabulary::terms::CounterAmount {
         count,
         kind: amount.kind,
     };
     if instead {
-        vocabulary::terms::EnteringModification::InsteadEntersWithCounters(Box::new(resolved))
+        magic_vocabulary::terms::EnteringModification::InsteadEntersWithCounters(Box::new(resolved))
     } else {
-        vocabulary::terms::EnteringModification::EntersWithCounters(resolved)
+        magic_vocabulary::terms::EnteringModification::EntersWithCounters(resolved)
     }
 }
 
 fn recorded_entering_choice<E: Event>(
     event: &E,
     answers_rules: &rules::Rules,
-    id: vocabulary::terms::KeywordId,
+    id: magic_vocabulary::terms::KeywordId,
     instance: u32,
 ) -> u32 {
     let count = entering_object(event)
@@ -874,12 +900,12 @@ fn recorded_entering_choice<E: Event>(
 }
 
 fn resolve_entering_count<E: Event>(
-    amount: &vocabulary::terms::Amount,
+    amount: &terms::Amount,
     event: &E,
     answers_rules: &rules::Rules,
-) -> vocabulary::terms::Amount {
+) -> terms::Amount {
     match amount {
-        vocabulary::terms::Amount::ColorsOfManaSpent => {
+        terms::Amount::ColorsOfManaSpent => {
             let count = entering_object(event)
                 .and_then(|found| answers_rules.entities.get(found).ok())
                 .and_then(|entity| entity.get::<stack::ColorsOfManaSpent>().copied())
@@ -889,9 +915,9 @@ fn resolve_entering_count<E: Event>(
                 count,
                 "sunburst: a counter for each color of mana spent"
             );
-            vocabulary::terms::Amount::Fixed(count)
+            terms::Amount::Fixed(count)
         }
-        vocabulary::terms::Amount::ChosenVariable(vocabulary::terms::VariableName::X) => {
+        terms::Amount::ChosenVariable(terms::VariableName::X) => {
             let count = entering_object(event)
                 .and_then(|found| answers_rules.entities.get(found).ok())
                 .and_then(|entity| entity.get::<stack::ChosenX>().copied())
@@ -901,18 +927,13 @@ fn resolve_entering_count<E: Event>(
                 count,
                 "enters with the value of X chosen for the spell that became it"
             );
-            vocabulary::terms::Amount::Fixed(count)
+            terms::Amount::Fixed(count)
         }
-        vocabulary::terms::Amount::ChosenVariable(_) => vocabulary::terms::Amount::Fixed(0),
-        vocabulary::terms::Amount::EnteringChoiceCount { id, instance, .. } => {
-            vocabulary::terms::Amount::Fixed(recorded_entering_choice(
-                event,
-                answers_rules,
-                *id,
-                *instance,
-            ))
-        }
-        vocabulary::terms::Amount::PhyrexianLifePaid => {
+        terms::Amount::ChosenVariable(_) => terms::Amount::Fixed(0),
+        terms::Amount::EnteringChoiceCount { id, instance, .. } => terms::Amount::Fixed(
+            recorded_entering_choice(event, answers_rules, *id, *instance),
+        ),
+        terms::Amount::PhyrexianLifePaid => {
             let count = entering_object(event)
                 .and_then(|found| answers_rules.entities.get(found).ok())
                 .and_then(|entity| entity.get::<stack::PhyrexianLifePaid>().copied())
@@ -922,9 +943,9 @@ fn resolve_entering_count<E: Event>(
                 count,
                 "Phyrexian mana symbols paid with life for the spell that became it"
             );
-            vocabulary::terms::Amount::Fixed(count)
+            terms::Amount::Fixed(count)
         }
-        vocabulary::terms::Amount::EnteringCounters(kind) => {
+        terms::Amount::EnteringCounters(kind) => {
             let mut count = 0u32;
             let mut all_fixed = true;
             for held in event.entering_counters() {
@@ -932,7 +953,7 @@ fn resolve_entering_count<E: Event>(
                     continue;
                 }
                 match held.count {
-                    vocabulary::terms::Amount::Fixed(found) => {
+                    terms::Amount::Fixed(found) => {
                         count = count.saturating_add(found);
                     }
                     _ => all_fixed = false,
@@ -946,30 +967,27 @@ fn resolve_entering_count<E: Event>(
                 "counters the permanent would enter with"
             );
             if all_fixed {
-                vocabulary::terms::Amount::Fixed(count)
+                terms::Amount::Fixed(count)
             } else {
                 amount.clone()
             }
         }
-        vocabulary::terms::Amount::Minus(inner, subtract) => {
+        terms::Amount::Minus(inner, subtract) => {
             let inner = resolve_entering_count(inner, event, answers_rules);
             let subtract = resolve_entering_count(subtract, event, answers_rules);
             match (inner, subtract) {
-                (
-                    vocabulary::terms::Amount::Fixed(found),
-                    vocabulary::terms::Amount::Fixed(less),
-                ) => vocabulary::terms::Amount::Fixed(found.saturating_sub(less)),
-                (inner, subtract) => {
-                    vocabulary::terms::Amount::Minus(Box::new(inner), Box::new(subtract))
+                (terms::Amount::Fixed(found), terms::Amount::Fixed(less)) => {
+                    terms::Amount::Fixed(found.saturating_sub(less))
                 }
+                (inner, subtract) => terms::Amount::Minus(Box::new(inner), Box::new(subtract)),
             }
         }
-        vocabulary::terms::Amount::Times(factor, inner) => {
+        terms::Amount::Times(factor, inner) => {
             match resolve_entering_count(inner, event, answers_rules) {
-                vocabulary::terms::Amount::Fixed(count) => vocabulary::terms::Amount::Fixed(
+                terms::Amount::Fixed(count) => terms::Amount::Fixed(
                     u32::try_from(**factor).unwrap_or_default().saturating_mul(count),
                 ),
-                other => vocabulary::terms::Amount::Times(*factor, Box::new(other)),
+                other => terms::Amount::Times(*factor, Box::new(other)),
             }
         }
         other => other.clone(),
@@ -977,7 +995,7 @@ fn resolve_entering_count<E: Event>(
 }
 
 fn apply_modified<E: Event>(
-    modification: vocabulary::terms::EnteringModification,
+    modification: magic_vocabulary::terms::EnteringModification,
     instance: rules::ReplacementInstance,
     event: &E,
     mut applied: Vec<rules::ReplacementInstance>,
@@ -987,7 +1005,7 @@ fn apply_modified<E: Event>(
 ) {
     if matches!(
         modification,
-        vocabulary::terms::EnteringModification::AsEnters { .. }
+        magic_vocabulary::terms::EnteringModification::AsEnters { .. }
     ) {
         ask_entering_choice(
             instance,
@@ -1051,7 +1069,7 @@ fn apply_outcome<E: Event>(
         }
         rules::ReplacementOutcome::Prevented(prevented) => {
             let before = E::args().iter().find_map(|id| match event.arg(*id) {
-                Some(vocabulary::logic::ArgValue::Amount(amount)) => Some(amount),
+                Some(magic_vocabulary::logic::ArgValue::Amount(amount)) => Some(amount),
                 _ => None,
             });
             let Some(modified) = event.prevented(prevented) else {
@@ -1069,7 +1087,7 @@ fn apply_outcome<E: Event>(
                 return;
             };
             let after = E::args().iter().find_map(|id| match modified.arg(*id) {
-                Some(vocabulary::logic::ArgValue::Amount(amount)) => Some(amount),
+                Some(magic_vocabulary::logic::ArgValue::Amount(amount)) => Some(amount),
                 _ => None,
             });
             let fully_prevented = after == Some(0);
@@ -1223,7 +1241,7 @@ struct ReplacementPass<'a, E> {
     entering: &'a mut Vec<rules::PendingEntering<E>>,
     commander_offers: &'a mut Vec<(
         rules::ReplacementInstance,
-        Vec<Option<vocabulary::logic::ArgValue>>,
+        Vec<Option<magic_vocabulary::logic::ArgValue>>,
     )>,
 }
 

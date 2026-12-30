@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::cards;
 use crate::events;
@@ -97,7 +97,7 @@ mod tests {
     use crate::testing::P2;
     use crate::testing::TestResult;
     use bevy::ecs::system::RunSystemOnce;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::split_half_usable;
 

@@ -7,7 +7,7 @@ use crate::pt;
 use crate::testing::*;
 use crate::turns;
 use crate::{BATTLEFIELD, GRAVEYARD};
-use vocabulary::card;
+use magic_vocabulary::card;
 
 #[test]
 fn casting_patron_of_the_moon_with_offering_during_combat_sacrificing_a_moonfolk_reduces_its_cost()
@@ -41,11 +41,11 @@ const TEST_OFFERING_TWICE: Card = Card {
     definition: || {
         card! {
             cards::creature("Test Offering Twice", cost![5, U, U], pt!(5, 4));
-            vocabulary::keywords::offering(vocabulary::card_text::filters::subtype(
-                vocabulary::MOONFOLK,
+            magic_vocabulary::keywords::offering(magic_vocabulary::card_text::filters::subtype(
+                magic_vocabulary::MOONFOLK,
             )),
-            vocabulary::keywords::offering(vocabulary::card_text::filters::subtype(
-                vocabulary::MOONFOLK,
+            magic_vocabulary::keywords::offering(magic_vocabulary::card_text::filters::subtype(
+                magic_vocabulary::MOONFOLK,
             )),
         }
     },

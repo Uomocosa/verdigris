@@ -13,7 +13,7 @@ use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::turns;
-use vocabulary::LOSE_LIFE;
+use magic_vocabulary::LOSE_LIFE;
 
 /// 702.179d There is an inherent triggered ability associated with a player having 1 or more
 /// speed. This ability has no source and is controlled by that player. That ability is “Whenever

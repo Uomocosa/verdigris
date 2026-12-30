@@ -14,7 +14,8 @@ fn fading_removes_a_fade_counter_each_upkeep_and_sacrifices_when_it_cant() -> Te
     game.play([p1.cast(blastoderm).pass_priority(), p2.pass_priority()])?;
     let [blastoderm] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BLASTODERM)?;
     let fade_counters = |game: &MockGame| {
-        game.get::<counters::Counters>(blastoderm).map_or(0, |held| held.get(vocabulary::FADE))
+        game.get::<counters::Counters>(blastoderm)
+            .map_or(0, |held| held.get(magic_vocabulary::FADE))
     };
     assert_eq!(fade_counters(&game), 3);
 

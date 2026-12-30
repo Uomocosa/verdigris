@@ -2,7 +2,7 @@ use crate::events;
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query};
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 use crate::Did;
 use crate::Resolve;

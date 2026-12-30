@@ -1,6 +1,6 @@
 use bevy::prelude::Entity;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 use crate::events;
 use crate::history;

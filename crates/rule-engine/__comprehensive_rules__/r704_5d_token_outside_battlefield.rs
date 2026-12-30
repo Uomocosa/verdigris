@@ -77,10 +77,10 @@ mod tests {
     const TEST_CREATE_AND_EXILE: Card = Card {
         name: TestCardName("Test Create And Exile"),
         definition: || {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             card! {
                 cards::creature("Test Create And Exile", cost![2], pt!(2, 2));
-                activated(cost![1], create(2, vocabulary::testing::tokens::SOLDIER_TOKEN.definition).then(exile)),
+                activated(cost![1], create(2, magic_vocabulary::testing::tokens::SOLDIER_TOKEN.definition).then(exile)),
             }
         },
     };

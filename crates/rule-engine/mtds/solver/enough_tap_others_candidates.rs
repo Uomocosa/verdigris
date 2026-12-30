@@ -4,7 +4,7 @@ use crate::cards;
 use crate::datalog;
 use crate::players;
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn enough_tap_others_candidates(
     answers: &datalog::Answers,
@@ -46,7 +46,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::datalog;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::enough_tap_others_candidates;
 

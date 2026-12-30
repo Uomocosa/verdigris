@@ -9,8 +9,10 @@ use crate::rules;
 use crate::testing::*;
 use crate::turns;
 
-const PLOT_FORM: vocabulary::terms::CastForm =
-    vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.170a/plot"), 0);
+const PLOT_FORM: magic_vocabulary::terms::CastForm = magic_vocabulary::terms::CastForm::Alternative(
+    magic_vocabulary::terms::KeywordId("702.170a/plot"),
+    0,
+);
 
 #[test]
 fn plotting_without_the_plot_cost_is_not_listed_as_legal_and_is_refused() -> TestResult {
@@ -132,7 +134,7 @@ fn a_plotted_card_can_be_cast_next_turn_without_paying_its_mana_cost() -> TestRe
 
     game.act(
         p1,
-        actions::Action::from_cast_in_form(*exiled, vocabulary::terms::CastForm::Normal),
+        actions::Action::from_cast_in_form(*exiled, magic_vocabulary::terms::CastForm::Normal),
     )?;
     assert_eq!(
         game.last_rejection(),

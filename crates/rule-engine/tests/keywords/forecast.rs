@@ -7,7 +7,7 @@ use crate::rules;
 use crate::testing::*;
 use crate::turns;
 use crate::{BATTLEFIELD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn steeling_stance_forecasts_only_during_its_owners_upkeep_once() -> TestResult {

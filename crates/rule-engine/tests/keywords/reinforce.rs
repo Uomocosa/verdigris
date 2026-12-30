@@ -6,7 +6,7 @@ use crate::mana;
 use crate::stack;
 use crate::testing::*;
 use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn reinforce_from_hand_discards_itself_and_puts_counters_on_target_on_resolution() -> TestResult {

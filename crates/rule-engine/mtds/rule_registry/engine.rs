@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use crate::DAMAGE_MARKED;
 use crate::LOSES_LIFE;
 use crate::rules;
-use vocabulary::logic::value_rule::ValueRule;
+use magic_vocabulary::logic::value_rule::ValueRule;
 
 pub fn engine() -> rules::RuleRegistry {
     let mut events = HashSet::<rules::EventId>::new();
@@ -16,8 +16,10 @@ pub fn engine() -> rules::RuleRegistry {
     }
     restrictions.extend(rules::RuleRegistry::keyword_restriction_ids());
     let results = HashSet::from([LOSES_LIFE, DAMAGE_MARKED]);
-    let definitions =
-        vocabulary::DEFINITIONS.iter().filter_map(vocabulary::logic::Definition::id).collect();
+    let definitions = magic_vocabulary::DEFINITIONS
+        .iter()
+        .filter_map(magic_vocabulary::logic::Definition::id)
+        .collect();
     let values = HashSet::from([
         rules::LandPlays::ID,
         rules::MaximumHandSize::ID,
@@ -38,8 +40,8 @@ pub fn engine() -> rules::RuleRegistry {
 mod tests {
     use crate::events;
     use crate::rules;
-    use vocabulary::logic::event::Event;
-    use vocabulary::logic::value_rule::ValueRule;
+    use magic_vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::value_rule::ValueRule;
 
     use super::engine;
 

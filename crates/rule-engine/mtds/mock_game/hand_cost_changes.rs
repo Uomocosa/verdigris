@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 use frogmyr::Program;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::datalog;
 use crate::players;

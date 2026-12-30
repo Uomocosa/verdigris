@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::rules;
 
@@ -9,7 +9,7 @@ pub struct LookCheck {
     pub spell: Entity,
     pub count: u32,
     pub zone: terms::Zone,
-    pub then: Option<Box<vocabulary::logic::Effect>>,
+    pub then: Option<Box<magic_vocabulary::logic::Effect>>,
     pub pair: Option<terms::LinkPair>,
     pub looked: Vec<Entity>,
 }

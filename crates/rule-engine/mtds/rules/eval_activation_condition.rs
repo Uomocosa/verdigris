@@ -2,9 +2,9 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::Entity;
 use frogmyr::Value;
-use vocabulary::logic::Event;
-use vocabulary::logic::event_args::EventArgs;
-use vocabulary::terms;
+use magic_vocabulary::logic::Event;
+use magic_vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::terms;
 
 use crate::abilities;
 use crate::cards;
@@ -118,7 +118,7 @@ pub fn eval_activation_condition<E: EventArgs>(
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
-    use vocabulary::terms::{ActivationLimit, PermanentActivation, Timing, Window};
+    use magic_vocabulary::terms::{ActivationLimit, PermanentActivation, Timing, Window};
 
     use crate::BATTLEFIELD;
     use crate::events;
@@ -130,9 +130,9 @@ mod tests {
     use super::eval_activation_condition;
 
     const USHER: testing::Card =
-        testing::Card::from_reference(vocabulary::testing::USHER_OF_THE_FALLEN);
+        testing::Card::from_reference(magic_vocabulary::testing::USHER_OF_THE_FALLEN);
     const HAZARD: testing::Card =
-        testing::Card::from_reference(vocabulary::testing::HAZARD_OF_THE_DUNES);
+        testing::Card::from_reference(magic_vocabulary::testing::HAZARD_OF_THE_DUNES);
 
     #[test]
     fn test_usage() -> TestResult {

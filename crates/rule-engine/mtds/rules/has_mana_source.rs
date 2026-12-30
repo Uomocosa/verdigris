@@ -16,7 +16,7 @@ pub fn has_mana_source(answers: &rules::Rules, player: players::PlayerId) -> boo
         let has_mana_ability = characteristics
             .subtypes
             .iter_known()
-            .any(|subtype| vocabulary::logic::LandType::from_subtype(subtype).is_some())
+            .any(|subtype| magic_vocabulary::logic::LandType::from_subtype(subtype).is_some())
             || characteristics.activated_abilities.iter().any(|ability| {
                 matches!(
                     ability,

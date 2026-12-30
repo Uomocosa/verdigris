@@ -3,7 +3,7 @@ use bevy::prelude::Entity;
 use crate::actions;
 use crate::events;
 use crate::players;
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 pub const fn return_to_hand_choice(
     player: players::PlayerId,

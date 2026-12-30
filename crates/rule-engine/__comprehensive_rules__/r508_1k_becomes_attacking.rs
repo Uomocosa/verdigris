@@ -87,7 +87,8 @@ mod tests {
 
     #[test]
     fn declared_creatures_become_attacking() -> TestResult {
-        const ULAMOGS_CRUSHER: Card = Card::from_reference(vocabulary::testing::ULAMOGS_CRUSHER);
+        const ULAMOGS_CRUSHER: Card =
+            Card::from_reference(magic_vocabulary::testing::ULAMOGS_CRUSHER);
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([GRIZZLY_BEARS, ULAMOGS_CRUSHER]),
             P2.battlefield([GRIZZLY_BEARS, FOREST]),

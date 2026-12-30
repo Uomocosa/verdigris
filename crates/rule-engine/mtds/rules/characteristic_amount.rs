@@ -2,9 +2,9 @@ use bevy::prelude::Entity;
 
 use crate::events;
 use crate::rules;
-use vocabulary::logic::ArgValue;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::ArgValue;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn characteristic_amount<E: Event>(
     answers: &rules::Rules,
@@ -56,8 +56,8 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::THIS;
-    use vocabulary::card_text;
+    use magic_vocabulary::THIS;
+    use magic_vocabulary::card_text;
 
     use super::characteristic_amount;
 

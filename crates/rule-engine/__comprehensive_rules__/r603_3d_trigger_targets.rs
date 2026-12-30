@@ -13,7 +13,7 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 type NewTrigger<'w, 's> = Query<
     'w,

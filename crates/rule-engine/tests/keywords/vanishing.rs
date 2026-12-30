@@ -13,7 +13,7 @@ fn vanishing_keyword_enters_with_time_counters() -> TestResult {
 
     let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WANING_WURM)?;
     let mut time = counters::Counters::default();
-    time.add(vocabulary::TIME, 2);
+    time.add(magic_vocabulary::TIME, 2);
     assert_eq!(game.get::<counters::Counters>(entered), Some(time));
     assert!(
         game.did_rows::<events::PutCounters>().is_empty(),
@@ -29,7 +29,7 @@ fn vanishing_removes_a_time_counter_each_upkeep_and_sacrifices_on_the_last() -> 
     game.play([p1.cast(wurm).pass_priority(), p2.pass_priority()])?;
     let [wurm] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WANING_WURM)?;
     let time_counters = |game: &MockGame| {
-        game.get::<counters::Counters>(wurm).map_or(0, |held| held.get(vocabulary::TIME))
+        game.get::<counters::Counters>(wurm).map_or(0, |held| held.get(magic_vocabulary::TIME))
     };
     assert_eq!(time_counters(&game), 2);
 

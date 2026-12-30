@@ -37,7 +37,7 @@ pub(crate) use solver::{PaidAssignments, PaidSet};
 pub use translation_error::TranslationError;
 pub use verdict_difference::VerdictDifference;
 
-pub use vocabulary::datalog::constants::{
+pub use magic_vocabulary::datalog::constants::{
     ACTIVE, ATTACKING_PLAYER, BLOCKING, CANDIDATE, CARD_TYPE, CAST_FROM, COLOR, COMMAND,
     CONTROLLER, DATALOG_STATES, EVENT_ARG, HAND, HAS, HAS_DESIGNATION, HAS_KEYWORD, HOLDS_PREFIX,
     IN_ZONE, INSTANT, LAND, LAND_PLAY_AVAILABLE, MAIN_STEP, NAME, OWNER, POSTCOMBAT_MAIN,

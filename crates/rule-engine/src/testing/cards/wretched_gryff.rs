@@ -5,9 +5,9 @@ pub const WRETCHED_GRYFF: Card = Card {
     definition: || {
         card! {
             cards::creature("Wretched Gryff", cost![7], pt!(3, 4))
-                .subtype(vocabulary::ELDRAZI)
-                .subtype(vocabulary::HIPPOGRIFF);
-            vocabulary::keywords::emerge(cost![5, U]),
+                .subtype(magic_vocabulary::ELDRAZI)
+                .subtype(magic_vocabulary::HIPPOGRIFF);
+            magic_vocabulary::keywords::emerge(cost![5, U]),
             whenever(THIS.provided(CAST), |_| draw(1)),
             flying(),
         }

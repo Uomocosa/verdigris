@@ -3,7 +3,7 @@ use crate::pt;
 use crate::testing::*;
 use crate::turns;
 
-const MTENDA_HERDER: Card = Card::from_reference(vocabulary::testing::MTENDA_HERDER);
+const MTENDA_HERDER: Card = Card::from_reference(magic_vocabulary::testing::MTENDA_HERDER);
 
 #[test]
 fn flanking_triggers_only_for_the_block_of_this_creature() -> TestResult {

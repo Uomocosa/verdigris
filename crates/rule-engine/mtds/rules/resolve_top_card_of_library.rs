@@ -2,9 +2,9 @@ use crate::LIBRARY;
 use crate::players;
 use crate::rules;
 use crate::zones;
-use vocabulary::logic;
-use vocabulary::logic::event_args::EventArgs;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::terms;
 
 pub fn resolve_top_card_of_library<E: EventArgs>(
     answers: &rules::Rules,

@@ -2515,7 +2515,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
- "vocabulary 0.0.15",
+ "vocabulary",
  "x25519-dalek",
  "zstd",
 ]
@@ -4142,6 +4142,19 @@ name = "macro_rules_attribute-proc_macro"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc04a4c58212d57930a24bf47d3fa87485264a3a054e9c10e042eb373573ad3c"
+
+[[package]]
+name = "magic-vocabulary"
+version = "0.0.2"
+dependencies = [
+ "atomic-delegate-macros 0.0.19",
+ "bevy",
+ "derive_more",
+ "frogmyr",
+ "serde",
+ "thiserror 2.0.21",
+ "vocabulary-macros",
+]
 
 [[package]]
 name = "match-lookup"
@@ -7506,10 +7519,10 @@ version = "0.0.2"
 dependencies = [
  "atomic-delegate-macros 0.0.19",
  "derive_more",
+ "magic-vocabulary",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "vocabulary 0.0.2",
  "winnow 1.0.5",
 ]
 
@@ -7522,10 +7535,10 @@ dependencies = [
  "criterion",
  "derive_more",
  "frogmyr",
+ "magic-vocabulary",
  "postcard",
  "serde",
  "thiserror 2.0.21",
- "vocabulary 0.0.2",
  "vocabulary-macros",
  "wasmi",
 ]
@@ -7561,19 +7574,6 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
-
-[[package]]
-name = "vocabulary"
-version = "0.0.2"
-dependencies = [
- "atomic-delegate-macros 0.0.19",
- "bevy",
- "derive_more",
- "frogmyr",
- "serde",
- "thiserror 2.0.21",
- "vocabulary-macros",
-]
 
 [[package]]
 name = "vocabulary"

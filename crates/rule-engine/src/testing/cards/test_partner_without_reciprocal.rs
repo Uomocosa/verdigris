@@ -6,7 +6,7 @@ pub const TEST_PARTNER_WITHOUT_RECIPROCAL: Card = Card {
         card! {
             cards::creature("Test Partner Without Reciprocal", cost![2, G], pt!(2, 2))
                 .supertype(cards::Supertype::Legendary)
-                .subtype(vocabulary::HUMAN);
+                .subtype(magic_vocabulary::HUMAN);
             partner_with("Thalia, Guardian of Thraben"),
         }
     },

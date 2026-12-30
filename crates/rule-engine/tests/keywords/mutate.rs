@@ -3,7 +3,7 @@ use crate::cards;
 use crate::mana;
 use crate::testing::*;
 use crate::{BATTLEFIELD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn gemrazer_cast_for_mutate_merges_on_top_of_the_target_creature() -> TestResult {

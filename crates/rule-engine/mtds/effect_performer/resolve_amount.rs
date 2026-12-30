@@ -1,6 +1,6 @@
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 use crate::rules;
 
@@ -92,9 +92,9 @@ mod tests {
     use crate::rules::EffectContext;
     use crate::testing::*;
     use crate::zones;
-    use vocabulary::card_text;
-    use vocabulary::terms;
-    use vocabulary::{PLUS_ONE_PLUS_ONE, THIS};
+    use magic_vocabulary::card_text;
+    use magic_vocabulary::terms;
+    use magic_vocabulary::{PLUS_ONE_PLUS_ONE, THIS};
 
     use super::resolve_amount;
 

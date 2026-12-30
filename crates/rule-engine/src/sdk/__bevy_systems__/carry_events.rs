@@ -1,5 +1,5 @@
 use bevy::prelude::{In, MessageReader, MessageWriter};
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::Did;
 use crate::Resolve;

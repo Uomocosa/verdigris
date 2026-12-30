@@ -96,9 +96,9 @@ mod tests {
     use crate::testing::*;
     use crate::zones;
     use frogmyr::{Facts, Value};
-    use vocabulary::CYBERMAN;
-    use vocabulary::THIS;
-    use vocabulary::card_text;
+    use magic_vocabulary::CYBERMAN;
+    use magic_vocabulary::THIS;
+    use magic_vocabulary::card_text;
 
     #[test]
     fn cyber_conversion_turns_a_creature_face_down() -> TestResult {
@@ -160,9 +160,9 @@ mod tests {
             "708.2: no colour listed"
         );
         assert!(
-            game.get::<cards::EffectiveSubtypes>(bears).is_some_and(|subtypes| subtypes
-                .contains(CYBERMAN)
-                && !subtypes.contains(vocabulary::BEAR)),
+            game.get::<cards::EffectiveSubtypes>(bears)
+                .is_some_and(|subtypes| subtypes.contains(CYBERMAN)
+                    && !subtypes.contains(magic_vocabulary::BEAR)),
             "708.2: Cyberman, not Bear"
         );
         assert!(has_mana_value(&mut game, *drake, 0), "708.2a: no mana cost");
@@ -328,7 +328,7 @@ mod tests {
         );
         let definition = game.get::<cards::CardDefinition>(dead_bears).unwrap();
         assert_eq!(*definition.name, "Grizzly Bears");
-        assert!(definition.type_line.subtypes.contains(&vocabulary::BEAR));
+        assert!(definition.type_line.subtypes.contains(&magic_vocabulary::BEAR));
         assert_eq!(definition.type_line.types, vec![cards::CardType::Creature]);
         Ok(())
     }

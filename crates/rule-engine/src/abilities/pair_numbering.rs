@@ -1,5 +1,5 @@
 use atomic_delegate_macros::atomic_delegates;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::abilities;
 
@@ -29,7 +29,7 @@ impl PairNumbering {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::PairNumbering;
 

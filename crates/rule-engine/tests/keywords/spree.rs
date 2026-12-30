@@ -4,7 +4,7 @@ use crate::mana;
 use crate::stack;
 use crate::testing::*;
 use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn explosive_derailment_with_one_mode_pays_that_modes_cost_and_deals_four_damage() -> TestResult {

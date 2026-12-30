@@ -59,7 +59,7 @@ mod tests {
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::characteristics;
 

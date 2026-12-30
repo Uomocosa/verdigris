@@ -61,8 +61,9 @@ fn ward_resolves_the_spell_when_that_player_pays() -> TestResult {
 }
 #[test]
 fn disguise_ward_counters_an_opponents_bolt_unless_that_player_pays() -> TestResult {
-    let disguise =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.168a/disguise"));
+    let disguise = magic_vocabulary::terms::CastForm::FaceDown(magic_vocabulary::terms::KeywordId(
+        "702.168a/disguise",
+    ));
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([ALLEY_ASSAILANT]).mana_pool(mana![3]),
         P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
@@ -104,8 +105,9 @@ fn disguise_ward_counters_an_opponents_bolt_unless_that_player_pays() -> TestRes
 }
 #[test]
 fn disguise_ward_resolves_the_bolt_when_that_player_pays() -> TestResult {
-    let disguise =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.168a/disguise"));
+    let disguise = magic_vocabulary::terms::CastForm::FaceDown(magic_vocabulary::terms::KeywordId(
+        "702.168a/disguise",
+    ));
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([ALLEY_ASSAILANT]).mana_pool(mana![3]),
         P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]).battlefield([FOREST, FOREST]),
@@ -152,8 +154,9 @@ fn disguise_ward_resolves_the_bolt_when_that_player_pays() -> TestResult {
 
 #[test]
 fn alley_assailant_turned_face_up_is_no_longer_warded() -> TestResult {
-    let disguise =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.168a/disguise"));
+    let disguise = magic_vocabulary::terms::CastForm::FaceDown(magic_vocabulary::terms::KeywordId(
+        "702.168a/disguise",
+    ));
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([ALLEY_ASSAILANT]).mana_pool(mana![3, 4, B, B]),
         P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
@@ -242,7 +245,7 @@ fn alley_assailant_turned_face_down_by_an_effect_has_no_ward_but_turns_up_for_it
         );
         assert_eq!(
             permanent.subtypes.listed,
-            vec![vocabulary::CYBERMAN],
+            vec![magic_vocabulary::CYBERMAN],
             "Cyber Conversion lists Cyberman"
         );
         assert!(

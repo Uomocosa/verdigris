@@ -5,7 +5,7 @@ use crate::effects;
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn tap_others_choice(
     player: players::PlayerId,
@@ -25,7 +25,7 @@ pub fn tap_others_choice(
         among: actions::Candidates::Matching {
             filter: effects::another(
                 effects::permanent()
-                    & vocabulary::card_text::card_type(terms::CardType::Creature)
+                    & magic_vocabulary::card_text::card_type(terms::CardType::Creature)
                     & effects::controlled_by(rules::YOU),
             ) & !effects::tapped(),
             context: events::AbilityContext {
@@ -43,7 +43,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::actions;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::tap_others_choice;
 

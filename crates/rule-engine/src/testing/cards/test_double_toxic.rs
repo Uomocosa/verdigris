@@ -1,5 +1,5 @@
 use crate::testing::prelude::*;
-use vocabulary::prelude::toxic;
+use magic_vocabulary::prelude::toxic;
 
 pub const TEST_DOUBLE_TOXIC: Card = Card {
     name: TestCardName("Test Double Toxic"),

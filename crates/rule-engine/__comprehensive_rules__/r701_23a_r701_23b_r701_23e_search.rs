@@ -151,7 +151,7 @@ fn find_chosen_cards(
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::YOU;
     use crate::actions;

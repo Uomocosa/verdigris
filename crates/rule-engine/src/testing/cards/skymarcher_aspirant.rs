@@ -5,8 +5,8 @@ pub const SKYMARCHER_ASPIRANT: Card = Card {
     definition: || {
         card! {
             cards::creature("Skymarcher Aspirant", cost![W], pt!(2, 1))
-                .subtype(vocabulary::VAMPIRE)
-                .subtype(vocabulary::SOLDIER);
+                .subtype(magic_vocabulary::VAMPIRE)
+                .subtype(magic_vocabulary::SOLDIER);
             ascend(),
             this().gain(flying()).as_long_as(YOU.is(CITYS_BLESSING)),
         }

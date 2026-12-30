@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::datalog;
 use crate::effects;
@@ -79,7 +79,7 @@ mod tests {
     use crate::datalog;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::recheck_cast_verdict;
 

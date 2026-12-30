@@ -1,5 +1,5 @@
 use crate::cards;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[derive(Clone, Debug)]
 pub struct PlayerSetup {

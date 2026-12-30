@@ -6,7 +6,7 @@ use crate::rules;
 use crate::stack;
 
 #[rustfmt::skip]
-pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
+pub fn eval_with_proposal<E: magic_vocabulary::logic::event::Event>(
     answers: &rules::Rules,
     condition: &rules::Condition,
     event: &E,
@@ -100,7 +100,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::PaidAdditionalCost(id, instance) => answers.paid_additional_cost(*id, *instance, viewpoint), rules::Condition::EnteringChoiceMade(id, instance) => answers.entering_choice_count(*id, *instance, viewpoint) > 0,
         rules::Condition::ChosenVariable(variable, comparison) => answers.chosen_variable(*variable, comparison, viewpoint),
         rules::Condition::Bracketed(inner) => {
-            let removed = entity(&rules::ArgRef::from(vocabulary::THIS))
+            let removed = entity(&rules::ArgRef::from(magic_vocabulary::THIS))
                 .is_some_and(|source| answers.bracketed_text_removed(source));
             !removed && eval(inner)
         }
@@ -154,8 +154,8 @@ mod tests {
                     false,
                 ));
                 let each_assigned = rules::Condition::EachAssigned(
-                    Box::new(vocabulary::card_text::permanent()),
-                    vocabulary::LETHAL_DAMAGE.named().unwrap(),
+                    Box::new(magic_vocabulary::card_text::permanent()),
+                    magic_vocabulary::LETHAL_DAMAGE.named().unwrap(),
                 );
                 assert!(!eval_with_proposal(
                     &answers,
@@ -220,16 +220,20 @@ mod tests {
                 ));
                 assert!(
                     answers.eval(
-                        &rules::count(vocabulary::card_text::card_type(cards::CardType::Creature))
-                            .is(rules::exactly(25)),
+                        &rules::count(magic_vocabulary::card_text::card_type(
+                            cards::CardType::Creature
+                        ))
+                        .is(rules::exactly(25)),
                         &tapped,
                         None,
                     )
                 );
                 assert!(
                     !answers.eval(
-                        &rules::count(vocabulary::card_text::card_type(cards::CardType::Creature))
-                            .is(rules::exactly(24)),
+                        &rules::count(magic_vocabulary::card_text::card_type(
+                            cards::CardType::Creature
+                        ))
+                        .is(rules::exactly(24)),
                         &tapped,
                         None,
                     )
@@ -480,12 +484,14 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let is_land = TestRule::ATTACKER
-                    .is_a(vocabulary::card_text::card_type(cards::CardType::Land));
+                let is_land = TestRule::ATTACKER.is_a(magic_vocabulary::card_text::card_type(
+                    cards::CardType::Land,
+                ));
                 assert!(answers.eval(&is_land, &cast_forest, None));
                 assert!(!answers.eval(&is_land, &cast_bears, None));
-                let is_creature = TestRule::ATTACKER
-                    .is_a(vocabulary::card_text::card_type(cards::CardType::Creature));
+                let is_creature = TestRule::ATTACKER.is_a(magic_vocabulary::card_text::card_type(
+                    cards::CardType::Creature,
+                ));
                 assert!(!answers.eval(&is_creature, &cast_forest, None));
                 assert!(answers.eval(&is_creature, &cast_bears, None));
             })

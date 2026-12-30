@@ -3,7 +3,7 @@ use bevy::prelude::Entity;
 use crate::datalog;
 use crate::players;
 use crate::rules;
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 pub fn return_candidates(
     answers: &datalog::Answers,
@@ -27,7 +27,7 @@ mod tests {
     use crate::effects;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::return_candidates;
 
@@ -36,7 +36,7 @@ mod tests {
         let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let filter = effects::permanent()
-            & vocabulary::card_text::card_type(terms::CardType::Creature)
+            & magic_vocabulary::card_text::card_type(terms::CardType::Creature)
             & effects::controlled_by(rules::YOU);
         game.app.update();
         game.app

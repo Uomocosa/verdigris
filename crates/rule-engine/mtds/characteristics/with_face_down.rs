@@ -26,7 +26,7 @@ pub fn with_face_down(
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::CYBERMAN;
+    use magic_vocabulary::CYBERMAN;
 
     use crate::cards;
     use crate::cost;
@@ -80,8 +80,8 @@ mod tests {
                 "708.2: no text"
             );
         }
-        let seeded = from_printed.clone().with_ability(&vocabulary::logic::Ability::from(
-            vocabulary::card_text::statics::enter_tapped(),
+        let seeded = from_printed.clone().with_ability(&magic_vocabulary::logic::Ability::from(
+            magic_vocabulary::card_text::statics::enter_tapped(),
         ));
         assert_eq!(
             seeded.replacement_abilities.len(),

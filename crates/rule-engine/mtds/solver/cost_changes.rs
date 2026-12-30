@@ -125,7 +125,7 @@ mod tests {
                 assert_eq!(
                     change,
                     rules::Change::CostIncrease {
-                        amount: vocabulary::terms::CostAmount::from(cost![1]),
+                        amount: magic_vocabulary::terms::CostAmount::from(cost![1]),
                     }
                 );
             }
@@ -190,8 +190,8 @@ mod tests {
             assert!(matches!(
                 &rust_changes[0],
                 rules::Change::CostReduction {
-                    amount: vocabulary::terms::CostAmount {
-                        per: Some(vocabulary::terms::Count::Matching(_)),
+                    amount: magic_vocabulary::terms::CostAmount {
+                        per: Some(magic_vocabulary::terms::Count::Matching(_)),
                         ..
                     },
                 }
@@ -238,8 +238,8 @@ mod tests {
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
         game.play([p1.cast_in_form(
             think_twice,
-            vocabulary::terms::CastForm::Alternative(
-                vocabulary::terms::KeywordId("702.34a/flashback"),
+            magic_vocabulary::terms::CastForm::Alternative(
+                magic_vocabulary::terms::KeywordId("702.34a/flashback"),
                 0,
             ),
         )])?;
@@ -254,7 +254,7 @@ mod tests {
             assert_eq!(
                 increases,
                 vec![rules::Change::CostIncrease {
-                    amount: vocabulary::terms::CostAmount::from(cost![1]),
+                    amount: magic_vocabulary::terms::CostAmount::from(cost![1]),
                 }],
                 "cast from the graveyard is inside the origin pattern"
             );

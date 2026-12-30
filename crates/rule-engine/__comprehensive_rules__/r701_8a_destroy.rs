@@ -7,7 +7,7 @@ use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, With};
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 /// 701.8a To destroy a permanent, move it from the battlefield to its owner’s graveyard.
 ///

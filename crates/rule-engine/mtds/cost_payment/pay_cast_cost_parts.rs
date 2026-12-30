@@ -8,7 +8,7 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn pay_cast_cost_parts(
     payment: &mut stack::CostPayment<'_, '_>,
@@ -116,7 +116,7 @@ mod tests {
     use crate::rules;
     use crate::stack;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::pay_cast_cost_parts;
 
@@ -127,7 +127,7 @@ mod tests {
         let object = *bears;
         let paid_parts = stack::UnpaidCastCostParts {
             parts: vec![stack::UnpaidCastCostPart {
-                part: terms::CostPart::tap_up_to(1, vocabulary::card_text::creature()),
+                part: terms::CostPart::tap_up_to(1, magic_vocabulary::card_text::creature()),
                 origin: stack::CastCostOrigin::Alternative,
                 cost: Some((terms::KeywordId("702.180a/harmonize"), 0)),
             }],

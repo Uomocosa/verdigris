@@ -3,7 +3,7 @@ use bevy::ecs::system::ScheduleSystem;
 
 use crate::comprehensive_rules;
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn resolved_by<E: Event, Marker>(
     default: impl IntoScheduleConfigs<ScheduleSystem, Marker>,

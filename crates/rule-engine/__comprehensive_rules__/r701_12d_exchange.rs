@@ -13,7 +13,7 @@ use crate::events;
 use crate::rules;
 use crate::rust;
 use crate::zones;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 /// 701.12d Some spells or abilities may instruct a player to exchange cards in one zone with
 /// cards in a different zone (for example, exiled cards and cards in a player’s hand). These
@@ -358,7 +358,7 @@ mod tests {
     use crate::mana;
     use crate::pt;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn aura_swap_exchanges_this_permanent_with_an_aura_card_in_hand() -> TestResult {

@@ -11,7 +11,7 @@ use crate::players;
 use crate::rules;
 use crate::rust;
 use crate::stack;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 /// 701.9b By default, effects that cause a player to discard a card allow the affected player to
 /// choose which card to discard. Some effects, however, require a random discard or allow another
@@ -138,7 +138,7 @@ mod tests {
 
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::Entity;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::actions;
     use crate::datalog;

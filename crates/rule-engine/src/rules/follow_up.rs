@@ -3,9 +3,9 @@ use bevy::prelude::{Commands, Entity};
 
 use crate::players;
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FollowUp {
@@ -85,7 +85,7 @@ mod tests {
     use crate::events;
     use crate::testing::*;
     use crate::{effects, rules};
-    use vocabulary::logic::event::Event as _;
+    use magic_vocabulary::logic::event::Event as _;
 
     use super::FollowUp;
 

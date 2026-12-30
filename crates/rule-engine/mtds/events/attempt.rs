@@ -1,7 +1,7 @@
 use std::any::TypeId;
 
 use bevy::ecs::message::Messages;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::Attempt;
 use crate::sdk;
@@ -43,7 +43,7 @@ mod tests {
     use crate::events;
     use crate::players;
     use crate::sdk;
-    use vocabulary::logic::event::Event as _;
+    use magic_vocabulary::logic::event::Event as _;
 
     use super::attempt;
 

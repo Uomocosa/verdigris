@@ -8,7 +8,7 @@ use bevy::prelude::Entity;
 
 #[test]
 fn training_puts_a_counter_on_the_attacker_with_a_greater_power_attacker() -> TestResult {
-    const GRYFF_RIDER: Card = Card::from_reference(vocabulary::testing::GRYFF_RIDER);
+    const GRYFF_RIDER: Card = Card::from_reference(magic_vocabulary::testing::GRYFF_RIDER);
     let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([GRYFF_RIDER, WATCHWOLF]), P2]);
     let [rider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRYFF_RIDER)?;
     let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;

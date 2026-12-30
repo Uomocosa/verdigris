@@ -1,7 +1,7 @@
 use crate::players;
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::terms;
 
 pub fn bind_each_kind(
     performer: &rules::EffectPerformer,
@@ -71,7 +71,7 @@ pub fn bind_each_kind(
 mod tests {
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::bind_each_kind;
 
@@ -79,10 +79,14 @@ mod tests {
     fn test_usage() {
         let (_game, [_, p2, _]) = MockGame::new([P1, P2, P3]);
         let performer = rules::EffectPerformer;
-        let effect = vocabulary::card_text::for_each(vocabulary::OPPONENT, |opponent| {
-            vocabulary::card_text::create(1, vocabulary::card_text::copy_of(vocabulary::THIS))
+        let effect =
+            magic_vocabulary::card_text::for_each(magic_vocabulary::OPPONENT, |opponent| {
+                magic_vocabulary::card_text::create(
+                    1,
+                    magic_vocabulary::card_text::copy_of(magic_vocabulary::THIS),
+                )
                 .attacking(opponent)
-        });
+            });
         let terms::EffectKind::ForEachPlayers { effect: nested, .. } = &effect.kind else {
             panic!("a for_each effect");
         };

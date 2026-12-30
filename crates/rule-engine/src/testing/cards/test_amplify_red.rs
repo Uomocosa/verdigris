@@ -1,5 +1,5 @@
 use crate::testing::prelude::*;
-use vocabulary::prelude::{BEAST, HAND, any_number_of, as_enters, in_zone, red};
+use magic_vocabulary::prelude::{BEAST, HAND, any_number_of, as_enters, in_zone, red};
 
 pub const TEST_AMPLIFY_RED: Card = Card {
     name: TestCardName("Test Amplify Red"),

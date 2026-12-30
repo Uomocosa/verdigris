@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::events;
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 #[must_use]
 pub fn spell_of<E: Event>(

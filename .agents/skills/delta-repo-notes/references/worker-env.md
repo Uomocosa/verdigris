@@ -20,7 +20,7 @@ Do the job yourself in this turn. Never start subagents. Don't end your turn unt
 - A red test surprises you → load `definition-logging`.
 
 ## Running things
-- `just tp <package>` runs all tests of one package: `verdigris-rule-engine`, `vocabulary`, `verdigris-lint`, `verdigris-parser`. "cannot specify features for packages outside of workspace" = wrong name. "0 tests run" exits 0 but is a failure.
+- `just tp <package>` runs all tests of one package: `verdigris-rule-engine`, `magic-vocabulary`, `verdigris-lint`, `verdigris-parser`. "cannot specify features for packages outside of workspace" = wrong name. "0 tests run" exits 0 but is a failure.
 - Every cargo run prints ``invalid type: boolean `true` .. allow-unwrap-in-tests`` from a dependency's test crate: ignore it. Only the exit code and the last error count.
 - Never `just test`: the push runs it. Give `just tp` the longest time limit you have: the queue counts too.
 

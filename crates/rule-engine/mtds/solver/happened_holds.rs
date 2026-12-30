@@ -3,7 +3,7 @@ use frogmyr::Literal;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::datalog;
 use crate::events;
@@ -211,7 +211,7 @@ mod tests {
         let mut holds = Vec::new();
         let mut next_hold = 0;
         let condition = rules::Condition::from(
-            rules::happened(effects::creature().provided(vocabulary::DIE))
+            rules::happened(effects::creature().provided(magic_vocabulary::DIE))
                 .within(rules::Window::ThisTurn),
         );
         let root = happened_holds(
@@ -258,9 +258,11 @@ mod tests {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let condition = vocabulary::logic::Condition::from(
-            vocabulary::card_text::happened(vocabulary::THIS.provided(vocabulary::ATTACK))
-                .within(rules::Window::ThisTurn),
+        let condition = magic_vocabulary::logic::Condition::from(
+            magic_vocabulary::card_text::happened(
+                magic_vocabulary::THIS.provided(magic_vocabulary::ATTACK),
+            )
+            .within(rules::Window::ThisTurn),
         );
         let root = happened_holds(
             &condition,
@@ -294,7 +296,8 @@ mod tests {
         let mut holds = Vec::new();
         let mut next_hold = 0;
         let condition = rules::Condition::from(
-            rules::happened(PLAYER.provided(vocabulary::LOSE_LIFE)).within(rules::Window::ThisTurn),
+            rules::happened(PLAYER.provided(magic_vocabulary::LOSE_LIFE))
+                .within(rules::Window::ThisTurn),
         );
         let root = happened_holds(
             &condition,
@@ -321,7 +324,7 @@ mod tests {
             rules::EventPattern::Cast {
                 caster: rules::Players::You,
             },
-            vocabulary::terms::Window::Ever,
+            magic_vocabulary::terms::Window::Ever,
         );
         let root = happened_holds(
             &condition,

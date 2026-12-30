@@ -2,7 +2,7 @@ use crate::testing;
 
 pub fn activated_ability_at(
     card: testing::TestCard,
-    ability: vocabulary::terms::AbilityIndex,
+    ability: magic_vocabulary::terms::AbilityIndex,
 ) -> testing::TestAbility {
     testing::TestAbility::ActivatedAt {
         source: *card,
@@ -13,7 +13,7 @@ pub fn activated_ability_at(
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
-    use vocabulary::terms::AbilityIndex;
+    use magic_vocabulary::terms::AbilityIndex;
 
     use crate::testing;
 

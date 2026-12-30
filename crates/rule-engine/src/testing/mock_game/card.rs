@@ -12,7 +12,7 @@ pub struct Card {
 
 impl Card {
     #[must_use]
-    pub const fn from_reference(reference: vocabulary::testing::ReferenceCard) -> Self {
+    pub const fn from_reference(reference: magic_vocabulary::testing::ReferenceCard) -> Self {
         Self {
             name: testing::TestCardName(reference.name),
             definition: reference.definition,
@@ -23,7 +23,10 @@ impl Card {
 #[atomic_delegates]
 impl Card {
     #[must_use]
-    pub fn restriction<E: vocabulary::logic::event::Event>(&self) -> Option<rules::RestrictionId> {}
+    pub fn restriction<E: magic_vocabulary::logic::event::Event>(
+        &self,
+    ) -> Option<rules::RestrictionId> {
+    }
 }
 
 #[rustfmt::skip]

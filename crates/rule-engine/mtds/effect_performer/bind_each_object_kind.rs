@@ -1,8 +1,8 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::terms;
 
 pub fn bind_each_object_kind(
     performer: &rules::EffectPerformer,
@@ -74,8 +74,8 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::card_text;
-    use vocabulary::terms;
+    use magic_vocabulary::card_text;
+    use magic_vocabulary::terms;
 
     use super::bind_each_object_kind;
 
@@ -85,7 +85,7 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let performer = rules::EffectPerformer;
         let effect = card_text::for_each(card_text::creature(), |it| {
-            card_text::create(1, card_text::copy_of(vocabulary::THIS)).attacking(it)
+            card_text::create(1, card_text::copy_of(magic_vocabulary::THIS)).attacking(it)
         });
         let terms::EffectKind::ForEachObjects { effect: nested, .. } = &effect.kind else {
             panic!("a for_each effect over objects");

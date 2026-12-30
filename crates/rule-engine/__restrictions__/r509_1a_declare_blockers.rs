@@ -23,11 +23,11 @@ pub fn r509_1a_declare_blockers() -> Vec<rules::Restriction> {
         forbid(!DeclareBlocker::BLOCKER.is::<cards::Creature>())
             .citing(declare_blocker::NOT_A_CREATURE),
         forbid(
-            !DeclareBlocker::BLOCKER.is_a(vocabulary::card_text::permanent())
+            !DeclareBlocker::BLOCKER.is_a(magic_vocabulary::card_text::permanent())
                 | !DeclareBlocker::BLOCKER.controlled_by(DeclareBlocker::PLAYER),
         )
         .citing(declare_blocker::NOT_CONTROLLED),
-        forbid(DeclareBlocker::BLOCKER.is_a(vocabulary::card_text::tapped()))
+        forbid(DeclareBlocker::BLOCKER.is_a(magic_vocabulary::card_text::tapped()))
             .citing(declare_blocker::TAPPED),
     ]
 }
@@ -37,7 +37,7 @@ mod tests {
     use crate::datalog::assert_datalog::assert_datalog;
     use crate::datalog::relations::*;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
     use crate::HAND;

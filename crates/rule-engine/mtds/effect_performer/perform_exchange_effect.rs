@@ -2,8 +2,8 @@ use bevy::prelude::Entity;
 
 use crate::events;
 use crate::rules;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn perform_exchange_effect<E: Event>(
     _performer: &rules::EffectPerformer,
@@ -48,8 +48,8 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::card_text;
-    use vocabulary::terms;
+    use magic_vocabulary::card_text;
+    use magic_vocabulary::terms;
 
     use super::perform_exchange_effect;
 
@@ -68,8 +68,10 @@ mod tests {
                 context.controller = p1.id;
                 context.source = *wings;
                 let filter = card_text::card()
-                    & vocabulary::card_text::subtype(vocabulary::AURA)
-                    & vocabulary::card_text::in_zone(vocabulary::HAND.of(vocabulary::YOU));
+                    & magic_vocabulary::card_text::subtype(magic_vocabulary::AURA)
+                    & magic_vocabulary::card_text::in_zone(
+                        magic_vocabulary::HAND.of(magic_vocabulary::YOU),
+                    );
                 let outputs = perform_exchange_effect(
                     &rules::EffectPerformer,
                     &terms::EffectKind::Exchange(filter.clone()),

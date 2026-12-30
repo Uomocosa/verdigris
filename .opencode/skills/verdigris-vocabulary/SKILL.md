@@ -72,15 +72,15 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
 
 | Block | What it is | Where it lives | Combines with |
 |---|---|---|---|
-| **Event** | A CR game action, a struct whose named `#[arg]`s are its roles (`Attack { attacker, player }`). Announced `Attempt<E>` → `Resolve<E>` → `Did<E>`. | `crates/vocabulary/src/events/` | its roles (`Attack::ATTACKER`) in conditions and holders |
-| **Definition** | A CR-defined term or trigger word, a `logic::Definition` const with its default meaning. | `crates/vocabulary/src/definitions/` (one per file); an event a keyword's own rule (702.x) defines sits in that keyword's file, below the keyword fn (`verdigris-style` §10) | `&` `|` `!`, conditions; `subject.provided(..)`, `counts_as(..)` |
+| **Event** | A CR game action, a struct whose named `#[arg]`s are its roles (`Attack { attacker, player }`). Announced `Attempt<E>` → `Resolve<E>` → `Did<E>`. | `plugins/magic/vocabulary/src/events/` | its roles (`Attack::ATTACKER`) in conditions and holders |
+| **Definition** | A CR-defined term or trigger word, a `logic::Definition` const with its default meaning. | `plugins/magic/vocabulary/src/definitions/` (one per file); an event a keyword's own rule (702.x) defines sits in that keyword's file, below the keyword fn (`verdigris-style` §10) | `&` `|` `!`, conditions; `subject.provided(..)`, `counts_as(..)` |
 | **Filter** | A quality of an object or player (`creature()`, `controlled_by(YOU)`, `attacking()`). | `logic::Filter`, `card_text/filters.rs` | `&` `|` `!`; every "which objects" slot |
 | **Condition** | A question about game state (`count(..).is(..)`, `has::<C>()`, `life().of(YOU).is(..)`, `.of(role)`). | `logic::Condition`, `card_text/conditions.rs` | `&` `|` `!`; `as_long_as`, `if_`, `when`, inside definitions |
 | **Role** | A pronoun of the text: `THIS`, `YOU`, `OPPONENT`, `DEFENDING_PLAYER`, an event's `ArgId`; in a trigger, the closure's role handle (`|attack| attack.attacker()`). `YOU`/`THIS` are the card words (`logic::You`/`terms::This`); what they become (`ArgRef`, `Subject`, `Filter`, `Controllers`) comes from their `From` impls, never a second constant. | constants, `terms/arg_ref.rs` (`DEFENDING_PLAYER`) | `.of(role)`, `.get(..)`, `.control(filter)` |
 | **Effect** | What a spell or ability does once (`draw(1)`, `destroy(target(1, creature()))`, `THIS.get(pt!(+1, +1))`). | `card_text/effects.rs`, `logic::Effect` | `&` (several effects), durations, targets |
 | **Static** | A group change with no time word is a static ability (611.3b); with a time word (`.until_end_of_turn()`, `.for_the_rest_of_the_game()`) the same words are an Effect (611.2a) — time decides, `all`/`each` are synonyms. | `logic::ObjectsGroup` / `logic::PlayersGroup`, `mtds/objects_group/` | any Filter, `.as_long_as(condition)` |
 | **Rule change** | `RuleChange { target, change }`: a card changing a rule (can't, may, instead, also, skip, counts as, quantities). | `CHANGEABLE_RULES.md` §1 | targets: event, restriction, definition, result, value |
-| **Keyword** | A named bundle of the above, one file per CR keyword. | `crates/vocabulary/src/keywords/r702_*.rs` | `.keyword(flying())`, `has(flying())` |
+| **Keyword** | A named bundle of the above, one file per CR keyword. | `plugins/magic/vocabulary/src/keywords/r702_*.rs` | `.keyword(flying())`, `has(flying())` |
 | **Special action** | 116.1: taken with priority, doesn’t use the stack (116.2f–k today). Written in the keyword: `special_action(cost, effect)`. | `terms::SpecialAction`, `card_text::special_action` | `.only_if(..)`, `.functions_in(..)`, `exile(THIS).becoming(..)` on its effect |
 
 ## 2. Oracle words → blocks
@@ -192,7 +192,7 @@ Ask in this order; stop at the first "yes".
    (`Restrict`, `AsThough`, `Allow`, `Instead`, `Hook`, `Skip`, `Perform`, values). A new `Change`
    variant needs the user's go.
 7. **Is it a CR keyword?** → a keyword file whose `abilities()` uses only blocks 1–6. A keyword with
-   abilities is written as one `pub fn` under `#[keyword("CR id")]` (`crates/vocabulary/src/keywords/r702_67a_fortify.rs`):
+   abilities is written as one `pub fn` under `#[keyword("CR id")]` (`plugins/magic/vocabulary/src/keywords/r702_67a_fortify.rs`):
    the body is its abilities, separated by `;`, with `let` lines allowed before them; the macro builds the
    abilities when the keyword is written (a keyword is plain data: id, abilities, redundant flag) and writes
    the named constant beside the fn (`pub const FLYING: terms::KeywordId`). A keyword that is only named is

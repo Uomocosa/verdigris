@@ -11,8 +11,9 @@ use crate::testing::*;
 #[test]
 fn without_the_megamorph_cost_turning_face_up_is_not_listed_as_legal_and_is_refused() -> TestResult
 {
-    let megamorph =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37b/megamorph"));
+    let megamorph = magic_vocabulary::terms::CastForm::FaceDown(
+        magic_vocabulary::terms::KeywordId("702.37b/megamorph"),
+    );
     let (mut game, [p1, p2]) =
         MockGame::new([P1.hand([AINOK_SURVIVALIST]).mana_pool(mana![3]), P2]);
     let [ainok] = game.player(p1).cards_in(HAND).exactly::<1>(AINOK_SURVIVALIST)?;
@@ -58,8 +59,9 @@ fn without_the_megamorph_cost_turning_face_up_is_not_listed_as_legal_and_is_refu
 #[test]
 fn ainok_survivalist_turned_face_up_for_its_megamorph_cost_has_a_counter_before_its_trigger_resolves()
 -> TestResult {
-    let megamorph =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37b/megamorph"));
+    let megamorph = magic_vocabulary::terms::CastForm::FaceDown(
+        magic_vocabulary::terms::KeywordId("702.37b/megamorph"),
+    );
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([AINOK_SURVIVALIST]).mana_pool(mana![3, 1, G]),
         P2.battlefield([RULE_OF_LAW]),

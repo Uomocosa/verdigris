@@ -195,7 +195,7 @@ impl MockGame {
     }
 
     #[must_use]
-    pub fn did_rows<E: vocabulary::logic::event::Event>(&self) -> Vec<history::HappenedRow> {}
+    pub fn did_rows<E: magic_vocabulary::logic::event::Event>(&self) -> Vec<history::HappenedRow> {}
 
     pub fn expect(
         &self,
@@ -310,7 +310,7 @@ impl MockGame {
         &mut self,
         holder: players::PlayerId,
         spell: Entity,
-        form: vocabulary::terms::CastForm,
+        form: magic_vocabulary::terms::CastForm,
     ) -> bool {
     }
 

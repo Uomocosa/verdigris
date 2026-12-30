@@ -9,7 +9,7 @@ pub fn to_exile(
     announcer: &mut zones::MoveAnnouncer,
     object: Entity,
     cause: rules::EventId,
-    then: Option<Box<vocabulary::logic::Effect>>,
+    then: Option<Box<magic_vocabulary::logic::Effect>>,
 ) {
     let Ok(in_zone) = announcer.in_zones.get(object) else {
         bevy::log::trace!(target: "verdigris::406.1", announced = false, reason = "no in-zone", ?object, "to exile");

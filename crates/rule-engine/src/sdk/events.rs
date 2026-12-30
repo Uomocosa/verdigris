@@ -4,8 +4,8 @@ use bevy::prelude::World;
 use std::any::TypeId;
 
 use crate::sdk;
+use magic_vocabulary::logic::event::Event;
 use std::collections::HashMap;
-use vocabulary::logic::event::Event;
 
 #[derive(SystemParam)]
 pub struct Events<'w, 's> {
@@ -33,7 +33,7 @@ mod tests {
     use bevy::prelude::{Entity, World};
 
     use crate::Resolve;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::events;
     use crate::players;

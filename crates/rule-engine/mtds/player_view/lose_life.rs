@@ -1,5 +1,5 @@
 use crate::players;
-use vocabulary::logic::{Action, Outcome};
+use magic_vocabulary::logic::{Action, Outcome};
 
 pub fn lose_life(view: &players::PlayerView, amount: u32) -> Outcome {
     Outcome {
@@ -16,7 +16,7 @@ mod tests {
 
     use crate::players;
     use crate::testing::*;
-    use vocabulary::logic::Action;
+    use magic_vocabulary::logic::Action;
 
     use super::lose_life;
 

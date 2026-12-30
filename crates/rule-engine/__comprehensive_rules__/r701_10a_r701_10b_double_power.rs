@@ -9,7 +9,7 @@ use crate::events;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 /// 701.10a Doubling a creature’s power and/or toughness creates a continuous effect. This effect
 /// modifies that creature’s power and/or toughness but doesn’t set those characteristics to a

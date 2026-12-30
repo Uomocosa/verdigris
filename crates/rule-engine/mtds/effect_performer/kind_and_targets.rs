@@ -1,9 +1,9 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn kind_and_targets<E: Event>(
     performer: &rules::EffectPerformer,
@@ -69,7 +69,7 @@ mod tests {
     use crate::rules;
     use crate::rules::EffectContext;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::kind_and_targets;
 

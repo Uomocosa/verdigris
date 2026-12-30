@@ -3,7 +3,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, ParamSet, Query, ResMut};
 
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::CHOOSE_ASSIST;
 use crate::CHOOSE_PAYMENT_CARDS;
@@ -60,7 +60,7 @@ fn apply_payment_choice(
         mana.generic = mana.generic.saturating_sub(exiled);
         if !chosen_delve.is_empty() {
             parts.push(stack::UnpaidCastCostPart {
-                part: vocabulary::terms::CostPart::exile_from_graveyard(exiled),
+                part: magic_vocabulary::terms::CostPart::exile_from_graveyard(exiled),
                 origin: stack::CastCostOrigin::Base,
                 cost: None,
             });
@@ -89,14 +89,14 @@ fn apply_payment_choice(
                 let paid_out = *field == 0;
                 if paid_out
                     && let Some(slot) =
-                        mana.phyrexian.get_mut(vocabulary::logic::phyrexian_index(*color))
+                        mana.phyrexian.get_mut(magic_vocabulary::logic::phyrexian_index(*color))
                 {
                     *slot = 0;
                 }
             }
             [first, second] => {
                 if let Some(slot) =
-                    mana.hybrid.get_mut(vocabulary::logic::hybrid_index(*first, *second))
+                    mana.hybrid.get_mut(magic_vocabulary::logic::hybrid_index(*first, *second))
                 {
                     *slot = slot.saturating_sub(1);
                 }
@@ -782,7 +782,7 @@ fn take_the_hybrid_announcement(
         let Some(mode) = modes.first().copied() else {
             continue;
         };
-        let Some((first, second)) = vocabulary::logic::hybrid_pair(**awaiting) else {
+        let Some((first, second)) = magic_vocabulary::logic::hybrid_pair(**awaiting) else {
             continue;
         };
         let color = if mode == 0 { first } else { second };
@@ -1029,7 +1029,7 @@ mod tests {
     use crate::stack;
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD};
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn pays_the_cost_and_casts_the_spell() -> TestResult {
@@ -1130,7 +1130,7 @@ mod tests {
         let harmonize_id = terms::KeywordId("702.180a/harmonize");
         let offering_id = terms::KeywordId("702.48a/offering");
         let harmonize = entry(
-            terms::CostPart::tap_up_to(1, vocabulary::card_text::creature()),
+            terms::CostPart::tap_up_to(1, magic_vocabulary::card_text::creature()),
             stack::CastCostOrigin::Alternative,
             Some((harmonize_id, 0)),
         );
@@ -1152,7 +1152,7 @@ mod tests {
         assert_eq!(
             paid_with_object(
                 &[entry(
-                    terms::CostPart::tap_exactly(2, vocabulary::card_text::creature()),
+                    terms::CostPart::tap_exactly(2, magic_vocabulary::card_text::creature()),
                     stack::CastCostOrigin::Additional,
                     Some((terms::KeywordId("702.78a/conspire"), 0)),
                 )],
@@ -1170,7 +1170,7 @@ mod tests {
                 &[
                     harmonize,
                     entry(
-                        terms::CostPart::tap_exactly(2, vocabulary::card_text::creature()),
+                        terms::CostPart::tap_exactly(2, magic_vocabulary::card_text::creature()),
                         stack::CastCostOrigin::Additional,
                         Some((terms::KeywordId("702.78a/conspire"), 0)),
                     )
@@ -1185,7 +1185,7 @@ mod tests {
         );
         let offering = |instance| {
             entry(
-                terms::CostPart::tap_exactly(1, vocabulary::card_text::permanent()),
+                terms::CostPart::tap_exactly(1, magic_vocabulary::card_text::permanent()),
                 stack::CastCostOrigin::Additional,
                 Some((offering_id, instance)),
             )

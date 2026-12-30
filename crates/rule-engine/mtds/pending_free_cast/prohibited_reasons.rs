@@ -14,8 +14,10 @@ pub fn prohibited_reasons(
         spell: cast.card,
         caster: pending.player,
     };
-    let form =
-        vocabulary::terms::CastForm::Alternative(cast.alternative.id, cast.alternative.instance);
+    let form = magic_vocabulary::terms::CastForm::Alternative(
+        cast.alternative.id,
+        cast.alternative.instance,
+    );
     let permission = datalog::Solver::legality_or_illegal_in_form(
         answers,
         &event,
@@ -77,7 +79,7 @@ mod tests {
     use crate::stack;
     use crate::testing::*;
     use crate::zones;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::prohibited_reasons;
 

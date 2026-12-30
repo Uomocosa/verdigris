@@ -30,7 +30,7 @@ pub fn with_layered(
                 characteristics
                     .subtypes
                     .listed
-                    .retain(|subtype| !vocabulary::CREATURE_TYPES.contains(subtype));
+                    .retain(|subtype| !magic_vocabulary::CREATURE_TYPES.contains(subtype));
                 characteristics.subtypes.is_every_creature_type = false;
             }
         }
@@ -41,11 +41,12 @@ pub fn with_layered(
             subtypes,
             retention,
         } => {
-            if *retention == vocabulary::terms::BecomeTypesRetention::ReplaceCreatureSubtypes {
+            if *retention == magic_vocabulary::terms::BecomeTypesRetention::ReplaceCreatureSubtypes
+            {
                 characteristics
                     .subtypes
                     .listed
-                    .retain(|subtype| !vocabulary::CREATURE_TYPES.contains(subtype));
+                    .retain(|subtype| !magic_vocabulary::CREATURE_TYPES.contains(subtype));
                 characteristics.subtypes.is_every_creature_type = false;
             }
             for supertype in supertypes {
@@ -120,14 +121,14 @@ mod tests {
                 supertypes: vec![cards::Supertype::Legendary],
                 types: vec![cards::CardType::Artifact, cards::CardType::Creature],
                 subtypes: Vec::new(),
-                retention: vocabulary::terms::BecomeTypesRetention::RetainAll,
+                retention: magic_vocabulary::terms::BecomeTypesRetention::RetainAll,
             },
         );
         assert_eq!(
             retained.types,
             vec![cards::CardType::Creature, cards::CardType::Artifact]
         );
-        assert!(retained.subtypes.contains(vocabulary::BEAR));
+        assert!(retained.subtypes.contains(magic_vocabulary::BEAR));
         assert!(
             retained.supertypes.contains(&cards::Supertype::Legendary),
             "205.1: a becomes effect can grant a supertype"
@@ -137,12 +138,12 @@ mod tests {
             &effects::Layered::BecomeTypes {
                 supertypes: Vec::new(),
                 types: vec![cards::CardType::Creature],
-                subtypes: vec![vocabulary::prelude::ELEMENTAL],
-                retention: vocabulary::terms::BecomeTypesRetention::ReplaceCreatureSubtypes,
+                subtypes: vec![magic_vocabulary::prelude::ELEMENTAL],
+                retention: magic_vocabulary::terms::BecomeTypesRetention::ReplaceCreatureSubtypes,
             },
         );
-        assert!(!replaced.subtypes.contains(vocabulary::BEAR));
-        assert!(replaced.subtypes.contains(vocabulary::prelude::ELEMENTAL));
+        assert!(!replaced.subtypes.contains(magic_vocabulary::BEAR));
+        assert!(replaced.subtypes.contains(magic_vocabulary::prelude::ELEMENTAL));
         let based = with_layered(
             characteristics,
             &effects::Layered::SetPowerToughness {
@@ -155,7 +156,7 @@ mod tests {
         let characteristics = cards::Characteristics::from_printed(&bears, true);
         let gained_flying = with_layered(
             characteristics.clone(),
-            &effects::Layered::GainAbilities(vec![vocabulary::logic::Ability::from(
+            &effects::Layered::GainAbilities(vec![magic_vocabulary::logic::Ability::from(
                 keywords::flying(),
             )]),
         );
@@ -164,7 +165,7 @@ mod tests {
         let gained_trigger = warden.triggered_abilities().next().unwrap();
         let gained_triggered = with_layered(
             characteristics,
-            &effects::Layered::GainAbilities(vec![vocabulary::logic::Ability::from(
+            &effects::Layered::GainAbilities(vec![magic_vocabulary::logic::Ability::from(
                 gained_trigger.clone(),
             )]),
         );
@@ -177,7 +178,7 @@ mod tests {
 
     #[test]
     fn gaining_counting_keyword_twice_counts_twice() {
-        use vocabulary::keywords;
+        use magic_vocabulary::keywords;
         let counting = [
             ("702.108b prowess", keywords::prowess()),
             ("702.23c rampage", keywords::rampage(1)),
@@ -228,10 +229,10 @@ mod tests {
 
     #[test]
     fn gaining_affinity_twice_counts_twice() {
-        use vocabulary::keywords;
+        use magic_vocabulary::keywords;
         let bears = (testing::GRIZZLY_BEARS.definition)();
         let characteristics = cards::Characteristics::from_printed(&bears, true);
-        let affinity = keywords::affinity_for(vocabulary::card_text::artifact());
+        let affinity = keywords::affinity_for(magic_vocabulary::card_text::artifact());
         let once = with_layered(
             characteristics,
             &effects::Layered::GainKeyword(affinity.clone()),
@@ -246,7 +247,7 @@ mod tests {
 
     #[test]
     fn gaining_enters_with_keyword_twice_keeps_both_instances() {
-        use vocabulary::keywords;
+        use magic_vocabulary::keywords;
         let enters_with = [
             ("702.38b amplify", keywords::amplify(1)),
             ("702.44d sunburst", keywords::sunburst()),
@@ -270,7 +271,7 @@ mod tests {
 
     #[test]
     fn gaining_unmarked_keyword_twice_keeps_both_copies() {
-        use vocabulary::keywords;
+        use magic_vocabulary::keywords;
         let separate = [
             ("702.63c vanishing", keywords::vanishing(1)),
             ("702.43b modular", keywords::modular(1)),
@@ -295,7 +296,7 @@ mod tests {
 
     #[test]
     fn gaining_redundant_keyword_twice_keeps_one() {
-        use vocabulary::keywords;
+        use magic_vocabulary::keywords;
         let redundant = [
             ("702.9c flying", keywords::flying()),
             ("702.2f deathtouch", keywords::deathtouch()),

@@ -2,10 +2,10 @@ macro_rules! keyword_translation_tests {
     ($name:ident => $sample:expr $(, $($rest:tt)*)?) => {
         #[test]
         fn $name() -> Result<(), crate::datalog::TranslationError> {
-            let probe = vocabulary::card_text::cards::creature(
+            let probe = magic_vocabulary::card_text::cards::creature(
                 "Keyword Probe",
-                vocabulary::logic::Mana::default(),
-                vocabulary::terms::PowerToughness {
+                magic_vocabulary::logic::Mana::default(),
+                magic_vocabulary::terms::PowerToughness {
                     power: 1,
                     toughness: 1,
                 },
@@ -78,6 +78,6 @@ macro_rules! keyword_translation_tests {
     () => {};
 }
 
-vocabulary::for_each_keyword_sample!(keyword_translation_tests);
+magic_vocabulary::for_each_keyword_sample!(keyword_translation_tests);
 
 // no test_usage necessary

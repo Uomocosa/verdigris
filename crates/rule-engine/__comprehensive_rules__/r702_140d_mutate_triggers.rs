@@ -34,7 +34,7 @@ mod tests {
     use crate::mana;
     use crate::testing::*;
     use crate::{BATTLEFIELD, HAND};
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn gemrazer_merging_under_a_creature_destroys_an_opponents_enchantment() -> TestResult {

@@ -1,5 +1,5 @@
 use crate::sdk::prelude::*;
-use vocabulary::prelude::*;
+use magic_vocabulary::prelude::*;
 
 /// 704.5j If two or more legendary permanents with the same name are controlled by the same
 /// player, that player chooses one of them, and the rest are put into their owners’ graveyards.

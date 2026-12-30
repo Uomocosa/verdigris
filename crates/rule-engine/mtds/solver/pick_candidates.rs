@@ -8,7 +8,7 @@ use crate::datalog;
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn pick_candidates(
     answers: &datalog::Answers,

@@ -7,7 +7,7 @@ use crate::events;
 use crate::keywords;
 use crate::rules;
 use crate::turns;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 /// 702.145f Any time a player controls a permanent that is back face up with nightbound and it’s
 /// day, that player transforms that permanent. This happens immediately and isn’t a
@@ -124,7 +124,7 @@ mod tests {
     use crate::pt;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn a_nightbound_permanent_transforms_back_when_it_becomes_day() -> TestResult {

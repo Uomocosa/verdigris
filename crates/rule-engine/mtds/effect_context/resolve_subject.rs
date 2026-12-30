@@ -1,10 +1,10 @@
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::ArgValue;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::ArgValue;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn resolve_subject<E: Event>(
     context: &rules::EffectContext<'_, E>,
@@ -75,8 +75,8 @@ mod tests {
     use crate::rules;
     use crate::rules::EffectContext;
     use crate::testing::*;
-    use vocabulary::terms;
-    use vocabulary::terms::arg_ref::HOOKED_PLAYER;
+    use magic_vocabulary::terms;
+    use magic_vocabulary::terms::arg_ref::HOOKED_PLAYER;
 
     use super::resolve_subject;
 

@@ -8,7 +8,7 @@ use crate::history;
 use crate::rules;
 use crate::turns;
 use crate::turns::traits::step_begins_ext::StepBeginsExt;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 const CAUSE: rules::EventId = rules::EventId("502.2/day-night-check");
 
@@ -96,7 +96,7 @@ mod tests {
     use crate::pt;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn daybound_makes_it_day_then_no_spells_make_night_and_two_spells_make_day() -> TestResult {

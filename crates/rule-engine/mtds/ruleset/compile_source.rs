@@ -36,7 +36,7 @@ pub fn compile_source(
 mod tests {
     use crate::datalog;
     use crate::events;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::compile_source;
 

@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::players;
 use crate::rules;
-use vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::logic::event_args::EventArgs;
 
 pub fn eval_is_one_of_these_players<E: EventArgs>(
     answers: &rules::Rules,

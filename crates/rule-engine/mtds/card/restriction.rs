@@ -3,7 +3,7 @@ use crate::effects;
 use crate::rules;
 use crate::testing;
 
-pub fn restriction<E: vocabulary::logic::event::Event>(
+pub fn restriction<E: magic_vocabulary::logic::event::Event>(
     card: &testing::Card,
 ) -> Option<rules::RestrictionId> {
     let definition = (card.definition)();
@@ -30,7 +30,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::restriction;
 

@@ -5,7 +5,7 @@ use crate::rust;
 pub fn illegal_reasons_in_form(
     rules: &rules::Rules,
     event: &events::Cast,
-    form: vocabulary::terms::CastForm,
+    form: magic_vocabulary::terms::CastForm,
 ) -> Vec<rules::Why> {
     let mut reasons = rust::Evaluator::illegal_reasons(rules, event, None);
     if rules.announced_form_usable(event.spell, event.caster, form) {
@@ -36,7 +36,7 @@ mod tests {
     use crate::testing::P2;
     use crate::testing::THINK_TWICE;
     use crate::testing::TestResult;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::illegal_reasons_in_form;
 

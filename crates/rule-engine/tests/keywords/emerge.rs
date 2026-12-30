@@ -3,7 +3,7 @@ use crate::actions;
 use crate::mana;
 use crate::testing::*;
 use crate::{BATTLEFIELD, GRAVEYARD};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn casting_wretched_gryff_with_emerge_sacrificing_grizzly_bears_reduces_the_generic_cost()

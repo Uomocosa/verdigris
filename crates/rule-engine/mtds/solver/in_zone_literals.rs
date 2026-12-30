@@ -5,10 +5,13 @@ use frogmyr::Value;
 
 use crate::datalog;
 
-pub fn in_zone_literals(zone: vocabulary::terms::ZoneName, subject: &'static str) -> Vec<Literal> {
+pub fn in_zone_literals(
+    zone: magic_vocabulary::terms::ZoneName,
+    subject: &'static str,
+) -> Vec<Literal> {
     if matches!(
         zone,
-        vocabulary::terms::ZoneName::Exile | vocabulary::terms::ZoneName::Stack
+        magic_vocabulary::terms::ZoneName::Exile | magic_vocabulary::terms::ZoneName::Stack
     ) {
         return datalog::Solver::shared_zone_literals(zone, subject);
     }

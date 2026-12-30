@@ -6,13 +6,13 @@ pub const ERINIS_GLOOM_STALKER: Card = Card {
         card! {
             cards::creature("Erinis, Gloom Stalker", cost![2, G], pt!(3, 3))
                 .supertype(cards::Supertype::Legendary)
-                .subtype(vocabulary::HALFLING)
-                .subtype(vocabulary::RANGER);
+                .subtype(magic_vocabulary::HALFLING)
+                .subtype(magic_vocabulary::RANGER);
             deathtouch(),
             whenever(THIS.provided(ATTACK), |_| {
-                vocabulary::card_text::put(target(1, land().in_zone(GRAVEYARD.of(YOU))))
+                magic_vocabulary::card_text::put(target(1, land().in_zone(GRAVEYARD.of(YOU))))
                     .from(GRAVEYARD)
-                    .into(vocabulary::BATTLEFIELD.under(vocabulary::terms::arg_ref::OWNER))
+                    .into(magic_vocabulary::BATTLEFIELD.under(magic_vocabulary::terms::arg_ref::OWNER))
             }),
             choose_a_background(),
         }

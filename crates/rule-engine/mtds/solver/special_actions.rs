@@ -3,7 +3,7 @@ use crate::datalog;
 use crate::players;
 use crate::rules;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn special_actions(
     answers: &datalog::Answers,

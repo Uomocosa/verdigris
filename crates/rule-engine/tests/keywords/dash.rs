@@ -7,7 +7,7 @@ use crate::prelude::*;
 use crate::stack;
 use crate::testing::*;
 use crate::turns;
-use vocabulary::card_text::put;
+use magic_vocabulary::card_text::put;
 
 #[test]
 fn a_dashed_creature_attacks_at_once_and_returns_to_hand_at_the_next_end_step() -> TestResult {
@@ -97,11 +97,13 @@ const BLINKER: Card = Card {
     definition: || {
         {
             cards::instant("Test Blinker", cost![W]).spell(
-                exile(vocabulary::card_text::target(
+                exile(magic_vocabulary::card_text::target(
                     1,
-                    vocabulary::card_text::creature(),
+                    magic_vocabulary::card_text::creature(),
                 ))
-                .then(|gone| put(gone).into(BATTLEFIELD.under(vocabulary::terms::arg_ref::OWNER))),
+                .then(|gone| {
+                    put(gone).into(BATTLEFIELD.under(magic_vocabulary::terms::arg_ref::OWNER))
+                }),
             )
         }
     },

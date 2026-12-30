@@ -1,8 +1,8 @@
 use bevy::prelude::Entity;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
-use vocabulary::logic::event_args::EventArgs;
-use vocabulary::terms::Window;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::terms::Window;
 
 use crate::events;
 use crate::history;
@@ -82,8 +82,8 @@ pub fn happened_count<E: Event>(
                 return happened_count(answers, &delegated, window, event, viewpoint, before);
             }
             let source = answers.spell_entity(event);
-            let definition: vocabulary::logic::Definition =
-                vocabulary::logic::Definition::from(provided.definition.clone());
+            let definition: magic_vocabulary::logic::Definition =
+                magic_vocabulary::logic::Definition::from(provided.definition.clone());
             let mut count = 0i32;
             for (event_id, holder) in definition.events() {
                 let windowed = (!spans_turns).then_some(current);

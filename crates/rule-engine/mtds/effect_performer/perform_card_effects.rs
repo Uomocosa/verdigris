@@ -4,8 +4,8 @@ use crate::actions;
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn perform_card_effects<E: Event>(
     performer: &rules::EffectPerformer,
@@ -16,7 +16,7 @@ pub fn perform_card_effects<E: Event>(
     may: Option<terms::Subject>,
     cause: rules::EventId,
     amount: impl Fn(terms::Amount) -> u32,
-    then: Option<&vocabulary::logic::Effect>,
+    then: Option<&magic_vocabulary::logic::Effect>,
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
     match kind {
@@ -125,7 +125,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::perform_card_effects;
 

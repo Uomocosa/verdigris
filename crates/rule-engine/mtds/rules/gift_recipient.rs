@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
-use vocabulary::events;
-use vocabulary::logic;
-use vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::events;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event_args::EventArgs;
 
 use crate::rules;
 use crate::stack;

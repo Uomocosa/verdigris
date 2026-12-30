@@ -61,7 +61,7 @@ mod tests {
     use crate::stack;
     use crate::testing::*;
     use crate::zones;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::move_to_stack;
 

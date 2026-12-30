@@ -9,7 +9,7 @@ use crate::mana;
 use crate::rules;
 use crate::testing::*;
 use crate::turns;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn outlast_pays_cost_taps_and_puts_a_plus_one_plus_one_counter_on_resolution() -> TestResult {

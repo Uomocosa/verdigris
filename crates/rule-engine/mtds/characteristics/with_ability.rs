@@ -1,4 +1,4 @@
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 use crate::abilities;
 use crate::cards;
@@ -32,7 +32,7 @@ pub fn with_ability(
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::logic;
+    use magic_vocabulary::logic;
 
     use crate::cards;
     use crate::cost;
@@ -53,20 +53,21 @@ mod tests {
         assert_eq!(flying.keywords, vec![keywords::flying()]);
         assert_eq!(flying.activated_abilities, Vec::new());
         assert_eq!(flying.continuous_abilities, Vec::new());
-        let activated = vocabulary::card_text::tap_add(logic::ManaType::Colorless);
+        let activated = magic_vocabulary::card_text::tap_add(logic::ManaType::Colorless);
         let tapped = with_ability(
             characteristics.clone(),
             &logic::Ability::from(activated.clone()),
         );
         assert_eq!(tapped.activated_abilities, vec![activated]);
         assert_eq!(tapped.keywords, Vec::new());
-        let continuous = statics::all(vocabulary::card_text::creature()).gain(keywords::flying());
+        let continuous =
+            statics::all(magic_vocabulary::card_text::creature()).gain(keywords::flying());
         let with_continuous = with_ability(
             characteristics.clone(),
             &logic::Ability::from(continuous.clone()),
         );
         assert_eq!(with_continuous.continuous_abilities, vec![continuous]);
-        let replacement = vocabulary::card_text::statics::enter_tapped();
+        let replacement = magic_vocabulary::card_text::statics::enter_tapped();
         let with_replacement =
             with_ability(characteristics, &logic::Ability::from(replacement.clone()));
         assert_eq!(with_replacement.replacement_abilities, vec![replacement]);

@@ -133,16 +133,18 @@ const GIFT_TWO: Card = Card {
     name: TestCardName("Gift Two"),
     definition: || {
         cards::sorcery("Gift Two", cost![B])
-            .keyword(vocabulary::keywords::gift(vocabulary::keywords::a_card()))
+            .keyword(magic_vocabulary::keywords::gift(
+                magic_vocabulary::keywords::a_card(),
+            ))
             .spell(
-                vocabulary::card_text::destroy(vocabulary::card_text::target(
+                magic_vocabulary::card_text::destroy(magic_vocabulary::card_text::target(
                     1,
-                    vocabulary::card_text::creature(),
+                    magic_vocabulary::card_text::creature(),
                 ))
                 .then(|_| {
-                    vocabulary::card_text::destroy(
-                        vocabulary::card_text::target(1, vocabulary::card_text::land())
-                            .only_if(vocabulary::keywords::was_gift_promised()),
+                    magic_vocabulary::card_text::destroy(
+                        magic_vocabulary::card_text::target(1, magic_vocabulary::card_text::land())
+                            .only_if(magic_vocabulary::keywords::was_gift_promised()),
                     )
                 }),
             )
@@ -264,9 +266,14 @@ const GIFT_UP_TO: Card = Card {
     name: TestCardName("Gift Up To"),
     definition: || {
         cards::sorcery("Gift Up To", cost![B])
-            .keyword(vocabulary::keywords::gift(vocabulary::keywords::a_card()))
-            .spell(vocabulary::card_text::destroy(
-                vocabulary::card_text::target_up_to(1, vocabulary::card_text::creature()),
+            .keyword(magic_vocabulary::keywords::gift(
+                magic_vocabulary::keywords::a_card(),
+            ))
+            .spell(magic_vocabulary::card_text::destroy(
+                magic_vocabulary::card_text::target_up_to(
+                    1,
+                    magic_vocabulary::card_text::creature(),
+                ),
             ))
     },
 };

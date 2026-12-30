@@ -124,7 +124,7 @@ mod tests {
     use frogmyr::Rel;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
     use crate::RESOLUTION_CAUSE;

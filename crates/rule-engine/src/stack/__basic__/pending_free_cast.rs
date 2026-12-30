@@ -15,8 +15,8 @@ pub struct PendingFreeCast {
     pub cards: Vec<Entity>,
     pub found: Option<Entity>,
     pub amount: u32,
-    pub from: vocabulary::terms::ZoneName,
-    pub payment: vocabulary::terms::Payment,
+    pub from: magic_vocabulary::terms::ZoneName,
+    pub payment: magic_vocabulary::terms::Payment,
 }
 
 #[atomic_delegates]
@@ -36,7 +36,7 @@ impl PendingFreeCast {
         commands: &mut Commands,
         asks: &mut MessageWriter<actions::Ask>,
         moved: Entity,
-        additional: Vec<vocabulary::terms::ActionCost>,
+        additional: Vec<magic_vocabulary::terms::ActionCost>,
     ) -> bool {
     }
 
@@ -61,7 +61,7 @@ impl PendingFreeCast {
     pub(crate) fn insert_unpaid_cost(
         commands: &mut Commands,
         moved: Entity,
-        alternative: &vocabulary::terms::ActionCost,
+        alternative: &magic_vocabulary::terms::ActionCost,
     ) {
         commands.entity(moved).insert(stack::UnpaidCost {
             mana: alternative.pay.mana,

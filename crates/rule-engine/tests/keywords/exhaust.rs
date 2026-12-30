@@ -7,9 +7,10 @@ use crate::events;
 use crate::mana;
 use crate::rules;
 use crate::testing::*;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
-const HAZARD_OF_THE_DUNES: Card = Card::from_reference(vocabulary::testing::HAZARD_OF_THE_DUNES);
+const HAZARD_OF_THE_DUNES: Card =
+    Card::from_reference(magic_vocabulary::testing::HAZARD_OF_THE_DUNES);
 
 #[test]
 fn exhaust_activates_only_once() -> TestResult {

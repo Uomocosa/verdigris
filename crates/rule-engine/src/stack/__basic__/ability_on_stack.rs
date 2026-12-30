@@ -4,7 +4,7 @@ use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::stack;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct AbilityOnStack {

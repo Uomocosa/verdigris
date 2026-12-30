@@ -3,7 +3,7 @@ use bevy::prelude::{Commands, Entity, MessageWriter};
 use crate::actions;
 use crate::cards;
 use crate::stack;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn offer_additional_costs(
     pending: &stack::PendingFreeCast,

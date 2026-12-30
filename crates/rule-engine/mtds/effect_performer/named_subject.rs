@@ -1,9 +1,9 @@
 use crate::events;
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::ArgValue;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::ArgValue;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn named_subject<E: Event>(
     _performer: &rules::EffectPerformer,
@@ -50,8 +50,8 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::logic;
-    use vocabulary::terms;
+    use magic_vocabulary::logic;
+    use magic_vocabulary::terms;
 
     use super::named_subject;
 

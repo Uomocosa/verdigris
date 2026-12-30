@@ -1,5 +1,5 @@
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub const fn with_pair(
     mut follow_up: rules::FollowUp,
@@ -14,8 +14,8 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::logic::event::Event as _;
-    use vocabulary::terms;
+    use magic_vocabulary::logic::event::Event as _;
+    use magic_vocabulary::terms;
 
     use super::with_pair;
 

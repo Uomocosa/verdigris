@@ -1,7 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::resource::Resource;
+use magic_vocabulary::logic::Outcome;
 use std::collections::HashMap;
-use vocabulary::logic::Outcome;
 
 use crate::players;
 
@@ -35,28 +35,30 @@ impl WasmMill {
 
     pub(crate) fn translate_player(
         &self,
-        player: vocabulary::terms::PlayerId,
+        player: magic_vocabulary::terms::PlayerId,
     ) -> Result<players::PlayerId, String> {
     }
 
     pub(crate) fn translate_zone(
         &self,
-        zone: vocabulary::terms::Zone,
-    ) -> Result<vocabulary::terms::Zone, String> {
+        zone: magic_vocabulary::terms::Zone,
+    ) -> Result<magic_vocabulary::terms::Zone, String> {
     }
 }
 
 impl WasmMill {
     pub(crate) fn translate_subject(
         &self,
-        subject: vocabulary::terms::Subject,
-    ) -> Result<vocabulary::terms::Subject, String> {
+        subject: magic_vocabulary::terms::Subject,
+    ) -> Result<magic_vocabulary::terms::Subject, String> {
         match subject {
-            vocabulary::terms::Subject::One(vocabulary::terms::ArgRef::Entity(entity)) => Ok(
-                vocabulary::terms::Subject::One(vocabulary::terms::ArgRef::Entity(
-                    *self.translate_player(vocabulary::terms::PlayerId(entity))?,
-                )),
-            ),
+            magic_vocabulary::terms::Subject::One(magic_vocabulary::terms::ArgRef::Entity(
+                entity,
+            )) => Ok(magic_vocabulary::terms::Subject::One(
+                magic_vocabulary::terms::ArgRef::Entity(
+                    *self.translate_player(magic_vocabulary::terms::PlayerId(entity))?,
+                ),
+            )),
             other => Ok(other),
         }
     }
@@ -65,7 +67,7 @@ impl WasmMill {
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
-    use vocabulary::logic::{Action, PutObjects};
+    use magic_vocabulary::logic::{Action, PutObjects};
 
     use crate::players;
     use crate::sdk::WasmMill;
@@ -84,25 +86,25 @@ mod tests {
             outcome.actions.first(),
             Some(&Action::Put {
                 objects: PutObjects::TopOf {
-                    zone: vocabulary::LIBRARY.of(player).into(),
+                    zone: magic_vocabulary::LIBRARY.of(player).into(),
                     count: 5,
                 },
-                zone: vocabulary::EXILE.of(player),
+                zone: magic_vocabulary::EXILE.of(player),
             })
         );
-        let guest_subject = vocabulary::terms::Subject::One(vocabulary::terms::ArgRef::Entity(
-            Entity::from_bits(1),
-        ));
+        let guest_subject = magic_vocabulary::terms::Subject::One(
+            magic_vocabulary::terms::ArgRef::Entity(Entity::from_bits(1)),
+        );
         assert_eq!(
             wasm.translate_subject(guest_subject),
-            Ok(vocabulary::terms::Subject::One(
-                vocabulary::terms::ArgRef::Entity(*player)
+            Ok(magic_vocabulary::terms::Subject::One(
+                magic_vocabulary::terms::ArgRef::Entity(*player)
             )),
             "the first issued handle is 1, for this player"
         );
         assert!(
-            wasm.translate_subject(vocabulary::terms::Subject::One(
-                vocabulary::terms::ArgRef::Entity(Entity::from_bits(424_242))
+            wasm.translate_subject(magic_vocabulary::terms::Subject::One(
+                magic_vocabulary::terms::ArgRef::Entity(Entity::from_bits(424_242))
             ))
             .is_err(),
             "an unknown handle inside a subject is refused"

@@ -8,7 +8,7 @@ pub fn known_subtypes(
     answers: &rules::Rules,
     entity: Entity,
     found: &bevy::ecs::world::EntityRef<'_>,
-) -> Vec<vocabulary::terms::SubtypeId> {
+) -> Vec<magic_vocabulary::terms::SubtypeId> {
     if found.contains::<cards::PhasedOut>() {
         return Vec::new();
     }
@@ -42,7 +42,7 @@ mod tests {
                 let found = answers.entities.get(*mountain).unwrap();
                 let subtypes = known_subtypes(&answers, *mountain, &found);
                 assert!(
-                    subtypes.contains(&vocabulary::terms::SubtypeId("205.3i/mountain")),
+                    subtypes.contains(&magic_vocabulary::terms::SubtypeId("205.3i/mountain")),
                     "a library Mountain's printed subtypes are known"
                 );
             })

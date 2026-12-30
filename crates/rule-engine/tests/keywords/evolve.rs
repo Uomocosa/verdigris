@@ -6,7 +6,7 @@ use crate::{BATTLEFIELD, HAND};
 
 #[test]
 fn evolve_puts_a_counter_when_a_larger_creature_enters() -> TestResult {
-    const CLOUDFIN_RAPTOR: Card = Card::from_reference(vocabulary::testing::CLOUDFIN_RAPTOR);
+    const CLOUDFIN_RAPTOR: Card = Card::from_reference(magic_vocabulary::testing::CLOUDFIN_RAPTOR);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([CLOUDFIN_RAPTOR])
             .hand([GRIZZLY_BEARS, GRIZZLY_BEARS, GIANT_GROWTH])
@@ -42,7 +42,7 @@ fn evolve_puts_a_counter_when_a_larger_creature_enters() -> TestResult {
 
 #[test]
 fn evolve_ignores_an_entering_creature_that_is_not_larger() -> TestResult {
-    const CLOUDFIN_RAPTOR: Card = Card::from_reference(vocabulary::testing::CLOUDFIN_RAPTOR);
+    const CLOUDFIN_RAPTOR: Card = Card::from_reference(magic_vocabulary::testing::CLOUDFIN_RAPTOR);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([CLOUDFIN_RAPTOR]).hand([CLOUDFIN_RAPTOR]).mana_pool(mana![U]),
         P2,

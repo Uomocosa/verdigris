@@ -2,12 +2,15 @@ use bevy::prelude::Entity;
 
 use crate::rules;
 
-pub fn cast_keywords(answers: &rules::Rules, spell: Entity) -> Vec<vocabulary::logic::Keyword> {
+pub fn cast_keywords(
+    answers: &rules::Rules,
+    spell: Entity,
+) -> Vec<magic_vocabulary::logic::Keyword> {
     let Ok(definition) = answers.definitions.get(spell) else {
         return Vec::new();
     };
     let has_effect = answers.effects.iter().any(|effect| effect.affected == spell);
-    let mut keywords: Vec<vocabulary::logic::Keyword> = if has_effect {
+    let mut keywords: Vec<magic_vocabulary::logic::Keyword> = if has_effect {
         answers.characteristics(spell, false).keywords
     } else {
         definition.keywords().collect()
@@ -57,10 +60,8 @@ mod tests {
                     .map_or_default(|definition| definition.keywords().collect());
                 assert_eq!(cast_keywords(&answers, *think_twice), printed);
                 assert!(
-                    cast_keywords(&answers, *think_twice)
-                        .iter()
-                        .any(|keyword| keyword.id
-                            == vocabulary::terms::KeywordId("702.34a/flashback")),
+                    cast_keywords(&answers, *think_twice).iter().any(|keyword| keyword.id
+                        == magic_vocabulary::terms::KeywordId("702.34a/flashback")),
                     "702.34a: flashback is among the spell's cast keywords"
                 );
             })

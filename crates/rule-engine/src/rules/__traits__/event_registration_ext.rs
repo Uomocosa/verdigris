@@ -10,7 +10,7 @@ use crate::RuleSet;
 use crate::SettleEvents;
 use crate::history;
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub trait EventRegistrationExt {
     fn register(app: &mut App);
@@ -42,8 +42,8 @@ mod tests {
     use crate::events::Draw;
     use crate::rules::traits::event_registration_ext::EventRegistrationExt;
     use crate::{Attempt, Did, May, Resolve};
-    use vocabulary::logic::event::Event;
-    use vocabulary::terms::EventId;
+    use magic_vocabulary::logic::event::Event;
+    use magic_vocabulary::terms::EventId;
 
     #[test]
     fn test_usage() {

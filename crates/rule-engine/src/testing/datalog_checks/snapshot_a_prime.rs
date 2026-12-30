@@ -9,10 +9,12 @@ pub fn snapshot_a_prime() -> Result<testing::SnapshotAPrime, testing::TestError>
         testing::P1.battlefield([testing::GRIZZLY_BEARS]),
         testing::P2.battlefield([testing::WATCHWOLF]),
     ]);
-    let [bears] =
-        game.player(p1).cards_in(vocabulary::BATTLEFIELD).exactly::<1>(testing::GRIZZLY_BEARS)?;
+    let [bears] = game
+        .player(p1)
+        .cards_in(magic_vocabulary::BATTLEFIELD)
+        .exactly::<1>(testing::GRIZZLY_BEARS)?;
     let [wolf] =
-        game.player(p2).cards_in(vocabulary::BATTLEFIELD).exactly::<1>(testing::WATCHWOLF)?;
+        game.player(p2).cards_in(magic_vocabulary::BATTLEFIELD).exactly::<1>(testing::WATCHWOLF)?;
     Ok(testing::SnapshotAPrime {
         game,
         bears: *bears,

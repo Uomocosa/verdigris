@@ -49,7 +49,7 @@ mod tests {
     use crate::mana;
     use crate::stack;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -70,7 +70,7 @@ mod tests {
                 p1.id,
                 &stack::PaymentChoice {
                     colors: vec![terms::Color::White],
-                    with: terms::CostPart::tap_exactly(1, vocabulary::card_text::creature()),
+                    with: terms::CostPart::tap_exactly(1, magic_vocabulary::card_text::creature()),
                 },
                 &cost![3, W],
             )

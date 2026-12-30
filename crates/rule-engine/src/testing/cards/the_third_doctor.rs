@@ -6,8 +6,8 @@ pub const THE_THIRD_DOCTOR: Card = Card {
         card! {
             cards::creature("The Third Doctor", cost![2, G, U], pt!(2, 2))
                 .supertype(cards::Supertype::Legendary)
-                .subtype(vocabulary::TIME_LORD)
-                .subtype(vocabulary::DOCTOR);
+                .subtype(magic_vocabulary::TIME_LORD)
+                .subtype(magic_vocabulary::DOCTOR);
             trample(),
         }
     },

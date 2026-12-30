@@ -94,7 +94,7 @@ mod tests {
     use frogmyr::Facts;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::history_facts;
 

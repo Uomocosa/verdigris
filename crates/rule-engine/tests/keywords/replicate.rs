@@ -27,13 +27,15 @@ fn multiple_instances_of_replicate_each_pay_separately() -> TestResult {
     );
     assert_eq!(
         game.get::<stack::CastWithAdditionalCosts>(copies[0])
-            .map(|marker| marker.times_paid(vocabulary::terms::KeywordId("702.56a/replicate"), 1)),
+            .map(|marker| marker
+                .times_paid(magic_vocabulary::terms::KeywordId("702.56a/replicate"), 1)),
         Some(1),
         "702.56b: the copy carries the second instance's payment"
     );
     assert_eq!(
         game.get::<stack::CastWithAdditionalCosts>(copies[0])
-            .map(|marker| marker.times_paid(vocabulary::terms::KeywordId("702.56a/replicate"), 0)),
+            .map(|marker| marker
+                .times_paid(magic_vocabulary::terms::KeywordId("702.56a/replicate"), 0)),
         Some(0),
         "702.56b: the first instance was not paid"
     );

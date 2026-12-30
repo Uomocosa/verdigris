@@ -9,7 +9,7 @@ use crate::datalog;
 use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn build_pick_program(
     answers: &rules::Rules,
@@ -225,7 +225,7 @@ mod tests {
             player: p1.id,
             source: None,
             among: actions::Candidates::Matching {
-                filter: effects::Filter::from(vocabulary::logic::Condition::Enchanted),
+                filter: effects::Filter::from(magic_vocabulary::logic::Condition::Enchanted),
                 context: events::AbilityContext {
                     spell_or_ability: *bears,
                 },

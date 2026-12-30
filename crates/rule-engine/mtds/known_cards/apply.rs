@@ -1,4 +1,4 @@
-use vocabulary::logic::{CardRequest, Cards};
+use magic_vocabulary::logic::{CardRequest, Cards};
 
 use crate::mtds;
 use crate::sdk;
@@ -23,7 +23,7 @@ pub fn apply(known: &mut sdk::KnownCards, cards: &Cards) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::logic::{CardDefinition, Cards};
+    use magic_vocabulary::logic::{CardDefinition, Cards};
 
     use crate::sdk::KnownCards;
     use crate::testing::GRIZZLY_BEARS;

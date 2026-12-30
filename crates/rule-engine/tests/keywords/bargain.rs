@@ -8,7 +8,7 @@ use crate::{BATTLEFIELD, GRAVEYARD, LIBRARY};
 #[test]
 fn casting_candy_grapple_bargained_by_sacrificing_an_artifact_gives_minus_five_minus_five()
 -> TestResult {
-    const FROST_GIANT: Card = Card::from_reference(vocabulary::testing::FROST_GIANT);
+    const FROST_GIANT: Card = Card::from_reference(magic_vocabulary::testing::FROST_GIANT);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([ORNITHOPTER, GRIZZLY_BEARS]).hand([CANDY_GRAPPLE]).mana_pool(mana![1, B]),
         P2.battlefield([FROST_GIANT]),
@@ -42,7 +42,7 @@ fn casting_candy_grapple_bargained_by_sacrificing_an_artifact_gives_minus_five_m
 
 #[test]
 fn casting_candy_grapple_without_bargain_gives_minus_three_minus_three() -> TestResult {
-    const FROST_GIANT: Card = Card::from_reference(vocabulary::testing::FROST_GIANT);
+    const FROST_GIANT: Card = Card::from_reference(magic_vocabulary::testing::FROST_GIANT);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([ORNITHOPTER]).hand([CANDY_GRAPPLE]).mana_pool(mana![1, B]),
         P2.battlefield([FROST_GIANT]),
@@ -66,7 +66,7 @@ fn casting_candy_grapple_without_bargain_gives_minus_three_minus_three() -> Test
 #[test]
 fn casting_candy_grapple_bargained_by_sacrificing_a_token_gives_minus_five_minus_five() -> TestResult
 {
-    const FROST_GIANT: Card = Card::from_reference(vocabulary::testing::FROST_GIANT);
+    const FROST_GIANT: Card = Card::from_reference(magic_vocabulary::testing::FROST_GIANT);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([DECAYED_ZOMBIE_TOKEN]).hand([CANDY_GRAPPLE]).mana_pool(mana![1, B]),
         P2.battlefield([FROST_GIANT]),
@@ -95,7 +95,7 @@ fn casting_candy_grapple_bargained_by_sacrificing_a_token_gives_minus_five_minus
 #[test]
 fn casting_candy_grapple_bargained_by_sacrificing_an_enchantment_gives_minus_five_minus_five()
 -> TestResult {
-    const FROST_GIANT: Card = Card::from_reference(vocabulary::testing::FROST_GIANT);
+    const FROST_GIANT: Card = Card::from_reference(magic_vocabulary::testing::FROST_GIANT);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([ENCHANTRESS_PRESENCE]).hand([CANDY_GRAPPLE]).mana_pool(mana![1, B]),
         P2.battlefield([FROST_GIANT]),
@@ -124,9 +124,9 @@ fn casting_candy_grapple_bargained_by_sacrificing_an_enchantment_gives_minus_fiv
 #[test]
 fn sacrificing_perilous_myr_for_bargain_puts_its_dies_trigger_on_the_stack_after_the_spell_is_cast()
 -> TestResult {
-    const FROST_GIANT: Card = Card::from_reference(vocabulary::testing::FROST_GIANT);
+    const FROST_GIANT: Card = Card::from_reference(magic_vocabulary::testing::FROST_GIANT);
     const MONASTERY_SWIFTSPEAR: Card =
-        Card::from_reference(vocabulary::testing::MONASTERY_SWIFTSPEAR);
+        Card::from_reference(magic_vocabulary::testing::MONASTERY_SWIFTSPEAR);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([PERILOUS_MYR, MONASTERY_SWIFTSPEAR])
             .hand([CANDY_GRAPPLE])

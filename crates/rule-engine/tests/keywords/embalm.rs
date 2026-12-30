@@ -2,7 +2,7 @@ use crate::cards;
 use crate::mana;
 use crate::testing::*;
 use crate::{BATTLEFIELD, EXILE, GRAVEYARD};
-use vocabulary::{CAT, ZOMBIE};
+use magic_vocabulary::{CAT, ZOMBIE};
 
 #[test]
 fn embalm_exiles_the_cat_and_creates_a_white_zombie_cat_token_with_lifelink_and_no_mana_cost()
@@ -34,7 +34,7 @@ fn embalm_exiles_the_cat_and_creates_a_white_zombie_cat_token_with_lifelink_and_
         })
     );
     assert!(
-        definition.keywords().any(|keyword| keyword == vocabulary::keywords::lifelink()),
+        definition.keywords().any(|keyword| keyword == magic_vocabulary::keywords::lifelink()),
         "the token is a copy, so it keeps lifelink"
     );
     Ok(())

@@ -36,7 +36,7 @@ pub fn collect_paid(
 mod tests {
     use crate::datalog;
     use crate::rules;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::collect_paid;
 

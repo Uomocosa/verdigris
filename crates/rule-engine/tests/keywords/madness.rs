@@ -9,7 +9,7 @@ use crate::testing::*;
 use crate::turns;
 use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND};
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn two_madness_cards_discarded_at_once_each_trigger_in_the_owners_order() -> TestResult {

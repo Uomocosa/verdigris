@@ -103,7 +103,7 @@ fn link(
     commands: &mut Commands,
     linked: &mut Query<&mut cards::LinkedObjects>,
     object: Entity,
-    designation: vocabulary::terms::Designation,
+    designation: magic_vocabulary::terms::Designation,
     to: Entity,
 ) {
     if let Ok(mut held) = linked.get_mut(object) {

@@ -1,11 +1,11 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, ParamSet, Query, ResMut};
-use vocabulary::keywords::r702_94a_miracle::MIRACLE_REVEALED;
-use vocabulary::logic::Event;
-use vocabulary::logic::event_args::EventArgs;
-use vocabulary::terms;
-use vocabulary::terms::KeywordId;
+use magic_vocabulary::keywords::r702_94a_miracle::MIRACLE_REVEALED;
+use magic_vocabulary::logic::Event;
+use magic_vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::terms;
+use magic_vocabulary::terms::KeywordId;
 
 use crate::FIRST_CARD_DRAWN_THIS_TURN;
 use crate::MAY;

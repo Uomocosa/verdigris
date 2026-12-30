@@ -241,7 +241,7 @@ fn an_equipment_phasing_out_directly_and_indirectly_at_once_phases_out_indirectl
 
 #[test]
 fn a_reconfigured_equipment_is_still_not_a_creature_when_both_phase_back_in() -> TestResult {
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([REALITY_RIPPLE, TIME_AND_TIDE])
@@ -305,7 +305,7 @@ fn a_phased_out_permanent_generates_no_static_ability() -> TestResult {
                         .characteristics(*lymph, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == vocabulary::keywords::frenzy(1).id),
+                        .any(|keyword| keyword.id == magic_vocabulary::keywords::frenzy(1).id),
                     expected,
                     "702.26b: a phased-out source generates no static ability"
                 );

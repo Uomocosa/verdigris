@@ -5,7 +5,7 @@ use crate::rules;
 
 pub fn matches_banding_quality(
     answers: &rules::Rules,
-    quality: &vocabulary::logic::Filter,
+    quality: &magic_vocabulary::logic::Filter,
     holder: Entity,
     candidate: Entity,
 ) -> bool {
@@ -35,7 +35,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let creatures = vocabulary::card_text::creature();
+                let creatures = magic_vocabulary::card_text::creature();
                 assert!(matches_banding_quality(
                     &answers, &creatures, *bears, *bears
                 ));

@@ -2,7 +2,7 @@ use crate::events;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::logic::event_args::EventArgs;
 
 pub fn resolve_new_object_in<E: EventArgs>(
     answers: &rules::Rules,

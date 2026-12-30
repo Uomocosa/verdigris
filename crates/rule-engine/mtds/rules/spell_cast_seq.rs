@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
 use frogmyr::Value;
 
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::events;
 use crate::history;

@@ -9,7 +9,7 @@ pub fn with_keyword_abilities(
     let mut granted: Vec<(usize, effects::Modification)> = Vec::new();
     let present = characteristics.keywords.clone();
     for (place, (keyword, current)) in
-        vocabulary::logic::Keyword::instances_in_order(characteristics.keywords.clone())
+        magic_vocabulary::logic::Keyword::instances_in_order(characteristics.keywords.clone())
             .into_iter()
             .enumerate()
     {
@@ -21,8 +21,8 @@ pub fn with_keyword_abilities(
                 .map(|modification| (place, modification)),
         );
     }
-    let mut before_own: Vec<vocabulary::logic::Effect> = Vec::new();
-    let mut after_own: Vec<vocabulary::logic::Effect> = Vec::new();
+    let mut before_own: Vec<magic_vocabulary::logic::Effect> = Vec::new();
+    let mut after_own: Vec<magic_vocabulary::logic::Effect> = Vec::new();
     for (place, modification) in granted {
         match modification {
             effects::Modification::Triggered(ability) => {
@@ -60,7 +60,7 @@ pub fn with_keyword_abilities(
         }
     }
     let own = characteristics.spell_ability.take();
-    let mut spell_ability: Option<vocabulary::logic::Effect> = None;
+    let mut spell_ability: Option<magic_vocabulary::logic::Effect> = None;
     for effect in before_own.into_iter().chain(own).chain(after_own) {
         spell_ability = Some(match spell_ability {
             Some(combined) => combined.append_last(effect),

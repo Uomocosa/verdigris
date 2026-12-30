@@ -5,8 +5,8 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::zones;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn perform_shuffle_effects<E: Event>(
     performer: &rules::EffectPerformer,
@@ -104,7 +104,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::perform_shuffle_effects;
 

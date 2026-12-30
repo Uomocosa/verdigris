@@ -1,8 +1,8 @@
 use bevy::prelude::Commands;
 
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
 
 pub fn perform_counting_casts_with_context<E: Event>(
     _follow_up: &rules::FollowUp,
@@ -35,7 +35,7 @@ mod tests {
     use crate::events;
     use crate::testing::*;
     use crate::{effects, rules};
-    use vocabulary::logic::event::Event as _;
+    use magic_vocabulary::logic::event::Event as _;
 
     use super::perform_counting_casts_with_context;
 

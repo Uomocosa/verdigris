@@ -1,7 +1,7 @@
 use bevy::prelude::Component;
 
 use crate::cards;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct CastWithAdditionalCosts {

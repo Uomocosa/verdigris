@@ -3,7 +3,7 @@ use bevy::prelude::Entity;
 use crate::cards;
 use crate::rules;
 use crate::stack;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn announced_form(answers: &rules::Rules, entity: Entity) -> terms::CastForm {
     if let Some(split) =
@@ -53,7 +53,7 @@ mod tests {
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::announced_form;
 

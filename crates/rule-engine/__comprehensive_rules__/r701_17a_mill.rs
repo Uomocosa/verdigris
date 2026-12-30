@@ -1,6 +1,6 @@
 use crate::events;
 use crate::sdk::prelude::*;
-use vocabulary::prelude::*;
+use magic_vocabulary::prelude::*;
 
 /// 701.17a For a player to mill a number of cards, that player puts that many cards from the top
 /// of their library into their graveyard.

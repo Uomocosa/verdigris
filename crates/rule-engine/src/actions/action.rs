@@ -9,7 +9,7 @@ use crate::players;
 pub enum Action {
     ActivateAbility {
         source: Entity,
-        ability: vocabulary::terms::AbilityIndex,
+        ability: magic_vocabulary::terms::AbilityIndex,
     },
     ActivateManaAbility {
         source: Entity,
@@ -17,7 +17,7 @@ pub enum Action {
     },
     Cast {
         spell: Entity,
-        form: vocabulary::terms::CastForm,
+        form: magic_vocabulary::terms::CastForm,
     },
     Play(Entity),
     Foretell(Entity),
@@ -46,12 +46,12 @@ impl Action {
     pub const fn cast(spell: Entity) -> Self {
         Self::Cast {
             spell,
-            form: vocabulary::terms::CastForm::Normal,
+            form: magic_vocabulary::terms::CastForm::Normal,
         }
     }
 
     #[must_use]
-    pub const fn from_cast_in_form(spell: Entity, form: vocabulary::terms::CastForm) -> Self {
+    pub const fn from_cast_in_form(spell: Entity, form: magic_vocabulary::terms::CastForm) -> Self {
         Self::Cast { spell, form }
     }
 
@@ -136,15 +136,15 @@ mod tests {
             actions::Action::cast(spell),
             actions::Action::Cast {
                 spell,
-                form: vocabulary::terms::CastForm::Normal,
+                form: magic_vocabulary::terms::CastForm::Normal,
             }
         );
         assert_ne!(
             actions::Action::cast(spell),
             actions::Action::from_cast_in_form(
                 spell,
-                vocabulary::terms::CastForm::Alternative(
-                    vocabulary::terms::KeywordId("702.34a/flashback",),
+                magic_vocabulary::terms::CastForm::Alternative(
+                    magic_vocabulary::terms::KeywordId("702.34a/flashback",),
                     0
                 ),
             )

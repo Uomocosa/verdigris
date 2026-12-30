@@ -1,6 +1,6 @@
 use crate::rules;
 
-pub fn eval_count_condition<E: vocabulary::logic::event::Event>(
+pub fn eval_count_condition<E: magic_vocabulary::logic::event::Event>(
     rules: &rules::Rules,
     condition: &rules::Condition,
     event: &E,

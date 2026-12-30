@@ -119,7 +119,7 @@ mod tests {
 
     use crate::datalog;
     use crate::mtds::solver::history_facts;
-    use vocabulary::logic::Event;
+    use magic_vocabulary::logic::Event;
 
     use crate::cards;
     use crate::counters;
@@ -485,7 +485,8 @@ mod tests {
                 );
                 assert!(
                     answers.eval_for_trigger(
-                        &vocabulary::card_text::subtype(vocabulary::prelude::ELEMENTAL).of(THIS),
+                        &magic_vocabulary::card_text::subtype(magic_vocabulary::prelude::ELEMENTAL)
+                            .of(THIS),
                         &context,
                         None
                     ),

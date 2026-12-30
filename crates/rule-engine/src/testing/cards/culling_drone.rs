@@ -5,8 +5,8 @@ pub const CULLING_DRONE: Card = Card {
     definition: || {
         card! {
             cards::creature("Culling Drone", cost![1, B], pt!(2, 2))
-                .subtype(vocabulary::ELDRAZI)
-                .subtype(vocabulary::DRONE);
+                .subtype(magic_vocabulary::ELDRAZI)
+                .subtype(magic_vocabulary::DRONE);
             devoid(),
             ingest(),
         }

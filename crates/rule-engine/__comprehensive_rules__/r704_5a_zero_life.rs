@@ -1,5 +1,5 @@
 use crate::Game;
-use vocabulary::prelude::*;
+use magic_vocabulary::prelude::*;
 
 /// 704.5a If a player has 0 or less life, that player loses the game.
 pub fn r704_5a_zero_life(game: Game) -> Outcome {

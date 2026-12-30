@@ -197,7 +197,7 @@ mod tests {
     use crate::mana;
     use crate::testing::*;
     use crate::{BATTLEFIELD, HAND};
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn gemrazer_merged_under_the_target_gives_it_the_bears_characteristics_and_all_abilities()
@@ -245,11 +245,11 @@ mod tests {
                 "729.2a: the topmost component's name"
             );
             assert!(
-                permanent.keywords.contains(&vocabulary::keywords::reach()),
+                permanent.keywords.contains(&magic_vocabulary::keywords::reach()),
                 "702.140e: all abilities of each card that represents it (reach)"
             );
             assert!(
-                permanent.keywords.contains(&vocabulary::keywords::trample()),
+                permanent.keywords.contains(&magic_vocabulary::keywords::trample()),
                 "702.140e: all abilities of each card that represents it (trample)"
             );
         })

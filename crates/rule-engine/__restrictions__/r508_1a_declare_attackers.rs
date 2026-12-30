@@ -36,11 +36,11 @@ pub fn r508_1a_declare_attackers() -> Vec<rules::Restriction> {
     vec![
         forbid(!Attack::ATTACKER.is::<cards::Creature>()).citing(attack::NOT_A_CREATURE),
         forbid(
-            !Attack::ATTACKER.is_a(vocabulary::card_text::permanent())
+            !Attack::ATTACKER.is_a(magic_vocabulary::card_text::permanent())
                 | !rules::active_player(Attack::ATTACKER.controller()),
         )
         .citing(attack::NOT_CONTROLLED),
-        forbid(Attack::ATTACKER.is_a(vocabulary::card_text::tapped())).citing(attack::TAPPED),
+        forbid(Attack::ATTACKER.is_a(magic_vocabulary::card_text::tapped())).citing(attack::TAPPED),
         forbid(Attack::ATTACKER.is::<cards::SummoningSick>()).citing(attack::SUMMONING_SICK),
     ]
 }
@@ -65,7 +65,7 @@ mod tests {
     use crate::testing::TEST_BATTLE_FERVOR;
     use crate::testing::TestResult;
     use crate::testing::WALKING_CORPSE;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::*;
 

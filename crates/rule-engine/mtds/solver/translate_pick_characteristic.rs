@@ -5,7 +5,7 @@ use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn translate_pick_characteristic(
     answers: &rules::Rules,
@@ -69,7 +69,7 @@ mod tests {
     use frogmyr::Literal;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::THIS;
+    use magic_vocabulary::THIS;
 
     use super::translate_pick_characteristic;
 

@@ -1,6 +1,6 @@
 use crate::testing::prelude::*;
-use vocabulary::FORTIFICATION;
-use vocabulary::prelude::fortify;
+use magic_vocabulary::FORTIFICATION;
+use magic_vocabulary::prelude::fortify;
 
 pub const TEST_FORTIFICATION: Card = Card {
     name: TestCardName("Test Fortification"),

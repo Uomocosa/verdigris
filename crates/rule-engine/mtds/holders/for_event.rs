@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use bevy::prelude::Entity;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::datalog;
 use crate::rules;

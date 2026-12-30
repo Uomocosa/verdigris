@@ -1,4 +1,4 @@
-use vocabulary::logic::{Action, Outcome, PutObjects};
+use magic_vocabulary::logic::{Action, Outcome, PutObjects};
 
 use crate::rules;
 use crate::sdk;
@@ -34,7 +34,7 @@ pub fn carry_outcome(
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::{Entity, MessageReader};
-    use vocabulary::logic::{Action, Outcome};
+    use magic_vocabulary::logic::{Action, Outcome};
 
     use crate::Attempt;
     use crate::events;

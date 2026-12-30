@@ -3,8 +3,8 @@ use bevy::prelude::Entity;
 use crate::events;
 use crate::rules;
 use crate::{cards, players, stack};
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn perform_damage_effect<E: Event>(
     _performer: &rules::EffectPerformer,
@@ -42,7 +42,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::perform_damage_effect;
 

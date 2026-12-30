@@ -4,14 +4,14 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn special_action_move(
     answers: &rules::Rules,
     card: Entity,
     player: players::PlayerId,
     cause: rules::EventId,
-    keyword: vocabulary::terms::KeywordId,
+    keyword: magic_vocabulary::terms::KeywordId,
 ) -> Option<rules::SpecialActionMove> {
     let definition = answers.definitions.get(card).ok()?;
     let action = definition.special_action_for(keyword)?;
@@ -84,10 +84,12 @@ pub fn special_action_move(
     let mut designations = designations.into_iter();
     let then = designations.next().map(|first| {
         let mark = |designation: terms::Designation| {
-            vocabulary::card_text::becomes(designation).object_from(terms::ArgRef::NewObjectIn {
-                object: events::MoveToZone::OBJECT,
-                zone: events::MoveToZone::TO,
-            })
+            magic_vocabulary::card_text::becomes(designation).object_from(
+                terms::ArgRef::NewObjectIn {
+                    object: events::MoveToZone::OBJECT,
+                    zone: events::MoveToZone::TO,
+                },
+            )
         };
         designations.fold(mark(first), |so_far, designation| {
             so_far & mark(designation)
@@ -129,11 +131,15 @@ mod tests {
                 &answers.rules,
                 *saw,
                 p1.id,
-                vocabulary::terms::EventId("702.143a/foretell"),
-                vocabulary::terms::KeywordId("702.143a/foretell"),
+                magic_vocabulary::terms::EventId("702.143a/foretell"),
+                magic_vocabulary::terms::KeywordId("702.143a/foretell"),
             )
             .expect("702.143a: the foretell special action plans its exile move");
-            assert_eq!(planned.cost, vocabulary::cost![2], "116.2h: pay {{2}}");
+            assert_eq!(
+                planned.cost,
+                magic_vocabulary::cost![2],
+                "116.2h: pay {{2}}"
+            );
             let then = planned.movement.then.expect("face down and foretold marks");
             assert!(
                 format!("{then:?}").contains("702.143c/foretold"),

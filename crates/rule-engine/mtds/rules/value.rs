@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::logic::value_rule::ValueRule;
+use magic_vocabulary::logic::value_rule::ValueRule;
 
 pub fn value<V: ValueRule>(answers: &rules::Rules, entity: Entity) -> rules::Limit {
     let mut limit = V::default();

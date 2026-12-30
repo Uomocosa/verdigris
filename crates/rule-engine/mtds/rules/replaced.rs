@@ -1,5 +1,5 @@
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn replaced<E: Event>(
     answers: &rules::Rules,

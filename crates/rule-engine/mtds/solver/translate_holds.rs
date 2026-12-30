@@ -150,7 +150,7 @@ mod tests {
     use frogmyr::Term;
     use frogmyr::Value;
     use frogmyr::rules;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::translate_holds;
     use crate::testing;
@@ -249,7 +249,7 @@ mod tests {
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
         let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
         let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>()[0].head.clone();
-        let quality = vocabulary::card_text::color(cards::Color::Black)
+        let quality = magic_vocabulary::card_text::color(cards::Color::Black)
             .of(rules::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY));
         let mut holds = Vec::new();
         let mut next_hold = 0;
@@ -397,9 +397,10 @@ mod tests {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let condition =
-            (!rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Land)))
-                .of(events::Play::CARD);
+        let condition = (!rules::Condition::from(magic_vocabulary::card_text::card_type(
+            cards::CardType::Land,
+        )))
+        .of(events::Play::CARD);
         let root = translate_holds(
             &condition,
             &CARD,
@@ -486,9 +487,9 @@ mod tests {
     #[test]
     fn exactly_one_holds_only_for_one_matching_creature() {
         let condition = rules::Condition::CountOf(
-            Box::new(rules::Condition::from(vocabulary::card_text::card_type(
-                cards::CardType::Creature,
-            ))),
+            Box::new(rules::Condition::from(
+                magic_vocabulary::card_text::card_type(cards::CardType::Creature),
+            )),
             rules::Comparison::Exactly(1),
         );
         for (creatures, expected) in [
@@ -537,9 +538,9 @@ mod tests {
     #[test]
     fn or_less_one_holds_at_zero_and_one_matching_creatures() {
         let condition = rules::Condition::CountOf(
-            Box::new(rules::Condition::from(vocabulary::card_text::card_type(
-                cards::CardType::Creature,
-            ))),
+            Box::new(rules::Condition::from(
+                magic_vocabulary::card_text::card_type(cards::CardType::Creature),
+            )),
             rules::Comparison::OrLess(1),
         );
         for (creatures, expected) in [
@@ -600,9 +601,9 @@ mod tests {
         ];
         for comparison in comparisons {
             let condition = rules::Condition::CountOf(
-                Box::new(rules::Condition::from(vocabulary::card_text::card_type(
-                    cards::CardType::Creature,
-                ))),
+                Box::new(rules::Condition::from(
+                    magic_vocabulary::card_text::card_type(cards::CardType::Creature),
+                )),
                 comparison.clone(),
             );
             for count in 0_i32..=3 {
@@ -660,15 +661,15 @@ mod tests {
             rules::Condition::Enchanted,
             rules::Condition::Each(rules::Players::You, Box::new(rules::life().is(rules::Value(20).or_more()))),
             rules::Condition::AnyPlayer(rules::Players::All, Box::new(rules::life().is(rules::Value(20).or_more()))),
-            rules::Condition::ArgCounter(rules::ArgId("kind"), vocabulary::TIME),
+            rules::Condition::ArgCounter(rules::ArgId("kind"), magic_vocabulary::TIME),
             rules::Condition::ArgAtLeastRemainingToughness(events::DealDamage::AMOUNT),
             rules::Condition::Count(events::DealDamage::AMOUNT, rules::Comparison::OrMore(1)),
             rules::Condition::CausedBy(RESOLUTION_CAUSE),
             rules::Condition::EventIs(events::Attack::ID, rules::ArgRef::Arg(events::Attack::ATTACKER)),
-            rules::Condition::Defines(vocabulary::ATTACK.named().unwrap()),
-            rules::Condition::EachAssigned(Box::new(vocabulary::card_text::permanent()), vocabulary::LETHAL_DAMAGE.named().unwrap()),
-            rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback"), 0),
-            rules::Condition::PaidAdditionalCost(vocabulary::terms::KeywordId("702.33a/kicker"), 0),
+            rules::Condition::Defines(magic_vocabulary::ATTACK.named().unwrap()),
+            rules::Condition::EachAssigned(Box::new(magic_vocabulary::card_text::permanent()), magic_vocabulary::LETHAL_DAMAGE.named().unwrap()),
+            rules::Condition::PaidAlternativeCost(magic_vocabulary::terms::KeywordId("702.34a/flashback"), 0),
+            rules::Condition::PaidAdditionalCost(magic_vocabulary::terms::KeywordId("702.33a/kicker"), 0),
         ];
         let sampled: Vec<Sample> = templates.iter().map(sample).collect();
         assert_eq!(sampled.len(), 15, "known_gaps: one template per gap variant");

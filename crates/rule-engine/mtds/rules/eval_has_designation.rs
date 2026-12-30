@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::cards;
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn eval_has_designation(
     answers: &rules::Rules,

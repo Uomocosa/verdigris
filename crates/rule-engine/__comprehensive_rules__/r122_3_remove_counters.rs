@@ -92,8 +92,8 @@ fn push_counter_removal_triggers(
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::Entity;
-    use vocabulary::TIME;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::TIME;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::PLUS_ONE_PLUS_ONE;
     use crate::events;

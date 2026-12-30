@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::cards;
 use crate::stack;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FreeCast {

@@ -4,8 +4,8 @@ use crate::{BATTLEFIELD, GRAVEYARD, HAND};
 
 #[test]
 fn cyclonic_rift_cast_for_overload_returns_each_opponent_nonland_permanent() -> TestResult {
-    let overload = vocabulary::terms::CastForm::Alternative(
-        vocabulary::terms::KeywordId("702.96a/overload"),
+    let overload = magic_vocabulary::terms::CastForm::Alternative(
+        magic_vocabulary::terms::KeywordId("702.96a/overload"),
         0,
     );
     let (mut game, [p1, p2]) = MockGame::new([

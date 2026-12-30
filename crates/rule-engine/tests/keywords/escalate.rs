@@ -5,7 +5,7 @@ use crate::stack;
 use crate::testing::*;
 use crate::turns;
 use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn borrowed_hostility_with_one_mode_costs_only_red_and_gets_plus_three_power() -> TestResult {

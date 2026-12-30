@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
 use frogmyr::Facts;
 use frogmyr::Value;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::abilities;
 use crate::cards;

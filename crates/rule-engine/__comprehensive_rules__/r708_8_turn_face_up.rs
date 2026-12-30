@@ -131,16 +131,16 @@ fn turn_face_up(
         if let Ok(definition) = definitions.get(turn.permanent) {
             for modification in definition.turned_up_modifications(&turn.cause) {
                 match modification {
-                    vocabulary::terms::TurnedUpModification::PutCounters(amount) => {
+                    magic_vocabulary::terms::TurnedUpModification::PutCounters(amount) => {
                         turned_up.counters.push(amount);
                     }
                 }
             }
         }
-        let mut totals: Vec<(vocabulary::terms::CounterId, u32)> = Vec::new();
+        let mut totals: Vec<(magic_vocabulary::terms::CounterId, u32)> = Vec::new();
         for amount in &turned_up.counters {
             let count = match &amount.count {
-                vocabulary::terms::Amount::Fixed(count) => *count,
+                magic_vocabulary::terms::Amount::Fixed(count) => *count,
                 other => {
                     bevy::log::trace!(
                         target: "verdigris::708.8",
@@ -210,12 +210,13 @@ mod tests {
     use crate::events;
     use crate::mana;
     use crate::testing::*;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     #[test]
     fn a_pump_until_end_of_turn_still_applies_after_turning_face_up() -> TestResult {
-        let morph =
-            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let morph = magic_vocabulary::terms::CastForm::FaceDown(
+            magic_vocabulary::terms::KeywordId("702.37a/morph"),
+        );
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([GLACIAL_STALKER, GIANT_GROWTH]).mana_pool(mana![3, G, 4, U]),
             P2,
@@ -292,8 +293,9 @@ mod tests {
 
     #[test]
     fn echo_tracer_trigger_returns_a_target_creature_to_hand_when_turned_face_up() -> TestResult {
-        let morph =
-            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let morph = magic_vocabulary::terms::CastForm::FaceDown(
+            magic_vocabulary::terms::KeywordId("702.37a/morph"),
+        );
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([ECHO_TRACER]).mana_pool(mana![3, 2, U]),
             P2.battlefield([GRIZZLY_BEARS, SOUL_WARDEN]),
@@ -347,8 +349,9 @@ mod tests {
 
     #[test]
     fn echo_tracer_trigger_does_not_fire_when_another_permanent_is_turned_face_up() -> TestResult {
-        let morph =
-            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let morph = magic_vocabulary::terms::CastForm::FaceDown(
+            magic_vocabulary::terms::KeywordId("702.37a/morph"),
+        );
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([ECHO_TRACER, GLACIAL_STALKER]).mana_pool(mana![3, 3, 4, U]),
             P2.battlefield([GRIZZLY_BEARS]),
@@ -406,8 +409,9 @@ mod tests {
 
     #[test]
     fn turning_face_up_is_not_an_entering_of_the_battlefield() -> TestResult {
-        let morph =
-            vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+        let morph = magic_vocabulary::terms::CastForm::FaceDown(
+            magic_vocabulary::terms::KeywordId("702.37a/morph"),
+        );
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([GLACIAL_STALKER]).mana_pool(mana![3, 4, U]),
             P2.battlefield([SOUL_WARDEN]),

@@ -40,7 +40,7 @@ fn casting_coastal_discovery_for_its_awaken_cost_puts_counters_on_a_land_and_mak
     );
     assert!(
         game.get::<cards::EffectiveSubtypes>(forest)
-            .is_some_and(|subtypes| subtypes.contains(vocabulary::prelude::ELEMENTAL)),
+            .is_some_and(|subtypes| subtypes.contains(magic_vocabulary::prelude::ELEMENTAL)),
         "702.113a: the land is an Elemental"
     );
     game.app
@@ -118,7 +118,7 @@ fn awakening_of_vitu_ghazi_makes_the_land_a_legendary_elemental_creature() -> Te
             assert!(characteristics.types.contains(&cards::CardType::Land));
             assert!(characteristics.types.contains(&cards::CardType::Creature));
             assert!(
-                characteristics.subtypes.contains(vocabulary::prelude::ELEMENTAL),
+                characteristics.subtypes.contains(magic_vocabulary::prelude::ELEMENTAL),
                 "205.1b: the Elemental creature type replaces any existing creature types"
             );
         })

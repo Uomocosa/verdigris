@@ -99,8 +99,10 @@ mod tests {
             assert_eq!(
                 grounded_holder(
                     &answers.rules,
-                    vocabulary::THIS.into(),
-                    &rules::Condition::from(vocabulary::card_text::color(cards::Color::Green)),
+                    magic_vocabulary::THIS.into(),
+                    &rules::Condition::from(magic_vocabulary::card_text::color(
+                        cards::Color::Green
+                    )),
                     context,
                 ),
                 Ok(vec![Literal::Pos(Atom {
@@ -127,8 +129,10 @@ mod tests {
             assert_eq!(
                 grounded_holder(
                     &answers.rules,
-                    vocabulary::THIS.into(),
-                    &rules::power().is(rules::greater_than(rules::power().of(vocabulary::THIS))),
+                    magic_vocabulary::THIS.into(),
+                    &rules::power().is(rules::greater_than(
+                        rules::power().of(magic_vocabulary::THIS)
+                    )),
                     context,
                 ),
                 Ok(vec![

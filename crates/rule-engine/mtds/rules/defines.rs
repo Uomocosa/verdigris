@@ -1,7 +1,7 @@
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
-pub fn defines<D: vocabulary::logic::RoleSet, E: Event>(
+pub fn defines<D: magic_vocabulary::logic::RoleSet, E: Event>(
     answers: &rules::Rules,
     definition: &rules::Definition<D>,
     event: &E,

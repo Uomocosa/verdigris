@@ -1,6 +1,6 @@
 use bevy::prelude::Entity;
 
-use vocabulary::logic::ComponentIdentity;
+use magic_vocabulary::logic::ComponentIdentity;
 
 use crate::cards;
 use crate::rules;
@@ -54,7 +54,7 @@ pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::logic::ComponentIdentity;
+    use magic_vocabulary::logic::ComponentIdentity;
 
     use crate::BATTLEFIELD;
     use crate::HAND;

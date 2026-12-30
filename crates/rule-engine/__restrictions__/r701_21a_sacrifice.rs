@@ -12,7 +12,7 @@ use crate::rules::prelude::*;
 /// player is not flagged. The gap is shared with the vocabulary copy of this restriction.
 pub fn r701_21a_sacrifice() -> Vec<rules::Restriction> {
     vec![
-        forbid(!Sacrifice::PERMANENT.is_a(vocabulary::card_text::permanent()))
+        forbid(!Sacrifice::PERMANENT.is_a(magic_vocabulary::card_text::permanent()))
             .citing(sacrifice::NOT_A_PERMANENT),
     ]
 }
@@ -23,7 +23,7 @@ mod tests {
     use crate::datalog::relations::*;
     use bevy::prelude::Entity;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::datalog;
     use crate::testing;

@@ -11,7 +11,7 @@ use crate::rules;
 use crate::testing::*;
 use crate::turns;
 use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn backup_grants_scorn_blade_berserkers_activated_ability_to_another_creature() -> TestResult {
@@ -173,7 +173,7 @@ fn granted_backup_gives_counters_only() -> TestResult {
                 "702.165a/702.165c: a granted backup grants no printed ability of its source"
             );
             assert!(
-                !held.iter().any(|keyword| keyword.id == vocabulary::keywords::renown(1).id),
+                !held.iter().any(|keyword| keyword.id == magic_vocabulary::keywords::renown(1).id),
                 "702.165a/702.165c: a granted backup grants no printed ability of its source"
             );
         })

@@ -5,7 +5,7 @@ pub const WOODLAND_CHANGELING: Card = Card {
     definition: || {
         card! {
             cards::creature("Woodland Changeling", cost![1, G], pt!(2, 2))
-                .subtype(vocabulary::SHAPESHIFTER);
+                .subtype(magic_vocabulary::SHAPESHIFTER);
             changeling(),
         }
     },

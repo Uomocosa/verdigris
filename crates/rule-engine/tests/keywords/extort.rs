@@ -6,9 +6,9 @@ use crate::cost;
 use crate::mana;
 use crate::pt;
 use crate::testing::*;
-use vocabulary::card;
-use vocabulary::prelude::{pay, when};
-use vocabulary::{ENTER, THIS, YOU};
+use magic_vocabulary::card;
+use magic_vocabulary::prelude::{pay, when};
+use magic_vocabulary::{ENTER, THIS, YOU};
 
 const TEST_TWO_HYBRID_PAYMENT: Card = Card {
     name: TestCardName("Test Two Hybrid Payment"),

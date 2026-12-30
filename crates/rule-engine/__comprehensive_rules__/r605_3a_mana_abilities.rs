@@ -173,9 +173,9 @@ mod tests {
     use crate::mana;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::card_text::{another, creature, one, sacrifice, tap};
-    use vocabulary::prelude::{THIS, card, cost, logic, pt};
-    use vocabulary::terms;
+    use magic_vocabulary::card_text::{another, creature, one, sacrifice, tap};
+    use magic_vocabulary::prelude::{THIS, card, cost, logic, pt};
+    use magic_vocabulary::terms;
 
     #[test]
     fn reliquary_tower_taps_for_one_colorless_mana() -> TestResult {

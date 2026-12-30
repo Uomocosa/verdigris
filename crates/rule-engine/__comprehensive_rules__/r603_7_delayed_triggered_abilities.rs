@@ -5,8 +5,8 @@ use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::turns;
-use vocabulary::card_text::effects::RESULT_OBJECTS;
-use vocabulary::logic;
+use magic_vocabulary::card_text::effects::RESULT_OBJECTS;
+use magic_vocabulary::logic;
 
 /// 603.7. An effect may create a delayed triggered ability that can do something at a later time.
 /// A delayed triggered ability will contain “when,” “whenever,” or “at,” although that word won’t

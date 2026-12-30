@@ -11,7 +11,7 @@ pub fn write(
     applied: &[rules::ReplacementInstance],
 ) -> (
     Vec<bevy::prelude::Entity>,
-    Option<vocabulary::logic::Effect>,
+    Option<magic_vocabulary::logic::Effect>,
 ) {
     match output {
         rules::EffectOutput::Event(event) => {
@@ -151,8 +151,8 @@ mod tests {
     #[test]
     fn create_tokens_returns_the_spawned_entities() {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
-        let definition: fn() -> vocabulary::logic::CardDefinition =
-            vocabulary::testing::SOLDIER_TOKEN.definition;
+        let definition: fn() -> magic_vocabulary::logic::CardDefinition =
+            magic_vocabulary::testing::SOLDIER_TOKEN.definition;
         game.app
             .world_mut()
             .run_system_once(move |mut commands: Commands| {

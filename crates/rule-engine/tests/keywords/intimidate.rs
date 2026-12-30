@@ -4,12 +4,13 @@ use crate::keywords;
 use crate::rules;
 use crate::testing::*;
 use crate::turns;
-use vocabulary::keywords::intimidate;
+use magic_vocabulary::keywords::intimidate;
 
 #[test]
 fn a_creature_that_does_not_share_a_color_cannot_block_a_creature_with_intimidate() -> TestResult {
-    const SPECTRAL_RIDER: Card = Card::from_reference(vocabulary::testing::SPECTRAL_RIDER);
-    const VAMPIRE_CUTTHROAT: Card = Card::from_reference(vocabulary::testing::VAMPIRE_CUTTHROAT);
+    const SPECTRAL_RIDER: Card = Card::from_reference(magic_vocabulary::testing::SPECTRAL_RIDER);
+    const VAMPIRE_CUTTHROAT: Card =
+        Card::from_reference(magic_vocabulary::testing::VAMPIRE_CUTTHROAT);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([SPECTRAL_RIDER]),
         P2.battlefield([GRIZZLY_BEARS, DARKSTEEL_MYR, WATCHWOLF]),

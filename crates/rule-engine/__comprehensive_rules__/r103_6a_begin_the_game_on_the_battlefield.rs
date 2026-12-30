@@ -7,7 +7,7 @@ use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::zones;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 /// 103.6a If a card allows a player to begin the game with that card on the battlefield, the player
 /// taking this action puts that card onto the battlefield.

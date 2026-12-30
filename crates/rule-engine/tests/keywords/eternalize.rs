@@ -2,7 +2,7 @@ use crate::cards;
 use crate::mana;
 use crate::testing::*;
 use crate::{BATTLEFIELD, EXILE, GRAVEYARD};
-use vocabulary::{CAT, ZOMBIE};
+use magic_vocabulary::{CAT, ZOMBIE};
 
 #[test]
 fn eternalize_exiles_the_pouncer_and_creates_a_black_4_4_zombie_cat_token_with_double_strike_and_no_mana_cost()
@@ -37,7 +37,7 @@ fn eternalize_exiles_the_pouncer_and_creates_a_black_4_4_zombie_cat_token_with_d
         })
     );
     assert!(
-        definition.keywords().any(|keyword| keyword == vocabulary::keywords::double_strike()),
+        definition.keywords().any(|keyword| keyword == magic_vocabulary::keywords::double_strike()),
         "the token is a copy, so it keeps double strike"
     );
     Ok(())

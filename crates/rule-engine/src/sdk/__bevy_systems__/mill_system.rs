@@ -1,6 +1,6 @@
 use bevy::ecs::system::ResMut;
 use bevy::prelude::MessageReader;
-use vocabulary::logic::Outcome;
+use magic_vocabulary::logic::Outcome;
 
 use crate::Resolve;
 use crate::events;

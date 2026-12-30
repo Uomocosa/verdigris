@@ -1,9 +1,9 @@
 use crate::cards;
 use crate::events;
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn copied_definition<E: Event>(
     _performer: &rules::EffectPerformer,
@@ -122,9 +122,9 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::keywords;
-    use vocabulary::logic;
-    use vocabulary::terms;
+    use magic_vocabulary::keywords;
+    use magic_vocabulary::logic;
+    use magic_vocabulary::terms;
 
     use super::copied_definition;
 
@@ -133,7 +133,7 @@ mod tests {
         let (mut game, [p1, _]) = MockGame::new([P1.battlefield([SIGILED_SENTINEL]), P2]);
         let [sentinel] = game
             .player(p1)
-            .cards_in(vocabulary::BATTLEFIELD)
+            .cards_in(magic_vocabulary::BATTLEFIELD)
             .exactly::<1>(SIGILED_SENTINEL)
             .unwrap();
         let player = p1.id;

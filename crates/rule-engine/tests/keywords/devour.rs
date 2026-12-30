@@ -6,13 +6,13 @@ use crate::testing::*;
 const TWO_DEVOUR_WURMS: Card = Card {
     name: TestCardName("Two Devour Wurms"),
     definition: || {
-        use vocabulary::prelude::*;
+        use magic_vocabulary::prelude::*;
         cards::sorcery("Two Devour Wurms", cost![R]).spell(create(2, || {
             use crate::pt;
-            vocabulary::card_text::cards::token([RED])
+            magic_vocabulary::card_text::cards::token([RED])
                 .creature(pt!(5, 5))
                 .subtype(GOBLIN)
-                .keyword(vocabulary::keywords::devour(1))
+                .keyword(magic_vocabulary::keywords::devour(1))
         }))
     },
 };
@@ -61,7 +61,7 @@ fn devour_sacrificing_a_creature_enters_with_a_counter_per_creature() -> TestRes
         .expect("the hand card's successor is the spell on the stack");
     assert_eq!(
         game.get::<crate::stack::EnteringChoicesMade>(on_stack)
-            .map(|made| made.count(vocabulary::terms::KeywordId("702.82/devour"), 0)),
+            .map(|made| made.count(magic_vocabulary::terms::KeywordId("702.82/devour"), 0)),
         Some(1),
         "702.82b: the number sacrificed is recorded under the devour keyword id"
     );

@@ -8,7 +8,7 @@ pub struct ReplacementState<E> {
     pub sequence: bool,
     pub commander_offers: Vec<(
         rules::ReplacementInstance,
-        Vec<Option<vocabulary::logic::ArgValue>>,
+        Vec<Option<magic_vocabulary::logic::ArgValue>>,
     )>,
 }
 

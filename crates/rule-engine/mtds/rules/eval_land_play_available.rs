@@ -1,6 +1,6 @@
 use crate::players;
 use crate::rules;
-use vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::logic::event_args::EventArgs;
 
 pub fn eval_land_play_available<E: EventArgs>(
     answers: &rules::Rules,

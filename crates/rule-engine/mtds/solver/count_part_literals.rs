@@ -75,8 +75,9 @@ mod tests {
                 }),
             ]
         );
-        let creatures =
-            rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Creature));
+        let creatures = rules::Condition::from(magic_vocabulary::card_text::card_type(
+            cards::CardType::Creature,
+        ));
         let literals = count_part_literals(
             &creatures,
             &attacker,

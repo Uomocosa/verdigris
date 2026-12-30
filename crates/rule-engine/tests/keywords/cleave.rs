@@ -4,8 +4,8 @@ use crate::{BATTLEFIELD, GRAVEYARD, HAND};
 
 #[test]
 fn path_of_peril_cast_for_cleave_destroys_all_creatures() -> TestResult {
-    let cleave = vocabulary::terms::CastForm::Alternative(
-        vocabulary::terms::KeywordId("702.148a/cleave"),
+    let cleave = magic_vocabulary::terms::CastForm::Alternative(
+        magic_vocabulary::terms::KeywordId("702.148a/cleave"),
         0,
     );
     let (mut game, [p1, p2]) = MockGame::new([
@@ -24,8 +24,8 @@ fn path_of_peril_cast_for_cleave_destroys_all_creatures() -> TestResult {
 
 #[test]
 fn fierce_retribution_cast_for_cleave_destroys_a_nonattacking_creature() -> TestResult {
-    let cleave = vocabulary::terms::CastForm::Alternative(
-        vocabulary::terms::KeywordId("702.148a/cleave"),
+    let cleave = magic_vocabulary::terms::CastForm::Alternative(
+        magic_vocabulary::terms::KeywordId("702.148a/cleave"),
         0,
     );
     let (mut game, [p1, p2]) = MockGame::new([

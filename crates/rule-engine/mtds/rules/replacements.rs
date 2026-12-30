@@ -1,11 +1,11 @@
 use bevy::prelude::Entity;
-use vocabulary::logic::EventWithSource;
+use magic_vocabulary::logic::EventWithSource;
 
 use crate::comprehensive_rules;
 use crate::effects;
 use crate::events;
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 #[rustfmt::skip]
 pub fn replacements<E: Event>(
@@ -44,13 +44,13 @@ pub fn replacements<E: Event>(
                 }
                 _ => return None,
             };
-            if matches!(&outcome, rules::ReplacementOutcome::Replaced(rules::Then::Effects(effects)) if effects.iter().flat_map(|effect| std::iter::successors(Some(effect), |node| node.then.as_deref())).any(|node| matches!(node.kind, vocabulary::terms::EffectKind::Exile | vocabulary::terms::EffectKind::ExileObjects(_))))
-                && E::ID == vocabulary::events::MoveToZone::ID
+            if matches!(&outcome, rules::ReplacementOutcome::Replaced(rules::Then::Effects(effects)) if effects.iter().flat_map(|effect| std::iter::successors(Some(effect), |node| node.then.as_deref())).any(|node| matches!(node.kind, magic_vocabulary::terms::EffectKind::Exile | magic_vocabulary::terms::EffectKind::ExileObjects(_))))
+                && E::ID == magic_vocabulary::events::MoveToZone::ID
                 && event
-                    .arg(vocabulary::events::MoveToZone::TO)
+                    .arg(magic_vocabulary::events::MoveToZone::TO)
                     .and_then(|value| value.entity())
                     .is_some_and(|zone| {
-                        answers.zones.contains(vocabulary::terms::ZoneName::Exile, zone)
+                        answers.zones.contains(magic_vocabulary::terms::ZoneName::Exile, zone)
                     })
             {
                 return None;
@@ -170,8 +170,8 @@ mod tests {
         let [twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
         game.play([p1.cast_in_form(
             twice,
-            vocabulary::terms::CastForm::Alternative(
-                vocabulary::terms::KeywordId("702.34a/flashback"),
+            magic_vocabulary::terms::CastForm::Alternative(
+                magic_vocabulary::terms::KeywordId("702.34a/flashback"),
                 0,
             ),
         )])?;

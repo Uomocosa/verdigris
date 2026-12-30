@@ -1,7 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Component;
 use derive_more::Deref;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EnteringChoicesMadeItem {

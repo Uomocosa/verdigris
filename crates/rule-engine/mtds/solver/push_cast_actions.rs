@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 use crate::actions;
 use crate::datalog;
@@ -98,7 +98,7 @@ mod tests {
     use crate::testing::P2;
     use crate::testing::THINK_TWICE;
     use crate::testing::TestResult;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::push_cast_actions;
 

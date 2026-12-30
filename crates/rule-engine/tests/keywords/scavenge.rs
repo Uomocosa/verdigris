@@ -12,7 +12,7 @@ use crate::testing::*;
 use crate::turns;
 use crate::zones;
 use crate::{BATTLEFIELD, EXILE, GRAVEYARD};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn scavenge_exiles_from_the_graveyard_and_puts_counters_equal_to_last_known_power() -> TestResult {

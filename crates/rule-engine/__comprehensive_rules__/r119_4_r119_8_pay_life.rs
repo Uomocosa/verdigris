@@ -187,7 +187,7 @@ fn pay_the_announced_life(
                 continue;
             }
             let take = usize::try_from(count).unwrap_or(usize::MAX);
-            let chosen: Vec<vocabulary::terms::ManaSymbol> =
+            let chosen: Vec<magic_vocabulary::terms::ManaSymbol> =
                 symbols.iter().take(take).copied().collect();
             pay_symbols_with_life(
                 &mut commands,
@@ -273,7 +273,7 @@ fn ask_or_pay_for_phyrexian_symbols(
         let Some(subset) = smallest_payable_subset(&symbols, mana, *pool) else {
             continue;
         };
-        let chosen: Vec<vocabulary::terms::ManaSymbol> =
+        let chosen: Vec<magic_vocabulary::terms::ManaSymbol> =
             subset.iter().copied().filter_map(|index| symbols.get(index).copied()).collect();
         let count = u32::try_from(chosen.len()).unwrap_or(u32::MAX);
         let payment = events::LoseLife::by(**controller, count.saturating_mul(2));
@@ -343,13 +343,13 @@ fn pay_symbols_with_life(
 }
 
 fn smallest_payable_subset(
-    symbols: &[vocabulary::terms::ManaSymbol],
+    symbols: &[magic_vocabulary::terms::ManaSymbol],
     mana: cards::Mana,
     pool: cards::ManaPool,
 ) -> Option<Vec<usize>> {
     for size in 1..=symbols.len() {
         for subset in combinations(symbols.len(), size) {
-            let chosen: Vec<vocabulary::terms::ManaSymbol> =
+            let chosen: Vec<magic_vocabulary::terms::ManaSymbol> =
                 subset.iter().copied().filter_map(|index| symbols.get(index).copied()).collect();
             let mut pool_copy = pool;
             if pool_copy.pay(mana.paying_life_for(&chosen)) {

@@ -1,4 +1,4 @@
-use vocabulary::logic::Outcome;
+use magic_vocabulary::logic::Outcome;
 
 use crate::sdk;
 
@@ -24,7 +24,7 @@ impl IntoOutcome for Result<Outcome, sdk::Waiting> {
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
-    use vocabulary::logic::Outcome;
+    use magic_vocabulary::logic::Outcome;
 
     use crate::players;
 

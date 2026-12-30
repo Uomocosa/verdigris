@@ -1,7 +1,7 @@
-use vocabulary::events;
-use vocabulary::logic;
-use vocabulary::logic::event_args::EventArgs;
-use vocabulary::terms;
+use magic_vocabulary::events;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::terms;
 
 use crate::cards;
 use crate::rules;

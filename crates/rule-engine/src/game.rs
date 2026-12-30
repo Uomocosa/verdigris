@@ -86,68 +86,71 @@ impl Game<'_, '_> {
 #[rustfmt::skip]
 impl Game<'_, '_> {
     #[must_use]
-    pub fn each_player<F>(&self, each: F) -> vocabulary::logic::Outcome where F: Fn(players::PlayerView<'_, '_>) -> vocabulary::logic::Outcome { self.players.still_in_the_game().into_iter().map(each).collect() }
+    pub fn each_player<F>(&self, each: F) -> magic_vocabulary::logic::Outcome where F: Fn(players::PlayerView<'_, '_>) -> magic_vocabulary::logic::Outcome { self.players.still_in_the_game().into_iter().map(each).collect() }
 }
 
 #[atomic_delegates]
 impl Game<'_, '_> {
     #[must_use]
-    pub fn all(&self, filter: vocabulary::logic::Filter) -> vocabulary::logic::All {}
+    pub fn all(&self, filter: magic_vocabulary::logic::Filter) -> magic_vocabulary::logic::All {}
 
     #[must_use]
     pub fn ask(
         &self,
-        question: &vocabulary::logic::Question,
-    ) -> Result<Vec<vocabulary::terms::Card>, sdk::Waiting> {
+        question: &magic_vocabulary::logic::Question,
+    ) -> Result<Vec<magic_vocabulary::terms::Card>, sdk::Waiting> {
     }
 }
 
 impl Game<'_, '_> {
     pub(crate) fn holds_condition(
-        condition: &vocabulary::logic::Condition,
+        condition: &magic_vocabulary::logic::Condition,
         definition: &cards::CardDefinition,
         face_down: bool,
         power: Option<i32>,
         toughness: Option<i32>,
     ) -> bool {
         match condition {
-            vocabulary::logic::Condition::True => true,
-            vocabulary::logic::Condition::All(children) => children
+            magic_vocabulary::logic::Condition::True => true,
+            magic_vocabulary::logic::Condition::All(children) => children
                 .iter()
                 .all(|child| Self::holds_condition(child, definition, face_down, power, toughness)),
-            vocabulary::logic::Condition::Any(children) => children
+            magic_vocabulary::logic::Condition::Any(children) => children
                 .iter()
                 .any(|child| Self::holds_condition(child, definition, face_down, power, toughness)),
-            vocabulary::logic::Condition::Not(child) => {
+            magic_vocabulary::logic::Condition::Not(child) => {
                 !Self::holds_condition(child, definition, face_down, power, toughness)
             }
-            vocabulary::logic::Condition::Has(component)
+            magic_vocabulary::logic::Condition::Has(component)
                 if *component
-                    == vocabulary::logic::ComponentRef::of::<vocabulary::terms::OnBattlefield>(
-                    ) =>
+                    == magic_vocabulary::logic::ComponentRef::of::<
+                        magic_vocabulary::terms::OnBattlefield,
+                    >() =>
             {
                 true
             }
-            vocabulary::logic::Condition::CardType(card_type) => {
-                face_down && *card_type == vocabulary::terms::CardType::Creature
+            magic_vocabulary::logic::Condition::CardType(card_type) => {
+                face_down && *card_type == magic_vocabulary::terms::CardType::Creature
                     || definition.type_line.types.contains(card_type)
             }
-            vocabulary::logic::Condition::Supertype(supertype) => {
+            magic_vocabulary::logic::Condition::Supertype(supertype) => {
                 !face_down && definition.type_line.supertypes.contains(supertype)
             }
-            vocabulary::logic::Condition::Subtype(subtype) => {
+            magic_vocabulary::logic::Condition::Subtype(subtype) => {
                 !face_down && definition.type_line.subtypes.contains(subtype)
             }
-            vocabulary::logic::Condition::Color(color) => definition.stated_colors.contains(color),
-            vocabulary::logic::Condition::HasKeyword(keyword) => {
+            magic_vocabulary::logic::Condition::Color(color) => {
+                definition.stated_colors.contains(color)
+            }
+            magic_vocabulary::logic::Condition::HasKeyword(keyword) => {
                 !face_down && definition.keywords().any(|candidate| candidate.id == *keyword)
             }
-            vocabulary::logic::Condition::Characteristic(
-                vocabulary::terms::Characteristic::Toughness,
+            magic_vocabulary::logic::Condition::Characteristic(
+                magic_vocabulary::terms::Characteristic::Toughness,
                 comparison,
             ) => toughness.is_some_and(|t| Self::compared(t, comparison)),
-            vocabulary::logic::Condition::Characteristic(
-                vocabulary::terms::Characteristic::Power,
+            magic_vocabulary::logic::Condition::Characteristic(
+                magic_vocabulary::terms::Characteristic::Power,
                 comparison,
             ) => power.is_some_and(|p| Self::compared(p, comparison)),
             _ => false,
@@ -155,15 +158,18 @@ impl Game<'_, '_> {
     }
 
     #[must_use]
-    pub(crate) const fn compared(value: i32, comparison: &vocabulary::logic::Comparison) -> bool {
+    pub(crate) const fn compared(
+        value: i32,
+        comparison: &magic_vocabulary::logic::Comparison,
+    ) -> bool {
         match comparison {
-            vocabulary::logic::Comparison::OrMore(threshold) => value >= *threshold,
-            vocabulary::logic::Comparison::OrLess(threshold) => value <= *threshold,
-            vocabulary::logic::Comparison::Exactly(threshold) => value == *threshold,
-            vocabulary::logic::Comparison::GreaterThan(threshold) => value > *threshold,
-            vocabulary::logic::Comparison::LessThan(threshold) => value < *threshold,
-            vocabulary::logic::Comparison::Characteristic(_, _)
-            | vocabulary::logic::Comparison::PlayerQuantity(_, _) => false,
+            magic_vocabulary::logic::Comparison::OrMore(threshold) => value >= *threshold,
+            magic_vocabulary::logic::Comparison::OrLess(threshold) => value <= *threshold,
+            magic_vocabulary::logic::Comparison::Exactly(threshold) => value == *threshold,
+            magic_vocabulary::logic::Comparison::GreaterThan(threshold) => value > *threshold,
+            magic_vocabulary::logic::Comparison::LessThan(threshold) => value < *threshold,
+            magic_vocabulary::logic::Comparison::Characteristic(_, _)
+            | magic_vocabulary::logic::Comparison::PlayerQuantity(_, _) => false,
         }
     }
 }

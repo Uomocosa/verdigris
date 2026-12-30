@@ -1,4 +1,4 @@
-use vocabulary::terms::{ArgRef, PlayerId, Zone};
+use magic_vocabulary::terms::{ArgRef, PlayerId, Zone};
 
 use crate::sdk;
 
@@ -22,7 +22,7 @@ pub fn translate_zone(wasm: &sdk::WasmMill, zone: Zone) -> Result<Zone, String> 
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
-    use vocabulary::terms::Zone;
+    use magic_vocabulary::terms::Zone;
 
     use crate::players;
     use crate::sdk::WasmMill;
@@ -34,10 +34,10 @@ mod tests {
         let player = players::PlayerId(Entity::from_bits(9));
         let mut wasm = WasmMill::from_wasm(&[], 10, 0);
         let handle = wasm.handle_for(player);
-        let guest_player = vocabulary::terms::PlayerId(Entity::from_bits(u64::from(handle)));
+        let guest_player = magic_vocabulary::terms::PlayerId(Entity::from_bits(u64::from(handle)));
         assert_eq!(
-            translate_zone(&wasm, vocabulary::EXILE.of(guest_player)),
-            Ok(vocabulary::EXILE.of(player))
+            translate_zone(&wasm, magic_vocabulary::EXILE.of(guest_player)),
+            Ok(magic_vocabulary::EXILE.of(player))
         );
         assert_eq!(translate_zone(&wasm, Zone::Exile), Ok(Zone::Exile));
     }

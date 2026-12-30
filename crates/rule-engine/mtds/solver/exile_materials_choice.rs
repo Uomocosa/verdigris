@@ -5,7 +5,7 @@ use crate::effects;
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn exile_materials_choice(
     player: players::PlayerId,
@@ -41,7 +41,7 @@ mod tests {
 
     use crate::actions;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::exile_materials_choice;
 
@@ -51,7 +51,7 @@ mod tests {
         let source = Entity::from_raw_u32(1).unwrap();
         let spec = terms::ExileMaterials::exactly(
             1,
-            vocabulary::card_text::card_type(terms::CardType::Artifact),
+            magic_vocabulary::card_text::card_type(terms::CardType::Artifact),
         );
         let choice = exile_materials_choice(p1.id, Some(source), source, &spec);
         assert_eq!(choice.id, actions::ChoiceId("702.167a/materials"));

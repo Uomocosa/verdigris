@@ -54,7 +54,7 @@ mod tests {
     use crate::testing::WALKING_CORPSE;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() -> TestResult {

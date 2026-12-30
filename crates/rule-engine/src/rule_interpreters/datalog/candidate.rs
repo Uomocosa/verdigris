@@ -1,5 +1,5 @@
 use atomic_delegate_macros::atomic_delegates;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::rules;
 

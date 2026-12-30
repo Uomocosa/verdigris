@@ -41,7 +41,7 @@ mod tests {
     use bevy::prelude::App;
 
     use crate::sdk::PluginChange;
-    use vocabulary::logic::Outcome;
+    use magic_vocabulary::logic::Outcome;
 
     #[test]
     fn test_usage() {

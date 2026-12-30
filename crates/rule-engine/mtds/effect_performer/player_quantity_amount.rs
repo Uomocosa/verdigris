@@ -1,6 +1,6 @@
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 use crate::events;
 use crate::rules;
@@ -52,8 +52,8 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::YOU;
-    use vocabulary::card_text;
+    use magic_vocabulary::YOU;
+    use magic_vocabulary::card_text;
 
     use super::player_quantity_amount;
 

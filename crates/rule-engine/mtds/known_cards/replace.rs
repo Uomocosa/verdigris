@@ -1,4 +1,4 @@
-use vocabulary::logic::CardDefinition;
+use magic_vocabulary::logic::CardDefinition;
 
 use crate::sdk;
 
@@ -58,8 +58,8 @@ pub fn replace(known: &mut sdk::KnownCards, definition: CardDefinition) -> Resul
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::logic::CardDefinition;
-    use vocabulary::prelude::*;
+    use magic_vocabulary::logic::CardDefinition;
+    use magic_vocabulary::prelude::*;
 
     use crate::sdk::KnownCards;
     use crate::testing::GRIZZLY_BEARS;

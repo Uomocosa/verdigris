@@ -5,14 +5,14 @@ use crate::testing;
 pub fn compile_card_pool_part(part: usize, parts: usize) -> Result<(), String> {
     for card in testing::ALL_CARDS.iter().skip(part).step_by(parts) {
         let definition = (card.definition)();
-        let back_text: &[vocabulary::logic::Ability] =
+        let back_text: &[magic_vocabulary::logic::Ability] =
             definition.back().map_or(&[], |face| &face.text);
         if definition
             .front()
             .text
             .iter()
             .chain(back_text)
-            .any(vocabulary::logic::Ability::has_unpayable_cost)
+            .any(magic_vocabulary::logic::Ability::has_unpayable_cost)
         {
             return Err(format!(
                 "card {} carries a cost holding an unpayable part",
@@ -25,7 +25,10 @@ pub fn compile_card_pool_part(part: usize, parts: usize) -> Result<(), String> {
             let sources: Vec<_> = answers.rules.entities.iter().map(|entity| entity.id()).collect();
             for source in sources {
                 let modifications = answers.rules.mods(source);
-                if modifications.iter().any(vocabulary::terms::Modification::has_unpayable_cost) {
+                if modifications
+                    .iter()
+                    .any(magic_vocabulary::terms::Modification::has_unpayable_cost)
+                {
                     return Err(format!(
                         "card {} carries a cost holding an unpayable part",
                         card.name

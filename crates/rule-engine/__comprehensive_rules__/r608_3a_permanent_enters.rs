@@ -1,6 +1,7 @@
 use crate::events;
 use crate::{BATTLEFIELD, GRAVEYARD, STACK};
 use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, With};
+use magic_vocabulary::terms;
 
 use crate::Attempt;
 use crate::cards;
@@ -90,16 +91,14 @@ pub fn r608_3a_permanent_enters(
         }
         let form = answers.announced_form(spell);
         let bestowed_keyword = bestowed.copied().map(|held| *held).or(match form {
-            vocabulary::terms::CastForm::Bestowed(keyword) => Some(keyword),
+            terms::CastForm::Bestowed(keyword) => Some(keyword),
             _ => None,
         });
         let considered = bestowed_keyword.map_or_else(
             || form.considered_definition(definition),
-            |keyword| {
-                vocabulary::terms::CastForm::Bestowed(keyword).considered_definition(definition)
-            },
+            |keyword| terms::CastForm::Bestowed(keyword).considered_definition(definition),
         );
-        if matches!(form, vocabulary::terms::CastForm::Mutating(_))
+        if matches!(form, terms::CastForm::Mutating(_))
             && merge_mutating_spell(
                 spell,
                 chosen,
@@ -112,7 +111,7 @@ pub fn r608_3a_permanent_enters(
         {
             continue;
         }
-        if !matches!(form, vocabulary::terms::CastForm::Mutating(_))
+        if !matches!(form, terms::CastForm::Mutating(_))
             && let Some(enchant_filter) = considered.enchant()
         {
             let context = events::AbilityContext {
@@ -164,7 +163,7 @@ pub fn r608_3a_permanent_enters(
             spell,
             *in_zone,
             match form {
-                vocabulary::terms::CastForm::BackFace(_) => Some(vocabulary::terms::Face::Back),
+                terms::CastForm::BackFace(_) => Some(terms::Face::Back),
                 _ => None,
             },
         );
@@ -174,11 +173,11 @@ pub fn r608_3a_permanent_enters(
 fn announce_move(
     entering: &mut MessageWriter<Attempt<events::MoveToZone>>,
     zones: &zones::ZoneLookup,
-    zone: impl Into<vocabulary::terms::ZoneName>,
+    zone: impl Into<magic_vocabulary::terms::ZoneName>,
     owner: cards::Owner,
     spell: Entity,
     in_zone: zones::InZone,
-    enters_face: Option<vocabulary::terms::Face>,
+    enters_face: Option<magic_vocabulary::terms::Face>,
 ) {
     if let Some(to) = zones.find(zone, Some(*owner)) {
         entering.write(Attempt(events::MoveToZone {
@@ -199,7 +198,7 @@ fn announce_move(
 fn merge_mutating_spell(
     spell: Entity,
     chosen: Option<&stack::ChosenTarget>,
-    target_filter: Option<vocabulary::logic::Filter>,
+    target_filter: Option<magic_vocabulary::logic::Filter>,
     cards: &ResolvingPermanent<'_, '_>,
     battlefield: &Query<Entity, With<cards::OnBattlefield>>,
     answers: &rules::Rules,

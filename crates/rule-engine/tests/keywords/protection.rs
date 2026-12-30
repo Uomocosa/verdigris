@@ -14,7 +14,7 @@ use crate::rules;
 use crate::stack;
 use crate::testing::*;
 use crate::turns;
-use vocabulary::keywords::protection;
+use magic_vocabulary::keywords::protection;
 
 #[test]
 fn white_knight_has_protection_from_black() -> TestResult {

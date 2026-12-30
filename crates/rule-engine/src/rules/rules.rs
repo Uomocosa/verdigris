@@ -15,9 +15,9 @@ use crate::rules;
 use crate::stack;
 use crate::turns;
 use crate::zones;
-use vocabulary::logic::event_args::EventArgs;
-use vocabulary::logic::value_rule::ValueRule;
-use vocabulary::terms;
+use magic_vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::logic::value_rule::ValueRule;
+use magic_vocabulary::terms;
 
 #[derive(SystemParam, Clone, Copy)]
 pub struct Rules<'w, 's> {
@@ -49,7 +49,7 @@ impl Rules<'_, '_> {
         &self,
         entity: Entity,
         look_back: bool,
-        form: vocabulary::terms::CastForm,
+        form: magic_vocabulary::terms::CastForm,
     ) -> cards::Characteristics {
     }
 
@@ -57,46 +57,47 @@ impl Rules<'_, '_> {
     pub fn characteristics(&self, entity: Entity, look_back: bool) -> cards::Characteristics {}
 
     #[must_use]
-    pub fn form_of(&self, entity: Entity) -> vocabulary::terms::CastForm {}
+    pub fn form_of(&self, entity: Entity) -> magic_vocabulary::terms::CastForm {}
 
     #[must_use]
-    pub fn cast_keywords(&self, spell: Entity) -> Vec<vocabulary::logic::Keyword> {}
+    pub fn cast_keywords(&self, spell: Entity) -> Vec<magic_vocabulary::logic::Keyword> {}
 
     #[must_use]
-    pub fn announced_form(&self, entity: Entity) -> vocabulary::terms::CastForm {}
+    pub fn announced_form(&self, entity: Entity) -> magic_vocabulary::terms::CastForm {}
 
     #[must_use]
     pub fn usable_alternative_costs(
         &self,
         spell: Entity,
         caster: players::PlayerId,
-    ) -> Vec<vocabulary::terms::ActionCost> {
+    ) -> Vec<magic_vocabulary::terms::ActionCost> {
     }
 
     #[must_use]
     pub fn alternative_cast_costs(
         &self,
         spell: Entity,
-        zone: vocabulary::terms::ZoneName,
-    ) -> Vec<vocabulary::terms::ActionCost> {
+        zone: magic_vocabulary::terms::ZoneName,
+    ) -> Vec<magic_vocabulary::terms::ActionCost> {
     }
 
     #[must_use]
-    pub fn additional_cast_costs(&self, spell: Entity) -> Vec<vocabulary::terms::ActionCost> {}
+    pub fn additional_cast_costs(&self, spell: Entity) -> Vec<magic_vocabulary::terms::ActionCost> {
+    }
 
     #[must_use]
     pub fn mode_count(
         &self,
         spell: Entity,
-        modes: &vocabulary::terms::Modes,
-    ) -> vocabulary::terms::ModeCount {
+        modes: &magic_vocabulary::terms::Modes,
+    ) -> magic_vocabulary::terms::ModeCount {
     }
 
     #[must_use]
     pub fn normal_zone_permission(&self, spell: Entity, caster: players::PlayerId) -> bool {}
 
     #[must_use]
-    pub fn characteristic_amount<E: vocabulary::logic::event::Event>(
+    pub fn characteristic_amount<E: magic_vocabulary::logic::event::Event>(
         &self,
         amount: terms::CharacteristicOf,
         event: &E,
@@ -105,7 +106,7 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
+    pub fn eval_with_proposal<E: magic_vocabulary::logic::event::Event>(
         &self,
         condition: &rules::Condition,
         event: &E,
@@ -116,14 +117,14 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn replacements<E: vocabulary::logic::event::Event>(
+    pub fn replacements<E: magic_vocabulary::logic::event::Event>(
         &self,
         event: &E,
     ) -> Vec<(rules::ReplacementInstance, rules::ReplacementOutcome)> {
     }
 
     #[must_use]
-    pub fn replaced<E: vocabulary::logic::event::Event>(
+    pub fn replaced<E: magic_vocabulary::logic::event::Event>(
         &self,
         result: rules::ResultId,
         event: &E,
@@ -131,14 +132,14 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn hooks<E: vocabulary::logic::event::Event>(
+    pub fn hooks<E: magic_vocabulary::logic::event::Event>(
         &self,
         event: &E,
     ) -> Vec<(rules::Then, Option<rules::EventId>)> {
     }
 
     #[must_use]
-    pub fn affected_player<E: vocabulary::logic::event::Event>(
+    pub fn affected_player<E: magic_vocabulary::logic::event::Event>(
         &self,
         event: &E,
     ) -> Option<players::PlayerId> {
@@ -148,7 +149,10 @@ impl Rules<'_, '_> {
     pub fn value<V: ValueRule>(&self, entity: Entity) -> rules::Limit {}
 
     #[must_use]
-    pub fn defines<D: vocabulary::logic::RoleSet, E: vocabulary::logic::event::Event>(
+    pub fn defines<
+        D: magic_vocabulary::logic::RoleSet,
+        E: magic_vocabulary::logic::event::Event,
+    >(
         &self,
         definition: &rules::Definition<D>,
         event: &E,
@@ -156,7 +160,7 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn resolve<E: vocabulary::logic::event_args::EventArgs>(
+    pub fn resolve<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         reference: impl Into<rules::ArgRef>,
         event: &E,
@@ -164,14 +168,14 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn gift_recipient<E: vocabulary::logic::event_args::EventArgs>(
+    pub fn gift_recipient<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         event: &E,
     ) -> Option<rules::ArgValue> {
     }
 
     #[must_use]
-    pub fn chosen_target_player<E: vocabulary::logic::event_args::EventArgs>(
+    pub fn chosen_target_player<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         index: u32,
         event: &E,
@@ -179,14 +183,14 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn exiled_by_pair<E: vocabulary::logic::event_args::EventArgs>(
+    pub fn exiled_by_pair<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         event: &E,
     ) -> Option<rules::ArgValue> {
     }
 
     #[must_use]
-    pub fn resolve_new_object_in<E: vocabulary::logic::event_args::EventArgs>(
+    pub fn resolve_new_object_in<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         object: rules::ArgId,
         zone: rules::ArgId,
@@ -195,7 +199,7 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn resolve_top_card_of_library<E: vocabulary::logic::event_args::EventArgs>(
+    pub fn resolve_top_card_of_library<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         player: terms::ArgId,
         event: &E,
@@ -258,19 +262,19 @@ impl Rules<'_, '_> {
         &self,
         spell: Entity,
         caster: players::PlayerId,
-        form: vocabulary::terms::CastForm,
+        form: magic_vocabulary::terms::CastForm,
     ) -> bool {
         match form {
-            vocabulary::terms::CastForm::Normal => self.normal_zone_permission(spell, caster),
-            vocabulary::terms::CastForm::Alternative(keyword, _)
-            | vocabulary::terms::CastForm::Bestowed(keyword)
-            | vocabulary::terms::CastForm::BackFace(keyword)
-            | vocabulary::terms::CastForm::Prototype(keyword)
-            | vocabulary::terms::CastForm::Mutating(keyword) => self
+            magic_vocabulary::terms::CastForm::Normal => self.normal_zone_permission(spell, caster),
+            magic_vocabulary::terms::CastForm::Alternative(keyword, _)
+            | magic_vocabulary::terms::CastForm::Bestowed(keyword)
+            | magic_vocabulary::terms::CastForm::BackFace(keyword)
+            | magic_vocabulary::terms::CastForm::Prototype(keyword)
+            | magic_vocabulary::terms::CastForm::Mutating(keyword) => self
                 .usable_alternative_costs(spell, caster)
                 .iter()
                 .any(|alternative| alternative.id == keyword),
-            vocabulary::terms::CastForm::FaceDown(keyword) => {
+            magic_vocabulary::terms::CastForm::FaceDown(keyword) => {
                 self.definitions.get(spell).is_ok_and(|definition| {
                     definition.face_down_ability(keyword).is_some()
                         && (self.normal_zone_permission(spell, caster)
@@ -282,10 +286,10 @@ impl Rules<'_, '_> {
                             ))
                 })
             }
-            vocabulary::terms::CastForm::SplitHalf(face) => {
+            magic_vocabulary::terms::CastForm::SplitHalf(face) => {
                 self.split_half_usable(spell, caster, face)
             }
-            vocabulary::terms::CastForm::Fused => self.fused_usable(spell, caster),
+            magic_vocabulary::terms::CastForm::Fused => self.fused_usable(spell, caster),
         }
     }
 
@@ -303,7 +307,7 @@ impl Rules<'_, '_> {
             .map(|in_zone| **in_zone);
         if ability.functions_in.is_none()
             && source_zone.is_some_and(|zone| self.zones.contains(terms::ZoneName::Exile, zone))
-            && matches!(&ability.event, abilities::TriggerEvent::Provided { subject, .. } if subject.mentions_linked(vocabulary::keywords::haunt::HAUNTING, terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY)))
+            && matches!(&ability.event, abilities::TriggerEvent::Provided { subject, .. } if subject.mentions_linked(magic_vocabulary::keywords::haunt::HAUNTING, terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY)))
         {
             return true;
         }
@@ -328,13 +332,13 @@ impl Rules<'_, '_> {
     pub fn changes(&self, entity: Entity, target: rules::Target) -> Vec<rules::Change> { self.changes_among(entity, &self.mods(entity), target) }
 
     #[must_use]
-    pub fn performs<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.performs_with_modifications(event, &rules::ModificationsCache::new(self)) }
+    pub fn performs<E: magic_vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.performs_with_modifications(event, &rules::ModificationsCache::new(self)) }
 
     #[must_use]
-    pub fn eval<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, false) }
+    pub fn eval<E: magic_vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, false) }
 
     #[must_use]
-    pub fn required<E: vocabulary::logic::event::Event>(&self, entity: Entity) -> bool {
+    pub fn required<E: magic_vocabulary::logic::event::Event>(&self, entity: Entity) -> bool {
         self.changes(entity, rules::Target::event::<E>()).contains(&rules::Change::Must)
     }
 
@@ -353,7 +357,7 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn zone_entity<E: vocabulary::logic::event_args::EventArgs>(
+    pub fn zone_entity<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         zone: terms::Zone,
         _event: &E,
@@ -379,7 +383,7 @@ impl Rules<'_, '_> {
         }
     }
 
-    pub(crate) fn resolve_trigger_arg<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn resolve_trigger_arg<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         id: terms::ArgId,
         event: &E,
@@ -401,7 +405,7 @@ impl Rules<'_, '_> {
 #[rustfmt::skip]
 impl Rules<'_, '_> {
     #[must_use]
-    pub(crate) fn eval_for_trigger<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, true) }
+    pub(crate) fn eval_for_trigger<E: magic_vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, true) }
 
     #[must_use]
     pub(crate) fn mods(&self, entity: Entity) -> Vec<effects::Modification> { self.mods_with_statics(entity, &self.functioning_static_changes()) }
@@ -420,7 +424,7 @@ impl Rules<'_, '_> {
     pub(crate) fn required_attack(&self, entity: Entity) -> bool {}
 
     #[must_use]
-    pub(crate) fn granted_keywords(&self, spell: Entity) -> Vec<vocabulary::logic::Keyword> {}
+    pub(crate) fn granted_keywords(&self, spell: Entity) -> Vec<magic_vocabulary::logic::Keyword> {}
 
     pub(crate) fn chosen_variable(
         &self,
@@ -456,7 +460,7 @@ impl Rules<'_, '_> {
 
     pub(crate) fn matches_banding_quality(
         &self,
-        quality: &vocabulary::logic::Filter,
+        quality: &magic_vocabulary::logic::Filter,
         holder: Entity,
         candidate: Entity,
     ) -> bool {
@@ -495,23 +499,23 @@ impl Rules<'_, '_> {
         &self,
         spell: Entity,
         caster: players::PlayerId,
-        face: vocabulary::terms::Face,
+        face: magic_vocabulary::terms::Face,
     ) -> bool {
     }
 
     #[must_use]
     pub(crate) fn fused_usable(&self, spell: Entity, caster: players::PlayerId) -> bool {}
 
-    pub(crate) fn base_restrictions<E: vocabulary::logic::event::Event>() -> Vec<rules::Restriction>
-    {
+    pub(crate) fn base_restrictions<E: magic_vocabulary::logic::event::Event>()
+    -> Vec<rules::Restriction> {
     }
 
-    pub(crate) fn base_hook_restrictions<E: vocabulary::logic::hook_event::HookEvent>()
+    pub(crate) fn base_hook_restrictions<E: magic_vocabulary::logic::hook_event::HookEvent>()
     -> Vec<rules::Restriction> {
     }
 
     #[must_use]
-    pub(crate) fn holder_changes<E: vocabulary::logic::event::Event>(
+    pub(crate) fn holder_changes<E: magic_vocabulary::logic::event::Event>(
         &self,
         event: &E,
         target: rules::Target,
@@ -519,7 +523,7 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub(crate) fn consulted_entities<E: vocabulary::logic::event::Event>(
+    pub(crate) fn consulted_entities<E: magic_vocabulary::logic::event::Event>(
         &self,
         event: &E,
     ) -> Vec<(rules::ArgRef, Entity)> {
@@ -552,7 +556,7 @@ impl Rules<'_, '_> {
 
     pub(crate) fn eval_name_is(&self, name: &terms::CardName, viewpoint: Option<Entity>) -> bool {}
 
-    pub(crate) fn eval_is_lit_up_on<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_is_lit_up_on<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         amount: terms::ArgId,
         reference: rules::ArgRef,
@@ -560,7 +564,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_same_name_as<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_same_name_as<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         reference: rules::ArgRef,
         event: &E,
@@ -568,7 +572,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_chosen_name_of<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_chosen_name_of<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         reference: rules::ArgRef,
         event: &E,
@@ -576,7 +580,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_points_to<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_points_to<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         component: &rules::ComponentRef,
         reference: rules::ArgRef,
@@ -585,7 +589,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_linked_to<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_linked_to<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         designation: terms::Designation,
         reference: rules::ArgRef,
@@ -629,7 +633,7 @@ impl Rules<'_, '_> {
 
     pub(crate) fn eval_stack_empty(&self) -> bool {}
 
-    pub(crate) fn eval_could_begin_to_cast<E: vocabulary::logic::event::Event>(
+    pub(crate) fn eval_could_begin_to_cast<E: magic_vocabulary::logic::event::Event>(
         &self,
         event: &E,
         viewpoint: Option<Entity>,
@@ -637,7 +641,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_controlled_by<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_controlled_by<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         set: rules::Players,
         event: &E,
@@ -645,7 +649,9 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_is_one_of_these_players<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_is_one_of_these_players<
+        E: magic_vocabulary::logic::event_args::EventArgs,
+    >(
         &self,
         set: rules::Players,
         event: &E,
@@ -653,14 +659,14 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_enchanted<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_enchanted<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         event: &E,
         viewpoint: Option<Entity>,
     ) -> bool {
     }
 
-    pub(crate) fn eval_owned_by<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_owned_by<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         set: rules::Players,
         event: &E,
@@ -668,7 +674,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_characteristic<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_characteristic<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         characteristic: rules::Characteristic,
         comparison: rules::Comparison,
@@ -678,7 +684,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_player_value<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_player_value<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         quantity: rules::PlayerQuantity,
         comparison: &rules::Comparison,
@@ -696,7 +702,7 @@ impl Rules<'_, '_> {
     ) -> Option<i32> {
     }
 
-    pub(crate) fn eval_in_zone<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_in_zone<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         zone: zones::ZoneName,
         reference: rules::ArgRef,
@@ -705,7 +711,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_in_zone_of<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_in_zone_of<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         zone: zones::ZoneName,
         players: rules::Players,
@@ -714,14 +720,14 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_land_play_available<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_land_play_available<E: magic_vocabulary::logic::event_args::EventArgs>(
         &self,
         who: rules::ArgRef,
         event: &E,
     ) -> bool {
     }
 
-    pub(crate) fn eval_count_of<E: vocabulary::logic::event::Event>(
+    pub(crate) fn eval_count_of<E: magic_vocabulary::logic::event::Event>(
         &self,
         filter: &rules::Condition,
         comparison: &rules::Comparison,
@@ -729,24 +735,24 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_defines<E: vocabulary::logic::event::Event>(
+    pub(crate) fn eval_defines<E: magic_vocabulary::logic::event::Event>(
         &self,
-        named: &vocabulary::logic::DefinitionRef,
+        named: &magic_vocabulary::logic::DefinitionRef,
         event: &E,
         viewpoint: Option<Entity>,
     ) -> bool {
     }
 
-    pub(crate) fn eval_each_assigned<E: vocabulary::logic::event::Event>(
+    pub(crate) fn eval_each_assigned<E: magic_vocabulary::logic::event::Event>(
         &self,
         filter: &rules::Condition,
-        definition: &vocabulary::logic::DefinitionRef,
+        definition: &magic_vocabulary::logic::DefinitionRef,
         event: &E,
         proposal: Option<&HashMap<Entity, u32>>,
     ) -> bool {
     }
 
-    pub(crate) fn eval_each<E: vocabulary::logic::event::Event>(
+    pub(crate) fn eval_each<E: magic_vocabulary::logic::event::Event>(
         &self,
         set: rules::Players,
         inner: &rules::Condition,
@@ -754,7 +760,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_event_is<E: vocabulary::logic::event::Event>(
+    pub(crate) fn eval_event_is<E: magic_vocabulary::logic::event::Event>(
         &self,
         id: rules::EventId,
         holder: rules::ArgRef,
@@ -763,7 +769,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_any_player<E: vocabulary::logic::event::Event>(
+    pub(crate) fn eval_any_player<E: magic_vocabulary::logic::event::Event>(
         &self,
         set: rules::Players,
         inner: &rules::Condition,
@@ -771,7 +777,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_happened<E: vocabulary::logic::event::Event>(
+    pub(crate) fn eval_happened<E: magic_vocabulary::logic::event::Event>(
         &self,
         pattern: &rules::EventPattern,
         window: rules::Window,
@@ -780,7 +786,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn happened_count<E: vocabulary::logic::event::Event>(
+    pub(crate) fn happened_count<E: magic_vocabulary::logic::event::Event>(
         &self,
         pattern: &rules::EventPattern,
         window: rules::Window,
@@ -797,9 +803,13 @@ impl Rules<'_, '_> {
     ) -> Option<u32> {
     }
 
-    pub(crate) fn eval_this_way<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool {}
+    pub(crate) fn eval_this_way<E: magic_vocabulary::logic::event::Event>(
+        &self,
+        event: &E,
+    ) -> bool {
+    }
 
-    pub(crate) fn spell_entity<E: vocabulary::logic::event::Event>(
+    pub(crate) fn spell_entity<E: magic_vocabulary::logic::event::Event>(
         &self,
         event: &E,
     ) -> Option<Entity> {
@@ -836,10 +846,10 @@ impl Rules<'_, '_> {
     ) -> rules::Condition {
     }
 
-    pub(crate) fn died_count<E: vocabulary::logic::event::Event>(
+    pub(crate) fn died_count<E: magic_vocabulary::logic::event::Event>(
         &self,
         history: &history::GameHistory,
-        subject: &vocabulary::logic::Filter,
+        subject: &magic_vocabulary::logic::Filter,
         event: &E,
         current: u32,
         window_start: u32,
@@ -849,13 +859,13 @@ impl Rules<'_, '_> {
     }
 
     pub(crate) fn delegated_pattern(
-        provided: &vocabulary::terms::ProvidedEvent,
+        provided: &magic_vocabulary::terms::ProvidedEvent,
     ) -> Option<rules::EventPattern> {
     }
 
     pub(crate) fn deal_damage_source_rows(&self, entity: Entity) -> Vec<history::WasRow> {}
 
-    pub(crate) fn eval_activation_condition<E: vocabulary::logic::event::Event>(
+    pub(crate) fn eval_activation_condition<E: magic_vocabulary::logic::event::Event>(
         &self,
         condition: &rules::Condition,
         event: &E,
@@ -863,7 +873,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_count_condition<E: vocabulary::logic::event::Event>(
+    pub(crate) fn eval_count_condition<E: magic_vocabulary::logic::event::Event>(
         &self,
         condition: &rules::Condition,
         event: &E,
@@ -897,7 +907,7 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub(crate) fn performs_with_modifications<E: vocabulary::logic::event::Event>(
+    pub(crate) fn performs_with_modifications<E: magic_vocabulary::logic::event::Event>(
         &self,
         event: &E,
         modifications: &rules::ModificationsCache<'_, '_, '_>,
@@ -921,11 +931,11 @@ impl Rules<'_, '_> {
         card: Entity,
         player: players::PlayerId,
         cause: rules::EventId,
-        keyword: vocabulary::terms::KeywordId,
+        keyword: magic_vocabulary::terms::KeywordId,
     ) -> Option<rules::SpecialActionMove> {
     }
 
-    pub(crate) fn waived<E: vocabulary::logic::event::Event>(
+    pub(crate) fn waived<E: magic_vocabulary::logic::event::Event>(
         &self,
         event: &E,
         target: rules::Target,
@@ -946,7 +956,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -1013,7 +1023,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let imp = (vocabulary::testing::STINKWEED_IMP.definition)();
+                let imp = (magic_vocabulary::testing::STINKWEED_IMP.definition)();
                 let keyword_abilities = imp.keyword_continuous_abilities();
                 let dredge = imp
                     .continuous_abilities()
@@ -1024,19 +1034,19 @@ mod tests {
                 assert!(!answers.functions_in_zone(
                     dredge,
                     battlefield,
-                    &[vocabulary::terms::ZoneName::Battlefield]
+                    &[magic_vocabulary::terms::ZoneName::Battlefield]
                 ));
                 let mut plain = dredge.clone();
                 plain.functions_in = None;
                 assert!(!answers.functions_in_zone(
                     &plain,
                     graveyard,
-                    &[vocabulary::terms::ZoneName::Battlefield]
+                    &[magic_vocabulary::terms::ZoneName::Battlefield]
                 ));
                 assert!(answers.functions_in_zone(
                     &plain,
                     battlefield,
-                    &[vocabulary::terms::ZoneName::Battlefield]
+                    &[magic_vocabulary::terms::ZoneName::Battlefield]
                 ));
             })
             .unwrap();

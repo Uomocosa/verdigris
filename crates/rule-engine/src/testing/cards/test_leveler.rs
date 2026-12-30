@@ -1,5 +1,5 @@
 use crate::testing::prelude::*;
-use vocabulary::prelude::level_up;
+use magic_vocabulary::prelude::level_up;
 
 pub const TEST_LEVELER: Card = Card {
     name: TestCardName("Test Leveler"),

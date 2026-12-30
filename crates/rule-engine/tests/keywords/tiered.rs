@@ -4,7 +4,7 @@ use crate::mana;
 use crate::stack;
 use crate::testing::*;
 use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn thunder_magic_with_the_cheap_mode_pays_only_the_base_cost_and_deals_two_damage() -> TestResult {

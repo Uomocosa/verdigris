@@ -14,7 +14,7 @@ use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 /// 701.21a To sacrifice a permanent, its controller moves it from the battlefield directly to its
 /// owner’s graveyard. A player can’t sacrifice something that isn’t a permanent, or something

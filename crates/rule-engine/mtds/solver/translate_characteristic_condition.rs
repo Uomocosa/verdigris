@@ -4,7 +4,7 @@ use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn translate_characteristic_condition(
     condition: &rules::Condition,

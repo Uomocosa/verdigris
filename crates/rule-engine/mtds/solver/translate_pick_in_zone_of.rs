@@ -5,7 +5,7 @@ use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::terms::ZoneName;
+use magic_vocabulary::terms::ZoneName;
 
 pub fn translate_pick_in_zone_of(
     answers: &rules::Rules,
@@ -53,7 +53,7 @@ mod tests {
     use frogmyr::Literal;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::terms::ZoneName;
+    use magic_vocabulary::terms::ZoneName;
 
     use super::translate_pick_in_zone_of;
 

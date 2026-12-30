@@ -6,8 +6,8 @@ pub const ROGRAKH_SON_OF_ROHGAHH: Card = Card {
         card! {
             cards::creature("Rograkh, Son of Rohgahh", cost![0], pt!(0, 1))
                 .supertype(cards::Supertype::Legendary)
-                .subtype(vocabulary::KOBOLD)
-                .subtype(vocabulary::WARRIOR);
+                .subtype(magic_vocabulary::KOBOLD)
+                .subtype(magic_vocabulary::WARRIOR);
             first_strike(),
             menace(),
             trample(),

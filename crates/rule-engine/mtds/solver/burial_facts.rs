@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use bevy::prelude::Entity;
 use frogmyr::Facts;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::datalog;
 use crate::events;
@@ -109,7 +109,7 @@ mod tests {
     use crate::testing::*;
     use frogmyr::Facts;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::burial_facts;
 
@@ -192,15 +192,17 @@ mod tests {
                 ),
                 "603.10a: the buried awakened land was a creature as it last existed"
             );
-            let (elemental, terms) =
-                datalog::relations::subtype(forest.to_bits(), *vocabulary::prelude::ELEMENTAL);
+            let (elemental, terms) = datalog::relations::subtype(
+                forest.to_bits(),
+                *magic_vocabulary::prelude::ELEMENTAL,
+            );
             assert!(
                 facts.contains(&elemental, &terms),
                 "603.10: the buried awakened land was an Elemental as it last existed"
             );
             let within = rules::happened(
-                vocabulary::card_text::subtype(vocabulary::prelude::ELEMENTAL)
-                    .provided(vocabulary::DIE),
+                magic_vocabulary::card_text::subtype(magic_vocabulary::prelude::ELEMENTAL)
+                    .provided(magic_vocabulary::DIE),
             )
             .within(rules::Window::ThisTurn);
             let pattern = &within.pattern;
@@ -262,10 +264,10 @@ mod tests {
             p1.cast(other_bolt).targeting(p2),
         ])?;
         game.read_rules(|answers, _legal| {
-            let cast_within = rules::happened(PLAYER.cast(vocabulary::card_text::spell()))
+            let cast_within = rules::happened(PLAYER.cast(magic_vocabulary::card_text::spell()))
                 .within(rules::Window::ThisTurn);
             let cast_condition =
-                cast_within.clone().count().is(vocabulary::terms::Value(2).or_more());
+                cast_within.clone().count().is(magic_vocabulary::terms::Value(2).or_more());
             let probe = events::AbilityContext {
                 spell_or_ability: *bolt,
             };
@@ -275,9 +277,10 @@ mod tests {
                     .eval_happened(&cast_within.pattern, cast_within.window, &probe, None,),
                 "Rust interpreter: two spells were cast this turn"
             );
-            let creature_cast =
-                rules::happened(PLAYER.cast(vocabulary::card_text::spell() & vocabulary::CREATURE))
-                    .within(rules::Window::ThisTurn);
+            let creature_cast = rules::happened(
+                PLAYER.cast(magic_vocabulary::card_text::spell() & magic_vocabulary::CREATURE),
+            )
+            .within(rules::Window::ThisTurn);
             assert!(
                 !answers.rules.eval_happened(
                     &creature_cast.pattern,

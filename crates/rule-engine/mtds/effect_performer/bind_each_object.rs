@@ -1,8 +1,8 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::terms;
 
 pub fn bind_each_object(
     performer: &rules::EffectPerformer,
@@ -48,8 +48,8 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::card_text;
-    use vocabulary::terms;
+    use magic_vocabulary::card_text;
+    use magic_vocabulary::terms;
 
     use super::bind_each_object;
 

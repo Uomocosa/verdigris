@@ -80,7 +80,7 @@ mod tests {
     use frogmyr::Rule;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::datalog;
     use crate::datalog::traits::datalog_event::DatalogEvent;

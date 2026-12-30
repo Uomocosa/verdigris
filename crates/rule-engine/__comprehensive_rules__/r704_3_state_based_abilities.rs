@@ -46,8 +46,9 @@ pub fn r704_3_state_based_abilities(
     permanents: Query<(Entity, &cards::Controller), With<cards::OnBattlefield>>,
     answers: rules::Rules,
 ) {
-    let mut to_perform: Vec<(Entity, vocabulary::terms::StateBased)> = Vec::new();
-    let mut performed_effects: Vec<(players::PlayerId, vocabulary::logic::Effect)> = Vec::new();
+    let mut to_perform: Vec<(Entity, magic_vocabulary::terms::StateBased)> = Vec::new();
+    let mut performed_effects: Vec<(players::PlayerId, magic_vocabulary::logic::Effect)> =
+        Vec::new();
     for player in players.still_in_the_game() {
         for (permanent, _) in permanents.iter().filter(|(_, held)| ***held == player.id) {
             let context = events::AbilityContext {

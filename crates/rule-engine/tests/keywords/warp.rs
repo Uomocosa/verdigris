@@ -5,7 +5,7 @@ use crate::stack;
 use crate::testing::*;
 use crate::turns;
 use crate::{BATTLEFIELD, EXILE};
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn casting_in_the_warp_form_pays_warp_without_being_asked_again() -> TestResult {

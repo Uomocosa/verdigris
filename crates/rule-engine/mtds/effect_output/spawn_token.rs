@@ -5,7 +5,7 @@ use crate::damage;
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 pub fn spawn_token(
     commands: &mut Commands,
@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
-        let definition = (vocabulary::testing::SOLDIER_TOKEN.definition)();
+        let definition = (magic_vocabulary::testing::SOLDIER_TOKEN.definition)();
         game.app
             .world_mut()
             .run_system_once(move |mut commands: Commands| {

@@ -12,7 +12,7 @@ pub struct Holders {
 #[atomic_delegates]
 impl Holders {
     #[must_use]
-    pub(crate) fn for_event<E: vocabulary::logic::event::Event>(
+    pub(crate) fn for_event<E: magic_vocabulary::logic::event::Event>(
         &self,
     ) -> std::collections::HashSet<Entity> {
     }

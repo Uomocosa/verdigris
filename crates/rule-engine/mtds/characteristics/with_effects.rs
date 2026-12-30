@@ -1,6 +1,6 @@
 use bevy::prelude::Entity;
-use vocabulary::logic;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::terms;
 
 use crate::cards;
 use crate::effects;

@@ -1,5 +1,5 @@
 use bevy::prelude::{MessageReader, ResMut};
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::Attempt;
 use crate::EventsAnnounced;

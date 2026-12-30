@@ -3,8 +3,8 @@ use bevy::prelude::Entity;
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::terms;
 
 pub fn perform_continuous_effects(
     performer: &rules::EffectPerformer,
@@ -125,7 +125,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::perform_continuous_effects;
 
@@ -136,7 +136,7 @@ mod tests {
         let permanent = bevy::prelude::Entity::PLACEHOLDER;
         let duration = terms::Duration::UntilEndOfTurn;
         let cause = rules::EventId("608.2/resolve");
-        let gain = vocabulary::logic::Effect {
+        let gain = magic_vocabulary::logic::Effect {
             kind: terms::EffectKind::GainControl,
             follow_ups: [None, None, None, None],
             then: None,
@@ -224,7 +224,7 @@ mod tests {
                         power: terms::Amount::SignedFixed(1),
                         toughness: terms::Amount::SignedFixed(1),
                     },
-                    &vocabulary::logic::Effect {
+                    &magic_vocabulary::logic::Effect {
                         kind: terms::EffectKind::ModifyPowerToughness {
                             power: terms::Amount::SignedFixed(1),
                             toughness: terms::Amount::SignedFixed(1),
@@ -253,7 +253,7 @@ mod tests {
                     &terms::EffectKind::ApplyModification(terms::Modification::Spell(Box::new(
                         effects::draw(1),
                     ))),
-                    &vocabulary::logic::Effect {
+                    &magic_vocabulary::logic::Effect {
                         kind: terms::EffectKind::Nothing,
                         follow_ups: [None, None, None, None],
                         then: None,

@@ -1,6 +1,6 @@
+use magic_vocabulary::datalog::Symbols;
+use magic_vocabulary::logic::{CardRequest, Cards};
 use serde::Deserialize;
-use vocabulary::datalog::Symbols;
-use vocabulary::logic::{CardRequest, Cards};
 
 use crate::sdk;
 
@@ -13,7 +13,7 @@ pub fn decode_cards(wasm: &mut sdk::WasmCards, bytes: &[u8]) -> Result<Cards, St
         ));
     }
     let (read, left) = Symbols::with_name_budget(wasm.name_budget_left, || {
-        vocabulary::terms::deserialize_entity::refusing_real_entities(|| {
+        magic_vocabulary::terms::deserialize_entity::refusing_real_entities(|| {
             let mut deserializer = postcard::Deserializer::from_bytes(bytes);
             let cards = Cards::deserialize(sdk::DepthLimitedDeserializer::from_limits(
                 &mut deserializer,
@@ -22,7 +22,7 @@ pub fn decode_cards(wasm: &mut sdk::WasmCards, bytes: &[u8]) -> Result<Cards, St
                 sdk::MAX_CARD_HINT,
             ))
             .map_err(|error| {
-                let reason = vocabulary::terms::deserialize_entity::refusal_note()
+                let reason = magic_vocabulary::terms::deserialize_entity::refusal_note()
                     .unwrap_or_else(|| error.to_string());
                 format!("the plugin's cards are not cards: {reason}")
             })?;
@@ -66,7 +66,7 @@ pub fn decode_cards(wasm: &mut sdk::WasmCards, bytes: &[u8]) -> Result<Cards, St
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::logic::{CardDefinition, CardRequest, Cards};
+    use magic_vocabulary::logic::{CardDefinition, CardRequest, Cards};
 
     use crate::sdk::WasmCards;
     use crate::testing::GRIZZLY_BEARS;

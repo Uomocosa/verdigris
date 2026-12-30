@@ -4,7 +4,7 @@ use crate::actions;
 use crate::mana;
 use crate::stack;
 use crate::testing::*;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn casting_radical_idea_with_jump_start_discards_a_card_draws_and_exiles_it() -> TestResult {

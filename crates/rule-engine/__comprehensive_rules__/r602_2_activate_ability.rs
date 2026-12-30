@@ -17,9 +17,9 @@ type ActivatedSource<'w, 's> = Query<'w, 's, &'static zones::InZone>;
 const TAP_OTHERS: actions::ChoiceId = actions::ChoiceId("602.2/tap-others");
 
 type CostChoices = (
-    Option<(vocabulary::terms::TapOthers, u32)>,
-    Option<vocabulary::logic::Filter>,
-    Option<vocabulary::terms::ExileMaterials>,
+    Option<(magic_vocabulary::terms::TapOthers, u32)>,
+    Option<magic_vocabulary::logic::Filter>,
+    Option<magic_vocabulary::terms::ExileMaterials>,
 );
 const RETURN_TO_HAND: actions::ChoiceId = actions::ChoiceId("602.2/return-to-hand");
 const MATERIALS: actions::ChoiceId = actions::ChoiceId("702.167a/materials");
@@ -340,9 +340,9 @@ fn ask_cost_choices(
     player: players::PlayerId,
     ability: Entity,
     permanent: Entity,
-    tap_others: Option<(vocabulary::terms::TapOthers, u32)>,
-    return_to_hand: Option<vocabulary::logic::Filter>,
-    materials: Option<vocabulary::terms::ExileMaterials>,
+    tap_others: Option<(magic_vocabulary::terms::TapOthers, u32)>,
+    return_to_hand: Option<magic_vocabulary::logic::Filter>,
+    materials: Option<magic_vocabulary::terms::ExileMaterials>,
 ) {
     if let Some((spec, candidates)) = tap_others {
         asks.write(actions::Ask(actions::Choice::Pick(
@@ -401,9 +401,9 @@ fn put_ability_on_stack(
     source: Entity,
     player: players::PlayerId,
     cost: &abilities::Cost,
-    effect: &vocabulary::logic::Effect,
+    effect: &magic_vocabulary::logic::Effect,
     activation: events::Activate,
-    keyword: Option<vocabulary::terms::KeywordId>,
+    keyword: Option<magic_vocabulary::terms::KeywordId>,
 ) -> Entity {
     let ability = commands.spawn((
         zones::InZone(stack),
@@ -449,9 +449,9 @@ fn put_ability_on_stack(
 #[cfg(test)]
 mod tests {
     use crate::prelude::*;
-    use vocabulary::card_text::activated;
-    use vocabulary::card_text::{another, creature, one, sacrifice};
-    use vocabulary::terms;
+    use magic_vocabulary::card_text::activated;
+    use magic_vocabulary::card_text::{another, creature, one, sacrifice};
+    use magic_vocabulary::terms;
 
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;

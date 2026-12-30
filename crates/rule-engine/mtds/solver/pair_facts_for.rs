@@ -6,7 +6,7 @@ use frogmyr::Atom;
 use frogmyr::Facts;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::datalog;
 use crate::datalog::traits::datalog_event::DatalogEvent;
@@ -126,7 +126,7 @@ mod tests {
     use frogmyr::Value;
 
     use super::pair_facts_for;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() {

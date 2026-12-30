@@ -7,7 +7,7 @@ use crate::events;
 use crate::keywords;
 use crate::rules;
 use crate::turns;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 /// 702.145c Any time a player controls a permanent that is front face up with daybound and it’s
 /// night, that player transforms that permanent. This happens immediately and isn’t a
@@ -130,7 +130,7 @@ mod tests {
     use crate::pt;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn a_daybound_permanent_cast_at_night_is_its_back_face_at_once() -> TestResult {

@@ -1,6 +1,6 @@
+use magic_vocabulary::datalog::Symbols;
+use magic_vocabulary::logic::{Action, Outcome, PutObjects};
 use serde::Deserialize;
-use vocabulary::datalog::Symbols;
-use vocabulary::logic::{Action, Outcome, PutObjects};
 
 use crate::sdk;
 
@@ -51,7 +51,7 @@ pub fn decode(wasm: &mut sdk::WasmMill, bytes: &[u8]) -> Result<Outcome, String>
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
-    use vocabulary::prelude::{EXILE, LIBRARY, put, top};
+    use magic_vocabulary::prelude::{EXILE, LIBRARY, put, top};
 
     use crate::players;
     use crate::sdk::WasmMill;
@@ -63,7 +63,7 @@ mod tests {
         let player = players::PlayerId(Entity::from_bits(9));
         let mut wasm = WasmMill::from_wasm(&[], 10, 0);
         let handle = wasm.handle_for(player);
-        let guest_player = vocabulary::terms::PlayerId(Entity::from_bits(u64::from(handle)));
+        let guest_player = magic_vocabulary::terms::PlayerId(Entity::from_bits(u64::from(handle)));
         let outcome = put(top(5).of(LIBRARY.of(guest_player))).into(EXILE.of(guest_player));
         let bytes = postcard::to_allocvec(&outcome).unwrap();
         let decoded = decode(&mut wasm, &bytes).unwrap();
@@ -82,10 +82,12 @@ mod tests {
             decode(&mut wasm, &trailing).is_err(),
             "trailing bytes are refused"
         );
-        let named_zone = vocabulary::terms::Zone::Owned {
-            name: vocabulary::terms::OwnedZoneName::new(vocabulary::terms::ZoneName::Library),
-            of: vocabulary::terms::Subject::One(vocabulary::terms::ArgRef::Arg(
-                vocabulary::terms::ArgId("cardbytes-budget-test/guest-name"),
+        let named_zone = magic_vocabulary::terms::Zone::Owned {
+            name: magic_vocabulary::terms::OwnedZoneName::new(
+                magic_vocabulary::terms::ZoneName::Library,
+            ),
+            of: magic_vocabulary::terms::Subject::One(magic_vocabulary::terms::ArgRef::Arg(
+                magic_vocabulary::terms::ArgId("cardbytes-budget-test/guest-name"),
             )),
         };
         let named = put(top(1).of(named_zone)).into(EXILE.of(guest_player));

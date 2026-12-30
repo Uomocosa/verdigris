@@ -8,7 +8,7 @@ pub fn legality_or_illegal_in_form(
     event: &events::Cast,
     viewer: players::PlayerId,
     failures: &mut datalog::TranslationFailures,
-    form: vocabulary::terms::CastForm,
+    form: magic_vocabulary::terms::CastForm,
 ) -> Option<rules::Legality> {
     let facts = datalog::Solver::project_facts(answers, viewer);
     match datalog::Solver::legality_with_facts_in_form(answers, event, viewer, &facts, form) {
@@ -31,7 +31,7 @@ mod tests {
     use crate::testing::P2;
     use crate::testing::THINK_TWICE;
     use crate::testing::TestResult;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::legality_or_illegal_in_form;
 

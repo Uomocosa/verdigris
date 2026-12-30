@@ -6,7 +6,7 @@ use crate::cards;
 use crate::counters;
 use crate::events;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn enter_battlefield(
     lookup: &zones::ZoneLookup,
@@ -119,7 +119,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::zones;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::enter_battlefield;
 

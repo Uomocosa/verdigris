@@ -7,7 +7,7 @@ use crate::rules;
 use crate::testing::*;
 use crate::turns;
 use bevy::ecs::system::RunSystemOnce;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 #[test]
 fn stationing_puts_charge_counters_equal_to_the_tapped_creatures_power() -> TestResult {
@@ -76,7 +76,7 @@ fn stationing_puts_charge_counters_equal_to_the_tapped_creatures_power() -> Test
                 answers
                     .characteristics(*borg, false)
                     .keywords
-                    .contains(&vocabulary::keywords::flying()),
+                    .contains(&magic_vocabulary::keywords::flying()),
                 "721.2a: at 6+ artifact creatures it controls have flying"
             );
         })

@@ -2,7 +2,7 @@ use crate::BATTLEFIELD;
 use crate::GRAVEYARD;
 use crate::players;
 use crate::stack;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn materials_still_payable(
     payment: &stack::CostPayment<'_, '_>,
@@ -40,8 +40,8 @@ mod tests {
     use crate::GRAVEYARD;
     use crate::stack;
     use crate::testing::*;
-    use vocabulary::card_text;
-    use vocabulary::terms;
+    use magic_vocabulary::card_text;
+    use magic_vocabulary::terms;
 
     use super::materials_still_payable;
 

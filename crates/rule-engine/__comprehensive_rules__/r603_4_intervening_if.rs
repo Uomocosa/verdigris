@@ -149,7 +149,7 @@ mod tests {
 
     #[test]
     fn bloodhall_ooze_keeps_each_upkeep_ability_with_its_own_condition() -> TestResult {
-        const BOG_WRAITH: Card = Card::from_reference(vocabulary::testing::BOG_WRAITH);
+        const BOG_WRAITH: Card = Card::from_reference(magic_vocabulary::testing::BOG_WRAITH);
         let (mut game, [p1, _]) = MockGame::builder().turn(1, turns::Step::Untap).players([
             P1.battlefield([BLOODHALL_OOZE, BOG_WRAITH, GRIZZLY_BEARS]),
             P2,

@@ -33,7 +33,7 @@ pub fn suspend_legality(
             designation: None,
             cannot_begin_casting: Some(events::suspend::CANNOT_BEGIN_CASTING),
         },
-        vocabulary::terms::KeywordId("702.62a/suspend"),
+        magic_vocabulary::terms::KeywordId("702.62a/suspend"),
     ));
     let cast_event = events::Cast {
         spell: card,

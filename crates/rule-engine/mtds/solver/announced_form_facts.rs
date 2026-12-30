@@ -1,8 +1,8 @@
 use bevy::prelude::Entity;
 use frogmyr::Facts;
 use frogmyr::Value;
-use vocabulary::logic::event::Event as _;
-use vocabulary::terms::CastForm;
+use magic_vocabulary::logic::event::Event as _;
+use magic_vocabulary::terms::CastForm;
 
 use crate::datalog;
 use crate::events;
@@ -36,8 +36,8 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
     use frogmyr::Facts;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event as _;
-    use vocabulary::terms;
+    use magic_vocabulary::logic::event::Event as _;
+    use magic_vocabulary::terms;
 
     use crate::GRAVEYARD;
     use crate::datalog;

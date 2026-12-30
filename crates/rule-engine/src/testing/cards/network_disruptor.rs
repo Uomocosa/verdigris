@@ -5,8 +5,8 @@ pub const NETWORK_DISRUPTOR: Card = Card {
     definition: || {
         card! {
             cards::creature("Network Disruptor", cost![U], pt!(1, 1))
-                .subtype(vocabulary::MOONFOLK)
-                .subtype(vocabulary::WIZARD);
+                .subtype(magic_vocabulary::MOONFOLK)
+                .subtype(magic_vocabulary::WIZARD);
             flying(),
         }
     },

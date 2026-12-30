@@ -1,5 +1,5 @@
 use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
-use vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::logic::event_args::EventArgs;
 
 use crate::Did;
 use crate::cards;

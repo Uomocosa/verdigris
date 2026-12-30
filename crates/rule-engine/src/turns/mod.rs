@@ -14,14 +14,14 @@ pub use basic::resources::{
 pub use basic::structs;
 pub use basic::structs::PendingAttack;
 pub use beginning_of::BeginningOf;
+pub use magic_vocabulary::logic::TurnOrder;
+pub use magic_vocabulary::logic::{Phase, Step};
+pub use magic_vocabulary::terms::DayNight;
+pub use magic_vocabulary::terms::Turn;
 pub use pending_cost::PendingCost;
 pub use priority::Priority;
 pub use turn_state::TurnState;
 pub use turn_view::TurnView;
-pub use vocabulary::logic::TurnOrder;
-pub use vocabulary::logic::{Phase, Step};
-pub use vocabulary::terms::DayNight;
-pub use vocabulary::terms::Turn;
 
 mod beginning_of;
 mod pending_cost;

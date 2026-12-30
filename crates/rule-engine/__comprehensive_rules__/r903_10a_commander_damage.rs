@@ -4,7 +4,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, With};
 
-use vocabulary::logic::event::Event as _;
+use magic_vocabulary::logic::event::Event as _;
 
 use crate::Attempt;
 use crate::Did;

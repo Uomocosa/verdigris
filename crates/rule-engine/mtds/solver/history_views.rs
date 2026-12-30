@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use frogmyr::Facts;
 use frogmyr::Rel;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::datalog;
 use crate::events;
@@ -71,7 +71,7 @@ mod tests {
 
     use frogmyr::Facts;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::datalog;
     use crate::events;

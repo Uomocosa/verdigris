@@ -1,5 +1,5 @@
 use crate::abilities;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn number_trigger_pairs(
     pairs: &mut abilities::PairNumbering,
@@ -8,7 +8,7 @@ pub fn number_trigger_pairs(
     let mut opened_pairs: Vec<terms::LinkPair> = Vec::new();
     let mut referring: Vec<bool> = Vec::new();
     for ability in abilities.iter_mut() {
-        let mut effects: Vec<&vocabulary::logic::Effect> = Vec::new();
+        let mut effects: Vec<&magic_vocabulary::logic::Effect> = Vec::new();
         let mut pending = vec![&ability.effect];
         while let Some(node) = pending.pop() {
             effects.push(node);

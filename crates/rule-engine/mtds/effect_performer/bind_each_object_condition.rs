@@ -1,8 +1,8 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::terms;
 
 pub fn bind_each_object_condition(
     performer: &rules::EffectPerformer,
@@ -45,8 +45,8 @@ pub fn bind_each_object_condition(
 mod tests {
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::logic;
-    use vocabulary::terms;
+    use magic_vocabulary::logic;
+    use magic_vocabulary::terms;
 
     use super::bind_each_object_condition;
 

@@ -1,32 +1,34 @@
-pub use vocabulary::card_text::conditions::{
+pub use magic_vocabulary::card_text::conditions::{
     a, active_player, always, an, cards_in_hand, cards_in_library, count, counters, damage,
     day_night_is, each, exactly, greater_than, happened, has, has_keyword, has_priority, is,
     land_play_available, less_than, life, main_phase, never, points_to, power, speed, stack_empty,
     step_is, toughness,
 };
-pub use vocabulary::card_text::may;
-pub use vocabulary::logic::Definition;
-pub use vocabulary::terms::An;
-pub use vocabulary::terms::ReplacedAttempt;
-pub use vocabulary::terms::ReplacementInstance;
-pub use vocabulary::terms::ReplacementOutcome;
-pub use vocabulary::terms::Restriction;
-pub use vocabulary::terms::RuleChange;
-pub use vocabulary::terms::{Amount, ArgKind, Change, EventId, Legality, ResultId, RuleId, Why};
+pub use magic_vocabulary::card_text::may;
+pub use magic_vocabulary::logic::Definition;
+pub use magic_vocabulary::terms::An;
+pub use magic_vocabulary::terms::ReplacedAttempt;
+pub use magic_vocabulary::terms::ReplacementInstance;
+pub use magic_vocabulary::terms::ReplacementOutcome;
+pub use magic_vocabulary::terms::Restriction;
+pub use magic_vocabulary::terms::RuleChange;
+pub use magic_vocabulary::terms::{
+    Amount, ArgKind, Change, EventId, Legality, ResultId, RuleId, Why,
+};
 
-pub use vocabulary::terms::Value;
+pub use magic_vocabulary::terms::Value;
 
-pub use vocabulary::terms::ArgId;
+pub use magic_vocabulary::terms::ArgId;
 
-pub use vocabulary::logic::Comparison;
+pub use magic_vocabulary::logic::Comparison;
 
-pub use vocabulary::card_text::in_zone;
+pub use magic_vocabulary::card_text::in_zone;
 
-pub use vocabulary::terms::arg_ref::ArgRef;
+pub use magic_vocabulary::terms::arg_ref::ArgRef;
 
-pub use vocabulary::{ANY, OPPONENT, YOU};
+pub use magic_vocabulary::{ANY, OPPONENT, YOU};
 
-pub use vocabulary::logic::ArgValue;
+pub use magic_vocabulary::logic::ArgValue;
 
 #[path = "__traits__/mod.rs"]
 pub mod traits;
@@ -76,39 +78,39 @@ pub use hook_queue::HookQueue;
 mod game_rng;
 pub use game_rng::GameRng;
 
-pub use vocabulary::logic::Hooked;
+pub use magic_vocabulary::logic::Hooked;
 
-pub use vocabulary::terms::Statement;
+pub use magic_vocabulary::terms::Statement;
 
-pub use vocabulary::LETHAL_DAMAGE;
-pub use vocabulary::terms::DefinitionId;
+pub use magic_vocabulary::LETHAL_DAMAGE;
+pub use magic_vocabulary::terms::DefinitionId;
 
-pub use vocabulary::logic::RestrictionId;
+pub use magic_vocabulary::logic::RestrictionId;
 
-pub use vocabulary::terms::LandPlays;
-pub use vocabulary::terms::land_plays;
-pub use vocabulary::terms::{BlocksPerCreature, DrawsPerTurn};
+pub use magic_vocabulary::terms::LandPlays;
+pub use magic_vocabulary::terms::land_plays;
+pub use magic_vocabulary::terms::{BlocksPerCreature, DrawsPerTurn};
 
-pub use vocabulary::logic::Limit;
-pub use vocabulary::logic::limit;
+pub use magic_vocabulary::logic::Limit;
+pub use magic_vocabulary::logic::limit;
 
-pub use vocabulary::terms::MaximumHandSize;
-pub use vocabulary::terms::maximum_hand_size;
+pub use magic_vocabulary::terms::MaximumHandSize;
+pub use magic_vocabulary::terms::maximum_hand_size;
 
-pub use vocabulary::logic::ComponentRef;
+pub use magic_vocabulary::logic::ComponentRef;
 
 mod component_table;
 pub use component_table::ComponentTable;
 
-pub use vocabulary::logic::Condition;
+pub use magic_vocabulary::logic::Condition;
 
-pub use vocabulary::terms::Count;
+pub use magic_vocabulary::terms::Count;
 
-pub use vocabulary::terms::rule_damage::Damage;
+pub use magic_vocabulary::terms::rule_damage::Damage;
 
-pub use vocabulary::terms::Characteristic;
+pub use magic_vocabulary::terms::Characteristic;
 
-pub use vocabulary::terms::CharacteristicOf;
+pub use magic_vocabulary::terms::CharacteristicOf;
 
 mod rules;
 pub use rules::Rules;
@@ -116,31 +118,31 @@ pub use rules::Rules;
 mod modifications_cache;
 pub use modifications_cache::ModificationsCache;
 
-pub use vocabulary::logic::ObjectsGroup;
+pub use magic_vocabulary::logic::ObjectsGroup;
 
-pub use vocabulary::logic::PlayersGroup;
+pub use magic_vocabulary::logic::PlayersGroup;
 
-pub use vocabulary::logic::You;
+pub use magic_vocabulary::logic::You;
 
-pub use vocabulary::terms::PlayerQuantity;
+pub use magic_vocabulary::terms::PlayerQuantity;
 
-pub use vocabulary::logic::Players;
+pub use magic_vocabulary::logic::Players;
 
-pub use vocabulary::terms::PlayerQuantityOf;
+pub use magic_vocabulary::terms::PlayerQuantityOf;
 
-pub use vocabulary::terms::Subject;
+pub use magic_vocabulary::terms::Subject;
 
-pub use vocabulary::terms::This;
+pub use magic_vocabulary::terms::This;
 
 mod rule_registry;
 pub use rule_registry::RuleRegistry;
 
-pub use vocabulary::terms::Target;
+pub use magic_vocabulary::terms::Target;
 
-pub use vocabulary::terms::Then;
+pub use magic_vocabulary::terms::Then;
 
-pub use vocabulary::logic::EventPattern;
+pub use magic_vocabulary::logic::EventPattern;
 
-pub use vocabulary::terms::Happened;
+pub use magic_vocabulary::terms::Happened;
 
-pub use vocabulary::terms::Window;
+pub use magic_vocabulary::terms::Window;

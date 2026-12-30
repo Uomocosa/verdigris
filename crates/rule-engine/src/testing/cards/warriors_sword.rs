@@ -1,7 +1,7 @@
 use crate::EQUIPMENT;
 use crate::testing::prelude::*;
-use vocabulary::WARRIOR;
-use vocabulary::prelude::job_select;
+use magic_vocabulary::WARRIOR;
+use magic_vocabulary::prelude::job_select;
 
 pub const WARRIORS_SWORD: Card = Card {
     name: TestCardName("Warrior's Sword"),

@@ -1,8 +1,8 @@
 use bevy::prelude::Commands;
 
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
 
 pub fn perform_and_write<E: Event>(
     performer: &rules::EffectPerformer,
@@ -49,8 +49,8 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::{effects, rules::EffectContext};
-    use vocabulary::card_text;
-    use vocabulary::logic;
+    use magic_vocabulary::card_text;
+    use magic_vocabulary::logic;
 
     use super::perform_and_write;
 
@@ -64,7 +64,7 @@ mod tests {
             cause: rules::EventId("121.1/draw"),
         };
         let definition: fn() -> logic::CardDefinition =
-            vocabulary::testing::SOLDIER_TOKEN.definition;
+            magic_vocabulary::testing::SOLDIER_TOKEN.definition;
         let effect =
             card_text::CreateEffect::of(1u32.into(), logic::TokenDefinition::from(definition))
                 .then(|_| effects::draw(3).affected_by(events::Draw::PLAYER));

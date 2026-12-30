@@ -19,7 +19,7 @@ fn cumulative_upkeep_pays_when_accepted_and_keeps_the_permanent() -> TestResult 
     let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
     let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
     let age_counters = |game: &MockGame| {
-        game.get::<counters::Counters>(flow).map_or(0, |held| held.get(vocabulary::AGE))
+        game.get::<counters::Counters>(flow).map_or(0, |held| held.get(magic_vocabulary::AGE))
     };
 
     game.play([p1.pass_priority(), p1.pass_priority(), p2.pass_priority()])?;

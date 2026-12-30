@@ -1,0 +1,21 @@
+[package]
+name = "verdigris-parser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Oracle text to CardDefinition parser"
+
+[lints]
+workspace = true
+
+[dependencies]
+atomic-delegate-macros.workspace = true
+derive_more = { workspace = true, features = ["deref"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+thiserror.workspace = true
+magic-vocabulary = { path = "../vocabulary" }
+winnow.workspace = true
+
+[dev-dependencies]
+magic-vocabulary = { path = "../vocabulary", features = ["testing"] }

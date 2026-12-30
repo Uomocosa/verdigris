@@ -2,7 +2,7 @@ use crate::cards;
 use crate::players;
 use crate::rules;
 use crate::stack;
-use vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::logic::event_args::EventArgs;
 
 #[rustfmt::skip]
 pub fn resolve<E: EventArgs>(
@@ -122,7 +122,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::terms::arg_ref::{ATTACKED_PLAYER, DEFENDING_PLAYER};
+    use magic_vocabulary::terms::arg_ref::{ATTACKED_PLAYER, DEFENDING_PLAYER};
 
     use super::resolve;
 

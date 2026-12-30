@@ -1,4 +1,4 @@
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 use crate::rules;
 

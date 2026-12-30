@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::rules;
 
@@ -12,7 +12,7 @@ pub fn special_action_condition_whys<E: Event>(
     restrictions: &rules::SpecialActionRestrictions,
 ) -> Vec<rules::Why> {
     let mut why: Vec<rules::Why> = Vec::new();
-    let push = |why: &mut Vec<rules::Why>, id: Option<vocabulary::logic::RestrictionId>| {
+    let push = |why: &mut Vec<rules::Why>, id: Option<magic_vocabulary::logic::RestrictionId>| {
         if let Some(id) = id
             && !why.contains(&rules::Why::Restriction(id))
         {

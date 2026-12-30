@@ -1,4 +1,4 @@
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::datalog;
 use crate::events;
@@ -32,7 +32,7 @@ mod tests {
     use crate::events;
     use crate::players;
     use crate::rules;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::from_event;
 

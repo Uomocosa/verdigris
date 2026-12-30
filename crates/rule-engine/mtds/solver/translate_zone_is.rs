@@ -5,7 +5,7 @@ use frogmyr::Value;
 
 use crate::datalog;
 
-pub fn translate_zone_is(zone: vocabulary::terms::ZoneName) -> Vec<Literal> {
+pub fn translate_zone_is(zone: magic_vocabulary::terms::ZoneName) -> Vec<Literal> {
     vec![Literal::Pos(Atom {
         rel: datalog::Solver::ZONE_NAME,
         terms: vec![

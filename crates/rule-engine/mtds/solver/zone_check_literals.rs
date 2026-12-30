@@ -10,14 +10,14 @@ const ZONE_VARS: [&str; 4] = ["Z0", "Z1", "Z2", "Z3"];
 
 pub fn zone_check_literals(
     definition: &rules::Condition,
-    event_id: vocabulary::terms::EventId,
+    event_id: magic_vocabulary::terms::EventId,
     event_specs: usize,
     root: &rules::Condition,
 ) -> Result<Vec<Literal>, datalog::TranslationError> {
     fn recursion(
         current: &rules::Condition,
         conjunctive: bool,
-        found: &mut Vec<(rules::ArgId, vocabulary::terms::ZoneName)>,
+        found: &mut Vec<(rules::ArgId, magic_vocabulary::terms::ZoneName)>,
     ) -> Result<(), ()> {
         match current {
             rules::Condition::All(children) => {
@@ -51,7 +51,7 @@ pub fn zone_check_literals(
             _ => Ok(()),
         }
     }
-    let mut checks: Vec<(rules::ArgId, vocabulary::terms::ZoneName)> = Vec::new();
+    let mut checks: Vec<(rules::ArgId, magic_vocabulary::terms::ZoneName)> = Vec::new();
     recursion(definition, true, &mut checks)
         .map_err(|()| datalog::TranslationError::Untranslatable(root.clone()))?;
     if checks.len() > ZONE_VARS.len() || (!checks.is_empty() && event_specs != 1) {
@@ -89,15 +89,15 @@ mod tests {
     use frogmyr::Literal;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use super::zone_check_literals;
 
     #[test]
     fn test_usage() {
         let root = rules::Condition::True;
-        let in_exile =
-            rules::Condition::ZoneIs(vocabulary::terms::ZoneName::Exile).of(events::MoveToZone::TO);
+        let in_exile = rules::Condition::ZoneIs(magic_vocabulary::terms::ZoneName::Exile)
+            .of(events::MoveToZone::TO);
         let literals = zone_check_literals(&in_exile, events::MoveToZone::ID, 1, &root).unwrap();
         assert_eq!(
             literals,
@@ -117,7 +117,7 @@ mod tests {
                     terms: vec![
                         Term::Var("Z0"),
                         Term::Val(Value::Sym(datalog::Solver::zone_name(
-                            vocabulary::terms::ZoneName::Exile
+                            magic_vocabulary::terms::ZoneName::Exile
                         ))),
                     ],
                 }),
@@ -132,7 +132,7 @@ mod tests {
             zone_check_literals(&in_exile, events::MoveToZone::ID, 2, &root,),
             Err(datalog::TranslationError::Untranslatable(root.clone()))
         );
-        let died = rules::Condition::Defines(vocabulary::DIE.named().unwrap());
+        let died = rules::Condition::Defines(magic_vocabulary::DIE.named().unwrap());
         let literals = zone_check_literals(&died, events::MoveToZone::ID, 1, &root).unwrap();
         assert_eq!(
             literals,
@@ -152,7 +152,7 @@ mod tests {
                     terms: vec![
                         Term::Var("Z0"),
                         Term::Val(Value::Sym(datalog::Solver::zone_name(
-                            vocabulary::terms::ZoneName::Graveyard
+                            magic_vocabulary::terms::ZoneName::Graveyard
                         ))),
                     ],
                 }),
@@ -171,7 +171,7 @@ mod tests {
                     terms: vec![
                         Term::Var("Z1"),
                         Term::Val(Value::Sym(datalog::Solver::zone_name(
-                            vocabulary::terms::ZoneName::Battlefield
+                            magic_vocabulary::terms::ZoneName::Battlefield
                         ))),
                     ],
                 }),

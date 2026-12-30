@@ -64,7 +64,8 @@ mod tests {
 
     #[test]
     fn an_attack_trigger_waits_on_the_stack_then_pumps_the_attacker() -> TestResult {
-        const GOBLIN_WARDRIVER: Card = Card::from_reference(vocabulary::testing::GOBLIN_WARDRIVER);
+        const GOBLIN_WARDRIVER: Card =
+            Card::from_reference(magic_vocabulary::testing::GOBLIN_WARDRIVER);
         let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([BORDERLAND_MARAUDER]), P2]);
         let [marauder] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BORDERLAND_MARAUDER)?;
         game.play([

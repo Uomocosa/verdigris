@@ -6,11 +6,11 @@ use frogmyr::Value;
 use crate::datalog;
 
 pub fn shared_zone_literals(
-    zone: vocabulary::terms::ZoneName,
+    zone: magic_vocabulary::terms::ZoneName,
     subject: &'static str,
 ) -> Vec<Literal> {
     let holder = match zone {
-        vocabulary::terms::ZoneName::Exile => "ZE",
+        magic_vocabulary::terms::ZoneName::Exile => "ZE",
         _ => "ZS",
     };
     vec![

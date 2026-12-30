@@ -7,9 +7,9 @@ use crate::turns;
 use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND};
 use crate::{card, cost, pt};
 use bevy::prelude::Entity;
-use vocabulary::ZOMBIE;
-use vocabulary::keywords::unearth;
-use vocabulary::terms;
+use magic_vocabulary::ZOMBIE;
+use magic_vocabulary::keywords::unearth;
+use magic_vocabulary::terms;
 
 const DREGSCAPE_ZOMBIE: Card = Card {
     name: TestCardName("Dregscape Zombie"),

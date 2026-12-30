@@ -91,7 +91,7 @@ mod tests {
     use crate::events;
     use crate::mana;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     #[test]
     fn turning_face_down_is_not_converting() -> TestResult {

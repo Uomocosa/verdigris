@@ -9,7 +9,7 @@ use crate::turns;
 const RIOT_WURM: Card = Card {
     name: TestCardName("Riot Wurm"),
     definition: || {
-        use vocabulary::prelude::*;
+        use magic_vocabulary::prelude::*;
         card! {
             cards::creature("Riot Wurm", cost![R, G], pt!(5, 5));
             devour(1),
@@ -27,7 +27,7 @@ fn riot_declined_enters_without_a_counter_and_can_attack() -> TestResult {
     const RIOT_TWICE_GOBLIN: Card = Card {
         name: TestCardName("Riot Twice Goblin"),
         definition: || {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             card! {
                 cards::creature("Riot Twice Goblin", cost![R, G], pt!(2, 2))
                     .subtype(GOBLIN);
@@ -155,7 +155,7 @@ fn riot_wurm_devouring_nothing_and_declining_riot_can_attack() -> TestResult {
     use crate::counters;
 
     use crate::HAND;
-    use vocabulary::terms::{EnteringChoice, EnteringModification, ReplacementOutcome};
+    use magic_vocabulary::terms::{EnteringChoice, EnteringModification, ReplacementOutcome};
 
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([GRIZZLY_BEARS]).hand([RIOT_WURM]).mana_pool(mana![R, G]),
@@ -220,7 +220,7 @@ fn riot_wurm_devouring_nothing_and_declining_riot_can_attack() -> TestResult {
         .expect("the hand card's successor is the spell on the stack");
     assert_eq!(
         game.get::<crate::stack::EnteringChoicesMade>(on_stack)
-            .map(|made| made.count(vocabulary::terms::KeywordId("702.82/devour"), 0)),
+            .map(|made| made.count(magic_vocabulary::terms::KeywordId("702.82/devour"), 0)),
         Some(0),
         "702.82b: nothing sacrificed, so it devoured 0 creatures"
     );
@@ -232,7 +232,7 @@ fn riot_wurm_devouring_a_creature_and_declining_riot_can_attack() -> TestResult 
     use crate::{GRAVEYARD, PLUS_ONE_PLUS_ONE, counters};
 
     use crate::{BATTLEFIELD, HAND};
-    use vocabulary::terms::{EnteringChoice, EnteringModification, ReplacementOutcome};
+    use magic_vocabulary::terms::{EnteringChoice, EnteringModification, ReplacementOutcome};
 
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([GRIZZLY_BEARS]).hand([RIOT_WURM]).mana_pool(mana![R, G]),
@@ -285,7 +285,7 @@ fn riot_wurm_devouring_a_creature_and_declining_riot_can_attack() -> TestResult 
         .expect("the hand card's successor is the spell on the stack");
     assert_eq!(
         game.get::<crate::stack::EnteringChoicesMade>(on_stack)
-            .map(|made| made.count(vocabulary::terms::KeywordId("702.82/devour"), 0)),
+            .map(|made| made.count(magic_vocabulary::terms::KeywordId("702.82/devour"), 0)),
         Some(1),
         "702.82b: one creature sacrificed, recorded under the devour keyword id"
     );

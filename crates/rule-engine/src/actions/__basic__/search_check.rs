@@ -12,8 +12,8 @@ pub struct SearchCheck {
     pub spell: Entity,
     pub count: u32,
     pub filter: effects::Filter,
-    pub zone: vocabulary::terms::Zone,
-    pub then: Option<Box<vocabulary::logic::Effect>>,
+    pub zone: magic_vocabulary::terms::Zone,
+    pub then: Option<Box<magic_vocabulary::logic::Effect>>,
 }
 
 #[atomic_delegates]

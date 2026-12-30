@@ -39,7 +39,7 @@ mod tests {
     #[test]
     fn damage_is_announced_so_a_damage_trigger_fires() -> TestResult {
         const BILIOUS_SKULLDWELLER: Card =
-            Card::from_reference(vocabulary::testing::BILIOUS_SKULLDWELLER);
+            Card::from_reference(magic_vocabulary::testing::BILIOUS_SKULLDWELLER);
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([SCROLL_THIEF, BILIOUS_SKULLDWELLER, TEST_DOUBLE_TOXIC]),
             P2,

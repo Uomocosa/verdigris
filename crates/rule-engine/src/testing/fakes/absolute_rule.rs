@@ -2,7 +2,7 @@ use crate::players;
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct AbsoluteRule {
@@ -25,7 +25,7 @@ impl AbsoluteRule {
 }
 
 #[rustfmt::skip]
-impl vocabulary::logic::event_args::EventArgs for AbsoluteRule {
+impl magic_vocabulary::logic::event_args::EventArgs for AbsoluteRule {
     fn arg(&self, id: rules::ArgId) -> Option<rules::ArgValue> { self.lookup_arg(id) }
     fn args() -> &'static [rules::ArgId] { &[Self::ATTACKER, Self::PLAYER] }
     fn kinds() -> &'static [rules::ArgKind] { &[rules::ArgKind::Entity, rules::ArgKind::Player] }
@@ -52,8 +52,8 @@ impl AbsoluteRule {
 mod tests {
     use crate::rules;
     use crate::testing;
-    use vocabulary::logic::event::Event;
-    use vocabulary::logic::event_args::EventArgs;
+    use magic_vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event_args::EventArgs;
 
     use super::AbsoluteRule;
 

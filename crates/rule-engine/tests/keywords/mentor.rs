@@ -5,7 +5,8 @@ use crate::{BATTLEFIELD, PLUS_ONE_PLUS_ONE};
 
 #[test]
 fn mentor_puts_a_counter_on_a_lesser_power_attacking_target() -> TestResult {
-    const SUNHOME_STALWART: Card = Card::from_reference(vocabulary::testing::SUNHOME_STALWART);
+    const SUNHOME_STALWART: Card =
+        Card::from_reference(magic_vocabulary::testing::SUNHOME_STALWART);
     let (mut game, [p1, p2]) =
         MockGame::new([P1.battlefield([SUNHOME_STALWART, LLANOWAR_ELVES]), P2]);
     let [stalwart] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SUNHOME_STALWART)?;

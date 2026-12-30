@@ -22,7 +22,7 @@ pub use crate::rules;
 pub use crate::rules::{main_phase, stack_empty};
 pub use frogmyr::Scope;
 pub use frogmyr::rules;
-pub use vocabulary::card_text::forbid;
-pub use vocabulary::datalog::constants::*;
+pub use magic_vocabulary::card_text::forbid;
+pub use magic_vocabulary::datalog::constants::*;
 
 // no test_usage necessary

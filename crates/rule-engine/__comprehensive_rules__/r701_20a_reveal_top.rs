@@ -10,7 +10,7 @@ use crate::events;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 /// 701.20a To reveal a card, show that card to all players for a brief time. If an effect
 /// causes a card to be revealed, it remains revealed for as long as necessary to complete the
@@ -308,7 +308,7 @@ mod tests {
     const REVEAL_THEN_GAIN: Card = Card {
         name: TestCardName("Reveal Then Gain"),
         definition: || {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             cards::sorcery("Reveal Then Gain", cost![W]).spell(
                 reveal_top(2, LIBRARY.of(YOU))
                     .matching(card_type(CREATURE))
@@ -324,7 +324,7 @@ mod tests {
     const REVEAL_CAST_AND_GAIN: Card = Card {
         name: TestCardName("Reveal Cast And Gain"),
         definition: || {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             cards::sorcery("Reveal Cast And Gain", cost![W]).spell(
                 reveal_top(2, LIBRARY.of(YOU)).matching(card_type(CREATURE)).then(|revealed| {
                     cast_without_paying(revealed.chosen())

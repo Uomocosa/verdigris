@@ -1,5 +1,5 @@
-use vocabulary::events;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::events;
+use magic_vocabulary::logic::event::Event;
 
 use crate::cards;
 use crate::rules;

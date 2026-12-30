@@ -10,7 +10,7 @@ pub fn characteristics_in_form(
     answers: &rules::Rules,
     entity: Entity,
     look_back: bool,
-    form: vocabulary::terms::CastForm,
+    form: magic_vocabulary::terms::CastForm,
 ) -> cards::Characteristics {
     if look_back
         && let Ok(found) = answers.entities.get(entity)
@@ -77,7 +77,7 @@ pub fn characteristics_in_form(
                 let considered = if base_entity == entity {
                     form.considered_definition(definition)
                 } else {
-                    vocabulary::terms::CastForm::Normal.considered_definition(definition)
+                    magic_vocabulary::terms::CastForm::Normal.considered_definition(definition)
                 };
                 cards::Characteristics::from_printed(&considered, true)
             },
@@ -145,7 +145,7 @@ mod tests {
                     &answers,
                     *bears,
                     false,
-                    vocabulary::terms::CastForm::Normal,
+                    magic_vocabulary::terms::CastForm::Normal,
                 );
                 assert_eq!(normal, answers.characteristics(*bears, false));
                 assert!(!normal.keywords.contains(&keywords::vigilance()));
@@ -162,8 +162,8 @@ mod tests {
                     &answers,
                     *bears,
                     false,
-                    vocabulary::terms::CastForm::Alternative(
-                        vocabulary::terms::KeywordId("702.34a/flashback"),
+                    magic_vocabulary::terms::CastForm::Alternative(
+                        magic_vocabulary::terms::KeywordId("702.34a/flashback"),
                         0,
                     ),
                 );

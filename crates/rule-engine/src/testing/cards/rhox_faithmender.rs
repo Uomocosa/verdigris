@@ -9,8 +9,8 @@ pub const RHOX_FAITHMENDER: Card = Card {
             if_you().would(GAIN_LIFE)
                 .instead(
                     gain_life(
-                        vocabulary::terms::KeywordAmount(2)
-                            * vocabulary::terms::Amount::FromArg(GainLife::AMOUNT),
+                        magic_vocabulary::terms::KeywordAmount(2)
+                            * magic_vocabulary::terms::Amount::FromArg(GainLife::AMOUNT),
                     )
                     .affected_by(GainLife::PLAYER),
                 ),

@@ -1,15 +1,15 @@
 use bevy::prelude::Entity;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::rules;
 
 pub fn eval_defines<E: Event>(
     answers: &rules::Rules,
-    named: &vocabulary::logic::DefinitionRef,
+    named: &magic_vocabulary::logic::DefinitionRef,
     event: &E,
     viewpoint: Option<Entity>,
 ) -> bool {
-    let default: vocabulary::logic::Definition = (*named.meaning).clone().into();
+    let default: magic_vocabulary::logic::Definition = (*named.meaning).clone().into();
     if answers.eval(&named.meaning, event, viewpoint) {
         return true;
     }
@@ -42,8 +42,8 @@ mod tests {
                     attacker: *bears,
                     player: p2.id,
                 };
-                let attack_definition = vocabulary::ATTACK.named().unwrap();
-                let attack_alone_definition = vocabulary::ATTACK_ALONE.named().unwrap();
+                let attack_definition = magic_vocabulary::ATTACK.named().unwrap();
+                let attack_alone_definition = magic_vocabulary::ATTACK_ALONE.named().unwrap();
                 assert!(eval_defines(
                     &answers,
                     &attack_definition,

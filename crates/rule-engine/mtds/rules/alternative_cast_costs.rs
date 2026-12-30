@@ -5,8 +5,8 @@ use crate::rules;
 pub fn alternative_cast_costs(
     answers: &rules::Rules,
     spell: Entity,
-    zone: vocabulary::terms::ZoneName,
-) -> Vec<vocabulary::terms::ActionCost> {
+    zone: magic_vocabulary::terms::ZoneName,
+) -> Vec<magic_vocabulary::terms::ActionCost> {
     let keywords = answers.cast_keywords(spell);
     bevy::log::trace!(
         target: "verdigris::118.9",
@@ -15,8 +15,8 @@ pub fn alternative_cast_costs(
         keyword_ids = ?keywords.iter().map(|keyword| keyword.id).collect::<Vec<_>>(),
         "alternative costs as layered"
     );
-    let mut costs: Vec<vocabulary::terms::ActionCost> = Vec::new();
-    for (keyword, current) in vocabulary::logic::Keyword::instances_in_order(keywords) {
+    let mut costs: Vec<magic_vocabulary::terms::ActionCost> = Vec::new();
+    for (keyword, current) in magic_vocabulary::logic::Keyword::instances_in_order(keywords) {
         if let Some(alternative) = keyword.alternative_cost_with_instance(current)
             && alternative.from == Some(zone)
             && !costs.contains(&alternative)
@@ -55,12 +55,15 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let costs =
-                    alternative_cast_costs(&answers, *faerie, vocabulary::terms::ZoneName::Hand);
+                let costs = alternative_cast_costs(
+                    &answers,
+                    *faerie,
+                    magic_vocabulary::terms::ZoneName::Hand,
+                );
                 assert!(
                     costs
                         .iter()
-                        .any(|cost| cost.id == vocabulary::terms::KeywordId("702.76a/prowl")),
+                        .any(|cost| cost.id == magic_vocabulary::terms::KeywordId("702.76a/prowl")),
                     "prowl is read from the spell's abilities: {costs:?}"
                 );
             })

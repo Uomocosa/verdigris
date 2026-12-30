@@ -10,7 +10,7 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 /// 608.2d If an effect of a spell or ability offers any choices other than choices already made as
 /// part of casting the spell, activating the ability, or otherwise putting the spell or ability on
@@ -253,7 +253,10 @@ fn apply_chosen_objects(
     }
 }
 
-fn ability_pair(answers: &rules::Rules, spell: Entity) -> Option<vocabulary::terms::LinkPair> {
+fn ability_pair(
+    answers: &rules::Rules,
+    spell: Entity,
+) -> Option<magic_vocabulary::terms::LinkPair> {
     answers
         .entities
         .get(spell)
@@ -272,10 +275,10 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
-    use vocabulary::ENTER;
-    use vocabulary::card_text::{another, permanent};
-    use vocabulary::card_text::{choose, put};
-    use vocabulary::terms::arg_ref::OWNER;
+    use magic_vocabulary::ENTER;
+    use magic_vocabulary::card_text::{another, permanent};
+    use magic_vocabulary::card_text::{choose, put};
+    use magic_vocabulary::terms::arg_ref::OWNER;
 
     const TEST_EACH_OPPONENT_CHOOSES: Card = Card {
         name: TestCardName("Test Each Opponent Chooses"),

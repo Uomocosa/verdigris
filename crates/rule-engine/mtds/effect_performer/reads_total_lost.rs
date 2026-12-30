@@ -1,5 +1,5 @@
 use crate::rules;
-use vocabulary::logic;
+use magic_vocabulary::logic;
 
 pub fn reads_total_lost(performer: &rules::EffectPerformer, effect: &logic::Effect) -> bool {
     performer.kind_reads_total(&effect.kind)
@@ -10,8 +10,8 @@ pub fn reads_total_lost(performer: &rules::EffectPerformer, effect: &logic::Effe
 #[cfg(test)]
 mod tests {
     use crate::rules;
-    use vocabulary::card_text;
-    use vocabulary::logic;
+    use magic_vocabulary::card_text;
+    use magic_vocabulary::logic;
 
     use super::reads_total_lost;
 

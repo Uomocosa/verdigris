@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 use crate::events;
 use crate::history;
@@ -8,14 +8,14 @@ use crate::rules;
 
 pub fn snapshot_subject(
     answers: &rules::Rules,
-    provided: &vocabulary::terms::ProvidedEvent,
+    provided: &magic_vocabulary::terms::ProvidedEvent,
     history: &history::GameHistory,
-    event_id: vocabulary::terms::EventId,
+    event_id: magic_vocabulary::terms::EventId,
     seq: u32,
     subject: Entity,
     you: Option<players::PlayerId>,
     spell: Option<Entity>,
-) -> vocabulary::terms::ProvidedEvent {
+) -> magic_vocabulary::terms::ProvidedEvent {
     let mut rewritten = provided.clone();
     if *event_id != *events::DealDamage::ID {
         return rewritten;
@@ -32,7 +32,7 @@ pub fn snapshot_subject(
         rows = rows.len(),
         "snapshot subject for happened"
     );
-    rewritten.subject = vocabulary::logic::Filter::from(answers.rewrite_snapshot(
+    rewritten.subject = magic_vocabulary::logic::Filter::from(answers.rewrite_snapshot(
         &provided.subject,
         &rows,
         you,

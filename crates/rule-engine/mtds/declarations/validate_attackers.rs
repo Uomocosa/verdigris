@@ -116,7 +116,7 @@ mod tests {
     use crate::players;
     use crate::rust;
     use bevy::ecs::system::RunSystemOnce;
-    use vocabulary::logic::event::Event;
+    use magic_vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
     use crate::Game;

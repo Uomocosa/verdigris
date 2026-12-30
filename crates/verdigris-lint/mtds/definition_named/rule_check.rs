@@ -117,7 +117,7 @@ mod tests {
     use super::rule_check;
     use crate::rules;
 
-    const CONFIG: &str = "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"crates/vocabulary/src/keywords\"\n";
+    const CONFIG: &str = "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__comprehensive_rules__\"\nkeywords_dir = \"plugins/magic/vocabulary/src/keywords\"\n";
     const GOOD_DEFINITION: &str = "/// 508.3a Attacks.\npub const ATTACK: Definition = Definition::new(ID, default);\nconst ID: DefinitionId = DefinitionId(\"508.3a/attack\");\nfn default() -> Definition { Definition::event() }\n";
 
     #[test]
@@ -177,7 +177,7 @@ mod tests {
     fn wrong_slug_is_reported() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("lele.toml"), CONFIG).unwrap();
-        let definitions = dir.path().join("crates/vocabulary/src/definitions");
+        let definitions = dir.path().join("plugins/magic/vocabulary/src/definitions");
         std::fs::create_dir_all(&definitions).unwrap();
         let absolute_path = definitions.join("attack.rs");
         std::fs::write(
@@ -206,7 +206,8 @@ mod tests {
     fn cfg_test_inline_definition_is_exempt() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("lele.toml"), CONFIG).unwrap();
-        let absolute_path = dir.path().join("crates/vocabulary/src/keywords/r702_9_flying.rs");
+        let absolute_path =
+            dir.path().join("plugins/magic/vocabulary/src/keywords/r702_9_flying.rs");
         std::fs::create_dir_all(absolute_path.parent().unwrap()).unwrap();
         std::fs::write(
             &absolute_path,
@@ -231,7 +232,8 @@ mod tests {
     fn inline_definition_in_a_card_file_is_reported() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("lele.toml"), CONFIG).unwrap();
-        let absolute_path = dir.path().join("crates/vocabulary/src/testing/cards/test_card.rs");
+        let absolute_path =
+            dir.path().join("plugins/magic/vocabulary/src/testing/cards/test_card.rs");
         std::fs::create_dir_all(absolute_path.parent().unwrap()).unwrap();
         std::fs::write(
             &absolute_path,
@@ -256,7 +258,7 @@ mod tests {
     fn missing_export_is_reported() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("lele.toml"), CONFIG).unwrap();
-        let definitions = dir.path().join("crates/vocabulary/src/definitions");
+        let definitions = dir.path().join("plugins/magic/vocabulary/src/definitions");
         std::fs::create_dir_all(&definitions).unwrap();
         let attack = definitions.join("attack.rs");
         std::fs::write(&attack, GOOD_DEFINITION).unwrap();

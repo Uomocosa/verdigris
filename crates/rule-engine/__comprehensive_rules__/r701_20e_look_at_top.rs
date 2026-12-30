@@ -4,7 +4,7 @@ use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMu
 
 use std::collections::BTreeSet;
 
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::Did;
 use crate::Resolve;
@@ -191,11 +191,11 @@ mod tests {
     const LOOK_AND_GAIN: Card = Card {
         name: TestCardName("Look and Gain Seer"),
         definition: || {
-            use vocabulary::prelude::*;
+            use magic_vocabulary::prelude::*;
             card! {
                 cards::creature("Look and Gain Seer", cost![U], pt!(1, 1));
                 when(THIS.provided(ENTER), |_| {
-                    vocabulary::logic::Effect::from(look_at_top(1, LIBRARY.of(YOU))) & YOU.gain_life(3)
+                    magic_vocabulary::logic::Effect::from(look_at_top(1, LIBRARY.of(YOU))) & YOU.gain_life(3)
                 }),
             }
         },

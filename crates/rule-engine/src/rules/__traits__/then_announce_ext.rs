@@ -1,7 +1,7 @@
 use bevy::prelude::{Commands, MessageWriter};
 
 use crate::{May, StateBasedActionsPerformed, rules};
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub trait ThenAnnounceExt {
     fn announce<E: Event>(
@@ -134,8 +134,8 @@ mod tests {
     use crate::rules;
     use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
     use crate::testing::*;
-    use vocabulary::logic;
-    use vocabulary::terms::arg_ref::HOOKED_PLAYER;
+    use magic_vocabulary::logic;
+    use magic_vocabulary::terms::arg_ref::HOOKED_PLAYER;
 
     #[test]
     fn test_usage() {

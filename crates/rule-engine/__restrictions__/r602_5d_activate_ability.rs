@@ -1,4 +1,4 @@
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::rules::prelude::*;
 
@@ -19,7 +19,7 @@ use frogmyr::Term;
 #[cfg(test)]
 use frogmyr::Value;
 #[cfg(test)]
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 /// 602.5d Activated abilities that read “Activate only as a sorcery” mean the player must follow
 /// the timing rules for casting a sorcery spell, though the ability isn’t actually a sorcery. The

@@ -5,9 +5,9 @@ use crate::actions;
 use crate::cards;
 use crate::mana;
 use crate::testing::*;
-use vocabulary::cost;
-use vocabulary::keywords;
-use vocabulary::prelude::{all, creature, destroy};
+use magic_vocabulary::cost;
+use magic_vocabulary::keywords;
+use magic_vocabulary::prelude::{all, creature, destroy};
 
 #[test]
 fn sublime_exhalation_costs_one_less_for_each_opponent() -> TestResult {

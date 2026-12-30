@@ -1,6 +1,6 @@
 use crate::effects;
 use crate::rules;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn functioning_static_changes(answers: &rules::Rules) -> Vec<rules::FunctioningStaticChange> {
     let mut functioning: Vec<rules::FunctioningStaticChange> = Vec::new();

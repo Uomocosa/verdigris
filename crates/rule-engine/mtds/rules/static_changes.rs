@@ -40,7 +40,7 @@ mod tests {
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::logic::Event;
+    use magic_vocabulary::logic::Event;
 
     use super::static_changes;
 
@@ -61,7 +61,7 @@ mod tests {
                         target: rules::Target::event::<events::MoveToZone>(),
                         change: rules::Change::Instead {
                             holder: events::MoveToZone::OBJECT.into(),
-                            when: rules::Condition::from(vocabulary::PUT_INTO_GRAVEYARD)
+                            when: rules::Condition::from(magic_vocabulary::PUT_INTO_GRAVEYARD)
                                 .of(events::MoveToZone::HOLDER),
                             then: rules::Then::Effects(vec![events::MoveToZone::OBJECT.exile()]),
                         },

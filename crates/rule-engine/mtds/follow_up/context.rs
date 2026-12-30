@@ -1,5 +1,5 @@
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn context<'a, E: Event>(
     follow_up: &rules::FollowUp,
@@ -21,7 +21,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::logic::event::Event as _;
+    use magic_vocabulary::logic::event::Event as _;
 
     use super::context;
 
@@ -30,7 +30,7 @@ mod tests {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
         let created = vec![*p1];
         let follow_up = rules::FollowUp::new(*p1, p1.id, events::Draw::ID, created.clone())
-            .with_pair(Some(vocabulary::terms::LinkPair(0)));
+            .with_pair(Some(magic_vocabulary::terms::LinkPair(0)));
         let event = events::AbilityContext {
             spell_or_ability: *p1,
         };
@@ -42,7 +42,7 @@ mod tests {
                 assert_eq!(built.controller, p1.id);
                 assert_eq!(built.cause, events::Draw::ID);
                 assert_eq!(built.created, created);
-                assert_eq!(built.pair, Some(vocabulary::terms::LinkPair(0)));
+                assert_eq!(built.pair, Some(magic_vocabulary::terms::LinkPair(0)));
                 assert_eq!(built.battlefield_target, None);
                 assert!(!built.agreed);
             })

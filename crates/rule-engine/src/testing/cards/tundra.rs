@@ -1,3 +1,3 @@
 use crate::testing;
 
-pub const TUNDRA: testing::Card = testing::Card::from_reference(vocabulary::testing::TUNDRA);
+pub const TUNDRA: testing::Card = testing::Card::from_reference(magic_vocabulary::testing::TUNDRA);

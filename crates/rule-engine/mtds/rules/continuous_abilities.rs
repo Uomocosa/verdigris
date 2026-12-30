@@ -22,7 +22,7 @@ pub fn continuous_abilities(answers: &rules::Rules, entity: Entity) -> Vec<abili
     if face_down || changed_by_an_effect {
         return answers.characteristics(entity, false).continuous_abilities;
     }
-    let printed: &vocabulary::logic::CardDefinition = definition;
+    let printed: &magic_vocabulary::logic::CardDefinition = definition;
     let considered = if printed.is_split() {
         answers.form_of(entity).considered_definition(printed)
     } else {
@@ -31,7 +31,7 @@ pub fn continuous_abilities(answers: &rules::Rules, entity: Entity) -> Vec<abili
     let mut result: Vec<abilities::Continuous> =
         considered.continuous_abilities().cloned().collect();
     for (keyword, current) in
-        vocabulary::logic::Keyword::instances_in_order(considered.keywords().collect())
+        magic_vocabulary::logic::Keyword::instances_in_order(considered.keywords().collect())
     {
         for modification in keyword.abilities_with_instance(current) {
             match modification {
@@ -67,7 +67,7 @@ mod tests {
                 let mut seen: Vec<cards::CardDefinition> = Vec::new();
                 let mut count = 0;
                 for (entity, definition, in_zone) in answers.static_sources.iter() {
-                    if !answers.zones.contains(vocabulary::terms::ZoneName::Hand, **in_zone) {
+                    if !answers.zones.contains(magic_vocabulary::terms::ZoneName::Hand, **in_zone) {
                         continue;
                     }
                     count += 1;

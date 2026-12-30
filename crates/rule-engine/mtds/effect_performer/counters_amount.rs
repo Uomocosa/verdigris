@@ -1,6 +1,6 @@
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 use crate::counters;
 use crate::events;
@@ -62,7 +62,7 @@ mod tests {
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::THIS;
+    use magic_vocabulary::THIS;
 
     use super::counters_amount;
 

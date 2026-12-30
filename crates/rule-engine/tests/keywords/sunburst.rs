@@ -39,7 +39,7 @@ fn sunburst_noncreature_enters_with_charge_counters_per_color_spent() -> TestRes
 
     let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CLEARWATER_GOBLET)?;
     let mut wanted = counters::Counters::default();
-    wanted.add(vocabulary::CHARGE, 2);
+    wanted.add(magic_vocabulary::CHARGE, 2);
     assert_eq!(
         game.get::<counters::Counters>(entered),
         Some(wanted),

@@ -10,8 +10,9 @@ use crate::turns;
 
 #[test]
 fn without_the_morph_cost_turning_face_up_is_not_listed_as_legal_and_is_refused() -> TestResult {
-    let morph =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+    let morph = magic_vocabulary::terms::CastForm::FaceDown(magic_vocabulary::terms::KeywordId(
+        "702.37a/morph",
+    ));
     let (mut game, [p1, p2]) = MockGame::new([P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3]), P2]);
     let [cavern] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
     game.play([
@@ -101,8 +102,9 @@ fn a_face_down_permanent_without_a_morph_cost_cannot_be_turned_face_up() -> Test
 
 #[test]
 fn zoetic_cavern_cast_face_down_is_a_face_down_creature_spell() -> TestResult {
-    let morph =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+    let morph = magic_vocabulary::terms::CastForm::FaceDown(magic_vocabulary::terms::KeywordId(
+        "702.37a/morph",
+    ));
     let (mut game, [p1, p2]) = MockGame::new([P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3, 2]), P2]);
     let [cavern] = game.player(p1).cards_in(HAND).exactly::<1>(ZOETIC_CAVERN)?;
     game.play([p1.cast_in_form(cavern, morph)])?;
@@ -180,8 +182,9 @@ fn zoetic_cavern_cast_face_down_is_a_face_down_creature_spell() -> TestResult {
 
 #[test]
 fn a_face_down_cast_must_obey_creature_spell_timing() -> TestResult {
-    let morph =
-        vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId("702.37a/morph"));
+    let morph = magic_vocabulary::terms::CastForm::FaceDown(magic_vocabulary::terms::KeywordId(
+        "702.37a/morph",
+    ));
     let (mut game, [p1, p2]) = MockGame::builder()
         .turn(2, turns::Step::PrecombatMain)
         .players([P1.hand([ZOETIC_CAVERN]).mana_pool(mana![3]), P2.active()]);

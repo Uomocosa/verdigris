@@ -21,17 +21,17 @@ type Creatures<'w, 's> = Query<
     (With<cards::Creature>, With<cards::OnBattlefield>),
 >;
 
-const SECTORS: [vocabulary::terms::Designation; 3] = [
-    vocabulary::keywords::space_sculptor::ALPHA_SECTOR,
-    vocabulary::keywords::space_sculptor::BETA_SECTOR,
-    vocabulary::keywords::space_sculptor::GAMMA_SECTOR,
+const SECTORS: [magic_vocabulary::terms::Designation; 3] = [
+    magic_vocabulary::keywords::space_sculptor::ALPHA_SECTOR,
+    magic_vocabulary::keywords::space_sculptor::BETA_SECTOR,
+    magic_vocabulary::keywords::space_sculptor::GAMMA_SECTOR,
 ];
 
 fn written_sectors(
     permanents: impl Iterator<Item = Entity>,
     answers: &rules::Rules,
-) -> Vec<vocabulary::terms::Designation> {
-    let mut sectors: Vec<vocabulary::terms::Designation> = Vec::new();
+) -> Vec<magic_vocabulary::terms::Designation> {
+    let mut sectors: Vec<magic_vocabulary::terms::Designation> = Vec::new();
     for permanent in permanents {
         for choice in answers.characteristics(permanent, false).sector_choices {
             for sector in choice.sectors {
@@ -225,7 +225,7 @@ fn remove_sector_designations(
     commands: &mut Commands,
     performed: &mut ResMut<StateBasedActionsPerformed>,
     designated: &Query<(Entity, &cards::Designations)>,
-    sectors: &[vocabulary::terms::Designation],
+    sectors: &[magic_vocabulary::terms::Designation],
 ) {
     for (holder, held) in designated.iter() {
         let mut remaining = held.clone();
@@ -256,8 +256,8 @@ mod tests {
     use crate::cards;
     use crate::mana;
     use crate::testing::*;
-    use vocabulary::keywords::space_sculptor::{ALPHA_SECTOR, BETA_SECTOR};
-    use vocabulary::terms::Designation;
+    use magic_vocabulary::keywords::space_sculptor::{ALPHA_SECTOR, BETA_SECTOR};
+    use magic_vocabulary::terms::Designation;
 
     #[test]
     fn creatures_are_assigned_sectors_opponents_first_and_lose_them_without_a_sculptor()
@@ -270,7 +270,7 @@ mod tests {
             [
                 ALPHA_SECTOR,
                 BETA_SECTOR,
-                vocabulary::keywords::space_sculptor::GAMMA_SECTOR,
+                magic_vocabulary::keywords::space_sculptor::GAMMA_SECTOR,
             ]
             .iter()
             .copied()

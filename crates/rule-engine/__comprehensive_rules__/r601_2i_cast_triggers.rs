@@ -179,7 +179,7 @@ mod tests {
     #[test]
     fn beast_whisperer_draws_once_when_its_controller_casts_an_x_creature_spell() -> TestResult {
         const BEAST_WHISPERER_CARD: Card =
-            Card::from_reference(vocabulary::testing::BEAST_WHISPERER);
+            Card::from_reference(magic_vocabulary::testing::BEAST_WHISPERER);
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([BEAST_WHISPERER_CARD]).hand([JACKED_RABBIT]).mana_pool(mana![3, W]),
             P2,

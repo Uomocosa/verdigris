@@ -4,8 +4,8 @@ use crate::STACK;
 use crate::cards;
 use crate::events;
 use crate::rules;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub fn perform_destruction_effects<E: Event>(
     performer: &rules::EffectPerformer,
@@ -15,7 +15,7 @@ pub fn perform_destruction_effects<E: Event>(
     named_subject: rules::NamedSubject,
     names_unresolved_top_card: bool,
     cause: rules::EventId,
-    then: Option<&vocabulary::logic::Effect>,
+    then: Option<&magic_vocabulary::logic::Effect>,
 ) -> Vec<rules::EffectOutput> {
     let answers = context.answers;
     let mut outputs = Vec::new();
@@ -94,7 +94,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use super::perform_destruction_effects;
 
@@ -125,7 +125,7 @@ mod tests {
                     None,
                 );
                 assert_eq!(outputs.len(), 1);
-                let follow_up = vocabulary::card_text::draw(1);
+                let follow_up = magic_vocabulary::card_text::draw(1);
                 let outputs = perform_destruction_effects(
                     &rules::EffectPerformer,
                     &terms::EffectKind::Exile,

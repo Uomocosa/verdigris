@@ -1,10 +1,10 @@
-use vocabulary::logic::hook_event::HookEvent;
+use magic_vocabulary::logic::hook_event::HookEvent;
 
 use crate::datalog;
 use crate::events;
 use crate::rules;
 
-pub trait DatalogEvent: vocabulary::logic::event::Event {
+pub trait DatalogEvent: magic_vocabulary::logic::event::Event {
     const X: datalog::Column;
     const Y: datalog::Column;
     const ABILITY: Option<datalog::Column> = None;
@@ -328,7 +328,7 @@ mod tests {
     use crate::datalog::traits::datalog_event::DatalogEvent;
     use crate::events;
     use crate::rules;
-    use vocabulary::logic::EventArgs;
+    use magic_vocabulary::logic::EventArgs;
 
     #[test]
     fn test_usage() {

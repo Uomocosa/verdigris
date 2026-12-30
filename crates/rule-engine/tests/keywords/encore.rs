@@ -6,7 +6,7 @@ use crate::testing::*;
 use crate::turns;
 use crate::{BATTLEFIELD, EXILE, GRAVEYARD};
 use bevy::prelude::Entity;
-use vocabulary::{ASSASSIN, ELF};
+use magic_vocabulary::{ASSASSIN, ELF};
 
 #[test]
 fn encore_exiles_the_adept_and_creates_a_hasty_copy_per_opponent_that_must_attack_and_is_sacrificed_at_the_next_end_step()
@@ -37,7 +37,7 @@ fn encore_exiles_the_adept_and_creates_a_hasty_copy_per_opponent_that_must_attac
                     .rules
                     .characteristics(token.into(), true)
                     .keywords
-                    .contains(&vocabulary::keywords::haste()),
+                    .contains(&magic_vocabulary::keywords::haste()),
                 "encore copies gain haste"
             );
         }

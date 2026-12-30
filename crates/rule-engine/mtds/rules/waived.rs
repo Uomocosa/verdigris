@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn waived<E: Event>(
     answers: &rules::Rules,

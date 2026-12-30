@@ -3,12 +3,12 @@ use crate::actions;
 use crate::rules;
 use crate::testing::*;
 use crate::turns;
-use vocabulary::keywords::horsemanship;
+use magic_vocabulary::keywords::horsemanship;
 
 #[test]
 fn a_creature_without_horsemanship_cannot_block_a_creature_with_horsemanship() -> TestResult {
     const WEI_ELITE_COMPANIONS: Card =
-        Card::from_reference(vocabulary::testing::WEI_ELITE_COMPANIONS);
+        Card::from_reference(magic_vocabulary::testing::WEI_ELITE_COMPANIONS);
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([WEI_ELITE_COMPANIONS]),
         P2.battlefield([GRIZZLY_BEARS, WEI_ELITE_COMPANIONS]),

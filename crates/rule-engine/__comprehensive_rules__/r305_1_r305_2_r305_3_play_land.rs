@@ -11,7 +11,7 @@ use crate::players;
 use crate::rules;
 use crate::turns;
 use crate::zones;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 /// 305.1. A player who has priority may play a land card from their hand during a main phase of
 /// their turn when the stack is empty. Playing a land is a special action; it doesn’t use the stack

@@ -7,7 +7,7 @@ use frogmyr::Literal;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn registry_rules<E: DatalogEvent>(
     modifications: &rules::ModificationsCache<'_, '_, '_>,

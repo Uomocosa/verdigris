@@ -1,5 +1,5 @@
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn with_created<'a, E: Event>(
     context: &rules::EffectContext<'a, E>,

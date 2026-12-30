@@ -4,9 +4,9 @@ use bevy::prelude::Entity;
 use crate::events;
 use crate::players;
 use crate::rules;
-use vocabulary::logic;
-use vocabulary::logic::event::Event;
-use vocabulary::terms;
+use magic_vocabulary::logic;
+use magic_vocabulary::logic::event::Event;
+use magic_vocabulary::terms;
 
 pub struct EffectPerformer;
 
@@ -672,7 +672,7 @@ mod tests {
     use crate::rules;
     use crate::rules::EffectContext;
     use crate::testing::*;
-    use vocabulary::terms::arg_ref::HOOKED_PLAYER;
+    use magic_vocabulary::terms::arg_ref::HOOKED_PLAYER;
 
     use super::EffectPerformer;
 
@@ -699,18 +699,20 @@ mod tests {
                     &context
                 ));
                 assert!(EffectPerformer::amount_reads_total(
-                    &vocabulary::terms::Amount::LifeLostByPreviousEffect
+                    &magic_vocabulary::terms::Amount::LifeLostByPreviousEffect
                 ));
                 assert!(!EffectPerformer::amount_reads_total(
-                    &vocabulary::terms::Amount::Fixed(2)
+                    &magic_vocabulary::terms::Amount::Fixed(2)
                 ));
                 assert!(EffectPerformer.kind_reads_total(
-                    &vocabulary::terms::EffectKind::GainLife(
-                        vocabulary::terms::Amount::LifeLostByPreviousEffect,
+                    &magic_vocabulary::terms::EffectKind::GainLife(
+                        magic_vocabulary::terms::Amount::LifeLostByPreviousEffect,
                     )
                 ));
                 assert!(!EffectPerformer.kind_reads_total(
-                    &vocabulary::terms::EffectKind::GainLife(vocabulary::terms::Amount::Fixed(2),)
+                    &magic_vocabulary::terms::EffectKind::GainLife(
+                        magic_vocabulary::terms::Amount::Fixed(2),
+                    )
                 ));
             })
             .unwrap();

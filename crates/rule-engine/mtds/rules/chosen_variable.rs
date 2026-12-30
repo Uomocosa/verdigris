@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 use crate::rules;
 use crate::stack;
@@ -42,7 +42,7 @@ pub fn chosen_variable(
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
-    use vocabulary::terms;
+    use magic_vocabulary::terms;
 
     use crate::BATTLEFIELD;
     use crate::rules;

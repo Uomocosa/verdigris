@@ -3,7 +3,7 @@ use bevy::prelude::Entity;
 use crate::cards;
 use crate::events;
 use crate::rules;
-use vocabulary::logic::event_args::EventArgs;
+use magic_vocabulary::logic::event_args::EventArgs;
 
 pub fn eval_enchanted<E: EventArgs>(
     answers: &rules::Rules,

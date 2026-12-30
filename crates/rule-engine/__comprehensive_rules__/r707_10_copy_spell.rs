@@ -16,7 +16,7 @@ use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 /// 707.10. To copy a spell, activated ability, or triggered ability means to put a copy of it
 /// onto the stack; a copy of a spell isn’t cast and a copy of an activated ability isn’t
@@ -393,7 +393,7 @@ fn without_keyword(
         copied.text.retain(|ability| {
             !matches!(
                 ability,
-                vocabulary::logic::Ability::Static(terms::StaticAbility::Keyword(found))
+                magic_vocabulary::logic::Ability::Static(terms::StaticAbility::Keyword(found))
                     if found.id == keyword
             )
         });
@@ -430,7 +430,7 @@ mod tests {
         for copy in copies {
             assert_eq!(
                 game.get::<stack::CastWithAdditionalCosts>(copy).map(|marker| marker
-                    .times_paid(vocabulary::terms::KeywordId("702.56a/replicate"), 0)),
+                    .times_paid(magic_vocabulary::terms::KeywordId("702.56a/replicate"), 0)),
                 Some(2),
                 "707.10: the copy carries the additional costs paid for the original"
             );

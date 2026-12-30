@@ -1,5 +1,5 @@
 use crate::rules;
-use vocabulary::logic::hook_event::HookEvent;
+use magic_vocabulary::logic::hook_event::HookEvent;
 
 pub fn take_first_group<E: HookEvent>(
     queue: &mut rules::HookQueue<E>,
@@ -25,7 +25,7 @@ mod tests {
     use crate::cards;
     use crate::events;
     use crate::rules;
-    use vocabulary::logic::hook_event::HookEvent;
+    use magic_vocabulary::logic::hook_event::HookEvent;
 
     use super::take_first_group;
 

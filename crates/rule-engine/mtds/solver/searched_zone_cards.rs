@@ -5,7 +5,7 @@ use crate::datalog;
 use crate::players;
 use crate::rules;
 use crate::zones;
-use vocabulary::terms;
+use magic_vocabulary::terms;
 
 pub fn searched_zone_cards(
     answers: &rules::Rules,

@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::cards;
 use crate::rules;
-use vocabulary::logic::event::Event;
+use magic_vocabulary::logic::event::Event;
 
 pub fn consulted_entities<E: Event>(
     answers: &rules::Rules,

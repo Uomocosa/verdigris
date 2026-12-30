@@ -2,7 +2,7 @@ use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Resource;
 use derive_more::{Deref, DerefMut};
 
-use vocabulary::logic::hook_event::HookEvent;
+use magic_vocabulary::logic::hook_event::HookEvent;
 
 #[derive(Resource, Debug, Deref, DerefMut)]
 pub struct HookQueue<E: HookEvent>(Option<Vec<E>>);

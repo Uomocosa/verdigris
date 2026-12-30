@@ -5,7 +5,7 @@ use crate::testing;
 pub fn activated_ability(
     ability: testing::TestAbility,
     game: &testing::MockGame,
-) -> Option<vocabulary::terms::AbilityIndex> {
+) -> Option<magic_vocabulary::terms::AbilityIndex> {
     if let testing::TestAbility::ActivatedAt { ability, .. } = ability {
         return Some(ability);
     }
@@ -26,8 +26,8 @@ pub fn activated_ability(
             list.iter()
                 .position(|ability| matches!(ability, abilities::ActivatedAbility::Effect { .. }))
         });
-    position.map_or(Some(vocabulary::terms::AbilityIndex(0)), |position| {
-        u32::try_from(position).ok().map(vocabulary::terms::AbilityIndex)
+    position.map_or(Some(magic_vocabulary::terms::AbilityIndex(0)), |position| {
+        u32::try_from(position).ok().map(magic_vocabulary::terms::AbilityIndex)
     })
 }
 
@@ -35,7 +35,7 @@ pub fn activated_ability(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::testing::*;
-    use vocabulary::terms::AbilityIndex;
+    use magic_vocabulary::terms::AbilityIndex;
 
     #[test]
     fn test_usage() -> TestResult {

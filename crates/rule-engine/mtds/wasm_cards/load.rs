@@ -1,4 +1,4 @@
-use vocabulary::logic::Cards;
+use magic_vocabulary::logic::Cards;
 
 use crate::sdk;
 
@@ -18,13 +18,14 @@ pub fn load(wasm: &mut sdk::WasmCards) -> Result<Cards, String> {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::logic::CardRequest;
+    use magic_vocabulary::logic::CardRequest;
 
     use crate::sdk::WasmCards;
 
     use super::load;
 
-    const GUEST: &[u8] = include_bytes!("../../tests/fixtures/wasm_cards_guest/custom_cards.wasm");
+    const GUEST: &[u8] =
+        include_bytes!("../../../../plugins/examples/custom-cards/custom_cards.wasm");
 
     #[test]
     fn test_usage() {
