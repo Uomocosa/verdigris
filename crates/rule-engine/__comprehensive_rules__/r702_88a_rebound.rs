@@ -50,9 +50,11 @@ use vocabulary::terms;
 /// and the card stays where it is. The delayed triggered ability itself is created by the
 /// rebound keyword's replacement: the exile move's follow-up effect (603.7a, 400.7j).
 ///
-/// The zone the card must still be in is the alternative cost’s stated zone (`from`):
-/// rebound and madness cast from exile, miracle (702.94a) from hand. `603.7c`’s words
-/// (“expected to be in”) are that zone’s words.
+/// The zone the card must still be in is the cast’s `from`: the zone the card is in when
+/// the effect announces the cast. Rebound and madness cast from exile, miracle (702.94a)
+/// from hand. `603.7c`’s words (“expected to be in”) are that zone’s words. A cast without
+/// paying its mana cost (118.9) takes its alternative-cost keyword id from the cast’s
+/// `cause`, never a hard-coded rebound label.
 pub fn r702_88a_rebound() -> ScheduleConfigs<ScheduleSystem> {
     (ask_about_the_card, take_the_cast_answer).chain()
 }
@@ -68,9 +70,7 @@ fn ask_about_the_card(
 ) {
     for cast in casts.read() {
         let cast = (**cast).clone();
-        let expected = cast.cost.as_ref().map_or(terms::ZoneName::Exile, |cost| {
-            cost.from.unwrap_or(terms::ZoneName::Exile)
-        });
+        let expected = cast.from;
         let still_there =
             in_zones.get(cast.card).is_ok_and(|zone| lookup.contains(expected, **zone));
         bevy::log::debug!(
@@ -108,7 +108,8 @@ fn ask_about_the_card(
             cards: vec![cast.card],
             found: Some(cast.card),
             amount: 0,
-            cost: cast.cost,
+            from: cast.from,
+            payment: cast.payment,
         });
     }
 }
@@ -156,9 +157,7 @@ fn take_the_cast_answer(
         };
         let accepted =
             matches!(&answered.answer, actions::Action::Choose(picked) if !picked.is_empty());
-        let expected = pending.cost.as_ref().map_or(terms::ZoneName::Exile, |cost| {
-            cost.from.unwrap_or(terms::ZoneName::Exile)
-        });
+        let expected = pending.from;
         let still_there = in_zones.get(found).is_ok_and(|zone| lookup.contains(expected, **zone));
         let mut proposed = false;
         if accepted && still_there {
@@ -168,13 +167,14 @@ fn take_the_cast_answer(
             if let (Some(from_zone), Some(stack_zone)) = (from_zone, zones.find(STACK, None))
                 && let Some((definition, owner, has_token)) = card_parts(&datalog_answers, found)
             {
-                let alternative = pending.cost.clone().unwrap_or_else(|| {
-                    terms::ActionCost::mana_only(
-                        terms::KeywordId("702.88a/rebound"),
+                let alternative = match &pending.payment {
+                    terms::Payment::WithoutPayingManaCost => terms::ActionCost::mana_only(
+                        terms::KeywordId(*pending.cause),
                         cards::Mana::default(),
-                        terms::ZoneName::Exile,
-                    )
-                });
+                        expected,
+                    ),
+                    terms::Payment::Instead(cost) => (**cost).clone(),
+                };
                 proposed = pending.cast_during_resolution(
                     &mut commands,
                     &mut asks,
@@ -194,7 +194,8 @@ fn take_the_cast_answer(
                             player: pending.player,
                             cause: pending.cause,
                             source: pending.source,
-                            cost: pending.cost.clone(),
+                            from: pending.from,
+                            payment: pending.payment.clone(),
                         }),
                     },
                 );
@@ -206,7 +207,8 @@ fn take_the_cast_answer(
                 player: pending.player,
                 cause: pending.cause,
                 source: pending.source,
-                cost: pending.cost.clone(),
+                from: pending.from,
+                payment: pending.payment,
                 cast: false,
                 agreed: false,
             }));

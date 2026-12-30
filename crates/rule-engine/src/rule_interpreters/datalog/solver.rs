@@ -256,11 +256,10 @@ impl Solver {
         facts: &frogmyr::Facts,
     ) -> Result<(), datalog::TranslationError> {
     }
-    pub(crate) fn push_foretell_actions(
+    pub(crate) fn special_actions(
         answers: &datalog::Answers,
         viewer: players::PlayerId,
-        legal: &mut actions::LegalActions,
-    ) {
+    ) -> Vec<(actions::Action, rules::Legality)> {
     }
     #[must_use]
     pub(crate) fn foretell_legality(
@@ -294,18 +293,6 @@ impl Solver {
         card: bevy::prelude::Entity,
         player: players::PlayerId,
     ) -> rules::Legality {
-    }
-    pub(crate) fn push_plot_actions(
-        answers: &datalog::Answers,
-        viewer: players::PlayerId,
-        legal: &mut actions::LegalActions,
-    ) {
-    }
-    pub(crate) fn push_suspend_actions(
-        answers: &datalog::Answers,
-        viewer: players::PlayerId,
-        legal: &mut actions::LegalActions,
-    ) {
     }
     #[must_use]
     pub(crate) fn special_action_condition_whys<E: vocabulary::logic::event::Event>(

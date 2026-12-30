@@ -13,6 +13,15 @@ pub fn perform_permanent_effects<E: Event>(
     cause: rules::EventId,
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
+    let zone_of = |card: Entity| {
+        context
+            .answers
+            .in_zone
+            .get(card)
+            .ok()
+            .and_then(|zone| context.answers.zones.get(**zone).ok())
+            .map_or(terms::ZoneName::Exile, |(_, name, _)| *name)
+    };
     match kind {
         terms::EffectKind::CastWithoutPaying => {
             if let Some(card) = permanent_target {
@@ -22,7 +31,8 @@ pub fn perform_permanent_effects<E: Event>(
                         player: context.controller,
                         cause,
                         source: context.source,
-                        cost: None,
+                        from: zone_of(card),
+                        payment: terms::Payment::WithoutPayingManaCost,
                         cast: false,
                         agreed: context.agreed,
                     }),
@@ -31,13 +41,15 @@ pub fn perform_permanent_effects<E: Event>(
         }
         terms::EffectKind::CastForAlternativeCost(alternative) => {
             if let Some(card) = permanent_target {
+                let from = alternative.from.unwrap_or_else(|| zone_of(card));
                 outputs.push(rules::EffectOutput::Event(
                     rules::AnyEvent::CastDuringResolution(events::CastDuringResolution {
                         card,
                         player: context.controller,
                         cause,
                         source: context.source,
-                        cost: Some((**alternative).clone()),
+                        from,
+                        payment: terms::Payment::Instead(alternative.clone()),
                         cast: false,
                         agreed: context.agreed,
                     }),
@@ -162,7 +174,8 @@ mod tests {
                         player: context.controller,
                         cause: rules::EventId("702.88a/rebound"),
                         source: context.source,
-                        cost: None,
+                        from: terms::ZoneName::Battlefield,
+                        payment: terms::Payment::WithoutPayingManaCost,
                         cast: false,
                         agreed: false,
                     }
@@ -185,7 +198,11 @@ mod tests {
                 else {
                     panic!("casting for an alternative cost announces an event");
                 };
-                assert_eq!(for_cost.cost, Some(alternative));
+                assert_eq!(
+                    for_cost.payment,
+                    terms::Payment::Instead(Box::new(alternative))
+                );
+                assert_eq!(for_cost.from, terms::ZoneName::Exile);
                 assert!(
                     !for_cost.cast,
                     "nothing has been cast when the attempt is announced"

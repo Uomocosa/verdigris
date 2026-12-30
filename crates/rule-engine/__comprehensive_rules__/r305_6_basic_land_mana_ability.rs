@@ -145,7 +145,7 @@ pub fn r305_6_basic_land_mana_ability(
             }
             let is_paying_attack_cost = attack_costs
                 .iter()
-                .any(|costs| costs.locked_mana.is_some() && costs.player == action.player);
+                .any(|costs| costs.cost.locked_mana.is_some() && costs.cost.payer == action.player);
             if (lacks_priority && !is_paying_a_spell && !is_assisting && !is_paying_attack_cost)
                 || **controller != action.player
                 || tapped.is_some()

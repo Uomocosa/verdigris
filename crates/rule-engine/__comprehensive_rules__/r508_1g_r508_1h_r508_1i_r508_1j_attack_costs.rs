@@ -219,14 +219,34 @@ fn ask_attack_costs(
                 "offering optional attack costs before 508.1k"
             );
         }
-        pending.push(turns::PendingAttackCost {
+        pending.push(turns::PendingAttack {
             attacker,
             defending: declared.player,
-            player,
-            costs,
-            locked_mana: None,
-            pending_discards: 0,
+            cost: turns::PendingCost {
+                payer: player,
+                costs,
+                locked_mana: None,
+                pending_discards: 0,
+            },
         });
+    }
+}
+
+fn declaration_is_settled(pending: &turns::PendingAttackCosts) -> bool {
+    !pending.is_empty() && pending.iter().all(|entry| entry.cost.is_settled())
+}
+
+fn let_settled_declaration_go_on(
+    pending: &turns::PendingAttackCosts,
+    proceeds: &mut MessageWriter<Resolve<events::Attack>>,
+) {
+    if declaration_is_settled(pending) {
+        for entry in pending.iter() {
+            proceeds.write(Resolve(events::Attack {
+                attacker: entry.attacker,
+                player: entry.defending,
+            }));
+        }
     }
 }
 
@@ -308,17 +328,18 @@ fn pay_attack_costs(
         let actions::Action::Choose(chosen) = &answer.answer else {
             continue;
         };
-        let Some(index) =
-            pending.iter().position(|costs| costs.attacker == attacker && !costs.costs.is_empty())
+        let Some(index) = pending
+            .iter()
+            .position(|costs| costs.attacker == attacker && !costs.cost.costs.is_empty())
         else {
             continue;
         };
         let Some(entry) = pending.get_mut(index) else {
             continue;
         };
-        let effect = entry.costs.remove(0);
+        let effect = entry.cost.costs.remove(0);
         let defending = entry.defending;
-        let payer = entry.player;
+        let payer = entry.cost.payer;
         let attack = events::Attack {
             attacker,
             player: defending,
@@ -340,8 +361,8 @@ fn pay_attack_costs(
                         && let Some(entry) = pending.get_mut(index)
                     {
                         let total =
-                            entry.locked_mana.map_or(cost, |locked| locked.increased_by(cost));
-                        entry.locked_mana = Some(total);
+                            entry.cost.locked_mana.map_or(cost, |locked| locked.increased_by(cost));
+                        entry.cost.locked_mana = Some(total);
                     }
                 }
                 _ => {
@@ -353,32 +374,19 @@ fn pay_attack_costs(
                         &mut commands,
                         &players,
                     ) {
-                        entry.pending_discards = entry.pending_discards.saturating_add(1);
+                        entry.cost.pending_discards = entry.cost.pending_discards.saturating_add(1);
                     }
                 }
             }
         }
-        let declaration_settled = !pending.is_empty()
-            && pending.iter().all(|entry| {
-                entry.costs.is_empty() && entry.locked_mana.is_none() && entry.pending_discards == 0
-            });
-        if declaration_settled {
+        if declaration_is_settled(&pending) {
             bevy::log::debug!(
                 target: "verdigris::508.1j",
                 ?attacker,
                 "every chosen creature's attack costs are settled: letting 508.1k happen for all"
             );
-            let attacks: Vec<events::Attack> = pending
-                .iter()
-                .map(|entry| events::Attack {
-                    attacker: entry.attacker,
-                    player: entry.defending,
-                })
-                .collect();
-            for attack in attacks {
-                proceeds.write(Resolve(attack));
-            }
         }
+        let_settled_declaration_go_on(&pending, &mut proceeds);
     }
 }
 
@@ -472,10 +480,10 @@ fn pay_locked_mana_costs(
         && still_in_the_game.iter().all(|player| turn_state.priority.has_passed(player.id));
     let mut settled_any = false;
     for costs in pending.iter_mut() {
-        let Some(cost) = costs.locked_mana else {
+        let Some(cost) = costs.cost.locked_mana else {
             continue;
         };
-        let paid = sets.p1().get_mut(*costs.player).is_ok_and(|mut pool| pool.pay(cost));
+        let paid = sets.p1().get_mut(*costs.cost.payer).is_ok_and(|mut pool| pool.pay(cost));
         if paid {
             bevy::log::debug!(
                 target: "verdigris::508.1j",
@@ -483,9 +491,9 @@ fn pay_locked_mana_costs(
                 ?cost,
                 "locked mana cost paid after the mana-ability chance"
             );
-            costs.locked_mana = None;
+            costs.cost.locked_mana = None;
             settled_any = true;
-        } else if !sets.p0().has_mana_source(costs.player) || all_players_passed {
+        } else if !sets.p0().has_mana_source(costs.cost.payer) || all_players_passed {
             bevy::log::debug!(
                 target: "verdigris::508.1j",
                 attacker = ?costs.attacker,
@@ -494,26 +502,12 @@ fn pay_locked_mana_costs(
                 "cannot pay (118.3, or every player has passed): backing out of the locked \
                  mana cost, nothing is paid"
             );
-            costs.locked_mana = None;
+            costs.cost.locked_mana = None;
             settled_any = true;
         }
     }
-    let declaration_settled = settled_any
-        && !pending.is_empty()
-        && pending.iter().all(|entry| {
-            entry.costs.is_empty() && entry.locked_mana.is_none() && entry.pending_discards == 0
-        });
-    if declaration_settled {
-        let attacks: Vec<events::Attack> = pending
-            .iter()
-            .map(|entry| events::Attack {
-                attacker: entry.attacker,
-                player: entry.defending,
-            })
-            .collect();
-        for attack in attacks {
-            proceeds.write(Resolve(attack));
-        }
+    if settled_any {
+        let_settled_declaration_go_on(&pending, &mut proceeds);
     }
 }
 
@@ -533,28 +527,29 @@ fn settle_discard_attack_costs(
         let Ok(owner) = owners.get(*card) else {
             continue;
         };
-        let Some(entry) =
-            pending.iter_mut().find(|entry| entry.pending_discards > 0 && entry.player == **owner)
+        let Some(entry) = pending
+            .iter_mut()
+            .find(|entry| entry.cost.pending_discards > 0 && entry.cost.payer == **owner)
         else {
             continue;
         };
-        entry.pending_discards = entry.pending_discards.saturating_sub(1);
+        entry.cost.pending_discards = entry.cost.pending_discards.saturating_sub(1);
         settled_any = true;
         bevy::log::debug!(
             target: "verdigris::508.1j",
             attacker = ?entry.attacker,
-            remaining = entry.pending_discards,
+            remaining = entry.cost.pending_discards,
             "discard attack cost paid (701.9a): the declaration may go on once every cost is paid"
         );
     }
     let still_in_the_game = players.still_in_the_game();
     for entry in pending.iter_mut() {
-        if entry.pending_discards == 0 {
+        if entry.cost.pending_discards == 0 {
             continue;
         }
-        let payer = still_in_the_game.iter().find(|player| player.id == entry.player);
+        let payer = still_in_the_game.iter().find(|player| player.id == entry.cost.payer);
         let nothing_to_discard =
-            payer.is_none() || !payer_can_discard(&players, &answers, entry.player);
+            payer.is_none() || !payer_can_discard(&players, &answers, entry.cost.payer);
         if nothing_to_discard {
             bevy::log::debug!(
                 target: "verdigris::508.1j",
@@ -562,26 +557,12 @@ fn settle_discard_attack_costs(
                 payer_still_in_the_game = payer.is_some(),
                 "no discard can happen (701.9b): the declaration may go on with nothing discarded"
             );
-            entry.pending_discards = 0;
+            entry.cost.pending_discards = 0;
             settled_any = true;
         }
     }
-    let declaration_settled = settled_any
-        && !pending.is_empty()
-        && pending.iter().all(|entry| {
-            entry.costs.is_empty() && entry.locked_mana.is_none() && entry.pending_discards == 0
-        });
-    if declaration_settled {
-        let attacks: Vec<events::Attack> = pending
-            .iter()
-            .map(|entry| events::Attack {
-                attacker: entry.attacker,
-                player: entry.defending,
-            })
-            .collect();
-        for attack in attacks {
-            proceeds.write(Resolve(attack));
-        }
+    if settled_any {
+        let_settled_declaration_go_on(&pending, &mut proceeds);
     }
 }
 
@@ -590,11 +571,7 @@ fn give_fresh_priority_when_declaration_settles(
     mut game: GameMut,
 ) {
     let pending = pending.into_inner();
-    let declaration_settled = !pending.is_empty()
-        && pending.iter().all(|entry| {
-            entry.costs.is_empty() && entry.locked_mana.is_none() && entry.pending_discards == 0
-        });
-    if declaration_settled && game.have_all_players_passed_in_succession() {
+    if declaration_is_settled(pending) && game.have_all_players_passed_in_succession() {
         bevy::log::debug!(
             target: "verdigris::508.2",
             "the declaration is settled (508.1k): the passes that settled it do not end the step, the active player gets priority"

@@ -139,7 +139,8 @@ pub fn r601_2g_mana_abilities(
                         player: outcome.player,
                         cause: outcome.cause,
                         source: outcome.source,
-                        cost: outcome.cost.clone(),
+                        from: outcome.from,
+                        payment: outcome.payment.clone(),
                         cast: false,
                         agreed: false,
                     }));

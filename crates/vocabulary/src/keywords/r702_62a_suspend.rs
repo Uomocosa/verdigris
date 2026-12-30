@@ -26,8 +26,8 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// The suspend cost and the time-counter count are the keyword's parameters, read back as
-/// `terms::SuspendAbility` by `CardDefinition::suspend_abilities`. The first ability above
+/// The suspend cost and the time-counter count are the keyword's parameters; the special
+/// action is read back by `CardDefinition::special_action_for`. The first ability above
 /// is the special action (`special_action(pay(cost), put(THIS).into(EXILE).with(n * TIME))`),
 /// run by the generic 116.2 rule (`Rules::special_action_move`); its legality reads the written
 /// `functions_in(HAND)` and `only_if(could_begin_to_cast())` through the generic special-action

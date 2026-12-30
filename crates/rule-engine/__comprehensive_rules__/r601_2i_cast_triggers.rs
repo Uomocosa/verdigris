@@ -71,7 +71,8 @@ pub fn r601_2i_cast_triggers(
                     player: outcome.player,
                     cause: outcome.cause,
                     source: outcome.source,
-                    cost: outcome.cost.clone(),
+                    from: outcome.from,
+                    payment: outcome.payment.clone(),
                     cast: true,
                     agreed: false,
                 }));

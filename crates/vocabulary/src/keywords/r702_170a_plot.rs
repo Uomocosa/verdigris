@@ -40,8 +40,7 @@ use crate::prelude::*;
 /// cost, mana {0}, 702.170d's timing as the permission's condition reaching the cost —
 /// taken through the ordinary
 /// announced-alternative-cost path (601.2b, 601.2f–h).
-/// `CardDefinition::plot_abilities` reads the plot cost back from the keyword's parameter and the
-/// cast from this ability.
+/// `CardDefinition::special_action_for` reads the special action this keyword wrote.
 ///
 /// Rule 116.2k states the special-action timing without “main phase” (“any time they have
 /// priority during their own turn while the stack is empty”); 702.170a's keyword text adds

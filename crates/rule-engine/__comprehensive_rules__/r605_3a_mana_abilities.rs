@@ -110,7 +110,7 @@ pub fn r605_3a_mana_abilities(
             });
             let paying_attack_cost = attack_costs
                 .iter()
-                .any(|costs| costs.locked_mana.is_some() && costs.player == action.player);
+                .any(|costs| costs.cost.locked_mana.is_some() && costs.cost.payer == action.player);
             let lacks_priority = state.priority.holder != Some(action.player)
                 && payment.is_none_or(|(_, payer, _)| payer != action.player)
                 && !is_assisting

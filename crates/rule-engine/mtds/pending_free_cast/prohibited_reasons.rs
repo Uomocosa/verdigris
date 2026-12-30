@@ -107,7 +107,8 @@ mod tests {
                         cards: Vec::new(),
                         found: None,
                         amount: 0,
-                        cost: Some(alternative.clone()),
+                        from: terms::ZoneName::Hand,
+                        payment: terms::Payment::Instead(Box::new(alternative.clone())),
                     };
                     let cast = stack::FreeCast {
                         card,

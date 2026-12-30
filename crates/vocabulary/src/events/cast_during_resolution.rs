@@ -7,9 +7,10 @@ use vocabulary_macros::EventArgs;
 /// 608.2g: a player casts a spell while another spell or ability is resolving, following the
 /// steps in rules 601.2a–i except no player receives priority after it is cast.
 ///
-/// `cost` says how the spell is paid for: `None` is without paying its mana cost (118.9:
-/// “You may cast [this object] without paying its mana cost”), `Some` is the alternative
-/// cost to pay instead (118.9a). `cast` is written only on the `Did`: whether the card was
+/// `from` is the zone the card is in when this cast is announced, and `payment` says how
+/// it is paid for (118.9: “You may cast [this object] without paying its mana cost”):
+/// `WithoutPayingManaCost`, or `Instead` with the alternative cost to pay (118.9a).
+/// `cast` is written only on the `Did`: whether the card was
 /// cast. A cast that is returned before it completes (732.1) is reported with `cast: false`,
 /// so the rest of the effect can tell “cast” from “not cast”; the `Attempt` carries
 /// `cast: false` because nothing has been cast yet. `card` is the exact object to cast
@@ -25,7 +26,8 @@ pub struct CastDuringResolution {
     pub cause: terms::EventId,
     #[arg]
     pub source: Entity,
-    pub cost: Option<terms::ActionCost>,
+    pub from: terms::ZoneName,
+    pub payment: terms::Payment,
     pub cast: bool,
     /// 608.2d: the player already said yes to this cast (an enclosing “may”), so the cast is not
     /// asked again.
@@ -55,7 +57,8 @@ mod tests {
             player,
             cause: terms::EventId("608.2/resolve"),
             source: Entity::PLACEHOLDER,
-            cost: None,
+            from: terms::ZoneName::Exile,
+            payment: terms::Payment::WithoutPayingManaCost,
             cast: false,
             agreed: false,
         };

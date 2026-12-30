@@ -11,7 +11,6 @@ pub fn cast_objects<E: Event>(
 ) -> Vec<rules::EffectOutput> {
     let objects = performer.referenced_objects(context, reference);
     bevy::log::trace!(target: "verdigris::608.2g", reference = ?reference, objects = ?objects, source = ?context.source, controller = ?context.controller, "608.2g: casting the named objects during resolution");
-    let terms::EventId(cause_id) = cause;
     objects
         .into_iter()
         .map(|card| {
@@ -28,11 +27,8 @@ pub fn cast_objects<E: Event>(
                     player: context.controller,
                     cause,
                     source: context.source,
-                    cost: Some(terms::ActionCost::mana_only(
-                        terms::KeywordId(cause_id),
-                        vocabulary::logic::Mana::default(),
-                        from,
-                    )),
+                    from,
+                    payment: terms::Payment::WithoutPayingManaCost,
                     cast: false,
                     agreed: context.agreed,
                 },
@@ -78,9 +74,14 @@ mod tests {
                 panic!("expected a cast during resolution");
             };
             assert_eq!(
-                announced.cost.as_ref().and_then(|cost| cost.from),
-                Some(terms::ZoneName::Battlefield),
+                announced.from,
+                terms::ZoneName::Battlefield,
                 "608.2g: the card is cast from the zone it is in"
+            );
+            assert_eq!(
+                announced.payment,
+                terms::Payment::WithoutPayingManaCost,
+                "118.9: cast without paying its mana cost"
             );
         });
         Ok(())

@@ -992,7 +992,8 @@ fn pay_the_total_cost(
                     player: outcome.player,
                     cause: outcome.cause,
                     source: outcome.source,
-                    cost: outcome.cost.clone(),
+                    from: outcome.from,
+                    payment: outcome.payment.clone(),
                     cast: false,
                     agreed: false,
                 }));
