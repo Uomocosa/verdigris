@@ -9,12 +9,23 @@ pub fn special_actions(
     answers: &datalog::Answers,
     viewer: players::PlayerId,
 ) -> Vec<(actions::Action, rules::Legality)> {
+    type Special = (
+        terms::KeywordId,
+        fn(bevy::prelude::Entity) -> actions::Action,
+        for<'a, 'b, 'c> fn(
+            &'a rules::Rules<'b, 'c>,
+            bevy::prelude::Entity,
+            players::PlayerId,
+        ) -> rules::Legality,
+    );
     let mut listed = Vec::new();
-    for keyword in [
-        terms::KeywordId("702.170a/plot"),
-        terms::KeywordId("702.143a/foretell"),
-        terms::KeywordId("702.62a/suspend"),
-    ] {
+    #[rustfmt::skip]
+    let specials: [Special; 3] = [
+        (terms::KeywordId("702.170a/plot"), actions::Action::Plot, datalog::Solver::plot_legality),
+        (terms::KeywordId("702.143a/foretell"), actions::Action::Foretell, datalog::Solver::foretell_legality),
+        (terms::KeywordId("702.62a/suspend"), actions::Action::Suspend, datalog::Solver::suspend_legality),
+    ];
+    for (keyword, action, legality) in specials {
         for entity in answers.rules.entities.iter() {
             let card = entity.id();
             let Ok(found) = answers.rules.entities.get(card) else {
@@ -34,21 +45,7 @@ pub fn special_actions(
             if !in_written_zone {
                 continue;
             }
-            let (action, verdict) = match *keyword {
-                "702.170a/plot" => (
-                    actions::Action::Plot(card),
-                    datalog::Solver::plot_legality(&answers.rules, card, viewer),
-                ),
-                "702.143a/foretell" => (
-                    actions::Action::Foretell(card),
-                    datalog::Solver::foretell_legality(&answers.rules, card, viewer),
-                ),
-                _ => (
-                    actions::Action::Suspend(card),
-                    datalog::Solver::suspend_legality(&answers.rules, card, viewer),
-                ),
-            };
-            listed.push((action, verdict));
+            listed.push((action(card), legality(&answers.rules, card, viewer)));
         }
     }
     listed
