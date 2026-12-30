@@ -73,4 +73,5 @@ pub mod test_player_actions;
 pub mod top;
 pub mod trigger_queue;
 pub mod turn_state;
+pub mod wasm_mill;
 pub mod zone_lookup;

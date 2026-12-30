@@ -19,6 +19,7 @@ mod put;
 mod put_objects;
 mod question;
 mod top;
+mod wasm_mill;
 mod zone_owner;
 
 pub use actor::Actor;
@@ -37,4 +38,5 @@ pub use put::Put;
 pub use put_objects::PutObjects;
 pub use question::Question;
 pub use top::Top;
+pub use wasm_mill::WasmMill;
 pub use zone_owner::ZoneOwner;

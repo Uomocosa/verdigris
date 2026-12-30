@@ -233,6 +233,188 @@ mod tests {
         ));
     }
 
+    const WASM_MILL: &[u8] =
+        include_bytes!("../../tests/fixtures/wasm_mill_guest/mill_into_exile.wasm");
+
+    #[test]
+    fn a_plugin_rule_taking_game_and_events_mills_unless_the_player_has_five_or_less_life()
+    -> TestResult {
+        fn mill_unless_low_life(game: Game, mut events: sdk::Events) -> sdk::Outcome {
+            events
+                .resolve::<events::Mill>()
+                .into_iter()
+                .filter(|mill| game.players.view(mill.player).life() > 5)
+                .map(|mill| {
+                    sdk::put(sdk::top(mill.amount).of(SDK_LIBRARY.of(mill.player)))
+                        .into(SDK_GRAVEYARD.of(mill.player))
+                })
+                .collect()
+        }
+        fn plugin(rules: &mut sdk::PluginRules) {
+            rules.replace("701.17a", mill_unless_low_life);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([
+                GRIZZLY_BEARS,
+                WALKING_CORPSE,
+                WATCHWOLF,
+                TYPHOID_RATS,
+                WIND_DRAKE,
+            ])
+            .life(5),
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 5);
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 0);
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([
+                GRIZZLY_BEARS,
+                WALKING_CORPSE,
+                WATCHWOLF,
+                TYPHOID_RATS,
+                WIND_DRAKE,
+            ])
+            .life(6),
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 5);
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_plugin_replaces_mill_with_exile() -> TestResult {
+        fn wasm_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 0);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([
+                GRIZZLY_BEARS,
+                WALKING_CORPSE,
+                WATCHWOLF,
+                TYPHOID_RATS,
+                WIND_DRAKE,
+            ]),
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
+        assert_eq!(game.player(p2).cards_in(EXILE).count(), 5);
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 0);
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 0);
+        assert!(
+            game.did_rows::<events::Mill>().iter().any(|row| row.value == frogmyr::Value::Int(5))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_plugin_that_never_ends_runs_out_of_fuel_and_the_game_goes_on() -> TestResult {
+        fn wasm_looping_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_mill_with_wasm(WASM_MILL, 10_000, 1);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_looping_plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([
+                GRIZZLY_BEARS,
+                WALKING_CORPSE,
+                WATCHWOLF,
+                TYPHOID_RATS,
+                WIND_DRAKE,
+            ]),
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 5);
+        assert_eq!(game.player(p2).cards_in(EXILE).count(), 0);
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 0);
+        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        assert!(
+            errors.iter().any(|error| error.contains("701.17a") && error.contains("fuel")),
+            "errors: {errors:?}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_plugin_that_panics_is_reported_and_the_game_goes_on() -> TestResult {
+        fn wasm_panicking_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 2);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_panicking_plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([
+                GRIZZLY_BEARS,
+                WALKING_CORPSE,
+                WATCHWOLF,
+                TYPHOID_RATS,
+                WIND_DRAKE,
+            ]),
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 5);
+        assert_eq!(game.player(p2).cards_in(EXILE).count(), 0);
+        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        assert!(
+            errors.iter().any(|error| error.contains("701.17a")),
+            "errors: {errors:?}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_plugin_naming_a_player_the_host_never_issued_is_refused() -> TestResult {
+        fn wasm_unknown_handle_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 3);
+        }
+        let (mut game, [p1, p2]) =
+            MockGame::builder().plugins(&[wasm_unknown_handle_plugin]).players([
+                P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+                P2.library([
+                    GRIZZLY_BEARS,
+                    WALKING_CORPSE,
+                    WATCHWOLF,
+                    TYPHOID_RATS,
+                    WIND_DRAKE,
+                ]),
+            ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 5);
+        assert_eq!(game.player(p2).cards_in(EXILE).count(), 0);
+        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        assert!(
+            errors.iter().any(|error| error.contains("701.17a") && error.contains("424242")),
+            "errors: {errors:?}"
+        );
+        Ok(())
+    }
+
     #[test]
     fn an_added_house_rule_runs_with_the_state_based_checks() -> TestResult {
         fn house_rule(game: Game) -> sdk::Outcome {

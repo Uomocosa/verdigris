@@ -16,6 +16,7 @@ frogmyr = { path = "../frogmyr" }
 thiserror.workspace = true
 vocabulary-macros.workspace = true
 vocabulary = { path = "../vocabulary" }
+wasmi = "=2.0.6"
 
 [features]
 testing = ["vocabulary/testing"]
