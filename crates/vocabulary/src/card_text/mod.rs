@@ -33,7 +33,7 @@ pub use abilities::{
     activated, at, begin_the_game_with_it_on_the_battlefield, chapter, opening_hand_action,
     special_action, tap_add, untap, when, whenever,
 };
-pub use arg_refs::{linked_objects, owner_of_linked, the_exiled_card, this_way, top_card_of};
+pub use arg_refs::{cards_exiled_with, linked_objects, owner_of_linked, this_way, top_card_of};
 pub use as_enters::{any_number_of, as_enters};
 pub use by_discard::BY_DISCARD;
 pub use conditions::{

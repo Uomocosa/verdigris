@@ -260,6 +260,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::SPIRIT_TOKEN,
     testing::RANGERS_GUILE,
     testing::REBEL_TOKEN,
+    testing::REALM_RAZER,
     testing::REACH_THROUGH_MISTS,
     testing::RED_ELEMENTAL_BLAST,
     testing::REGENERATE,

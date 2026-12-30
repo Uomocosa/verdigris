@@ -32,8 +32,8 @@ use crate::prelude::*;
 /// exiled cards. If that ability performs any actions on “the” card, it performs that action on
 /// each exiled card.
 ///
-/// A copied champion trigger cannot be played yet, so several cards from one pair cannot arise;
-/// the return `put` moves the first linked card only (see `r607_2a` Notes).
+/// A copied champion trigger cannot be played yet, so several cards from one pair cannot arise
+/// that way; if they did, the return `put` would act on each (see `r607_2a` Notes).
 ///
 /// 118.12a, accepted and then nothing to exile: the player says yes, and the one chosen card
 /// leaves before the exile happens. The choice then finds nothing, nothing is exiled, and the
@@ -45,6 +45,6 @@ pub fn champion(object: logic::Filter) -> logic::Keyword {
         sacrifice(THIS).unless(YOU.exile(one(another(object) & controlled_by(YOU))))
     });
     when(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
-        put(the_exiled_card()).from(EXILE).into(BATTLEFIELD.under(OWNER))
+        put(cards_exiled_with(THIS)).from(EXILE).into(BATTLEFIELD.under(OWNER))
     })
 }

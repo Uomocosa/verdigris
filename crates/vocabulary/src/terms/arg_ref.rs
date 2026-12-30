@@ -51,8 +51,10 @@ pub enum ArgRef {
     /// player”, 702.174d–i). Resolves from the spell on the stack to the player recorded
     /// when the gift cost was paid; a spell whose gift was not promised has none.
     GiftRecipient,
-    /// 607.2a: the cards the resolving ability's linked pair exiled (“the exiled card”), read from
-    /// the exile zone for that ability's source and pair. Resolves to every such card; the
+    /// 607.2a: the cards the resolving ability's linked pair exiled (`cards_exiled_with(THIS)`),
+    /// read from the exile zone for that ability's source and pair. It refers only to cards
+    /// put there as a result of the instruction to exile them in the first ability of the
+    /// pair, never to everything this object has exiled. Resolves to every such card; the
     /// effect performer acts on each.
     ExiledByPair,
     /// 115.1/608.2c: the player chosen as the target at the given index of the resolving spell

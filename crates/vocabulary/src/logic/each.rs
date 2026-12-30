@@ -42,6 +42,9 @@ impl Each {
     pub fn sacrifice(self, what: impl card_text::SacrificeArg<Output = logic::CostOrEffect>) -> logic::Effect { self.do_(card_text::sacrifice(what).into()) }
     #[must_use]
     pub fn tap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Tap)) }
+    /// “Exile each [object]”: exiles every object the filter names (701.13a).
+    #[must_use]
+    pub fn exile(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Exile)) }
     #[must_use]
     pub fn win_the_game(self) -> logic::Effect { self.do_(card_text::win_the_game()) }
     #[must_use]
@@ -197,5 +200,11 @@ mod tests {
         .tap();
         assert_eq!(tapped.target, Some(card_text::target(1, PLAYER)));
         assert!(matches!(tapped.kind, terms::EffectKind::Each(_, _)));
+        let exiled = Each::Objects(logic::Filter::attacking()).exile();
+        assert!(matches!(
+            exiled.kind,
+            terms::EffectKind::Each(_, inner)
+                if matches!(*inner, terms::EffectKind::Exile)
+        ));
     }
 }

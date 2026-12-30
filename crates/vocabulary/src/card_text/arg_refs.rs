@@ -13,7 +13,8 @@ pub fn owner_of_linked(designation: terms::Designation) -> terms::ArgRef {
 }
 
 #[must_use]
-pub const fn the_exiled_card() -> terms::ArgRef {
+pub const fn cards_exiled_with(this: terms::This) -> terms::ArgRef {
+    let _ = this;
     terms::ArgRef::ExiledByPair
 }
 

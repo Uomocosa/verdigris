@@ -9,7 +9,7 @@ pub const WATCHER_FOR_TOMORROW: testing::ReferenceCard = testing::ReferenceCard 
             keywords::hideaway(4),
             statics::enter_tapped(),
             whenever(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
-                put(the_exiled_card()).from(EXILE).into(HAND.of(OWNER))
+                put(cards_exiled_with(THIS)).from(EXILE).into(HAND.of(OWNER))
             }),
         }
     },

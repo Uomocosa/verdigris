@@ -45,6 +45,18 @@ pub fn kind_and_targets<E: Event>(
             );
             None
         }
+        terms::EffectKind::PutIntoZone { .. }
+            if effect.object == Some(terms::ArgRef::ExiledByPair) =>
+        {
+            Some((
+                kind.clone(),
+                performer
+                    .referenced_objects(context, &terms::ArgRef::ExiledByPair)
+                    .into_iter()
+                    .map(Some)
+                    .collect(),
+            ))
+        }
         kind => Some((
             kind.clone(),
             performer.lasting_targets_for_created_objects(&kind, effect, context, permanent_target),
@@ -101,6 +113,28 @@ mod tests {
                     Some(*bears),
                 );
                 assert_eq!(plain, Some((terms::EffectKind::Untap, vec![Some(*bears)])));
+                let put_kind = terms::EffectKind::PutIntoZone {
+                    zone: terms::Zone::Exile,
+                    counters: Vec::new(),
+                    from: None,
+                    tapped: false,
+                    enters_face: None,
+                };
+                let mut put = effects::draw(1);
+                put.kind = put_kind.clone();
+                put.object = Some(terms::ArgRef::ExiledByPair);
+                let put = kind_and_targets(
+                    &rules::EffectPerformer,
+                    put_kind.clone(),
+                    &put,
+                    &context,
+                    Some(*bears),
+                );
+                assert_eq!(
+                    put,
+                    Some((put_kind, Vec::new())),
+                    "607.3: a put of the cards exiled with this object targets each of them (none here), not the first only"
+                );
             })
             .unwrap();
         Ok(())
