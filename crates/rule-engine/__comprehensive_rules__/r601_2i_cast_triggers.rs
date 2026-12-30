@@ -40,8 +40,8 @@ type FullyPaidSpells<'w, 's> = Query<
 /// `CastingStage` comes and goes while a part is chosen, so those removals are not becoming
 /// cast; only the removal after the parts are paid is. An object carrying
 /// `AbilityOnStack` is an ability, not a card on the stack, so the removal of its
-/// `CastingStage` after a cost choice (for example crewing's tap-others choice) is not
-/// becoming cast. A spell that carries a `CastingStage`
+/// `CastingStage` when its activation cost is paid (for example crewing's tap-others
+/// cost, 602.2) is not becoming cast. A spell that carries a `CastingStage`
 /// when this system runs has not completed 601.2a–h either, so it is skipped too. Several
 /// removals of one spell read in one run (the X choice and the payment, for example) are one
 /// cast: each finished spell is handled once, in the order it was read.
