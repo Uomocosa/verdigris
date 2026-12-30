@@ -5,7 +5,7 @@ use crate::logic;
 use crate::terms;
 
 /// The players named relatively by card text: you, opponents, or all.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Players {
     You,
     Opponents,

@@ -1,21 +1,19 @@
 use bevy::prelude::Entity;
 
-use crate::players;
-use crate::sdk;
+use crate::terms;
 
+/// One card a rule is acting on: its entity, its name or names (201.2a), and the player
+/// who controls it.
 #[derive(Debug, Clone)]
 pub struct Card {
-    pub(crate) entity: Entity,
-    name: sdk::Name,
-    controller: players::PlayerId,
+    pub entity: Entity,
+    name: terms::Name,
+    controller: terms::PlayerId,
 }
 
 impl Card {
-    pub(crate) const fn new(
-        entity: Entity,
-        name: sdk::Name,
-        controller: players::PlayerId,
-    ) -> Self {
+    #[must_use]
+    pub const fn new(entity: Entity, name: terms::Name, controller: terms::PlayerId) -> Self {
         Self {
             entity,
             name,
@@ -31,22 +29,22 @@ impl PartialEq for Card {
 
 #[rustfmt::skip]
 impl Card {
-    #[must_use] pub fn name(&self) -> sdk::Name { self.name.clone() }
+    #[must_use] pub fn name(&self) -> terms::Name { self.name.clone() }
 
-    #[must_use] pub const fn controller(&self) -> players::PlayerId { self.controller }
+    #[must_use] pub const fn controller(&self) -> terms::PlayerId { self.controller }
 }
 
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
-    use vocabulary::terms::CardName;
 
-    use crate::players;
-    use crate::sdk::{Card, Name};
+    use crate::terms::{CardName, Name, PlayerId};
+
+    use super::Card;
 
     #[test]
     fn test_usage() {
-        let controller = players::PlayerId(Entity::from_bits(7));
+        let controller = PlayerId(Entity::from_bits(7));
         let bears = Name {
             names: vec![CardName::from("Grizzly Bears")],
         };

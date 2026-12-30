@@ -1,7 +1,6 @@
 use crate::cards;
 use crate::players;
 use crate::rules;
-use crate::sdk;
 use atomic_delegate_macros::atomic_delegates;
 
 #[derive(Clone, Copy)]
@@ -46,10 +45,10 @@ impl PlayerView<'_, '_> {
     pub fn hand(&self) -> Vec<cards::CardId> {}
 
     #[must_use]
-    pub fn lose_the_game(&self) -> sdk::Outcome {}
+    pub fn lose_the_game(&self) -> vocabulary::logic::Outcome {}
 
     #[must_use]
-    pub fn lose_life(&self, amount: u32) -> sdk::Outcome {}
+    pub fn lose_life(&self, amount: u32) -> vocabulary::logic::Outcome {}
 
     #[must_use]
     pub fn controls_a_permanent_with(

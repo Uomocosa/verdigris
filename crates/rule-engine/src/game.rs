@@ -88,16 +88,20 @@ impl Game<'_, '_> {
 #[rustfmt::skip]
 impl Game<'_, '_> {
     #[must_use]
-    pub fn each_player<F>(&self, each: F) -> sdk::Outcome where F: Fn(players::PlayerView<'_, '_>) -> sdk::Outcome { self.players.still_in_the_game().into_iter().map(each).collect() }
+    pub fn each_player<F>(&self, each: F) -> vocabulary::logic::Outcome where F: Fn(players::PlayerView<'_, '_>) -> vocabulary::logic::Outcome { self.players.still_in_the_game().into_iter().map(each).collect() }
 }
 
 #[atomic_delegates]
 impl Game<'_, '_> {
     #[must_use]
-    pub fn all(&self, filter: vocabulary::logic::Filter) -> sdk::All {}
+    pub fn all(&self, filter: vocabulary::logic::Filter) -> vocabulary::logic::All {}
 
     #[must_use]
-    pub fn ask(&self, question: &sdk::Question) -> Result<Vec<sdk::Card>, sdk::Waiting> {}
+    pub fn ask(
+        &self,
+        question: &vocabulary::logic::Question,
+    ) -> Result<Vec<vocabulary::terms::Card>, sdk::Waiting> {
+    }
 }
 
 impl Game<'_, '_> {

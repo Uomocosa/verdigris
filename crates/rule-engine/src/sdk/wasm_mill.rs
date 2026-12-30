@@ -1,10 +1,9 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::resource::Resource;
 use std::collections::HashMap;
+use vocabulary::logic::Outcome;
 
 use crate::players;
-use crate::sdk;
-use crate::zones;
 
 #[derive(Resource)]
 pub struct WasmMill {
@@ -24,42 +23,51 @@ impl WasmMill {
 
 #[atomic_delegates]
 impl WasmMill {
-    pub fn run(&mut self, mills: &[(players::PlayerId, u32)]) -> Result<sdk::Outcome, String> {}
-}
-
-impl WasmMill {
-    pub(crate) fn zone_of(code: u32) -> Result<sdk::OwnedZone, String> {
-        match code {
-            1 => Ok(sdk::OwnedZone(zones::ZoneName::Library)),
-            2 => Ok(sdk::OwnedZone(zones::ZoneName::Hand)),
-            3 => Ok(sdk::OwnedZone(zones::ZoneName::Battlefield)),
-            4 => Ok(sdk::OwnedZone(zones::ZoneName::Graveyard)),
-            5 => Ok(sdk::OwnedZone(zones::ZoneName::Exile)),
-            6 => Err(String::from(
-                "the guest named the stack, which put cannot reach",
-            )),
-            7 => Ok(sdk::OwnedZone(zones::ZoneName::Command)),
-            other => Err(format!("the guest named unknown zone code {other}")),
-        }
-    }
+    pub fn run(&mut self, mills: &[(players::PlayerId, u32)]) -> Result<Outcome, String> {}
 }
 
 #[atomic_delegates]
 impl WasmMill {
-    pub(crate) fn decode(&self, bytes: &[u8]) -> Result<sdk::Outcome, String> {}
-
-    pub(crate) fn u32_at(bytes: &[u8], at: &mut usize) -> Result<u32, String> {}
+    pub(crate) fn decode(&self, bytes: &[u8]) -> Result<Outcome, String> {}
 
     pub(crate) fn handle_for(&mut self, player: players::PlayerId) -> u32 {}
+
+    pub(crate) fn translate_player(
+        &self,
+        player: vocabulary::terms::PlayerId,
+    ) -> Result<players::PlayerId, String> {
+    }
+
+    pub(crate) fn translate_zone(
+        &self,
+        zone: vocabulary::terms::Zone,
+    ) -> Result<vocabulary::terms::Zone, String> {
+    }
+}
+
+impl WasmMill {
+    pub(crate) fn translate_subject(
+        &self,
+        subject: vocabulary::terms::Subject,
+    ) -> Result<vocabulary::terms::Subject, String> {
+        match subject {
+            vocabulary::terms::Subject::One(vocabulary::terms::ArgRef::Entity(entity)) => Ok(
+                vocabulary::terms::Subject::One(vocabulary::terms::ArgRef::Entity(
+                    *self.translate_player(vocabulary::terms::PlayerId(entity))?,
+                )),
+            ),
+            other => Ok(other),
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
+    use vocabulary::logic::{Action, PutObjects};
 
     use crate::players;
     use crate::sdk::WasmMill;
-    use crate::zones;
 
     const GUEST: &[u8] =
         include_bytes!("../../tests/fixtures/wasm_mill_guest/mill_into_exile.wasm");
@@ -73,15 +81,36 @@ mod tests {
         assert_eq!(outcome.actions.len(), 1);
         assert_eq!(
             outcome.actions.first(),
-            Some(&crate::sdk::Action::Put {
-                objects: crate::sdk::PutObjects::TopOf {
-                    zone: crate::sdk::OwnedZone(zones::ZoneName::Library).of(player),
+            Some(&Action::Put {
+                objects: PutObjects::TopOf {
+                    zone: vocabulary::LIBRARY.of(player).into(),
                     count: 5,
                 },
-                zone: crate::sdk::OwnedZone(zones::ZoneName::Exile).of(player),
+                zone: vocabulary::EXILE.of(player),
             })
+        );
+        let guest_subject = vocabulary::terms::Subject::One(vocabulary::terms::ArgRef::Entity(
+            Entity::from_bits(1),
+        ));
+        assert_eq!(
+            wasm.translate_subject(guest_subject),
+            Ok(vocabulary::terms::Subject::One(
+                vocabulary::terms::ArgRef::Entity(*player)
+            )),
+            "the first issued handle is 1, for this player"
+        );
+        assert!(
+            wasm.translate_subject(vocabulary::terms::Subject::One(
+                vocabulary::terms::ArgRef::Entity(Entity::from_bits(424_242))
+            ))
+            .is_err(),
+            "an unknown handle inside a subject is refused"
         );
         let unknown = wasm.run(&[(player, 1)]).unwrap();
         assert_eq!(unknown.actions.len(), 1);
+        assert_eq!(
+            outcome.actions.first().map(|action| matches!(action, Action::Put { .. })),
+            Some(true)
+        );
     }
 }

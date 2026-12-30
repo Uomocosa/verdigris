@@ -2,14 +2,21 @@ use atomic_delegate_macros::atomic_delegates;
 use derive_more::{Deref, DerefMut};
 use std::iter::FromIterator;
 
-use crate::sdk;
+use crate::logic;
 
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deref, DerefMut)]
+/// What a rule decided: its [`logic::Action`]s, in the order it wrote them.
+///
+/// Rules build one per event and collect them (`events.resolve::<Mill>()...collect()`,
+/// 701.17a); the engine carries the collected outcome out.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Default, Deref, DerefMut, serde::Serialize, serde::Deserialize,
+)]
 pub struct Outcome {
-    pub actions: Vec<sdk::Action>,
+    pub actions: Vec<logic::Action>,
 }
 
 impl Outcome {
+    /// An outcome that does nothing.
     #[must_use]
     pub const fn nothing() -> Self {
         Self {
@@ -24,11 +31,6 @@ impl FromIterator<Self> for Outcome {
 }
 
 #[rustfmt::skip]
-impl sdk::traits::into_outcome::IntoOutcome for Outcome {
-    fn into_outcome(self) -> (Self, Vec<sdk::PendingQuestion>) { (self, Vec::new()) }
-}
-
-#[rustfmt::skip]
 impl Outcome {
     #[must_use]
     pub fn is_empty(&self) -> bool { self.len() == 0 }
@@ -36,11 +38,13 @@ impl Outcome {
 
 #[atomic_delegates]
 impl Outcome {
+    /// This outcome with `other`'s actions after its own.
     #[must_use]
     pub fn plus(self, other: &Self) -> Self {}
 }
 
 impl Outcome {
+    /// This outcome if `holds`, nothing if it does not (704.5a).
     #[must_use]
     pub fn when(self, holds: bool) -> Self {
         if holds { self } else { Self::default() }
@@ -51,8 +55,10 @@ impl Outcome {
 mod tests {
     use bevy::prelude::Entity;
 
-    use crate::players;
-    use crate::sdk::{Action, Outcome};
+    use crate::terms;
+
+    use super::Outcome;
+    use crate::logic::Action;
 
     #[test]
     fn test_usage() {
@@ -60,7 +66,7 @@ mod tests {
         assert!(outcome.is_empty());
         let lost = Outcome {
             actions: vec![Action::LoseGame {
-                player: players::PlayerId(Entity::PLACEHOLDER),
+                player: terms::PlayerId(Entity::PLACEHOLDER),
             }],
         };
         assert_eq!(lost.clone().when(true), lost);

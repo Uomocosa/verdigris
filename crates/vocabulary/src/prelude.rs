@@ -8,13 +8,15 @@ pub use crate::events;
 pub use crate::events::*;
 pub use crate::logic;
 pub use crate::logic::{
-    Ability, Additional, ArgValue, BlockedBy, Blocking, CardDefinition, CastPrototyped, Comparison,
-    ComponentRef, Condition, Controllers, Cost, Counters, Damage, Dealt, Definition, DefinitionRef,
-    Designations, Effect, EffectiveColors, EntityComponent, Event, EventArgs, EventPattern,
-    EventRule, Filter, Forbidden, ForbiddenEventRule, Gets, HookEvent, Hooked, Keyword,
-    KeywordParams, KeywordRuleChange, LandType, LandsPlayedThisTurn, Limit, Mana,
-    ManaFromSymbolError, ManaType, MayBeTurnedFaceUp, ObjectsGroup, Phase, Players, PlayersGroup,
-    RatherThan, RestrictionId, Step, TokenDefinition, TurnOrder, TypeLine, ValueRule, Would, You,
+    Ability, Action, Additional, All, ArgValue, BlockedBy, Blocking, CardDefinition,
+    CastPrototyped, Chooser, Comparison, ComponentRef, Condition, Controllers, Cost, Counters,
+    Damage, Dealt, Definition, DefinitionRef, Designations, Effect, EffectiveColors,
+    EntityComponent, Event, EventArgs, EventPattern, EventRule, Filter, Forbidden,
+    ForbiddenEventRule, Gets, Groups, HookEvent, Hooked, Keyword, KeywordParams, KeywordRuleChange,
+    LandType, LandsPlayedThisTurn, Limit, Mana, ManaFromSymbolError, ManaType, MayBeTurnedFaceUp,
+    ObjectsGroup, Outcome, Phase, Players, PlayersGroup, Put, PutArg, PutObjects, Question,
+    RatherThan, RestrictionId, Step, TokenDefinition, Top, TurnOrder, TypeLine, ValueRule, Would,
+    You,
 };
 pub use crate::terms;
 pub use crate::terms::arg_ref::{
@@ -24,7 +26,7 @@ pub use crate::terms::arg_ref::{
 pub use crate::terms::{
     ALL, ActionCost, ActivatedAbility, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,
     Attacking, AttemptedDrawFromEmptyLibrary, BattlefieldName, BeginningOf, Bestowed, Blocked,
-    BlocksPerCreature, COLORED, CardId, CardName, CardType, Change, Characteristic,
+    BlocksPerCreature, COLORED, Card, CardId, CardName, CardType, Change, Characteristic,
     CharacteristicOf, ChoiceId, Color, Continuous, Controller, CostPart, Count, CounterAmount,
     CounterId, Creature, CurrentMarkers, CurrentMarkersItem, DealtByDeathtouch, DefendingPlayer,
     DefinitionId, Designation, DrawsPerTurn, Duration, EachWord, EffectKind, EffectivePT,
@@ -33,9 +35,9 @@ pub use crate::terms::{
     Happened, HappenedWithin, If, InCombat, InSquareBrackets, InZone, KeywordId, LandPlays,
     Layered, LeftTheGame, LeftZone, Legality, Library, LibraryName, Life, LinkedObjects, Lost,
     LostOrGameIsADraw, LoyaltyCost, MANA_COST, ManaCost, ManaSymbol, MaximumHandSize,
-    MergedComponents, Modification, NotManaSymbol, ObjectOrPlayer, OnBattlefield, OwnedZoneName,
-    Owner, PairedWith, PermanentActivation, PhasedOut, PhasedOutIndirectly, Player, PlayerId,
-    PlayerQuantity, PlayerQuantityOf, PowerToughness, PrototypeAbility, Prototyped,
+    MergedComponents, Modification, Name, NotManaSymbol, ObjectOrPlayer, OnBattlefield,
+    OwnedZoneName, Owner, PairedWith, PermanentActivation, PhasedOut, PhasedOutIndirectly, Player,
+    PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness, PrototypeAbility, Prototyped,
     ReplacedAttempt, Replacement, ReplacementInstance, ReplacementOutcome, Restriction, ResultId,
     RuleChange, RuleId, ScaledCost, SelfCost, SpecialAction, Speed, SpliceAbility, Statement,
     StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId, SummoningSick,

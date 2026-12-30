@@ -4,7 +4,7 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
 /// One player or group of players a condition is asked about.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Subject {
     One(terms::ArgRef),
     Each(logic::Players),
@@ -39,6 +39,11 @@ impl From<logic::Players> for Subject {
 #[rustfmt::skip]
 impl From<terms::An> for Subject {
     fn from(an: terms::An) -> Self { Self::An(*an) }
+}
+
+#[rustfmt::skip]
+impl From<terms::PlayerId> for Subject {
+    fn from(player: terms::PlayerId) -> Self { Self::One(terms::ArgRef::Entity(*player)) }
 }
 
 #[rustfmt::skip]

@@ -13,6 +13,7 @@ atomic-delegate-macros.workspace = true
 bevy = { workspace = true, features = ["bevy_log"] }
 derive_more = { workspace = true, features = ["deref", "display", "from"] }
 frogmyr = { path = "../frogmyr" }
+postcard.workspace = true
 thiserror.workspace = true
 vocabulary-macros.workspace = true
 vocabulary = { path = "../vocabulary" }

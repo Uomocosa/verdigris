@@ -40,7 +40,8 @@ impl Eq for PluginChange {}
 mod tests {
     use bevy::prelude::App;
 
-    use crate::sdk::{Outcome, PluginChange};
+    use crate::sdk::PluginChange;
+    use vocabulary::logic::Outcome;
 
     #[test]
     fn test_usage() {

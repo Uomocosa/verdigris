@@ -1,8 +1,12 @@
-use crate::sdk;
+use crate::logic;
+use crate::terms;
 
-pub fn group_by<F: Fn(&sdk::Card, &sdk::Card) -> bool>(cards: &sdk::All, same: F) -> sdk::Groups {
-    let mut groups: Vec<Vec<sdk::Card>> = Vec::new();
-    for card in &cards.cards {
+pub fn group_by<F: Fn(&terms::Card, &terms::Card) -> bool>(
+    all: &logic::All,
+    same: F,
+) -> logic::Groups {
+    let mut groups: Vec<Vec<terms::Card>> = Vec::new();
+    for card in &all.cards {
         if let Some(group) =
             groups.iter_mut().find(|group| group.first().is_some_and(|first| same(first, card)))
         {
@@ -11,22 +15,21 @@ pub fn group_by<F: Fn(&sdk::Card, &sdk::Card) -> bool>(cards: &sdk::All, same: F
             groups.push(vec![card.clone()]);
         }
     }
-    sdk::Groups { groups }
+    logic::Groups { groups }
 }
 
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
-    use vocabulary::terms::CardName;
 
-    use crate::players;
-    use crate::sdk::{All, Card, Name};
+    use crate::logic::All;
+    use crate::terms::{Card, CardName, Name, PlayerId};
 
     use super::group_by;
 
     #[test]
     fn test_usage() {
-        let controller = players::PlayerId(Entity::from_bits(9));
+        let controller = PlayerId(Entity::from_bits(9));
         let card = |bits: u64, name: &str| {
             Card::new(
                 Entity::from_bits(bits),

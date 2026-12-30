@@ -1,6 +1,8 @@
 use derive_more::Deref;
-use vocabulary::terms;
 
+use crate::terms;
+
+/// The names of one object (201.2a).
 #[derive(Debug, Clone, Default, Deref)]
 pub struct Name {
     pub names: Vec<terms::CardName>,
@@ -13,7 +15,7 @@ impl PartialEq for Name {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::terms::CardName;
+    use crate::terms::CardName;
 
     use super::Name;
 

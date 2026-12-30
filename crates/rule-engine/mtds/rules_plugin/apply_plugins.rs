@@ -74,10 +74,9 @@ mod tests {
     use crate::events;
     use crate::mana;
     use crate::sdk;
-    use crate::sdk::prelude::{
-        EXILE as SDK_EXILE, GRAVEYARD as SDK_GRAVEYARD, LIBRARY as SDK_LIBRARY,
-    };
     use crate::testing::*;
+    use vocabulary::logic::Outcome;
+    use vocabulary::prelude::{put, top};
 
     use super::apply_plugins;
 
@@ -92,13 +91,12 @@ mod tests {
 
     #[test]
     fn a_plugin_replaces_mill_with_exile() -> TestResult {
-        fn mill_into_exile(mut events: sdk::Events) -> sdk::Outcome {
+        fn mill_into_exile(mut events: sdk::Events) -> Outcome {
             events
                 .resolve::<events::Mill>()
                 .into_iter()
                 .map(|mill| {
-                    sdk::put(sdk::top(mill.amount).of(SDK_LIBRARY.of(mill.player)))
-                        .into(SDK_EXILE.of(mill.player))
+                    put(top(mill.amount).of(LIBRARY.of(mill.player))).into(EXILE.of(mill.player))
                 })
                 .collect()
         }
@@ -131,27 +129,23 @@ mod tests {
 
     #[test]
     fn the_last_plugin_that_names_mill_wins() -> TestResult {
-        fn mill_into_exile(mut events: sdk::Events) -> sdk::Outcome {
+        fn mill_into_exile(mut events: sdk::Events) -> Outcome {
             events
                 .resolve::<events::Mill>()
                 .into_iter()
                 .map(|mill| {
-                    sdk::put(sdk::top(mill.amount).of(SDK_LIBRARY.of(mill.player)))
-                        .into(SDK_EXILE.of(mill.player))
+                    put(top(mill.amount).of(LIBRARY.of(mill.player))).into(EXILE.of(mill.player))
                 })
                 .collect()
         }
         fn exile_plugin(rules: &mut sdk::PluginRules) {
             rules.replace("701.17a", mill_into_exile);
         }
-        fn mill_one_card(mut events: sdk::Events) -> sdk::Outcome {
+        fn mill_one_card(mut events: sdk::Events) -> Outcome {
             events
                 .resolve::<events::Mill>()
                 .into_iter()
-                .map(|mill| {
-                    sdk::put(sdk::top(1).of(SDK_LIBRARY.of(mill.player)))
-                        .into(SDK_GRAVEYARD.of(mill.player))
-                })
+                .map(|mill| put(top(1).of(LIBRARY.of(mill.player))).into(GRAVEYARD.of(mill.player)))
                 .collect()
         }
         fn one_card_plugin(rules: &mut sdk::PluginRules) {
@@ -195,8 +189,8 @@ mod tests {
 
     #[test]
     fn an_unknown_rule_number_is_an_error_naming_it() {
-        fn mill_rule(_events: sdk::Events) -> sdk::Outcome {
-            sdk::Outcome::nothing()
+        fn mill_rule(_events: sdk::Events) -> Outcome {
+            Outcome::nothing()
         }
         fn plugin(rules: &mut sdk::PluginRules) {
             rules.replace("999.9", mill_rule);
@@ -211,13 +205,12 @@ mod tests {
 
     #[test]
     fn the_replacement_takes_the_old_place_in_the_rule_set() {
-        fn mill_into_exile(mut events: sdk::Events) -> sdk::Outcome {
+        fn mill_into_exile(mut events: sdk::Events) -> Outcome {
             events
                 .resolve::<events::Mill>()
                 .into_iter()
                 .map(|mill| {
-                    sdk::put(sdk::top(mill.amount).of(SDK_LIBRARY.of(mill.player)))
-                        .into(SDK_EXILE.of(mill.player))
+                    put(top(mill.amount).of(LIBRARY.of(mill.player))).into(EXILE.of(mill.player))
                 })
                 .collect()
         }
@@ -239,14 +232,14 @@ mod tests {
     #[test]
     fn a_plugin_rule_taking_game_and_events_mills_unless_the_player_has_five_or_less_life()
     -> TestResult {
-        fn mill_unless_low_life(game: Game, mut events: sdk::Events) -> sdk::Outcome {
+        fn mill_unless_low_life(game: Game, mut events: sdk::Events) -> Outcome {
             events
                 .resolve::<events::Mill>()
                 .into_iter()
                 .filter(|mill| game.players.view(mill.player).life() > 5)
                 .map(|mill| {
-                    sdk::put(sdk::top(mill.amount).of(SDK_LIBRARY.of(mill.player)))
-                        .into(SDK_GRAVEYARD.of(mill.player))
+                    put(top(mill.amount).of(LIBRARY.of(mill.player)))
+                        .into(GRAVEYARD.of(mill.player))
                 })
                 .collect()
         }
@@ -465,7 +458,7 @@ mod tests {
 
     #[test]
     fn an_added_house_rule_runs_with_the_state_based_checks() -> TestResult {
-        fn house_rule(game: Game) -> sdk::Outcome {
+        fn house_rule(game: Game) -> Outcome {
             game.each_player(|player| {
                 player
                     .lose_life(1)

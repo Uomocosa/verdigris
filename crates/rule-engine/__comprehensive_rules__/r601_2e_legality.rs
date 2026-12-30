@@ -565,6 +565,7 @@ mod tests {
     use crate::actions;
     use crate::cards;
     use crate::mana;
+    use crate::testing::Card;
     use crate::testing::*;
     use vocabulary::prelude::*;
     use vocabulary::terms;

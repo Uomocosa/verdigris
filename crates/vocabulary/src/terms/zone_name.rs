@@ -12,7 +12,19 @@ use bevy::prelude::Component;
 ///
 /// `ZoneName` names the kind of zone, not a specific player's zone; `terms::Zone` pairs it with
 /// the player or controller named by card text.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(
+    Component,
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    serde::Serialize,
+    serde::Deserialize,
+)]
 pub enum ZoneName {
     Library,
     Hand,

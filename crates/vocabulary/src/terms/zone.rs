@@ -2,7 +2,7 @@ use crate::terms;
 
 /// A zone as card text names it: a player's library, hand, or graveyard; the battlefield under a
 /// player's control; or a zone shared by all players (400.1, 110.2a).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Zone {
     Owned {
         name: terms::OwnedZoneName,

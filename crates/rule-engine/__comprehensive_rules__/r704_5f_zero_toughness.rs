@@ -1,4 +1,5 @@
-use crate::sdk::prelude::*;
+use crate::Game;
+use vocabulary::prelude::*;
 
 /// 704.5f If a creature has toughness 0 or less, it’s put into its owner’s graveyard. Regeneration
 /// can’t replace this event.

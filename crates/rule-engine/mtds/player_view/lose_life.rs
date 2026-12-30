@@ -1,9 +1,9 @@
 use crate::players;
-use crate::sdk;
+use vocabulary::logic::{Action, Outcome};
 
-pub fn lose_life(view: &players::PlayerView, amount: u32) -> sdk::Outcome {
-    sdk::Outcome {
-        actions: vec![sdk::Action::LoseLife {
+pub fn lose_life(view: &players::PlayerView, amount: u32) -> Outcome {
+    Outcome {
+        actions: vec![Action::LoseLife {
             player: view.id,
             amount,
         }],
@@ -15,8 +15,8 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::players;
-    use crate::sdk::Action;
     use crate::testing::*;
+    use vocabulary::logic::Action;
 
     use super::lose_life;
 

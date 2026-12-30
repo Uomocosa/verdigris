@@ -1,10 +1,13 @@
 use bevy::prelude::Entity;
 
+use vocabulary::logic::Question;
+use vocabulary::terms::Card;
+
 use crate::Game;
 use crate::StoredAnswer;
 use crate::sdk;
 
-pub fn ask(game: &Game, question: &sdk::Question) -> Result<Vec<sdk::Card>, sdk::Waiting> {
+pub fn ask(game: &Game, question: &Question) -> Result<Vec<Card>, sdk::Waiting> {
     let mut store = game.answers.single_inner().map_or_else(
         |_| Vec::new(),
         |store| {
@@ -13,7 +16,7 @@ pub fn ask(game: &Game, question: &sdk::Question) -> Result<Vec<sdk::Card>, sdk:
         },
     );
     let answers = &mut store;
-    let mut kept: Vec<sdk::Card> = Vec::new();
+    let mut kept: Vec<Card> = Vec::new();
     let mut missing = Vec::new();
     let mut consumed: Vec<usize> = Vec::new();
     for group in &question.groups {
@@ -73,9 +76,9 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::Game;
-    use crate::constants::CONTROLLER;
-    use crate::sdk;
     use crate::testing::*;
+    use vocabulary::CONTROLLER;
+    use vocabulary::logic::Groups;
 
     use super::ask;
 
@@ -107,7 +110,7 @@ mod tests {
                     &game,
                     &CONTROLLER.choose(
                         1,
-                        &sdk::Groups {
+                        &Groups {
                             groups: single_groups,
                         },
                     ),

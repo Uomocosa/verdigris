@@ -4,7 +4,9 @@ use crate::terms;
 use vocabulary_macros::EventArgs;
 
 /// The CR 701.17a mill game action.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs, serde::Serialize, serde::Deserialize,
+)]
 pub struct Mill {
     #[arg]
     pub player: terms::PlayerId,

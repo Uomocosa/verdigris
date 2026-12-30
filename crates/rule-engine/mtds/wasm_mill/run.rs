@@ -1,3 +1,9 @@
+use bevy::prelude::Entity;
+use vocabulary::events::Mill;
+use vocabulary::logic::Outcome;
+use vocabulary::logic::event::Event;
+use vocabulary::terms::PlayerId;
+
 use crate::players;
 use crate::sdk;
 
@@ -7,7 +13,7 @@ const MAX_MEMORY: usize = 16 * 1024 * 1024;
 pub fn run(
     wasm: &mut sdk::WasmMill,
     mills: &[(players::PlayerId, u32)],
-) -> Result<sdk::Outcome, String> {
+) -> Result<Outcome, String> {
     let Some(module) = &wasm.module else {
         return Err(wasm
             .errors
@@ -34,17 +40,16 @@ pub fn run(
         .get_typed_func::<(u32, u32), u64>(&store, "verdigris_run")
         .map_err(|error| format!("the guest exports no verdigris_run: {error}"))?;
 
-    let mut input: Vec<u8> = Vec::new();
-    input.extend_from_slice(&wasm.switch.to_le_bytes());
-    input.extend_from_slice(
-        &u32::try_from(mills.len())
-            .map_err(|_| String::from("too many mills to hand over"))?
-            .to_le_bytes(),
-    );
-    for (player, amount) in mills {
-        input.extend_from_slice(&wasm.handle_for(*player).to_le_bytes());
-        input.extend_from_slice(&amount.to_le_bytes());
-    }
+    let handed: Vec<Mill> = mills
+        .iter()
+        .map(|(player, amount)| Mill {
+            player: PlayerId(Entity::from_bits(u64::from(wasm.handle_for(*player)))),
+            amount: *amount,
+            cause: Mill::ID,
+        })
+        .collect();
+    let input = postcard::to_allocvec(&(wasm.switch, handed))
+        .map_err(|error| format!("encoding the guest input: {error}"))?;
     let input_len = u32::try_from(input.len()).map_err(|_| String::from("input too large"))?;
     let ptr = alloc
         .call(&mut store, input_len.max(1))

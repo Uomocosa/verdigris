@@ -1,10 +1,12 @@
 use vocabulary::logic::{Condition, Filter};
 use vocabulary::terms;
 
-use crate::Game;
-use crate::sdk;
+use vocabulary::logic::All;
+use vocabulary::terms::Card;
 
-pub fn all(game: &Game, filter: Filter) -> sdk::All {
+use crate::Game;
+
+pub fn all(game: &Game, filter: Filter) -> All {
     let filter: Condition = filter.into();
     let mut found = Vec::new();
     for (entity, controller, definition, effective_pt, face_down) in game.permanents.iter() {
@@ -21,10 +23,10 @@ pub fn all(game: &Game, filter: Filter) -> sdk::All {
             };
             let names: Vec<terms::CardName> =
                 names.into_iter().filter(|name| !name.is_empty()).collect();
-            found.push(sdk::Card::new(entity, sdk::Name { names }, **controller));
+            found.push(Card::new(entity, terms::Name { names }, **controller));
         }
     }
-    sdk::All { cards: found }
+    All { cards: found }
 }
 
 #[cfg(test)]
@@ -63,7 +65,7 @@ mod tests {
                 assert_eq!(isamaru.controller(), p1.id);
                 assert_eq!(
                     isamaru.name(),
-                    crate::sdk::Name {
+                    vocabulary::terms::Name {
                         names: vec![vocabulary::terms::CardName::from("Isamaru, Hound of Konda")],
                     }
                 );

@@ -18,7 +18,7 @@ use derive_more::Deref;
 ///
 /// let _ = BATTLEFIELD.of(YOU);
 /// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref, serde::Serialize, serde::Deserialize)]
 pub struct BattlefieldName(terms::ZoneName);
 
 impl BattlefieldName {

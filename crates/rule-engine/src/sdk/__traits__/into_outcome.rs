@@ -1,14 +1,22 @@
+use vocabulary::logic::Outcome;
+
 use crate::sdk;
 
 pub trait IntoOutcome {
-    fn into_outcome(self) -> (sdk::Outcome, Vec<sdk::PendingQuestion>);
+    fn into_outcome(self) -> (Outcome, Vec<sdk::PendingQuestion>);
 }
 
-impl IntoOutcome for Result<sdk::Outcome, sdk::Waiting> {
-    fn into_outcome(self) -> (sdk::Outcome, Vec<sdk::PendingQuestion>) {
+impl IntoOutcome for Outcome {
+    fn into_outcome(self) -> (Outcome, Vec<sdk::PendingQuestion>) {
+        (self, Vec::new())
+    }
+}
+
+impl IntoOutcome for Result<Outcome, sdk::Waiting> {
+    fn into_outcome(self) -> (Outcome, Vec<sdk::PendingQuestion>) {
         match self {
             Ok(outcome) => (outcome, Vec::new()),
-            Err(waiting) => (sdk::Outcome::nothing(), waiting.questions),
+            Err(waiting) => (Outcome::nothing(), waiting.questions),
         }
     }
 }
@@ -16,11 +24,12 @@ impl IntoOutcome for Result<sdk::Outcome, sdk::Waiting> {
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
+    use vocabulary::logic::Outcome;
 
     use crate::players;
 
     use crate::sdk::traits::into_outcome::IntoOutcome as _;
-    use crate::sdk::{Outcome, PendingQuestion, Waiting};
+    use crate::sdk::{PendingQuestion, Waiting};
 
     #[test]
     fn test_usage() {

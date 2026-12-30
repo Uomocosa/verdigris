@@ -1,8 +1,9 @@
+use vocabulary::logic::{Action, Outcome};
+
 use crate::Attempt;
 use crate::events;
 use crate::rules;
 use crate::sdk;
-use crate::sdk::{Action, Outcome};
 
 pub fn execute(actor: &mut sdk::Actor, outcome: &Outcome, cause: rules::EventId) {
     for action in &outcome.actions {
@@ -26,14 +27,15 @@ pub fn execute(actor: &mut sdk::Actor, outcome: &Outcome, cause: rules::EventId)
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::{Entity, MessageReader};
+    use vocabulary::logic::Outcome;
+    use vocabulary::prelude::{GRAVEYARD, put, top};
 
     use crate::Attempt;
     use crate::HAND;
     use crate::events;
     use crate::players;
     use crate::rules;
-    use crate::sdk::prelude::{GRAVEYARD, LIBRARY};
-    use crate::sdk::{Actor, Outcome, put, top};
+    use crate::sdk::Actor;
     use crate::testing::*;
 
     use super::execute;
@@ -56,7 +58,7 @@ mod tests {
                 assert_eq!(outcome.actions.len(), 1);
             })
             .unwrap();
-        let top_outcome = put(top(1).of(LIBRARY.of(p2.id))).into(GRAVEYARD.of(p2.id));
+        let top_outcome = put(top(1).of(vocabulary::LIBRARY.of(p2.id))).into(GRAVEYARD.of(p2.id));
         game.app
             .world_mut()
             .run_system_once(move |mut actor: Actor| {

@@ -19,7 +19,7 @@ use derive_more::Deref;
 ///
 /// let _ = HAND.under(YOU);
 /// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref, serde::Serialize, serde::Deserialize)]
 pub struct OwnedZoneName(terms::ZoneName);
 
 impl OwnedZoneName {

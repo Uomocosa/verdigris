@@ -5,7 +5,7 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
 /// A reference to an event argument or to a value derived from it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum ArgRef {
     Arg(terms::ArgId),
     ControllerOf(terms::ArgId),
@@ -50,7 +50,13 @@ pub enum ArgRef {
     /// One concrete object, substituted by the effect performer when a symbolic
     /// reference (the applying ability's source) becomes a lasting requirement
     /// naming that object (702.39a: block _this_ creature).
-    Entity(bevy::prelude::Entity),
+    Entity(
+        #[serde(
+            serialize_with = "crate::terms::serialize_entity::serialize_entity",
+            deserialize_with = "crate::terms::deserialize_entity::deserialize_entity"
+        )]
+        bevy::prelude::Entity,
+    ),
     /// 702.174a: the opponent chosen as the spell's gift cost was paid (“the chosen
     /// player”, 702.174d–i). Resolves from the spell on the stack to the player recorded
     /// when the gift cost was paid; a spell whose gift was not promised has none.

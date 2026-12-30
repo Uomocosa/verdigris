@@ -1,7 +1,8 @@
-use crate::sdk;
+use crate::logic;
+use crate::terms;
 
-pub fn except(groups: sdk::Groups, kept: &[sdk::Card]) -> sdk::All {
-    sdk::All {
+pub fn except(groups: logic::Groups, kept: &[terms::Card]) -> logic::All {
+    logic::All {
         cards: groups.groups.into_iter().flatten().filter(|card| !kept.contains(card)).collect(),
     }
 }
@@ -10,14 +11,14 @@ pub fn except(groups: sdk::Groups, kept: &[sdk::Card]) -> sdk::All {
 mod tests {
     use bevy::prelude::Entity;
 
-    use crate::players;
-    use crate::sdk::{Card, Groups, Name};
+    use crate::logic::Groups;
+    use crate::terms::{Card, Name, PlayerId};
 
     use super::except;
 
     #[test]
     fn test_usage() {
-        let controller = players::PlayerId(Entity::from_bits(2));
+        let controller = PlayerId(Entity::from_bits(2));
         let kept_card = Card::new(Entity::from_bits(1), Name::default(), controller);
         let other = Card::new(Entity::from_bits(3), Name::default(), controller);
         let groups = Groups {

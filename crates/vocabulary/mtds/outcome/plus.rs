@@ -1,6 +1,6 @@
-use crate::sdk;
+use crate::logic;
 
-pub fn plus(mut outcome: sdk::Outcome, other: &sdk::Outcome) -> sdk::Outcome {
+pub fn plus(mut outcome: logic::Outcome, other: &logic::Outcome) -> logic::Outcome {
     outcome.extend(other.iter().cloned());
     outcome
 }
@@ -9,8 +9,8 @@ pub fn plus(mut outcome: sdk::Outcome, other: &sdk::Outcome) -> sdk::Outcome {
 mod tests {
     use bevy::prelude::Entity;
 
-    use crate::players;
-    use crate::sdk::{Action, Outcome};
+    use crate::logic::{Action, Outcome};
+    use crate::terms;
 
     use super::plus;
 
@@ -18,7 +18,7 @@ mod tests {
     fn test_usage() {
         let one = Outcome {
             actions: vec![Action::LoseGame {
-                player: players::PlayerId(Entity::PLACEHOLDER),
+                player: terms::PlayerId(Entity::PLACEHOLDER),
             }],
         };
         let combined = plus(Outcome::nothing(), &one);

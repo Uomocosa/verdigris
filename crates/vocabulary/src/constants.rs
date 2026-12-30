@@ -44,6 +44,10 @@ pub const PLAYER: logic::Players = logic::Players::All;
 /// its owner's to its owner's corresponding zone.
 pub const ANY: logic::Players = logic::Players::All;
 
+/// The controller of the groups a rule asks about (704.5j):
+/// `CONTROLLER.choose(1, &copies)`.
+pub const CONTROLLER: logic::Chooser = logic::Chooser;
+
 pub const HAND: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Hand);
 pub const BATTLEFIELD: terms::BattlefieldName =
     terms::BattlefieldName::new(terms::ZoneName::Battlefield);

@@ -1,9 +1,11 @@
+use vocabulary::logic::{Action, Outcome, PutObjects};
+
 use crate::rules;
 use crate::sdk;
 
 pub fn carry_outcome(
     actor: &mut sdk::Actor,
-    carried: (sdk::Outcome, Vec<sdk::PendingQuestion>),
+    carried: (Outcome, Vec<sdk::PendingQuestion>),
     cause: rules::EventId,
 ) {
     let (outcome, questions) = carried;
@@ -11,15 +13,15 @@ pub fn carry_outcome(
         actor.ask(question);
     }
     let performed_anything = outcome.actions.iter().any(|action| match action {
-        sdk::Action::Put {
-            objects: sdk::PutObjects::Cards(cards),
+        Action::Put {
+            objects: PutObjects::Cards(cards),
             ..
         } => !cards.is_empty(),
-        sdk::Action::Put {
-            objects: sdk::PutObjects::TopOf { count, .. },
+        Action::Put {
+            objects: PutObjects::TopOf { count, .. },
             ..
         } => *count > 0,
-        sdk::Action::LoseLife { .. } => false,
+        Action::LoseLife { .. } => false,
         _ => true,
     });
     actor.execute(&outcome, cause);
@@ -32,12 +34,15 @@ pub fn carry_outcome(
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::{Entity, MessageReader};
+    use vocabulary::logic::{Action, Outcome};
 
     use crate::Attempt;
     use crate::events;
     use crate::rules;
-    use crate::sdk::{Action, Actor, Outcome};
+    use crate::sdk::Actor;
     use crate::testing::*;
+
+    use super::carry_outcome;
 
     #[test]
     fn test_usage() {
@@ -46,7 +51,8 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |mut actor: Actor| {
-                actor.carry_outcome(
+                carry_outcome(
+                    &mut actor,
                     (
                         Outcome {
                             actions: vec![Action::LoseGame { player }],

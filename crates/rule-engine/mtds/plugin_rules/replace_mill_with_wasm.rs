@@ -15,7 +15,10 @@ pub fn replace_mill_with_wasm(rules: &mut sdk::PluginRules, wasm: &[u8], fuel: u
                 Update,
                 sdk::bevy_systems::mill_system::mill_system
                     .pipe(
-                        sdk::bevy_systems::carry_events::carry_events::<events::Mill, sdk::Outcome>,
+                        sdk::bevy_systems::carry_events::carry_events::<
+                            events::Mill,
+                            vocabulary::logic::Outcome,
+                        >,
                     )
                     .in_set(Rule("701.17a")),
             );
@@ -25,7 +28,8 @@ pub fn replace_mill_with_wasm(rules: &mut sdk::PluginRules, wasm: &[u8], fuel: u
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::{Outcome, PluginRules};
+    use crate::sdk::PluginRules;
+    use vocabulary::logic::Outcome;
 
     use super::replace_mill_with_wasm;
 

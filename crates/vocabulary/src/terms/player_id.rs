@@ -4,3 +4,25 @@ use derive_more::Deref;
 /// The entity that stands for a player in the game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deref)]
 pub struct PlayerId(pub Entity);
+
+#[rustfmt::skip]
+impl serde::Serialize for PlayerId {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_u64(self.to_bits())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for PlayerId {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let bits = <u64 as serde::Deserialize>::deserialize(deserializer)?;
+        let entity = Entity::try_from_bits(bits)
+            .ok_or_else(|| serde::de::Error::custom("invalid player entity"))?;
+        Ok(Self(entity))
+    }
+}

@@ -1,44 +1,46 @@
-use crate::players;
-use crate::sdk;
-use crate::zones;
+use vocabulary::logic::{Action, Outcome, PutObjects};
 
-pub fn decode(wasm: &sdk::WasmMill, bytes: &[u8]) -> Result<sdk::Outcome, String> {
-    let mut at = 0_usize;
-    let count = sdk::WasmMill::u32_at(bytes, &mut at)?;
-    let mut outcome = sdk::Outcome::nothing();
-    for _ in 0..count {
-        let kind = sdk::WasmMill::u32_at(bytes, &mut at)?;
-        if kind != 1 {
-            return Err(format!("the guest returned unknown action kind {kind}"));
-        }
-        let from_handle = sdk::WasmMill::u32_at(bytes, &mut at)?;
-        let from: players::PlayerId = wasm
-            .player_by_handle
-            .get(&from_handle)
-            .copied()
-            .ok_or_else(|| format!("the guest named unknown player handle {from_handle}"))?;
-        let amount = sdk::WasmMill::u32_at(bytes, &mut at)?;
-        let zone = sdk::WasmMill::zone_of(sdk::WasmMill::u32_at(bytes, &mut at)?)?;
-        let owner_handle = sdk::WasmMill::u32_at(bytes, &mut at)?;
-        let owner: players::PlayerId = wasm
-            .player_by_handle
-            .get(&owner_handle)
-            .copied()
-            .ok_or_else(|| format!("the guest named unknown player handle {owner_handle}"))?;
-        outcome = outcome.plus(
-            &sdk::put(sdk::top(amount).of(sdk::OwnedZone(zones::ZoneName::Library).of(from)))
-                .into(zone.of(owner)),
-        );
-    }
-    if at != bytes.len() {
+use crate::sdk;
+
+pub fn decode(wasm: &sdk::WasmMill, bytes: &[u8]) -> Result<Outcome, String> {
+    let (outcome, rest) = postcard::take_from_bytes::<Outcome>(bytes)
+        .map_err(|error| format!("the guest output is not an outcome: {error}"))?;
+    if !rest.is_empty() {
         return Err(String::from("the guest output has trailing bytes"));
     }
-    Ok(outcome)
+    let mut actions = Vec::new();
+    for action in outcome.actions {
+        actions.push(match action {
+            Action::Put { objects, zone } => Action::Put {
+                objects: match objects {
+                    PutObjects::Cards(_) => {
+                        return Err(String::from(
+                            "the guest named specific cards, which it was never handed",
+                        ));
+                    }
+                    PutObjects::TopOf { zone, count } => PutObjects::TopOf {
+                        zone: wasm.translate_zone(zone)?,
+                        count,
+                    },
+                },
+                zone: wasm.translate_zone(zone)?,
+            },
+            Action::LoseGame { player } => Action::LoseGame {
+                player: wasm.translate_player(player)?,
+            },
+            Action::LoseLife { player, amount } => Action::LoseLife {
+                player: wasm.translate_player(player)?,
+                amount,
+            },
+        });
+    }
+    Ok(Outcome { actions })
 }
 
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
+    use vocabulary::prelude::{EXILE, LIBRARY, put, top};
 
     use crate::players;
     use crate::sdk::WasmMill;
@@ -49,13 +51,25 @@ mod tests {
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(9));
         let mut wasm = WasmMill::from_wasm(&[], 10, 0);
-        wasm.handle_for(player);
-        let mut bytes: Vec<u8> = Vec::new();
-        for value in [1_u32, 1, 1, 5, 5, 1] {
-            bytes.extend_from_slice(&value.to_le_bytes());
-        }
-        let outcome = decode(&wasm, &bytes).unwrap();
-        assert_eq!(outcome.actions.len(), 1);
-        assert!(decode(&wasm, &[0]).is_err());
+        let handle = wasm.handle_for(player);
+        let guest_player = vocabulary::terms::PlayerId(Entity::from_bits(u64::from(handle)));
+        let outcome = put(top(5).of(LIBRARY.of(guest_player))).into(EXILE.of(guest_player));
+        let bytes = postcard::to_allocvec(&outcome).unwrap();
+        let decoded = decode(&wasm, &bytes).unwrap();
+        assert_eq!(decoded.actions.len(), 1);
+        assert_eq!(
+            decoded,
+            put(top(5).of(LIBRARY.of(player))).into(EXILE.of(player))
+        );
+        assert!(
+            decode(&wasm, &[0x80]).is_err(),
+            "truncated bytes are refused"
+        );
+        let mut trailing = bytes;
+        trailing.push(0);
+        assert!(
+            decode(&wasm, &trailing).is_err(),
+            "trailing bytes are refused"
+        );
     }
 }

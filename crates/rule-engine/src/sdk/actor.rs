@@ -6,6 +6,7 @@ use crate::Attempt;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::sdk;
 use crate::zones;
@@ -22,32 +23,33 @@ pub struct Actor<'w, 's> {
 
 #[atomic_delegates]
 impl Actor<'_, '_> {
-    pub fn execute(&mut self, outcome: &sdk::Outcome, cause: rules::EventId) {}
+    pub fn execute(&mut self, outcome: &vocabulary::logic::Outcome, cause: rules::EventId) {}
 
     pub fn ask(&mut self, question: &sdk::PendingQuestion) {}
 
     pub fn carry_outcome(
         &mut self,
-        carried: (sdk::Outcome, Vec<sdk::PendingQuestion>),
+        carried: (vocabulary::logic::Outcome, Vec<sdk::PendingQuestion>),
         cause: rules::EventId,
     ) {
     }
 }
 
 impl Actor<'_, '_> {
-    pub(crate) fn objects_of(&self, objects: &sdk::PutObjects) -> Vec<Entity> {
+    pub(crate) fn objects_of(&self, objects: &vocabulary::logic::PutObjects) -> Vec<Entity> {
         match objects {
-            sdk::PutObjects::Cards(cards) => cards.clone(),
-            sdk::PutObjects::TopOf { zone, count } => self.top_of(zone, *count),
+            vocabulary::logic::PutObjects::Cards(cards) => cards.clone(),
+            vocabulary::logic::PutObjects::TopOf { zone, count } => self.top_of(zone, *count),
         }
     }
 
-    pub(crate) fn top_of(&self, zone: &sdk::ZoneDest, count: u32) -> Vec<Entity> {
-        let sdk::ZoneOwner::Player(player) = zone.owner else {
+    pub(crate) fn top_of(&self, zone: &vocabulary::terms::Zone, count: u32) -> Vec<Entity> {
+        let Some(player) = Self::player_of(zone) else {
             bevy::log::trace!(target: "verdigris::701.17a", ?zone, "top of a zone with no named player");
             return Vec::new();
         };
-        let Some(zone_entity) = self.moves.zones.find(zone.kind, Some(player)) else {
+        let Some(zone_entity) = self.moves.zones.find(zones::ZoneName::from(*zone), Some(player))
+        else {
             return Vec::new();
         };
         self.contents.get(zone_entity).map_or_else(
@@ -62,8 +64,25 @@ impl Actor<'_, '_> {
         )
     }
 
-    pub(crate) fn put_into(&mut self, object: Entity, zone: &sdk::ZoneDest, cause: rules::EventId) {
-        match zone.kind {
+    pub(crate) const fn player_of(zone: &vocabulary::terms::Zone) -> Option<players::PlayerId> {
+        let vocabulary::terms::Zone::Owned {
+            of: vocabulary::terms::Subject::One(vocabulary::terms::ArgRef::Entity(entity)),
+            ..
+        } = zone
+        else {
+            return None;
+        };
+        Some(players::PlayerId(*entity))
+    }
+
+    pub(crate) fn put_into(
+        &mut self,
+        object: Entity,
+        zone: &vocabulary::terms::Zone,
+        cause: rules::EventId,
+    ) {
+        let kind: zones::ZoneName = (*zone).into();
+        match kind {
             zones::ZoneName::Graveyard => self.moves.to_graveyard(object, cause),
             zones::ZoneName::Exile => self.moves.to_exile(object, cause, None),
             zones::ZoneName::Command => self.moves.to_command_zone(object, cause),
@@ -83,9 +102,8 @@ mod tests {
     use crate::HAND;
     use crate::events;
     use crate::rules;
-    use crate::sdk::prelude::{GRAVEYARD, OWNER};
-    use crate::sdk::put;
     use crate::testing::*;
+    use vocabulary::prelude::{GRAVEYARD, OWNER, put};
 
     use super::Actor;
 
