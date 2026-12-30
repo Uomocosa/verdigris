@@ -17,7 +17,7 @@ pub const OUTER_BORDER: &str = "#15130f";
 pub const MAX_CACHED_PICTURES: usize = 64;
 
 /// Resized art pictures kept (one per art and target size), oldest dropped first.
-pub const MAX_SIZED_ART: usize = 16;
+pub const MAX_SIZED_ART: usize = 64;
 
 /// Smallest side of a noise tile, drawn once per texture and repeated; a low
 /// frequency gets a larger tile (see `noise_texture`).

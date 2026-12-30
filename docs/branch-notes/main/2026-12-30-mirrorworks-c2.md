@@ -25,3 +25,20 @@
 - Flying, trample, menace and vigilance badge drawings replaced with the orchestrator's exact shapes; the other nine badges unchanged.
 - Art is decoded and resized once per art and target size (`CardFace::sized_art`, averaging Triangle filter, cover-sized, never enlarged, at most 16 kept per thread), encoded as PNG via tiny-skia (the `image` crate here has only the jpeg feature). `svg_options` takes the art's pixel size; `draw` computes it from each shape's art rectangle (battlefield 120x73 units, full card 628x459), so both shapes get smooth art. Crops unchanged. Measuring callers pass no art size.
 - Release timing at 161 px (best of 20, this PC under parallel load): first draw 8.80 -> 4.53 ms, later draw of the same art 8.43 -> 4.06 ms; full card at 300 px: 16.57 -> 9.53 ms first, 15.96 -> 9.47 ms later.
+
+### Round 3 (small art too soft)
+
+- `sized_art` now resizes with Lanczos3 instead of Triangle (`mtds/card_face/sized_art.rs:57`).
+- `draw` pastes the sized art 1:1 on whole device pixels after the SVG render
+  (`CardFace::overlay_art`, `mtds/card_face/overlay_art.rs:51`, called at
+  `mtds/card_face/draw.rs:74`): integer clip rect at the art box, focus offsets
+  (battlefield 50% x / 30% y, full centre) preserved by integer rounding, rounded
+  corners honoured on the battlefield tile. A tapped battlefield card keeps the
+  SVG-drawn art so the tapped colour filter still applies.
+- `MAX_SIZED_ART` raised 16 -> 64 (`src/constants.rs:20`).
+- Sharpness (mean abs neighbour difference over the art area): battlefield 161 px
+  reaches 99% of the 483->161 Lanczos reference for all three measured cards; the
+  full card at 300 px measures 107-118% of its 900->300 reference, whose needed
+  762x557 art exceeds the 626x457 source, so that reference is itself soft (a
+  direct Lanczos resize of the source agrees with our full-card art within
+  0-8%). Numbers and timings in the c2 report.

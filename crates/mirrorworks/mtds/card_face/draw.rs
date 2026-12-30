@@ -71,6 +71,7 @@ pub fn draw(
         tiny_skia::Transform::from_scale(scale_x, scale_y),
         &mut pixmap.as_mut(),
     );
+    let _ = CardFace::overlay_art(&mut pixmap, face, shape, pictures, width_px, height_px);
     RgbaImage::from_raw(width_px, height_px, pixmap.data().to_vec())
 }
 

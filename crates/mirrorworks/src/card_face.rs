@@ -84,6 +84,16 @@ impl CardFace {
 }
 
 impl CardFace {
+    pub(crate) fn round_div(numerator: i64, denominator: i64) -> i64 {
+        if numerator >= 0 {
+            numerator.saturating_add(denominator.div_euclid(2)).div_euclid(denominator)
+        } else {
+            Self::round_div(numerator.saturating_neg(), denominator).saturating_neg()
+        }
+    }
+}
+
+impl CardFace {
     pub(crate) fn svg(&self, shape: Shape, pictures: &Pictures) -> String {
         match shape {
             Shape::Battlefield => battlefield::Tile::svg(self, pictures),
@@ -120,6 +130,41 @@ impl CardFace {
     }
 
     pub(crate) fn noise_tile(href: &str) -> Option<Arc<Vec<u8>>> {}
+
+    pub(crate) fn inside_rounded(
+        dx: i64,
+        dy: i64,
+        left: f32,
+        top: f32,
+        right: f32,
+        bottom: f32,
+        rx: f32,
+        ry: f32,
+    ) -> bool {
+    }
+
+    pub(crate) fn paste_rows(
+        pixmap: &mut tiny_skia::Pixmap,
+        source: &tiny_skia::Pixmap,
+        paste_x: i64,
+        paste_y: i64,
+        clip_left: i64,
+        clip_top: i64,
+        clip_right: i64,
+        clip_bottom: i64,
+        corners: Option<(f32, f32, f32, f32, f32, f32)>,
+    ) -> bool {
+    }
+
+    pub(crate) fn overlay_art(
+        pixmap: &mut tiny_skia::Pixmap,
+        face: &CardFace,
+        shape: Shape,
+        pictures: &Pictures,
+        width_px: u32,
+        height_px: u32,
+    ) -> bool {
+    }
 }
 
 #[cfg(test)]

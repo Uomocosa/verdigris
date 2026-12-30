@@ -54,7 +54,7 @@ pub fn sized_art(art: &Arc<Vec<u8>>, target_w: u32, target_h: u32) -> Option<Arc
     let resized = if (new_w, new_h) == (source_w, source_h) {
         decoded.to_rgba8()
     } else {
-        decoded.resize_exact(new_w, new_h, image::imageops::FilterType::Triangle).to_rgba8()
+        decoded.resize_exact(new_w, new_h, image::imageops::FilterType::Lanczos3).to_rgba8()
     };
     let size = tiny_skia::IntSize::from_wh(new_w, new_h)?;
     let pixmap = tiny_skia::Pixmap::from_vec(resized.into_raw(), size)?;
