@@ -5,7 +5,7 @@ pub const REALM_RAZER: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             cards::creature("Realm Razer", cost![3, R, G, W], pt!(4, 2))
                 .subtype(BEAST);
-            whenever(THIS.provided(ENTER), |_| each(land()).exile()),
+            whenever(THIS.provided(ENTER), |_| exile(all(land()))),
             whenever(THIS.provided(LEAVE_THE_BATTLEFIELD), |_| {
                 put(cards_exiled_with(THIS))
                     .from(EXILE)

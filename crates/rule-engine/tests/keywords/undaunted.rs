@@ -7,7 +7,7 @@ use crate::mana;
 use crate::testing::*;
 use vocabulary::cost;
 use vocabulary::keywords;
-use vocabulary::prelude::{creature, destroy_all};
+use vocabulary::prelude::{all, creature, destroy};
 
 #[test]
 fn sublime_exhalation_costs_one_less_for_each_opponent() -> TestResult {
@@ -17,7 +17,7 @@ fn sublime_exhalation_costs_one_less_for_each_opponent() -> TestResult {
             cards::sorcery("Double Daunt", cost![6, W])
                 .keyword(keywords::undaunted())
                 .keyword(keywords::undaunted())
-                .spell(destroy_all(creature()))
+                .spell(destroy(all(creature())))
         },
     };
     let (mut game, [p1, p2, p3]) = MockGame::new([

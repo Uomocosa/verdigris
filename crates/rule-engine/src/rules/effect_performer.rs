@@ -57,6 +57,30 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) const fn names_players_for_an_object_verb(effect: &logic::Effect) -> bool {
+        let affected_is_players = matches!(effect.affected, Some(terms::Subject::Each(_)));
+        let kind_is_for_an_object = matches!(
+            effect.kind,
+            terms::EffectKind::Destroy
+                | terms::EffectKind::Exile
+                | terms::EffectKind::Tap
+                | terms::EffectKind::Untap
+                | terms::EffectKind::PhaseOut
+                | terms::EffectKind::PhaseIn
+                | terms::EffectKind::Counter
+                | terms::EffectKind::Regenerate
+                | terms::EffectKind::Transform
+                | terms::EffectKind::Convert
+                | terms::EffectKind::TurnFaceDown(_)
+                | terms::EffectKind::DoublePower
+                | terms::EffectKind::RemoveAllDamage
+                | terms::EffectKind::CopyCard
+                | terms::EffectKind::CastWithoutPaying
+        );
+        affected_is_players && kind_is_for_an_object
+    }
+
+    #[must_use]
     pub(crate) fn kind_reads_total(&self, kind: &terms::EffectKind) -> bool {
         match kind {
             terms::EffectKind::Damage(amount)

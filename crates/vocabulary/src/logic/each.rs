@@ -41,11 +41,6 @@ impl Each {
     #[must_use]
     pub fn sacrifice(self, what: impl card_text::SacrificeArg<Output = logic::CostOrEffect>) -> logic::Effect { self.do_(card_text::sacrifice(what).into()) }
     #[must_use]
-    pub fn tap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Tap)) }
-    /// “Exile each [object]”: exiles every object the filter names (701.13a).
-    #[must_use]
-    pub fn exile(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Exile)) }
-    #[must_use]
     pub fn win_the_game(self) -> logic::Effect { self.do_(card_text::win_the_game()) }
     #[must_use]
     pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
@@ -194,15 +189,16 @@ mod tests {
             logic::Condition::EachAssigned(Box::new(logic::Filter::attacking()), definition)
         );
         assert_eq!(each.is_assigned(definition), !logic::Condition::True);
-        let tapped = card_text::each(
+        let tapped = card_text::tap(card_text::each(
             card_text::land() & card_text::controlled_by(card_text::target(1, PLAYER)),
-        )
-        .tap();
-        assert_eq!(tapped.target, Some(card_text::target(1, PLAYER)));
-        assert!(matches!(tapped.kind, terms::EffectKind::Each(_, _)));
-        let exiled = Each::Objects(logic::Filter::attacking()).exile();
+        ));
+        let tapped_effect: logic::Effect = tapped.into();
+        assert_eq!(tapped_effect.target, Some(card_text::target(1, PLAYER)));
+        assert!(matches!(tapped_effect.kind, terms::EffectKind::Each(_, _)));
+        let exiled = card_text::exile(Each::Objects(logic::Filter::attacking()));
+        let exiled_effect: logic::Effect = exiled.into();
         assert!(matches!(
-            exiled.kind,
+            exiled_effect.kind,
             terms::EffectKind::Each(_, inner)
                 if matches!(*inner, terms::EffectKind::Exile)
         ));

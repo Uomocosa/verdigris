@@ -12,8 +12,7 @@ pub fn stamp_paid_instance(kind: &mut terms::EffectKind, id: terms::KeywordId, i
         terms::EffectKind::PutIntoZone { counters, .. } => {
             for counter in counters { counter.count.stamp_paid_instance(id, instance); }
         }
-        terms::EffectKind::Exchange(filter) | terms::EffectKind::PhaseOutAll(filter)
-        | terms::EffectKind::PhaseInAll(filter) | terms::EffectKind::DestroyAll(filter) => filter.stamp_paid_instance(id, instance),
+        terms::EffectKind::Exchange(filter) => filter.stamp_paid_instance(id, instance),
         terms::EffectKind::CreateTokens { count, .. } | terms::EffectKind::CreateCopyTokens { count, .. }
         | terms::EffectKind::CopySpell { count, .. } => count.stamp_paid_instance(id, instance),
         terms::EffectKind::ExileFromTop { until, then: Some(then), .. } => {

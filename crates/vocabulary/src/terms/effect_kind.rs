@@ -365,9 +365,6 @@ pub enum EffectKind {
     /// any characteristics for that object, it becomes a 2/2 face-down creature with no text,
     /// no name, no subtypes, and no mana cost.
     TurnFaceDown(terms::FaceDownCharacteristics),
-    /// 702.26b/c for every object a filter names (Time and Tide, Teferi’s Protection).
-    PhaseOutAll(logic::Filter),
-    PhaseInAll(logic::Filter),
     /// 702.112b
     ///
     /// Renowned is a designation that has no rules meaning other than to act as a marker that the
@@ -422,7 +419,6 @@ pub enum EffectKind {
     /// 103.6a If a card allows a player to begin the game with that card on the battlefield, the
     /// player taking this action puts that card onto the battlefield.
     BeginTheGameOnTheBattlefield,
-    DestroyAll(logic::Filter),
     /// Each object matching the filter is affected by the nested effect. The matched set is fixed
     /// when the effect resolves, so each object gets its own copy of the nested effect.
     Each(logic::Filter, Box<Self>),

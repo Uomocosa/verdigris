@@ -269,6 +269,12 @@ impl Effect {
         match subject {
             logic::EffectSubject::Target(target) => effect.target = Some(target),
             logic::EffectSubject::Object(reference) => effect.object = Some(reference),
+            logic::EffectSubject::Group(logic::Each::Players(players)) => {
+                effect.affected = Some(terms::Subject::Each(players));
+            }
+            logic::EffectSubject::Group(each @ logic::Each::Objects(_)) => {
+                return each.do_(effect);
+            }
         }
         effect
     }

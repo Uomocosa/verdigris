@@ -668,15 +668,6 @@ fn cleave_kind(
                 effect: Box::new(cleave_effect(*effect, paid, was_paid)),
             }
         }
-        terms::EffectKind::DestroyAll(filter) => {
-            terms::EffectKind::DestroyAll(cleave_filter(&filter, paid))
-        }
-        terms::EffectKind::PhaseOutAll(filter) => {
-            terms::EffectKind::PhaseOutAll(cleave_filter(&filter, paid))
-        }
-        terms::EffectKind::PhaseInAll(filter) => {
-            terms::EffectKind::PhaseInAll(cleave_filter(&filter, paid))
-        }
         terms::EffectKind::Exchange(filter) => {
             terms::EffectKind::Exchange(cleave_filter(&filter, paid))
         }
@@ -1150,24 +1141,28 @@ mod tests {
 
         let path = cards::sorcery("Path of Peril", cost![1, B, B])
             .keyword(keywords::cleave(cost![4, W, B]))
-            .spell(card_text::destroy_all(
+            .spell(card_text::destroy(card_text::all(
                 card_text::creature()
                     & keywords::bracketed(card_text::mana_value().is(card_text::exactly(2))),
-            ));
+            )));
         let cleaved = CastForm::Alternative(keywords::cleave::ID, 0).considered_definition(&path);
         assert_eq!(
             cleaved.spell_ability().map(|spell| spell.kind.clone()),
-            Some(terms::EffectKind::DestroyAll(card_text::creature())),
+            Some(terms::EffectKind::Each(
+                card_text::creature(),
+                Box::new(terms::EffectKind::Destroy)
+            )),
             "702.148a: cleave removes the bracketed quality"
         );
         let kept = CastForm::Normal.considered_definition(&path);
         assert_eq!(
             kept.spell_ability().map(|spell| spell.kind.clone()),
-            Some(terms::EffectKind::DestroyAll(
+            Some(terms::EffectKind::Each(
                 card_text::creature()
                     & logic::Filter::from_condition(
                         card_text::mana_value().is(card_text::exactly(2))
-                    )
+                    ),
+                Box::new(terms::EffectKind::Destroy)
             )),
             "cast any other way the bracketed text is kept, marker stripped"
         );

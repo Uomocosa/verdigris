@@ -14,23 +14,32 @@ pub fn kind_and_targets<E: Event>(
     permanent_target: Option<Entity>,
 ) -> Option<(terms::EffectKind, Vec<Option<Entity>>)> {
     match kind {
-        terms::EffectKind::Each(filter, affected_effect) => Some((
-            (*affected_effect).clone(),
-            context
-                .answers
-                .entities
-                .iter()
-                .filter(|entity| {
-                    context
-                        .answers
-                        .in_zone
-                        .get(entity.id())
-                        .is_ok_and(|zone| context.answers.zones.contains(BATTLEFIELD, **zone))
-                        && context.answers.eval(&filter, context.event, Some(entity.id()))
-                })
-                .map(|entity| Some(entity.id()))
-                .collect(),
-        )),
+        terms::EffectKind::Each(filter, affected_effect) => {
+            if matches!(&*filter, logic::Condition::IsOneOfThesePlayers(_)) {
+                bevy::log::warn!(
+                    target: "verdigris::effect",
+                    filter = ?filter,
+                    "a verb for objects was given a group of players; it acts on no object"
+                );
+            }
+            Some((
+                (*affected_effect).clone(),
+                context
+                    .answers
+                    .entities
+                    .iter()
+                    .filter(|entity| {
+                        context
+                            .answers
+                            .in_zone
+                            .get(entity.id())
+                            .is_ok_and(|zone| context.answers.zones.contains(BATTLEFIELD, **zone))
+                            && context.answers.eval(&filter, context.event, Some(entity.id()))
+                    })
+                    .map(|entity| Some(entity.id()))
+                    .collect(),
+            ))
+        }
         terms::EffectKind::Modes(_) => {
             bevy::log::debug!(
                 target: "verdigris::700.2",
