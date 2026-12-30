@@ -143,7 +143,7 @@ mod tests {
 
     #[test]
     fn battlefield_card_ui_mp4_preview() {
-        let mut config = testing::preview_config(960, 540);
+        let mut config = testing::preview_config(320, 240);
         config.lead_in_frames = 2;
         let elements = vec![PreviewElement {
             label: "untapped to tapped".to_owned(),

@@ -59,3 +59,24 @@
   picture cache takes ~129 ms for 8 distinct pictures (limit 64), a later
   frame ~1.2 ms. Proposal, not built: draw hand cards at resting size first
   and the hovered size only on first hover.
+
+### Round 2: turned cards, the hand, the cost symbols
+
+- Turned pictures are rotated and scaled in one step from the larger source
+  (`area_rotate`, supersampled 2x then Lanczos3-halved; battlefield pictures
+  are drawn at twice the display width); 0 degrees and quarter turns keep the
+  1:1 path. The rotated-frame cache is segmented: frames seen once live in a
+  32-frame / 6 MiB probation segment, frames seen again are promoted to a
+  128-frame / 24 MiB protected segment, oldest out first per segment.
+- Hand cards are never see-through (the 0.85 opacity for unplayable cards is
+  gone); the glow and the entering fade stay.
+- Every card's shadow is the plan pair (0 1 2 black 73%, 0 7 14 black 53%,
+  scaled by width/140) plus the playable glow; on the battlefield it sits on
+  the centred untilted rectangle, tapped or not.
+- Cost-plate mana symbols are rasterized by GPUI's SVG renderer at their
+  exact size in device pixels, cached per symbol and size.
+- The hand reservation in `rows_available_height` now counts the fan's full
+  in-flow height; rows shrink so the fan stays in the window (landscape busy
+  board: scale 1.2 -> 0.72, fan top at 65% of card height visible). The
+  overflow already existed at the job's base (rows 260.5px + fan 220px in a
+  400px half); round 1 added ~12px (rotated tile height).

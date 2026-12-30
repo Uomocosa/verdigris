@@ -1,5 +1,5 @@
 use atomic_delegate_macros::atomic_delegates;
-use gpui::AnyElement;
+use gpui::{AnyElement, SvgRenderer};
 use verdigris_rule_engine::cards::ManaSymbol;
 
 pub struct CostPlate {
@@ -10,7 +10,7 @@ pub struct CostPlate {
 #[atomic_delegates]
 impl CostPlate {
     #[must_use]
-    pub fn element(&self) -> AnyElement {}
+    pub fn element(&self, renderer: &SvgRenderer, scale_factor: f32) -> AnyElement {}
 }
 
 #[cfg(test)]

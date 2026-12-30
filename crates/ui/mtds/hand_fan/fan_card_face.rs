@@ -22,9 +22,10 @@ pub fn fan_card_face(
     on_click: Option<views::ClickHandler>,
     cache: &CardImageCache,
     scale_factor: f32,
+    renderer: gpui::SvgRenderer,
 ) -> AnyElement {
     if card.visibility != CardVisibility::Front {
-        return views::HandFan::scaled_card_face(card, scale, on_click);
+        return views::HandFan::scaled_card_face(card, scale, on_click, scale_factor, &renderer);
     }
     let hovered_width_px = cards::TiltedImage::whole_number(
         views::HAND_CARD_HEIGHT * views::CARD_ASPECT * views::HAND_FAN_HOVER_SCALE * scale_factor,
@@ -32,7 +33,7 @@ pub fn fan_card_face(
     let source = cards::CardPicture::try_from_card(card, cache)
         .and_then(|picture| picture.picture(Shape::Full, hovered_width_px.max(1)));
     let Some(source) = source else {
-        return views::HandFan::scaled_card_face(card, scale, on_click);
+        return views::HandFan::scaled_card_face(card, scale, on_click, scale_factor, &renderer);
     };
     let width = views::HAND_CARD_HEIGHT * views::CARD_ASPECT * scale;
     let height = views::HAND_CARD_HEIGHT * scale;
@@ -43,7 +44,7 @@ pub fn fan_card_face(
         views::HandFan::tilt_at(slot, page_visible)
     };
     let tilt_from = views::HandFan::tilt_at(spawn_from, page_visible);
-    let shadows = is_hovered.then(|| cards::CardPicture::actionable_shadows(card));
+    let shadows = is_hovered.then(|| cards::CardPicture::actionable_shadows(card, width));
     let cost_symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost());
     div()
         .with_spring(
@@ -57,7 +58,7 @@ pub fn fan_card_face(
                             width,
                             mana_symbols: cost_symbols.clone(),
                         }
-                        .element(),
+                        .element(&renderer, scale_factor),
                     );
                 }
                 face = face.child(cards::TiltedImage {

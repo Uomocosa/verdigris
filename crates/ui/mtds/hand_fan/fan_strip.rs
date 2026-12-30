@@ -12,6 +12,7 @@ pub fn fan_strip(
     view: &views::HandFan,
     cx: &Context<views::HandFan>,
     scale_factor: f32,
+    renderer: &gpui::SvgRenderer,
 ) -> AnyElement {
     let shown: Vec<_> =
         view.cards.iter().filter(|card| card.visibility != CardVisibility::Hidden).collect();
@@ -52,6 +53,7 @@ pub fn fan_strip(
                 hovered_slot,
                 on_click,
                 scale_factor,
+                renderer.clone(),
             )
         }))
         .into_any_element()

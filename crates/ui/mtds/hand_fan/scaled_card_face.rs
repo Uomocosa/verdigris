@@ -12,6 +12,8 @@ pub fn scaled_card_face(
     card: &CardSnapshot,
     scale: f32,
     on_click: Option<views::ClickHandler>,
+    scale_factor: f32,
+    renderer: &gpui::SvgRenderer,
 ) -> AnyElement {
     let width = views::HAND_CARD_HEIGHT * views::CARD_ASPECT * scale;
     let mut stack = div().relative().w(px(width)).h(px(views::HAND_CARD_HEIGHT * scale));
@@ -31,7 +33,7 @@ pub fn scaled_card_face(
                     width,
                     mana_symbols: symbols,
                 }
-                .element(),
+                .element(renderer, scale_factor),
             );
         }
     } else {

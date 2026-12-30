@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
-use gpui::{AnyElement, Context, IntoElement, Render, ScrollDelta, Window};
+use gpui::{AnyElement, Context, IntoElement, Render, ScrollDelta, SvgRenderer, Window};
 
 use crate::CardSnapshot;
 use crate::cards;
@@ -39,7 +39,13 @@ impl HandFan {
 
     pub fn scroll_step(delta: &ScrollDelta) -> isize {}
 
-    pub fn fan_strip(&self, cx: &Context<Self>, scale_factor: f32) -> AnyElement {}
+    pub fn fan_strip(
+        &self,
+        cx: &Context<Self>,
+        scale_factor: f32,
+        renderer: &SvgRenderer,
+    ) -> AnyElement {
+    }
 
     pub fn page_slider(&self, cx: &Context<Self>) -> AnyElement {}
 
@@ -93,6 +99,7 @@ impl HandFan {
         on_click: Option<views::ClickHandler>,
         cache: &cards::CardImageCache,
         scale_factor: f32,
+        renderer: SvgRenderer,
     ) -> gpui::AnyElement {
     }
 
@@ -102,6 +109,8 @@ impl HandFan {
         card: &CardSnapshot,
         scale: f32,
         on_click: Option<views::ClickHandler>,
+        scale_factor: f32,
+        renderer: &SvgRenderer,
     ) -> gpui::AnyElement {
     }
 
@@ -114,6 +123,7 @@ impl HandFan {
         hovered_slot: Option<usize>,
         on_click: Option<views::ClickHandler>,
         scale_factor: f32,
+        renderer: SvgRenderer,
     ) -> AnyElement {
     }
 }
@@ -144,7 +154,7 @@ mod tests {
 
     #[test]
     fn hand_fan_ui_png_preview() {
-        let config = testing::preview_config(1280, 400);
+        let config = testing::preview_config(1280, 560);
         let small = testing::hand_fan_for_preview(3).cards;
         let large = testing::hand_fan_for_preview(15).cards;
         let closed_fan = PreviewElement {
