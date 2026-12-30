@@ -157,7 +157,8 @@ pub extern "C" fn verdigris_alloc(len: u32) -> u32 {
 #[no_mangle]
 pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
     // Trial switch, host-supplied for the misbehaving-plugin tests only:
-    // 0 run the rule, 1 loop forever, 2 panic, 3 return an unknown player.
+    // 0 run the rule, 1 loop forever, 2 panic, 3 return an unknown player,
+    // 4 allocate far more memory than the host allows.
     let input = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
     let switch = read_u32(input, 0);
     let count = read_u32(input, 4) as usize;
@@ -174,6 +175,11 @@ pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
             std::hint::spin_loop();
         },
         2 => panic!("guest panic (trial switch 2)"),
+        4 => {
+            // 64 MiB, four times the host’s 16 MiB memory limit.
+            let huge = vec![1_u8; 64 * 1024 * 1024];
+            std::hint::black_box(huge.iter().sum::<u8>());
+        }
         _ => {}
     }
     let mut outcome = mill_into_exile(Events { mills });

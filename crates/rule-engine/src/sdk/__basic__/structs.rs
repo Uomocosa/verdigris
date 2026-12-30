@@ -12,17 +12,17 @@ pub struct ZoneDest {
     pub owner: sdk::ZoneOwner,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct Question {
+    pub count: u32,
+    pub groups: Vec<Vec<sdk::Card>>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingQuestion {
     pub player: players::PlayerId,
     pub count: u32,
     pub among: Vec<Entity>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GroupsQuestion {
-    pub count: u32,
-    pub groups: Vec<Vec<Entity>>,
 }
 
 pub struct Seen {

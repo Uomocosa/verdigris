@@ -416,6 +416,54 @@ mod tests {
     }
 
     #[test]
+    fn a_wasm_plugin_is_not_called_when_there_is_no_mill() -> TestResult {
+        fn wasm_looping_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_mill_with_wasm(WASM_MILL, 10_000, 1);
+        }
+        let (mut game, [p1, _p2]) =
+            MockGame::builder().plugins(&[wasm_looping_plugin]).players([P1, P2]);
+        game.play([p1.pass_priority()])?;
+        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        assert_eq!(
+            errors.len(),
+            0,
+            "no mill, so the guest was never called: {errors:?}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_plugin_that_asks_for_too_much_memory_is_refused() -> TestResult {
+        fn wasm_greedy_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 4);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_greedy_plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([
+                GRIZZLY_BEARS,
+                WALKING_CORPSE,
+                WATCHWOLF,
+                TYPHOID_RATS,
+                WIND_DRAKE,
+            ]),
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 5);
+        assert_eq!(game.player(p2).cards_in(EXILE).count(), 0);
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 0);
+        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        assert!(
+            errors.iter().any(|error| error.contains("701.17a")),
+            "errors: {errors:?}"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn an_added_house_rule_runs_with_the_state_based_checks() -> TestResult {
         fn house_rule(game: Game) -> sdk::Outcome {
             game.each_player(|player| {

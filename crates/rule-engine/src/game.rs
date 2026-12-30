@@ -94,17 +94,10 @@ impl Game<'_, '_> {
 #[atomic_delegates]
 impl Game<'_, '_> {
     #[must_use]
-    pub fn all(&self, filter: vocabulary::logic::Filter) -> Vec<Entity> {}
+    pub fn all(&self, filter: vocabulary::logic::Filter) -> sdk::All {}
 
     #[must_use]
-    pub fn ask_each_controller(
-        &self,
-        question: &sdk::GroupsQuestion,
-    ) -> Result<Vec<Entity>, sdk::Waiting> {
-    }
-
-    #[must_use]
-    pub fn name_and_controller(&self, entity: Entity) -> Option<(String, players::PlayerId)> {}
+    pub fn ask(&self, question: &sdk::Question) -> Result<Vec<sdk::Card>, sdk::Waiting> {}
 }
 
 impl Game<'_, '_> {

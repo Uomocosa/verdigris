@@ -12,6 +12,9 @@ pub fn mill_system(
 ) -> sdk::Outcome {
     let collected: Vec<(players::PlayerId, u32)> =
         mills.read().map(|mill| (mill.player, mill.amount)).collect();
+    if collected.is_empty() {
+        return sdk::Outcome::nothing();
+    }
     match wasm.run(&collected) {
         Ok(outcome) => outcome,
         Err(error) => {

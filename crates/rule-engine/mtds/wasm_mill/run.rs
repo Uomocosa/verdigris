@@ -2,6 +2,7 @@ use crate::players;
 use crate::sdk;
 
 const MAX_OUTPUT: u32 = 1_000_000;
+const MAX_MEMORY: usize = 16 * 1024 * 1024;
 
 pub fn run(
     wasm: &mut sdk::WasmMill,
@@ -15,7 +16,10 @@ pub fn run(
             .unwrap_or_else(|| String::from("701.17a wasm rule: no module loaded")));
     };
     let engine = module.engine().clone();
-    let mut store = wasmi::Store::new(&engine, ());
+    let limits =
+        wasmi::StoreLimitsBuilder::new().memory_size(MAX_MEMORY).trap_on_grow_failure(true).build();
+    let mut store = wasmi::Store::new(&engine, limits);
+    store.limiter(|limits| limits);
     store.set_fuel(wasm.fuel).map_err(|error| format!("setting fuel: {error}"))?;
     let instance = wasmi::Linker::new(&engine)
         .instantiate_and_start(&mut store, module)

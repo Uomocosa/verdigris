@@ -1,14 +1,25 @@
 use crate::sdk::prelude::*;
-use crate::sdk::traits::except::Except;
-use crate::sdk::traits::same_name::SameName;
 
 /// 704.5j If two or more legendary permanents with the same name are controlled by the same
 /// player, that player chooses one of them, and the rest are put into their owners’ graveyards.
 /// This is called the “legend rule.”
+///
+/// # Notes
+///
+/// Grouping is by the first card of each group (`group_by`, which groups all the cards by
+/// the comparison, not only neighbours): a card joins the first group
+/// whose first card has the same name (201.2a) and the same controller. Names in common are
+/// not transitive (201.2a: objects “have the same name if they have at least one name in
+/// common, even if one or more of those objects have additional names”), so A, A//B, B do
+/// not all land in one group under this rule: A//B joins A’s group, and B starts a group of
+/// its own even though B shares a name with A//B, the group’s second card. 201.2a says when
+/// two objects have the same name; it does not partition three or more into groups, so that
+/// case is left as this grouping gives it.
 pub fn r704_5j_legend_rule(game: Game) -> Result<Outcome, Waiting> {
-    let copies =
-        game.all(permanent() & supertype(LEGENDARY)).with_the_same_name_and_controller(&game);
-    let kept = game.ask_each_controller(&choose(1).from_each(&copies))?;
+    let copies = game
+        .all(permanent() & LEGENDARY)
+        .group_by(|a, b| a.name() == b.name() && a.controller() == b.controller());
+    let kept = game.ask(&CONTROLLER.choose(1, &copies))?;
     Ok(put(copies.except(&kept)).into(GRAVEYARD.of(OWNER)))
 }
 

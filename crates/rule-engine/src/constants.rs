@@ -27,6 +27,8 @@ pub const EXILE: sdk::OwnedZone = sdk::OwnedZone(zones::ZoneName::Exile);
 pub const COMMAND: sdk::OwnedZone = sdk::OwnedZone(zones::ZoneName::Command);
 pub const OWNER: sdk::ZoneOwner = sdk::ZoneOwner::Owners;
 
+pub const CONTROLLER: sdk::Controller = sdk::Controller;
+
 pub const TARGET: actions::ChoiceId = actions::ChoiceId("601.2c");
 
 pub const SPLICE: actions::ChoiceId = actions::ChoiceId("702.47a");

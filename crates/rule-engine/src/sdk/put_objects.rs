@@ -13,3 +13,9 @@ impl From<Vec<Entity>> for PutObjects {
         Self::Cards(cards)
     }
 }
+
+impl From<sdk::All> for PutObjects {
+    fn from(cards: sdk::All) -> Self {
+        Self::Cards(cards.cards.into_iter().map(|card| card.entity).collect())
+    }
+}

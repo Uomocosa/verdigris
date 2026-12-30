@@ -1,20 +1,30 @@
-use bevy::prelude::Entity;
 use vocabulary::logic::{Condition, Filter};
+use vocabulary::terms;
 
 use crate::Game;
+use crate::sdk;
 
-pub fn all(game: &Game, filter: Filter) -> Vec<Entity> {
+pub fn all(game: &Game, filter: Filter) -> sdk::All {
     let filter: Condition = filter.into();
     let mut found = Vec::new();
-    for (entity, _, definition, effective_pt, face_down) in game.permanents.iter() {
+    for (entity, controller, definition, effective_pt, face_down) in game.permanents.iter() {
         let face_down = face_down.is_some();
         let toughness = effective_pt.map(|pt| pt.toughness);
         let power = effective_pt.map(|pt| pt.power);
         if Game::holds_condition(&filter, definition, face_down, power, toughness) {
-            found.push(entity);
+            let names = if face_down {
+                Vec::new()
+            } else if definition.is_split() {
+                definition.names().into_iter().cloned().collect()
+            } else {
+                vec![definition.name.clone()]
+            };
+            let names: Vec<terms::CardName> =
+                names.into_iter().filter(|name| !name.is_empty()).collect();
+            found.push(sdk::Card::new(entity, sdk::Name { names }, **controller));
         }
     }
-    found
+    sdk::All { cards: found }
 }
 
 #[cfg(test)]
@@ -45,6 +55,18 @@ mod tests {
                     1
                 );
                 assert_eq!(all(&game, creature()).len(), 2);
+                let legendary = all(
+                    &game,
+                    permanent() & vocabulary::logic::Filter::supertype(vocabulary::LEGENDARY),
+                );
+                let isamaru = legendary.first().expect("the legendary permanent");
+                assert_eq!(isamaru.controller(), p1.id);
+                assert_eq!(
+                    isamaru.name(),
+                    crate::sdk::Name {
+                        names: vec![vocabulary::terms::CardName::from("Isamaru, Hound of Konda")],
+                    }
+                );
             })
             .unwrap();
         Ok(())

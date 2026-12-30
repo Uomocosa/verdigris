@@ -4,10 +4,7 @@ use crate::Game;
 use crate::StoredAnswer;
 use crate::sdk;
 
-pub fn ask_each_controller(
-    game: &Game,
-    question: &sdk::GroupsQuestion,
-) -> Result<Vec<Entity>, sdk::Waiting> {
+pub fn ask(game: &Game, question: &sdk::Question) -> Result<Vec<sdk::Card>, sdk::Waiting> {
     let mut store = game.answers.single_inner().map_or_else(
         |_| Vec::new(),
         |store| {
@@ -16,31 +13,36 @@ pub fn ask_each_controller(
         },
     );
     let answers = &mut store;
-    let mut kept = Vec::new();
+    let mut kept: Vec<sdk::Card> = Vec::new();
     let mut missing = Vec::new();
     let mut consumed: Vec<usize> = Vec::new();
     for group in &question.groups {
-        let Some(first) = group.first().copied() else {
+        let Some(first) = group.first() else {
             continue;
         };
-        let Ok((_, controller, _definition, _pt, _face_down)) = game.permanents.get(first) else {
+        if group.len() == 1 {
+            kept.push(first.clone());
             continue;
-        };
-        let controller = **controller;
+        }
+        let controller = first.controller();
+        let among: Vec<Entity> = group.iter().map(|card| card.entity).collect();
         let found = answers.iter().position(|answer| {
             answer.player == controller
-                && answer.among.len() == group.len()
-                && answer.among.iter().all(|card| group.contains(card))
+                && answer.among.len() == among.len()
+                && answer.among.iter().all(|card| among.contains(card))
         });
         match found {
             Some(index) => {
-                kept.push(answers.get(index).map_or(Entity::PLACEHOLDER, |answer| answer.chosen));
+                let chosen = answers.get(index).map_or(Entity::PLACEHOLDER, |answer| answer.chosen);
+                if let Some(card) = group.iter().find(|card| card.entity == chosen) {
+                    kept.push(card.clone());
+                }
                 consumed.push(index);
             }
             None => missing.push(sdk::PendingQuestion {
                 player: controller,
                 count: question.count,
-                among: group.clone(),
+                among,
             }),
         }
     }
@@ -68,13 +70,14 @@ pub fn ask_each_controller(
 
 #[cfg(test)]
 mod tests {
-    use crate::Game;
-    use crate::sdk;
-    use crate::sdk::traits::same_name::SameName;
-    use crate::testing::*;
     use bevy::ecs::system::RunSystemOnce;
 
-    use super::ask_each_controller;
+    use crate::Game;
+    use crate::constants::CONTROLLER;
+    use crate::sdk;
+    use crate::testing::*;
+
+    use super::ask;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -90,12 +93,31 @@ mod tests {
                     vocabulary::card_text::permanent()
                         & vocabulary::logic::Filter::supertype(vocabulary::LEGENDARY),
                 );
-                let groups = copies.with_the_same_name_and_controller(&game);
-                let waiting =
-                    ask_each_controller(&game, &sdk::Question::choose(1).from_each(&groups))
-                        .err()
-                        .map_or(0, |waiting| (*waiting).len());
-                assert_eq!(waiting, 1, "one group, unanswered");
+                let groups = copies
+                    .group_by(|a, b| a.name() == b.name() && a.controller() == b.controller());
+                let waiting = ask(&game, &CONTROLLER.choose(1, &groups))
+                    .err()
+                    .map_or(0, |waiting| (*waiting).len());
+                assert_eq!(waiting, 1, "one group of two, unanswered");
+                let mut single_groups = Vec::new();
+                if let Some(card) = groups.first().and_then(|group| group.first()) {
+                    single_groups.push(vec![card.clone()]);
+                }
+                let kept = ask(
+                    &game,
+                    &CONTROLLER.choose(
+                        1,
+                        &sdk::Groups {
+                            groups: single_groups,
+                        },
+                    ),
+                )
+                .unwrap_or_default();
+                assert_eq!(
+                    kept.len(),
+                    1,
+                    "a group of one asks nothing and keeps its card"
+                );
             })
             .unwrap();
         Ok(())
