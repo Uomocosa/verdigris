@@ -11,6 +11,7 @@ pub use previews::{
     ActionBarPreviewState, CardPreviewState, MotionKind, PlayerAreaPreviewState, PreviewBoardState,
     PreviewCardTap, PreviewElement, PreviewHandFan, PreviewHost, PreviewMotion, PreviewPointer,
     PreviewScene, busy_board_engine, busy_board_many_engine, can_attack_engine, engine_for_preview,
-    motion_destroy_engine, motion_draw_engine, motion_life_engine, playable_board_engine,
-    preview_config, preview_overlay_states, preview_scene, preview_scene_with_timeline,
+    motion_destroy_engine, motion_draw_engine, motion_land_engine, motion_life_engine,
+    playable_board_engine, preview_config, preview_overlay_states, preview_scene,
+    preview_scene_with_timeline,
 };

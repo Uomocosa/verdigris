@@ -6,7 +6,7 @@ use crate::BoardSnapshot;
 use crate::layout;
 use crate::{
     BoardMotion, FLIGHT_MAX_TOTAL_MS, FLIGHT_MS, FLIGHT_STAGGER_MS, FlightMotion, LifeMotion,
-    PlacedCard, SLIDE_MS, SlideMotion, TAP_MS, TapMotion, ZoneKind,
+    PlacedCard, SLIDE_MS, TAP_MS, TapMotion, ZoneKind,
 };
 
 #[must_use]
@@ -23,14 +23,20 @@ pub fn from_places(
     let new_places = BoardMotion::placements(new, layout);
     let mut flights: Vec<FlightMotion> = Vec::new();
     let mut taps: Vec<TapMotion> = Vec::new();
-    let mut slides: Vec<SlideMotion> = Vec::new();
     let mut slide_places: Vec<(PlacedCard, PlacedCard)> = Vec::new();
     for place in &new_places {
         let Some(old_place) = old_by_origin.get(&place.card.origin_entity) else {
             continue;
         };
         if old_place.zone != place.zone || old_place.seat != place.seat {
-            flights.push(BoardMotion::flight_for(old_place, place, old, new));
+            flights.push(BoardMotion::flight_for(
+                old_place,
+                place,
+                old,
+                new,
+                &new_places,
+                old_places,
+            ));
         } else if place.zone == ZoneKind::Battlefield
             && old_place.card.is_tapped() != place.card.is_tapped()
         {
@@ -54,10 +60,23 @@ pub fn from_places(
                 angle_to,
                 grey_from,
                 grey_to,
+                to_members: BoardMotion::pile_members(&new_places, old_places, place),
+                to_slot_index: place.slot_index,
+                to_slot_count: place.slot_count,
                 delay_ms: 0,
                 duration_ms,
             });
-        } else if BoardMotion::rects_moved(old_place.rect, place.rect)
+        }
+    }
+    let covered = BoardMotion::covered_origins(&flights, &taps);
+    for place in &new_places {
+        if covered.contains(&place.card.origin_entity) {
+            continue;
+        }
+        let Some(old_place) = old_by_origin.get(&place.card.origin_entity) else {
+            continue;
+        };
+        if BoardMotion::rects_moved(old_place.rect, place.rect)
             && !(place.zone == ZoneKind::Hand && place.seat == 0)
             && (place.zone != ZoneKind::Graveyard && place.zone != ZoneKind::Library
                 || BoardMotion::pile_top_count(new, place) > 0)
@@ -65,23 +84,7 @@ pub fn from_places(
             slide_places.push((old_place.clone(), place.clone()));
         }
     }
-    let mut slot_groups: Vec<(u64, Vec<(PlacedCard, PlacedCard)>)> = Vec::new();
-    for (old_place, place) in slide_places {
-        if place.zone == ZoneKind::Battlefield && place.slot_count >= 2 {
-            if let Some((_, group)) = slot_groups.iter_mut().find(|(id, _)| *id == place.slot_id) {
-                group.push((old_place, place));
-            } else {
-                slot_groups.push((place.slot_id, vec![(old_place, place)]));
-            }
-        } else {
-            slides.push(BoardMotion::single_slide(&old_place, &place));
-        }
-    }
-    for (_, group) in slot_groups {
-        if let Some(slide) = BoardMotion::grouped_slide(&group) {
-            slides.push(slide);
-        }
-    }
+    let slides = BoardMotion::grouped_slides(slide_places);
     let latest_delay = FLIGHT_MAX_TOTAL_MS.saturating_sub(FLIGHT_MS);
     for (index, flight) in flights.iter_mut().enumerate() {
         let stagger = u32::try_from(index).unwrap_or(u32::MAX).saturating_mul(FLIGHT_STAGGER_MS);
@@ -551,5 +554,204 @@ mod tests {
         assert_eq!(piles[0].members.len(), 4);
         assert_eq!(piles[0].card.origin_entity.to_bits(), 940_001);
         assert!(piles[0].members.iter().all(|member| member.from_rect != member.to_rect));
+    }
+
+    #[test]
+    fn a_land_played_onto_a_pile_carries_the_pile() {
+        use crate::ZoneKind;
+        use crate::testing::{PreviewBoardState, engine_for_preview};
+        let forests = |specs: &[(u64, bool)]| {
+            use bevy::prelude::Entity;
+            use verdigris_rule_engine::testing::FOREST;
+
+            use crate::CardSnapshot;
+            use crate::testing::PreviewCard;
+
+            specs
+                .iter()
+                .map(|(bits, tapped)| {
+                    let card = PreviewCard::new((FOREST.definition)())
+                        .entity(Entity::from_bits(*bits))
+                        .origin(Entity::from_bits(*bits));
+                    let built: CardSnapshot = if *tapped {
+                        card.tapped().build()
+                    } else {
+                        card.build()
+                    };
+                    built
+                })
+                .collect::<Vec<CardSnapshot>>()
+        };
+
+        let mut host = engine_for_preview(PreviewBoardState::Opening);
+        let mut old = host.snapshot();
+        let mut new = old.clone();
+        old.players[0].battlefield =
+            forests(&[(950_001, false), (950_002, false), (950_003, false)]);
+        old.players[0].hand = forests(&[(950_004, false)]);
+        new.players[0].battlefield = forests(&[
+            (950_001, false),
+            (950_002, false),
+            (950_003, false),
+            (950_004, false),
+        ]);
+        new.players[0].hand = Vec::new();
+        let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
+        let old_places = BoardMotion::placements(&old, &layout);
+        let motion = BoardMotion::from_places(&old_places, &old, &new, &layout);
+        let flight = motion
+            .flights
+            .iter()
+            .find(|flight| flight.to_card.origin_entity.to_bits() == 950_004)
+            .expect("the played forest flies");
+        assert_eq!(flight.to_zone, ZoneKind::Battlefield);
+        assert_eq!(flight.to_slot_count, 4, "{motion:?}");
+        assert_eq!(flight.to_slot_index, 3);
+        assert_eq!(flight.to_members.len(), 3);
+        assert_eq!(
+            flight.to_members.iter().map(|member| member.slot_index).collect::<Vec<_>>(),
+            vec![0, 1, 2]
+        );
+        let new_places = BoardMotion::placements(&new, &layout);
+        for member in &flight.to_members {
+            let before = old_places
+                .iter()
+                .find(|place| place.card.origin_entity == member.card.origin_entity)
+                .expect("member before");
+            assert_eq!(member.from_rect, before.rect);
+            let after = new_places
+                .iter()
+                .find(|place| place.card.origin_entity == member.card.origin_entity)
+                .expect("member after");
+            assert_eq!(member.to_rect, after.rect);
+        }
+        assert_eq!(motion.slides.len(), 0, "{motion:?}");
+        let hidden = motion.hidden_for(0);
+        for member in &flight.to_members {
+            assert!(hidden.contains(&member.card.entity));
+        }
+        assert!(hidden.contains(&flight.to_card.entity));
+    }
+
+    #[test]
+    fn a_forest_tapping_out_of_a_pile_leaves_the_pile_behind() {
+        use crate::testing::{PreviewBoardState, engine_for_preview};
+        let forests = |specs: &[(u64, bool)]| {
+            use bevy::prelude::Entity;
+            use verdigris_rule_engine::testing::FOREST;
+
+            use crate::CardSnapshot;
+            use crate::testing::PreviewCard;
+
+            specs
+                .iter()
+                .map(|(bits, tapped)| {
+                    let card = PreviewCard::new((FOREST.definition)())
+                        .entity(Entity::from_bits(*bits))
+                        .origin(Entity::from_bits(*bits));
+                    let built: CardSnapshot = if *tapped {
+                        card.tapped().build()
+                    } else {
+                        card.build()
+                    };
+                    built
+                })
+                .collect::<Vec<CardSnapshot>>()
+        };
+
+        let mut host = engine_for_preview(PreviewBoardState::Opening);
+        let mut old = host.snapshot();
+        let mut new = old.clone();
+        old.players[0].battlefield = forests(&[
+            (960_001, false),
+            (960_002, false),
+            (960_003, false),
+            (960_004, false),
+        ]);
+        new.players[0].battlefield = forests(&[
+            (960_001, true),
+            (960_002, false),
+            (960_003, false),
+            (960_004, false),
+        ]);
+        let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
+        let motion =
+            BoardMotion::from_places(&BoardMotion::placements(&old, &layout), &old, &new, &layout);
+        let tap = motion
+            .taps
+            .iter()
+            .find(|tap| tap.to_card.origin_entity.to_bits() == 960_001)
+            .expect("the forest that tapped out of the pile");
+        assert_eq!(tap.to_slot_count, 1, "{motion:?}");
+        assert_eq!(tap.to_members.len(), 0);
+        let pile_slide = motion
+            .slides
+            .iter()
+            .find(|slide| slide.members.len() == 3)
+            .expect("the pile of three slides as one");
+        assert_eq!(pile_slide.members.len(), 3);
+    }
+
+    #[test]
+    fn a_forest_tapping_into_the_tapped_pile_carries_the_pile() {
+        use crate::testing::{PreviewBoardState, engine_for_preview};
+        let forests = |specs: &[(u64, bool)]| {
+            use bevy::prelude::Entity;
+            use verdigris_rule_engine::testing::FOREST;
+
+            use crate::CardSnapshot;
+            use crate::testing::PreviewCard;
+
+            specs
+                .iter()
+                .map(|(bits, tapped)| {
+                    let card = PreviewCard::new((FOREST.definition)())
+                        .entity(Entity::from_bits(*bits))
+                        .origin(Entity::from_bits(*bits));
+                    let built: CardSnapshot = if *tapped {
+                        card.tapped().build()
+                    } else {
+                        card.build()
+                    };
+                    built
+                })
+                .collect::<Vec<CardSnapshot>>()
+        };
+
+        let mut host = engine_for_preview(PreviewBoardState::Opening);
+        let mut old = host.snapshot();
+        let mut new = old.clone();
+        old.players[0].battlefield = forests(&[
+            (970_001, true),
+            (970_002, true),
+            (970_003, true),
+            (970_004, false),
+        ]);
+        new.players[0].battlefield = forests(&[
+            (970_001, true),
+            (970_002, true),
+            (970_003, true),
+            (970_004, true),
+        ]);
+        let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
+        let motion =
+            BoardMotion::from_places(&BoardMotion::placements(&old, &layout), &old, &new, &layout);
+        let tap = motion
+            .taps
+            .iter()
+            .find(|tap| tap.to_card.origin_entity.to_bits() == 970_004)
+            .expect("the forest that tapped into the pile");
+        assert_eq!(tap.to_slot_count, 4, "{motion:?}");
+        assert_eq!(tap.to_slot_index, 3);
+        assert_eq!(tap.to_members.len(), 3);
+        assert_eq!(
+            tap.to_members.iter().map(|member| member.slot_index).collect::<Vec<_>>(),
+            vec![0, 1, 2]
+        );
+        assert_eq!(motion.slides.len(), 0, "{motion:?}");
+        let hidden = motion.hidden_for(0);
+        for member in &tap.to_members {
+            assert!(hidden.contains(&member.card.entity));
+        }
     }
 }

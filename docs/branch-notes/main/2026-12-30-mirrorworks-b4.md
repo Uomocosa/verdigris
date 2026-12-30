@@ -51,3 +51,24 @@
 - B4 round 2 is report-first again (not landed). While a motion runs the board asks for a frame per display refresh; the pulse wakes the board 10 times a second via a detached timer task that ends itself when priority ends or a virtual clock starts.
 - Release timing (`motion_frame_timing`, nextest `--release`): flight+slide median ~0.25–0.5 ms, tap ~0.5–1.1 ms, pulse ~3 µs, worst frames under 1.4 ms in both runs (limit 8 ms). The first measurement before the resting-width fix had a 15.4 ms worst flight frame (a new picture size drawn mid-flight); the fix is in.
 - Known bug recorded in the report: a card flying onto a land pile lands as a single card — the pile's behind-cards and badge pop in when the flight ends (the flight does not carry its destination slot's members yet).
+
+## 2026-12-30 (mirrorworks-b4-3: flights on top, piles land whole, then land it)
+
+### Agreed with the user
+
+- Overlay order, from below: slides, taps, flights; among flights the one that started last (latest delay) on top, so a tapping card lies above the sliding ones and a flying card above everything.
+- No see-through card mid-cross-fade: the old picture stays at 100% while the new one fades in on top, then the old one goes; at every moment at least one layer has opacity 1. The same for the tap's grey, with one shadow/glow, never doubled.
+- A land played onto a pile (and tapping into/out of a pile) is fixed now, not a known bug: the pile below stays drawn, the badge counts up at landing, and the last motion frame equals the first rest frame.
+
+### Changed
+
+- `BoardMotion::layer_order` (`mtds/board_motion/layer_order.rs:5`) returns slides, taps, then flights by (delay, index); `motion_overlay` draws in exactly that order (`flight_layer` extracted, `mtds/board_view/flight_layer.rs:9`).
+- `flight_opacities` (`flight_opacities.rs:5`) and `tap_opacities` (`tap_opacities.rs:5`): the destination fades in over eased progress 0.4–0.6 while the source stays at 1.0, then the source fades out over 0.6–0.8. The tap draws its shadow once (from the new snapshot card) under the two faces (`tap_layer.rs`).
+- `FlightMotion`/`TapMotion` gained `to_members: Vec<PileMember>`, `to_slot_index`, `to_slot_count` (`src/motion/__basic__/structs.rs:34,68`): the other members of the destination battlefield slot, with their old and new rects (`pile_members.rs:6`). Those members are covered by the flight/tap (no separate slide), hidden at rest, and drawn under/over the arriving card by slot index (`pile_members_layer.rs:9`); the badge shows the old count during the motion and the new count once landed (`pile_badge_count.rs`, `pile_badge_layer.rs:10`). A forest tapping out of a pile keeps the round-2 behaviour: the remaining pile slides with its new badge from the start, and the tap carries no members.
+- `field_places` slot ids no longer restart per row (two rows could share a slot id, which the first pile-members test caught).
+- New `board_view_b4_land` preview (Forest from hand onto a pile of 3; its engine ticks once so a click has priority).
+
+### Heads-up for other branches
+
+- B4 lands with this round. The destination-pile members ride on the flight/tap that lands on them; a retargeted flight keeps the members from the snapshot pair that created it.
+- `hover.mp4`/`hover.png` in the orchestrator's shots folder were deleted as briefed (round 1's spring hover); the springs themselves are unchanged.

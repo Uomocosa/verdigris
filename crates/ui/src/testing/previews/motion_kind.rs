@@ -6,4 +6,5 @@ pub enum MotionKind {
     Draw,
     Pulse,
     Life,
+    Land,
 }

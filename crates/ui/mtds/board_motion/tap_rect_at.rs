@@ -40,6 +40,9 @@ mod tests {
             angle_to: 12.0,
             grey_from: 0.0,
             grey_to: 1.0,
+            to_members: Vec::new(),
+            to_slot_index: 0,
+            to_slot_count: 1,
             delay_ms: 0,
             duration_ms: 160,
         };

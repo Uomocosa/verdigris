@@ -47,6 +47,9 @@ mod tests {
             to_angle_degrees: 0.0,
             from_pile_count: 0,
             to_pile_count: 0,
+            to_members: Vec::new(),
+            to_slot_index: 0,
+            to_slot_count: 1,
             delay_ms: 40,
             duration_ms: 240,
         };

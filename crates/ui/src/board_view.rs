@@ -9,8 +9,9 @@ use crate::cards;
 use crate::layout;
 use crate::views::{self, CardClickResolver, CardClickTarget};
 use crate::{
-    BoardLayout, BoardMotion, BoardSnapshot, CardSnapshot, EngineHost, LifeMotion, MotionClock,
-    PlacedCard, PlayerSnapshot, SlideMotion, TapMotion, ZoneKind, constants, settings,
+    BoardLayout, BoardMotion, BoardSnapshot, CardSnapshot, EngineHost, FlightMotion, LifeMotion,
+    MotionClock, PileMember, PlacedCard, PlayerSnapshot, SlideMotion, TapMotion, ZoneKind,
+    constants, settings,
 };
 
 pub struct BoardView {
@@ -271,12 +272,40 @@ impl BoardView {
         scale_factor: f32,
     ) -> gpui::AnyElement {
     }
+    pub(crate) fn flight_layer(
+        flight: &FlightMotion,
+        elapsed_ms: u32,
+        layout: &BoardLayout,
+        cache: &cards::CardImageCache,
+        scale_factor: f32,
+        renderer: &gpui::SvgRenderer,
+    ) -> Vec<gpui::AnyElement> {
+    }
+    pub(crate) fn pile_members_layer(
+        members: &[PileMember],
+        progress: f32,
+        cache: &cards::CardImageCache,
+        scale_factor: f32,
+        renderer: &gpui::SvgRenderer,
+    ) -> Vec<gpui::AnyElement> {
+    }
+    pub(crate) fn pile_badge_layer(
+        members: &[PileMember],
+        progress: f32,
+        subject_rect: layout::Rect,
+        subject_slot_index: usize,
+        count: usize,
+        layout: &BoardLayout,
+    ) -> Option<gpui::AnyElement> {
+    }
     pub(crate) fn tap_layer(
         tap: &TapMotion,
         elapsed_ms: u32,
+        layout: &BoardLayout,
         cache: &cards::CardImageCache,
         scale_factor: f32,
-    ) -> gpui::AnyElement {
+        renderer: &gpui::SvgRenderer,
+    ) -> Vec<gpui::AnyElement> {
     }
     pub(crate) fn group_slide_layer(
         slide: &SlideMotion,
@@ -1251,6 +1280,36 @@ mod tests {
             }),
         };
         scene.run(&config).expect("B4 life MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b4_land_mp4_preview() {
+        let config = testing::preview_config(1280, 800);
+        testing::PreviewMotion::reset_land();
+        let scene = GpuiScene {
+            name: "board_view_b4_land".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|cx| {
+                    let view = BoardView::from(testing::motion_land_engine());
+                    testing::PreviewMotion::capture(cx.weak_entity());
+                    view
+                })
+                .into()
+            },
+            states: vec![GpuiState {
+                label: "forest in hand".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "a forest onto the pile".to_owned(),
+                frames: 72,
+                fps: 60,
+                apply: testing::PreviewMotion::apply,
+            }),
+        };
+        scene.run(&config).expect("B4 land MP4 preview");
     }
 
     #[test]

@@ -3,8 +3,8 @@ use bevy::prelude::Entity;
 
 use crate::layout;
 use crate::{
-    BoardSnapshot, CardSnapshot, FlightMotion, LifeMotion, PlacedCard, SlideMember, SlideMotion,
-    TapMotion,
+    BoardSnapshot, CardSnapshot, FlightMotion, LifeMotion, MotionLayer, PileMember, PlacedCard,
+    SlideMember, SlideMotion, TapMotion,
 };
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -87,6 +87,15 @@ impl BoardMotion {
     pub fn flight_rect_at(flight: &FlightMotion, elapsed_ms: u32) -> layout::Rect {}
 
     #[must_use]
+    pub fn flight_opacities(flight: &FlightMotion, elapsed_ms: u32) -> (f32, f32) {}
+
+    #[must_use]
+    pub fn tap_opacities(tap: &TapMotion, elapsed_ms: u32) -> (f32, f32) {}
+
+    #[must_use]
+    pub fn layer_order(&self) -> Vec<MotionLayer> {}
+
+    #[must_use]
     pub fn slide_rect_at(slide: &SlideMotion, elapsed_ms: u32) -> layout::Rect {}
 
     #[must_use]
@@ -128,6 +137,20 @@ impl BoardMotion {
 #[atomic_delegates]
 impl BoardMotion {
     #[must_use]
+    pub(crate) fn covered_origins(flights: &[FlightMotion], taps: &[TapMotion]) -> Vec<Entity> {}
+
+    #[must_use]
+    pub(crate) fn pile_badge_count(before: usize, after: usize, landed: bool) -> usize {}
+
+    #[must_use]
+    pub(crate) fn pile_members(
+        new_places: &[PlacedCard],
+        old_places: &[PlacedCard],
+        subject: &PlacedCard,
+    ) -> Vec<PileMember> {
+    }
+
+    #[must_use]
     pub(crate) fn pile_top_count(board: &BoardSnapshot, place: &PlacedCard) -> usize {}
 
     #[must_use]
@@ -136,6 +159,8 @@ impl BoardMotion {
         place: &PlacedCard,
         old: &BoardSnapshot,
         new: &BoardSnapshot,
+        new_places: &[PlacedCard],
+        old_places: &[PlacedCard],
     ) -> FlightMotion {
     }
 
@@ -144,6 +169,9 @@ impl BoardMotion {
 
     #[must_use]
     pub(crate) fn grouped_slide(group: &[(PlacedCard, PlacedCard)]) -> Option<SlideMotion> {}
+
+    #[must_use]
+    pub(crate) fn grouped_slides(slide_places: Vec<(PlacedCard, PlacedCard)>) -> Vec<SlideMotion> {}
 
     #[must_use]
     pub(crate) fn slid_members(

@@ -31,8 +31,20 @@ pub struct FlightMotion {
     pub to_angle_degrees: f32,
     pub from_pile_count: usize,
     pub to_pile_count: usize,
+    pub to_members: Vec<PileMember>,
+    pub to_slot_index: usize,
+    pub to_slot_count: usize,
     pub delay_ms: u32,
     pub duration_ms: u32,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PileMember {
+    pub card: CardSnapshot,
+    pub from_rect: layout::Rect,
+    pub to_rect: layout::Rect,
+    pub angle_degrees: f32,
+    pub slot_index: usize,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -53,6 +65,9 @@ pub struct TapMotion {
     pub angle_to: f32,
     pub grey_from: f32,
     pub grey_to: f32,
+    pub to_members: Vec<PileMember>,
+    pub to_slot_index: usize,
+    pub to_slot_count: usize,
     pub delay_ms: u32,
     pub duration_ms: u32,
 }

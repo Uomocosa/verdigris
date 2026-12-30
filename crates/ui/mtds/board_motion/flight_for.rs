@@ -10,6 +10,8 @@ pub fn flight_for(
     place: &PlacedCard,
     old: &BoardSnapshot,
     new: &BoardSnapshot,
+    new_places: &[PlacedCard],
+    old_places: &[PlacedCard],
 ) -> FlightMotion {
     FlightMotion {
         from_card: old_place.card.clone(),
@@ -24,6 +26,9 @@ pub fn flight_for(
         to_angle_degrees: place.angle_degrees,
         from_pile_count: BoardMotion::pile_top_count(old, old_place),
         to_pile_count: BoardMotion::pile_top_count(new, place),
+        to_members: BoardMotion::pile_members(new_places, old_places, place),
+        to_slot_index: place.slot_index,
+        to_slot_count: place.slot_count,
         delay_ms: 0,
         duration_ms: FLIGHT_MS,
     }
@@ -44,7 +49,7 @@ mod tests {
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let places = BoardMotion::placements(&board, &layout);
         let place = places.first().expect("a place");
-        let flight = flight_for(place, place, &board, &board);
+        let flight = flight_for(place, place, &board, &board, &places, &places);
         assert_eq!(flight.duration_ms, crate::FLIGHT_MS);
     }
 }

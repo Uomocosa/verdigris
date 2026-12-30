@@ -23,6 +23,7 @@ impl PreviewMotion {
     pub fn reset_draw() { Self::reset(testing::MotionKind::Draw) }
     pub fn reset_pulse() { Self::reset(testing::MotionKind::Pulse) }
     pub fn reset_life() { Self::reset(testing::MotionKind::Life) }
+    pub fn reset_land() { Self::reset(testing::MotionKind::Land) }
     pub fn capture(view: WeakEntity<BoardView>) { VIEW.with(|stored| *stored.borrow_mut() = Some(view)) }
 }
 
@@ -80,6 +81,9 @@ impl PreviewMotion {
             (testing::MotionKind::Draw, 40) => Self::draw_own(view, cx),
             (testing::MotionKind::Draw, 82) => Self::draw_opponent(view, cx),
             (testing::MotionKind::Life, 40) => Self::play_bolt(view, cx),
+            (testing::MotionKind::Land, 40) => {
+                Self::click_named(view, cx, 0, zones::ZoneName::Hand, "Forest");
+            }
             _ => {}
         }
     }

@@ -10,6 +10,7 @@ pub fn field_places(board: &BoardSnapshot, layout: &layout::BoardLayout) -> Vec<
     let mut placed: Vec<PlacedCard> = Vec::new();
     for (seat, player) in board.players.iter().enumerate() {
         let is_opponent = seat == 1;
+        let mut slot_counter: u64 = 0;
         for (row, slots) in layout.rows(&player.battlefield) {
             let widths: Vec<f32> =
                 slots.iter().map(|slot| layout.slot_design_width(row, slot)).collect();
@@ -20,7 +21,6 @@ pub fn field_places(board: &BoardSnapshot, layout: &layout::BoardLayout) -> Vec<
             let centre_y =
                 (row_height * layout.scale).mul_add(0.5, layout.row_top_y(row, is_opponent));
             let mut cursor = first_left;
-            let mut slot_counter: u64 = 0;
             let mut unassigned: Vec<&CardSnapshot> = player.battlefield.iter().collect();
             for slot in &slots {
                 let (top, count) = match slot {

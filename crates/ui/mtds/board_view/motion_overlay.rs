@@ -3,6 +3,7 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled, SvgRenderer, div};
 use crate::BoardLayout;
 use crate::BoardMotion;
 use crate::BoardView;
+use crate::MotionLayer;
 use crate::cards;
 
 pub fn motion_overlay(
@@ -14,71 +15,62 @@ pub fn motion_overlay(
     renderer: &SvgRenderer,
 ) -> AnyElement {
     let mut layers: Vec<AnyElement> = Vec::new();
-    for flight in &motion.flights {
-        let rect = BoardMotion::flight_rect_at(flight, elapsed_ms);
-        let t = BoardMotion::local_t(elapsed_ms, flight.delay_ms, flight.duration_ms);
-        let eased = BoardMotion::ease_in_out(t);
-        let from_opacity = ((0.6 - eased) / 0.2).clamp(0.0, 1.0);
-        let to_opacity = ((eased - 0.4) / 0.2).clamp(0.0, 1.0);
-        if from_opacity > 0.0 {
-            layers.push(BoardView::with_opacity(
-                BoardView::card_layer(
-                    &flight.from_card,
-                    flight.from_zone,
-                    rect,
-                    flight.from_angle_degrees,
-                    flight.from_pile_count,
-                    flight.from_rect.width,
+    for layer in BoardMotion::layer_order(motion) {
+        match layer {
+            MotionLayer::Slide(index) => {
+                let Some(slide) = motion.slides.get(index) else {
+                    continue;
+                };
+                if slide.members.len() >= 2 {
+                    layers.extend(BoardView::group_slide_layer(
+                        slide,
+                        elapsed_ms,
+                        layout,
+                        cache,
+                        scale_factor,
+                        renderer,
+                    ));
+                } else {
+                    let rect = BoardMotion::slide_rect_at(slide, elapsed_ms);
+                    layers.push(BoardView::card_layer(
+                        &slide.card,
+                        slide.zone,
+                        rect,
+                        slide.angle_degrees,
+                        slide.pile_count,
+                        slide.to_rect.width,
+                        cache,
+                        scale_factor,
+                        renderer,
+                    ));
+                }
+            }
+            MotionLayer::Tap(index) => {
+                let Some(tap) = motion.taps.get(index) else {
+                    continue;
+                };
+                layers.extend(BoardView::tap_layer(
+                    tap,
+                    elapsed_ms,
+                    layout,
                     cache,
                     scale_factor,
                     renderer,
-                ),
-                from_opacity,
-            ));
-        }
-        if to_opacity > 0.0 {
-            layers.push(BoardView::with_opacity(
-                BoardView::card_layer(
-                    &flight.to_card,
-                    flight.to_zone,
-                    rect,
-                    flight.to_angle_degrees,
-                    flight.to_pile_count,
-                    flight.to_rect.width,
+                ));
+            }
+            MotionLayer::Flight(index) => {
+                let Some(flight) = motion.flights.get(index) else {
+                    continue;
+                };
+                layers.extend(BoardView::flight_layer(
+                    flight,
+                    elapsed_ms,
+                    layout,
                     cache,
                     scale_factor,
                     renderer,
-                ),
-                to_opacity,
-            ));
-        }
-    }
-    for tap in &motion.taps {
-        layers.push(BoardView::tap_layer(tap, elapsed_ms, cache, scale_factor));
-    }
-    for slide in &motion.slides {
-        if slide.members.len() >= 2 {
-            layers.extend(BoardView::group_slide_layer(
-                slide,
-                elapsed_ms,
-                layout,
-                cache,
-                scale_factor,
-                renderer,
-            ));
-        } else {
-            let rect = BoardMotion::slide_rect_at(slide, elapsed_ms);
-            layers.push(BoardView::card_layer(
-                &slide.card,
-                slide.zone,
-                rect,
-                slide.angle_degrees,
-                slide.pile_count,
-                slide.to_rect.width,
-                cache,
-                scale_factor,
-                renderer,
-            ));
+                ));
+            }
         }
     }
     div().absolute().inset_0().children(layers).into_any_element()
@@ -136,6 +128,9 @@ mod tests {
                 to_angle_degrees: 0.0,
                 from_pile_count: 0,
                 to_pile_count: 0,
+                to_members: Vec::new(),
+                to_slot_index: 0,
+                to_slot_count: 1,
                 delay_ms: 0,
                 duration_ms: 240,
             }],
@@ -149,6 +144,9 @@ mod tests {
                 angle_to: 12.0,
                 grey_from: 0.0,
                 grey_to: 1.0,
+                to_members: Vec::new(),
+                to_slot_index: 0,
+                to_slot_count: 1,
                 delay_ms: 0,
                 duration_ms: 160,
             }],
