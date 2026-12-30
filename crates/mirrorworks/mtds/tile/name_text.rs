@@ -13,7 +13,7 @@ pub fn name_text(face: &CardFace, pictures: &Pictures, available: f32) -> (Strin
     if estimate <= available {
         return (text, name_size);
     }
-    let options = CardFace::svg_options(pictures);
+    let options = CardFace::svg_options(pictures, None);
     for _ in 0..8 {
         let Some((width, _height)) =
             CardFace::measure_text(&text, name_size, 800, "Alegreya", &options)

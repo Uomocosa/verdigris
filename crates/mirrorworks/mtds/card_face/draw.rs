@@ -1,6 +1,34 @@
 use image::RgbaImage;
 
+use crate::battlefield;
+use crate::full;
 use crate::{CardFace, Pictures, Shape};
+
+const _: () = assert!(
+    battlefield::constants::ART_PADDING_X
+        .mul_add(
+            -2.0,
+            battlefield::constants::BORDER_SIDE.mul_add(-2.0, battlefield::constants::CARD_WIDTH)
+        )
+        .to_bits()
+        == 120.0_f32.to_bits()
+);
+const _: () = assert!(
+    (battlefield::constants::CARD_HEIGHT
+        - battlefield::constants::BORDER_BOTTOM
+        - battlefield::constants::ART_PADDING_BOTTOM
+        - (battlefield::constants::BORDER_TOP + battlefield::constants::ART_PADDING_TOP))
+        .to_bits()
+        == 73.0_f32.to_bits()
+);
+const _: () = assert!(
+    full::constants::ART_BORDER_WIDTH.mul_add(-2.0, full::constants::ART_WIDTH).to_bits()
+        == 628.0_f32.to_bits()
+);
+const _: () = assert!(
+    full::constants::ART_BORDER_WIDTH.mul_add(-2.0, full::constants::ART_HEIGHT).to_bits()
+        == 459.0_f32.to_bits()
+);
 
 pub fn draw(
     face: &CardFace,
@@ -17,8 +45,21 @@ pub fn draw(
     if height_px == 0 {
         return None;
     }
+    let (art_w, art_h) = match shape {
+        Shape::Battlefield => (120_u32, 73_u32),
+        Shape::Full => (628_u32, 459_u32),
+    };
+    let art_size = match (
+        width_px.checked_mul(art_w).map(|value| value.div_ceil(units_w)),
+        height_px.checked_mul(art_h).map(|value| value.div_ceil(units_h)),
+    ) {
+        (Some(target_w), Some(target_h)) if target_w > 0 && target_h > 0 => {
+            Some((target_w, target_h))
+        }
+        _ => None,
+    };
     let svg = face.svg(shape, pictures);
-    let options = CardFace::svg_options(pictures);
+    let options = CardFace::svg_options(pictures, art_size);
     let tree = usvg::Tree::from_str(&svg, &options).ok()?;
     let mut pixmap = tiny_skia::Pixmap::new(width_px, height_px)?;
     let width_units = f32::from(u16::try_from(width_px).ok()?);

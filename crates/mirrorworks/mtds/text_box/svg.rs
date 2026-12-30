@@ -12,7 +12,7 @@ pub fn svg(
     if rectangle.width <= 0.0 || rectangle.height <= 0.0 {
         return String::new();
     }
-    let options = CardFace::svg_options(pictures);
+    let options = CardFace::svg_options(pictures, None);
     let paragraphs: Vec<ParagraphPieces> = lines
         .iter()
         .map(|line| TextBox::pieces_of_text(&line.words, false, line.change, pictures, &options))

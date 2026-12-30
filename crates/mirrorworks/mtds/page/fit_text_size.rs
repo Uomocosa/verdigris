@@ -14,7 +14,7 @@ pub fn fit_text_size(
         return base_size;
     }
     let spaces = f32::from(u16::try_from(text.matches(' ').count()).unwrap_or(u16::MAX));
-    let options = CardFace::svg_options(pictures);
+    let options = CardFace::svg_options(pictures, None);
     let mut size = base_size;
     for _ in 0..8 {
         let Some((width, _height)) = CardFace::measure_text(text, size, weight, family, &options)

@@ -96,7 +96,18 @@ impl CardFace {
 impl CardFace {
     pub(crate) fn font_database() -> &'static Arc<fontdb::Database> {}
 
-    pub(crate) fn svg_options(pictures: &Pictures) -> usvg::Options<'static> {}
+    pub(crate) fn svg_options(
+        pictures: &Pictures,
+        art_size: Option<(u32, u32)>,
+    ) -> usvg::Options<'static> {
+    }
+
+    pub(crate) fn sized_art(
+        art: &Arc<Vec<u8>>,
+        target_w: u32,
+        target_h: u32,
+    ) -> Option<Arc<Vec<u8>>> {
+    }
 
     pub(crate) fn noise_texture(
         width: f32,
@@ -117,7 +128,7 @@ mod tests {
 
     use image::Rgba;
 
-    use crate::{Badge, CardFace, Change, Counter, Credits, Frame, Pictures, Shape, TextLine};
+    use crate::{Badge, CardFace, Change, Counter, Credits, Frame, Pictures, Shape};
 
     #[test]
     fn test_usage() {
@@ -145,21 +156,18 @@ mod tests {
         };
 
         let face = dreadmaw();
-        let pictures = || Pictures {
+        let pictures = Pictures {
             mana_symbols_dir: std::path::PathBuf::from(concat!(
                 env!("CARGO_MANIFEST_DIR"),
                 "/../ui/assets/symbols"
             )),
             ..Pictures::default()
         };
-
-        let pictures = pictures();
         let battlefield = face.draw(Shape::Battlefield, 161, &pictures).expect("battlefield tile");
         assert_eq!(battlefield.dimensions(), (161, 127));
         let Rgba([_, _, _, corner]) = *battlefield.get_pixel(0, 0);
-        assert_eq!(corner, 0);
         let Rgba([_, _, _, centre]) = *battlefield.get_pixel(80, 63);
-        assert_eq!(centre, 255);
+        assert_eq!((corner, centre), (0, 255));
         let full = face.draw(Shape::Full, 300, &pictures).expect("full card");
         assert_eq!(full.dimensions(), (300, 419));
         let first = face.cached_picture(Shape::Full, 300, &pictures).expect("cached full");
@@ -169,22 +177,62 @@ mod tests {
         assert!(!Arc::ptr_eq(&first, &other));
         assert_ne!(face.picture_key(Shape::Full, 300, &pictures), 0);
         let mut buffed = dreadmaw();
-        buffed.power_toughness = Some(TextLine {
-            words: "7/7".to_owned(),
-            change: Change::Raised,
-        });
+        let mut raised = CardFace::printed("7/7");
+        raised.change = Change::Raised;
+        buffed.power_toughness = Some(raised);
         assert_ne!(
             face.picture_key(Shape::Battlefield, 140, &pictures),
             buffed.picture_key(Shape::Battlefield, 140, &pictures)
         );
         let battlefield_svg = face.svg(Shape::Battlefield, &pictures);
-        assert!(battlefield_svg.contains("<pattern"));
-        assert!(!battlefield_svg.contains("feTurbulence"));
-        let tile = CardFace::noise_tile("card-noise:4:1036831949:1036831949")
-            .expect("green battlefield noise tile");
-        let tile_again =
-            CardFace::noise_tile("card-noise:4:1036831949:1036831949").expect("cached noise tile");
+        assert!(battlefield_svg.contains("<pattern") && !battlefield_svg.contains("feTurbulence"));
+        let tile = CardFace::noise_tile("card-noise:4:1036831949:1036831949").expect("tile");
+        let tile_again = CardFace::noise_tile("card-noise:4:1036831949:1036831949").expect("again");
         assert!(Arc::ptr_eq(&tile, &tile_again));
+        assert_eq!(CardFace::escape_text("<a&b>"), "&lt;a&amp;b&gt;");
+        let jpeg = |width: u32, height: u32, red: u8| {
+            let image = image::RgbaImage::from_pixel(width, height, Rgba([red, 80, 40, 255]));
+            let mut bytes = Vec::new();
+            image::DynamicImage::ImageRgba8(image)
+                .write_to(
+                    &mut std::io::Cursor::new(&mut bytes),
+                    image::ImageFormat::Jpeg,
+                )
+                .expect("jpeg");
+            Arc::new(bytes)
+        };
+        let png_size = |bytes: &[u8]| {
+            let dim = |start: usize| {
+                u32::from_be_bytes(
+                    bytes
+                        .get(start..start.saturating_add(4))
+                        .expect("png header")
+                        .try_into()
+                        .expect("png bytes"),
+                )
+            };
+            (dim(16), dim(20))
+        };
+        let art = jpeg(400, 300, 200);
+        let sized = CardFace::sized_art(&art, 138, 84).expect("sized art");
+        let sized_again = CardFace::sized_art(&art, 138, 84).expect("sized art again");
+        assert!(Arc::ptr_eq(&sized, &sized_again), "sized once");
+        assert_eq!(png_size(&sized), (138, 104));
+        let sized_small = CardFace::sized_art(&jpeg(40, 30, 90), 138, 84).expect("small art stays");
+        assert_eq!(png_size(&sized_small), (40, 30));
+        let mut art_pictures = pictures.clone();
+        art_pictures.art_jpeg = Some(Arc::clone(&art));
+        let drawn = face.draw(Shape::Battlefield, 161, &art_pictures).expect("drawn with art");
+        let drawn_again = face.draw(Shape::Battlefield, 161, &art_pictures).expect("drawn again");
+        assert_eq!(drawn, drawn_again);
+        let mut other_pictures = pictures;
+        other_pictures.art_jpeg = Some(jpeg(400, 300, 30));
+        let other_drawn = face.draw(Shape::Battlefield, 161, &other_pictures).expect("other drawn");
+        assert_ne!(drawn, other_drawn);
+    }
+
+    #[test]
+    fn white_noise_tiles_are_white_and_vary() {
         for href in [
             "card-noise:9:1002740646:1024416809",
             "card-noise:4:1033476506:1033476506",
@@ -213,13 +261,12 @@ mod tests {
                 "{href} alpha varies across the tile"
             );
         }
-        assert_eq!(CardFace::escape_text("<a&b>"), "&lt;a&amp;b&gt;");
     }
 
     #[test]
     fn font_weights_differ_through_resvg() {
         let render_svg = |svg: &str, width: u32, height: u32, pictures: &Pictures| {
-            let options = CardFace::svg_options(pictures);
+            let options = CardFace::svg_options(pictures, None);
             let tree = usvg::Tree::from_str(svg, &options).expect("svg parses");
             let mut pixmap = tiny_skia::Pixmap::new(width, height).expect("pixmap");
             resvg::render(

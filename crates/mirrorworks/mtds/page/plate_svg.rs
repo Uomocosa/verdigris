@@ -12,7 +12,7 @@ pub fn plate_svg(face: &CardFace) -> String {
             "none"
         };
         let mut size = full::constants::PT_TEXT_SIZE;
-        let options = CardFace::svg_options(&Pictures::default());
+        let options = CardFace::svg_options(&Pictures::default(), None);
         let pt_chars =
             f32::from(u16::try_from(pt.words.chars().count()).unwrap_or(u16::MAX));
         let pt_estimate = pt_chars * size * 0.55;

@@ -18,3 +18,10 @@
 
 - C6 (and anything reading counters) must know the badge text rules: `Counter { label: "+1/+1", amount: 2 }` draws "+2", `"-1/-1"` draws "-1" times the amount, any other label draws just its amount, duplicate labels are summed, non-positive amounts are skipped, and more than three kinds draw three badges plus an ellipsis badge with the stack step squeezed to 23.
 - Drawing time at 161 px could not be verified under 4 ms release on this PC during the job (load average 24 from the parallel workers): best measured 6.8-8.7 ms with real art, 4.5 ms without art, of which the shared JPEG decode in `mtds/card_face/svg_options.rs` is about 4 ms (already recorded by C3). Name measuring itself is about 0.1 ms.
+
+### Round 2 (name bar hook, four badges, smooth art)
+
+- The name bar's border path had its bottom-left arc endpoints swapped, drawing a dark hook across the first letter; `Tile::rounded_path(x, y, w, h, rx, ry)` now builds every uniform-corner outline (name bar, its border, the power/toughness plate and its inner ring — the inner ring had the same swap, found by auditing every positional `format!` in `mtds/tile/` and `src/battlefield/`). A tile test checks every outline point and corner endpoint against its rectangle.
+- Flying, trample, menace and vigilance badge drawings replaced with the orchestrator's exact shapes; the other nine badges unchanged.
+- Art is decoded and resized once per art and target size (`CardFace::sized_art`, averaging Triangle filter, cover-sized, never enlarged, at most 16 kept per thread), encoded as PNG via tiny-skia (the `image` crate here has only the jpeg feature). `svg_options` takes the art's pixel size; `draw` computes it from each shape's art rectangle (battlefield 120x73 units, full card 628x459), so both shapes get smooth art. Crops unchanged. Measuring callers pass no art size.
+- Release timing at 161 px (best of 20, this PC under parallel load): first draw 8.80 -> 4.53 ms, later draw of the same art 8.43 -> 4.06 ms; full card at 300 px: 16.57 -> 9.53 ms first, 15.96 -> 9.47 ms later.

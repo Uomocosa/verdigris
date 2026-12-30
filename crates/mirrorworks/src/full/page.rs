@@ -172,7 +172,7 @@ mod tests {
             }),
         };
         let pictures = Pictures::default();
-        let options = CardFace::svg_options(&pictures);
+        let options = CardFace::svg_options(&pictures, None);
         let svg = format!(
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"744\" height=\"1040\" viewBox=\"0 0 744 1040\"><rect width=\"744\" height=\"1040\" fill=\"#000000\"/>{}</svg>",
             Page::credits_svg(&face)

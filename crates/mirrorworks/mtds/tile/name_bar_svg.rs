@@ -12,45 +12,30 @@ pub fn name_bar_svg(face: &CardFace, pictures: &Pictures, line: &str) -> String 
     let title_y = band_y + battlefield::constants::NAME_BAR_TOP;
     let title_w = battlefield::constants::NAME_BAR_INSET_X.mul_add(-2.0, band_w);
     let title_h = battlefield::constants::NAME_BAR_HEIGHT;
-    let title_right = title_x + title_w;
-    let title_bottom = title_y + title_h;
     let title_scale = (title_w / (battlefield::constants::NAME_BAR_RADIUS_X * 2.0))
         .min(title_h / (battlefield::constants::NAME_BAR_RADIUS_Y * 2.0))
         .min(1.0);
     let title_corner_w = battlefield::constants::NAME_BAR_RADIUS_X * title_scale;
     let title_corner_h = battlefield::constants::NAME_BAR_RADIUS_Y * title_scale;
-    let title_path = format!(
-        "M{} {title_y}H{}A{title_corner_w} {title_corner_h} 0 0 1 {title_right} {}V{}A{title_corner_w} {title_corner_h} 0 0 1 {} {title_bottom}H{}A{title_corner_w} {title_corner_h} 0 0 1 {title_x} {}V{}A{title_corner_w} {title_corner_h} 0 0 1 {} {title_y}Z",
-        title_x + title_corner_w,
-        title_right - title_corner_w,
-        title_y + title_corner_h,
-        title_bottom - title_corner_h,
-        title_right - title_corner_w,
-        title_x + title_corner_w,
-        title_bottom - title_corner_h,
-        title_y + title_corner_h,
-        title_x + title_corner_w,
+    let title_path = battlefield::Tile::rounded_path(
+        title_x,
+        title_y,
+        title_w,
+        title_h,
+        title_corner_w,
+        title_corner_h,
     );
     let border = battlefield::constants::NAME_BAR_BORDER;
     let border_corner_w = border.mul_add(-0.5, title_corner_w).max(0.0);
     let border_corner_h = border.mul_add(-0.5, title_corner_h).max(0.0);
     let border_inset = border * 0.5;
-    let border_path = format!(
-        "M{} {}H{}A{border_corner_w} {border_corner_h} 0 0 1 {} {}V{}A{border_corner_w} {border_corner_h} 0 0 1 {} {}H{}A{border_corner_w} {border_corner_h} 0 0 1 {} {}V{}A{border_corner_w} {border_corner_h} 0 0 1 {} {}Z",
-        title_x + border_inset + border_corner_w,
-        title_y + border_inset,
-        title_right - border_inset - border_corner_w,
-        title_right - border_inset,
-        title_y + border_inset + border_corner_h,
-        title_bottom - border_inset - border_corner_h,
-        title_right - border_inset - border_corner_w,
-        title_bottom - border_inset,
-        title_x + border_inset + border_corner_w,
-        title_bottom - border_inset - border_corner_h,
+    let border_path = battlefield::Tile::rounded_path(
         title_x + border_inset,
-        title_y + border_inset + border_corner_h,
-        title_x + border_inset + border_corner_w,
         title_y + border_inset,
+        border.mul_add(-1.0, title_w),
+        border.mul_add(-1.0, title_h),
+        border_corner_w,
+        border_corner_h,
     );
     let text_x = title_x + border + battlefield::constants::NAME_BAR_PADDING_X;
     let text_centre_y = title_h.mul_add(0.5, title_y);

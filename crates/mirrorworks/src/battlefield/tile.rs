@@ -14,6 +14,7 @@ impl Tile {
     pub fn power_toughness_svg(face: &CardFace, pictures: &Pictures) -> String {}
     pub fn tapped_svg(face: &CardFace) -> String {}
     pub fn band_path() -> String {}
+    pub fn rounded_path(x: f32, y: f32, w: f32, h: f32, rx: f32, ry: f32) -> String {}
     pub fn name_bar_svg(face: &CardFace, pictures: &Pictures, line: &str) -> String {}
     pub fn name_text(face: &CardFace, pictures: &Pictures, available: f32) -> (String, f32) {}
 }
@@ -93,36 +94,108 @@ mod tests {
         let badges = Tile::badges_svg(&many_badges, &pictures);
         assert!(badges.contains("width=\"13."));
         let mut many_counters = face();
-        many_counters.counters = vec![
-            Counter {
-                label: "+1/+1".to_owned(),
-                amount: 2,
-            },
-            Counter {
-                label: "-1/-1".to_owned(),
-                amount: 1,
-            },
-            Counter {
-                label: "+1/+1".to_owned(),
-                amount: 1,
-            },
-            Counter {
-                label: "Charge".to_owned(),
-                amount: 3,
-            },
-            Counter {
-                label: "Loyalty".to_owned(),
-                amount: 4,
-            },
-            Counter {
-                label: "Poison".to_owned(),
-                amount: 1,
-            },
-        ];
+        many_counters.counters = [
+            ("+1/+1", 2),
+            ("-1/-1", 1),
+            ("+1/+1", 1),
+            ("Charge", 3),
+            ("Loyalty", 4),
+            ("Poison", 1),
+        ]
+        .iter()
+        .map(|(label, amount)| Counter {
+            label: (*label).to_owned(),
+            amount: *amount,
+        })
+        .collect();
         let counters = Tile::counters_svg(&many_counters);
         assert!(counters.contains(">+\u{33}<"));
         assert!(counters.contains(">\u{2212}1<"));
         assert!(counters.contains(">\u{2026}<"));
         assert_eq!(counters.matches("<circle").count(), 8);
+    }
+
+    #[test]
+    fn outlines_stay_inside_their_rectangles() {
+        let face = CardFace {
+            name: "Colossal Dreadmaw".to_owned(),
+            frame: Frame::Green,
+            mana_cost: Vec::new(),
+            type_line: CardFace::printed("Creature"),
+            rules_text: Vec::new(),
+            flavor_text: None,
+            power_toughness: Some(CardFace::printed("6/6")),
+            badges: Vec::new(),
+            counters: Vec::new(),
+            is_tapped: false,
+            credits: None,
+        };
+        let pictures = Pictures::default();
+        let inside = |svg: &str, rect: (f32, f32, f32, f32)| {
+            let (min_x, min_y, max_x, max_y) = rect;
+            let point = |x: f32, y: f32| {
+                x >= min_x - 0.01 && x <= max_x + 0.01 && y >= min_y - 0.01 && y <= max_y + 0.01
+            };
+            let mut ok = true;
+            for after in svg.split("<path d=\"").skip(1) {
+                let Some(path) = after.split('"').next() else {
+                    continue;
+                };
+                let nums: Vec<f32> = path
+                    .split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-'))
+                    .filter_map(|part| part.parse::<f32>().ok())
+                    .collect();
+                if nums.len() != 34 {
+                    return false;
+                }
+                let at = |index: usize| nums.get(index).copied().unwrap_or(0.0);
+                let ends = [
+                    (at(0), at(1)),
+                    (at(2), at(1)),
+                    (at(8), at(9)),
+                    (at(8), at(10)),
+                    (at(16), at(17)),
+                    (at(18), at(17)),
+                    (at(24), at(25)),
+                    (at(24), at(26)),
+                    (at(32), at(33)),
+                ];
+                let (mut lo_x, mut lo_y, mut hi_x, mut hi_y) =
+                    (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+                for (x, y) in ends {
+                    ok &= point(x, y);
+                    lo_x = lo_x.min(x);
+                    lo_y = lo_y.min(y);
+                    hi_x = hi_x.max(x);
+                    hi_y = hi_y.max(y);
+                }
+                let expected = [
+                    (hi_x, lo_y + at(4)),
+                    (hi_x - at(11), hi_y),
+                    (lo_x, hi_y - at(20)),
+                    (lo_x + at(27), lo_y),
+                ];
+                for (arc, want) in [
+                    (8_usize, expected[0]),
+                    (16, expected[1]),
+                    (24, expected[2]),
+                    (32, expected[3]),
+                ] {
+                    let (want_x, want_y) = want;
+                    ok &= (at(arc) - want_x).abs() <= 0.01 && (at(arc + 1) - want_y).abs() <= 0.01;
+                }
+            }
+            ok
+        };
+        let name_bar = Tile::name_bar_svg(&face, &pictures, "#000000");
+        assert!(
+            inside(&name_bar, (7.0, 6.5, 133.0, 23.5)),
+            "name bar outline leaves its bar"
+        );
+        let plate = Tile::power_toughness_svg(&face, &pictures);
+        assert!(
+            inside(&plate, (95.0, 86.0, 137.0, 107.0)),
+            "plate outline leaves its plate"
+        );
     }
 }

@@ -9,44 +9,22 @@ pub fn power_toughness_svg(face: &CardFace, pictures: &Pictures) -> String {
     let height = battlefield::constants::PT_HEIGHT;
     let x = battlefield::constants::CARD_WIDTH - battlefield::constants::PT_RIGHT - width;
     let y = battlefield::constants::CARD_HEIGHT - battlefield::constants::PT_BOTTOM - height;
-    let right = x + width;
     let bottom = y + height;
     let corner_scale = (width / (battlefield::constants::PT_RADIUS_X * 2.0))
         .min(height / (battlefield::constants::PT_RADIUS_Y * 2.0))
         .min(1.0);
     let rx = battlefield::constants::PT_RADIUS_X * corner_scale;
     let ry = battlefield::constants::PT_RADIUS_Y * corner_scale;
-    let plate_path = format!(
-        "M{} {}H{}A{rx} {ry} 0 0 1 {right} {}V{}A{rx} {ry} 0 0 1 {} {bottom}H{}A{rx} {ry} 0 0 1 {x} {}V{}A{rx} {ry} 0 0 1 {} {y}Z",
-        x + rx,
-        y,
-        right - rx,
-        y + ry,
-        bottom - ry,
-        right - rx,
-        x + rx,
-        bottom - ry,
-        y + ry,
-        x + rx,
-    );
+    let plate_path = battlefield::Tile::rounded_path(x, y, width, height, rx, ry);
     let inner_corner_w = (rx - 1.0).max(0.0);
     let inner_corner_h = (ry - 1.0).max(0.0);
-    let inner_path = format!(
-        "M{} {}H{}A{inner_corner_w} {inner_corner_h} 0 0 1 {} {}V{}A{inner_corner_w} {inner_corner_h} 0 0 1 {} {}H{}A{inner_corner_w} {inner_corner_h} 0 0 1 {} {}V{}A{inner_corner_w} {inner_corner_h} 0 0 1 {} {}Z",
-        x + 1.0 + inner_corner_w,
-        y + 1.0,
-        right - 1.0 - inner_corner_w,
-        right - 1.0,
-        y + 1.0 + inner_corner_h,
-        bottom - 1.0 - inner_corner_h,
-        right - 1.0 - inner_corner_w,
-        bottom - 1.0,
-        x + 1.0 + inner_corner_w,
-        bottom - 1.0 - inner_corner_h,
+    let inner_path = battlefield::Tile::rounded_path(
         x + 1.0,
-        y + 1.0 + inner_corner_h,
-        x + 1.0 + inner_corner_w,
         y + 1.0,
+        width - 2.0,
+        height - 2.0,
+        inner_corner_w,
+        inner_corner_h,
     );
     let words = CardFace::escape_text(&pt.words);
     let strike = if pt.change == Change::Lost {

@@ -172,7 +172,7 @@ mod tests {
             mana_symbols_dir: dir,
             ..Pictures::default()
         };
-        let options = CardFace::svg_options(&pictures);
+        let options = CardFace::svg_options(&pictures, None);
         let rules = TextBox::pieces_of_text(
             "Trample (Reminder words here.) After.",
             false,
@@ -215,7 +215,7 @@ mod tests {
             mana_symbols_dir: dir,
             ..Pictures::default()
         };
-        let options = CardFace::svg_options(&pictures);
+        let options = CardFace::svg_options(&pictures, None);
         let rules = TextBox::pieces_of_text(
             "{2/W} {ZZ} {T}:",
             false,
@@ -292,7 +292,7 @@ mod tests {
             mana_symbols_dir: dir,
             ..Pictures::default()
         };
-        let options = CardFace::svg_options(&pictures);
+        let options = CardFace::svg_options(&pictures, None);
         let paragraphs = vec![TextBox::pieces_of_text(
             &"Repeated rule words for length here. ".repeat(14),
             false,
@@ -353,7 +353,7 @@ mod tests {
             mana_symbols_dir: dir,
             ..Pictures::default()
         };
-        let options = CardFace::svg_options(&pictures);
+        let options = CardFace::svg_options(&pictures, None);
         let flavor = TextBox::pieces_of_text(
             "Some flavour words.",
             true,
@@ -394,7 +394,7 @@ mod tests {
             mana_symbols_dir: dir,
             ..Pictures::default()
         };
-        let options = CardFace::svg_options(&pictures);
+        let options = CardFace::svg_options(&pictures, None);
         let rules = vec![TextBox::pieces_of_text(
             "Some rules words.",
             false,
@@ -468,7 +468,7 @@ mod tests {
             mana_symbols_dir: dir,
             ..Pictures::default()
         };
-        let options = CardFace::svg_options(&pictures);
+        let options = CardFace::svg_options(&pictures, None);
         let rectangle = Rectangle {
             x: 56.0,
             y: 651.0,
@@ -548,7 +548,7 @@ mod tests {
             mana_symbols_dir: dir,
             ..Pictures::default()
         };
-        let options = CardFace::svg_options(&pictures);
+        let options = CardFace::svg_options(&pictures, None);
         let rectangle = Rectangle {
             x: 56.0,
             y: 651.0,
@@ -609,7 +609,7 @@ mod tests {
             mana_symbols_dir: dir,
             ..Pictures::default()
         };
-        let options = CardFace::svg_options(&pictures);
+        let options = CardFace::svg_options(&pictures, None);
         let paragraphs = vec![TextBox::pieces_of_text(
             &"word ".repeat(400),
             false,

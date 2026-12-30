@@ -12,7 +12,7 @@ pub fn power_toughness_width(face: &CardFace, pictures: &Pictures) -> f32 {
     if estimate + padding <= battlefield::constants::PT_WIDTH {
         return battlefield::constants::PT_WIDTH;
     }
-    let options = CardFace::svg_options(pictures);
+    let options = CardFace::svg_options(pictures, None);
     let text_width = CardFace::measure_text(
         &pt.words,
         battlefield::constants::PT_TEXT_SIZE,
