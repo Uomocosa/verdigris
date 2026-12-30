@@ -1,6 +1,7 @@
 use crate::datalog;
 use crate::events;
 use crate::rules;
+use crate::rust;
 use crate::stack;
 
 pub fn prohibited_reasons(
@@ -9,15 +10,18 @@ pub fn prohibited_reasons(
     answers: &datalog::Answers,
     cast: &stack::FreeCast,
 ) -> Vec<rules::Why> {
+    let event = events::Cast {
+        spell: cast.card,
+        caster: pending.player,
+    };
+    let form =
+        vocabulary::terms::CastForm::Alternative(cast.alternative.id, cast.alternative.instance);
     let permission = datalog::Solver::legality_or_illegal_in_form(
         answers,
-        &events::Cast {
-            spell: cast.card,
-            caster: pending.player,
-        },
+        &event,
         pending.player,
         failures,
-        vocabulary::terms::CastForm::Alternative(cast.alternative.id, cast.alternative.instance),
+        form,
     );
     let waived_by_the_effect: [rules::RestrictionId; 4] = [
         events::cast::NO_PRIORITY,
@@ -25,24 +29,36 @@ pub fn prohibited_reasons(
         events::cast::NOT_IN_HAND,
         events::cast::NOT_OWNED,
     ];
-    let prohibited: Vec<rules::Why> = match &permission {
-        Some(rules::Legality::Legal) | None => Vec::new(),
-        Some(rules::Legality::Illegal(reasons)) => reasons
+    let without_the_waived = |reasons: &[rules::Why]| -> Vec<rules::Why> {
+        reasons
             .iter()
             .filter(|reason| match reason {
                 rules::Why::Restriction(id) => !waived_by_the_effect.contains(id),
                 _ => true,
             })
             .copied()
-            .collect(),
+            .collect()
+    };
+    let (prohibited, asked) = match &permission {
+        Some(rules::Legality::Legal) => (Vec::new(), "the solver"),
+        Some(rules::Legality::Illegal(reasons)) => (without_the_waived(reasons), "the solver"),
+        None => (
+            without_the_waived(&rust::Evaluator::illegal_reasons_in_form(
+                &answers.rules,
+                &event,
+                form,
+            )),
+            "the Rust evaluator",
+        ),
     };
     bevy::log::debug!(
         target: "verdigris::608.2g",
         card = ?cast.card,
         caster = ?pending.player,
         ?permission,
+        asked,
         prohibited = ?prohibited,
-        "601.3/608.2g: a cast during resolution follows 601.2a-i except priority, so the timing, priority, zone and ownership restrictions of an ordinary cast do not apply, but a rule prohibiting the cast (702.50b epic) still does; permission None (no solver row, e.g. a card revealed from a library, which the solver does not project as a cast candidate) means this cast is not checked against \"can't cast\" effects such as epic at all, even though a player can begin to cast a spell only if no rule or effect prohibits that player from casting it (601.3)"
+        "601.3/608.2g: a cast during resolution follows 601.2a-i except priority, so the timing, priority, zone and ownership restrictions of an ordinary cast do not apply, but a rule prohibiting the cast (702.50b epic, Rule of Law) still does; permission None (no solver row, e.g. a card revealed from a library, which the solver does not project as a cast candidate) is asked of the Rust evaluator for this one cast, so library cards are checked against \"can't cast\" effects too, as 601.3 requires"
     );
     prohibited
 }

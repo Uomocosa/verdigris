@@ -51,17 +51,22 @@ use vocabulary::terms;
 ///
 /// A cast from the library (ripple, 702.60a) gets no verdict from the solver, which
 /// does not project a library card as a cast candidate, so `prohibited_reasons`
-/// returns no reasons for it and such a cast is not checked against “can't cast”
-/// effects (601.3: “A player can begin to cast a spell only if a rule or effect
-/// allows that player to cast it and no rule or effect prohibits that player from
-/// casting it”; 702.50b epic: “A player can’t cast spells once a spell with epic
-/// they control resolves”). Epic itself cannot get there in ordinary play: it is
-/// on sorceries, so it cannot resolve while a ripple trigger waits. Ordinary
-/// cards reach the same gap: Rule of Law (“Each player can’t cast more than one
-/// spell each turn”) prohibits the rippled cast when the spell that rippled was
-/// already that turn’s one spell, so the revealed card must not be cast and goes
-/// on the bottom of the library instead (702.60a), which
-/// `a_rippled_cast_rule_of_law_prohibits_stays_in_the_library` records.
+/// asks the Rust evaluator for this one cast instead: a player can begin to cast a
+/// spell only if no rule or effect prohibits that player from casting it (601.3:
+/// “A player can begin to cast a spell only if a rule or effect allows that player
+/// to cast it and no rule or effect prohibits that player from casting it”), and a
+/// cast during resolution follows 601.2a–i (608.2g). The restrictions the effect
+/// itself waives (priority, sorcery timing, not in hand, not owned) stay waived;
+/// every other “can't cast” restriction still applies — Rule of Law (“Each player
+/// can’t cast more than one spell each turn”) prohibits the rippled cast when the
+/// spell that rippled was already that turn’s one spell, and 702.50b epic (“A
+/// player can’t cast spells once a spell with epic they control resolves”) would
+/// prohibit it the same way. A prohibited rippled card is still offered in the
+/// pick (the offer is the reveal's, before any cast is proposed), but choosing it
+/// casts nothing: `a_rippled_cast_rule_of_law_prohibits_stays_in_the_library`
+/// records that the revealed card then goes on the bottom of the library instead
+/// (702.60a: “then put all revealed cards not cast this way on the bottom of your
+/// library in any order”).
 pub fn r701_20a_reveal_top() -> ScheduleConfigs<ScheduleSystem> {
     (
         reveal_the_cards,
@@ -514,7 +519,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a rippled cast gets no verdict from the solver (a library card is not projected as a cast candidate), so Rule of Law does not prohibit it and the revealed Surging Flame is cast anyway; expected: 601.3 prohibits beginning the second cast that turn, so nothing casts it and it goes on the bottom of the library (702.60a); fix: give a cast during resolution a legality verdict for a library card, in prohibited_reasons (mtds/pending_free_cast/prohibited_reasons.rs)"]
     fn a_rippled_cast_rule_of_law_prohibits_stays_in_the_library() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([RULE_OF_LAW]).hand([SURGING_FLAME]).mana_pool(mana![1, R]).library([
