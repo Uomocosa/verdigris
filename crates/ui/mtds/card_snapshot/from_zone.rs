@@ -64,6 +64,8 @@ pub fn from_zone(
             })
             .collect()
     });
+    snapshots.sort_by_key(|snapshot| snapshot.entity.index());
+    bevy::log::trace!(zone = ?zone, cards = snapshots.len(), "query order is archetype creation order, not zone entry order: snapshot pinned to entity order");
     let hand_costs = if zone == zones::ZoneName::Hand && visibility == CardVisibility::Front {
         game.hand_costs_now(owner)
     } else {
