@@ -71,7 +71,7 @@ mod tests {
         );
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
-            Some(27)
+            Some(26)
         );
         assert_eq!(
             app.get_schedule(TriggerStack).map(Schedule::systems_len),

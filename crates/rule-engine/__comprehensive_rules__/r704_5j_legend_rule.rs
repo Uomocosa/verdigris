@@ -1,16 +1,11 @@
-use std::collections::BTreeMap;
-
-use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
+use bevy::ecs::schedule::ScheduleConfigs;
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, ResMut, With, not, on_message};
 
 use crate::LEGEND;
-use crate::StateBasedActionsPerformed;
-use crate::actions;
-use crate::cards;
-use crate::players;
 use crate::rules;
-use crate::zones;
+use crate::sdk;
+use crate::sdk::traits::cards::Cards;
+use crate::sdk::traits::permanent_list::PermanentList;
 
 const CAUSE: rules::EventId = rules::EventId("704.5j/legend-rule");
 
@@ -18,70 +13,16 @@ const CAUSE: rules::EventId = rules::EventId("704.5j/legend-rule");
 /// player, that player chooses one of them, and the rest are put into their owners’ graveyards.
 /// This is called the “legend rule.”
 pub fn r704_5j_legend_rule() -> ScheduleConfigs<ScheduleSystem> {
-    (
-        put_the_rest_into_graveyards,
-        ask_which_to_keep.run_if(not(on_message::<actions::Answered>)),
-    )
-        .chain()
+    sdk::Adapter::state_based(legend_rule, LEGEND, CAUSE)
 }
 
-fn ask_which_to_keep(
-    mut asks: MessageWriter<actions::Ask>,
-    permanents: Query<(Entity, &cards::Controller), With<cards::OnBattlefield>>,
-    answers: rules::Rules,
-) {
-    let mut legendary_by_controller_and_name: BTreeMap<(players::PlayerId, String), Vec<Entity>> =
-        BTreeMap::new();
-    for (entity, controller) in permanents.iter() {
-        let current = answers.characteristics(entity, false);
-        if current.supertypes.contains(&cards::Supertype::Legendary) {
-            legendary_by_controller_and_name
-                .entry((**controller, current.name.as_str().to_owned()))
-                .or_default()
-                .push(entity);
-        }
+fn legend_rule(game: &sdk::GameView, player: sdk::PlayerId) -> Result<sdk::Outcome, sdk::Waiting> {
+    let mut rest = sdk::Outcome::nothing();
+    for copies in game.permanents_of(player).legendary().same_name() {
+        let keep = game.ask(player, &sdk::Question::choose(1).among(&copies))?;
+        rest = rest.plus(&copies.except(keep).put_into(sdk::ZoneKind::Graveyard));
     }
-    for ((controller, _), entities) in legendary_by_controller_and_name {
-        if entities.len() < 2 {
-            continue;
-        }
-        asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
-            id: LEGEND,
-            player: controller,
-            source: None,
-            among: actions::Candidates::Fixed(entities.into_iter().collect()),
-            count: actions::Count::exactly(1),
-            ordered: false,
-        })));
-    }
-}
-
-fn put_the_rest_into_graveyards(
-    mut answers: MessageReader<actions::Answered>,
-    mut burials: zones::MoveAnnouncer,
-    mut performed: ResMut<StateBasedActionsPerformed>,
-    permanents: Query<Entity, With<cards::OnBattlefield>>,
-) {
-    for answered in answers.read() {
-        let actions::Choice::Pick(choice) = &answered.choice else {
-            continue;
-        };
-        if choice.id != LEGEND {
-            continue;
-        }
-        let actions::Action::Choose(chosen) = &answered.answer else {
-            continue;
-        };
-        for other in
-            choice.fixed().into_iter().flatten().copied().filter(|other| !chosen.contains(other))
-        {
-            if permanents.get(other).is_err() {
-                continue;
-            }
-            burials.to_graveyard(other, CAUSE);
-        }
-        **performed = true;
-    }
+    Ok(rest)
 }
 
 #[cfg(test)]

@@ -27,6 +27,7 @@ pub mod rule_interpreters;
 pub mod rules;
 pub(crate) use rule_interpreters::{datalog, rust};
 mod rules_plugin;
+pub mod sdk;
 pub mod stack;
 pub mod statics;
 #[cfg(feature = "testing")]

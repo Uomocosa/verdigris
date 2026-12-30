@@ -1,4 +1,6 @@
 pub mod action;
+pub mod actor;
+pub mod adapter;
 pub mod ask_queue;
 pub mod attempt;
 pub mod candidate;
@@ -21,6 +23,7 @@ pub mod effect_output;
 pub mod effect_performer;
 pub mod entering_choices_made;
 pub mod evaluator;
+pub mod events;
 #[cfg(feature = "testing")]
 pub mod expected_targets;
 pub mod follow_up;
@@ -29,6 +32,7 @@ pub mod game_builder;
 pub mod game_history;
 pub mod game_mut;
 pub mod game_rng;
+pub mod game_view;
 pub mod holders;
 pub mod hook_queue;
 pub mod mana_pool;
@@ -38,6 +42,7 @@ pub mod modifications_cache;
 pub mod move_announcer;
 #[cfg(feature = "testing")]
 pub mod move_destination;
+pub mod outcome;
 pub mod pair_numbering;
 #[cfg(feature = "testing")]
 pub mod pass_budget;
@@ -47,6 +52,7 @@ pub mod pick_choice;
 pub mod player_view;
 pub mod players;
 pub mod priority;
+pub mod question;
 pub mod recorded_event;
 pub mod resolution_may_state;
 pub mod rule_registry;
@@ -64,4 +70,5 @@ pub mod test_card;
 pub mod test_player_actions;
 pub mod trigger_queue;
 pub mod turn_state;
+pub mod view_source;
 pub mod zone_lookup;

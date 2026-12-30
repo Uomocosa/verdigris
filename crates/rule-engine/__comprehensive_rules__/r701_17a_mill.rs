@@ -1,11 +1,8 @@
-use crate::events;
-use bevy::prelude::{Entity, MessageReader, MessageWriter, Query};
+use bevy::ecs::schedule::ScheduleConfigs;
+use bevy::ecs::system::ScheduleSystem;
 
-use crate::Did;
-use crate::LIBRARY;
-use crate::Resolve;
-use crate::zones;
-use vocabulary::logic::event::Event;
+use crate::sdk;
+use crate::sdk::traits::cards::Cards;
 
 /// 701.17a For a player to mill a number of cards, that player puts that many cards from the top
 /// of their library into their graveyard.
@@ -16,26 +13,16 @@ use vocabulary::logic::event::Event;
 /// If given the choice to do so, they can’t choose to take that action. If instructed to do so,
 /// they mill as many as possible. Similarly, the player can’t pay a cost that includes milling a
 /// number of cards greater than the number of cards in their library.
-pub fn r701_17a_mill(
-    mut mills: MessageReader<Resolve<events::Mill>>,
-    mut moves_to_graveyard: zones::MoveAnnouncer,
-    mut did_mills: MessageWriter<Did<events::Mill>>,
-    zones: zones::ZoneLookup,
-    zone_contents: Query<&zones::ZoneContents>,
-) {
-    for mill in mills.read() {
-        let Some(library) = zones.find(LIBRARY, Some(mill.player)) else {
-            continue;
-        };
-        let milled_from_top: Vec<Entity> = zone_contents.get(library).map_or_default(|contents| {
-            let requested = usize::try_from(mill.amount).unwrap_or(usize::MAX);
-            contents.iter().take(requested).copied().collect()
-        });
-        for card in milled_from_top {
-            moves_to_graveyard.to_graveyard(card, events::Mill::ID);
-        }
-        did_mills.write(Did(**mill));
-    }
+pub fn r701_17a_mill() -> ScheduleConfigs<ScheduleSystem> {
+    sdk::Adapter::events::<sdk::MillInstruction>(mill)
+}
+
+fn mill(game: &sdk::GameView, events: &sdk::Events) -> sdk::Outcome {
+    events
+        .resolving::<sdk::MillInstruction>()
+        .into_iter()
+        .map(|mill| game.library(mill.player).top(mill.amount).put_into(sdk::ZoneKind::Graveyard))
+        .collect()
 }
 
 #[cfg(test)]
