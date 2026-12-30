@@ -1,7 +1,7 @@
 use crate::full;
 use crate::{CardFace, Change, Pictures};
 
-pub fn svg(face: &CardFace, pictures: &Pictures) -> String {
+pub fn svg(face: &CardFace, pictures: &Pictures, device_size: Option<(u32, u32)>) -> String {
     let colors = full::FrameColors::for_frame(face.frame);
     let text_box = full::Page::text_box_svg(face, pictures, colors.text_box, &face.rules_text);
     let field_path = full::Page::field_path();
@@ -80,7 +80,7 @@ pub fn svg(face: &CardFace, pictures: &Pictures) -> String {
         field_h = full::constants::FIELD_HEIGHT,
         noise_opacity = colors.noise_opacity,
         line = colors.line,
-        art = full::Page::art_svg(face, pictures),
+        art = full::Page::art_svg(face, pictures, device_size),
         title_bar = full::Page::bar_svg(
             face,
             full::constants::TITLE_Y,

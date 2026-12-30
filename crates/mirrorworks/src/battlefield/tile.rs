@@ -6,8 +6,13 @@ pub struct Tile;
 
 #[atomic_delegates]
 impl Tile {
-    pub fn svg(face: &CardFace, pictures: &Pictures) -> String {}
-    pub fn art_svg(face: &CardFace, pictures: &Pictures) -> String {}
+    pub fn svg(face: &CardFace, pictures: &Pictures, device_size: Option<(u32, u32)>) -> String {}
+    pub fn art_svg(
+        face: &CardFace,
+        pictures: &Pictures,
+        device_size: Option<(u32, u32)>,
+    ) -> String {
+    }
     pub fn badges_svg(face: &CardFace, pictures: &Pictures) -> String {}
     pub fn counters_svg(face: &CardFace) -> String {}
     pub fn power_toughness_width(face: &CardFace, pictures: &Pictures) -> f32 {}
@@ -50,7 +55,7 @@ mod tests {
             credits: None,
         };
         let pictures = Pictures::default();
-        let svg = Tile::svg(&face(), &pictures);
+        let svg = Tile::svg(&face(), &pictures, None);
         assert!(svg.contains("viewBox=\"0 0 140 110\""));
         assert!(svg.contains("#175636"));
         assert!(svg.contains("Colossal Dreadmaw"));
@@ -60,7 +65,7 @@ mod tests {
         assert!(svg.contains(">+\u{32}<"));
         assert!(svg.contains("feColorMatrix"));
         assert!(svg.contains("0.29502 0.3861 0.03888"));
-        assert!(Tile::art_svg(&face(), &pictures).contains("height=\"73\""));
+        assert!(Tile::art_svg(&face(), &pictures, None).contains("height=\"73\""));
         assert!(Tile::badges_svg(&face(), &pictures).contains("translate(6 89)"));
         assert!(Tile::power_toughness_svg(&face(), &pictures).contains("6/6"));
         assert_eq!(Tile::power_toughness_width(&face(), &pictures), 42.0);
@@ -79,7 +84,7 @@ mod tests {
         let mut long = face();
         long.name = "A Very Long Name Indeed Yes Indeed It Really Is".to_owned();
         long.is_tapped = false;
-        let long_svg = Tile::svg(&long, &pictures);
+        let long_svg = Tile::svg(&long, &pictures, None);
         assert!(long_svg.contains('\u{2026}'));
         assert!(!long_svg.contains("A Very Long Name Indeed Yes Indeed It Really Is"));
         let mut many_badges = face();

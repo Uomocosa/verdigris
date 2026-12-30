@@ -84,20 +84,15 @@ impl CardFace {
 }
 
 impl CardFace {
-    pub(crate) fn round_div(numerator: i64, denominator: i64) -> i64 {
-        if numerator >= 0 {
-            numerator.saturating_add(denominator.div_euclid(2)).div_euclid(denominator)
-        } else {
-            Self::round_div(numerator.saturating_neg(), denominator).saturating_neg()
-        }
-    }
-}
-
-impl CardFace {
-    pub(crate) fn svg(&self, shape: Shape, pictures: &Pictures) -> String {
+    pub(crate) fn svg(
+        &self,
+        shape: Shape,
+        pictures: &Pictures,
+        device_size: Option<(u32, u32)>,
+    ) -> String {
         match shape {
-            Shape::Battlefield => battlefield::Tile::svg(self, pictures),
-            Shape::Full => full::Page::svg(self, pictures),
+            Shape::Battlefield => battlefield::Tile::svg(self, pictures, device_size),
+            Shape::Full => full::Page::svg(self, pictures, device_size),
         }
     }
 }
@@ -130,41 +125,6 @@ impl CardFace {
     }
 
     pub(crate) fn noise_tile(href: &str) -> Option<Arc<Vec<u8>>> {}
-
-    pub(crate) fn inside_rounded(
-        dx: i64,
-        dy: i64,
-        left: f32,
-        top: f32,
-        right: f32,
-        bottom: f32,
-        rx: f32,
-        ry: f32,
-    ) -> bool {
-    }
-
-    pub(crate) fn paste_rows(
-        pixmap: &mut tiny_skia::Pixmap,
-        source: &tiny_skia::Pixmap,
-        paste_x: i64,
-        paste_y: i64,
-        clip_left: i64,
-        clip_top: i64,
-        clip_right: i64,
-        clip_bottom: i64,
-        corners: Option<(f32, f32, f32, f32, f32, f32)>,
-    ) -> bool {
-    }
-
-    pub(crate) fn overlay_art(
-        pixmap: &mut tiny_skia::Pixmap,
-        face: &CardFace,
-        shape: Shape,
-        pictures: &Pictures,
-        width_px: u32,
-        height_px: u32,
-    ) -> bool {
-    }
 }
 
 #[cfg(test)]
@@ -229,7 +189,7 @@ mod tests {
             face.picture_key(Shape::Battlefield, 140, &pictures),
             buffed.picture_key(Shape::Battlefield, 140, &pictures)
         );
-        let battlefield_svg = face.svg(Shape::Battlefield, &pictures);
+        let battlefield_svg = face.svg(Shape::Battlefield, &pictures, None);
         assert!(battlefield_svg.contains("<pattern") && !battlefield_svg.contains("feTurbulence"));
         let tile = CardFace::noise_tile("card-noise:4:1036831949:1036831949").expect("tile");
         let tile_again = CardFace::noise_tile("card-noise:4:1036831949:1036831949").expect("again");
@@ -305,6 +265,104 @@ mod tests {
                 alphas.iter().min() != alphas.iter().max(),
                 "{href} alpha varies across the tile"
             );
+        }
+    }
+
+    #[test]
+    fn art_stays_under_badges_plate_and_counter() {
+        let face = CardFace {
+            name: "Colossal Dreadmaw".to_owned(),
+            frame: Frame::Green,
+            mana_cost: Vec::new(),
+            type_line: CardFace::printed("Creature"),
+            rules_text: Vec::new(),
+            flavor_text: None,
+            power_toughness: Some(CardFace::printed("6/6")),
+            badges: vec![Badge::Flying, Badge::Trample],
+            counters: vec![Counter {
+                label: "+1/+1".to_owned(),
+                amount: 2,
+            }],
+            is_tapped: false,
+            credits: None,
+        };
+        let image = image::RgbaImage::from_pixel(400, 300, Rgba([40, 90, 220, 255]));
+        let mut bytes = Vec::new();
+        image::DynamicImage::ImageRgba8(image)
+            .write_to(
+                &mut std::io::Cursor::new(&mut bytes),
+                image::ImageFormat::Jpeg,
+            )
+            .expect("jpeg");
+        let with_art = Pictures {
+            art_jpeg: Some(Arc::new(bytes)),
+            ..Pictures::default()
+        };
+        let plain_pictures = Pictures::default();
+        let drawn = face.draw(Shape::Battlefield, 161, &with_art).expect("drawn with art");
+        let plain = face.draw(Shape::Battlefield, 161, &plain_pictures).expect("drawn without art");
+        assert_eq!(
+            drawn.get_pixel(133, 111),
+            plain.get_pixel(133, 111),
+            "plate middle is the same with art as without"
+        );
+        assert_eq!(
+            drawn.get_pixel(144, 30),
+            plain.get_pixel(144, 30),
+            "counter middle is the same with art as without"
+        );
+        let (badge_art, badge_plain) = (drawn.get_pixel(15, 111), plain.get_pixel(15, 111));
+        let Rgba(art_channels) = *badge_art;
+        let Rgba(plain_channels) = *badge_plain;
+        for (art_channel, plain_channel) in art_channels.iter().zip(plain_channels.iter()) {
+            let shift = i16::from(*art_channel) - i16::from(*plain_channel);
+            assert!(
+                shift.unsigned_abs() <= 16,
+                "first badge middle differs by {shift} (badge fill is 95% opaque)"
+            );
+        }
+    }
+
+    #[test]
+    fn full_art_keeps_its_dark_border_with_art() {
+        let face = CardFace {
+            name: "Colossal Dreadmaw".to_owned(),
+            frame: Frame::Green,
+            mana_cost: Vec::new(),
+            type_line: CardFace::printed("Creature"),
+            rules_text: Vec::new(),
+            flavor_text: None,
+            power_toughness: Some(CardFace::printed("6/6")),
+            badges: Vec::new(),
+            counters: Vec::new(),
+            is_tapped: false,
+            credits: None,
+        };
+        let image = image::RgbaImage::from_pixel(626, 457, Rgba([40, 90, 220, 255]));
+        let mut bytes = Vec::new();
+        image::DynamicImage::ImageRgba8(image)
+            .write_to(
+                &mut std::io::Cursor::new(&mut bytes),
+                image::ImageFormat::Jpeg,
+            )
+            .expect("jpeg");
+        let with_art = Pictures {
+            art_jpeg: Some(Arc::new(bytes)),
+            ..Pictures::default()
+        };
+        let plain_pictures = Pictures::default();
+        let drawn = face.draw(Shape::Full, 744, &with_art).expect("drawn with art");
+        let plain = face.draw(Shape::Full, 744, &plain_pictures).expect("drawn without art");
+        for (x, y) in [(372, 116), (372, 578), (56, 347), (687, 347)] {
+            assert_eq!(
+                drawn.get_pixel(x, y),
+                plain.get_pixel(x, y),
+                "art border pixel at ({x}, {y}) is the same with art as without"
+            );
+            let Rgba([red, green, blue, _]) = *drawn.get_pixel(x, y);
+            for channel in [red, green, blue] {
+                assert!(channel <= 40, "art border pixel at ({x}, {y}) is dark");
+            }
         }
     }
 

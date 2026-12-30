@@ -58,20 +58,19 @@ pub fn draw(
         }
         _ => None,
     };
-    let svg = face.svg(shape, pictures);
-    let options = CardFace::svg_options(pictures, art_size);
-    let tree = usvg::Tree::from_str(&svg, &options).ok()?;
-    let mut pixmap = tiny_skia::Pixmap::new(width_px, height_px)?;
     let width_units = f32::from(u16::try_from(width_px).ok()?);
     let (canvas_w, canvas_h) = shape.units();
     let scale_x = width_units / canvas_w;
     let scale_y = f32::from(u16::try_from(height_px).ok()?) / canvas_h;
+    let svg = face.svg(shape, pictures, Some((width_px, height_px)));
+    let options = CardFace::svg_options(pictures, art_size);
+    let tree = usvg::Tree::from_str(&svg, &options).ok()?;
+    let mut pixmap = tiny_skia::Pixmap::new(width_px, height_px)?;
     resvg::render(
         &tree,
         tiny_skia::Transform::from_scale(scale_x, scale_y),
         &mut pixmap.as_mut(),
     );
-    let _ = CardFace::overlay_art(&mut pixmap, face, shape, pictures, width_px, height_px);
     RgbaImage::from_raw(width_px, height_px, pixmap.data().to_vec())
 }
 

@@ -42,3 +42,10 @@
   762x557 art exceeds the 626x457 source, so that reference is itself soft (a
   direct Lanczos resize of the source agrees with our full-card art within
   0-8%). Numbers and timings in the c2 report.
+
+### Round 4 (art under badges and plate again)
+
+- The art is back inside the SVG at its drawing-order place; `overlay_art`, `paste_rows` and `inside_rounded` are deleted. `draw` passes the device size down (`CardFace::svg` -> `Tile::svg`/`Page::svg` -> `art_svg`); with it, `art_svg` places the `<image>` on whole device pixels: width/height in card units are the resized PNG's pixels divided by the scale, x/y are the focus position (battlefield 50% x / 30% y, full centre; crops unchanged) rounded to whole device pixels then divided by the scale. Without a device size (tests, measuring callers) the old fractional cover placement is kept. Clip path and dark border stay as they were.
+- resvg 0.49 draws a raster image as a pattern (`resvg-0.49.0/src/image.rs`: `OptimizeQuality` -> Bicubic, `CrispEdges`/`Pixelated` -> Nearest), and a 1:1 Bicubic sample still blurred (84% of reference). The placed `<image>` therefore carries `style="image-rendering:crisp-edges"` (usvg 0.49 skips that value as a plain attribute, `parser/svgtree/parse.rs`, and honours it in `style=""`), giving 99-100% of the battlefield reference and 100% of a direct Lanczos resize on the full card. A tapped card's art goes through the tapped filter again and measures 93-95%.
+- Lanczos3 and the cache of 64 are unchanged. Timings (release, best of 20, load ~8-11): battlefield 161 px 3.82 ms, full 300 px 9.31 ms — no slower than round 3.
+- New tests: a battlefield card with badges, a counter and a plate draws the same plate/counter centre pixels with art as without (badge centre within the 5% its 95% fill opacity lets through), and the full card's dark art border pixel on each of the four sides is the same with art as without.

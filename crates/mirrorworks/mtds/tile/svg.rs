@@ -3,7 +3,7 @@ use std::fmt::Write as _;
 use crate::battlefield;
 use crate::{CardFace, Pictures};
 
-pub fn svg(face: &CardFace, pictures: &Pictures) -> String {
+pub fn svg(face: &CardFace, pictures: &Pictures, device_size: Option<(u32, u32)>) -> String {
     let colors = battlefield::FrameColors::for_frame(face.frame);
     let card_w = battlefield::constants::CARD_WIDTH;
     let card_h = battlefield::constants::CARD_HEIGHT;
@@ -54,7 +54,7 @@ pub fn svg(face: &CardFace, pictures: &Pictures) -> String {
         colors.noise_opacity,
         band_bottom - 1.0,
     );
-    inner.push_str(&battlefield::Tile::art_svg(face, pictures));
+    inner.push_str(&battlefield::Tile::art_svg(face, pictures, device_size));
     inner.push_str(&battlefield::Tile::name_bar_svg(
         face,
         pictures,

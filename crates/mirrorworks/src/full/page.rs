@@ -6,8 +6,13 @@ pub struct Page;
 
 #[atomic_delegates]
 impl Page {
-    pub fn svg(face: &CardFace, pictures: &Pictures) -> String {}
-    pub fn art_svg(face: &CardFace, pictures: &Pictures) -> String {}
+    pub fn svg(face: &CardFace, pictures: &Pictures, device_size: Option<(u32, u32)>) -> String {}
+    pub fn art_svg(
+        face: &CardFace,
+        pictures: &Pictures,
+        device_size: Option<(u32, u32)>,
+    ) -> String {
+    }
     pub fn mana_svg(face: &CardFace, pictures: &Pictures) -> String {}
     pub fn set_symbol_svg(pictures: &Pictures) -> (String, f32) {}
     pub fn plate_svg(face: &CardFace) -> String {}
@@ -92,7 +97,7 @@ mod tests {
             mana_symbols_dir: dir,
             ..Pictures::default()
         };
-        let svg = Page::svg(&face, &pictures);
+        let svg = Page::svg(&face, &pictures, None);
         assert!(svg.contains("viewBox=\"0 0 744 1040\""));
         assert!(svg.contains("#2f7a4d"));
         assert!(svg.contains("Colossal Dreadmaw"));
@@ -103,7 +108,7 @@ mod tests {
         assert!(Page::mana_svg(&face, &pictures).contains("<g"));
         assert!(Page::plate_svg(&face).contains("6/6"));
         assert!(Page::credits_svg(&face).contains("TST"));
-        assert!(Page::art_svg(&face, &pictures).contains("<rect"));
+        assert!(Page::art_svg(&face, &pictures, None).contains("<rect"));
         assert!(Page::credits_svg(&face).contains("C 1"));
         let mut plain = face.clone();
         plain.credits = Some(Credits {
