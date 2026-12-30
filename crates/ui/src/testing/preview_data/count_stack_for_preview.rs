@@ -9,6 +9,7 @@ pub fn count_stack_for_preview(label: &str, count: usize) -> views::CountStack {
         top: None,
         card_height: layout::HAND_CARD_HEIGHT_DESIGN,
         on_hover: None,
+        hidden_top: false,
     }
 }
 

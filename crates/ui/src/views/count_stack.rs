@@ -17,6 +17,7 @@ pub struct CountStack {
     pub top: Option<CardSnapshot>,
     pub card_height: f32,
     pub on_hover: Option<views::HoverResolver>,
+    pub hidden_top: bool,
 }
 
 #[atomic_delegates]
@@ -94,6 +95,7 @@ mod tests {
                     top: None,
                     card_height: HAND_CARD_HEIGHT,
                     on_hover: None,
+                    hidden_top: false,
                 }
                 .into_any_element()
             }),
@@ -110,6 +112,7 @@ mod tests {
                     top: Some(top),
                     card_height: HAND_CARD_HEIGHT,
                     on_hover: None,
+                    hidden_top: false,
                 }
                 .into_any_element()
             }),
@@ -136,6 +139,7 @@ mod tests {
             top: None,
             card_height: HAND_CARD_HEIGHT,
             on_hover: None,
+            hidden_top: false,
         };
         assert_eq!(stack.label, "Library");
         assert_eq!(stack.count, 20);

@@ -11,6 +11,9 @@ pub fn refresh(
     let next_toast = rejected.map(|rejection| format!("{rejection:?}"));
     let next_snapshot = view.engine.snapshot();
     let changed = next_snapshot != view.snapshot || next_toast != view.toast;
+    if next_snapshot != view.snapshot {
+        view.advance_motion(&next_snapshot);
+    }
     view.snapshot = next_snapshot;
     view.toast = next_toast;
     if changed {

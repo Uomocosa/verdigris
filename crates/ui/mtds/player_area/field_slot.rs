@@ -86,6 +86,11 @@ pub fn field_slot(
             PlayerArea::field_group_tile(area, top, *count, tile_width, tile_height, faces)
         }
     };
+    let tile = if area.hidden.contains(&top_entity) {
+        div().opacity(0.0).child(tile).into_any_element()
+    } else {
+        tile
+    };
     div()
         .relative()
         .flex()

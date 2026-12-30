@@ -18,13 +18,13 @@ pub fn fan_card_face(
     spawn_from: f32,
     visible: usize,
     is_hovered: bool,
-    scales: (f32, f32, f32, f32),
+    scales: (f32, f32, f32, f32, bool),
     on_click: Option<views::ClickHandler>,
     cache: &CardImageCache,
     scale_factor: f32,
     renderer: gpui::SvgRenderer,
 ) -> AnyElement {
-    let (scale, fan_scale, hover_scale, card_height_design) = scales;
+    let (scale, fan_scale, hover_scale, card_height_design, is_hidden) = scales;
     if card.visibility != CardVisibility::Front {
         return views::HandFan::scaled_card_face(
             card,
@@ -62,40 +62,42 @@ pub fn fan_card_face(
     let tilt_from = views::HandFan::tilt_at(spawn_from, visible);
     let shadows = cards::CardPicture::actionable_shadows(card, width);
     let cost_symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost());
-    div()
-        .with_spring(
-            ("hand-fan-tilt", bits),
-            SpringAnimation::new(FAN_SPRING).to(tilt).from(tilt_from),
-            move |tilted, degrees| {
-                let mut face = div().id(bits).relative().w(px(width)).h(px(height));
-                if !cost_symbols.is_empty() {
-                    face = face.child(
-                        cards::CostPlate {
-                            width,
-                            mana_symbols: cost_symbols.clone(),
-                        }
-                        .element(&renderer, scale_factor),
-                    );
-                }
-                face = face.child(cards::TiltedImage {
-                    source: source.clone(),
-                    degrees,
-                    width,
-                    height,
-                });
-                face =
-                    face.rounded(px(cards::HandCard::corner_radius(width))).shadow(shadows.clone());
-                if let Some(on_click) = on_click.clone() {
-                    face = face.on_click(
-                        move |event: &ClickEvent, window: &mut Window, app: &mut App| {
-                            on_click(event, window, app);
-                        },
-                    );
-                }
-                tilted.child(face)
-            },
-        )
-        .into_any_element()
+    let face = div().with_spring(
+        ("hand-fan-tilt", bits),
+        SpringAnimation::new(FAN_SPRING).to(tilt).from(tilt_from),
+        move |tilted, degrees| {
+            let mut face = div().id(bits).relative().w(px(width)).h(px(height));
+            if !cost_symbols.is_empty() {
+                face = face.child(
+                    cards::CostPlate {
+                        width,
+                        mana_symbols: cost_symbols.clone(),
+                    }
+                    .element(&renderer, scale_factor),
+                );
+            }
+            face = face.child(cards::TiltedImage {
+                source: source.clone(),
+                degrees,
+                width,
+                height,
+            });
+            face = face.rounded(px(cards::HandCard::corner_radius(width))).shadow(shadows.clone());
+            if let Some(on_click) = on_click.clone() {
+                face = face.on_click(
+                    move |event: &ClickEvent, window: &mut Window, app: &mut App| {
+                        on_click(event, window, app);
+                    },
+                );
+            }
+            tilted.child(face)
+        },
+    );
+    if is_hidden {
+        div().opacity(0.0).child(face).into_any_element()
+    } else {
+        face.into_any_element()
+    }
 }
 
 // no test_usage necessary

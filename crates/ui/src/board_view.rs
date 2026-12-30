@@ -1,6 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
-use gpui::{AnyElement, Context, FocusHandle, IntoElement, Render, Window};
+use gpui::{AnyElement, Context, FocusHandle, IntoElement, ParentElement, Render, Styled, Window};
 use verdigris_rule_engine::actions;
 use verdigris_rule_engine::testing;
 use verdigris_rule_engine::turns;
@@ -9,12 +9,18 @@ use crate::cards;
 use crate::layout;
 use crate::views::{self, CardClickResolver, CardClickTarget};
 use crate::{
-    BoardLayout, BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot, constants, settings,
+    BoardLayout, BoardMotion, BoardSnapshot, CardSnapshot, EngineHost, PlacedCard, PlayerSnapshot,
+    ZoneKind, constants, settings,
 };
 
 pub struct BoardView {
     pub engine: EngineHost,
     pub snapshot: BoardSnapshot,
+    pub motion: BoardMotion,
+    pub motion_start: Option<std::time::Instant>,
+    pub motion_layout: BoardLayout,
+    pub last_layout: BoardLayout,
+    pub last_places: Vec<PlacedCard>,
     pub toast: Option<String>,
     pub hovered: Option<Entity>,
     pub is_about_open: bool,
@@ -26,9 +32,16 @@ pub struct BoardView {
 impl From<EngineHost> for BoardView {
     fn from(mut engine: EngineHost) -> Self {
         let snapshot = engine.snapshot();
+        let layout = BoardLayout::from_viewport(1280.0, 800.0);
+        let last_places = BoardMotion::placements(&snapshot, &layout);
         Self {
             engine,
             snapshot,
+            motion: BoardMotion::default(),
+            motion_start: None,
+            motion_layout: layout.clone(),
+            last_layout: layout,
+            last_places,
             toast: None,
             hovered: None,
             is_about_open: false,
@@ -45,17 +58,6 @@ impl Render for BoardView {
 }
 
 impl BoardView {
-    #[must_use]
-    pub fn submit(
-        &mut self,
-        player: testing::TestPlayer,
-        action: actions::Action,
-    ) -> Option<actions::Rejected> {
-        let rejected = self.engine.submit(player, action);
-        self.snapshot = self.engine.snapshot();
-        rejected
-    }
-
     pub fn apply(
         &mut self,
         player: testing::TestPlayer,
@@ -97,9 +99,9 @@ impl BoardView {
         self.apply(player, action, cx);
     }
 
-    pub fn new_game(&mut self, cx: &mut Context<Self>) {
-        self.engine = EngineHost::new_two_player();
-        self.refresh(None, cx);
+    pub fn clear_motion(&mut self) {
+        self.motion = BoardMotion::default();
+        self.motion_start = None;
     }
 
     #[must_use]
@@ -121,6 +123,15 @@ impl BoardView {
 #[atomic_delegates]
 impl BoardView {
     pub fn start_card_image_refresh(&mut self, cx: &Context<Self>) {}
+    #[must_use]
+    pub fn submit(
+        &mut self,
+        player: testing::TestPlayer,
+        action: actions::Action,
+    ) -> Option<actions::Rejected> {
+    }
+    pub fn new_game(&mut self, cx: &mut Context<Self>) {}
+    pub fn advance_motion(&mut self, next: &BoardSnapshot) {}
 }
 
 impl BoardView {
@@ -170,6 +181,8 @@ impl BoardView {
         layout: &BoardLayout,
         on_card_click: &views::CardClickResolver,
         on_hover: &views::HoverResolver,
+        hidden: &[Vec<Entity>],
+        life_from: &[Option<i32>],
     ) -> (views::PlayerArea, views::PlayerArea) {
     }
     pub(crate) fn player_area(
@@ -179,7 +192,67 @@ impl BoardView {
         on_hover: views::HoverResolver,
         layout: &BoardLayout,
         is_opponent: bool,
+        hidden: Vec<Entity>,
+        life_from: Option<i32>,
     ) -> views::PlayerArea {
+    }
+    pub(crate) fn motion_overlay(
+        motion: &BoardMotion,
+        elapsed_ms: u32,
+        scale_factor: f32,
+        cache: &cards::CardImageCache,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn action_bar_for(
+        view: &BoardView,
+        layout: &BoardLayout,
+        on_pass: views::ClickHandler,
+        on_next: views::ClickHandler,
+        on_attack: views::ClickHandler,
+    ) -> views::ActionBar {
+    }
+    pub(crate) fn expire_motion(
+        &mut self,
+        width: f32,
+        height: f32,
+    ) -> ([Vec<Entity>; 2], [Option<i32>; 2]) {
+    }
+    pub(crate) fn at_centre(
+        face: gpui::AnyElement,
+        rect: layout::Rect,
+        rotated_width: f32,
+        rotated_height: f32,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn card_layer(
+        card: &CardSnapshot,
+        zone: ZoneKind,
+        rect: layout::Rect,
+        cache: &cards::CardImageCache,
+        scale_factor: f32,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn battlefield_picture(
+        card: &CardSnapshot,
+        rect: layout::Rect,
+        degrees: f32,
+        cache: &cards::CardImageCache,
+        scale_factor: f32,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn full_picture(
+        card: &CardSnapshot,
+        rect: layout::Rect,
+        cache: &cards::CardImageCache,
+        scale_factor: f32,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn at_rect(face: gpui::AnyElement, rect: layout::Rect) -> gpui::AnyElement {}
+    pub(crate) fn motion_child(
+        view: &BoardView,
+        scale_factor: f32,
+        cache: cards::CardImageCache,
+    ) -> gpui::AnyElement {
     }
     pub(crate) fn phase_bar(
         board: &BoardSnapshot,
@@ -270,6 +343,23 @@ impl BoardView {
     }
 }
 
+impl BoardView {
+    pub(crate) fn with_opacity(face: gpui::AnyElement, opacity: f32) -> gpui::AnyElement {
+        if opacity >= 1.0 {
+            face
+        } else {
+            gpui::div().opacity(opacity).child(face).into_any_element()
+        }
+    }
+
+    pub(crate) fn corner_for(zone: ZoneKind, width: f32) -> f32 {
+        match zone {
+            ZoneKind::Battlefield => cards::BattlefieldCard::corner_radius(width),
+            _ => width * constants::CARD_CORNER_RATIO,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::{App, AppContext as _, IntoElement as _};
@@ -280,7 +370,7 @@ mod tests {
     use crate::testing;
     use crate::testing::{PreviewBoardState, PreviewElement};
     use crate::views;
-    use crate::{BoardView, EngineHost, settings};
+    use crate::{BoardLayout, BoardMotion, BoardView, EngineHost, settings};
 
     #[test]
     fn board_view_ui_png_preview() {
@@ -310,6 +400,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -337,6 +432,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -372,6 +472,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -425,6 +530,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -457,6 +567,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -479,6 +594,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -499,6 +619,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -527,6 +652,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -554,6 +684,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -591,6 +726,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -618,6 +758,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -651,6 +796,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -679,6 +829,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -706,6 +861,11 @@ mod tests {
                         about_focus: None,
                         is_first_run_open: false,
                         first_run_download: settings::DownloadMode::default(),
+                        motion: BoardMotion::default(),
+                        motion_start: None,
+                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
+                        last_places: Vec::new(),
                     })
                     .into();
                 view.into_any_element()
@@ -890,6 +1050,156 @@ mod tests {
     #[case(turns::Step::Cleanup, "Cleanup")]
     fn every_step_has_its_short_name(#[case] step: turns::Step, #[case] expected: &str) {
         assert_eq!(BoardView::step_label(step), expected);
+    }
+
+    #[test]
+    fn board_view_b4_play_mp4_preview() {
+        let config = testing::preview_config(1280, 800);
+        testing::PreviewMotion::reset_play();
+        let scene = GpuiScene {
+            name: "board_view_b4_play".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|cx| {
+                    let view = testing::board_view_for_preview(PreviewBoardState::BusyBoard);
+                    testing::PreviewMotion::capture(cx.weak_entity());
+                    view
+                })
+                .into()
+            },
+            states: vec![GpuiState {
+                label: "busy board".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "cast a creature".to_owned(),
+                frames: 36,
+                fps: 30,
+                apply: testing::PreviewMotion::apply,
+            }),
+        };
+        scene.run(&config).expect("B4 play MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b4_tap_mp4_preview() {
+        let config = testing::preview_config(1280, 800);
+        testing::PreviewMotion::reset_tap();
+        let scene = GpuiScene {
+            name: "board_view_b4_tap".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|cx| {
+                    let view = testing::board_view_for_preview(PreviewBoardState::BusyBoard);
+                    testing::PreviewMotion::capture(cx.weak_entity());
+                    view
+                })
+                .into()
+            },
+            states: vec![GpuiState {
+                label: "busy board".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "tap a forest".to_owned(),
+                frames: 36,
+                fps: 30,
+                apply: testing::PreviewMotion::apply,
+            }),
+        };
+        scene.run(&config).expect("B4 tap MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b4_destroy_mp4_preview() {
+        let config = testing::preview_config(1280, 800);
+        testing::PreviewMotion::reset_destroy();
+        let scene = GpuiScene {
+            name: "board_view_b4_destroy".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|cx| {
+                    let view = BoardView::from(testing::motion_destroy_engine());
+                    testing::PreviewMotion::capture(cx.weak_entity());
+                    view
+                })
+                .into()
+            },
+            states: vec![GpuiState {
+                label: "murder in hand".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "murder the spider".to_owned(),
+                frames: 40,
+                fps: 30,
+                apply: testing::PreviewMotion::apply,
+            }),
+        };
+        scene.run(&config).expect("B4 destroy MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b4_draw_mp4_preview() {
+        let config = testing::preview_config(1280, 800);
+        testing::PreviewMotion::reset_draw();
+        let scene = GpuiScene {
+            name: "board_view_b4_draw".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|cx| {
+                    let view = BoardView::from(testing::motion_draw_engine());
+                    testing::PreviewMotion::capture(cx.weak_entity());
+                    view
+                })
+                .into()
+            },
+            states: vec![GpuiState {
+                label: "own upkeep".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "two draws".to_owned(),
+                frames: 52,
+                fps: 30,
+                apply: testing::PreviewMotion::apply,
+            }),
+        };
+        scene.run(&config).expect("B4 draw MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b4_pulse_mp4_preview() {
+        let config = testing::preview_config(1280, 800);
+        testing::PreviewMotion::reset_pulse();
+        let scene = GpuiScene {
+            name: "board_view_b4_pulse".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|cx| {
+                    let view = testing::board_view_for_preview(PreviewBoardState::BusyBoard);
+                    testing::PreviewMotion::capture(cx.weak_entity());
+                    view
+                })
+                .into()
+            },
+            states: vec![GpuiState {
+                label: "priority with the busy board".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "the priority glow breathes".to_owned(),
+                frames: 48,
+                fps: 30,
+                apply: testing::PreviewMotion::apply,
+            }),
+        };
+        scene.run(&config).expect("B4 pulse MP4 preview");
     }
 
     #[test]

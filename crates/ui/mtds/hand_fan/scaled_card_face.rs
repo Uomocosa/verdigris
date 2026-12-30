@@ -6,6 +6,7 @@ use gpui::{
 use crate::CardSnapshot;
 use crate::CardVisibility;
 use crate::cards;
+use crate::constants;
 use crate::views;
 
 pub fn scaled_card_face(
@@ -42,10 +43,10 @@ pub fn scaled_card_face(
             .id(("fan-card-back", card.entity.to_bits()))
             .w(px(width))
             .h(px(card_height_design * scale))
-            .rounded(px(width * views::CARD_CORNER_RATIO))
+            .rounded(px(width * constants::CARD_CORNER_RATIO))
             .overflow_hidden()
             .child(views::CountStack::back_layer(
-                width * views::CARD_CORNER_RATIO,
+                width * constants::CARD_CORNER_RATIO,
                 width,
                 card_height_design * scale,
                 scale_factor,

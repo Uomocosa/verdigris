@@ -2,6 +2,7 @@ pub mod about_panel;
 pub mod action_bar;
 pub mod battlefield_card;
 pub mod board_layout;
+pub mod board_motion;
 pub mod board_view;
 pub mod card_image_cache;
 pub mod card_image_manifest;

@@ -19,6 +19,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
         is_opponent,
         on_card_click,
         on_hover,
+        hidden,
         ..
     } = view;
 
@@ -54,6 +55,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                 hovered: None,
                 on_hover: hover,
                 entering: Vec::new(),
+                hidden: Vec::new(),
                 scale: fan_layout.scale,
                 card_height_design: fan_layout.hand_card_height_design,
                 hover_scale: fan_layout.hand_hover_scale,
@@ -67,6 +69,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
             fan.card_height_design = layout.hand_card_height_design;
             fan.hover_scale = layout.hand_hover_scale;
             fan.hover_lift_design = layout.hand_hover_lift_design;
+            fan.hidden = hidden.clone();
             if fan.cards != hand {
                 fan.retarget(hand.clone());
                 cx.notify();

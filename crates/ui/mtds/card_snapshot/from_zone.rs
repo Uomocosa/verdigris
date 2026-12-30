@@ -19,6 +19,26 @@ pub fn from_zone(
         _ => CardVisibility::Front,
     };
     let zone_entity = game.zone_entity(owner, zone);
+    let mut predecessor: std::collections::HashMap<Entity, Entity> =
+        std::collections::HashMap::new();
+    let _mapped = game.with_query::<(Entity, &zones::LeftZone), usize>(|found| {
+        for (old, zones::LeftZone(new)) in found.iter() {
+            predecessor.insert(*new, old);
+        }
+        predecessor.len()
+    });
+    let origin_of = |entity: Entity| {
+        let mut current = entity;
+        let mut guard = predecessor.len().saturating_add(1);
+        while let Some(old) = predecessor.get(&current).copied() {
+            if old == current || guard == 0 {
+                break;
+            }
+            guard = guard.saturating_sub(1);
+            current = old;
+        }
+        current
+    };
     let mut snapshots: Vec<CardSnapshot> = game.with_query::<(
         Entity,
         &cards::CardDefinition,
@@ -50,6 +70,7 @@ pub fn from_zone(
         std::collections::BTreeMap::new()
     };
     for snapshot in &mut snapshots {
+        snapshot.origin_entity = origin_of(snapshot.entity);
         snapshot.current_power_toughness = game.pt(snapshot.entity);
         if snapshot.visibility == CardVisibility::Front {
             snapshot.current_characteristics =

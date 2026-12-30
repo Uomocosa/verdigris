@@ -4,9 +4,7 @@ use crate::CardVisibility;
 use crate::cards;
 use crate::constants;
 use crate::layout;
-use crate::views::{
-    BADGE_BACKGROUND, CARD_BORDER, CARD_CORNER_RATIO, CREAM_TEXT, CountStack, PlayerArea,
-};
+use crate::views::{BADGE_BACKGROUND, CARD_BORDER, CREAM_TEXT, CountStack, PlayerArea};
 
 pub fn hidden_hand_strip(area: &PlayerArea, scale_factor: f32) -> AnyElement {
     let layout = &area.layout;
@@ -32,7 +30,7 @@ pub fn hidden_hand_strip(area: &PlayerArea, scale_factor: f32) -> AnyElement {
         .children(shown.iter().enumerate().map(|(index, card)| {
             let rect = layout.opponent_hand_card_rect(index, count);
             let left = rect.x - first.x;
-            match card.visibility {
+            let face = match card.visibility {
                 CardVisibility::Front => div()
                     .absolute()
                     .left(px(left))
@@ -49,18 +47,29 @@ pub fn hidden_hand_strip(area: &PlayerArea, scale_factor: f32) -> AnyElement {
                     .top(px(0.0))
                     .w(px(card_width))
                     .h(px(card_height))
-                    .rounded(px(card_width * CARD_CORNER_RATIO))
+                    .rounded(px(card_width * constants::CARD_CORNER_RATIO))
                     .overflow_hidden()
                     .border(px(1.0))
                     .border_color(rgb(CARD_BORDER))
                     .child(CountStack::back_layer(
-                        card_width * CARD_CORNER_RATIO,
+                        card_width * constants::CARD_CORNER_RATIO,
                         card_width,
                         card_height,
                         scale_factor,
                     ))
                     .into_any_element(),
                 CardVisibility::Hidden => div().into_any_element(),
+            };
+            if area.hidden.contains(&card.entity) {
+                div()
+                    .absolute()
+                    .left(px(left))
+                    .top(px(0.0))
+                    .opacity(0.0)
+                    .child(face)
+                    .into_any_element()
+            } else {
+                face
             }
         }))
         .child(

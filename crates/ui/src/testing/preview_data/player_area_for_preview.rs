@@ -14,6 +14,8 @@ pub fn player_area_for_preview(snapshot: &PlayerSnapshot) -> views::PlayerArea {
         hand: snapshot.hand.clone(),
         is_opponent: false,
         has_priority: false,
+        hidden: Vec::new(),
+        life_from: None,
         on_card_click: None,
         on_hover: None,
         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),

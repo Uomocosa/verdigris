@@ -39,6 +39,7 @@ pub fn fan_card(
     let entity = card.entity;
     let report = view.on_hover.clone();
     let scale_card = card.clone();
+    let is_hidden = view.hidden.contains(&card.entity);
     let images = cx
         .try_global::<cards::CardImageCache>()
         .cloned()
@@ -78,6 +79,7 @@ pub fn fan_card(
                                         fan_scale,
                                         hover_scale,
                                         card_height_design,
+                                        is_hidden,
                                     ),
                                     on_click.clone(),
                                     &images,

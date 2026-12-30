@@ -1,0 +1,49 @@
+use crate::BoardMotion;
+
+use crate::TapMotion;
+use crate::layout;
+
+#[must_use]
+pub fn tap_rect_at(tap: &TapMotion, elapsed_ms: u32) -> layout::Rect {
+    let t = BoardMotion::local_t(elapsed_ms, tap.delay_ms, tap.duration_ms);
+    BoardMotion::lerp_rect(tap.from_rect, tap.to_rect, BoardMotion::ease_out(t))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::TapMotion;
+    use crate::layout;
+    use crate::testing;
+
+    use crate::BoardMotion;
+
+    #[test]
+    fn test_usage() {
+        let card = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let tap = TapMotion {
+            from_card: card.clone(),
+            to_card: card,
+            seat: 0,
+            from_rect: layout::Rect {
+                x: 0.0,
+                y: 0.0,
+                width: 10.0,
+                height: 10.0,
+            },
+            to_rect: layout::Rect {
+                x: 100.0,
+                y: 0.0,
+                width: 10.0,
+                height: 10.0,
+            },
+            angle_from: 0.0,
+            angle_to: 12.0,
+            grey_from: 0.0,
+            grey_to: 1.0,
+            delay_ms: 0,
+            duration_ms: 160,
+        };
+        assert_eq!(BoardMotion::tap_rect_at(&tap, 0).x, 0.0);
+        assert_eq!(BoardMotion::tap_rect_at(&tap, 160).x, 100.0);
+    }
+}

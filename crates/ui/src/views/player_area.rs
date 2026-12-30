@@ -17,6 +17,8 @@ pub struct PlayerArea {
     pub hand: Vec<CardSnapshot>,
     pub is_opponent: bool,
     pub has_priority: bool,
+    pub hidden: Vec<Entity>,
+    pub life_from: Option<i32>,
     pub on_card_click: Option<views::CardClickResolver>,
     pub on_hover: Option<views::HoverResolver>,
     pub layout: layout::BoardLayout,
@@ -31,13 +33,20 @@ impl RenderOnce for PlayerArea {
 impl PlayerArea {
     pub(crate) fn hidden_hand_strip(&self, scale_factor: f32) -> gpui::AnyElement {}
 
-    pub(crate) fn avatar_shadows(has_priority: bool, scale: f32) -> Vec<gpui::BoxShadow> {}
+    pub(crate) fn avatar_shadows(
+        has_priority: bool,
+        scale: f32,
+        strength: f32,
+    ) -> Vec<gpui::BoxShadow> {
+    }
 
     pub(crate) fn life_text_size(life: i32, scale: f32) -> f32 {}
 
     pub(crate) fn person_outline(scale: f32) -> gpui::AnyElement {}
 
     pub(crate) fn avatar(&self) -> gpui::AnyElement {}
+
+    pub(crate) fn life_text(&self) -> gpui::AnyElement {}
 
     pub(crate) fn piles(&self) -> gpui::AnyElement {}
 
@@ -89,7 +98,7 @@ mod tests {
 
     #[test]
     fn player_area_ui_png_preview() {
-        let config = testing::preview_config(1280, 400);
+        let config = testing::preview_config(1280, 800);
         let elements = [
             (PlayerAreaPreviewState::OpeningSeat, "opening seat"),
             (
@@ -113,6 +122,8 @@ mod tests {
                         hand: snapshot.hand.clone(),
                         is_opponent: false,
                         has_priority: false,
+                        hidden: Vec::new(),
+                        life_from: None,
                         on_card_click: None,
                         on_hover: None,
                         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
@@ -127,6 +138,8 @@ mod tests {
                         hand: snapshot.hand.clone(),
                         is_opponent: true,
                         has_priority: false,
+                        hidden: Vec::new(),
+                        life_from: None,
                         on_card_click: None,
                         on_hover: None,
                         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
@@ -138,6 +151,38 @@ mod tests {
         .collect();
         let scene = testing::preview_scene("player_area", Kind::Component, elements);
         scene.run(&config).expect("player area PNG previews");
+    }
+
+    #[test]
+    fn player_area_ui_mp4_preview() {
+        use lele_gpui_preview::scene::GpuiTimeline;
+
+        let config = testing::preview_config(1280, 800);
+        let elements = vec![PreviewElement {
+            label: "priority pulse and counting life".to_owned(),
+            build: Box::new(move |_cx: &mut App| {
+                let snapshot =
+                    testing::player_snapshot_for_preview(PlayerAreaPreviewState::OpeningSeat);
+                let mut area = testing::player_area_for_preview(&snapshot);
+                area.has_priority = true;
+                area.life_from = Some(17);
+                area.life = 20;
+                area.into_any_element()
+            }),
+        }];
+        let timeline = GpuiTimeline {
+            label: "the avatar breathes".to_owned(),
+            frames: 48,
+            fps: 30,
+            apply: testing::PreviewMotion::apply_live,
+        };
+        let scene = testing::preview_scene_with_timeline(
+            "player_area",
+            Kind::Component,
+            elements,
+            timeline,
+        );
+        scene.run(&config).expect("player area MP4 preview");
     }
 
     #[test]
@@ -155,6 +200,8 @@ mod tests {
             hand: snapshot.hand,
             is_opponent: false,
             has_priority: false,
+            hidden: Vec::new(),
+            life_from: None,
             on_card_click: None,
             on_hover: None,
             layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
