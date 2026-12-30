@@ -13,59 +13,64 @@ where
     S: IntoSystem<(), Out, Marker> + Send + 'static,
     Out: IntoOutcome + Send + Sync + 'static,
 {
-    let id = id.to_owned();
+    let placement = sdk::RulePlacement::of(id);
     rules.changes.push(sdk::PluginChange::Replace {
-        id: id.clone(),
-        apply: Box::new(move |app: &mut App| match id.as_str() {
-            "701.17a" => {
-                app.add_systems(
-                    Update,
-                    system
-                        .pipe(sdk::bevy_systems::carry_events::carry_events::<events::Mill, Out>)
-                        .in_set(Rule("701.17a")),
-                );
-            }
-            "704.5j" => {
-                app.add_systems(
-                    StateBasedActions,
-                    system
-                        .pipe(move |In(out): In<Out>, mut actor: sdk::Actor| {
-                            actor.carry_outcome(
-                                out.into_outcome(),
-                                rules::EventId("704.5j/legend-rule"),
-                            );
-                        })
-                        .in_set(Rule("704.5j")),
-                );
-            }
-            "704.5f" => {
-                app.add_systems(
-                    StateBasedActions,
-                    system
-                        .pipe(move |In(out): In<Out>, mut actor: sdk::Actor| {
-                            actor.carry_outcome(
-                                out.into_outcome(),
-                                rules::EventId("704.5f/zero-toughness"),
-                            );
-                        })
-                        .in_set(Rule("704.5f")),
-                );
-            }
-            "704.5a" => {
-                app.add_systems(
-                    StateBasedActions,
-                    system
-                        .pipe(sdk::bevy_systems::carry_state_based::carry_state_based::<Out>)
-                        .in_set(Rule("704.5a")),
-                );
-            }
-            _ => {
-                app.add_systems(
-                    Update,
-                    system
-                        .pipe(sdk::bevy_systems::carry_state_based::carry_state_based::<Out>)
-                        .in_set(Rule("121.1")),
-                );
+        id: id.to_owned(),
+        apply: Box::new(move |app: &mut App| {
+            let Some(placement) = placement else {
+                return;
+            };
+            match placement.carry {
+                sdk::RuleCarry::Mill => {
+                    if placement.schedule == sdk::RuleSchedule::Update {
+                        app.add_systems(
+                            Update,
+                            system
+                                .pipe(
+                                    sdk::bevy_systems::carry_events::carry_events::<
+                                        events::Mill,
+                                        Out,
+                                    >,
+                                )
+                                .in_set(Rule(placement.id)),
+                        );
+                    }
+                }
+                sdk::RuleCarry::StateBased(cause) => {
+                    let carried = system.pipe(move |In(out): In<Out>, mut actor: sdk::Actor| {
+                        actor.carry_outcome(out.into_outcome(), rules::EventId(cause));
+                    });
+                    match placement.schedule {
+                        sdk::RuleSchedule::Update => {
+                            app.add_systems(Update, carried.in_set(Rule(placement.id)));
+                        }
+                        sdk::RuleSchedule::StateBasedActions => {
+                            app.add_systems(StateBasedActions, carried.in_set(Rule(placement.id)));
+                        }
+                    }
+                }
+                sdk::RuleCarry::Generic => match placement.schedule {
+                    sdk::RuleSchedule::Update => {
+                        app.add_systems(
+                            Update,
+                            system
+                                .pipe(
+                                    sdk::bevy_systems::carry_state_based::carry_state_based::<Out>,
+                                )
+                                .in_set(Rule(placement.id)),
+                        );
+                    }
+                    sdk::RuleSchedule::StateBasedActions => {
+                        app.add_systems(
+                            StateBasedActions,
+                            system
+                                .pipe(
+                                    sdk::bevy_systems::carry_state_based::carry_state_based::<Out>,
+                                )
+                                .in_set(Rule(placement.id)),
+                        );
+                    }
+                },
             }
         }),
     });

@@ -2,6 +2,4 @@
 pub enum ApplyError {
     #[error("unknown rule: {0}")]
     UnknownRule(String),
-    #[error("rule {0} cannot be replaced with an SDK function in this trial")]
-    NotReplaceable(String),
 }

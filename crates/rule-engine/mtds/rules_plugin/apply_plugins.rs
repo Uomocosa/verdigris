@@ -6,13 +6,18 @@ use crate::StateBasedActions;
 use crate::sdk;
 
 pub fn apply_plugins(app: &mut App, plugins: &[sdk::Plugin]) -> Result<(), sdk::ApplyError> {
-    const KNOWN: &[(&str, bool, bool)] = &[
-        ("121.1", true, false),
-        ("701.17a", true, true),
-        ("704.5j", false, true),
-        ("704.5a", false, true),
-        ("704.5f", false, true),
-    ];
+    let remove_rule =
+        |app: &mut App, placement: sdk::RulePlacement| -> Result<usize, sdk::ApplyError> {
+            let unknown = || sdk::ApplyError::UnknownRule(placement.id.to_owned());
+            match placement.schedule {
+                sdk::RuleSchedule::Update => app
+                    .remove_systems_in_set(Update, Rule(placement.id), RemoveSystemsOnly)
+                    .map_err(|_| unknown()),
+                sdk::RuleSchedule::StateBasedActions => app
+                    .remove_systems_in_set(StateBasedActions, Rule(placement.id), RemoveSystemsOnly)
+                    .map_err(|_| unknown()),
+            }
+        };
     let mut collected = sdk::PluginRules::default();
     for plugin in plugins {
         plugin(&mut collected);
@@ -20,37 +25,20 @@ pub fn apply_plugins(app: &mut App, plugins: &[sdk::Plugin]) -> Result<(), sdk::
     for change in collected.changes {
         match change {
             sdk::PluginChange::Replace { id, apply } => {
-                let Some(&(known_id, in_update, replaceable)) =
-                    KNOWN.iter().find(|(known_id, ..)| *known_id == id.as_str())
-                else {
+                let Some(placement) = sdk::RulePlacement::of(&id) else {
                     return Err(sdk::ApplyError::UnknownRule(id));
                 };
-                if !replaceable {
-                    return Err(sdk::ApplyError::NotReplaceable(id.clone()));
-                }
-                let removed = if in_update {
-                    app.remove_systems_in_set(Update, Rule(known_id), RemoveSystemsOnly)
-                } else {
-                    app.remove_systems_in_set(StateBasedActions, Rule(known_id), RemoveSystemsOnly)
-                };
-                removed.map_err(|_| sdk::ApplyError::UnknownRule(known_id.to_owned()))?;
+                remove_rule(app, placement)?;
                 apply(app);
             }
             sdk::PluginChange::Add { apply } => {
                 apply(app);
             }
             sdk::PluginChange::Remove { id } => {
-                let Some(&(known_id, in_update, _)) =
-                    KNOWN.iter().find(|(known_id, ..)| *known_id == id.as_str())
-                else {
+                let Some(placement) = sdk::RulePlacement::of(&id) else {
                     return Err(sdk::ApplyError::UnknownRule(id));
                 };
-                let removed = if in_update {
-                    app.remove_systems_in_set(Update, Rule(known_id), RemoveSystemsOnly)
-                } else {
-                    app.remove_systems_in_set(StateBasedActions, Rule(known_id), RemoveSystemsOnly)
-                };
-                removed.map_err(|_| sdk::ApplyError::UnknownRule(known_id.to_owned()))?;
+                remove_rule(app, placement)?;
             }
         }
     }
@@ -222,6 +210,23 @@ mod tests {
         apply_plugins(&mut app, &[plugin]).unwrap();
         assert!(matches!(
             app.remove_systems_in_set(Update, Rule("701.17a"), RemoveSystemsOnly),
+            Ok(1)
+        ));
+    }
+
+    #[test]
+    fn any_known_rule_can_be_replaced_not_only_mill() {
+        fn draw_nothing(_events: sdk::Events) -> Outcome {
+            Outcome::nothing()
+        }
+        fn plugin(rules: &mut sdk::PluginRules) {
+            rules.replace("121.1", draw_nothing);
+        }
+        let mut app = App::new();
+        app.add_plugins(RulesPlugin);
+        apply_plugins(&mut app, &[plugin]).unwrap();
+        assert!(matches!(
+            app.remove_systems_in_set(Update, Rule("121.1"), RemoveSystemsOnly),
             Ok(1)
         ));
     }
