@@ -95,11 +95,11 @@ impl FrameColors {
                 noise_opacity: 0.5,
             },
             Frame::Land => Self {
-                frame_top: "#c9b18a",
-                frame_bottom: "#8a6f45",
-                bar_top: "#f3e9d2",
-                bar_bottom: "#d8c49c",
-                line: "#5f4a26",
+                frame_top: "#cabf94",
+                frame_bottom: "#8d8059",
+                bar_top: "#f4f2e2",
+                bar_bottom: "#d4ceb2",
+                line: "#564c31",
                 noise_frequency_x: 0.1,
                 noise_frequency_y: 0.1,
                 noise_seed: 4,
@@ -126,5 +126,11 @@ mod tests {
             FrameColors::for_frame(Frame::Blue).frame_top,
             green.frame_top
         );
+        let land = FrameColors::for_frame(Frame::Land);
+        assert_eq!(land.frame_top, "#cabf94");
+        assert_eq!(land.frame_bottom, "#8d8059");
+        assert_eq!(land.bar_top, "#f4f2e2");
+        assert_eq!(land.bar_bottom, "#d4ceb2");
+        assert_eq!(land.line, "#564c31");
     }
 }
