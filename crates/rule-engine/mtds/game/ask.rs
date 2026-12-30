@@ -94,7 +94,7 @@ mod tests {
             .run_system_once(move |game: Game| {
                 let copies = game.all(
                     vocabulary::card_text::permanent()
-                        & vocabulary::logic::Filter::supertype(vocabulary::LEGENDARY),
+                        & vocabulary::card_text::supertype(vocabulary::LEGENDARY),
                 );
                 let groups = copies
                     .group_by(|a, b| a.name() == b.name() && a.controller() == b.controller());

@@ -41,7 +41,7 @@ mod tests {
 
     use crate::sdk::WasmCards;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, HAND, PLUS_ONE_PLUS_ONE, counters, mana};
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND, PLUS_ONE_PLUS_ONE, counters, mana};
 
     const GUEST: &[u8] = include_bytes!("../../tests/fixtures/wasm_cards_guest/custom_cards.wasm");
 
@@ -94,7 +94,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: casting Moss Librarian from a hand that also holds Quiet Lantern is rejected CannotCast, although each loaded card casts alone, both native twins cast from one hand, and the loaded definitions re-serialize to the native bytes; expected: both plugin cards cast and interact as the brief's scenario describes; fix: investigate push_cast_actions building its program from the first candidate (mtds/solver/push_cast_actions.rs) and any first-game/global cache state in legal-actions computation"]
     fn plugin_cards_are_cast_and_do_what_they_say() -> TestResult {
         let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
         let loaded = wasm.load().unwrap();
@@ -112,9 +111,13 @@ mod tests {
             p1.pass_priority(),
             p2.pass_priority(),
         ])?;
+        let buried = game.player(p1).cards_in(GRAVEYARD).exactly::<3>(GRIZZLY_BEARS)?;
+        game.play([p1.arrange_graveyard(buried)])?;
         game.play([p1.cast(lantern).pass_priority(), p2.pass_priority()])?;
+        let [lantern_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly_named::<1>("Quiet Lantern")?;
         game.play([
-            p1.activate_ability(lantern.activated_ability()).pass_priority(),
+            p1.activate_ability(lantern_on_battlefield.activated_ability()).pass_priority(),
             p2.pass_priority(),
             p1.pass_priority(),
             p2.pass_priority(),

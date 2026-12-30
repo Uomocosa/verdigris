@@ -51,7 +51,7 @@ mod tests {
                 assert_eq!(
                     all(
                         &game,
-                        permanent() & vocabulary::logic::Filter::supertype(vocabulary::LEGENDARY)
+                        permanent() & vocabulary::card_text::supertype(vocabulary::LEGENDARY)
                     )
                     .len(),
                     1
@@ -59,7 +59,7 @@ mod tests {
                 assert_eq!(all(&game, creature()).len(), 2);
                 let legendary = all(
                     &game,
-                    permanent() & vocabulary::logic::Filter::supertype(vocabulary::LEGENDARY),
+                    permanent() & vocabulary::card_text::supertype(vocabulary::LEGENDARY),
                 );
                 let isamaru = legendary.first().expect("the legendary permanent");
                 assert_eq!(isamaru.controller(), p1.id);
