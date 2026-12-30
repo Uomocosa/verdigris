@@ -63,6 +63,18 @@ impl CardFace {
         options: &usvg::Options,
     ) -> Option<(f32, f32)> {
     }
+
+    #[must_use]
+    pub fn measure_styled_text(
+        text: &str,
+        size: f32,
+        weight: u16,
+        family: &str,
+        style: &str,
+        letter_spacing: f32,
+        options: &usvg::Options,
+    ) -> Option<(f32, f32)> {
+    }
 }
 
 #[rustfmt::skip]

@@ -1,6 +1,7 @@
 mod cached_picture;
 mod draw;
 mod font_database;
+mod measure_styled_text;
 mod measure_text;
 mod noise_texture;
 mod noise_tile;
@@ -10,6 +11,7 @@ mod svg_options;
 pub use cached_picture::cached_picture;
 pub use draw::draw;
 pub use font_database::font_database;
+pub use measure_styled_text::measure_styled_text;
 pub use measure_text::measure_text;
 pub use noise_texture::noise_texture;
 pub use noise_tile::noise_tile;
