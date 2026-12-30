@@ -202,7 +202,7 @@ mod tests {
     }
 
     #[test]
-    fn a_plugin_keyword_mills_when_its_creature_deals_combat_damage() -> TestResult {
+    fn whenever_this_creature_overgrows_it_gains_life() -> TestResult {
         let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
         let handed = wasm.load().unwrap();
         let mut known = KnownCards::from(vec![CardDefinition::from(LIGHTNING_BOLT)]);
@@ -258,90 +258,6 @@ mod tests {
         let combat_buried: Vec<_> =
             buried_all.iter().filter(|card| !buried.contains(card)).copied().collect();
         assert_eq!(combat_buried.len(), 2, "overgrow milled two more cards");
-        game.play([p1.arrange_graveyard([combat_buried[0], combat_buried[1]])])?;
-        game.pass_priority()?;
-        game.pass_priority()?;
-        game.pass_priority()?;
-        game.pass_priority()?;
-        game.pass_priority()?;
-        game.pass_priority()?;
-        game.expect([
-            P1.battlefield([
-                moss_definition,
-                lantern_definition,
-                CardDefinition::from(GRIZZLY_BEARS),
-            ])
-            .graveyard([
-                CardDefinition::from(GRIZZLY_BEARS),
-                CardDefinition::from(GRIZZLY_BEARS),
-                CardDefinition::from(GRIZZLY_BEARS),
-                CardDefinition::from(GRIZZLY_BEARS),
-                CardDefinition::from(GRIZZLY_BEARS),
-            ])
-            .hand([CardDefinition::from(GRIZZLY_BEARS)])
-            .life(20),
-            P2.life(16),
-        ])?;
-        assert!(
-            game.get::<counters::Counters>(moss_on_battlefield)
-                .is_none_or(|held| held.get(PLUS_ONE_PLUS_ONE) == 0),
-            "known bug: gaining life when the Librarian overgrew put no counter (see ignored test)"
-        );
-        assert_eq!(
-            game.pt(moss_on_battlefield),
-            Some(crate::pt!(2, 4)),
-            "1/3 +1/+1 from the Lantern; the counter from overgrowing is the known bug below"
-        );
-        Ok(())
-    }
-
-    #[test]
-    #[ignore = "known bug: OVERGROWS trigger does not fire when a resolving overgrow ability mills (P1 stays at 20, no +1/+1 counter); expected: the mill by that ability is OVERGROWS by 608.2/by_ability and 701.17a, so the Librarian gains 1 life and gets a counter; fix: push provided triggers for Did<Mill> (no 701.17 trigger rule exists) and stamp the keyword id as the mill's cause in perform_life_effects"]
-    fn whenever_this_creature_overgrows_it_gains_life() -> TestResult {
-        let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
-        let handed = wasm.load().unwrap();
-        let mut known = KnownCards::from(vec![CardDefinition::from(LIGHTNING_BOLT)]);
-        known.apply(&handed).unwrap();
-        let moss_definition = known.get("Moss Librarian").unwrap().clone();
-        let lantern_definition = known.get("Quiet Lantern").unwrap().clone();
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([GRIZZLY_BEARS])
-                .hand([moss_definition.clone(), lantern_definition.clone()])
-                .mana_pool(mana![3, G]),
-            P2,
-        ]);
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        let [moss] = game.player(p1).cards_in(HAND).exactly_named::<1>("Moss Librarian")?;
-        let [lantern] = game.player(p1).cards_in(HAND).exactly_named::<1>("Quiet Lantern")?;
-        game.play([
-            p1.cast(moss).pass_priority(),
-            p2.pass_priority(),
-            p1.pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        let buried = game.player(p1).cards_in(GRAVEYARD).exactly::<3>(GRIZZLY_BEARS)?;
-        game.play([p1.arrange_graveyard(buried)])?;
-        game.play([p1.cast(lantern).pass_priority(), p2.pass_priority()])?;
-        let [moss_on_battlefield] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly_named::<1>("Moss Librarian")?;
-        game.play([p1.end_turn(), p2.end_turn()])?;
-        game.play([p2.pass_to(turns::Step::Upkeep)])?;
-        game.play([p1.end_turn(), p2.end_turn()])?;
-        game.play([p1.pass_to(turns::Step::Upkeep)])?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([moss_on_battlefield, bears]),
-        ])?;
-        game.pass_priority()?;
-        game.pass_priority()?;
-        game.pass_priority()?;
-        game.pass_priority()?;
-        game.pass_priority()?;
-        game.pass_priority()?;
-        let buried_all = game.player(p1).cards_in(GRAVEYARD).exactly::<5>(GRIZZLY_BEARS)?;
-        let combat_buried: Vec<_> =
-            buried_all.iter().filter(|card| !buried.contains(card)).copied().collect();
         game.play([p1.arrange_graveyard([combat_buried[0], combat_buried[1]])])?;
         game.pass_priority()?;
         game.pass_priority()?;

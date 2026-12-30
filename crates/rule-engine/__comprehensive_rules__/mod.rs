@@ -111,6 +111,7 @@ pub mod r701_10a_r701_10b_double_power;
 pub mod r701_12d_exchange;
 pub mod r701_13a_exile_from_top;
 pub mod r701_17a_mill;
+pub mod r701_17a_mill_triggers;
 pub mod r701_19a_regenerate;
 pub mod r701_20a_reveal_top;
 pub mod r701_20e_look_at_top;

@@ -40,6 +40,37 @@ check and its tests). No engine rule changes, no new dependency.
   but does not fire in play yet: no host rule pushes provided triggers for a
   mill, and the mill's cause may not be the keyword id. Recorded as a known bug
   (ignored test in sdk::wasm_cards); fixing it is engine work outside this trial.
+  (Round 2 fixed this: see below.)
 - Keyword ids are not yet checked for collisions between plugins (see report
   task 4 proposals); two plugins using `moss/overgrow` with different abilities
   today both load, last card list wins per card, keywords are card data.
+
+## 2026-12-30 round 2 (newkeyword: a trigger on a mill fires)
+
+### Agreed with the user
+
+Round 1's unmet goal: the ignored `whenever_this_creature_overgrows_it_gains_life`
+test must pass. Landing on `plugin-sdk-trial` as in round 1.
+
+### Changed
+
+- New rule `r701_17a_mill_triggers` (`__comprehensive_rules__/`): reads
+  `Did<events::Mill>` and calls `TriggerQueue::push_provided`, mirroring
+  `r119_9_life_gain_triggers`; registered in the settle pipeline trigger chain
+  beside it. No stamping added: a resolving keyword ability already writes its
+  keyword id as the mill's cause (608.2, `r608_2_r608_2c_resolve`).
+- The two overgrow scenarios in `sdk::wasm_cards` merged into the one
+  `whenever_this_creature_overgrows_it_gains_life` test (life 21, +1/+1
+  counter), un-ignored.
+- Guest `overgrow.rs`: the round-1 "Known gap" doc paragraph removed; guest
+  rebuilt (89,611 bytes, as round 1; only line-number data shifted).
+
+### Heads-up for other branches
+
+- `events::Mill` still carries no source and no actual count milled (only the
+  instructed amount), so a mill from an empty library triggers as written;
+  whether that is a mill event is unsettled by 701.17 (see the rule's
+  `# Notes`). Both are follow-ups, not done here.
+- No native mill-watcher card exists yet (no `MILL` definition in vocabulary,
+  no fixture): proposed in the round-2 report (Lo and Li, Royal Advisors),
+  outside this round's leash.

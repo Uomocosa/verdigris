@@ -15,10 +15,6 @@ pub fn overgrow(n: u32) -> Keyword {
 /// `events::Mill` carries no source, only the milling player, the amount and the
 /// `cause`, so the subject is the milling player (`Mill::HOLDER`, 701.17a) and
 /// `by_ability(OVERGROW)` is what ties the mill to this keyword.
-///
-/// Known gap (host): a trigger on this definition does not fire yet when overgrow
-/// mills — no host rule pushes provided triggers for a mill. The definition itself
-/// is plain data once erased, and crosses the boundary like any other card text.
 pub const OVERGROWS: Definition<events::Mill> =
     Definition::new(OVERGROWS_ID, default);
 
