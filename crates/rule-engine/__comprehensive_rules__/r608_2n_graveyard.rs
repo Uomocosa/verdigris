@@ -1,4 +1,6 @@
-use bevy::prelude::{Commands, MessageReader, ParamSet, Query, Res, With};
+use std::collections::HashSet;
+
+use bevy::prelude::{Commands, Entity, MessageReader, ParamSet, Query, Res, With};
 
 use crate::GameMut;
 use crate::RESOLUTION_CAUSE;
@@ -17,7 +19,9 @@ use crate::zones;
 /// The put into the graveyard is announced as a move, so a replacement effect can replace it
 /// (614.1a): rebound (702.88a, “instead of putting it into your graveyard as it resolves, exile
 /// it”; see the rebound keyword file), buyback (702.27a) and Leyline of the Void are written
-/// on their cards, not read here.
+/// on their cards, not read here. Two `Resolution` messages for the same object in one frame
+/// (the 800.4a release writes one before the setup pipeline and `resolve_effects` re-writes one
+/// when the held rest is done) finish it once, not twice.
 pub fn r608_2n_graveyard(
     mut resolutions: MessageReader<stack::Resolution>,
     mut graveyards: zones::MoveAnnouncer,
@@ -31,8 +35,12 @@ pub fn r608_2n_graveyard(
     mut game_and_answers: ParamSet<(GameMut, rules::Rules)>,
 ) {
     let may = may.into_inner();
+    let mut finished: HashSet<Entity> = HashSet::new();
     for resolution in resolutions.read() {
         let spell = **resolution;
+        if !finished.insert(spell) {
+            continue;
+        }
         bevy::log::trace!(
             target: "verdigris::608.2n",
             ?spell,

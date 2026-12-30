@@ -1,16 +1,20 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, Entity, MessageWriter, Query, With};
+use bevy::prelude::{Commands, Entity, MessageWriter, Query, ResMut, With};
 
 use crate::Attempt;
 use crate::Did;
 use crate::EXILE;
 use crate::FACE_DOWN_CONSPIRACY;
 use crate::GameMut;
+use crate::STACK;
+use crate::actions;
 use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
+use crate::stack;
+use crate::turns;
 use crate::zones;
 
 const CAUSE: rules::EventId = rules::EventId("800.4a/player-left");
@@ -30,16 +34,33 @@ const REVEAL_CAUSE: rules::EventId = rules::EventId("702.106e/reveal-conspiracy"
 /// must be revealed to all players. At the end of each game, all face-down conspiracy cards must
 /// be revealed to all players.
 ///
+/// 800.4f If an object requires a player who has left the game to pay a cost or choose whether to
+/// pay a cost, that cost is not paid.
+///
+/// 800.4g If an object requires a player who has left the game to make a choice other than
+/// whether to pay a cost, the controller of the object chooses another player to make that
+/// choice. If the original choice was to be made by an opponent of the controller of the object,
+/// that player chooses another opponent if possible.
+///
 /// # Notes
 ///
 /// 702.106e’s reveal of a leaving player’s face-down conspiracies runs first in the chain below,
 /// before their objects leave the game.
 ///
 /// Implemented here: all objects owned by a player who left leave the game, objects still
-/// controlled by that player are exiled, and priority passes to the next player in turn order
-/// who’s still in the game. Not implemented: “any effects which give that player control of any
-/// objects or players end”; “Then, if that player controlled any objects on the stack not
-/// represented by cards, those objects cease to exist”.
+/// controlled by that player are exiled, every request held for that player is released (below),
+/// and priority passes to the next player in turn order who’s still in the game. Not implemented:
+/// “any effects which give that player control of any objects or players end”; “Then, if that
+/// player controlled any objects on the stack not represented by cards, those objects cease to
+/// exist”.
+///
+/// The release, before priority passes on: a held request whose player has left counts as
+/// answered with nothing chosen (a search finds nothing, a choice chooses nothing), a held may
+/// counts as declined, and a held payment counts as not paid (800.4f, “that cost is not paid”),
+/// so a spell or ability still on the stack goes on with the rest of its instructions. If the
+/// held spell or ability itself is gone from the stack, every hold it had is cleared instead.
+/// Difference from 800.4g: “the controller of the object chooses another player to make that
+/// choice” is not done; no other player is asked to answer in the leaver’s place.
 ///
 /// Zones are spawned in `mtds/game_builder/spawn_game.rs`: exile is one ownerless zone shared
 /// by all players (400.1); the battlefield is still per-player (a 400.1 difference, queued).
@@ -48,6 +69,8 @@ pub fn r800_4a_priority_of_a_player_who_left() -> ScheduleConfigs<ScheduleSystem
         reveal_face_down_conspiracies_of_players_who_left,
         objects_owned_by_players_who_left,
         objects_controlled_by_players_who_left_are_exiled,
+        requests_held_for_players_who_left_are_released,
+        offers_held_for_players_who_left_are_dropped,
         priority_passes_to_the_next_player_still_in_the_game,
     )
         .chain()
@@ -117,6 +140,158 @@ fn objects_controlled_by_players_who_left_are_exiled(
                 enters_face: None,
                 then: None,
             }));
+        }
+    }
+}
+
+fn held_spell_of(pick: &actions::PickChoice) -> Option<Entity> {
+    let check = match &pick.among {
+        actions::Candidates::Checked { check, .. }
+        | actions::Candidates::Matching { check, .. } => check,
+        actions::Candidates::Fixed(_) => return None,
+    };
+    match check {
+        actions::CandidateCheck::Discard { spell, .. }
+        | actions::CandidateCheck::Choose { spell, .. } => Some(*spell),
+        actions::CandidateCheck::Search(search) => Some(search.spell),
+        actions::CandidateCheck::Look(look) => Some(look.spell),
+        _ => None,
+    }
+}
+
+fn requests_held_for_players_who_left_are_released(
+    mut commands: Commands,
+    mut resolutions: MessageWriter<stack::Resolution>,
+    players: players::Players,
+    mut queue: ResMut<actions::AskQueue>,
+    mut may: ResMut<stack::ResolutionMayState>,
+    mut payment: ResMut<stack::ResolutionPayment>,
+    stacks: Query<&zones::InZone>,
+    zones: zones::ZoneLookup,
+) {
+    let players_who_left = players.players_who_left();
+    if players_who_left.is_empty() {
+        return;
+    }
+    let on_stack =
+        |spell: Entity| stacks.get(spell).is_ok_and(|zone| zones.contains(STACK, **zone));
+    let mut choose_releases: Vec<Entity> = Vec::new();
+    for ask in queue.iter() {
+        let actions::Choice::Pick(pick) = &**ask else {
+            continue;
+        };
+        if players_who_left.contains(&pick.player)
+            && let Some(spell) = held_spell_of(pick)
+        {
+            choose_releases.push(spell);
+        }
+    }
+    queue.retain(|ask| players.is_still_in_the_game(ask.player()));
+    let may = may.as_mut();
+    if let Some((spell, payer, _cost)) = **payment
+        && players_who_left.contains(&payer)
+    {
+        bevy::log::trace!(
+            target: "verdigris::800.4a",
+            ?spell,
+            ?payer,
+            "the player who was to pay a held cost left the game, so the cost is not paid (800.4f)"
+        );
+        **payment = None;
+        if on_stack(spell) {
+            commands.entity(spell).remove::<stack::AwaitingHybridColor>();
+            if may.count_may_as_declined(spell) {
+                resolutions.write(stack::Resolution(spell));
+            }
+        } else {
+            may.drop_hold_for(spell);
+        }
+    }
+    if let Some(spell) = may.pending
+        && may.chooser.is_some_and(|chooser| players_who_left.contains(&chooser))
+    {
+        bevy::log::trace!(
+            target: "verdigris::800.4a",
+            ?spell,
+            "the player who was to answer a held may left the game, so the may counts as declined"
+        );
+        if on_stack(spell) {
+            if may.count_may_as_declined(spell) {
+                resolutions.write(stack::Resolution(spell));
+            }
+        } else {
+            may.drop_hold_for(spell);
+        }
+    }
+    for spell in choose_releases {
+        if may.choose_pending != Some(spell) {
+            continue;
+        }
+        if on_stack(spell) {
+            bevy::log::trace!(
+                target: "verdigris::800.4a",
+                ?spell,
+                "the player who was to answer a held request left the game, so it counts as answered and the rest runs"
+            );
+            if may.answer_choose(spell) {
+                resolutions.write(stack::Resolution(spell));
+            }
+        } else {
+            bevy::log::trace!(
+                target: "verdigris::800.4a",
+                ?spell,
+                "the held spell is no longer on the stack, so the held request is dropped whole"
+            );
+            may.drop_hold_for(spell);
+        }
+    }
+    let held_spells: Vec<Entity> =
+        [may.pending, may.choose_pending].into_iter().flatten().collect();
+    for spell in held_spells {
+        if !on_stack(spell) {
+            may.drop_hold_for(spell);
+        }
+    }
+    if let Some((spell, _, _)) = **payment
+        && !on_stack(spell)
+    {
+        **payment = None;
+        may.drop_hold_for(spell);
+    }
+}
+
+fn offers_held_for_players_who_left_are_dropped(
+    mut resolutions: MessageWriter<stack::Resolution>,
+    players: players::Players,
+    mut pending_tops: ResMut<stack::PendingTopCards>,
+    mut pending_free_casts: ResMut<stack::PendingFreeCasts>,
+    mut attack_costs: ResMut<turns::PendingAttackCosts>,
+    mut may: ResMut<stack::ResolutionMayState>,
+    stacks: Query<&zones::InZone>,
+    zones: zones::ZoneLookup,
+) {
+    let players_who_left = players.players_who_left();
+    if players_who_left.is_empty() {
+        return;
+    }
+    let on_stack =
+        |spell: Entity| stacks.get(spell).is_ok_and(|zone| zones.contains(STACK, **zone));
+    let mut top_card_releases: Vec<Entity> = Vec::new();
+    pending_tops.retain(|entry| {
+        if !players_who_left.contains(&entry.player) && on_stack(entry.spell) {
+            return true;
+        }
+        if players_who_left.contains(&entry.player) && on_stack(entry.spell) {
+            top_card_releases.push(entry.spell);
+        }
+        false
+    });
+    pending_free_casts.retain(|entry| !players_who_left.contains(&entry.player));
+    attack_costs.retain(|entry| !players_who_left.contains(&entry.player));
+    let may = may.as_mut();
+    for spell in top_card_releases {
+        if may.choose_pending == Some(spell) && may.answer_choose(spell) {
+            resolutions.write(stack::Resolution(spell));
         }
     }
 }

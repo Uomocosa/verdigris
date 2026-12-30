@@ -66,8 +66,8 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(9),
-            "8 + r104_1_game_ends is a chain of two (mark_the_game_ended, reveal_face_down_conspiracies)"
+            Some(11),
+            "8 + r104_1_game_ends is a chain of two (mark_the_game_ended, reveal_face_down_conspiracies); +2 requests_held_for_players_who_left_are_released and offers_held_for_players_who_left_are_dropped in the r800_4a chain (800.4a: a held request of a player who left counts as answered, declined or not paid, so the game goes on)"
         );
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),

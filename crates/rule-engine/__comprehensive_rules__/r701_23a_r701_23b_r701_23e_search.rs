@@ -38,11 +38,10 @@ use crate::stack;
 /// releases it once the found cards have moved. Brave the Wilds' shuffle therefore runs after
 /// the pick.
 ///
-/// Known bug: if the searching player leaves the game while the search pick is pending
-/// (800.4a), nothing releases the held rest, so nobody ever gets priority again.
-/// Expected: 800.4a, the player's objects leave and priority passes on in the game that
-/// continues without them; the ignored test
-/// `a_player_who_leaves_during_a_search_does_not_stop_the_game` below records it.
+/// If the searching player leaves the game while the search pick is pending (800.4a), the
+/// general release in `r800_4a_priority_of_a_player_who_left` counts the search as answered
+/// with nothing found and the held rest runs; if the spell itself left the stack with its
+/// caster, it drops the whole hold.
 ///
 /// The found cards are handed to the search's `then` once, all together, as `Created` (a `put`
 /// of them moves them); nothing found applies nothing.
@@ -229,7 +228,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a player who leaves during a library search leaves the game stuck with nobody getting priority again; expected: 800.4a, the game continues without them and priority passes on; fix: one general release for every held request when its player has left, instead of one sweep per rule file"]
     fn a_player_who_leaves_during_a_search_does_not_stop_the_game() -> TestResult {
         let (mut game, [p1, p2, p3]) = MockGame::new([
             P1.battlefield([FOREST]).hand([BRAVE_THE_WILDS]).library([FOREST]).mana_pool(mana![G]),

@@ -23,6 +23,10 @@ pub struct ResolutionMayState {
 #[atomic_delegates]
 impl ResolutionMayState {
     pub(crate) fn answer_choose(&mut self, spell: Entity) -> bool {}
+
+    pub(crate) fn count_may_as_declined(&mut self, spell: Entity) -> bool {}
+
+    pub(crate) fn drop_hold_for(&mut self, spell: Entity) {}
 }
 
 #[cfg(test)]
@@ -35,5 +39,8 @@ mod tests {
     fn test_usage() {
         let mut state = stack::ResolutionMayState::default();
         assert!(!state.answer_choose(Entity::PLACEHOLDER));
+        assert!(!state.count_may_as_declined(Entity::PLACEHOLDER));
+        state.drop_hold_for(Entity::PLACEHOLDER);
+        assert_eq!(state.pending, None);
     }
 }

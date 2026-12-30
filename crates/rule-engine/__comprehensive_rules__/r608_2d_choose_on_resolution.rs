@@ -2,16 +2,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, Res, ResMut};
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, ResMut};
 
-use crate::STACK;
 use crate::actions;
 use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
-use crate::zones;
 use vocabulary::logic;
 
 /// 608.2d If an effect of a spell or ability offers any choices other than choices already made as
@@ -32,9 +30,9 @@ use vocabulary::logic;
 /// with a purpose but no `then` is still asked here; the rule that owns the purpose reads
 /// the `Answered` itself (and, when the legal objects are exactly the count and nothing is
 /// asked, reads the `ChooseRequest`). If the player who was to answer leaves the game
-/// while the choice is pending (800.4a), the request counts as answered here and the
-/// rest runs; if the spell itself left the stack with its caster, the whole hold is
-/// dropped instead.
+/// while the choice is pending (800.4a), the general release in
+/// `r800_4a_priority_of_a_player_who_left` counts the request as answered and the rest
+/// runs; if the spell itself left the stack with its caster, it drops the whole hold.
 ///
 /// While a choice is unanswered, the rest of the resolving effect waits (608.2c, "follows
 /// its instructions in the order written"): `r608_2_r608_2c_resolve` holds the instructions
@@ -212,58 +210,8 @@ fn apply_chosen_objects(
     mut resolutions: MessageWriter<stack::Resolution>,
     mut may: ResMut<stack::ResolutionMayState>,
     rules: rules::Rules,
-    queue: Res<actions::AskQueue>,
-    players: players::Players,
-    stacks: Query<&zones::InZone>,
-    zones: zones::ZoneLookup,
 ) {
     let may = may.as_mut();
-    let queue = queue.into_inner();
-    let players_who_left = players.players_who_left();
-    let requested: Vec<Entity> = queue
-        .iter()
-        .filter_map(|ask| {
-            let actions::Choice::Pick(pick) = &**ask else {
-                return None;
-            };
-            if !players_who_left.contains(&pick.player) {
-                return None;
-            }
-            match &pick.among {
-                actions::Candidates::Checked {
-                    check: actions::CandidateCheck::Choose { spell, .. },
-                    ..
-                } => Some(*spell),
-                _ => None,
-            }
-        })
-        .collect();
-    for spell in requested {
-        if may.choose_pending != Some(spell) || may.choose_outstanding == 0 {
-            continue;
-        }
-        let on_stack = stacks.get(spell).is_ok_and(|zone| zones.contains(STACK, **zone));
-        if on_stack {
-            bevy::log::trace!(
-                target: "verdigris::800.4a",
-                ?spell,
-                "the choosing player left the game, so the choice counts as answered and the rest runs"
-            );
-            release_choose(may, &mut resolutions, spell);
-        } else {
-            bevy::log::trace!(
-                target: "verdigris::800.4a",
-                ?spell,
-                "the held spell is no longer on the stack, so the held choice is dropped whole"
-            );
-            if may.pending == Some(spell) {
-                may.pending = None;
-            }
-            may.choose_pending = None;
-            may.choose_rest = None;
-            may.choose_outstanding = 0;
-        }
-    }
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;

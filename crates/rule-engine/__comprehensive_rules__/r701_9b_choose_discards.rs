@@ -1,10 +1,9 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, Res, ResMut};
+use bevy::prelude::{Entity, MessageReader, MessageWriter, ResMut};
 
 use crate::Attempt;
 use crate::HAND;
-use crate::STACK;
 use crate::actions;
 use crate::effects;
 use crate::events;
@@ -12,7 +11,6 @@ use crate::players;
 use crate::rules;
 use crate::rust;
 use crate::stack;
-use crate::zones;
 use vocabulary::logic::event::Event;
 
 /// 701.9b By default, effects that cause a player to discard a card allow the affected player to
@@ -29,9 +27,9 @@ use vocabulary::logic::event::Event;
 /// is discarded (608.2c, "follows its instructions in the order written"). A discard
 /// nested inside another kind (a conditional branch, `Each`) is not split that way, so
 /// instructions after it can still settle first. If the discarding player leaves the
-/// game while the choice is pending (800.4a), they have no hand to choose from, so the
-/// request counts as answered and the rest runs; if the spell itself left the stack
-/// with its caster, the whole hold is dropped instead.
+/// game while the choice is pending (800.4a), the general release in
+/// `r800_4a_priority_of_a_player_who_left` counts the request as answered and the rest
+/// runs; if the spell itself left the stack with its caster, it drops the whole hold.
 pub fn r701_9b_choose_discards() -> ScheduleConfigs<ScheduleSystem> {
     (ask_which_cards, discard_chosen_cards).chain()
 }
@@ -107,58 +105,8 @@ fn discard_chosen_cards(
     mut discards: MessageWriter<Attempt<events::Discard>>,
     mut resolutions: MessageWriter<stack::Resolution>,
     mut may: ResMut<stack::ResolutionMayState>,
-    queue: Res<actions::AskQueue>,
-    players: players::Players,
-    stacks: Query<&zones::InZone>,
-    zones: zones::ZoneLookup,
 ) {
     let may = may.as_mut();
-    let queue = queue.into_inner();
-    let players_who_left = players.players_who_left();
-    let requested: Vec<Entity> = queue
-        .iter()
-        .filter_map(|ask| {
-            let actions::Choice::Pick(pick) = &**ask else {
-                return None;
-            };
-            if !players_who_left.contains(&pick.player) {
-                return None;
-            }
-            match &pick.among {
-                actions::Candidates::Matching {
-                    check: actions::CandidateCheck::Discard { spell, .. },
-                    ..
-                } => Some(*spell),
-                _ => None,
-            }
-        })
-        .collect();
-    for spell in requested {
-        if may.choose_pending != Some(spell) || may.choose_outstanding == 0 {
-            continue;
-        }
-        let on_stack = stacks.get(spell).is_ok_and(|zone| zones.contains(STACK, **zone));
-        if on_stack {
-            bevy::log::trace!(
-                target: "verdigris::800.4a",
-                ?spell,
-                "the discarding player left the game, so the discard counts as answered and the rest runs"
-            );
-            release(may, &mut resolutions, spell);
-        } else {
-            bevy::log::trace!(
-                target: "verdigris::800.4a",
-                ?spell,
-                "the held spell is no longer on the stack, so the held discard choice is dropped whole"
-            );
-            if may.pending == Some(spell) {
-                may.pending = None;
-            }
-            may.choose_pending = None;
-            may.choose_rest = None;
-            may.choose_outstanding = 0;
-        }
-    }
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;

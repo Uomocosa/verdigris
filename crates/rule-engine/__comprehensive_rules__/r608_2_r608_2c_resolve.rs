@@ -109,14 +109,11 @@ use vocabulary::terms;
 /// the controller is not asked to pick another player. All four pool cards with
 /// `choose(..)` let the controller choose, so none reaches that case.
 ///
-/// Known bug: the same release is missing for a held may question and for a held
-/// library search: if the player who was to answer leaves the game (800.4a; 800.4f
-/// for whether to pay a cost, “that cost is not paid”), nobody gets priority again.
-/// The ignored tests `a_player_who_leaves_during_a_may_question_does_not_stop_the_game`
-/// (here, Bloodbraid Elf's cascade) and
-/// `a_player_who_leaves_during_a_search_does_not_stop_the_game`
-/// (`r701_23a_r701_23b_r701_23e_search`) record it. Fix: one general release for
-/// every held request, instead of one sweep per rule file.
+/// The same general release in `r800_4a_priority_of_a_player_who_left` covers a held may
+/// question and a held library search: if the player who was to answer leaves the game
+/// (800.4a; 800.4f for whether to pay a cost, “that cost is not paid”), the may counts as
+/// declined and a held payment as not paid, and the rest runs; if the held spell itself
+/// left the stack, the whole hold is dropped.
 ///
 /// `settle_rest` drops a follow-up: a `create(..).then(..)` follow-up written before a held
 /// `Choose` in the same effect is discarded (`(None, true)` with the follow-up), and a held rest
@@ -1801,7 +1798,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a player who leaves during a may question (Bloodbraid Elf's cascade) leaves the game stuck with nobody getting priority again; expected: 800.4a, the game continues without them and priority passes on (800.4f for whether to pay a cost: that cost is not paid); fix: one general release for every held request when its player has left, instead of one sweep per rule file"]
     fn a_player_who_leaves_during_a_may_question_does_not_stop_the_game() -> TestResult {
         let (mut game, [p1, p2, p3]) = MockGame::builder().seed(7).players([
             P1.hand([BLOODBRAID_ELF]).mana_pool(mana![2, R, G]).library([GRIZZLY_BEARS]),
