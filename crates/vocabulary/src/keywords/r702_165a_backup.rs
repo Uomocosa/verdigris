@@ -38,11 +38,13 @@ use crate::prelude::*;
 /// A granted backup carries no text, so it gives its counters and nothing else:
 /// 702.165c "Only abilities printed on the object with backup are granted by its
 /// backup ability." Reading the current definition's text, never the object's
-/// layered characteristics, is the rest of that sentence. (In play today a backup
-/// granted by a static ability to a creature as it enters is not yet in its
-/// characteristics when its enter triggers are checked — the granting effect spawns
-/// a settle later; see `granted_backup_gives_counters_only` in
-/// `crates/rule-engine/tests/keywords/backup.rs`, ignored as a known bug.)
+/// layered characteristics, is the rest of that sentence. A backup granted by a
+/// static ability to a creature as it enters is in its characteristics when its
+/// enter triggers are checked: `Has(OnBattlefield)` is answered from the zone
+/// before the layer pass writes the marker (`eval_has.rs`), so the granting
+/// effect spawns in the settle pass that performs the move; see
+/// `granted_backup_gives_counters_only` in
+/// `crates/rule-engine/tests/keywords/backup.rs`.
 ///
 /// 702.165c's copy case is modelled: keywords a copy effect adds live in
 /// `CardFace::added_keywords`, apart from the text (`copied_definition.rs` in the rule
@@ -51,13 +53,12 @@ use crate::prelude::*;
 /// `CreateCopyTokens.keyword_grants` is always empty. 702.165a "of this creature": when
 /// an object's keywords are expanded in the layers, each keyword's text is trimmed to
 /// the abilities still on the object (`CardText::still_on`), so a keyword removed by
-/// `Layered::LoseKeyword` (613.1f) is not granted. In play today a static ability that
-/// removes one from a creature as it enters is not yet in its characteristics when its
-/// ENTER triggers are checked (the effect spawns a settle later; see
+/// `Layered::LoseKeyword` (613.1f) is not granted. A static ability that removes one
+/// from a creature as it enters is in its characteristics when its ENTER triggers
+/// are checked, by the same zone answer for `Has(OnBattlefield)`; see
 /// `backup_does_not_grant_an_ability_the_creature_has_lost` in
-/// `crates/rule-engine/tests/keywords/backup.rs`, ignored as a known bug, the same gap as the
-/// granted-backup case above). Not modelled: removing one non-keyword ability, or all
-/// abilities — there is no such change, only `LoseKeyword` — so a printed non-keyword
+/// `crates/rule-engine/tests/keywords/backup.rs`. Not modelled: removing one non-keyword ability,
+/// or all abilities — there is no such change, only `LoseKeyword` — so a printed non-keyword
 /// ability the creature has lost is still granted, where 702.165a says the other
 /// creature gains "the non-backup abilities of this creature printed below this one".
 /// Text-changing effects are likewise not modelled, so a source that loses abilities

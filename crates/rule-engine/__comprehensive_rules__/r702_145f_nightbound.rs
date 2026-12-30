@@ -30,12 +30,12 @@ use vocabulary::terms;
 /// stands down for the one settle pass right after a `BecomesDay` `Did`, where the hook has
 /// already announced the same transforms — otherwise 701.27a would turn each permanent
 /// over twice in that settle. Nothing is put on the stack and it is not a state-based
-/// action. Known timing difference (unchanged): the hook announces the transform in
-/// `StepStarted`, but `Transform` is performed by 701.27a in the settle pipeline, so the
-/// permanent still shows its back face until the following settle — where 702.145e/f say
-/// it transforms as it becomes day / immediately. No player action sits between the
-/// announcement and that settle; only a state check right after the step starts can see
-/// the back face. Cost: at every settle this runs only while it is
+/// action. The hook announces the transform in `StepStarted`; `settle_events`
+/// then runs in that same frame, after the two `hooks_on_did` systems and before
+/// 502.3 untap, only when it became day or night (`Did<BecomesDay>`/`Did<BecomesNight>`,
+/// `add_step_started_systems.rs`), so 701.27a performs the transform as it becomes day
+/// (702.145e/f), in the settle right after the becoming where this system stands down;
+/// each permanent transforms exactly once. Cost: at every settle this runs only while it is
 /// day, and `characteristics` is recomputed only for a permanent whose up face prints
 /// nightbound or that a continuous effect or static ability somewhere grants nightbound (the
 /// same skip as `controls_a_permanent_with`, which 702.145d/g use while neither), so a game

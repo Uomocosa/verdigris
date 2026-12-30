@@ -354,7 +354,11 @@ fn a_phased_out_permanent_gains_no_triggered_ability() -> TestResult {
 #[test]
 fn an_equipment_phased_out_directly_phases_in_attached_to_the_same_creature() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
-        P1.hand([REALITY_RIPPLE]).mana_pool(mana![2, U]).battlefield([BONESPLITTER, GRIZZLY_BEARS]),
+        P1.hand([REALITY_RIPPLE]).mana_pool(mana![2, U]).battlefield([
+            BONESPLITTER,
+            GRIZZLY_BEARS,
+            TAVERN_RUFFIAN,
+        ]),
         P2,
     ]);
     let [bonesplitter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BONESPLITTER)?;
@@ -393,11 +397,26 @@ fn an_equipment_phased_out_directly_phases_in_attached_to_the_same_creature() ->
         game.has::<cards::PhasedOut>(bonesplitter),
         "still out at the opponent's upkeep"
     );
+    assert_eq!(
+        game.day_night(),
+        turns::DayNight::Day,
+        "702.145d: the daybound permanent makes it day, and 502.2 keeps day after a turn with a spell"
+    );
     game.play([p1.end_turn(), p2.end_turn()])?;
     game.play([p1.pass_to(turns::Step::Upkeep)])?;
     assert!(
         !game.has::<cards::PhasedOut>(bonesplitter),
         "502.1: phased in at its controller's untap step"
+    );
+    assert_eq!(
+        game.day_night(),
+        turns::DayNight::Night,
+        "502.2: it becomes night in this same untap step, after 502.1 phasing"
+    );
+    assert_eq!(
+        game.pt(bears),
+        Some(crate::pt!(4, 2)),
+        "702.26i/502.2: the bonus counts once as it phases in, in the untap step that becomes night"
     );
     assert_eq!(
         game.get::<cards::Enchanting>(bonesplitter),

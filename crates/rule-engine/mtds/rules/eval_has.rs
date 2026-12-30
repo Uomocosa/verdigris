@@ -27,6 +27,20 @@ pub fn eval_has(
             return last_known.characteristics.on_battlefield;
         }
     }
+    if component.type_id == TypeId::of::<cards::OnBattlefield>()
+        && !found.contains::<cards::PhasedOut>()
+        && !found.contains::<cards::PhasedOutIndirectly>()
+        && found
+            .get::<zones::InZone>()
+            .is_some_and(|zone| answers.zones.contains(zones::ZoneName::Battlefield, **zone))
+    {
+        bevy::log::trace!(
+            target: "verdigris::109.2",
+            subject = ?subject,
+            "permanent by its zone: the OnBattlefield marker is written by the layer pass (613.1), after r611_3a reads filters in the settle pass that performs its move"
+        );
+        return true;
+    }
     found.contains_type_id(component.type_id)
 }
 

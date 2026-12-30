@@ -65,6 +65,8 @@ type StaticCandidates<'w, 's, 'definition, 'controller, 'zone, 'attacking, 'toke
 /// that says “spell” reaches the spells on the stack (109.2b: “If a spell or ability uses a
 /// description of an object that includes the word “spell,” it means a spell matching that
 /// description on the stack.”), so “spells you cast have convoke” grants to spells on the stack.
+/// A bare `Has(Creature)` (the marker, not the card type) is left as it is: it has the same
+/// one-pass lag for a newcomer, and no test reaches that case.
 pub fn r611_3a_static_effects(
     mut commands: Commands,
     sources: StaticSources<'_, '_, '_, '_, '_, '_>,

@@ -30,14 +30,12 @@ use vocabulary::terms;
 /// while it is night) and stands down for the one settle pass right after a `BecomesNight`
 /// `Did`, where the hook has already announced the same transforms — otherwise 701.27a
 /// would turn each permanent over twice in that settle. Nothing is put on the stack and it
-/// is not a state-based action. Known timing difference (unchanged): the hook announces
-/// the transform in `StepStarted`, but `Transform` is performed by 701.27a in the settle
-/// pipeline, so the permanent still shows its front face until the following settle —
-/// where 702.145b/c say it transforms as it becomes night / immediately. No player action
-/// sits between the announcement and that settle; only a state check right after the step
-/// starts can see the front face (the ignored known-bug test
-/// `a_daybound_permanent_is_its_back_face_as_soon_as_it_becomes_night` in
-/// `crates/rule-engine/tests/keywords/daybound.rs`). Cost: at every settle
+/// is not a state-based action. The hook announces the transform in `StepStarted`;
+/// `settle_events` then runs in that same frame, after the two `hooks_on_did`
+/// systems and before 502.3 untap, only when it became day or night
+/// (`Did<BecomesDay>`/`Did<BecomesNight>`, `add_step_started_systems.rs`), so 701.27a performs the
+/// transform as it becomes night (702.145b/c), in the settle right after the becoming where this
+/// system stands down; each permanent transforms exactly once. Cost: at every settle
 /// this runs only while it is
 /// night, and `characteristics` is recomputed only for a permanent whose up face prints
 /// daybound or that a continuous effect or static ability somewhere grants daybound (the

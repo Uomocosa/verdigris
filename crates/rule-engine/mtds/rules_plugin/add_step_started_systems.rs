@@ -1,7 +1,9 @@
 use crate::events;
-use bevy::prelude::{App, IntoScheduleConfigs, Update};
+use bevy::ecs::schedule::SystemCondition;
+use bevy::prelude::{App, IntoScheduleConfigs, Update, on_message};
 
 use crate::Attempt;
+use crate::Did;
 use crate::RuleSet;
 use crate::comprehensive_rules;
 use crate::history;
@@ -42,6 +44,10 @@ pub fn add_step_started_systems(app: &mut App) {
                 comprehensive_rules::r730_1_becomes_night::r730_1_becomes_night(),
             ),
             rules::bevy_systems::hooks_on_did::hooks_on_did::<events::BecomesNight>,
+            rules::bevy_systems::settle_events::settle_events.run_if(
+                on_message::<Did<events::BecomesDay>>
+                    .or_eager(on_message::<Did<events::BecomesNight>>),
+            ),
             comprehensive_rules::r502_3_untap::r502_3_untap(),
             comprehensive_rules::r302_6_summoning_sickness::r302_6_summoning_sickness(),
         )
@@ -99,7 +105,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(53)
+            Some(54)
         );
     }
 }

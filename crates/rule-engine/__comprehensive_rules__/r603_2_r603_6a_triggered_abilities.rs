@@ -50,7 +50,14 @@ pub fn r603_2_r603_6a_triggered_abilities(
             continue;
         }
         count = count.saturating_add(1);
-        queue.push_provided(&**entering, sources.iter(), &answers);
+        let sources: Vec<Entity> = sources.iter().collect();
+        bevy::log::trace!(
+            target: "verdigris::603.2",
+            object = ?entering.object,
+            sources = ?sources,
+            "enters trigger check: battlefield sources at check time"
+        );
+        queue.push_provided(&**entering, sources.iter().copied(), &answers);
     }
     bevy::log::trace!(
         target: "verdigris::603.2",

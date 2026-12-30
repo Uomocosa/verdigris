@@ -48,10 +48,18 @@ pub fn eval_card_type(
             return result;
         }
     }
-    answers
+    let result = answers
         .definitions
         .get(subject)
-        .is_ok_and(|definition| definition.type_line.types.contains(&card))
+        .is_ok_and(|definition| definition.type_line.types.contains(&card));
+    bevy::log::trace!(
+        target: "verdigris::613.1d",
+        ?subject,
+        ?card,
+        result,
+        "eval card type from printed types (no battlefield/stack marker)"
+    );
+    result
 }
 
 #[cfg(test)]

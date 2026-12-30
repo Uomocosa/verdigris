@@ -147,7 +147,6 @@ fn backup_targeting_itself_gives_counters_only() -> TestResult {
     Ok(())
 }
 #[test]
-#[ignore = "known bug: a backup granted by a static ability is not in the entering creature's characteristics when its ENTER triggers are checked (r611_3a_static_effects spawns its effect a settle after r603_2_r603_6a checks, settle_pipeline.rs:89-94), so the granted backup never triggers; expected: 702.165a counters only for a granted backup; fix: spawn static effects for newcomers before the trigger check (layers/statics order in settle)"]
 fn granted_backup_gives_counters_only() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.battlefield([TEST_BACKUP_GRANT, GRIZZLY_BEARS])
@@ -215,7 +214,6 @@ fn backup_does_not_grant_an_ability_printed_above_it() -> TestResult {
     Ok(())
 }
 #[test]
-#[ignore = "known bug: Gravity Sphere's lose-flying effect is not in Boon-Bringer Valkyrie's characteristics when its ENTER trigger is checked (r611_3a_static_effects spawns its effect for the newcomer a settle after r603_2_r603_6a checks, settle_pipeline.rs:89-94 — the same gap as granted_backup_gives_counters_only), so backup still grants flying; expected: 702.165a grants only the non-backup abilities of this creature printed below, and the creature no longer has flying; fix: spawn static effects for newcomers before the trigger check (layers/statics order in settle), as proposed for the granted-backup case"]
 fn backup_does_not_grant_an_ability_the_creature_has_lost() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([BOON_BRINGER_VALKYRIE]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![3, W, W]),

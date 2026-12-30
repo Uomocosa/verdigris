@@ -48,12 +48,6 @@ fn every_players_daybound_permanent_transforms_together() -> TestResult {
 }
 
 #[test]
-#[ignore = "known bug: the transform announced as it becomes night is only performed \
-            in the following settle, so the front face is still up right after the \
-            untap step starts; expected: 702.145b/c transform as it becomes night / \
-            immediately; fix: perform StepStarted's announced transforms in that set \
-            (settle the step's announcements before its first state check) instead of \
-            only in the next frame's settle"]
 fn a_daybound_permanent_is_its_back_face_as_soon_as_it_becomes_night() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([TAVERN_RUFFIAN]), P2]);
     let [tavern] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TAVERN_RUFFIAN)?;
