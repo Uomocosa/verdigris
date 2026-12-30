@@ -246,7 +246,6 @@ fn two_extort_instances_each_trigger_and_each_may_pay() -> TestResult {
 }
 
 #[test]
-#[ignore = "known bug: {W/B}{W/B} during a resolution with W and B in the pool recolours both symbols with one answer, so the cost becomes unpayable and counts as declined; expected: 107.4e, each hybrid symbol represents a cost that can be paid in one of two ways, so the payer chooses per symbol and may pay one with white and the other with black; fix: in wait_for_payment (r608_2_r608_2c_resolve), ask per symbol and only when both answers leave the cost payable"]
 fn two_hybrid_symbols_are_paid_with_one_of_each_colour() -> TestResult {
     let (mut game, [p1, p2]) = MockGame::new([
         P1.hand([TEST_TWO_HYBRID_PAYMENT]).mana_pool(mana![2, G, W, B]),

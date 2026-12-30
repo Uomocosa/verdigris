@@ -77,6 +77,7 @@ pub enum CastingStage {
     AwaitingAssistChoice,
     AwaitingAssistPayment,
     AwaitingPhyrexianChoice,
+    AwaitingHybridChoice,
     AwaitingSpliceChoice,
 }
 

@@ -131,13 +131,11 @@ use vocabulary::terms;
 /// and `&` makes the may cover the whole spell (a `may` flag on the chain), so no card writes it.
 /// No red test is possible, so the one-line guard is recorded here only.
 ///
-/// Known bug: a held payment with two hybrid symbols of one slot (107.4e, "Each one
-/// represents a cost that can be paid in one of two ways") recolours both symbols with
-/// the single colour answer `wait_for_payment` asks, so `{W/B}{W/B}` with one white and
-/// one black in the pool becomes unpayable and counts as declined instead of asking per
-/// symbol. The ignored test
-/// `two_hybrid_symbols_are_paid_with_one_of_each_colour` (tests/keywords/extort.rs)
-/// records it.
+/// A held payment's hybrid symbols are asked one at a time (`ManaPool::hybrid_color_question`,
+/// shared with casting in `r601_2h_pay`): only when both colours leave the whole cost payable
+/// from the pool, and each answer recolours one symbol (107.4e: "Each one represents a cost
+/// that can be paid in one of two ways"). `two_hybrid_symbols_are_paid_with_one_of_each_colour`
+/// (tests/keywords/extort.rs) shows `{W/B}{W/B}` paid with one white and one black.
 ///
 /// Known bug: the fallback in `write_outputs` runs an effect's `then` also when the performer
 /// produced no output at all, e.g. a choose with too few legal objects or a failed move.
@@ -1201,29 +1199,15 @@ fn take_the_hybrid_color_answer(
         if held_spell != spell {
             continue;
         }
-        let Some(count) = cost.hybrid.get(**slot).copied() else {
-            continue;
-        };
         bevy::log::trace!(
             target: "verdigris::107.4e",
             ?spell,
             ?payer,
             slot = **slot,
             ?color,
-            count,
-            "107.4e: the payer chose the colour paid for the hybrid symbol"
+            "107.4e: the payer chose the colour paid for this hybrid symbol"
         );
-        let mut announced = cost;
-        if let Some(symbol) = announced.hybrid.get_mut(**slot) {
-            *symbol = 0;
-        }
-        match color {
-            terms::Color::White => announced.white = announced.white.saturating_add(count),
-            terms::Color::Blue => announced.blue = announced.blue.saturating_add(count),
-            terms::Color::Black => announced.black = announced.black.saturating_add(count),
-            terms::Color::Red => announced.red = announced.red.saturating_add(count),
-            terms::Color::Green => announced.green = announced.green.saturating_add(count),
-        }
+        let announced = cost.paying_one_hybrid_with(**slot, color);
         **payment = Some((spell, payer, announced));
         commands.entity(spell).remove::<stack::AwaitingHybridColor>();
     }
@@ -1270,40 +1254,24 @@ fn wait_for_payment(
     if awaiting.get(spell).is_ok() {
         return;
     }
-    let count_of = |color: terms::Color| match color {
-        terms::Color::White => pool.white,
-        terms::Color::Blue => pool.blue,
-        terms::Color::Black => pool.black,
-        terms::Color::Red => pool.red,
-        terms::Color::Green => pool.green,
-    };
-    for (slot, count) in cost.hybrid.iter().enumerate() {
-        if *count == 0 {
-            continue;
-        }
-        let Some((first, second)) = logic::hybrid_pair(slot) else {
-            continue;
-        };
-        if count_of(first) > 0 && count_of(second) > 0 {
-            bevy::log::trace!(
-                target: "verdigris::107.4e",
-                ?spell,
-                ?payer,
-                slot,
-                first = ?first,
-                second = ?second,
-                "107.4e: both colours are in the pool, so the payer chooses which colour pays the hybrid symbol"
-            );
-            asks.write(actions::Ask(actions::Choice::Modes(actions::ModeChoice {
-                player: payer,
-                source: spell,
-                legal: [0, 1].into_iter().collect(),
-                total: 2,
-                count: actions::Count::exactly(1),
-            })));
-            commands.entity(spell).insert(stack::AwaitingHybridColor(slot));
-            return;
-        }
+    if let Some(choice) = pool.hybrid_color_question(cost, false) {
+        bevy::log::trace!(
+            target: "verdigris::107.4e",
+            ?spell,
+            ?payer,
+            slot = choice.slot,
+            "107.4e: both colours leave the cost payable, so the payer chooses which colour pays this hybrid symbol"
+        );
+        asks.write(actions::Ask(actions::Choice::Modes(actions::ModeChoice {
+            player: payer,
+            source: spell,
+            legal: [0, 1].into_iter().collect(),
+            total: 2,
+            count: actions::Count::exactly(1),
+        })));
+        **payment = Some((spell, payer, choice.cost));
+        commands.entity(spell).insert(stack::AwaitingHybridColor(choice.slot));
+        return;
     }
     let paid = sets.p1().get_mut(*payer).is_ok_and(|mut pool| pool.pay(cost));
     if paid {

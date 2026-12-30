@@ -31,6 +31,22 @@ type PayingObject<'w, 's> = Query<
     ),
 >;
 
+const fn waiting_for_another_choice(stage: Option<&stack::CastingStage>) -> bool {
+    matches!(
+        stage,
+        Some(
+            stack::CastingStage::AwaitingPaymentChoice
+                | stack::CastingStage::AwaitingTapOthersChoice
+                | stack::CastingStage::AwaitingReturnChoice
+                | stack::CastingStage::AwaitingMaterialsChoice
+                | stack::CastingStage::AwaitingAssistChoice
+                | stack::CastingStage::AwaitingAssistPayment
+                | stack::CastingStage::AwaitingPhyrexianChoice
+                | stack::CastingStage::AwaitingHybridChoice
+        )
+    )
+}
+
 fn untap_the_chosen_tap_cards(commands: &mut Commands, paid_parts: &stack::UnpaidCastCostParts) {
     let mut chosen = paid_parts.chosen.iter();
     for entry in &paid_parts.parts {
@@ -85,19 +101,7 @@ pub fn r601_2g_mana_abilities(
             materials,
         ) in paying.iter()
         {
-            let awaiting_choice = matches!(
-                stage,
-                Some(
-                    stack::CastingStage::AwaitingPaymentChoice
-                        | stack::CastingStage::AwaitingTapOthersChoice
-                        | stack::CastingStage::AwaitingReturnChoice
-                        | stack::CastingStage::AwaitingMaterialsChoice
-                        | stack::CastingStage::AwaitingAssistChoice
-                        | stack::CastingStage::AwaitingAssistPayment
-                        | stack::CastingStage::AwaitingPhyrexianChoice
-                )
-            );
-            if awaiting_choice {
+            if waiting_for_another_choice(stage) {
                 continue;
             }
             if **controller != action.player {

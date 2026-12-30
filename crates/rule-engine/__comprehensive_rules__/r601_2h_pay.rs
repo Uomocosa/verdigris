@@ -565,6 +565,20 @@ type MaterialsChosen<'w, 's> = Query<'w, 's, &'static stack::ExiledMaterialsChos
 /// `take_the_assist_payment` below): generic mana it was paid is already subtracted from the
 /// locked-in total, and the rest is paid here.
 ///
+/// A cast's hybrid symbols are announced here, at payment, as the Phyrexian announcement is
+/// (`r119_4`): 601.2b orders the announcement (“the player announces the nonhybrid equivalent cost
+/// they intend to pay”) before the total is locked in (601.2f), and taking it here means convoke
+/// and delve picks (601.2f) have already removed the symbols they pay, so only the symbols the
+/// pool must pay are announced. One question per symbol (`ManaPool::hybrid_color_question`,
+/// shared with the resolution payment in `r608_2`): only when both colours leave the remaining
+/// cost payable, where payable is the Phyrexian announcement's test — the pool can pay the whole
+/// remaining cost, or the caster has a mana source (the announcement precedes the 601.2g mana
+/// window). With one possible colour the silent recolouring in that shared question fixes the
+/// cost and no question is asked; the pool still assigns any symbol this announcement did not
+/// reach. An activated ability's hybrid cost is not announced here (its payment is this same
+/// rule, but no fixture reaches it); it still pays only from the pool. {2/B} and the colorless
+/// hybrids are not modelled at all (`logic::Mana::with_hybrid`).
+///
 /// A successful payment is when an activated ability has been activated (602.2), so `Did<Activate>`
 /// is written here, not when 602.2a announced it: a later counter does not undo the activation
 /// (602.5b), but an activation whose costs can't be paid never happened (601.2h, 602.2). Mana
@@ -574,6 +588,8 @@ type MaterialsChosen<'w, 's> = Query<'w, 's, &'static stack::ExiledMaterialsChos
 /// exhaust ability this turn." No card here asks that question yet.
 pub fn r601_2h_pay() -> ScheduleConfigs<ScheduleSystem> {
     (
+        take_the_hybrid_announcement,
+        ask_for_hybrid_colours,
         take_the_chosen_cost_cards,
         take_the_chosen_payment_cards,
         take_the_chosen_assisting_player,
@@ -719,6 +735,131 @@ fn take_the_assist_payment(
     }
 }
 
+type HybridAnnouncedSpell<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static stack::UnpaidCost,
+        Option<&'static stack::CastingStage>,
+        Option<&'static stack::AwaitingHybridColor>,
+    ),
+>;
+
+fn take_the_hybrid_announcement(
+    mut answers: MessageReader<actions::Answered>,
+    mut commands: Commands,
+    spells: HybridAnnouncedSpell<'_, '_>,
+) {
+    for answered in answers.read() {
+        let actions::Choice::Modes(choice) = &answered.choice else {
+            continue;
+        };
+        let actions::Action::ChooseModes(modes) = &answered.answer else {
+            continue;
+        };
+        let spell = choice.source;
+        let Ok((unpaid, stage, awaiting)) = spells.get(spell) else {
+            continue;
+        };
+        if stage != Some(&stack::CastingStage::AwaitingHybridChoice) {
+            continue;
+        }
+        let Some(awaiting) = awaiting else {
+            continue;
+        };
+        let Some(mode) = modes.first().copied() else {
+            continue;
+        };
+        let Some((first, second)) = vocabulary::logic::hybrid_pair(**awaiting) else {
+            continue;
+        };
+        let color = if mode == 0 { first } else { second };
+        let mana = unpaid.mana.paying_one_hybrid_with(**awaiting, color);
+        bevy::log::trace!(
+            target: "verdigris::601.2b",
+            ?spell,
+            slot = **awaiting,
+            ?color,
+            "601.2b: the caster announced which colour pays this hybrid symbol"
+        );
+        commands
+            .entity(spell)
+            .insert((
+                stack::UnpaidCost {
+                    mana,
+                    ..unpaid.clone()
+                },
+                stack::CastingStage::AwaitingPayment,
+            ))
+            .remove::<stack::AwaitingHybridColor>();
+    }
+}
+
+fn ask_for_hybrid_colours(
+    mut asks: MessageWriter<actions::Ask>,
+    mut commands: Commands,
+    cards: PayingObject<'_, '_>,
+    pools: Query<'_, '_, &'static cards::ManaPool>,
+    phyrexian_announced: Query<'_, '_, (), bevy::prelude::With<stack::PhyrexianLifeAnnounced>>,
+    answers: rules::Rules<'_, '_>,
+) {
+    for (
+        object,
+        unpaid,
+        controller,
+        _owner,
+        definition,
+        ability,
+        _cast_from,
+        _paid_parts,
+        _payment_choices,
+        _has_token,
+        stage,
+        _tap_others,
+        _outcome,
+        _returned,
+        assist_resolved,
+    ) in cards.iter()
+    {
+        if ability.is_some()
+            || stage != Some(&stack::CastingStage::AwaitingPayment)
+            || phyrexian_announced.get(object).is_ok()
+            || assist_payment_pending(definition, unpaid.mana.generic, assist_resolved)
+        {
+            continue;
+        }
+        let Ok(pool) = pools.get(***controller) else {
+            continue;
+        };
+        let has_mana_source = answers.has_mana_source(**controller);
+        let Some(choice) = pool.hybrid_color_question(unpaid.mana, has_mana_source) else {
+            continue;
+        };
+        bevy::log::trace!(
+            target: "verdigris::601.2b",
+            ?object,
+            slot = choice.slot,
+            has_mana_source,
+            "601.2b: both colours leave the cost payable, so the caster announces which colour pays this hybrid symbol"
+        );
+        asks.write(actions::Ask(actions::Choice::Modes(actions::ModeChoice {
+            player: **controller,
+            source: object,
+            legal: [0, 1].into_iter().collect(),
+            total: 2,
+            count: actions::Count::exactly(1),
+        })));
+        commands.entity(object).insert((
+            stack::UnpaidCost {
+                mana: choice.cost,
+                ..unpaid.clone()
+            },
+            stack::AwaitingHybridColor(choice.slot),
+            stack::CastingStage::AwaitingHybridChoice,
+        ));
+    }
+}
+
 const fn waiting_for_another_choice(
     stage: Option<&stack::CastingStage>,
     phyrexian_announced: bool,
@@ -731,6 +872,7 @@ const fn waiting_for_another_choice(
                     | stack::CastingStage::AwaitingTapOthersChoice
                     | stack::CastingStage::AwaitingReturnChoice
                     | stack::CastingStage::AwaitingPhyrexianChoice
+                    | stack::CastingStage::AwaitingHybridChoice
             )
         )
 }

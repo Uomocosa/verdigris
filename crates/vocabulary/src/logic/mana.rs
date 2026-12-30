@@ -219,6 +219,19 @@ impl Mana {
     #[must_use]
     pub fn phyrexian_total(&self) -> u32 {}
 
+    /// 107.4e A hybrid mana symbol is also a colored mana symbol, even if one of its components is
+    /// colorless. Each one represents a cost that can be paid in one of two ways, as represented by
+    /// the two halves of the symbol. A hybrid symbol such as {W/U} can be paid with either white or
+    /// blue mana, and a monocolored hybrid symbol such as {2/B} can be paid with either one black
+    /// mana or two mana of any type. A hybrid mana symbol is all of its component colors.
+    ///
+    /// This cost with one hybrid symbol in the given `hybrid_index` slot paid with one mana of
+    /// `color`: the slot loses one symbol and that color's count gains one. A color that is not
+    /// one of the slot's pair, or a slot with no symbol left, leaves the cost unchanged. The
+    /// monocolored hybrid {2/B} is not modelled (see `with_hybrid`).
+    #[must_use]
+    pub fn paying_one_hybrid_with(self, slot: usize, color: terms::Color) -> Self {}
+
     #[must_use]
     pub fn printed_symbols(&self) -> Vec<terms::ManaSymbol> {}
 

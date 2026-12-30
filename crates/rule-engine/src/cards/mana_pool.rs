@@ -90,6 +90,14 @@ impl ManaPool {
 
     #[must_use]
     pub fn assign_hybrid(&mut self, cost: cards::Mana) -> bool {}
+
+    #[must_use]
+    pub fn hybrid_color_question(
+        &self,
+        cost: cards::Mana,
+        has_mana_source: bool,
+    ) -> Option<cards::HybridColorChoice> {
+    }
 }
 
 #[cfg(test)]
