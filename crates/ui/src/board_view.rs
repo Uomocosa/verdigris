@@ -147,11 +147,22 @@ impl BoardView {
         card: &CardSnapshot,
     ) -> layout::Point {
     }
+    pub(crate) fn hovered_rect(
+        board: &BoardSnapshot,
+        layout: &BoardLayout,
+        card: &CardSnapshot,
+    ) -> layout::Rect {
+    }
+    pub(crate) fn inspect_placement(
+        card: &CardSnapshot,
+        layout: &BoardLayout,
+        board: &BoardSnapshot,
+    ) -> Option<layout::Rect> {
+    }
     pub(crate) fn inspect_overlay(
         card: &CardSnapshot,
         layout: &BoardLayout,
         board: &BoardSnapshot,
-        on_hover: &views::HoverResolver,
     ) -> gpui::AnyElement {
     }
     pub(crate) fn scaled_areas(
@@ -597,6 +608,56 @@ mod tests {
             }),
         };
         hover.run(&config).expect("B5 portrait inspect MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b5_inspect_opponent_mp4_preview() {
+        let config = testing::preview_config(800, 1280);
+        testing::PreviewPointer::reset_board_portrait_opponent_creature_hover();
+        let hover = GpuiScene {
+            name: "board_view_b5_inspect_opponent".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|_| testing::board_view_for_preview(PreviewBoardState::BusyBoard)).into()
+            },
+            states: vec![GpuiState {
+                label: "hover an opponent portrait creature".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "hover an opponent portrait creature".to_owned(),
+                frames: 30,
+                fps: 30,
+                apply: testing::PreviewPointer::apply,
+            }),
+        };
+        hover.run(&config).expect("B5 portrait opponent inspect MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b5_inspect_landscape_mp4_preview() {
+        let config = testing::preview_config(1280, 800);
+        testing::PreviewPointer::reset_board_landscape_creature_hover();
+        let hover = GpuiScene {
+            name: "board_view_b5_inspect_landscape".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|_| testing::board_view_for_preview(PreviewBoardState::BusyBoard)).into()
+            },
+            states: vec![GpuiState {
+                label: "hover a landscape creature".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "hover a landscape creature".to_owned(),
+                frames: 30,
+                fps: 30,
+                apply: testing::PreviewPointer::apply,
+            }),
+        };
+        hover.run(&config).expect("B5 landscape inspect MP4 preview");
     }
 
     #[test]

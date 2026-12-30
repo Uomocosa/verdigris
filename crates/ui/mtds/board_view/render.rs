@@ -75,17 +75,6 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
             action_bar,
             &layout,
         ));
-    if let Some(inspected) = view.hovered_card() {
-        root = root.child(BoardView::inspect_overlay(
-            &inspected,
-            &layout,
-            &view.snapshot,
-            &hovered,
-        ));
-    }
-    if let Some(overlay) = BoardView::win_overlay(&view.snapshot) {
-        root = root.child(overlay);
-    }
     if let Some(handle) = &view.about_focus {
         root = root.track_focus(handle);
     }
@@ -97,6 +86,16 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
     );
     root = root.child(BoardView::info_button(about.toggle.clone(), &layout));
     root = root.child(BoardView::new_game_button(on_new, &layout));
+    if let Some(inspected) = view.hovered_card() {
+        root = root.child(BoardView::inspect_overlay(
+            &inspected,
+            &layout,
+            &view.snapshot,
+        ));
+    }
+    if let Some(overlay) = BoardView::win_overlay(&view.snapshot) {
+        root = root.child(overlay);
+    }
     if let Some(overlay) = view.about_overlay(cx, &about) {
         root = root.child(overlay);
     }

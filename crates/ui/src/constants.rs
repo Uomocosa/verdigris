@@ -41,6 +41,7 @@ pub const MIDLINE_OPACITY: f32 = 0.5;
 /// Thickness of the brass midline at board scale 1, in pixels.
 pub const MIDLINE_THICKNESS: f32 = 1.5;
 
-/// Enlarged-card width on hover in portrait, in design pixels: it fits the free band
-/// between the creature rows (the mock-up shows no inspect card).
-pub const PORTRAIT_INSPECT_CARD_WIDTH: f32 = 190.0;
+/// Enlarged-card width on hover in portrait, in design pixels: the same 300 as the
+/// landscape enlarged card, centred on the midline's height; it may cover the inner
+/// edges of the creature rows but never the hovered card itself.
+pub const PORTRAIT_INSPECT_CARD_WIDTH: f32 = 300.0;

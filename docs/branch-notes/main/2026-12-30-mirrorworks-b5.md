@@ -24,3 +24,8 @@
 - B4 (motion): the portrait hovered hand card grows 1.15x (landscape 1.25x) and rises by the layout's portrait lift (37.55 design px plus its own drop) until wholly inside; both values ride on `HandFan` from `BoardLayout`.
 - M4 (stack): the portrait stack place x 616, y 348, 152 x 212 is kept free — no portrait part is placed there (the opponent's right back group ends at x 616, the midline ends at x 560).
 - The midline diamond in portrait sits at x 310 (the mock-up's diamond), landscape still at the board centre 640.
+
+### Round 2
+
+- The enlarged card in portrait is 300 design px wide (`PORTRAIT_INSPECT_CARD_WIDTH`), centred on the midline height, on the side away from the hovered card, inside the window, and moved up or down (never across the hovered card) when it would cover that card (`BoardView::inspect_placement`, `crates/ui/mtds/board_view/inspect_placement.rs:6`, over the new `BoardView::hovered_rect`, `crates/ui/mtds/board_view/hovered_rect.rs:6`). A hovered hand card in portrait gets no enlarged card (the raised hand card is the enlarged one); landscape is unchanged. The overlay is a plain div with no mouse handler and is drawn after the info/"New game" buttons (`crates/ui/mtds/board_view/render.rs:90`), so it lies above them and cannot steal the hover.
+- In portrait, mana artifacts stand in the right group, mana artifacts first (`crates/ui/mtds/board_layout/rows.rs:48`); landscape keeps them beside the lands. The left portrait group is then only lands.

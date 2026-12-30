@@ -25,7 +25,9 @@ pub fn rows(
     for card in battlefield {
         let row = if card.is_creature() {
             layout::FieldRow::Creatures
-        } else if card.is_land() || card.has_mana_ability() {
+        } else if card.is_land()
+            || (card.has_mana_ability() && layout.orientation == layout::Orientation::Landscape)
+        {
             layout::FieldRow::Lands
         } else {
             layout::FieldRow::Other
@@ -54,6 +56,10 @@ pub fn rows(
             }
             if row == layout::FieldRow::Lands {
                 slots.sort_by_key(|(top, _)| lands_rank(top));
+            }
+            if row == layout::FieldRow::Other && layout.orientation == layout::Orientation::Portrait
+            {
+                slots.sort_by_key(|(top, _)| !top.has_mana_ability());
             }
             let slots = slots
                 .into_iter()
@@ -227,6 +233,30 @@ mod tests {
             rows.iter().find(|(row, _)| *row == layout::FieldRow::Other).expect("other row");
         assert!(
             matches!(&other.1[0], layout::FieldSlot::Single(card) if card.name() == "Bonesplitter")
+        );
+    }
+
+    #[test]
+    fn portrait_mana_artifacts_stand_first_in_the_right_group() {
+        let forest =
+            || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
+        let stone = PreviewCard::new((THE_MIND_STONE.definition)()).build();
+        let bonesplitter = PreviewCard::new((BONESPLITTER.definition)()).build();
+
+        let rows = rows(&layout, &[bonesplitter, stone.clone(), forest()]);
+
+        let lands =
+            rows.iter().find(|(row, _)| *row == layout::FieldRow::Lands).expect("lands row");
+        assert_eq!(lands.1, vec![layout::FieldSlot::Single(forest())]);
+        let other =
+            rows.iter().find(|(row, _)| *row == layout::FieldRow::Other).expect("other row");
+        assert_eq!(
+            other.1,
+            vec![
+                layout::FieldSlot::Single(stone),
+                layout::FieldSlot::Single(PreviewCard::new((BONESPLITTER.definition)()).build()),
+            ]
         );
     }
 
