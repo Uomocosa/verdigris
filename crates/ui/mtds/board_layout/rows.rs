@@ -30,13 +30,6 @@ pub fn rows(
         } else {
             layout::FieldRow::Other
         };
-        let row = if layout.orientation == layout::Orientation::Portrait
-            && row == layout::FieldRow::Other
-        {
-            layout::FieldRow::Creatures
-        } else {
-            row
-        };
         let Some((_, slots)) = slots_by_row.iter_mut().find(|(candidate, _)| *candidate == row)
         else {
             continue;
@@ -267,7 +260,7 @@ mod tests {
     }
 
     #[test]
-    fn portrait_folds_other_cards_into_the_creatures_row() {
+    fn portrait_other_cards_stand_in_the_right_group() {
         let forest =
             || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
@@ -281,17 +274,14 @@ mod tests {
 
         let rows = rows(&layout, &[other.clone(), bears.clone(), forest()]);
 
-        assert_eq!(rows.len(), 2);
+        assert_eq!(rows.len(), 3);
         let (creatures, creature_slots) = rows.first().expect("creatures row");
         assert_eq!(*creatures, layout::FieldRow::Creatures);
-        assert_eq!(
-            creature_slots,
-            &vec![
-                layout::FieldSlot::Single(other),
-                layout::FieldSlot::Single(bears),
-            ]
-        );
-        assert!(rows.iter().all(|(row, _)| *row != layout::FieldRow::Other));
+        assert_eq!(creature_slots, &vec![layout::FieldSlot::Single(bears)]);
+        let other_row =
+            rows.iter().find(|(row, _)| *row == layout::FieldRow::Other).expect("other row");
+        assert_eq!(other_row.1, vec![layout::FieldSlot::Single(other)]);
+        assert!(other_row.1.iter().all(|slot| matches!(slot, layout::FieldSlot::Single(_))));
     }
 
     #[test]

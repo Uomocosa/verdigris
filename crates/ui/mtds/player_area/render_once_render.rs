@@ -48,34 +48,40 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
         let hand_fan =
             window.use_keyed_state(("hand-fan", player.to_bits()), cx, move |_, _| HandFan {
                 cards: Vec::new(),
-                offset: 0,
                 player,
                 on_card_click: resolver,
                 hovered: None,
                 on_hover: hover,
                 entering: Vec::new(),
-                visible_max: fan_layout.hand_visible_max,
                 scale: fan_layout.scale,
+                card_height_design: fan_layout.hand_card_height_design,
+                hover_scale: fan_layout.hand_hover_scale,
+                hover_lift_design: fan_layout.hand_hover_lift_design,
             });
         hand_fan.update(cx, |fan, cx| {
             fan.player = player;
             fan.on_card_click = on_card_click;
             fan.on_hover = on_hover;
-            fan.visible_max = layout.hand_visible_max;
             fan.scale = layout.scale;
+            fan.card_height_design = layout.hand_card_height_design;
+            fan.hover_scale = layout.hand_hover_scale;
+            fan.hover_lift_design = layout.hand_hover_lift_design;
             if fan.cards != hand {
                 fan.retarget(hand.clone());
                 cx.notify();
             }
         });
         let shown = hand.iter().filter(|card| card.visibility != CardVisibility::Hidden).count();
-        let visible = shown.min(layout.hand_visible_max);
-        let strip_left = if visible > 0 {
-            layout.hand_card_rect(0, visible).x
+        let centre_x = match layout.orientation {
+            layout::Orientation::Landscape => layout::BOARD_CENTRE_X,
+            layout::Orientation::Portrait => layout::PORTRAIT_BOARD_CENTRE_X,
+        };
+        let strip_left = if shown > 0 {
+            layout.hand_card_rect(0, shown).x
         } else {
             layout
                 .point(
-                    layout::HAND_CARD_WIDTH_DESIGN.mul_add(-0.5, layout::BOARD_CENTRE_X),
+                    layout.hand_card_width_design.mul_add(-0.5, centre_x),
                     0.0,
                     layout::HorizontalAnchor::Centre,
                     layout::VerticalAnchor::Top,
@@ -85,7 +91,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
         let strip_top = layout
             .point(
                 0.0,
-                layout::HAND_TOP_DESIGN,
+                layout.hand_top_design,
                 layout::HorizontalAnchor::Left,
                 layout::VerticalAnchor::Bottom,
             )

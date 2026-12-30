@@ -61,8 +61,8 @@ pub fn top_card_pile(
 
 #[cfg(test)]
 mod tests {
+    use crate::layout::HAND_CARD_HEIGHT_DESIGN as HAND_CARD_HEIGHT;
     use crate::testing;
-    use crate::views::HAND_CARD_HEIGHT;
 
     use super::top_card_pile;
 

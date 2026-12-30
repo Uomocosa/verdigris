@@ -16,40 +16,50 @@ pub fn fan_card_face(
     card: &CardSnapshot,
     slot: f32,
     spawn_from: f32,
-    page_visible: usize,
+    visible: usize,
     is_hovered: bool,
-    scales: (f32, f32),
+    scales: (f32, f32, f32, f32),
     on_click: Option<views::ClickHandler>,
     cache: &CardImageCache,
     scale_factor: f32,
     renderer: gpui::SvgRenderer,
 ) -> AnyElement {
-    let (scale, fan_scale) = scales;
+    let (scale, fan_scale, hover_scale, card_height_design) = scales;
     if card.visibility != CardVisibility::Front {
-        return views::HandFan::scaled_card_face(card, scale, on_click, scale_factor, &renderer);
+        return views::HandFan::scaled_card_face(
+            card,
+            scale,
+            card_height_design,
+            on_click,
+            scale_factor,
+            &renderer,
+        );
     }
-    let target_scale = if is_hovered {
-        views::HAND_FAN_HOVER_SCALE
-    } else {
-        1.0
-    };
+    let target_scale = if is_hovered { hover_scale } else { 1.0 };
     let target_width_px = cards::TiltedImage::whole_number(
-        views::HAND_CARD_HEIGHT * views::CARD_ASPECT * fan_scale * target_scale * scale_factor,
+        card_height_design * views::CARD_ASPECT * fan_scale * target_scale * scale_factor,
     );
     let source = cards::CardPicture::try_from_card(card, cache)
         .and_then(|picture| picture.picture(Shape::Full, target_width_px.max(1)));
     let Some(source) = source else {
-        return views::HandFan::scaled_card_face(card, scale, on_click, scale_factor, &renderer);
+        return views::HandFan::scaled_card_face(
+            card,
+            scale,
+            card_height_design,
+            on_click,
+            scale_factor,
+            &renderer,
+        );
     };
-    let width = views::HAND_CARD_HEIGHT * views::CARD_ASPECT * scale;
-    let height = views::HAND_CARD_HEIGHT * scale;
+    let width = card_height_design * views::CARD_ASPECT * scale;
+    let height = card_height_design * scale;
     let bits = card.entity.to_bits();
     let tilt = if is_hovered {
         0.0
     } else {
-        views::HandFan::tilt_at(slot, page_visible)
+        views::HandFan::tilt_at(slot, visible)
     };
-    let tilt_from = views::HandFan::tilt_at(spawn_from, page_visible);
+    let tilt_from = views::HandFan::tilt_at(spawn_from, visible);
     let shadows = is_hovered.then(|| cards::CardPicture::actionable_shadows(card, width));
     let cost_symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost());
     div()

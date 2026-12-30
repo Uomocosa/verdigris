@@ -8,8 +8,15 @@ pub fn point(
     vertical: layout::VerticalAnchor,
 ) -> layout::Point {
     let scale = layout.scale;
-    let design_width = layout::DESIGN_WIDTH * scale;
-    let design_height = layout::DESIGN_HEIGHT * scale;
+    let (design_w, design_h) = match layout.orientation {
+        layout::Orientation::Landscape => (layout::DESIGN_WIDTH, layout::DESIGN_HEIGHT),
+        layout::Orientation::Portrait => (
+            layout::PORTRAIT_DESIGN_WIDTH,
+            layout::PORTRAIT_DESIGN_HEIGHT,
+        ),
+    };
+    let design_width = design_w * scale;
+    let design_height = design_h * scale;
     let offset_x = match horizontal {
         layout::HorizontalAnchor::Left => 0.0,
         layout::HorizontalAnchor::Centre => (layout.viewport_width - design_width) * 0.5,
@@ -75,6 +82,32 @@ mod tests {
         );
         assert!((right_bottom.x - (2560.0 - 32.4)).abs() < 0.01);
         assert_eq!(right_bottom.y, 1080.0 - 32.4);
+    }
+
+    #[test]
+    fn portrait_anchors_spare_height_to_the_middle() {
+        let layout = BoardLayout::from_viewport(720.0, 1600.0);
+        let own = point(
+            &layout,
+            400.0,
+            1022.0,
+            HorizontalAnchor::Centre,
+            VerticalAnchor::Bottom,
+        );
+        assert!(
+            (own.y - 1022.0_f32.mul_add(0.9, 448.0)).abs() < 0.01,
+            "{}",
+            own.y
+        );
+        let opponent = point(
+            &layout,
+            400.0,
+            46.0,
+            HorizontalAnchor::Centre,
+            VerticalAnchor::Top,
+        );
+        assert!((opponent.y - 41.4).abs() < 0.01);
+        assert_eq!(own.x, 360.0);
     }
 
     #[test]

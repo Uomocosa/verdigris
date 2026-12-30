@@ -9,13 +9,16 @@ pub struct BoardLayout {
     pub viewport_width: f32,
     pub viewport_height: f32,
     pub scale: f32,
-    pub table_scale: f32,
     pub row_order_mine: Vec<layout::FieldRow>,
-    pub hand_visible_max: usize,
     pub piles_corner: layout::Corner,
     pub group_identical_lands: bool,
     pub pile_height: f32,
     pub fan_width: f32,
+    pub hand_card_width_design: f32,
+    pub hand_card_height_design: f32,
+    pub hand_hover_scale: f32,
+    pub hand_hover_lift_design: f32,
+    pub hand_top_design: f32,
 }
 
 #[atomic_delegates]
@@ -52,7 +55,10 @@ impl BoardLayout {
     pub fn row_top_y(&self, row: layout::FieldRow, is_opponent: bool) -> f32 {}
 
     #[must_use]
-    pub fn slot_design_width(&self, slot: &layout::FieldSlot) -> f32 {}
+    pub fn slot_design_width(&self, row: layout::FieldRow, slot: &layout::FieldSlot) -> f32 {}
+
+    #[must_use]
+    pub fn field_card_size(&self, row: layout::FieldRow) -> (f32, f32) {}
 
     #[must_use]
     pub fn row_layout(
@@ -118,17 +124,20 @@ mod tests {
             viewport_width: 1280.0,
             viewport_height: 800.0,
             scale: 1.0,
-            table_scale: 1.0,
             row_order_mine: vec![
                 layout::FieldRow::Creatures,
                 layout::FieldRow::Other,
                 layout::FieldRow::Lands,
             ],
-            hand_visible_max: 10,
             piles_corner: layout::Corner::BottomLeft,
             group_identical_lands: true,
             pile_height: layout::PILE_CARD_HEIGHT,
             fan_width: layout::HAND_FAN_WIDTH_DESIGN,
+            hand_card_width_design: layout::HAND_CARD_WIDTH_DESIGN,
+            hand_card_height_design: layout::HAND_CARD_HEIGHT_DESIGN,
+            hand_hover_scale: layout::HAND_HOVER_SCALE,
+            hand_hover_lift_design: layout::HAND_HOVER_LIFT_DESIGN,
+            hand_top_design: layout::HAND_TOP_DESIGN,
         };
         assert_eq!(layout.orientation, layout::Orientation::Landscape);
         assert_eq!(layout.row_order_mine.len(), 3);
@@ -148,6 +157,10 @@ mod tests {
             (1920.0, 1080.0),
             (2560.0, 1080.0),
             (1024.0, 768.0),
+            (800.0, 1280.0),
+            (1080.0, 1920.0),
+            (720.0, 1600.0),
+            (900.0, 1000.0),
         ] {
             let layout = BoardLayout::from_viewport(width, height);
             for state in [

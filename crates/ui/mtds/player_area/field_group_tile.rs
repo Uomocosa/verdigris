@@ -7,7 +7,7 @@ use crate::layout;
 use crate::views::{LIFE_BADGE_BACKGROUND, PlayerArea, TAPPED_TILT_DEG};
 
 pub fn field_group_tile(
-    _area: &PlayerArea,
+    area: &PlayerArea,
     top: &CardSnapshot,
     count: usize,
     tile_width: f32,
@@ -16,7 +16,8 @@ pub fn field_group_tile(
 ) -> AnyElement {
     debug_assert_ne!(top.visibility, CardVisibility::Hidden);
     let is_tapped = top.is_tapped();
-    let unit = tile_width / layout::FIELD_CARD_WIDTH;
+    let (back_width, _back_height) = area.layout.field_card_size(layout::FieldRow::Lands);
+    let unit = tile_width / back_width;
     let horizontal_step = if count == 2 {
         layout::LAND_PAIR_STEP_X
     } else {

@@ -61,9 +61,9 @@ mod tests {
     use gpui::{App, IntoElement as _};
     use lele_preview_core::scene::Kind;
 
+    use crate::layout::HAND_CARD_HEIGHT_DESIGN as HAND_CARD_HEIGHT;
     use crate::testing;
     use crate::testing::PreviewElement;
-    use crate::views::HAND_CARD_HEIGHT;
 
     use super::CountStack;
 

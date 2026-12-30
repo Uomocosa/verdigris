@@ -118,8 +118,9 @@ mod tests {
     use verdigris_rule_engine::testing::GRIZZLY_BEARS;
 
     use crate::cards;
+    use crate::layout::HAND_CARD_HEIGHT_DESIGN as HAND_CARD_HEIGHT;
     use crate::testing::{self, PreviewCard, PreviewElement};
-    use crate::views::{CARD_ASPECT, HAND_CARD_HEIGHT};
+    use crate::views::CARD_ASPECT;
 
     use super::TiltedImage;
 
@@ -187,7 +188,7 @@ mod tests {
 
         use crate::cards::BattlefieldCard;
         use crate::layout;
-        use crate::views::HAND_FAN_HOVER_SCALE;
+        use crate::layout::HAND_HOVER_SCALE as HAND_FAN_HOVER_SCALE;
 
         let config = testing::preview_config(800, 400);
         let height = HAND_CARD_HEIGHT;

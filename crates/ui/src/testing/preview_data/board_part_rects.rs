@@ -9,19 +9,21 @@ pub fn board_part_rects(
 ) -> Vec<Rect> {
     let mut placed: Vec<Rect> = Vec::new();
     for (row, slots) in layout.rows(battlefield) {
-        let widths: Vec<f32> = slots.iter().map(|slot| layout.slot_design_width(slot)).collect();
+        let widths: Vec<f32> =
+            slots.iter().map(|slot| layout.slot_design_width(row, slot)).collect();
         let (factor, gap, first_left) = layout.row_layout(row, is_opponent, &widths);
-        let card_width = layout::FIELD_CARD_WIDTH * factor * layout.scale;
-        let card_height = layout::FIELD_CARD_HEIGHT * factor * layout.scale;
-        let centre_y = (layout::FIELD_CARD_HEIGHT * layout.scale)
-            .mul_add(0.5, layout.row_top_y(row, is_opponent));
+        let (row_width, row_height) = layout.field_card_size(row);
+        let card_width = row_width * factor * layout.scale;
+        let card_height = row_height * factor * layout.scale;
+        let centre_y = (row_height * layout.scale).mul_add(0.5, layout.row_top_y(row, is_opponent));
         let mut cursor = first_left;
         for slot in &slots {
             let (top, count) = match slot {
                 FieldSlot::Single(card) => (card, 1),
                 FieldSlot::Group { top, count } => (top, *count),
             };
-            let unit = card_width / layout::FIELD_CARD_WIDTH;
+            let (back_width, _back_height) = layout.field_card_size(layout::FieldRow::Lands);
+            let unit = card_width / back_width;
             let base = if top.is_tapped() {
                 let radians = layout::TAPPED_CARD_DEG.to_radians();
                 (

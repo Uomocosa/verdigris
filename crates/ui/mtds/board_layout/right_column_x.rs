@@ -1,9 +1,13 @@
 use crate::layout;
 
 pub fn right_column_x(layout: &layout::BoardLayout) -> f32 {
+    let design_x = match layout.orientation {
+        layout::Orientation::Landscape => layout::RIGHT_COLUMN_X,
+        layout::Orientation::Portrait => layout::PORTRAIT_MAIN_BUTTON_X,
+    };
     layout
         .point(
-            layout::RIGHT_COLUMN_X,
+            design_x,
             0.0,
             layout::HorizontalAnchor::Right,
             layout::VerticalAnchor::Top,
@@ -27,5 +31,7 @@ mod tests {
             .abs()
                 < 0.01
         );
+        let portrait = BoardLayout::from_viewport(800.0, 1280.0);
+        assert_eq!(right_column_x(&portrait), 592.0);
     }
 }

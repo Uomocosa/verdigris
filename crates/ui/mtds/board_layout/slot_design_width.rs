@@ -1,15 +1,20 @@
 use crate::layout;
 
-pub fn slot_design_width(_layout: &layout::BoardLayout, slot: &layout::FieldSlot) -> f32 {
+pub fn slot_design_width(
+    layout: &layout::BoardLayout,
+    row: layout::FieldRow,
+    slot: &layout::FieldSlot,
+) -> f32 {
     let (top, count) = match slot {
         layout::FieldSlot::Single(card) => (card, 1),
         layout::FieldSlot::Group { top, count } => (top, *count),
     };
+    let (card_w, card_h) = layout.field_card_size(row);
     let base = if top.is_tapped() {
         let radians = layout::TAPPED_CARD_DEG.to_radians();
-        layout::FIELD_CARD_WIDTH.mul_add(radians.cos(), layout::FIELD_CARD_HEIGHT * radians.sin())
+        card_w.mul_add(radians.cos(), card_h * radians.sin())
     } else {
-        layout::FIELD_CARD_WIDTH
+        card_w
     };
     if count <= 1 {
         return base;
@@ -24,7 +29,7 @@ pub fn slot_design_width(_layout: &layout::BoardLayout, slot: &layout::FieldSlot
 #[cfg(test)]
 mod tests {
     use super::slot_design_width;
-    use crate::layout::{BoardLayout, FieldSlot};
+    use crate::layout::{BoardLayout, FieldRow, FieldSlot};
     use crate::testing::{CardPreviewState, PreviewCard, card_snapshot_for_preview};
     use verdigris_rule_engine::testing::FOREST;
 
@@ -33,19 +38,28 @@ mod tests {
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let forest = card_snapshot_for_preview(CardPreviewState::UntappedForest);
         let single = FieldSlot::Single(forest.clone());
-        assert_eq!(slot_design_width(&layout, &single), 161.0);
+        assert_eq!(slot_design_width(&layout, FieldRow::Lands, &single), 161.0);
         let pile = FieldSlot::Group {
             top: forest.clone(),
             count: 5,
         };
-        assert_eq!(slot_design_width(&layout, &pile), 189.0);
+        assert_eq!(slot_design_width(&layout, FieldRow::Lands, &pile), 189.0);
         let pair = FieldSlot::Group {
             top: forest,
             count: 2,
         };
-        assert_eq!(slot_design_width(&layout, &pair), 181.0);
+        assert_eq!(slot_design_width(&layout, FieldRow::Lands, &pair), 181.0);
         let tapped = PreviewCard::new((FOREST.definition)()).tapped().build();
-        let tapped_width = slot_design_width(&layout, &FieldSlot::Single(tapped));
+        let tapped_width = slot_design_width(&layout, FieldRow::Lands, &FieldSlot::Single(tapped));
         assert!(tapped_width > 161.0, "tapped width {tapped_width}");
+        let portrait = BoardLayout::from_viewport(800.0, 1280.0);
+        assert_eq!(
+            slot_design_width(&portrait, FieldRow::Creatures, &single),
+            156.8
+        );
+        assert_eq!(
+            slot_design_width(&portrait, FieldRow::Lands, &single),
+            128.8
+        );
     }
 }

@@ -11,12 +11,13 @@ use crate::views;
 pub fn scaled_card_face(
     card: &CardSnapshot,
     scale: f32,
+    card_height_design: f32,
     on_click: Option<views::ClickHandler>,
     scale_factor: f32,
     renderer: &gpui::SvgRenderer,
 ) -> AnyElement {
-    let width = views::HAND_CARD_HEIGHT * views::CARD_ASPECT * scale;
-    let mut stack = div().relative().w(px(width)).h(px(views::HAND_CARD_HEIGHT * scale));
+    let width = card_height_design * views::CARD_ASPECT * scale;
+    let mut stack = div().relative().w(px(width)).h(px(card_height_design * scale));
     if card.visibility == CardVisibility::Front {
         let symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost());
         stack = stack.child(
@@ -40,7 +41,7 @@ pub fn scaled_card_face(
         let back = div()
             .id(("fan-card-back", card.entity.to_bits()))
             .w(px(width))
-            .h(px(views::HAND_CARD_HEIGHT * scale))
+            .h(px(card_height_design * scale))
             .rounded(px(width * views::CARD_CORNER_RATIO))
             .overflow_hidden()
             .child(views::CountStack::back_layer(

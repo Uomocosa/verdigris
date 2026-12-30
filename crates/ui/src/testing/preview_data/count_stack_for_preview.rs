@@ -1,3 +1,4 @@
+use crate::layout;
 use crate::views;
 
 #[must_use]
@@ -6,7 +7,7 @@ pub fn count_stack_for_preview(label: &str, count: usize) -> views::CountStack {
         label: label.to_owned(),
         count,
         top: None,
-        card_height: views::HAND_CARD_HEIGHT,
+        card_height: layout::HAND_CARD_HEIGHT_DESIGN,
         on_hover: None,
     }
 }

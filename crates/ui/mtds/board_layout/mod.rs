@@ -1,5 +1,6 @@
 mod attack_button_rect;
 mod avatar_rect;
+mod field_card_size;
 mod from_viewport;
 mod hand_card_rect;
 mod info_button_rect;
@@ -21,6 +22,7 @@ mod toast_rect;
 mod turn_text_rect;
 pub use attack_button_rect::attack_button_rect;
 pub use avatar_rect::avatar_rect;
+pub use field_card_size::field_card_size;
 pub use from_viewport::from_viewport;
 pub use hand_card_rect::hand_card_rect;
 pub use info_button_rect::info_button_rect;

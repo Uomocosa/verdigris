@@ -4,6 +4,66 @@ pub const DESIGN_WIDTH: f32 = 1280.0;
 /// Height of the board design space in pixels.
 pub const DESIGN_HEIGHT: f32 = 800.0;
 
+/// Width of the portrait board design space in pixels: the mock-up board at 800 x 1280.
+pub const PORTRAIT_DESIGN_WIDTH: f32 = 800.0;
+
+/// Height of the portrait board design space in pixels.
+pub const PORTRAIT_DESIGN_HEIGHT: f32 = 1280.0;
+
+/// Portrait creature card width in design pixels (factor 1.12 on the 140-unit card).
+pub const PORTRAIT_CREATURE_CARD_WIDTH: f32 = 156.8;
+
+/// Portrait creature card height in design pixels.
+pub const PORTRAIT_CREATURE_CARD_HEIGHT: f32 = PORTRAIT_CREATURE_CARD_WIDTH * 110.0 / 140.0;
+
+/// Portrait back-row card width in design pixels (factor 0.92 on the 140-unit card).
+pub const PORTRAIT_BACK_CARD_WIDTH: f32 = 128.8;
+
+/// Portrait back-row card height in design pixels.
+pub const PORTRAIT_BACK_CARD_HEIGHT: f32 = PORTRAIT_BACK_CARD_WIDTH * 110.0 / 140.0;
+
+/// Design top of the opponent's portrait back row.
+pub const PORTRAIT_OPPONENT_BACK_ROW_Y: f32 = 46.0;
+
+/// Design top of the opponent's portrait creature row.
+pub const PORTRAIT_OPPONENT_CREATURE_ROW_Y: f32 = 186.0;
+
+/// Design top of the own portrait creature row.
+pub const PORTRAIT_OWN_CREATURE_ROW_Y: f32 = 578.0;
+
+/// Design top of the own portrait back row.
+pub const PORTRAIT_OWN_BACK_ROW_Y: f32 = 752.0;
+
+/// Design centre x of the portrait creature rows and the own hand.
+pub const PORTRAIT_BOARD_CENTRE_X: f32 = 400.0;
+
+/// Design left edge of the portrait creature rows; their right edge is the same distance from 800.
+pub const PORTRAIT_CREATURE_ROW_X: f32 = 24.0;
+
+/// Design left edge of the portrait back rows' left group.
+pub const PORTRAIT_BACK_LEFT_X: f32 = 34.0;
+
+/// Design right edge of the portrait back rows' left group.
+pub const PORTRAIT_BACK_LEFT_END_X: f32 = 348.0;
+
+/// Design left edge of the portrait back rows' right group.
+pub const PORTRAIT_BACK_RIGHT_X: f32 = 452.0;
+
+/// Design right edge of the opponent's portrait back-row right group, before the piles.
+pub const PORTRAIT_OPPONENT_BACK_RIGHT_END_X: f32 = 616.0;
+
+/// Design right edge of the own portrait back-row right group.
+pub const PORTRAIT_OWN_BACK_RIGHT_END_X: f32 = 766.0;
+
+/// Design left edge of the portrait avatars (they stand on the board centre).
+pub const PORTRAIT_AVATAR_X: f32 = 358.0;
+
+/// Design top of the opponent's portrait avatar.
+pub const PORTRAIT_OPPONENT_AVATAR_Y: f32 = 40.0;
+
+/// Design top of the own portrait avatar, between the two groups of the own back row.
+pub const PORTRAIT_OWN_AVATAR_Y: f32 = 746.0;
+
 /// Largest board scale; bigger windows keep the design size and leave room around it.
 pub const MAX_BOARD_SCALE: f32 = 2.0;
 
@@ -104,6 +164,35 @@ pub const HAND_FAN_WIDTH_DESIGN: f32 =
 /// growing it by a quarter adds as much again).
 pub const HAND_HOVER_LIFT_DESIGN: f32 = 143.25;
 
+/// Size of a hovered landscape hand card relative to its resting size.
+pub const HAND_HOVER_SCALE: f32 = 1.25;
+
+/// Portrait hand card width in design pixels.
+pub const PORTRAIT_HAND_CARD_WIDTH_DESIGN: f32 = 184.0;
+
+/// Portrait hand card height in design pixels.
+pub const PORTRAIT_HAND_CARD_HEIGHT_DESIGN: f32 = 257.0;
+
+/// Design top of the centre portrait hand card.
+pub const PORTRAIT_HAND_TOP_DESIGN: f32 = 1022.0;
+
+/// Width of the portrait hand fan in design pixels at seven cards.
+pub const PORTRAIT_HAND_FAN_WIDTH_DESIGN: f32 =
+    HAND_STEP_DESIGN.mul_add(HAND_FAN_CARDS - 1.0, PORTRAIT_HAND_CARD_WIDTH_DESIGN);
+
+/// Size of a hovered portrait hand card relative to its resting size.
+pub const PORTRAIT_HAND_HOVER_SCALE: f32 = 1.15;
+
+/// How far a hovered portrait hand card rises, in design pixels: until the grown card
+/// (1022 + 257 x 1.15) stands wholly inside the 1280-high design window.
+pub const PORTRAIT_HAND_HOVER_LIFT_DESIGN: f32 = 37.55;
+
+/// Design centre x of the portrait opponent hand backs.
+pub const PORTRAIT_OPPONENT_HAND_CENTRE_X: f32 = 400.0;
+
+/// Design top of the portrait opponent hand backs; they stand partly above the window.
+pub const PORTRAIT_OPPONENT_HAND_TOP: f32 = -64.0;
+
 /// Opponent hand card-back width in design pixels.
 pub const OPPONENT_HAND_CARD_WIDTH: f32 = 62.0;
 
@@ -134,6 +223,18 @@ pub const OWN_LIBRARY_X: f32 = 32.0;
 /// Design top of the own piles.
 pub const OWN_PILES_Y: f32 = 676.0;
 
+/// Design left edge of the opponent's portrait library pile.
+pub const PORTRAIT_OPPONENT_LIBRARY_X: f32 = 628.0;
+
+/// Design top of the opponent's portrait piles.
+pub const PORTRAIT_OPPONENT_PILES_Y: f32 = 40.0;
+
+/// Design top of the own portrait piles.
+pub const PORTRAIT_OWN_PILES_Y: f32 = 898.0;
+
+/// Design left edge of the own portrait library pile (the same distance as in landscape).
+pub const PORTRAIT_OWN_LIBRARY_X: f32 = 32.0;
+
 /// Design left edge of the opponent library pile.
 pub const OPPONENT_LIBRARY_X: f32 = 1098.0;
 
@@ -145,6 +246,48 @@ pub const PILE_LAYER_OFFSET: f32 = 2.5;
 
 /// Layers behind the top card of a big pile.
 pub const PILE_LAYERS_LARGE: usize = 4;
+
+/// Design left edge of the portrait turn marks and turn text.
+pub const PORTRAIT_TURN_X: f32 = 206.0;
+
+/// Design width of the portrait turn marks and turn text.
+pub const PORTRAIT_TURN_WIDTH: f32 = 200.0;
+
+/// Design top of the portrait turn text.
+pub const PORTRAIT_TURN_TEXT_Y: f32 = 944.0;
+
+/// Design left edge of the portrait quiet buttons.
+pub const PORTRAIT_QUIET_BUTTON_X: f32 = 414.0;
+
+/// Design width of the portrait quiet buttons.
+pub const PORTRAIT_QUIET_BUTTON_WIDTH: f32 = 170.0;
+
+/// Design y of the first portrait quiet button.
+pub const PORTRAIT_PASS_BUTTON_Y: f32 = 902.0;
+
+/// Design y of the second portrait quiet button.
+pub const PORTRAIT_ATTACK_BUTTON_Y: f32 = 938.0;
+
+/// Design left edge of the portrait main button.
+pub const PORTRAIT_MAIN_BUTTON_X: f32 = 592.0;
+
+/// Design y of the portrait main button.
+pub const PORTRAIT_MAIN_BUTTON_Y: f32 = 902.0;
+
+/// Design width of the portrait main button.
+pub const PORTRAIT_MAIN_BUTTON_WIDTH: f32 = 180.0;
+
+/// Design height of the portrait main button.
+pub const PORTRAIT_MAIN_BUTTON_HEIGHT: f32 = 66.0;
+
+/// Design bottom of the portrait prompt and toast text, centred on x 310.
+pub const PORTRAIT_PROMPT_BOTTOM_Y: f32 = 566.0;
+
+/// Design left edge of the portrait prompt and toast text (310 - 480 / 2).
+pub const PORTRAIT_PROMPT_X: f32 = 70.0;
+
+/// Design width of the portrait prompt and toast text.
+pub const PORTRAIT_PROMPT_WIDTH: f32 = 480.0;
 
 /// Design left edge of the right column.
 pub const RIGHT_COLUMN_X: f32 = 1062.0;
@@ -185,6 +328,18 @@ pub const TOAST_BOTTOM_Y: f32 = 532.0;
 /// Height of the toast text in the right column in design pixels.
 pub const TOAST_TEXT_HEIGHT: f32 = 40.0;
 
+/// Design y of the portrait midline, midway between the two creature rows.
+pub const PORTRAIT_MIDLINE_Y: f32 = 444.0;
+
+/// Distance from the portrait board centre (400) to the midline's left end at x 60.
+pub const PORTRAIT_MIDLINE_CENTRE_LEFT_DISTANCE: f32 = 340.0;
+
+/// Distance from the portrait board centre (400) to the midline's right end at x 560.
+pub const PORTRAIT_MIDLINE_CENTRE_RIGHT_DISTANCE: f32 = 160.0;
+
+/// Design y of the portrait info and "New game" buttons, below the opponent's creatures.
+pub const PORTRAIT_MIDLINE_BUTTON_Y: f32 = 340.0;
+
 /// Design y of the midline, midway between the two creature rows.
 pub const MIDLINE_Y: f32 = 301.0;
 
@@ -193,9 +348,6 @@ pub const MIDLINE_CENTRE_LEFT_DISTANCE: f32 = 390.0;
 
 /// Distance from the board centre to the midline's right end in design pixels.
 pub const MIDLINE_CENTRE_RIGHT_DISTANCE: f32 = 370.0;
-
-/// Half width of the portrait midline in design pixels.
-pub const MIDLINE_PORTRAIT_HALF_WIDTH: f32 = 320.0;
 
 /// Design left edge of the info button, at the height of the midline.
 pub const INFO_BUTTON_X: f32 = 28.0;
@@ -217,13 +369,6 @@ pub const LAND_PILE_STEP_Y: f32 = 3.0;
 
 /// Land pile of two: the back card stands this far right in design pixels, not lower.
 pub const LAND_PAIR_STEP_X: f32 = 20.0;
-
-/// Hand cards shown at once in a portrait viewport (paging there is kept until the portrait
-/// layout).
-pub const PORTRAIT_HAND_VISIBLE_MAX: usize = 6;
-
-/// Hand cards shown at once in a landscape viewport: all of them, the step shrinks instead.
-pub const LANDSCAPE_HAND_VISIBLE_MAX: usize = usize::MAX;
 
 /// Resting angle of a tapped card, clockwise, in degrees.
 pub const TAPPED_CARD_DEG: f32 = 12.0;

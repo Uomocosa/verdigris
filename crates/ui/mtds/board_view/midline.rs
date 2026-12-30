@@ -8,11 +8,15 @@ use crate::layout;
 const DIAMOND_HALF: f32 = 7.0;
 
 pub fn midline(layout: &layout::BoardLayout) -> AnyElement {
-    let scale = layout.table_scale;
+    let scale = layout.scale;
     let (left, right) = layout.midline_range();
+    let (centre_design_x, centre_design_y) = match layout.orientation {
+        layout::Orientation::Landscape => (layout::BOARD_CENTRE_X, layout::MIDLINE_Y),
+        layout::Orientation::Portrait => (310.0, layout::PORTRAIT_MIDLINE_Y),
+    };
     let centre = layout.point(
-        layout::BOARD_CENTRE_X,
-        layout::MIDLINE_Y,
+        centre_design_x,
+        centre_design_y,
         layout::HorizontalAnchor::Centre,
         layout::VerticalAnchor::Centre,
     );
@@ -60,8 +64,10 @@ mod tests {
         let (portrait_left, portrait_right) =
             layout::BoardLayout::from_viewport(800.0, 1280.0).midline_range();
         assert!(layout.viewport_width > layout.viewport_height);
-        assert!((portrait_left - 80.0).abs() < 0.001);
-        assert!((portrait_right - 720.0).abs() < 0.001);
+        assert!((portrait_left - 60.0).abs() < 0.001);
+        assert!((portrait_right - 560.0).abs() < 0.001);
         assert!((layout.midline_y() - 301.0).abs() < 0.001);
+        let portrait = layout::BoardLayout::from_viewport(800.0, 1280.0);
+        assert!((portrait.midline_y() - 444.0).abs() < 0.001);
     }
 }

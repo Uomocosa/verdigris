@@ -1,5 +1,6 @@
 use bevy::prelude::Entity;
 
+use crate::layout;
 use crate::testing;
 use crate::views;
 
@@ -21,14 +22,15 @@ pub fn hand_fan_for_preview(count: usize) -> views::HandFan {
         .collect();
     views::HandFan {
         cards,
-        offset: 0,
         player: Entity::PLACEHOLDER,
         on_card_click: None,
         on_hover: None,
         hovered: None,
         entering: Vec::new(),
-        visible_max: 10,
         scale: 1.0,
+        card_height_design: layout::HAND_CARD_HEIGHT_DESIGN,
+        hover_scale: layout::HAND_HOVER_SCALE,
+        hover_lift_design: layout::HAND_HOVER_LIFT_DESIGN,
     }
 }
 
@@ -45,6 +47,6 @@ mod tests {
             fan.cards.get(1).expect("a second card").name(),
             "Grizzly Bears"
         );
-        assert_eq!(fan.offset, 0);
+        assert_eq!(fan.card_height_design, 209.0);
     }
 }

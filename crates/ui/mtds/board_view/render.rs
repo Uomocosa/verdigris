@@ -78,7 +78,8 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
     if let Some(inspected) = view.hovered_card() {
         root = root.child(BoardView::inspect_overlay(
             &inspected,
-            layout.orientation,
+            &layout,
+            &view.snapshot,
             &hovered,
         ));
     }

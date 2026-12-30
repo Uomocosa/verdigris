@@ -8,9 +8,6 @@ pub const CARD_ASPECT: f32 = 63.0 / 88.0;
 /// also cites 2.5 mm, but we use 3 mm).
 pub const CARD_CORNER_RATIO: f32 = 3.0 / 63.0;
 
-/// Height of a full card in a hand.
-pub const HAND_CARD_HEIGHT: f32 = layout::HAND_CARD_HEIGHT_DESIGN;
-
 /// Down-right offset in px between stacked pile layers.
 pub const PILE_STACK_OFFSET: f32 = layout::PILE_LAYER_OFFSET;
 
@@ -33,9 +30,6 @@ pub const FIELD_BORDER: f32 = 2.0;
 /// (the 140:110 shape), derived there in one place.
 pub const FIELD_TILE_HEIGHT: f32 = layout::PREFERRED_FIELD_TILE_HEIGHT;
 
-/// Size of a hovered hand card relative to its resting size.
-pub const HAND_FAN_HOVER_SCALE: f32 = 1.25;
-
 /// Distance the closest neighbours of a hovered card move aside, in px.
 pub const HAND_FAN_NEAR_SPREAD: f32 = 24.0;
 
@@ -47,9 +41,6 @@ pub const CARD_GLOW_BLUR: f32 = 14.0;
 
 /// Spread of the cyan glow around an actionable card, in px.
 pub const CARD_GLOW_SPREAD: f32 = 2.0;
-
-/// Width of the fan slider track in px.
-pub const HAND_FAN_TRACK_WIDTH: f32 = 400.0;
 
 /// Thin black frame around a card tile or count stack.
 pub const CARD_BORDER: u32 = 0x0000_0000;
@@ -63,9 +54,6 @@ pub const TAPPED_TILT_DEG: f32 = 12.0;
 
 /// Background of the life badge.
 pub const LIFE_BADGE_BACKGROUND: u32 = 0x003a_3a4a;
-
-/// Background of a library or graveyard stack.
-pub const STACK_BACKGROUND: u32 = 0x0028_2828;
 
 /// Dark rounded plate shared by life, phase and count badges (RRGGBBAA, 85%).
 pub const PLATE_BACKGROUND: u32 = 0x1418_1cd9;

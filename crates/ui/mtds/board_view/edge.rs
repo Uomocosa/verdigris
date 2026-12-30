@@ -10,7 +10,7 @@ const BRASS_WIDTH: f32 = 1.5;
 const BRASS_RADIUS: f32 = 5.0;
 
 pub fn edge(layout: &layout::BoardLayout) -> AnyElement {
-    let scale = layout.table_scale;
+    let scale = layout.scale;
     let band = BAND * scale;
     let brass_inset = BRASS_INSET * scale;
     let brass_width = BRASS_WIDTH * scale;

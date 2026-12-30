@@ -559,7 +559,7 @@ mod tests {
 
         let hand_layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let hand_width_px = TiltedImage::whole_number(
-            views::HAND_CARD_HEIGHT.mul_add(views::CARD_ASPECT * hand_layout.scale, 0.0),
+            layout::HAND_CARD_HEIGHT_DESIGN.mul_add(views::CARD_ASPECT * hand_layout.scale, 0.0),
         );
         let cache = CardImageCache::offline();
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);

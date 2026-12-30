@@ -10,7 +10,7 @@ const CORNER_TURN: f32 = 24.0;
 pub fn corners(layout: &layout::BoardLayout) -> AnyElement {
     let width = layout.viewport_width;
     let height = layout.viewport_height;
-    let scale = layout.table_scale;
+    let scale = layout.scale;
     let corner_inset = CORNER_INSET * scale;
     let brass = rgb(constants::BRASS);
     canvas(

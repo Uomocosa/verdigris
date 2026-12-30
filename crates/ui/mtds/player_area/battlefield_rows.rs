@@ -18,7 +18,8 @@ pub fn battlefield_rows(area: &views::PlayerArea, layout: &layout::BoardLayout) 
         if count <= 1 {
             (base_width, base_height)
         } else {
-            let unit = card_width / layout::FIELD_CARD_WIDTH;
+            let (back_width, _back_height) = layout.field_card_size(layout::FieldRow::Lands);
+            let unit = card_width / back_width;
             let steps = f32::from(u16::try_from(count.saturating_sub(1)).unwrap_or(u16::MAX));
             let extra_x = if count == 2 {
                 layout::LAND_PAIR_STEP_X
@@ -41,12 +42,13 @@ pub fn battlefield_rows(area: &views::PlayerArea, layout: &layout::BoardLayout) 
         .into_iter()
         .map(|(row, slots)| {
             let widths: Vec<f32> =
-                slots.iter().map(|slot| layout.slot_design_width(slot)).collect();
+                slots.iter().map(|slot| layout.slot_design_width(row, slot)).collect();
             let (factor, gap, first_left) = layout.row_layout(row, area.is_opponent, &widths);
-            let card_width = layout::FIELD_CARD_WIDTH * factor * layout.scale;
+            let (row_width, row_height) = layout.field_card_size(row);
+            let card_width = row_width * factor * layout.scale;
             let card_height = cards::BattlefieldCard::height_for(card_width);
-            let centre_y = (layout::FIELD_CARD_HEIGHT * layout.scale)
-                .mul_add(0.5, layout.row_top_y(row, area.is_opponent));
+            let centre_y =
+                (row_height * layout.scale).mul_add(0.5, layout.row_top_y(row, area.is_opponent));
             let mut cursor = first_left;
             let mut row_elements: Vec<AnyElement> = Vec::new();
             for slot in &slots {

@@ -15,6 +15,8 @@ enum HoverPath {
     FanSweep,
     FieldHover,
     BoardHandHover,
+    BoardPortraitHandHover,
+    BoardPortraitCreatureHover,
 }
 
 pub struct PreviewPointer;
@@ -35,12 +37,24 @@ impl PreviewPointer {
         FRAME.with(|stored| stored.set(0));
     }
 
+    pub fn reset_board_portrait_hand_hover() {
+        PATH.with(|stored| stored.set(HoverPath::BoardPortraitHandHover));
+        FRAME.with(|stored| stored.set(0));
+    }
+
+    pub fn reset_board_portrait_creature_hover() {
+        PATH.with(|stored| stored.set(HoverPath::BoardPortraitCreatureHover));
+        FRAME.with(|stored| stored.set(0));
+    }
+
     #[must_use]
     pub fn path_at(frame: usize) -> Point<Pixels> {
         match PATH.with(Cell::get) {
             HoverPath::FanSweep => Self::fan_point(frame),
             HoverPath::FieldHover => Self::field_point(frame),
             HoverPath::BoardHandHover => Self::board_hand_point(),
+            HoverPath::BoardPortraitHandHover => Self::board_portrait_hand_point(),
+            HoverPath::BoardPortraitCreatureHover => Self::board_portrait_creature_point(),
         }
     }
 
@@ -108,6 +122,27 @@ impl PreviewPointer {
         }
     }
 
+    pub(crate) fn board_portrait_hand_point() -> Point<Pixels> {
+        let card = layout::BoardLayout::from_viewport(800.0, 1280.0).hand_card_rect(3, 7);
+        Point {
+            x: px(card.width.mul_add(0.5, card.x)),
+            y: px(card.height.mul_add(0.4, card.y)),
+        }
+    }
+
+    pub(crate) fn board_portrait_creature_point() -> Point<Pixels> {
+        let placed = layout::BoardLayout::from_viewport(800.0, 1280.0).point(
+            486.0,
+            640.0,
+            layout::HorizontalAnchor::Centre,
+            layout::VerticalAnchor::Bottom,
+        );
+        Point {
+            x: px(placed.x),
+            y: px(placed.y),
+        }
+    }
+
     pub(crate) fn field_point(frame: usize) -> Point<Pixels> {
         let step = f32::from(u16::try_from(frame).unwrap_or(u16::MAX));
         Point {
@@ -145,5 +180,15 @@ mod tests {
         assert!(hand.x > px(card.x));
         assert!(hand.y > px(card.y));
         assert!(hand.y < px(800.0));
+        PreviewPointer::reset_board_portrait_hand_hover();
+        let hand = PreviewPointer::path_at(10);
+        let card = layout::BoardLayout::from_viewport(800.0, 1280.0).hand_card_rect(3, 7);
+        assert!(hand.x > px(card.x));
+        assert!(hand.y > px(card.y));
+        assert!(hand.y < px(1280.0));
+        PreviewPointer::reset_board_portrait_creature_hover();
+        let creature = PreviewPointer::path_at(10);
+        assert_eq!(creature.x, px(486.0));
+        assert_eq!(creature.y, px(640.0));
     }
 }

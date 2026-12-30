@@ -112,7 +112,7 @@ mod tests {
                             .w(px(width))
                             .h(px(height))
                             .rounded(px(BattlefieldCard::corner_radius(width)))
-                            .bg(rgb(views::STACK_BACKGROUND))
+                            .bg(rgb(views::LIFE_BADGE_BACKGROUND))
                     }))
                     .child(
                         div().absolute().left(px(2.0 * shift)).top(px(2.0 * shift)).child(

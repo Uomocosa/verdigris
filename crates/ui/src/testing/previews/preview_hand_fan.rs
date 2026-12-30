@@ -11,7 +11,6 @@ use crate::views;
 
 thread_local! {
     static COUNT: Cell<usize> = const { Cell::new(0) };
-    static OFFSET: Cell<usize> = const { Cell::new(0) };
 }
 
 const BACKDROP: u32 = 0x001e_1e1e;
@@ -28,8 +27,6 @@ impl Render for PreviewHandFan {
             if fan.cards.len() != count {
                 fan.retarget(testing::hand_fan_for_preview(count).cards);
             }
-            let page = count;
-            fan.offset = Self::offset().min(count.saturating_sub(page));
         });
         div()
             .size_full()
@@ -45,26 +42,6 @@ impl Render for PreviewHandFan {
 }
 
 impl PreviewHandFan {
-    pub fn reset_scroll() {
-        COUNT.with(|stored| stored.set(30));
-        OFFSET.with(|stored| stored.set(0));
-    }
-
-    pub fn reset_draw() {
-        COUNT.with(|stored| stored.set(6));
-        OFFSET.with(|stored| stored.set(0));
-    }
-
-    pub fn reset_hover() {
-        COUNT.with(|stored| stored.set(7));
-        OFFSET.with(|stored| stored.set(0));
-    }
-
-    pub fn apply_scroll(window: &mut Window, _cx: &mut App) {
-        OFFSET.with(|stored| stored.set(5));
-        window.refresh();
-    }
-
     pub fn apply_draw(window: &mut Window, _cx: &mut App) {
         COUNT.with(|stored| stored.set(7));
         window.refresh();
@@ -78,8 +55,9 @@ impl PreviewHandFan {
 
 #[rustfmt::skip]
 impl PreviewHandFan {
+    pub fn reset_draw() { COUNT.with(|stored| stored.set(6)); }
+    pub fn reset_hover() { COUNT.with(|stored| stored.set(7)); }
     pub fn count() -> usize { COUNT.with(Cell::get) }
-    pub fn offset() -> usize { OFFSET.with(Cell::get) }
     pub fn rest(window: &mut Window, _cx: &mut App) { window.refresh(); }
 }
 
@@ -89,14 +67,9 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        PreviewHandFan::reset_scroll();
-        assert_eq!(PreviewHandFan::count(), 30);
-        assert_eq!(PreviewHandFan::offset(), 0);
         PreviewHandFan::reset_draw();
         assert_eq!(PreviewHandFan::count(), 6);
-        assert_eq!(PreviewHandFan::offset(), 0);
         PreviewHandFan::reset_hover();
         assert_eq!(PreviewHandFan::count(), 7);
-        assert_eq!(PreviewHandFan::offset(), 0);
     }
 }
