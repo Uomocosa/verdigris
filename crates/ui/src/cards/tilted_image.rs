@@ -31,10 +31,34 @@ impl TiltedImage {
         height_px: u32,
     ) -> Option<Arc<RenderImage>> {
     }
+
+    #[must_use]
+    pub fn shadow_source(
+        source: &cards::TiltSource,
+        width: f32,
+        playable: bool,
+    ) -> Option<cards::TiltSource> {
+    }
 }
 
 #[atomic_delegates]
 impl TiltedImage {
+    #[must_use]
+    pub(crate) fn shadow_blur(
+        alpha: &[f32],
+        width: usize,
+        height: usize,
+        radius: usize,
+    ) -> Vec<f32> {
+    }
+
+    #[must_use]
+    pub(crate) fn shadow_canvas(
+        source_image: &RgbaImage,
+        playable: bool,
+    ) -> Option<Arc<RgbaImage>> {
+    }
+
     pub(crate) fn whole_number(value: f32) -> u32 {}
 
     pub(crate) fn fixed_point_index(value: f32) -> u32 {}
@@ -94,8 +118,9 @@ mod tests {
     use verdigris_rule_engine::testing::GRIZZLY_BEARS;
 
     use crate::cards;
+    use crate::layout::HAND_CARD_HEIGHT_DESIGN as HAND_CARD_HEIGHT;
     use crate::testing::{self, PreviewCard, PreviewElement};
-    use crate::views::{CARD_ASPECT, HAND_CARD_HEIGHT};
+    use crate::views::CARD_ASPECT;
 
     use super::TiltedImage;
 
@@ -163,7 +188,7 @@ mod tests {
 
         use crate::cards::BattlefieldCard;
         use crate::layout;
-        use crate::views::HAND_FAN_HOVER_SCALE;
+        use crate::layout::HAND_HOVER_SCALE as HAND_FAN_HOVER_SCALE;
 
         let config = testing::preview_config(800, 400);
         let height = HAND_CARD_HEIGHT;
@@ -203,7 +228,7 @@ mod tests {
                     if tapped {
                         builder = builder.tapped();
                     }
-                    let tile_width = layout::PREFERRED_FIELD_TILE_WIDTH;
+                    let tile_width = layout::FIELD_CARD_WIDTH;
                     BattlefieldCard {
                         card: builder.build(),
                         width: tile_width,

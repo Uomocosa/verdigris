@@ -5,14 +5,18 @@ use crate::terms;
 pub fn prototype_abilities(definition: &logic::CardDefinition) -> Vec<terms::PrototypeAbility> {
     definition
         .keywords()
-        .filter(|keyword| keyword.id == keywords::r702_160a_prototype::ID)
+        .filter(|keyword| keyword.id == keywords::PROTOTYPE)
         .filter_map(|keyword| {
-            let (cost, power_toughness) =
-                *keyword.params::<(logic::Mana, terms::PowerToughness)>()?;
+            let cost = keyword.abilities.iter().find_map(|modification| match modification {
+                terms::Modification::Cost(cost) if cost.form == terms::CastFormKind::Prototype => {
+                    Some((**cost).clone())
+                }
+                _ => None,
+            })?;
             Some(terms::PrototypeAbility::new(
                 keyword.id,
-                cost,
-                power_toughness,
+                cost.pay.mana,
+                cost.prototype_power_toughness?,
             ))
         })
         .collect()

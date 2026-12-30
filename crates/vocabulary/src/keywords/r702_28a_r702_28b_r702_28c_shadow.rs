@@ -14,8 +14,8 @@ use crate::prelude::*;
 /// Multiple instances of shadow on the same creature are redundant.
 #[keyword("702.28/shadow", redundant)]
 pub fn shadow() -> logic::Keyword {
-    THIS.cant_be(blocked()).by(creature() & !with(shadow())).per(CANT_BE_BLOCKED_WITHOUT_SHADOW);
-    THIS.cant(block()).by(creature() & !with(shadow())).per(CANT_BLOCK_WITHOUT_SHADOW)
+    THIS.cant_be(blocked()).by(creature() & !with(SHADOW)).per(CANT_BE_BLOCKED_WITHOUT_SHADOW);
+    THIS.cant(block()).by(creature() & !with(SHADOW)).per(CANT_BLOCK_WITHOUT_SHADOW)
 }
 
 pub const CANT_BE_BLOCKED_WITHOUT_SHADOW: logic::RestrictionId =

@@ -131,7 +131,7 @@ mod tests {
                         .characteristics(*aspirant, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::flying().id)
+                        .any(|keyword| keyword.id == keywords::FLYING)
                 );
             })
             .unwrap();

@@ -23,6 +23,7 @@ pub fn with_layered(
                 characteristics = characteristics.with_ability(ability);
             }
         }
+        effects::Layered::GainAbilitiesPrintedBelow => {}
         effects::Layered::LoseTypes(lost) => {
             characteristics.types.retain(|held| !lost.contains(held));
             if lost.contains(&cards::CardType::Creature) {

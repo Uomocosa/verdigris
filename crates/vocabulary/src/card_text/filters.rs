@@ -21,14 +21,14 @@ pub const fn any_source() -> logic::Filter {
 
 /// 110.1. A permanent is a card or token on the battlefield.
 #[must_use]
-pub fn permanent() -> logic::Filter {
+pub const fn permanent() -> logic::Filter {
     logic::Filter::permanent()
 }
 
 /// 110.5: a permanent whose status is phased out (702.26b). An effect that specifically
 /// mentions phased-out permanents still includes it (702.26e).
 #[must_use]
-pub fn phased_out() -> logic::Filter {
+pub const fn phased_out() -> logic::Filter {
     logic::Filter::from_condition(card_text::has::<terms::PhasedOut>())
 }
 
@@ -54,10 +54,11 @@ pub fn creature_blocking(who: impl Into<terms::ArgRef>) -> logic::Filter {
     creature() & logic::Filter::from_condition(card_text::points_to::<logic::Blocking>(who))
 }
 
-/// The objects that have this keyword (CR 702.1).
+/// The objects that have this keyword (CR 702.1), named by its constant
+/// (`with(FLYING)`): a keyword that is only named needs only its id.
 #[must_use]
-pub fn with(keyword: impl Into<terms::KeywordId>) -> logic::Filter {
-    logic::Filter::has_keyword(keyword.into())
+pub const fn with(keyword: terms::KeywordId) -> logic::Filter {
+    logic::Filter::has_keyword(keyword)
 }
 
 #[must_use]
@@ -227,25 +228,25 @@ pub fn same_owner_as(who: impl Into<terms::ArgRef>) -> logic::Filter {
 }
 
 #[must_use]
-pub fn token() -> logic::Filter {
-    logic::Filter::token()
+pub const fn token() -> logic::Filter {
+    logic::Filter::from_condition(card_text::has::<terms::Token>())
 }
 
 /// 701.26a: a tapped permanent.
 #[must_use]
-pub fn tapped() -> logic::Filter {
+pub const fn tapped() -> logic::Filter {
     logic::Filter::from_condition(card_text::has::<terms::Tapped>())
 }
 
 /// 903.3: a commander, a card that its owner designated as a commander.
 #[must_use]
-pub fn commander() -> logic::Filter {
+pub const fn commander() -> logic::Filter {
     logic::Filter::from_condition(card_text::has::<terms::Commander>())
 }
 
 /// 702.95b: a paired creature, one that is paired with another creature.
 #[must_use]
-pub fn paired() -> logic::Filter {
+pub const fn paired() -> logic::Filter {
     logic::Filter::from_condition(card_text::has::<terms::PairedWith>())
 }
 
@@ -263,12 +264,12 @@ pub fn paired_with(who: impl Into<terms::ArgRef>) -> logic::Filter {
 
 #[must_use]
 pub fn card() -> logic::Filter {
-    logic::Filter::card()
+    logic::Filter::from_condition(card_text::has::<logic::CardDefinition>()) & !token()
 }
 
 #[must_use]
-pub fn attacking() -> logic::Filter {
-    logic::Filter::attacking()
+pub const fn attacking() -> logic::Filter {
+    logic::Filter::from_condition(card_text::has::<terms::Attacking>())
 }
 
 /// 509.1h: “An attacking creature with one or more creatures declared as blockers for it
@@ -290,7 +291,7 @@ pub fn unblocked() -> logic::Filter {
 /// becoming attacking (508.1k): not `attacking()`, which is false until 508.1k and would miss
 /// a vigilance attacker in the window where optional attack costs are paid (508.1g-j).
 #[must_use]
-pub fn chosen_to_attack() -> logic::Filter {
+pub const fn chosen_to_attack() -> logic::Filter {
     logic::Filter::from_condition(card_text::has::<terms::ChosenToAttack>())
 }
 

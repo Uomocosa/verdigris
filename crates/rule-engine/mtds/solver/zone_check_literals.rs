@@ -27,7 +27,7 @@ pub fn zone_check_literals(
                 Ok(())
             }
             rules::Condition::Defines(named) => {
-                let expanded = (named.default)();
+                let expanded = (*named.meaning).clone();
                 recursion(&expanded, conjunctive, found)
             }
             rules::Condition::Any(children) => {

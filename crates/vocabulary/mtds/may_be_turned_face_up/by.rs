@@ -15,6 +15,7 @@ pub fn by(_turn_up: logic::MayBeTurnedFaceUp, cost: impl Into<logic::Cost>) -> t
         form: terms::CastFormKind::FaceDown,
         listed: None,
         turn_up_cost: Some(cost.mana),
+        prototype_power_toughness: None,
         target: None,
         otherwise: None,
 

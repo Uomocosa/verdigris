@@ -182,7 +182,7 @@ mod tests {
                         .characteristics(bears_entity, false)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::haste().id),
+                        .any(|keyword| keyword.id == keywords::HASTE),
                     "702.151a: the equipped creature has haste"
                 );
             })

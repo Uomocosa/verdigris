@@ -1,13 +1,6 @@
 use crate::terms;
-use std::sync::Arc;
 
 use atomic_delegate_macros::{atomic_delegate, atomic_delegates};
-
-use crate::logic::keyword_params::KeywordParams;
-
-type KeywordAbilities = Arc<
-    dyn Fn(&dyn KeywordParams, Option<&terms::CardText>) -> Vec<terms::Modification> + Send + Sync,
->;
 
 /// 702.1.
 ///
@@ -17,24 +10,23 @@ type KeywordAbilities = Arc<
 #[derive(Clone)]
 pub struct Keyword {
     pub id: terms::KeywordId,
-    pub(crate) params: Arc<dyn KeywordParams>,
-    pub(crate) abilities: KeywordAbilities,
-    pub(crate) redundant: bool,
+    pub abilities: Vec<terms::Modification>,
+    redundant: bool,
     /// The text of the card this keyword was read from, and this ability's position
     /// in it, attached by `CardDefinition::keywords` when the keywords are read.
-    /// Not a parameter: it plays no part in equality, so `backup(1) == backup(1)`
-    /// however the text differs. `None` for a keyword gained by an effect, whose
-    /// abilities then read an empty text.
+    /// Only backup reads it, to fill the printed abilities below it into its one
+    /// data word when its abilities are stamped (`abilities_with_instance`).
+    /// Not part of equality or hashing. `None` for a keyword gained by an effect:
+    /// a granted backup then grants its counters and nothing else (702.165c).
     pub(crate) card_text: Option<terms::CardText>,
 }
 
 impl Keyword {
     #[must_use]
-    pub fn from_plain(id: terms::KeywordId, abilities: fn() -> Vec<terms::Modification>) -> Self {
+    pub const fn from_plain(id: terms::KeywordId, abilities: Vec<terms::Modification>) -> Self {
         Self {
             id,
-            params: Arc::new(()),
-            abilities: Arc::new(move |_, _| abilities()),
+            abilities,
             redundant: false,
             card_text: None,
         }
@@ -48,43 +40,11 @@ impl Keyword {
         self.redundant = true;
         self
     }
-
-    #[must_use]
-    pub fn from_params<P>(
-        id: terms::KeywordId,
-        params: P,
-        abilities: fn(&P, Option<&terms::CardText>) -> Vec<terms::Modification>,
-    ) -> Self
-    where
-        P: KeywordParams + Clone,
-    {
-        Self {
-            id,
-            params: Arc::new(params),
-            abilities: Arc::new(move |params: &dyn KeywordParams, card_text| {
-                params
-                    .as_any()
-                    .downcast_ref::<P>()
-                    .map_or_else(Vec::new, |params| abilities(params, card_text))
-            }),
-            redundant: false,
-            card_text: None,
-        }
-    }
-
-    /// A keyword whose data is all it says, with no abilities of its own (backup, morph).
-    #[must_use]
-    pub fn from_data<P>(id: terms::KeywordId, params: P) -> Self
-    where
-        P: KeywordParams + Clone,
-    {
-        Self::from_params(id, params, |_, _| Vec::new())
-    }
 }
 
 #[rustfmt::skip]
 impl PartialEq for Keyword {
-    fn eq(&self, other: &Self) -> bool { self.id == other.id && self.params.dyn_eq(other.params.as_ref()) }
+    fn eq(&self, other: &Self) -> bool { self.id == other.id && self.abilities == other.abilities }
 }
 
 impl Eq for Keyword {}
@@ -92,7 +52,7 @@ impl Eq for Keyword {}
 impl std::hash::Hash for Keyword {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.id.hash(state);
-        self.params.dyn_hash(state);
+        self.abilities.hash(state);
     }
 }
 
@@ -148,8 +108,6 @@ impl Keyword {
     #[must_use]
     pub const fn is_redundant(&self) -> bool { self.redundant }
 
-    #[must_use]
-    pub fn params<P: 'static>(&self) -> Option<&P> { self.params.as_any().downcast_ref::<P>() }
 }
 
 impl Keyword {
@@ -187,10 +145,15 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let plain = Keyword::from_plain(terms::KeywordId("test/plain"), Vec::new);
+        let plain = Keyword::from_plain(terms::KeywordId("test/plain"), vec![]);
         assert_eq!(plain.id, terms::KeywordId("test/plain"));
         assert_eq!(plain.abilities(), Vec::new());
-        assert_eq!(plain.params::<()>(), Some(&()));
+        assert_ne!(
+            keywords::ward(cost![1]),
+            keywords::ward(cost![2]),
+            "a ward with another cost is another keyword: its abilities differ"
+        );
+        assert_eq!(keywords::ward(cost![1]), keywords::ward(cost![1]));
         let prowl = keywords::prowl(cost![2, U]);
         let stamped = prowl.abilities();
         assert_eq!(stamped.len(), 1);

@@ -1,3 +1,5 @@
+use crate::logic;
+use crate::terms;
 use bevy::prelude::Component;
 
 /// 111.1.
@@ -6,3 +8,7 @@ use bevy::prelude::Component;
 /// permanent that isn’t represented by a card.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Token;
+
+impl logic::ComponentIdentity for Token {
+    const ID: terms::ComponentId = terms::ComponentId("token");
+}

@@ -1,22 +1,16 @@
 use crate::logic;
 use crate::terms;
 
-/// One named definition: its id and the fn in its own file that builds its default meaning.
+/// One named definition: its id and the meaning it carries with it.
 ///
-/// Two references are the same definition when their ids are equal; the default is read through
-/// the id's file, so it takes no part in comparing or hashing.
-#[derive(Clone, Copy)]
+/// The meaning is already built — it is data, not a function — so a stored
+/// reference holds no code and can be written as bytes. Two references are
+/// still the same definition when their ids are equal; the meaning takes no
+/// part in comparing or hashing.
+#[derive(Clone)]
 pub struct DefinitionRef {
     pub id: terms::DefinitionId,
-    pub default: fn() -> logic::Definition,
-}
-
-impl DefinitionRef {
-    /// A combined definition has no name of its own, so it cannot be asked for by reference.
-    pub const NEVER: Self = Self {
-        id: terms::DefinitionId("logic/never"),
-        default: || logic::Definition::from(!logic::Condition::True),
-    };
+    pub meaning: Box<logic::Condition>,
 }
 
 #[rustfmt::skip]
@@ -47,11 +41,11 @@ mod tests {
     fn test_usage() {
         let first = DefinitionRef {
             id: terms::DefinitionId("test/first"),
-            default: || logic::Definition::from(logic::Condition::True),
+            meaning: Box::new(logic::Condition::True),
         };
         let same_id = DefinitionRef {
             id: terms::DefinitionId("test/first"),
-            default: || logic::Definition::from(!logic::Condition::True),
+            meaning: Box::new(!logic::Condition::True),
         };
         assert_eq!(first, same_id);
         assert_eq!(

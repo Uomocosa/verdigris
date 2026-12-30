@@ -1,3 +1,5 @@
+use crate::logic;
+use crate::terms;
 use bevy::prelude::Component;
 
 /// 903.3.
@@ -9,5 +11,9 @@ use bevy::prelude::Component;
 /// zones.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Commander;
+
+impl logic::ComponentIdentity for Commander {
+    const ID: terms::ComponentId = terms::ComponentId("commander");
+}
 
 // no test_usage necessary

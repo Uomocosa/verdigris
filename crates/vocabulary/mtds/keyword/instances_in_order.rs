@@ -23,8 +23,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let squad = logic::Keyword::from_plain(terms::KeywordId("test/squad"), Vec::new);
-        let flying = logic::Keyword::from_plain(terms::KeywordId("test/flying"), Vec::new);
+        let squad = logic::Keyword::from_plain(terms::KeywordId("test/squad"), vec![]);
+        let flying = logic::Keyword::from_plain(terms::KeywordId("test/flying"), vec![]);
         assert_eq!(
             instances_in_order(vec![squad.clone(), flying.clone(), squad.clone()]),
             vec![(squad.clone(), 0), (flying, 0), (squad, 1)],

@@ -47,7 +47,7 @@ pub fn enlist() -> logic::Keyword {
                 & controlled_by(YOU)
                 & !tapped()
                 & !chosen_to_attack()
-                & (with(haste()) | under_your_control_since_turn_began()),
+                & (with(HASTE) | under_your_control_since_turn_began()),
         )))
         .when_you_do(|enlisted| THIS.get(pt!(+power().of(enlisted), +0)).until_end_of_turn()),
     )

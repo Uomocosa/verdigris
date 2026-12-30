@@ -11,9 +11,9 @@ use crate::terms;
 /// existing alternative-cost carrier with `form: CastFormKind::Prototype`, which
 /// `CastForm::for_alternative_cost` reads, and the enclosing keyword stamps its
 /// own id onto it (`Keyword::abilities`). The alternative power/toughness said
-/// by `.using(..)` are the keyword's parameters, read back by
+/// by `.using(..)` rides this cost (`prototype_power_toughness`), read back by
 /// `CardDefinition::prototype_abilities` for the considered definition
-/// (718.3a–b); they are not part of the cost carried here.
+/// (718.3a–b).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CastPrototyped {
     pub cost: logic::Mana,
@@ -78,6 +78,7 @@ mod tests {
         );
         let expected = terms::ActionCost {
             form: terms::CastFormKind::Prototype,
+            prototype_power_toughness: Some(pt!(3, 5)),
             ..terms::ActionCost::mana_only(
                 terms::KeywordId(""),
                 cost![3, G, G],

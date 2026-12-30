@@ -9,7 +9,6 @@ use crate::views;
 #[derive(IntoElement)]
 pub struct PlayerArea {
     pub player: Entity,
-    pub label: String,
     pub life: i32,
     pub library_count: usize,
     pub graveyard_count: usize,
@@ -17,9 +16,10 @@ pub struct PlayerArea {
     pub battlefield: Vec<CardSnapshot>,
     pub hand: Vec<CardSnapshot>,
     pub is_opponent: bool,
+    pub has_priority: bool,
     pub on_card_click: Option<views::CardClickResolver>,
     pub on_hover: Option<views::HoverResolver>,
-    pub tile_scale: f32,
+    pub layout: layout::BoardLayout,
 }
 
 #[atomic_delegates]
@@ -29,33 +29,29 @@ impl RenderOnce for PlayerArea {
 
 #[atomic_delegates]
 impl PlayerArea {
-    pub(crate) fn hidden_hand_strip(&self) -> gpui::AnyElement {}
+    pub(crate) fn hidden_hand_strip(&self, scale_factor: f32) -> gpui::AnyElement {}
+
+    pub(crate) fn avatar_shadows(has_priority: bool, scale: f32) -> Vec<gpui::BoxShadow> {}
+
+    pub(crate) fn life_text_size(life: i32, scale: f32) -> f32 {}
+
+    pub(crate) fn person_outline(scale: f32) -> gpui::AnyElement {}
 
     pub(crate) fn avatar(&self) -> gpui::AnyElement {}
 
-    pub(crate) fn opponent_seat(&self) -> gpui::AnyElement {}
+    pub(crate) fn piles(&self) -> gpui::AnyElement {}
 
-    pub(crate) fn piles(&self, pile_height: f32) -> gpui::AnyElement {}
-
-    pub(crate) fn rows_available_height(&self, viewport_height: f32) -> f32 {}
-
-    pub(crate) fn local_insets(layout: &layout::BoardLayout) -> (f32, f32) {}
-
-    pub(crate) fn local_avatar_insets(
+    pub(crate) fn battlefield_rows(
         &self,
         layout: &layout::BoardLayout,
-        viewport_width: f32,
-    ) -> (f32, f32) {
+        scale_factor: f32,
+    ) -> Vec<gpui::AnyElement> {
     }
-
-    pub(crate) fn battlefield_rows(&self, layout: &layout::BoardLayout) -> Vec<gpui::AnyElement> {}
-
-    pub(crate) fn field_grid_extent(&self, layout: &layout::BoardLayout) -> (usize, usize) {}
 
     pub(crate) fn shown_field_rows(
         &self,
         layout: &layout::BoardLayout,
-    ) -> Vec<Vec<layout::FieldSlot>> {
+    ) -> Vec<(layout::FieldRow, Vec<layout::FieldSlot>)> {
     }
 
     pub(crate) fn field_slot(
@@ -63,6 +59,7 @@ impl PlayerArea {
         slot: &layout::FieldSlot,
         tile_width: f32,
         tile_height: f32,
+        scale_factor: f32,
     ) -> gpui::AnyElement {
     }
 
@@ -72,7 +69,7 @@ impl PlayerArea {
         count: usize,
         tile_width: f32,
         tile_height: f32,
-        face: gpui::AnyElement,
+        faces: Vec<gpui::AnyElement>,
     ) -> gpui::AnyElement {
     }
 }
@@ -84,6 +81,7 @@ mod tests {
     use lele_preview_core::scene::Kind;
 
     use crate::EngineHost;
+    use crate::layout;
     use crate::testing;
     use crate::testing::{PlayerAreaPreviewState, PreviewElement};
 
@@ -107,7 +105,6 @@ mod tests {
                 let area = match state {
                     PlayerAreaPreviewState::OpeningSeat => PlayerArea {
                         player: snapshot.id,
-                        label: "Player 1".to_owned(),
                         life: snapshot.life,
                         library_count: snapshot.library.len(),
                         graveyard_count: snapshot.graveyard.len(),
@@ -115,13 +112,13 @@ mod tests {
                         battlefield: snapshot.battlefield.clone(),
                         hand: snapshot.hand.clone(),
                         is_opponent: false,
+                        has_priority: false,
                         on_card_click: None,
                         on_hover: None,
-                        tile_scale: 1.0,
+                        layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
                     },
                     PlayerAreaPreviewState::DamagedSeatWithTappedCreature => PlayerArea {
                         player: snapshot.id,
-                        label: "Player 2".to_owned(),
                         life: snapshot.life,
                         library_count: snapshot.library.len(),
                         graveyard_count: snapshot.graveyard.len(),
@@ -129,9 +126,10 @@ mod tests {
                         battlefield: snapshot.battlefield.clone(),
                         hand: snapshot.hand.clone(),
                         is_opponent: true,
+                        has_priority: false,
                         on_card_click: None,
                         on_hover: None,
-                        tile_scale: 1.0,
+                        layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
                     },
                 };
                 area.into_any_element()
@@ -149,7 +147,6 @@ mod tests {
         let snapshot = host.snapshot().players.first().expect("two players").clone();
         let view = PlayerArea {
             player: Entity::from(player),
-            label: "Player 1".to_owned(),
             life: snapshot.life,
             library_count: snapshot.library.len(),
             graveyard_count: snapshot.graveyard.len(),
@@ -157,11 +154,11 @@ mod tests {
             battlefield: snapshot.battlefield,
             hand: snapshot.hand,
             is_opponent: false,
+            has_priority: false,
             on_card_click: None,
             on_hover: None,
-            tile_scale: 1.0,
+            layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
         };
-        assert_eq!(view.label, "Player 1");
         assert_eq!(view.life, 20);
         assert_eq!(view.hand.len(), 7);
         assert!(!view.is_opponent);

@@ -8,7 +8,7 @@ pub fn widened<E: logic::RoleSet>(
     definition: &logic::Definition<E>,
     when: logic::Condition,
 ) -> terms::Modification {
-    let id = definition.named().map_or(NOT_A_NAMED_DEFINITION, |named| named.id);
+    let id = definition.id().unwrap_or(NOT_A_NAMED_DEFINITION);
     let holder = definition.events().first().map_or(NO_EVENT_HOLDER, |(_, holder)| *holder);
     terms::Modification::Rule(terms::RuleChange {
         target: terms::Target::Definition(id),

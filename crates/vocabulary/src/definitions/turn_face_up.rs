@@ -30,11 +30,11 @@ mod tests {
             TURN_FACE_UP.named(),
             Some(logic::DefinitionRef {
                 id: terms::DefinitionId("708.8/turn-face-up"),
-                default,
+                meaning: Box::new(logic::Condition::from(default())),
             })
         );
         assert_eq!(
-            *default(),
+            default().condition(),
             logic::Condition::EventIs(
                 events::TurnFaceUp::ID,
                 terms::ArgRef::Arg(events::TurnFaceUp::PERMANENT)

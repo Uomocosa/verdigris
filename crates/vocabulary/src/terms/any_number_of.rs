@@ -36,7 +36,6 @@ impl AnyNumberOf {
 #[cfg(test)]
 mod tests {
     use crate::card_text;
-    use crate::logic;
     use crate::terms;
 
     use super::AnyNumberOf;
@@ -44,20 +43,20 @@ mod tests {
     #[test]
     fn test_usage() {
         let any = AnyNumberOf {
-            filter: logic::Filter::card(),
+            filter: card_text::card(),
         };
         assert_eq!(
             any,
             terms::AnyNumberOf {
-                filter: logic::Filter::card()
+                filter: card_text::card()
             }
         );
         let any = AnyNumberOf {
-            filter: logic::Filter::card(),
+            filter: card_text::card(),
         };
         let tapped = any.with_total_power(card_text::at_least(3));
         assert_eq!(tapped.total_power, Some(terms::TotalPower(3)));
         assert_eq!(tapped.minimum, 0);
-        assert_eq!(tapped.filter, logic::Filter::card());
+        assert_eq!(tapped.filter, card_text::card());
     }
 }

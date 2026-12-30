@@ -451,7 +451,7 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             BLOCK_A_CREATURE.into(),
             CAST.into(),
             CHAMPIONED.into(),
-            COME_UNDER_CONTROL,
+            COME_UNDER_CONTROL.erase(),
             DEAL_COMBAT_DAMAGE.into(),
             DEAL_DAMAGE.into(),
             DESTROY.into(),

@@ -21,6 +21,20 @@ pub enum Corner {
     BottomRight,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HorizontalAnchor {
+    Left,
+    Centre,
+    Right,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VerticalAnchor {
+    Top,
+    Centre,
+    Bottom,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FieldSlot {
     Single(CardSnapshot),

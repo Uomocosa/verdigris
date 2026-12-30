@@ -1,8 +1,6 @@
 use vocabulary::logic::event::Event;
 use vocabulary::logic::hook_event::HookEvent;
 
-#[cfg(any(test, feature = "testing"))]
-use crate::cards;
 use crate::events;
 use crate::restrictions;
 use crate::rules;
@@ -52,14 +50,14 @@ pub fn base_restrictions<E: Event>() -> Vec<rules::Restriction> {
     if E::ID == testing::TestRule::ID {
         return vec![
             testing::UNTAPPED
-                .restriction((!rules::has::<cards::Tapped>()).of(testing::TestRule::ATTACKER)),
+                .restriction(testing::TestRule::ATTACKER.is_a(!crate::effects::tapped())),
         ];
     }
     #[cfg(any(test, feature = "testing"))]
     if E::ID == testing::AbsoluteRule::ID {
         return vec![
             testing::UNTAPPED
-                .restriction((!rules::has::<cards::Tapped>()).of(testing::AbsoluteRule::ATTACKER))
+                .restriction(testing::AbsoluteRule::ATTACKER.is_a(!crate::effects::tapped()))
                 .unwaivable(),
         ];
     }

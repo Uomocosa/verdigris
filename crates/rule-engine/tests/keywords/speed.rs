@@ -142,7 +142,7 @@ fn max_speed_grants_double_strike_at_speed_four() -> TestResult {
                     .characteristics(*bashtronaut, false)
                     .keywords
                     .iter()
-                    .any(|keyword| keyword.id == keywords::double_strike().id)
+                    .any(|keyword| keyword.id == keywords::DOUBLE_STRIKE)
             );
         })
         .unwrap();
@@ -206,7 +206,7 @@ fn max_speed_grants_its_ability_to_a_noncreature_permanent() -> TestResult {
                     .characteristics(*bears, false)
                     .keywords
                     .iter()
-                    .any(|keyword| keyword.id == keywords::haste().id),
+                    .any(|keyword| keyword.id == keywords::HASTE),
                 "702.178a: the target creature gains haste until end of turn"
             );
         })

@@ -26,7 +26,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let vigilant = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), Vec::new);
+        let vigilant = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), vec![]);
         let continuous = card_text::all(creature()).gain(vigilant);
         let definition = cards::creature(
             "Grizzly Bears",

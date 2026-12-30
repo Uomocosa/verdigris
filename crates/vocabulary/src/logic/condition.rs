@@ -270,7 +270,7 @@ impl Condition {
             Self::ThisWay => true,
             Self::All(list) | Self::Any(list) => list.iter().any(Self::has_this_way),
             Self::Not(inner) | Self::Bracketed(inner) | Self::Of(_, inner) => inner.has_this_way(),
-            Self::Defines(named) => (*(named.default)()).has_this_way(),
+            Self::Defines(named) => named.meaning.has_this_way(),
             _ => false,
         }
     }
@@ -392,13 +392,10 @@ mod tests {
             "109.2: no zone named, battlefield"
         );
         assert!(!Condition::Not(Box::new(Condition::Spell)).names_zone());
-        let assigned = logic::ObjectsGroup(logic::Filter::attacking()).is_assigned(ATTACK);
+        let assigned = logic::ObjectsGroup(card_text::attacking()).is_assigned(ATTACK);
         assert_eq!(
             assigned,
-            Condition::EachAssigned(
-                Box::new(logic::Filter::attacking()),
-                ATTACK.named().unwrap()
-            )
+            Condition::EachAssigned(Box::new(card_text::attacking()), ATTACK.named().unwrap())
         );
     }
 

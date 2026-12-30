@@ -6,7 +6,7 @@ use gpui::{
 use verdigris_rule_engine::HAND;
 
 use crate::CardVisibility;
-use crate::views::{self, CardClickTarget, ClickHandler, HAND_CARD_HEIGHT, HAND_FAN_EDGE_DROP};
+use crate::views::{self, CARD_ASPECT, CardClickTarget, ClickHandler};
 
 pub fn fan_strip(
     view: &views::HandFan,
@@ -16,14 +16,19 @@ pub fn fan_strip(
 ) -> AnyElement {
     let shown: Vec<_> =
         view.cards.iter().filter(|card| card.visibility != CardVisibility::Hidden).collect();
-    let total = shown.len();
-    let visible = view.page_visible_count(total);
-    let range = view.page_range(view.offset, total);
-    let strip = div().relative().w(px(view.fan_width)).h(px(HAND_CARD_HEIGHT + HAND_FAN_EDGE_DROP));
-    if total == 0 {
+    let visible = shown.len();
+    let card_width = view.card_height_design * CARD_ASPECT * view.scale;
+    let stride = views::HandFan::stride(visible, view.scale);
+    let gaps = views::HandFan::scalar_count(visible.saturating_sub(1));
+    let edge_drop = views::HandFan::rise_at(gaps, visible, view.scale);
+    let strip = div()
+        .relative()
+        .w(px(stride.mul_add(gaps, card_width)))
+        .h(px(view.card_height_design.mul_add(view.scale, edge_drop)));
+    if visible == 0 {
         return strip.into_any_element();
     }
-    let mut positioned: Vec<_> = shown.iter().skip(range.start).take(visible).enumerate().collect();
+    let mut positioned: Vec<_> = shown.iter().enumerate().collect();
     positioned.sort_by_key(|(_, card)| view.hovered == Some(card.entity));
     let hovered_slot = positioned
         .iter()

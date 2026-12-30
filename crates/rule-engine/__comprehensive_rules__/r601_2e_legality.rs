@@ -62,19 +62,14 @@ fn cost_part_choice(
         terms::CostPart::Tap { filter, .. } => {
             filter.clone()
                 & effects::Filter::controlled_by(rules::Players::You)
-                & effects::Filter::from(!rules::has::<cards::Tapped>())
+                & !effects::tapped()
                 & !effects::Filter::source()
         }
         terms::CostPart::ChooseOpponent { filter } => filter.clone(),
-        terms::CostPart::Sacrifice { filter, .. } => {
+        terms::CostPart::Sacrifice { filter, .. }
+        | terms::CostPart::ReturnToHand { filter, .. } => {
             filter.clone()
                 & effects::Filter::controlled_by(rules::Players::You)
-                & !effects::Filter::source()
-        }
-        terms::CostPart::ReturnToHand { filter, .. } => {
-            filter.clone()
-                & effects::Filter::controlled_by(rules::Players::You)
-                & effects::Filter::from(rules::has::<cards::Tapped>())
                 & !effects::Filter::source()
         }
         terms::CostPart::Permanent(_)
@@ -447,6 +442,18 @@ fn a_required_target_has_no_legal_candidate(
 /// may still be empty. An activation part (`{T}` on the source, this card, tap others, craft
 /// materials) in a casting cost is likewise unpayable here: the whole cast returns (732)
 /// rather than the part being skipped.
+///
+/// A `ReturnToHand` part chooses exactly what its filter says: 702.188a web-slinging's
+/// “returning a tapped creature” is tapped because the keyword's filter writes `tapped()`,
+/// and no other `ReturnToHand` part gets “tapped” added here — Devour in Flames (“return a
+/// land you control to its owner's hand”) accepts an untapped land.
+///
+/// Known bug: a mandatory additional cost has no carrier. 118.8: an additional cost is one
+/// “its controller must pay”; 118.8b: “Some additional costs are optional.” Every additional
+/// cost today rides an optional keyword carrier (`additional_cost(ID).may(..)`) and is offered
+/// as a `MAY` at 601.2c, so declining Devour in Flames' cost casts it free (the ignored
+/// `declining_devour_in_flames_additional_cost_refuses_the_cast` test). Fix: a mandatory
+/// additional-cost carrier whose decline returns the cast.
 pub fn r601_2e_legality(
     mut rejected: MessageWriter<actions::Rejected>,
     mut asks: MessageWriter<actions::Ask>,
@@ -561,11 +568,13 @@ pub fn r601_2e_legality(
 
 #[cfg(test)]
 mod tests {
+    use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::actions;
     use crate::cards;
     use crate::mana;
     use crate::testing::Card;
+    use crate::testing::MOUNTAIN;
     use crate::testing::*;
     use vocabulary::prelude::*;
     use vocabulary::terms;
@@ -575,7 +584,17 @@ mod tests {
         definition: || {
             card! {
                 cards::creature("Test Total Power Alternative", cost![1, G], pt!(2, 2));
-                logic::Keyword::from_plain(terms::KeywordId("test/total-power-alternative"), || vec![YOU.may(tap(any_number_of(another(creature())).with_total_power(at_least(3)))).rather_than(MANA_COST).into()]),
+                logic::Keyword::from_plain(terms::KeywordId("test/total-power-alternative"), vec![YOU.may(tap(any_number_of(another(creature())).with_total_power(at_least(3)))).rather_than(MANA_COST).into()]),
+            }
+        },
+    };
+    const DEVOUR_IN_FLAMES: Card = Card {
+        name: TestCardName("Devour in Flames"),
+        definition: || {
+            card! {
+                cards::sorcery("Devour in Flames", cost![2, R])
+                    .spell(THIS.deal(damage(5)).to(target(1, creature() | planeswalker())));
+                logic::Keyword::from_plain(terms::KeywordId("test/devour-in-flames-additional"), vec![additional_cost(terms::KeywordId("test/devour-in-flames-additional")).may(put(one(land() & controlled_by(YOU))).into(HAND.of(OWNER))).into()]),
             }
         },
     };
@@ -584,7 +603,7 @@ mod tests {
         definition: || {
             card! {
                 cards::creature("Test Total Power Additional", cost![1, G], pt!(2, 2));
-                logic::Keyword::from_plain(terms::KeywordId("test/total-power-additional"), || vec![additional_cost(terms::KeywordId("test/total-power-additional")).may(tap(any_number_of(another(creature())).with_total_power(at_least(3)))).into()]),
+                logic::Keyword::from_plain(terms::KeywordId("test/total-power-additional"), vec![additional_cost(terms::KeywordId("test/total-power-additional")).may(tap(any_number_of(another(creature())).with_total_power(at_least(3)))).into()]),
             }
         },
     };
@@ -623,6 +642,55 @@ mod tests {
         );
         assert!(game.stack().is_empty());
         assert_eq!(game.mana_pool(p1), mana![1, G]);
+        Ok(())
+    }
+
+    #[test]
+    fn devour_in_flames_returns_an_untapped_land_as_its_additional_cost() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DEVOUR_IN_FLAMES]).battlefield([MOUNTAIN]).mana_pool(mana![2, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [devour] = game.player(p1).cards_in(HAND).exactly::<1>(DEVOUR_IN_FLAMES)?;
+        let [mountain] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MOUNTAIN)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        assert!(!game.is_tapped(mountain), "the land paid is untapped");
+        game.play([p1.cast(devour).accept()])?;
+        game.play([p1.choose([bears])])?;
+        game.play([p1.choose([mountain])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "118.8: returning an untapped land pays Devour in Flames' additional cost: {:?}",
+            game.last_rejection()
+        );
+        game.player(p1).cards_in(HAND).exactly::<1>(MOUNTAIN)?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.expect([
+            P1.hand([MOUNTAIN]).mana_pool(mana![]),
+            P2.empty_battlefield(),
+        ])?;
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a mandatory additional cost (Devour in Flames, no \"may\" on the card) is offered as an optional MAY, so declining it casts the spell for free; expected: 118.8 an additional cost \"its controller must pay\" (118.8b: only \"some additional costs are optional\"); fix: a mandatory additional-cost carrier and a decline that returns the cast"]
+    fn declining_devour_in_flames_additional_cost_refuses_the_cast() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([
+            P1.hand([DEVOUR_IN_FLAMES]).battlefield([MOUNTAIN]).mana_pool(mana![2, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [devour] = game.player(p1).cards_in(HAND).exactly::<1>(DEVOUR_IN_FLAMES)?;
+        let err = game.play([p1.cast(devour).decline()]).unwrap_err();
+        let [devour_back] = game.player(p1).cards_in(HAND).exactly::<1>(DEVOUR_IN_FLAMES)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: devour_back.into()
+            }),
+            "118.8: Devour in Flames' additional cost is mandatory (no \"may\" on the card)"
+        );
+        assert!(game.stack().is_empty());
         Ok(())
     }
 }

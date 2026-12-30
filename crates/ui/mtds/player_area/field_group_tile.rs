@@ -1,80 +1,84 @@
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px, rgb};
+use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, Styled, div, px, rgb, rgba};
 
 use crate::CardSnapshot;
 use crate::CardVisibility;
 use crate::cards;
-use crate::views::{
-    FIELD_TILE_WIDTH, HandFan, LIFE_BADGE_BACKGROUND, PlayerArea, STACK_BACKGROUND, TAPPED_TILT_DEG,
-};
-
-const GROUP_OFFSET: f32 = 5.0;
+use crate::constants;
+use crate::layout;
+use crate::views::{BADGE_BACKGROUND, CREAM_TEXT, PlayerArea, TAPPED_TILT_DEG};
 
 pub fn field_group_tile(
-    _area: &PlayerArea,
+    area: &PlayerArea,
     top: &CardSnapshot,
     count: usize,
     tile_width: f32,
     tile_height: f32,
-    face: AnyElement,
+    faces: Vec<AnyElement>,
 ) -> AnyElement {
     debug_assert_ne!(top.visibility, CardVisibility::Hidden);
     let is_tapped = top.is_tapped();
-    let underlayers = if is_tapped {
-        0
+    let (back_width, _back_height) = area.layout.field_card_size(layout::FieldRow::Lands);
+    let unit = tile_width / back_width;
+    let horizontal_step = if count == 2 {
+        layout::LAND_PAIR_STEP_X
     } else {
-        count.saturating_sub(1).min(2)
+        layout::LAND_PILE_STEP_X
     };
-    let pad = GROUP_OFFSET * tile_width / FIELD_TILE_WIDTH;
-    let face_offset = if is_tapped { 0.0 } else { pad };
-    let box_width = if is_tapped {
-        let (rotated_width, _) =
-            cards::TiltedImage::rotated_bounds(tile_width, tile_height, TAPPED_TILT_DEG);
-        rotated_width
+    let vertical_step = if count == 2 {
+        0.0
     } else {
-        tile_width + pad
+        layout::LAND_PILE_STEP_Y
     };
-    let box_height = if is_tapped {
-        tile_height
+    let extra_steps = f32::from(u16::try_from(count.saturating_sub(1)).unwrap_or(u16::MAX));
+    let (base_width, base_height) = if is_tapped {
+        cards::TiltedImage::rotated_bounds(tile_width, tile_height, TAPPED_TILT_DEG)
     } else {
-        tile_height + pad
+        (tile_width, tile_height)
     };
-    div()
-        .relative()
-        .w(px(box_width))
-        .h(px(box_height))
-        .children((0..underlayers).map(|index| {
-            let shift = pad * HandFan::scalar_count(index);
+    let box_width = f32::mul_add(horizontal_step * extra_steps, unit, base_width);
+    let box_height = f32::mul_add(vertical_step * extra_steps, unit, base_height);
+    let front_top = vertical_step * extra_steps * unit;
+    let mut elements: Vec<AnyElement> = Vec::new();
+    for (index, face) in faces.into_iter().enumerate() {
+        let behind = f32::from(u16::try_from(index).unwrap_or(u16::MAX));
+        let left = horizontal_step * behind * unit;
+        let face_top = f32::mul_add(vertical_step * behind, -unit, front_top);
+        elements
+            .push(div().absolute().left(px(left)).top(px(face_top)).child(face).into_any_element());
+    }
+    let mut tile = div().relative().w(px(box_width)).h(px(box_height)).children(elements);
+    if count >= 3 {
+        tile = tile.child(
             div()
                 .absolute()
-                .left(px(shift))
-                .top(px(shift))
-                .w(px(tile_width))
-                .h(px(tile_height))
-                .rounded(px(cards::BattlefieldCard::corner_radius(tile_width)))
-                .bg(rgb(STACK_BACKGROUND))
-        }))
-        .child(div().absolute().left(px(face_offset)).top(px(face_offset)).child(face))
-        .child(
-            div()
-                .absolute()
-                .bottom(px(2.0))
-                .right(px(2.0))
-                .rounded(px(4.0))
-                .bg(rgb(LIFE_BADGE_BACKGROUND))
-                .px(px(4.0))
-                .text_xs()
-                .child(format!("x{count}")),
-        )
-        .into_any_element()
+                .left(px(12.0_f32.mul_add(-unit, 0.0)))
+                .top(px(6.0_f32.mul_add(-unit, front_top)))
+                .h(px(20.0 * unit))
+                .rounded(px(5.0 * unit))
+                .bg(rgba(BADGE_BACKGROUND))
+                .border(px(unit))
+                .border_color(rgb(constants::BRASS))
+                .px(px(6.0 * unit))
+                .flex()
+                .items_center()
+                .font_family("Inter")
+                .font_weight(FontWeight::BOLD)
+                .text_size(px(12.0 * unit))
+                .text_color(rgb(CREAM_TEXT))
+                .child(format!("\u{00d7}{count}")),
+        );
+    }
+    tile.into_any_element()
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::{IntoElement as _, div};
 
+    use crate::layout;
     use crate::testing;
     use crate::testing::CardPreviewState;
-    use crate::views::{FIELD_TILE_HEIGHT, FIELD_TILE_WIDTH};
+    use crate::views::FIELD_TILE_HEIGHT;
 
     use super::field_group_tile;
 
@@ -88,9 +92,13 @@ mod tests {
             &area,
             &top,
             3,
-            FIELD_TILE_WIDTH,
+            layout::FIELD_CARD_WIDTH,
             FIELD_TILE_HEIGHT,
-            div().into_any_element(),
+            vec![
+                div().into_any_element(),
+                div().into_any_element(),
+                div().into_any_element(),
+            ],
         );
         assert_eq!(top.name(), "Forest");
     }

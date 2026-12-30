@@ -50,10 +50,7 @@ fn casting_coastal_discovery_for_its_awaken_cost_puts_counters_on_a_land_and_mak
             assert!(characteristics.types.contains(&cards::CardType::Land));
             assert!(characteristics.types.contains(&cards::CardType::Creature));
             assert!(
-                characteristics
-                    .keywords
-                    .iter()
-                    .any(|keyword| keyword.id == crate::keywords::haste().id),
+                characteristics.keywords.iter().any(|keyword| keyword.id == crate::keywords::HASTE),
                 "702.113a: the awakened land has haste"
             );
         })

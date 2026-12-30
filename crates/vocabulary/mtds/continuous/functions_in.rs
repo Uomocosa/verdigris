@@ -21,7 +21,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let keyword = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), Vec::new);
+        let keyword = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), vec![]);
         let ability = functions_in(
             card_text::all(logic::Filter::card_type(terms::CardType::Creature)).gain(keyword),
             GRAVEYARD,

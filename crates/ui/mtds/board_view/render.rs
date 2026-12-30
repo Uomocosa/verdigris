@@ -45,57 +45,34 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
     let width = f32::from(viewport.width);
     let height = f32::from(viewport.height);
     let layout = BoardLayout::from_viewport(width, height);
-    let available_width = (width - 64.0).max(1.0);
-    let (opponent, active) = BoardView::scaled_areas(
-        &view.snapshot,
-        &layout,
-        available_width,
-        height,
-        &resolver,
-        &hovered,
-    );
+    let (opponent, active) = BoardView::scaled_areas(&view.snapshot, &layout, &resolver, &hovered);
 
     let game_over = view.snapshot.is_game_over;
     let can_attack = !game_over && BoardView::attack_action(&view.snapshot).is_some();
-    let has_priority = view.snapshot.priority_player == Some(view.snapshot.players[0].id);
     let action_bar = views::ActionBar {
         can_attack,
-        has_priority,
         on_pass: if game_over { None } else { Some(on_pass) },
         on_next: if game_over { None } else { Some(on_next) },
         on_attack: if can_attack { Some(on_attack) } else { None },
-        on_new_game: Some(on_new),
+        scale: layout.scale,
     };
 
     let mut root = div()
-        .flex()
-        .flex_col()
         .size_full()
         .relative()
         .bg(rgb(MAT_EDGE))
         .text_color(rgb(TEXT))
         .font_family("Inter")
-        .child(BoardView::mat(width, height))
-        .child(BoardView::midline(width, height, height * 0.5))
-        .child(opponent)
-        .child(active)
+        .child(BoardView::mat(&layout))
+        .child(BoardView::midline(&layout))
+        .child(div().absolute().inset_0().child(opponent))
+        .child(div().absolute().inset_0().child(active))
         .children(BoardView::phase_bar(
             &view.snapshot,
             view.toast.clone(),
             action_bar,
-            layout.orientation,
-            height,
+            &layout,
         ));
-    if let Some(inspected) = view.hovered_card() {
-        root = root.child(BoardView::inspect_overlay(
-            &inspected,
-            layout.orientation,
-            &hovered,
-        ));
-    }
-    if let Some(overlay) = BoardView::win_overlay(&view.snapshot) {
-        root = root.child(overlay);
-    }
     if let Some(handle) = &view.about_focus {
         root = root.track_focus(handle);
     }
@@ -105,7 +82,18 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
             escape(event, window, cx);
         },
     );
-    root = root.child(BoardView::info_button(about.toggle.clone()));
+    root = root.child(BoardView::info_button(about.toggle.clone(), &layout));
+    root = root.child(BoardView::new_game_button(on_new, &layout));
+    if let Some(inspected) = view.hovered_card() {
+        root = root.child(BoardView::inspect_overlay(
+            &inspected,
+            &layout,
+            &view.snapshot,
+        ));
+    }
+    if let Some(overlay) = BoardView::win_overlay(&view.snapshot) {
+        root = root.child(overlay);
+    }
     if let Some(overlay) = view.about_overlay(cx, &about) {
         root = root.child(overlay);
     }

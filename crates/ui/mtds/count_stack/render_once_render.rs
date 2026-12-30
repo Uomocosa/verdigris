@@ -5,11 +5,8 @@ use crate::views::{
     PILE_STACK_MEDIUM, PILE_STACK_OFFSET, PILE_STACK_SMALL,
 };
 
-pub fn render_once_render(
-    view: CountStack,
-    _window: &mut Window,
-    _cx: &mut App,
-) -> impl IntoElement {
+pub fn render_once_render(view: CountStack, window: &Window, _cx: &mut App) -> impl IntoElement {
+    let scale_factor = window.scale_factor();
     let stack = view.clone();
     let CountStack { top, .. } = view;
     let card_width = stack.card_height * CARD_ASPECT;
@@ -23,15 +20,23 @@ pub fn render_once_render(
     } else {
         PILE_STACK_LARGE
     };
-    let pad = PILE_STACK_OFFSET * HandFan::scalar_count(underlayers);
+    let layer_offset = PILE_STACK_OFFSET * stack.card_height / 90.0;
+    let pad = layer_offset * HandFan::scalar_count(underlayers);
     div().id(format!("pile-{}", stack.label)).child(match top {
-        Some(card) => stack.top_card_pile(&card, card_width, corner_radius, pad, underlayers),
+        Some(card) => stack.top_card_pile(
+            &card,
+            card_width,
+            corner_radius,
+            pad,
+            underlayers,
+            scale_factor,
+        ),
         None if stack.count > 0 => div()
             .w(px(card_width + pad))
             .h(px(stack.card_height + pad))
             .relative()
             .children((0..underlayers).map(|index| {
-                let shift = PILE_STACK_OFFSET * HandFan::scalar_count(index);
+                let shift = layer_offset * HandFan::scalar_count(index);
                 div()
                     .absolute()
                     .left(px(shift))
@@ -40,7 +45,12 @@ pub fn render_once_render(
                     .h(px(stack.card_height))
                     .rounded(px(corner_radius))
                     .overflow_hidden()
-                    .child(CountStack::back_layer(corner_radius))
+                    .child(CountStack::back_layer(
+                        corner_radius,
+                        card_width,
+                        stack.card_height,
+                        scale_factor,
+                    ))
             }))
             .child(
                 div()
@@ -51,7 +61,12 @@ pub fn render_once_render(
                     .h(px(stack.card_height))
                     .rounded(px(corner_radius))
                     .overflow_hidden()
-                    .child(CountStack::back_layer(corner_radius)),
+                    .child(CountStack::back_layer(
+                        corner_radius,
+                        card_width,
+                        stack.card_height,
+                        scale_factor,
+                    )),
             )
             .child(stack.count_badge())
             .into_any_element(),

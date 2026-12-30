@@ -18,6 +18,13 @@ pub enum Layered {
     /// The whole list is one effect, so it shares one timestamp (613.7); its abilities are
     /// added in list order.
     GainAbilities(Vec<logic::Ability>),
+    /// 702.165a: "it also gains the non-backup abilities of this creature printed
+    /// below this one until end of turn", written as data in backup's own effect.
+    /// The engine fills it with that list (excepting backup) where it expands the
+    /// keyword from the object's current text (`Keyword::abilities_with_instance`,
+    /// after `with_present_text` trimmed it); unfilled it gains nothing, which is
+    /// a granted backup (702.165c: only printed abilities are granted).
+    GainAbilitiesPrintedBelow,
     BecomeColor(Vec<terms::Color>),
     /// 613.1b Layer 2: Control-changing effects are applied.
     ///
@@ -62,7 +69,10 @@ impl Layered {
             Self::GainControl(_) => (2, 0),
             Self::BecomeTypes { .. } | Self::BecomeEveryCreatureType | Self::LoseTypes(_) => (4, 0),
             Self::BecomeColor(_) => (5, 0),
-            Self::GainKeyword(_) | Self::LoseKeyword(_) | Self::GainAbilities(_) => (6, 0),
+            Self::GainKeyword(_)
+            | Self::LoseKeyword(_)
+            | Self::GainAbilities(_)
+            | Self::GainAbilitiesPrintedBelow => (6, 0),
             Self::SetPowerToughness { .. } => (7, 1),
             Self::ModifyPT { .. } => (7, 2),
         }
@@ -102,7 +112,7 @@ mod tests {
         assert_eq!(
             Layered::GainKeyword(logic::Keyword::from_plain(
                 terms::KeywordId("test/layered"),
-                Vec::new,
+                vec![],
             ))
             .layer(),
             (6, 0)

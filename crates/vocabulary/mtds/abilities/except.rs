@@ -1,11 +1,7 @@
 use crate::logic;
 use crate::terms;
 
-pub fn except<Args>(
-    abilities: terms::Abilities,
-    keyword: impl logic::KeywordConstructor<Args>,
-) -> terms::Abilities {
-    let left_out = keyword.keyword_id();
+pub fn except(abilities: terms::Abilities, left_out: terms::KeywordId) -> terms::Abilities {
     let terms::Abilities(printed) = abilities;
     let kept = printed.into_iter().filter(|ability| {
         !matches!(

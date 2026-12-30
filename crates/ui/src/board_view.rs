@@ -8,7 +8,9 @@ use verdigris_rule_engine::turns;
 use crate::cards;
 use crate::layout;
 use crate::views::{self, CardClickResolver, CardClickTarget};
-use crate::{BoardLayout, BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot, settings};
+use crate::{
+    BoardLayout, BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot, constants, settings,
+};
 
 pub struct BoardView {
     pub engine: EngineHost,
@@ -123,8 +125,11 @@ impl BoardView {
 
 impl BoardView {
     #[must_use]
-    pub(crate) fn inspect_panel(card: &CardSnapshot) -> AnyElement {
-        let view = cards::InspectCard::from(card);
+    pub(crate) fn inspect_panel(card: &CardSnapshot, layout: &BoardLayout) -> AnyElement {
+        let mut view = cards::InspectCard::from(card);
+        if layout.orientation == layout::Orientation::Portrait {
+            view.width = constants::PORTRAIT_INSPECT_CARD_WIDTH * layout.scale;
+        }
         view.into_any_element()
     }
 }
@@ -136,35 +141,43 @@ impl BoardView {
     pub(crate) fn choice_label(board: &BoardSnapshot) -> Option<String> {}
     pub(crate) fn label_for(board: &BoardSnapshot, entity: Entity) -> String {}
     pub(crate) fn hovered_card(&self) -> Option<CardSnapshot> {}
+    pub(crate) fn hovered_centre(
+        board: &BoardSnapshot,
+        layout: &BoardLayout,
+        card: &CardSnapshot,
+    ) -> layout::Point {
+    }
+    pub(crate) fn hovered_rect(
+        board: &BoardSnapshot,
+        layout: &BoardLayout,
+        card: &CardSnapshot,
+    ) -> layout::Rect {
+    }
+    pub(crate) fn inspect_placement(
+        card: &CardSnapshot,
+        layout: &BoardLayout,
+        board: &BoardSnapshot,
+    ) -> Option<layout::Rect> {
+    }
     pub(crate) fn inspect_overlay(
         card: &CardSnapshot,
-        orientation: layout::Orientation,
-        on_hover: &views::HoverResolver,
+        layout: &BoardLayout,
+        board: &BoardSnapshot,
     ) -> gpui::AnyElement {
     }
     pub(crate) fn scaled_areas(
         board: &BoardSnapshot,
         layout: &BoardLayout,
-        available_width: f32,
-        viewport_height: f32,
         on_card_click: &views::CardClickResolver,
         on_hover: &views::HoverResolver,
     ) -> (views::PlayerArea, views::PlayerArea) {
-    }
-    pub(crate) fn shared_tile_scale(
-        opponent: &views::PlayerArea,
-        mine: &views::PlayerArea,
-        layout: &BoardLayout,
-        available_width: f32,
-        viewport_height: f32,
-    ) -> f32 {
     }
     pub(crate) fn player_area(
         board: &BoardSnapshot,
         player: &PlayerSnapshot,
         on_card_click: CardClickResolver,
         on_hover: views::HoverResolver,
-        tile_scale: f32,
+        layout: &BoardLayout,
         is_opponent: bool,
     ) -> views::PlayerArea {
     }
@@ -172,22 +185,39 @@ impl BoardView {
         board: &BoardSnapshot,
         toast: Option<String>,
         action_bar: views::ActionBar,
-        orientation: layout::Orientation,
-        viewport_height: f32,
+        layout: &BoardLayout,
     ) -> Vec<gpui::AnyElement> {
     }
-    pub(crate) fn board_scale(width: f32, height: f32) -> f32 {}
-    pub(crate) fn corners(width: f32, height: f32, scale: f32) -> gpui::AnyElement {}
-    pub(crate) fn edge(width: f32, height: f32) -> gpui::AnyElement {}
-    pub(crate) fn mat(width: f32, height: f32) -> gpui::AnyElement {}
-    pub(crate) fn midline(width: f32, height: f32, y: f32) -> gpui::AnyElement {}
-    pub(crate) fn midline_ends(width: f32, height: f32) -> (f32, f32) {}
+    pub(crate) fn corners(layout: &BoardLayout) -> gpui::AnyElement {}
+    pub(crate) fn edge(layout: &BoardLayout) -> gpui::AnyElement {}
+    pub(crate) fn mat(layout: &BoardLayout) -> gpui::AnyElement {}
+    pub(crate) fn midline(layout: &BoardLayout) -> gpui::AnyElement {}
     pub(crate) fn table_image(path: &std::path::Path) -> Option<std::sync::Arc<gpui::RenderImage>> {
     }
-    pub(crate) fn step_label(step: turns::Step) -> String {}
+    pub(crate) fn plate_line(
+        text: String,
+        colour: u32,
+        rect: layout::Rect,
+        layout: &layout::BoardLayout,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn marks_rect(
+        turn_rect: layout::Rect,
+        scale: f32,
+        orientation: layout::Orientation,
+    ) -> layout::Rect {
+    }
+
+    pub(crate) fn phase_mark(index: usize, lit: bool, scale: f32) -> gpui::AnyElement {}
+
     pub(crate) fn win_overlay(board: &BoardSnapshot) -> Option<gpui::AnyElement> {}
     pub(crate) fn about_handlers(cx: &Context<Self>) -> views::AboutHandlers {}
-    pub(crate) fn info_button(on_click: views::ClickHandler) -> AnyElement {}
+    pub(crate) fn info_button(on_click: views::ClickHandler, layout: &BoardLayout) -> AnyElement {}
+    pub(crate) fn new_game_button(
+        on_click: views::ClickHandler,
+        layout: &BoardLayout,
+    ) -> AnyElement {
+    }
     pub(crate) fn about_overlay(
         &self,
         cx: &Context<Self>,
@@ -203,11 +233,49 @@ impl BoardView {
     pub(crate) fn finish_first_run(&self, mode: settings::DownloadMode, cx: &mut Context<Self>) {}
 }
 
+impl BoardView {
+    pub(crate) const fn lit_phase(step: turns::Step) -> usize {
+        match step.phase() {
+            turns::Phase::Beginning => 0,
+            turns::Phase::PrecombatMain => 1,
+            turns::Phase::Combat => 2,
+            turns::Phase::PostcombatMain => 3,
+            turns::Phase::Ending => 4,
+        }
+    }
+
+    pub(crate) const fn mark_shape(index: usize) -> views::MarkShape {
+        match index {
+            0 | 4 => views::MarkShape::Diamond,
+            2 => views::MarkShape::Cross,
+            _ => views::MarkShape::Square,
+        }
+    }
+
+    pub(crate) const fn step_label(step: turns::Step) -> &'static str {
+        match step {
+            turns::Step::Untap => "Untap",
+            turns::Step::Upkeep => "Upkeep",
+            turns::Step::Draw => "Draw",
+            turns::Step::PrecombatMain => "Main phase 1",
+            turns::Step::BeginningOfCombat => "Beginning of combat",
+            turns::Step::DeclareAttackers => "Declare attackers",
+            turns::Step::DeclareBlockers => "Declare blockers",
+            turns::Step::CombatDamage | turns::Step::SecondCombatDamage => "Combat damage",
+            turns::Step::EndOfCombat => "End of combat",
+            turns::Step::PostcombatMain => "Main phase 2",
+            turns::Step::End => "End step",
+            turns::Step::Cleanup => "Cleanup",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::{App, AppContext as _, IntoElement as _};
     use lele_gpui_preview::scene::{GpuiScene, GpuiState, GpuiTimeline};
     use lele_preview_core::scene::Kind;
+    use verdigris_rule_engine::turns;
 
     use crate::testing;
     use crate::testing::{PreviewBoardState, PreviewElement};
@@ -281,6 +349,221 @@ mod tests {
     }
 
     #[test]
+    fn board_view_b1_png_preview() {
+        let config = testing::preview_config(1280, 800);
+        let elements: Vec<PreviewElement> = [
+            (PreviewBoardState::BusyBoard, "busy board"),
+            (PreviewBoardState::Opening, "opening board"),
+            (PreviewBoardState::BusyBoardMany, "busy board many"),
+        ]
+        .into_iter()
+        .map(|(state, label)| PreviewElement {
+            label: label.to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(state);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        })
+        .collect();
+        let scene = testing::preview_scene("board_view_b1", Kind::App, elements);
+        scene.run(&config).expect("B1 board PNG previews");
+    }
+
+    #[test]
+    fn board_view_b1_hand_hover_mp4_preview() {
+        let config = testing::preview_config(1280, 800);
+        testing::PreviewPointer::reset_board_hand_hover();
+        let hover = GpuiScene {
+            name: "board_view_b1_hand_hover".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|_| testing::board_view_for_preview(PreviewBoardState::BusyBoard)).into()
+            },
+            states: vec![GpuiState {
+                label: "hover the busy board hand".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "hover the busy board hand".to_owned(),
+                frames: 30,
+                fps: 30,
+                apply: testing::PreviewPointer::apply,
+            }),
+        };
+        hover.run(&config).expect("B1 hand hover MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b1_wide_png_preview() {
+        let config = testing::preview_config(1920, 1080);
+        let elements = vec![PreviewElement {
+            label: "busy board".to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        }];
+        let scene = testing::preview_scene("board_view_b1_wide", Kind::App, elements);
+        scene.run(&config).expect("B1 wide board PNG preview");
+    }
+
+    #[test]
+    fn board_view_b3_png_preview() {
+        let config = testing::preview_config(1280, 800);
+        let elements: Vec<PreviewElement> = [
+            (PreviewBoardState::PlayableBoard, "busy board"),
+            (PreviewBoardState::CanAttack, "declare attackers"),
+        ]
+        .into_iter()
+        .map(|(state, label)| PreviewElement {
+            label: label.to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(state);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        })
+        .chain([PreviewElement {
+            label: "opponent priority".to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
+                let [player, _] = engine.players;
+                let _ = engine.submit(player, verdigris_rule_engine::actions::Action::PassPriority);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        }])
+        .chain([PreviewElement {
+            label: "pending discard".to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(PreviewBoardState::PendingDiscard);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: Some("That spell needs black mana.".to_owned()),
+                        hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        }])
+        .collect();
+        let scene = testing::preview_scene("board_view_b3", Kind::App, elements);
+        scene.run(&config).expect("B3 board PNG previews");
+    }
+
+    #[test]
+    fn board_view_b3_wide_png_preview() {
+        let config = testing::preview_config(1920, 1080);
+        let elements = vec![PreviewElement {
+            label: "busy board".to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(PreviewBoardState::PlayableBoard);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        }];
+        let scene = testing::preview_scene("board_view_b3_wide", Kind::App, elements);
+        scene.run(&config).expect("B3 wide board PNG preview");
+    }
+
+    #[test]
+    fn board_view_b1_ultrawide_png_preview() {
+        let config = testing::preview_config(2560, 1080);
+        let elements = vec![PreviewElement {
+            label: "busy board".to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        }];
+        let scene = testing::preview_scene("board_view_b1_ultrawide", Kind::App, elements);
+        scene.run(&config).expect("B1 ultrawide board PNG preview");
+    }
+
+    #[test]
     fn board_view_portrait_png_preview() {
         let config = testing::preview_config(800, 1280);
         let elements: Vec<PreviewElement> = [
@@ -346,6 +629,193 @@ mod tests {
     }
 
     #[test]
+    fn board_view_b5_png_preview() {
+        let config = testing::preview_config(800, 1280);
+        let elements: Vec<PreviewElement> = [
+            (PreviewBoardState::BusyBoard, "busy board"),
+            (PreviewBoardState::BusyBoardMany, "busy board many"),
+        ]
+        .into_iter()
+        .map(|(state, label)| PreviewElement {
+            label: label.to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(state);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        })
+        .collect();
+        let scene = testing::preview_scene("board_view_b5", Kind::App, elements);
+        scene.run(&config).expect("B5 portrait board PNG previews");
+    }
+
+    #[test]
+    fn board_view_b5_1080_png_preview() {
+        let config = testing::preview_config(1080, 1920);
+        let elements = vec![PreviewElement {
+            label: "busy board".to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        }];
+        let scene = testing::preview_scene("board_view_b5_1080", Kind::App, elements);
+        scene.run(&config).expect("B5 1080 board PNG preview");
+    }
+
+    #[test]
+    fn board_view_b5_tall_png_preview() {
+        let config = testing::preview_config(720, 1600);
+        let elements = vec![PreviewElement {
+            label: "busy board".to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        }];
+        let scene = testing::preview_scene("board_view_b5_tall", Kind::App, elements);
+        scene.run(&config).expect("B5 tall board PNG preview");
+    }
+
+    #[test]
+    fn board_view_b5_hand_hover_mp4_preview() {
+        let config = testing::preview_config(800, 1280);
+        testing::PreviewPointer::reset_board_portrait_hand_hover();
+        let hover = GpuiScene {
+            name: "board_view_b5_hand_hover".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|_| testing::board_view_for_preview(PreviewBoardState::BusyBoard)).into()
+            },
+            states: vec![GpuiState {
+                label: "hover the portrait busy board hand".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "hover the portrait busy board hand".to_owned(),
+                frames: 30,
+                fps: 30,
+                apply: testing::PreviewPointer::apply,
+            }),
+        };
+        hover.run(&config).expect("B5 portrait hand hover MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b5_inspect_mp4_preview() {
+        let config = testing::preview_config(800, 1280);
+        testing::PreviewPointer::reset_board_portrait_creature_hover();
+        let hover = GpuiScene {
+            name: "board_view_b5_inspect".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|_| testing::board_view_for_preview(PreviewBoardState::BusyBoard)).into()
+            },
+            states: vec![GpuiState {
+                label: "hover an own portrait creature".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "hover an own portrait creature".to_owned(),
+                frames: 30,
+                fps: 30,
+                apply: testing::PreviewPointer::apply,
+            }),
+        };
+        hover.run(&config).expect("B5 portrait inspect MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b5_inspect_opponent_mp4_preview() {
+        let config = testing::preview_config(800, 1280);
+        testing::PreviewPointer::reset_board_portrait_opponent_creature_hover();
+        let hover = GpuiScene {
+            name: "board_view_b5_inspect_opponent".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|_| testing::board_view_for_preview(PreviewBoardState::BusyBoard)).into()
+            },
+            states: vec![GpuiState {
+                label: "hover an opponent portrait creature".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "hover an opponent portrait creature".to_owned(),
+                frames: 30,
+                fps: 30,
+                apply: testing::PreviewPointer::apply,
+            }),
+        };
+        hover.run(&config).expect("B5 portrait opponent inspect MP4 preview");
+    }
+
+    #[test]
+    fn board_view_b5_inspect_landscape_mp4_preview() {
+        let config = testing::preview_config(1280, 800);
+        testing::PreviewPointer::reset_board_landscape_creature_hover();
+        let hover = GpuiScene {
+            name: "board_view_b5_inspect_landscape".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|_| testing::board_view_for_preview(PreviewBoardState::BusyBoard)).into()
+            },
+            states: vec![GpuiState {
+                label: "hover a landscape creature".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "hover a landscape creature".to_owned(),
+                frames: 30,
+                fps: 30,
+                apply: testing::PreviewPointer::apply,
+            }),
+        };
+        hover.run(&config).expect("B5 landscape inspect MP4 preview");
+    }
+
+    #[test]
     fn board_view_ui_mp4_preview() {
         let config = testing::preview_config(1280, 800);
         testing::PreviewPointer::reset_field_hover();
@@ -376,6 +846,50 @@ mod tests {
         assert!(BoardView::table_path(2560.0, 1080.0).ends_with("table-landscape.jpg"));
         assert!(BoardView::table_path(800.0, 1280.0).ends_with("table-portrait.jpg"));
         assert!(BoardView::table_path(800.0, 800.0).ends_with("table-landscape.jpg"));
+    }
+
+    #[rstest::rstest]
+    #[case(turns::Step::Untap, 0)]
+    #[case(turns::Step::Upkeep, 0)]
+    #[case(turns::Step::Draw, 0)]
+    #[case(turns::Step::PrecombatMain, 1)]
+    #[case(turns::Step::BeginningOfCombat, 2)]
+    #[case(turns::Step::DeclareAttackers, 2)]
+    #[case(turns::Step::DeclareBlockers, 2)]
+    #[case(turns::Step::CombatDamage, 2)]
+    #[case(turns::Step::SecondCombatDamage, 2)]
+    #[case(turns::Step::EndOfCombat, 2)]
+    #[case(turns::Step::PostcombatMain, 3)]
+    #[case(turns::Step::End, 4)]
+    #[case(turns::Step::Cleanup, 4)]
+    fn each_step_lights_its_phase_mark(#[case] step: turns::Step, #[case] expected: usize) {
+        assert_eq!(BoardView::lit_phase(step), expected);
+        assert_eq!(
+            BoardView::mark_shape(expected),
+            match expected {
+                0 | 4 => views::MarkShape::Diamond,
+                2 => views::MarkShape::Cross,
+                _ => views::MarkShape::Square,
+            }
+        );
+    }
+
+    #[rstest::rstest]
+    #[case(turns::Step::Untap, "Untap")]
+    #[case(turns::Step::Upkeep, "Upkeep")]
+    #[case(turns::Step::Draw, "Draw")]
+    #[case(turns::Step::PrecombatMain, "Main phase 1")]
+    #[case(turns::Step::BeginningOfCombat, "Beginning of combat")]
+    #[case(turns::Step::DeclareAttackers, "Declare attackers")]
+    #[case(turns::Step::DeclareBlockers, "Declare blockers")]
+    #[case(turns::Step::CombatDamage, "Combat damage")]
+    #[case(turns::Step::SecondCombatDamage, "Combat damage")]
+    #[case(turns::Step::EndOfCombat, "End of combat")]
+    #[case(turns::Step::PostcombatMain, "Main phase 2")]
+    #[case(turns::Step::End, "End step")]
+    #[case(turns::Step::Cleanup, "Cleanup")]
+    fn every_step_has_its_short_name(#[case] step: turns::Step, #[case] expected: &str) {
+        assert_eq!(BoardView::step_label(step), expected);
     }
 
     #[test]

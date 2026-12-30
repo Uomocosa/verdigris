@@ -1,3 +1,4 @@
+use crate::card_text;
 use crate::events;
 use crate::logic;
 
@@ -14,6 +15,6 @@ impl std::ops::BitAnd<logic::Definition<events::BecomeUnblocked>> for AttackingC
     type Output = logic::Definition<events::BecomeUnblocked>;
     /// The creature of 509.1h must be an attacking creature when the definition holds.
     fn bitand(self, rhs: logic::Definition<events::BecomeUnblocked>) -> Self::Output {
-        rhs & logic::Filter::attacking().of(events::BecomeUnblocked::CREATURE)
+        rhs & card_text::attacking().of(events::BecomeUnblocked::CREATURE)
     }
 }

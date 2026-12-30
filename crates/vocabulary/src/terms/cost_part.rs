@@ -108,7 +108,7 @@ impl CostPart {
     ///
     /// The filter is `True`: the engine adds the zone restriction (the caster's graveyard) when
     /// it asks for the choice, and zone membership is what makes an entity a card there. A
-    /// `Filter::card()` here would not translate into the datalog pick program the choice is
+    /// `card()` here would not translate into the datalog pick program the choice is
     /// legality-checked with (`Has(CardDefinition)` is untranslatable).
     #[must_use]
     pub const fn exile_from_graveyard(count: u32) -> Self {
@@ -131,7 +131,7 @@ impl CostPart {
     }
 
     /// Retrace's part: discard `count` land cards from the caster's hand (702.81a). The filter
-    /// is a card-type condition, which the pick program translates; a `Filter::card()` here
+    /// is a card-type condition, which the pick program translates; a `card()` here
     /// would not (`Has(CardDefinition)` is untranslatable, as in `exile_from_graveyard`).
     #[must_use]
     pub const fn discard_land_from_hand(count: u32) -> Self {
@@ -153,8 +153,8 @@ impl CostPart {
     }
 
     /// Return exactly `count` permanents matching `filter` to their owner's hand
-    /// (web-slinging, 702.188a: the creature returned is tapped, which the engine adds when
-    /// it asks for the choice, as it adds "you control" for a tap part).
+    /// (web-slinging, 702.188a: the creature returned is tapped — the filter the card writes
+    /// says so, `tapped()`; the engine adds nothing).
     #[must_use]
     pub const fn return_to_hand(count: u32, filter: logic::Filter) -> Self {
         Self::ReturnToHand { count, filter }

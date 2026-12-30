@@ -234,7 +234,7 @@ mod tests {
         assert_eq!(
             lasting.kind,
             terms::EffectKind::Each(
-                logic::Filter::attacking(),
+                card_text::attacking(),
                 Box::new(terms::EffectKind::ModifyPowerToughness {
                     power: terms::Amount::SignedFixed(1),
                     toughness: terms::Amount::SignedFixed(0),
@@ -244,8 +244,8 @@ mod tests {
         assert_eq!(lasting.duration, terms::Duration::UntilEndOfTurn);
         let definition = ATTACK.named().unwrap();
         assert_eq!(
-            ObjectsGroup(logic::Filter::attacking()).is_assigned(definition),
-            logic::Condition::EachAssigned(Box::new(logic::Filter::attacking()), definition)
+            ObjectsGroup(card_text::attacking()).is_assigned(definition.clone()),
+            logic::Condition::EachAssigned(Box::new(card_text::attacking()), definition)
         );
         let tapped = card_text::tap(card_text::each(
             card_text::land() & card_text::controlled_by(card_text::target(1, PLAYER)),
@@ -253,7 +253,7 @@ mod tests {
         let tapped_effect: logic::Effect = tapped.into();
         assert_eq!(tapped_effect.target, Some(card_text::target(1, PLAYER)));
         assert!(matches!(tapped_effect.kind, terms::EffectKind::Each(_, _)));
-        let exiled = card_text::exile(ObjectsGroup(logic::Filter::attacking()));
+        let exiled = card_text::exile(ObjectsGroup(card_text::attacking()));
         let exiled_effect: logic::Effect = exiled.into();
         assert!(matches!(
             exiled_effect.kind,

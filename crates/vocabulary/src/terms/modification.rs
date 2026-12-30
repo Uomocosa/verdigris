@@ -516,12 +516,10 @@ mod tests {
             Modification::Spell(Box::new(create_tokens)).has_unpayable_cost(),
             "CreateTokens walks its definition's abilities"
         );
-        let abilities: fn() -> Vec<Modification> = || {
-            vec![Modification::Activated(Box::new(card_text::activated(
-                card_text::exile(one(creature())),
-                card_text::draw(1),
-            )))]
-        };
+        let abilities = vec![Modification::Activated(Box::new(card_text::activated(
+            card_text::exile(one(creature())),
+            card_text::draw(1),
+        )))];
         let keyword = logic::Keyword::from_plain(terms::KeywordId("test/granted"), abilities);
         let create_copies = logic::Effect::from_kind(terms::EffectKind::CreateCopyTokens {
             count: terms::Amount::Fixed(1),

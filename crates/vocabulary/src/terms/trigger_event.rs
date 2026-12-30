@@ -13,7 +13,7 @@ pub enum TriggerEvent {
     /// the definition is about happens.
     Provided {
         subject: logic::Filter,
-        definition: logic::Definition,
+        definition: logic::Condition,
     },
     /// 603.12. A resolving spell or ability may allow or instruct a player to take an action
     /// and create a triggered ability that triggers “when [a player] [does or doesn’t]” take

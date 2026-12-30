@@ -63,6 +63,11 @@ pub struct ActionCost {
     /// face-down ability (from the battlefield, never a cast cost: the cast readers skip a
     /// cost carrying it); the cast half carries `None`.
     pub turn_up_cost: Option<logic::Mana>,
+    /// 702.160a: the alternative power and toughness said by
+    /// `cast_prototyped(THIS).using(cost, power_toughness)`. `Some` only on a
+    /// prototyped cost; `CardDefinition::prototype_abilities` reads it back
+    /// from the keyword's abilities.
+    pub prototype_power_toughness: Option<terms::PowerToughness>,
     /// 601.2c: a target the spell requires only because this cost was chosen (“A spell may
     /// require some targets only if an alternative or additional cost … was chosen for it”);
     /// `None` requires none. Mutate writes its target here (702.140a), and the casting,
@@ -108,6 +113,7 @@ impl ActionCost {
             form: terms::CastFormKind::Alternative,
             listed: None,
             turn_up_cost: None,
+            prototype_power_toughness: None,
             target: None,
             when: terms::AdditionalCostWhen::Announced,
             repeatable: false,
@@ -132,6 +138,7 @@ impl ActionCost {
             form: terms::CastFormKind::Alternative,
             listed: None,
             turn_up_cost: None,
+            prototype_power_toughness: None,
             target: None,
             when: terms::AdditionalCostWhen::Announced,
             repeatable: false,

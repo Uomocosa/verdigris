@@ -213,8 +213,8 @@ mod tests {
                 })]])
             );
             for (filter, name) in [
-                (effects::Filter::token(), "token"),
-                (effects::Filter::attacking(), "attacking"),
+                (effects::token(), "token"),
+                (effects::attacking(), "attacking"),
             ] {
                 assert_eq!(
                     translate_pick_condition(&answers.rules, &filter, context),

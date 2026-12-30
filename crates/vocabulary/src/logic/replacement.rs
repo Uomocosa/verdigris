@@ -124,9 +124,10 @@ impl terms::ThisProvided<events::DealDamage> {
         let Self(trigger) = self;
         let definition = match trigger.trigger.event {
             terms::TriggerEvent::Provided { definition, .. } => definition,
-            _ => logic::Definition::from(!logic::Condition::True),
+            _ => !logic::Condition::True,
         };
-        let hook = DamageHook(logic::Condition::True).provided(definition);
+        let hook = DamageHook(logic::Condition::True)
+            .provided(logic::Definition::<logic::NoRoles>::from(definition));
         let hook = match trigger.trigger.intervening_if {
             Some(condition) => {
                 let DamageHook(when) = hook;

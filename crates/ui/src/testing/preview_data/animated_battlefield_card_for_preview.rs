@@ -14,7 +14,7 @@ pub fn animated_battlefield_card_for_preview() -> cards::BattlefieldCard {
     };
     cards::BattlefieldCard {
         card,
-        width: layout::PREFERRED_FIELD_TILE_WIDTH,
+        width: layout::FIELD_CARD_WIDTH,
         height: layout::PREFERRED_FIELD_TILE_HEIGHT,
         on_click: None,
     }

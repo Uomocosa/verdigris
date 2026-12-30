@@ -164,7 +164,7 @@ impl This {
     #[must_use]
     pub fn cant_be_cast_from(self, condition: &logic::Condition) -> terms::Modification {}
     #[must_use]
-    pub fn counts_as(self, definition: impl Into<logic::Definition>) -> logic::CountsAsDefinition {}
+    pub fn counts_as(self, definition: impl Into<logic::Condition>) -> logic::CountsAsDefinition {}
     /// "This spell costs {N} less to cast": a cost reduction on the cast of this object (601.2f).
     #[must_use]
     pub fn costs_less(self, amount: impl Into<terms::CostAmount>) -> terms::Modification {}

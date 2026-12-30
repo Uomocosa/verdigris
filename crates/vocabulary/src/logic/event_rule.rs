@@ -137,12 +137,12 @@ mod tests {
 
         let built = THIS
             .cant_be(blocked())
-            .except_by(creature() & (with(keywords::flying()) | with(keywords::reach())))
+            .except_by(creature() & (with(keywords::FLYING) | with(keywords::REACH)))
             .per(keywords::flying::BLOCKERS);
         let written = THIS
             .as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
             .forbid(
-                !(creature() & (with(keywords::flying()) | with(keywords::reach())))
+                !(creature() & (with(keywords::FLYING) | with(keywords::REACH)))
                     .of(events::DeclareBlocker::BLOCKER),
             )
             .citing(keywords::flying::BLOCKERS);
@@ -150,21 +150,21 @@ mod tests {
 
         let built = THIS
             .cant_be(blocked())
-            .by(creature() & !with(keywords::shadow()))
+            .by(creature() & !with(keywords::SHADOW))
             .per(keywords::shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW);
         let written = THIS
             .as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
-            .forbid((creature() & !with(keywords::shadow())).of(events::DeclareBlocker::BLOCKER))
+            .forbid((creature() & !with(keywords::SHADOW)).of(events::DeclareBlocker::BLOCKER))
             .citing(keywords::shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW);
         assert_eq!(built, written);
 
         let built = THIS
             .cant(block())
-            .by(creature() & !with(keywords::shadow()))
+            .by(creature() & !with(keywords::SHADOW))
             .per(keywords::shadow::CANT_BLOCK_WITHOUT_SHADOW);
         let written = THIS
             .as_::<events::DeclareBlocker>(events::DeclareBlocker::BLOCKER)
-            .forbid((creature() & !with(keywords::shadow())).of(events::DeclareBlocker::ATTACKER))
+            .forbid((creature() & !with(keywords::SHADOW)).of(events::DeclareBlocker::ATTACKER))
             .citing(keywords::shadow::CANT_BLOCK_WITHOUT_SHADOW);
         assert_eq!(built, written);
     }

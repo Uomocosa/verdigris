@@ -28,10 +28,10 @@ mod tests {
         let card = testing::card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let view = battlefield_card_for_preview(
             &card,
-            layout::PREFERRED_FIELD_TILE_WIDTH,
+            layout::FIELD_CARD_WIDTH,
             layout::PREFERRED_FIELD_TILE_HEIGHT,
         );
         assert_eq!(view.card.name(), "Grizzly Bears");
-        assert_eq!(view.width, layout::PREFERRED_FIELD_TILE_WIDTH);
+        assert_eq!(view.width, layout::FIELD_CARD_WIDTH);
     }
 }

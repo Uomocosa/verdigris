@@ -7,7 +7,7 @@ pub fn debug_fmt(
     formatter
         .debug_struct("Keyword")
         .field("id", &keyword.id)
-        .field("params", &keyword.params)
+        .field("abilities", &keyword.abilities)
         .finish_non_exhaustive()
 }
 

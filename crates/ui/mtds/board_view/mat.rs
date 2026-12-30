@@ -6,14 +6,15 @@ use gpui::{
 
 use crate::BoardView;
 use crate::constants;
+use crate::layout;
 
-pub fn mat(width: f32, height: f32) -> AnyElement {
-    let path = BoardView::table_path(width, height);
+pub fn mat(layout: &layout::BoardLayout) -> AnyElement {
+    let path = BoardView::table_path(layout.viewport_width, layout.viewport_height);
     let table = BoardView::table_image(Path::new(path)).map_or_else(
         || div().absolute().inset_0().bg(rgb(constants::MAT_EDGE)).into_any_element(),
         |image| img(image).object_fit(ObjectFit::Cover).size_full().into_any_element(),
     );
-    div().absolute().inset_0().child(table).child(BoardView::edge(width, height)).into_any_element()
+    div().absolute().inset_0().child(table).child(BoardView::edge(layout)).into_any_element()
 }
 
 #[cfg(test)]
@@ -22,15 +23,15 @@ mod tests {
 
     use crate::BoardView;
     use crate::constants;
+    use crate::layout;
 
     use super::mat;
 
     #[test]
     fn test_usage() {
-        let width = 1280.0_f32;
-        let height = 800.0_f32;
-        mat(width, height);
-        assert!(width > height);
+        let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
+        mat(&layout);
+        assert!(layout.viewport_width > layout.viewport_height);
     }
 
     #[test]

@@ -6,14 +6,14 @@ pub fn delegated_pattern(
     let named = vocabulary::logic::Definition::<vocabulary::logic::NoRoles>::from(
         provided.definition.clone(),
     )
-    .named();
-    if named.is_some_and(|named| Some(named.id) == vocabulary::DIE.named().map(|die| die.id)) {
+    .id();
+    if named.is_some_and(|id| Some(id) == vocabulary::DIE.id()) {
         let stripped = (*provided.subject).clone().without_battlefield();
         return Some(rules::EventPattern::Died {
             subject: Box::new(vocabulary::logic::Filter::from(stripped)),
         });
     }
-    if named.is_some_and(|named| Some(named.id) == vocabulary::CAST.named().map(|cast| cast.id)) {
+    if named.is_some_and(|id| Some(id) == vocabulary::CAST.id()) {
         let conjuncts: Vec<&rules::Condition> = match &*provided.subject {
             rules::Condition::All(children) => children.iter().collect(),
             single => vec![single],

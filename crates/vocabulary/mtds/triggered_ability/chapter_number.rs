@@ -6,14 +6,14 @@ pub fn chapter_number(ability: &terms::TriggeredAbility) -> Option<u32> {
     let terms::TriggerEvent::Provided { definition, .. } = &ability.event else {
         return None;
     };
-    let mut pending: Vec<&logic::Condition> = vec![definition];
+    let mut pending: Vec<logic::Condition> = vec![definition.clone()];
     while let Some(condition) = pending.pop() {
-        match condition {
+        match &condition {
             logic::Condition::All(conditions) | logic::Condition::Any(conditions) => {
-                pending.extend(conditions.iter());
+                pending.extend(conditions.iter().cloned());
             }
             logic::Condition::Not(inner) | logic::Condition::Of(_, inner) => {
-                pending.push(inner);
+                pending.push((**inner).clone());
             }
             logic::Condition::PlayerValue(
                 terms::PlayerQuantity::Counters(kind),

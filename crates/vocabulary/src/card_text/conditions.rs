@@ -6,10 +6,8 @@ use crate::keywords;
 use crate::logic;
 use crate::logic::entity_component::EntityComponent;
 use crate::terms;
-use bevy::prelude::Component;
-
 #[must_use]
-pub fn has<C: Component>() -> logic::Condition {
+pub const fn has<C: logic::ComponentIdentity>() -> logic::Condition {
     logic::Condition::Has(logic::ComponentRef::of::<C>())
 }
 

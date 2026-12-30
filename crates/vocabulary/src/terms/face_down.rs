@@ -1,3 +1,4 @@
+use crate::logic;
 use bevy::prelude::Component;
 
 use crate::terms;
@@ -38,6 +39,10 @@ pub struct FaceDown {
     /// list. The default is 708.2a: a 2/2 face-down creature with no text, no name, no subtypes,
     /// and no mana cost.
     pub listed: terms::FaceDownCharacteristics,
+}
+
+impl logic::ComponentIdentity for FaceDown {
+    const ID: terms::ComponentId = terms::ComponentId("face_down");
 }
 
 impl FaceDown {

@@ -16,7 +16,6 @@ pub mod characteristic;
 pub mod chooser;
 pub mod chosen_as_enters;
 pub mod comparison;
-pub mod component_ref;
 pub mod condition;
 pub mod continuous;
 pub mod cost;

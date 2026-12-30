@@ -23,6 +23,7 @@ pub struct PairedWith {
 
 #[rustfmt::skip]
 impl EntityComponent for PairedWith {
+    const ID: terms::ComponentId = terms::ComponentId("paired_with");
     fn targets(&self) -> Vec<Entity> {
         vec![self.partner]
     }

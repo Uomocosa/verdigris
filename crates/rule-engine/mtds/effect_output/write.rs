@@ -30,7 +30,7 @@ pub fn write(
             for _ in 0..count {
                 created.push(rules::EffectOutput::spawn_token(
                     commands,
-                    definition.definition(),
+                    definition.definition().clone(),
                     owner,
                     applied,
                     false,

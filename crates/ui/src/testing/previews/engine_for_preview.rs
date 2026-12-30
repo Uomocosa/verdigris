@@ -8,29 +8,15 @@ use crate::{BoardView, EngineHost, testing};
 #[must_use]
 pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
     use testing::PreviewBoardState::{
-        BusyBoard, CanAttack, GameOver, GroupedLands, Opening, OpponentPermanents, PendingDiscard,
+        BusyBoard, BusyBoardMany, CanAttack, GameOver, GroupedLands, Opening, OpponentPermanents,
+        PendingDiscard, PlayableBoard,
     };
 
     match state {
         BusyBoard => testing::busy_board_engine(),
+        BusyBoardMany => testing::busy_board_many_engine(),
         Opening => EngineHost::new_two_player(),
-        CanAttack => {
-            let (game, players) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
-            let mut host = EngineHost { game, players };
-            host.game.tick();
-            let [player, _] = host.players;
-            for _ in 0..100 {
-                let board = host.snapshot();
-                if board.turn_number >= 3
-                    && board.active_player == Entity::from(player)
-                    && board.step == turns::Step::DeclareAttackers
-                {
-                    break;
-                }
-                host.pass_all();
-            }
-            host
-        }
+        CanAttack => testing::can_attack_engine(),
         PendingDiscard => {
             let (mut game, players) = MockGame::new([P1.hand([GRIZZLY_BEARS; 8]), P2]);
             let [first, second] = players;
@@ -96,6 +82,7 @@ pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
             ]);
             EngineHost { game, players }
         }
+        PlayableBoard => testing::playable_board_engine(),
         OpponentPermanents => {
             let (game, players) = MockGame::new([
                 P1.battlefield([FOREST, FOREST, FOREST])
@@ -110,6 +97,8 @@ pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
 
 #[cfg(test)]
 mod tests {
+    use verdigris_rule_engine::turns;
+
     use crate::testing::PreviewBoardState;
     use crate::testing::engine_for_preview;
 
@@ -141,9 +130,43 @@ mod tests {
         let board = host.snapshot();
         assert!(board.players.iter().all(|player| player.battlefield.len() == 5));
 
+        let mut host = engine_for_preview(PreviewBoardState::PlayableBoard);
+        let board = host.snapshot();
+        assert_eq!(board.step, turns::Step::DeclareAttackers);
+        assert_eq!(board.priority_player, Some(board.players[0].id));
+        let growth = board.players[0]
+            .hand
+            .iter()
+            .find(|card| card.name() == "Giant Growth")
+            .expect("Giant Growth in the playable hand");
+        assert!(growth.is_playable(), "an instant glows in combat");
+        let forest = board.players[0]
+            .hand
+            .iter()
+            .find(|card| card.name() == "Forest")
+            .expect("Forest in the playable hand");
+        assert!(!forest.is_playable(), "a land does not glow in combat");
+        let bears = board.players[0]
+            .hand
+            .iter()
+            .find(|card| card.name() == "Grizzly Bears")
+            .expect("Grizzly Bears in the playable hand");
+        assert!(
+            !bears.is_playable(),
+            "a noninstant spell does not glow in combat"
+        );
+        assert!(board.players[0].battlefield.iter().any(crate::CardSnapshot::is_playable));
+        let murder = board.players[0]
+            .hand
+            .iter()
+            .find(|card| card.name() == "Murder")
+            .expect("Murder in the playable hand");
+        assert!(!murder.is_playable());
+
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
         let board = host.snapshot();
-        assert!(board.players.iter().all(|player| player.battlefield.len() == 10));
+        assert_eq!(board.players[0].battlefield.len(), 11);
+        assert_eq!(board.players[1].battlefield.len(), 10);
         assert_eq!(board.players.first().expect("two players").hand.len(), 7);
         assert!(
             board

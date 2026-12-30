@@ -23,11 +23,12 @@ pub fn r509_1a_declare_blockers() -> Vec<rules::Restriction> {
         forbid(!DeclareBlocker::BLOCKER.is::<cards::Creature>())
             .citing(declare_blocker::NOT_A_CREATURE),
         forbid(
-            !DeclareBlocker::BLOCKER.is::<cards::OnBattlefield>()
+            !DeclareBlocker::BLOCKER.is_a(vocabulary::card_text::permanent())
                 | !DeclareBlocker::BLOCKER.controlled_by(DeclareBlocker::PLAYER),
         )
         .citing(declare_blocker::NOT_CONTROLLED),
-        forbid(DeclareBlocker::BLOCKER.is::<cards::Tapped>()).citing(declare_blocker::TAPPED),
+        forbid(DeclareBlocker::BLOCKER.is_a(vocabulary::card_text::tapped()))
+            .citing(declare_blocker::TAPPED),
     ]
 }
 

@@ -89,13 +89,13 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             }
         }
         let controller = rules::ComponentRef::relation::<cards::Controller>();
-        if let Some(targets) = controller.target.and_then(|read| read(&found)) {
+        if let Some(targets) = rules::ComponentTable::targets(controller.id, &found) {
             for target in targets {
                 add(
                     L::POINTS_TO,
                     vec![
                         Value::Entity(entity.to_bits()),
-                        Value::Sym(controller.name),
+                        Value::Sym(*controller.id),
                         Value::Entity(target.to_bits()),
                     ],
                 );
@@ -170,7 +170,7 @@ mod tests {
                 &datalog::Solver::POINTS_TO,
                 &[
                     Value::Entity(drake.to_bits()),
-                    Value::Sym(controller.name),
+                    Value::Sym(*controller.id),
                     Value::Entity((*p1).to_bits()),
                 ]
             ));

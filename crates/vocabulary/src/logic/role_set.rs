@@ -27,7 +27,7 @@ mod tests {
         let handle: <NoRoles as RoleSet>::Handle = NoRoles;
         assert_eq!(handle, NoRoles);
         let definition = logic::Definition::<NoRoles>::from(logic::Condition::True);
-        assert_eq!(*definition, logic::Condition::True);
+        assert_eq!(definition.condition(), logic::Condition::True);
         let id = terms::DefinitionId("test/no-roles");
         let named = logic::Definition::<NoRoles>::new(id, || {
             logic::Definition::from(logic::Condition::True)

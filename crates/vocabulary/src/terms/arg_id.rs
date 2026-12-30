@@ -3,7 +3,6 @@ use crate::logic;
 use crate::logic::entity_component::EntityComponent;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
-use bevy::prelude::Component;
 use derive_more::Deref;
 
 /// The name of one slot in an event's argument list.
@@ -43,12 +42,12 @@ impl ArgId {
     pub const fn owner(self) -> terms::ArgRef { terms::ArgRef::OwnerOf(self) }
 
     #[must_use]
-    pub fn has(self, keyword: impl Into<terms::KeywordId>) -> logic::Condition {
-        card_text::has_keyword(keyword.into()).of(self)
+    pub fn has(self, keyword: terms::KeywordId) -> logic::Condition {
+        card_text::has_keyword(keyword).of(self)
     }
 
     #[must_use]
-    pub fn is<C: Component>(self) -> logic::Condition {
+    pub fn is<C: logic::ComponentIdentity>(self) -> logic::Condition {
         card_text::has::<C>().of(self)
     }
 

@@ -37,21 +37,28 @@ pub fn push_provided_with_controller<E: Event>(
             else {
                 continue;
             };
-            let looks_back = definition.named().is_some_and(|named| {
-                [
-                    vocabulary::DIE.named(),
-                    vocabulary::LEAVE_THE_BATTLEFIELD.named(),
-                ]
-                .into_iter()
-                .flatten()
-                .any(|look_back| look_back == named)
+            let named = match definition {
+                vocabulary::logic::Condition::Defines(named) => Some(named.id),
+                _ => None,
+            };
+            let looks_back = named.is_some_and(|id| {
+                [vocabulary::DIE.id(), vocabulary::LEAVE_THE_BATTLEFIELD.id()]
+                    .into_iter()
+                    .flatten()
+                    .any(|look_back| look_back == id)
             });
+            let definition_condition = definition.clone();
+            let definition_events =
+                vocabulary::logic::Definition::<vocabulary::logic::NoRoles>::from(
+                    definition.clone(),
+                )
+                .events();
             let checked = EventWithSource {
                 event: event.clone(),
                 source,
                 pair: ability.pair,
             };
-            for (_id, holder) in definition.events().into_iter().filter(|(id, _)| *id == E::ID) {
+            for (_id, holder) in definition_events.into_iter().filter(|(id, _)| *id == E::ID) {
                 let Some(candidate) = (match answers.resolve(holder, event) {
                     Some(rules::ArgValue::Entity(found)) => Some(found),
                     Some(rules::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
@@ -61,7 +68,8 @@ pub fn push_provided_with_controller<E: Event>(
                     continue;
                 };
                 let matched_subject = answers.eval_for_trigger(subject, &context, Some(candidate));
-                let matched_event = answers.eval_for_trigger(definition, &checked, Some(candidate));
+                let matched_event =
+                    answers.eval_for_trigger(&definition_condition, &checked, Some(candidate));
                 bevy::log::trace!(
                     target: "verdigris::603.2",
                     source = ?source,

@@ -24,11 +24,12 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let keyword = logic::Keyword::from_plain(terms::KeywordId("test/umbra"), || {
+        let keyword = logic::Keyword::from_plain(
+            terms::KeywordId("test/umbra"),
             vec![terms::Modification::from(
                 card_text::if_(creature()).would(DESTROY).instead(terms::Then::Effects(Vec::new())),
-            )]
-        });
+            )],
+        );
         let definition = card_text::cards::creature(
             "Grizzly Bears",
             logic::Mana {

@@ -66,7 +66,7 @@ pub fn r702_145f_nightbound(
         );
         return;
     }
-    let keyword = keywords::nightbound().id;
+    let keyword = keywords::NIGHTBOUND;
     let grants = |modification: &terms::Modification| {
         let gained = |modification: &terms::Modification| {
             matches!(

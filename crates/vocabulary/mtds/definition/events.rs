@@ -4,12 +4,12 @@ use crate::terms;
 pub fn events<E: logic::RoleSet>(
     definition: &logic::Definition<E>,
 ) -> Vec<(terms::EventId, terms::ArgRef)> {
-    let inner: Vec<logic::Condition> = match &**definition {
-        logic::Condition::EventIs(event, holder) => return vec![(*event, *holder)],
-        logic::Condition::Defines(named) => vec![(*(named.default)()).clone()],
-        logic::Condition::All(conditions) | logic::Condition::Any(conditions) => conditions.clone(),
+    let inner: Vec<logic::Condition> = match definition.condition() {
+        logic::Condition::EventIs(event, holder) => return vec![(event, holder)],
+        logic::Condition::Defines(named) => vec![(*named.meaning).clone()],
+        logic::Condition::All(conditions) | logic::Condition::Any(conditions) => conditions,
         logic::Condition::Not(condition) | logic::Condition::Of(_, condition) => {
-            vec![(**condition).clone()]
+            vec![*condition]
         }
         _ => Vec::new(),
     };

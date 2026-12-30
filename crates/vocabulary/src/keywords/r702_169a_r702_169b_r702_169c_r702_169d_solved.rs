@@ -1,3 +1,4 @@
+use crate::constants;
 use crate::prelude::*;
 
 /// 702.169a
@@ -33,8 +34,8 @@ use crate::prelude::*;
 ///
 /// “Solved” grants its ability only while the source holds the `SOLVED` designation
 /// (719.3b), the shape of 702.186b’s ∞: a continuous gain (`THIS.has(..)`) with
-/// `as_long_as` `THIS.is(SOLVED)`, so the granted ability exists only while solved and ends
-/// when the permanent leaves the battlefield (zone changes drop `Designations`). The granted
+/// `as_long_as` `THIS.is(constants::SOLVED)`, so the granted ability exists only while solved and
+/// ends when the permanent leaves the battlefield (zone changes drop `Designations`). The granted
 /// ability may be any category (702.169a) for the same reason. “To solve” is a triggered
 /// ability at the beginning of its controller’s end step with an intervening “if” (603.4),
 /// checked again on resolution (608.2a), whose effect becomes `SOLVED` through the
@@ -42,7 +43,7 @@ use crate::prelude::*;
 /// meaning and are not modelled.
 #[keyword("702.169/solved")]
 pub fn solved(ability: logic::Ability) -> logic::Keyword {
-    THIS.has(ability).as_long_as(THIS.is(SOLVED))
+    THIS.has(ability).as_long_as(THIS.is(constants::SOLVED))
 }
 
 /// 719.3a “To solve — [Condition]” means “At the beginning of your end step, if [condition] and
@@ -50,8 +51,8 @@ pub fn solved(ability: logic::Ability) -> logic::Keyword {
 #[keyword(TO_SOLVE_ID)]
 pub fn to_solve(condition: logic::Condition) -> logic::Keyword {
     at(
-        beginning_of(END_STEP).of(YOU).if_(condition & !THIS.is(SOLVED)),
-        |_| THIS.becomes(SOLVED),
+        beginning_of(END_STEP).of(YOU).if_(condition & !THIS.is(constants::SOLVED)),
+        |_| THIS.becomes(constants::SOLVED),
     )
 }
 

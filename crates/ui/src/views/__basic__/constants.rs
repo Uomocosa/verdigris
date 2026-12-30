@@ -8,23 +8,8 @@ pub const CARD_ASPECT: f32 = 63.0 / 88.0;
 /// also cites 2.5 mm, but we use 3 mm).
 pub const CARD_CORNER_RATIO: f32 = 3.0 / 63.0;
 
-/// Height of a full card in a hand.
-pub const HAND_CARD_HEIGHT: f32 = 190.0;
-
-/// Fraction of a hand card's height that stays above the window's bottom edge.
-pub const HAND_CARD_VISIBLE_FRACTION: f32 = 0.65;
-
-/// Fraction of a card's width between the centres of two neighbouring hand cards.
-pub const HAND_FAN_STRIDE_RATIO: f32 = 0.55;
-
-/// Height of one face-down card in the opponent's hidden hand strip.
-pub const HIDDEN_HAND_CARD_HEIGHT: f32 = 56.0;
-
-/// Horizontal stride between face-down cards in the hidden hand strip.
-pub const HIDDEN_HAND_STRIDE: f32 = 14.0;
-
 /// Down-right offset in px between stacked pile layers.
-pub const PILE_STACK_OFFSET: f32 = 5.0;
+pub const PILE_STACK_OFFSET: f32 = layout::PILE_LAYER_OFFSET;
 
 /// Underlayer count for a small pile (2-5 cards).
 pub const PILE_STACK_SMALL: usize = 2;
@@ -41,24 +26,9 @@ pub const FIELD_TILE_RADIUS: f32 = 8.0;
 /// Width of the border around a face-down battlefield tile.
 pub const FIELD_BORDER: f32 = 2.0;
 
-/// Width of a battlefield card: the preferred tile width from `layout`.
-pub const FIELD_TILE_WIDTH: f32 = layout::PREFERRED_FIELD_TILE_WIDTH;
-
 /// Height of a battlefield card: the preferred tile height from `layout`
 /// (the 140:110 shape), derived there in one place.
 pub const FIELD_TILE_HEIGHT: f32 = layout::PREFERRED_FIELD_TILE_HEIGHT;
-
-/// Extra vertical room below the fan in px; edge cards drop by this much.
-pub const HAND_FAN_EDGE_DROP: f32 = 30.0;
-
-/// Maximum tilt of a hand-fan edge card in degrees; the centre card sits at zero.
-pub const HAND_FAN_MAX_TILT_DEG: f32 = 12.0;
-
-/// How far a hovered hand card lifts in px; un-hover eases back down.
-pub const HAND_FAN_HOVER_LIFT: f32 = 120.0;
-
-/// Size of a hovered hand card relative to its resting size.
-pub const HAND_FAN_HOVER_SCALE: f32 = 1.25;
 
 /// Distance the closest neighbours of a hovered card move aside, in px.
 pub const HAND_FAN_NEAR_SPREAD: f32 = 24.0;
@@ -66,14 +36,12 @@ pub const HAND_FAN_NEAR_SPREAD: f32 = 24.0;
 /// Distance the next neighbours of a hovered card move aside, in px.
 pub const HAND_FAN_FAR_SPREAD: f32 = 12.0;
 
-/// Blur of the cyan glow around an actionable card, in px.
-pub const CARD_GLOW_BLUR: f32 = 14.0;
+/// Blur of the cyan playable glow around a card, in px: cyan means only
+/// "you can play this now" (one meaning per colour).
+pub const CARD_GLOW_BLUR: f32 = 16.0;
 
-/// Spread of the cyan glow around an actionable card, in px.
-pub const CARD_GLOW_SPREAD: f32 = 2.0;
-
-/// Width of the fan slider track in px.
-pub const HAND_FAN_TRACK_WIDTH: f32 = 400.0;
+/// Spread of the cyan playable glow around a card, in px.
+pub const CARD_GLOW_SPREAD: f32 = 4.0;
 
 /// Thin black frame around a card tile or count stack.
 pub const CARD_BORDER: u32 = 0x0000_0000;
@@ -85,12 +53,6 @@ pub const CARD_BACK_TINT: u32 = 0x001b_2a44;
 /// drawn into the tapped picture by `mirrorworks`.
 pub const TAPPED_TILT_DEG: f32 = 12.0;
 
-/// Background of the life badge.
-pub const LIFE_BADGE_BACKGROUND: u32 = 0x003a_3a4a;
-
-/// Background of a library or graveyard stack.
-pub const STACK_BACKGROUND: u32 = 0x0028_2828;
-
 /// Dark rounded plate shared by life, phase and count badges (RRGGBBAA, 85%).
 pub const PLATE_BACKGROUND: u32 = 0x1418_1cd9;
 
@@ -100,8 +62,47 @@ pub const GOLD_RIM: u32 = 0xc9a2_4a99;
 /// Faint gold rim used by an empty pile (RRGGBBAA, 25%).
 pub const GOLD_RIM_FAINT: u32 = 0xc9a2_4a40;
 
-/// Cyan rim/shadow for a card or action that can be taken (RRGGBBAA, 90%).
-pub const ACTIONABLE_GLOW: u32 = 0x35d0_ffe6;
+/// Cyan shadow of a card that can be played now (RRGGBBAA, 63%).
+pub const PLAYABLE_GLOW: u32 = 0x35d0_ffa0;
+
+/// Hard ring drawn around the avatar of the player who has priority (117.1).
+pub const PRIORITY_RING: u32 = 0x00ff_e2a0;
+
+/// Soft glow around the avatar of the player who has priority (RRGGBBAA, 56%).
+pub const PRIORITY_GLOW: u32 = 0xffc8_5a90;
+
+/// Transparency of a button nothing can be pressed on.
+pub const DISABLED_OPACITY: f32 = 0.45;
+
+/// Drop shadow under the main button and the avatars: black at 67% (RRGGBBAA).
+pub const BUTTON_SHADOW: u32 = 0x0000_00ab;
+
+/// Gradient start of the brass avatar ring.
+pub const AVATAR_RING_FROM: u32 = 0x00d9_b56a;
+
+/// Gradient end of the brass avatar ring.
+pub const AVATAR_RING_TO: u32 = 0x007a_5a25;
+
+/// Gradient start of the life plate.
+pub const LIFE_PLATE_FROM: u32 = 0x0030_343a;
+
+/// Gradient end of the life plate.
+pub const LIFE_PLATE_TO: u32 = 0x0015_171b;
+
+/// Pale cream text on stone: count badges, turn text and toasts.
+pub const CREAM_TEXT: u32 = 0x00f3_ead0;
+
+/// Background of a count badge (RRGGBBAA, 91%).
+pub const BADGE_BACKGROUND: u32 = 0x1417_1ce8;
+
+/// Fill of the lit turn mark.
+pub const PHASE_LIT: u32 = 0x00ff_d98a;
+
+/// Edge of the lit turn mark.
+pub const PHASE_LIT_EDGE: u32 = 0x00ff_f3d0;
+
+/// Dark fill of a turn mark that is not lit (RRGGBBAA, 67%).
+pub const PHASE_DARK: u32 = 0x0b0d_10aa;
 
 /// Orange-gold rim for a hovered or inspected card.
 pub const SELECTED_GLOW: u32 = 0xffa5_31ff;
@@ -115,68 +116,35 @@ pub const CARD_SHADOW_NEAR: u32 = 0x0000_00bb;
 /// Far card shadow from the plan: `0 7 14 black 53%` at a unit of a 140px-wide card (RRGGBBAA).
 pub const CARD_SHADOW_FAR: u32 = 0x0000_0088;
 
-/// Diameter of a player's round avatar.
-pub const AVATAR_SIZE: f32 = 72.0;
-
-/// Width of the life plate overlapping the avatar bottom.
-pub const LIFE_PLATE_WIDTH: f32 = 44.0;
-
-/// Height of the life plate overlapping the avatar bottom.
-pub const LIFE_PLATE_HEIGHT: f32 = 28.0;
-
-/// Distance the life plate hangs below the round avatar.
-pub const LIFE_PLATE_OVERHANG: f32 = 8.0;
-
-/// Gap between the local hand's visible top and the lowest battlefield row; for the
-/// opponent, between the avatar's life plate and the highest battlefield row.
-pub const AVATAR_FIELD_CLEARANCE: f32 = 16.0;
-
-/// Bottom inset of the local avatar from the window's bottom edge.
-pub const AVATAR_BOTTOM_INSET: f32 = 12.0;
-
-/// Nominal distance from the unshifted leftmost hand card's left edge to the avatar's
-/// centre; raised when needed to clear the hovered card's lift path.
-pub const AVATAR_FAN_CENTRE_OFFSET: f32 = 24.0;
-
-/// Minimum clear space between the avatar and the fan, the piles and the hover lift path.
-pub const AVATAR_SIDE_CLEARANCE: f32 = 8.0;
-
-/// Top inset of the opponent's avatar within its half of the board.
-pub const OPPONENT_SEAT_TOP: f32 = 8.0;
-
 /// Gradient start of the local player's avatar.
-pub const PLAYER_ONE_TINT: u32 = 0x002f_6fb0;
+pub const PLAYER_ONE_TINT: u32 = 0x003f_8fdc;
 
 /// Gradient end of the local player's avatar.
 pub const PLAYER_ONE_SHADE: u32 = 0x001d_4a78;
 
 /// Gradient start of the opponent's avatar.
-pub const PLAYER_TWO_TINT: u32 = 0x00b0_3a2f;
+pub const PLAYER_TWO_TINT: u32 = 0x00d0_523f;
 
 /// Gradient end of the opponent's avatar.
 pub const PLAYER_TWO_SHADE: u32 = 0x007a_2018;
 
-/// Gradient start of the glowing primary action button.
-pub const PRIMARY_FROM: u32 = 0x002a_7fd4;
+/// Gradient start of the main action button.
+pub const PRIMARY_FROM: u32 = 0x00f0_8a34;
 
-/// Gradient end of the glowing primary action button.
-pub const PRIMARY_TO: u32 = 0x001a_4f9a;
+/// Gradient end of the main action button.
+pub const PRIMARY_TO: u32 = 0x00b9_500f;
 
-/// Width of the primary action button.
-pub const PRIMARY_WIDTH: f32 = 180.0;
+/// Gradient start of the main action button under the mouse: a bit lighter.
+pub const PRIMARY_HOVER_FROM: u32 = 0x00ff_a04d;
 
-/// Height of the primary action button.
-pub const PRIMARY_HEIGHT: f32 = 48.0;
+/// Gradient end of the main action button under the mouse: a bit lighter.
+pub const PRIMARY_HOVER_TO: u32 = 0x00cd_6520;
 
-/// Muted grey for phase text and secondary actions.
-pub const MUTED_TEXT: u32 = 0x00c8_c8c8;
+/// Gradient start of a quiet button.
+pub const QUIET_FROM: u32 = 0x003b_4048;
 
-/// Diameter of the round count badge on a pile.
-pub const COUNT_BADGE_SIZE: f32 = 20.0;
-
-/// Blur and spread of the primary button's cyan glow in pixels.
-pub const PRIMARY_GLOW_BLUR: f32 = 14.0;
-pub const PRIMARY_GLOW_SPREAD: f32 = 2.0;
+/// Gradient end of a quiet button.
+pub const QUIET_TO: u32 = 0x0023_272d;
 
 /// Fixed width of the About panel and the first-run dialog (RRGGBBAA-free, pixels).
 pub const ABOUT_PANEL_WIDTH: f32 = 460.0;
@@ -210,15 +178,6 @@ pub const DOWNLOAD_ROW_PADDING_Y: f32 = 8.0;
 
 /// Diameter of the gold dot marking the selected download choice, in pixels.
 pub const DOWNLOAD_DOT_DIAMETER: f32 = 10.0;
-
-/// Diameter of the round information button on the board, in pixels.
-pub const INFO_BUTTON_DIAMETER: f32 = 26.0;
-
-/// Distance from the top edge of the window to the information button, in pixels.
-pub const INFO_BUTTON_TOP: f32 = 92.0;
-
-/// Distance from the right edge of the window to the information button, in pixels.
-pub const INFO_BUTTON_RIGHT: f32 = 16.0;
 
 /// Horizontal padding of the small cache button, in pixels.
 pub const CACHE_BUTTON_PADDING_X: f32 = 10.0;

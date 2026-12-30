@@ -1,23 +1,28 @@
-use gpui::{AnyElement, IntoElement as _, ParentElement, Styled, div, px, rgb, rgba};
+use gpui::{AnyElement, FontWeight, IntoElement as _, ParentElement, Styled, div, px, rgb, rgba};
 
-use crate::views::{COUNT_BADGE_SIZE, CountStack, GOLD_RIM, PLATE_BACKGROUND};
+use crate::constants;
+use crate::views::{BADGE_BACKGROUND, CREAM_TEXT, CountStack};
+
+const PILE_DESIGN_HEIGHT: f32 = 90.0;
 
 pub fn count_badge(stack: &CountStack) -> AnyElement {
+    let unit = stack.card_height / PILE_DESIGN_HEIGHT;
     div()
         .absolute()
-        .bottom(px(2.0))
-        .right(px(2.0))
-        .w(px(COUNT_BADGE_SIZE))
-        .h(px(COUNT_BADGE_SIZE))
-        .rounded(px(COUNT_BADGE_SIZE * 0.5))
-        .bg(rgba(PLATE_BACKGROUND))
-        .border_1()
-        .border_color(rgba(GOLD_RIM))
+        .left(px(18.0 * unit))
+        .top(px(76.0 * unit))
+        .h(px(20.0 * unit))
+        .rounded(px(5.0 * unit))
+        .bg(rgba(BADGE_BACKGROUND))
+        .border(px(unit))
+        .border_color(rgb(constants::BRASS))
+        .px(px(6.0 * unit))
         .flex()
         .items_center()
-        .justify_center()
-        .text_xs()
-        .text_color(rgb(0x00ff_ffff))
+        .font_family("Inter")
+        .font_weight(FontWeight::BOLD)
+        .text_size(px(12.0 * unit))
+        .text_color(rgb(CREAM_TEXT))
         .child(format!("{}", stack.count))
         .into_any_element()
 }

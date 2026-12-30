@@ -14,6 +14,7 @@ pub const fn alternative_cost(ability: &terms::PrototypeAbility) -> terms::Actio
         form: terms::CastFormKind::Prototype,
         listed: None,
         turn_up_cost: None,
+        prototype_power_toughness: Some(ability.power_toughness),
         target: None,
         otherwise: None,
         rather_than: Some(terms::MANA_COST),
@@ -41,6 +42,7 @@ mod tests {
             alternative_cost(&ability),
             terms::ActionCost {
                 form: terms::CastFormKind::Prototype,
+                prototype_power_toughness: Some(pt!(3, 5)),
                 ..terms::ActionCost::mana_only(
                     terms::KeywordId("702.160a/prototype"),
                     cost![3, G, G],

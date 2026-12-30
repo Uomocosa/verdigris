@@ -91,9 +91,9 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::CausedBy(cause) => E::args().iter().any(|id| event.arg(*id) == Some(rules::ArgValue::Event(*cause))),
         rules::Condition::Happened(pattern, window) => answers.eval_happened(pattern, *window, event, viewpoint),
         rules::Condition::EventIs(id, holder) => answers.eval_event_is(*id, *holder, event, viewpoint),
-        rules::Condition::Defines(named) => answers.eval_defines(*named, event, viewpoint),
+        rules::Condition::Defines(named) => answers.eval_defines(named, event, viewpoint),
         rules::Condition::EachAssigned(filter, definition) => {
-            answers.eval_each_assigned(filter, *definition, event, proposal)
+            answers.eval_each_assigned(filter, definition, event, proposal)
         }
         rules::Condition::PaidAlternativeCost(id, instance) => answers.paid_alternative_cost(*id, *instance, viewpoint),
         rules::Condition::CastFromZone(zone) => answers.was_cast_from(*zone, viewpoint),

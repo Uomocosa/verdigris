@@ -48,8 +48,8 @@ pub fn characteristics_in_form(
     let mut characteristics = answers
         .definitions
         .get(base_entity)
-        .map_or(
-            cards::Characteristics {
+        .map_or_else(
+            |_| cards::Characteristics {
                 on_battlefield: true,
                 name: String::new().into(),
                 supertypes: Vec::new(),

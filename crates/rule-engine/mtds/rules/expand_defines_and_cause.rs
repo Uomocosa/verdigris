@@ -29,11 +29,9 @@ pub fn expand_defines_and_cause(
             *reference,
             Box::new(answers.expand_defines_and_cause(inner, history, seq)),
         ),
-        rules::Condition::Defines(named) => answers.expand_defines_and_cause(
-            &rules::Condition::from((named.default)()),
-            history,
-            seq,
-        ),
+        rules::Condition::Defines(named) => {
+            answers.expand_defines_and_cause(&named.meaning, history, seq)
+        }
         rules::Condition::CausedBy(cause) => {
             let caused = history
                 .happened_rows

@@ -5,25 +5,26 @@ use crate::views;
 pub fn shown_field_rows(
     area: &views::PlayerArea,
     layout: &layout::BoardLayout,
-) -> Vec<Vec<layout::FieldSlot>> {
-    let mut rows = layout.rows(&area.battlefield);
-    if area.is_opponent {
-        rows.reverse();
-    }
-    rows.into_iter()
-        .map(|(_, slots)| {
-            slots
-                .into_iter()
-                .filter(|slot| {
-                    let top = match slot {
-                        layout::FieldSlot::Single(card)
-                        | layout::FieldSlot::Group { top: card, .. } => card,
-                    };
-                    top.visibility != CardVisibility::Hidden
-                })
-                .collect::<Vec<layout::FieldSlot>>()
+) -> Vec<(layout::FieldRow, Vec<layout::FieldSlot>)> {
+    layout
+        .rows(&area.battlefield)
+        .into_iter()
+        .map(|(row, slots)| {
+            (
+                row,
+                slots
+                    .into_iter()
+                    .filter(|slot| {
+                        let top = match slot {
+                            layout::FieldSlot::Single(card)
+                            | layout::FieldSlot::Group { top: card, .. } => card,
+                        };
+                        top.visibility != CardVisibility::Hidden
+                    })
+                    .collect::<Vec<layout::FieldSlot>>(),
+            )
         })
-        .filter(|shown: &Vec<layout::FieldSlot>| !shown.is_empty())
+        .filter(|(_, shown): &(layout::FieldRow, Vec<layout::FieldSlot>)| !shown.is_empty())
         .collect()
 }
 
@@ -42,7 +43,7 @@ mod tests {
         let area = testing::player_area_for_preview(&snapshot);
         assert_eq!(
             shown_field_rows(&area, &layout),
-            Vec::<Vec<layout::FieldSlot>>::new()
+            Vec::<(layout::FieldRow, Vec<layout::FieldSlot>)>::new()
         );
     }
 
@@ -53,6 +54,9 @@ mod tests {
             testing::PlayerAreaPreviewState::DamagedSeatWithTappedCreature,
         );
         let area = testing::player_area_for_preview(&snapshot);
-        assert_eq!(shown_field_rows(&area, &layout).len(), 1);
+        let shown = shown_field_rows(&area, &layout);
+        assert_eq!(shown.len(), 1);
+        let (only_row, _) = &shown[0];
+        assert_eq!(*only_row, layout::FieldRow::Creatures);
     }
 }

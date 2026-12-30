@@ -16,8 +16,8 @@ use crate::prelude::*;
 /// in at 601.2f like any mana cost. No offering condition is written: the engine refuses a cost
 /// it cannot pay, and the keyword translation test asserts no definition carries an unpayable
 /// cost. “You may cast” is the caster's yes/no
-/// pick while casting, asked by `r601_2c_targets`. The creature is chosen at 601.2e (the engine
-/// adds “you control” and “tapped”, as harmonize's tap part adds “untapped”) and paid at 601.2h as
+/// pick while casting, asked by `r601_2c_targets`. The creature is chosen at 601.2e (its filter
+/// says “tapped” and “you control”, as harmonize's tap part adds “untapped”) and paid at 601.2h as
 /// a `MoveToZone` to its owner's hand, so a trigger on it leaving the battlefield waits until the
 /// spell has finished being cast (601.2i; Scryfall ruling 2025-09-19 on Spider-Man, Web-Slinger).
 ///

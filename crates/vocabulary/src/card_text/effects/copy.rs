@@ -17,8 +17,8 @@ pub struct SpellCopyEffect {
 
 impl SpellCopyEffect {
     #[must_use]
-    pub const fn except(mut self, keyword: &logic::Keyword) -> Self {
-        self.except = Some(keyword.id);
+    pub const fn except(mut self, keyword: terms::KeywordId) -> Self {
+        self.except = Some(keyword);
         self
     }
 

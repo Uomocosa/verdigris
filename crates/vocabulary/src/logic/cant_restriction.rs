@@ -106,12 +106,12 @@ mod tests {
             events::DeclareBlocker::ATTACKER,
             events::DeclareBlocker::BLOCKER,
         )
-        .by(card_text::creature() & !card_text::with(keywords::shadow()))
+        .by(card_text::creature() & !card_text::with(keywords::SHADOW))
         .per(id);
         let written =
             logic::EventRule::new::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
                 .forbid(
-                    (card_text::creature() & !card_text::with(keywords::shadow()))
+                    (card_text::creature() & !card_text::with(keywords::SHADOW))
                         .of(events::DeclareBlocker::BLOCKER),
                 )
                 .citing(id);

@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use bevy::prelude::Entity;
 use gpui::{
     AnyElement, App, ClickEvent, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled, Window, div, px, rgb,
@@ -18,6 +19,7 @@ pub fn field_slot(
     slot: &FieldSlot,
     tile_width: f32,
     tile_height: f32,
+    scale_factor: f32,
 ) -> AnyElement {
     let click_for = |card: &CardSnapshot| {
         let resolver = area.on_card_click.as_ref()?;
@@ -33,7 +35,7 @@ pub fn field_slot(
             });
         Some(handler)
     };
-    let face_for = |card: &CardSnapshot| {
+    let face_for = |card: &CardSnapshot, clickable: bool| {
         if card.visibility == CardVisibility::Back {
             let radius = FIELD_TILE_RADIUS * tile_height / FIELD_TILE_HEIGHT;
             div()
@@ -43,14 +45,19 @@ pub fn field_slot(
                 .overflow_hidden()
                 .border(px(FIELD_BORDER))
                 .border_color(rgb(CARD_BORDER))
-                .child(CountStack::back_layer(radius))
+                .child(CountStack::back_layer(
+                    radius,
+                    tile_width,
+                    tile_height,
+                    scale_factor,
+                ))
                 .into_any_element()
         } else {
             cards::BattlefieldCard {
                 card: card.clone(),
                 width: tile_width,
                 height: tile_height,
-                on_click: click_for(card),
+                on_click: clickable.then(|| click_for(card)).flatten(),
             }
             .into_any_element()
         }
@@ -62,14 +69,25 @@ pub fn field_slot(
     let tile = match slot {
         FieldSlot::Single(card) => {
             debug_assert_ne!(card.visibility, CardVisibility::Hidden);
-            div().child(face_for(card)).into_any_element()
+            div().child(face_for(card, true)).into_any_element()
         }
         FieldSlot::Group { top, count } => {
-            PlayerArea::field_group_tile(area, top, *count, tile_width, tile_height, face_for(top))
+            let mut faces = vec![face_for(top, true)];
+            for index in 1..*count {
+                let mut behind = top.clone();
+                behind.entity = Entity::from_bits(
+                    top.entity.to_bits().wrapping_add(
+                        0x9e37_79b9_7f4a_7c15_u64
+                            .wrapping_mul(u64::try_from(index).unwrap_or(u64::MAX)),
+                    ),
+                );
+                faces.push(face_for(&behind, false));
+            }
+            PlayerArea::field_group_tile(area, top, *count, tile_width, tile_height, faces)
         }
     };
     div()
-        .min_w(px(tile_width))
+        .relative()
         .flex()
         .flex_row()
         .justify_center()
@@ -108,12 +126,12 @@ mod tests {
         let area = testing::player_area_for_preview(&testing::player_snapshot_for_preview(
             testing::PlayerAreaPreviewState::OpeningSeat,
         ));
-        let scale = layout.tile_scale(slots.len(), 1, 1200.0, 800.0);
         field_slot(
             &area,
             slot,
-            layout::PREFERRED_FIELD_TILE_WIDTH * scale,
-            layout::PREFERRED_FIELD_TILE_HEIGHT * scale,
+            layout::FIELD_CARD_WIDTH * layout.scale,
+            layout::FIELD_CARD_HEIGHT * layout.scale,
+            1.0,
         );
     }
 }

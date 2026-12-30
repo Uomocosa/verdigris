@@ -1,1 +1,2 @@
-Cinzel and Inter from github.com/google/fonts, SIL Open Font License (see OFL-*.txt).
+Alegreya, Cinzel and Inter from github.com/google/fonts, SIL Open Font License (see OFL-*.txt).
+Alegreya-ExtraBold.ttf is the variable Alegreya.ttf pinned at wght=800 with fontTools' instancer (python -m fontTools.varLib.instancer, --update-name-table); GPUI/fontdb reads the variable font at its default weight, so the ui registers the static instance. The OFL text beside it is unchanged; it names no Reserved Font Name.

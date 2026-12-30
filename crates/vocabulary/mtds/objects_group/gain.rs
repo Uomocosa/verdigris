@@ -21,7 +21,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let keyword = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), Vec::new);
+        let keyword = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), vec![]);
         let ability = gain(&card_text::all(creature()), keyword.clone());
         assert_eq!(ability.filter, creature());
         assert_eq!(
@@ -37,7 +37,7 @@ mod tests {
             terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![
                 logic::Ability::from(card_text::all(creature()).gain(logic::Keyword::from_plain(
                     terms::KeywordId("test/vigilance"),
-                    Vec::new,
+                    vec![],
                 )))
             ])),
             "613.1f: a static gains any ability, not only a keyword"

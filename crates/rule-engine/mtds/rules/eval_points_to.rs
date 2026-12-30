@@ -26,7 +26,7 @@ pub fn eval_points_to<E: EventArgs>(
                 .entities
                 .get(subject)
                 .ok()
-                .and_then(|entity| component.target.and_then(|read| read(&entity)))
+                .and_then(|entity| rules::ComponentTable::targets(component.id, &entity))
                 .is_some_and(|found| found.contains(wanted))
         })
     })

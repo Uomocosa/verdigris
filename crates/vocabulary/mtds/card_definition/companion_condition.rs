@@ -41,7 +41,7 @@ mod tests {
         )
         .keyword(logic::Keyword::from_plain(
             terms::KeywordId("702.139/companion"),
-            Vec::new,
+            vec![],
         ));
         assert_eq!(
             id_only.companion_condition(),

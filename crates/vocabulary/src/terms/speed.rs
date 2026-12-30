@@ -1,3 +1,5 @@
+use crate::logic;
+use crate::terms;
 use bevy::prelude::Component;
 
 /// 702.179b
@@ -7,6 +9,10 @@ use bevy::prelude::Component;
 pub struct Speed {
     pub value: u32,
     pub turn_of_last_trigger: u32,
+}
+
+impl logic::ComponentIdentity for Speed {
+    const ID: terms::ComponentId = terms::ComponentId("speed");
 }
 
 #[cfg(test)]

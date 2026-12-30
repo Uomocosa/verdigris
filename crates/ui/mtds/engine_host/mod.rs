@@ -1,8 +1,16 @@
 mod action_for_choice;
 mod action_for_click;
+mod available_mana;
+mod can_afford;
 mod new_two_player;
 mod snapshot;
+mod take_generic;
+mod take_one;
 pub use action_for_choice::action_for_choice;
 pub use action_for_click::action_for_click;
+pub use available_mana::available_mana;
+pub use can_afford::can_afford;
 pub use new_two_player::new_two_player;
 pub use snapshot::snapshot;
+pub use take_generic::take_generic;
+pub use take_one::take_one;

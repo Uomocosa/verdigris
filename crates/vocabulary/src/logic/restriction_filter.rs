@@ -30,7 +30,7 @@ impl RestrictionFilter {
     pub fn condition(&self, subject: terms::ArgId, other: terms::ArgId) -> logic::Condition {
         match self {
             Self::OpponentControls => {
-                !((card_text::points_to::<terms::Controller>(other.controller())
+                !((card_text::conditions::controlled_by(other.controller())
                     | card_text::is(other.controller()))
                 .of(subject))
             }
@@ -67,7 +67,7 @@ mod tests {
     fn test_usage() {
         let filter = RestrictionFilter::from(
             card_text::creature()
-                & (card_text::with(keywords::flying()) | card_text::with(keywords::reach())),
+                & (card_text::with(keywords::FLYING) | card_text::with(keywords::REACH)),
         );
         assert_eq!(
             filter.condition(
@@ -75,7 +75,7 @@ mod tests {
                 events::DeclareBlocker::BLOCKER
             ),
             (card_text::creature()
-                & (card_text::with(keywords::flying()) | card_text::with(keywords::reach())))
+                & (card_text::with(keywords::FLYING) | card_text::with(keywords::REACH)))
             .of(events::DeclareBlocker::BLOCKER)
         );
         let matching = RestrictionFilter::from(

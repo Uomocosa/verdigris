@@ -1,52 +1,87 @@
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px, rgb};
+use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, Styled, div, px, rgb, rgba};
 
 use crate::CardVisibility;
 use crate::cards;
+use crate::constants;
+use crate::layout;
 use crate::views::{
-    CARD_ASPECT, CARD_BORDER, CARD_CORNER_RATIO, CountStack, HAND_CARD_HEIGHT,
-    HIDDEN_HAND_CARD_HEIGHT, HIDDEN_HAND_STRIDE, HandFan, PlayerArea,
+    BADGE_BACKGROUND, CARD_BORDER, CARD_CORNER_RATIO, CREAM_TEXT, CountStack, PlayerArea,
 };
 
-pub fn hidden_hand_strip(area: &PlayerArea) -> AnyElement {
-    let card_width = HIDDEN_HAND_CARD_HEIGHT * 63.0 / 88.0;
+pub fn hidden_hand_strip(area: &PlayerArea, scale_factor: f32) -> AnyElement {
+    let layout = &area.layout;
     let shown: Vec<_> =
         area.hand.iter().filter(|card| card.visibility != CardVisibility::Hidden).collect();
-    let followers = HandFan::scalar_count(shown.len().saturating_sub(1));
-    let strip_width = HIDDEN_HAND_STRIDE.mul_add(followers, card_width);
-    let middle = followers * 0.5;
+    let count = shown.len();
+    if count == 0 {
+        return div()
+            .relative()
+            .w(px(layout::OPPONENT_HAND_CARD_WIDTH * layout.scale))
+            .h(px(layout::OPPONENT_HAND_CARD_HEIGHT * layout.scale))
+            .into_any_element();
+    }
+    let first = layout.opponent_hand_card_rect(0, count);
+    let last = layout.opponent_hand_card_rect(count.saturating_sub(1), count);
+    let strip_width = last.x + last.width - first.x;
+    let card_width = layout::OPPONENT_HAND_CARD_WIDTH * layout.scale;
+    let card_height = layout::OPPONENT_HAND_CARD_HEIGHT * layout.scale;
     div()
         .relative()
         .w(px(strip_width))
-        .h(px(HIDDEN_HAND_CARD_HEIGHT))
+        .h(px(card_height))
         .children(shown.iter().enumerate().map(|(index, card)| {
-            let left = HIDDEN_HAND_STRIDE * HandFan::scalar_count(index);
-            let sag = (HandFan::scalar_count(index) - middle).abs() * 2.0;
+            let rect = layout.opponent_hand_card_rect(index, count);
+            let left = rect.x - first.x;
             match card.visibility {
                 CardVisibility::Front => div()
                     .absolute()
                     .left(px(left))
-                    .top(px(sag))
+                    .top(px(0.0))
                     .child(cards::HandCard {
                         card: (*card).clone(),
-                        width: HAND_CARD_HEIGHT * CARD_ASPECT,
+                        width: card_width,
                         on_click: None,
                     })
                     .into_any_element(),
                 CardVisibility::Back => div()
                     .absolute()
                     .left(px(left))
-                    .top(px(sag))
+                    .top(px(0.0))
                     .w(px(card_width))
-                    .h(px(HIDDEN_HAND_CARD_HEIGHT))
+                    .h(px(card_height))
                     .rounded(px(card_width * CARD_CORNER_RATIO))
                     .overflow_hidden()
                     .border(px(1.0))
                     .border_color(rgb(CARD_BORDER))
-                    .child(CountStack::back_layer(card_width * CARD_CORNER_RATIO))
+                    .child(CountStack::back_layer(
+                        card_width * CARD_CORNER_RATIO,
+                        card_width,
+                        card_height,
+                        scale_factor,
+                    ))
                     .into_any_element(),
                 CardVisibility::Hidden => div().into_any_element(),
             }
         }))
+        .child(
+            div()
+                .absolute()
+                .left(px(18.0 * layout.scale))
+                .top(px(76.0 * layout.scale))
+                .h(px(20.0 * layout.scale))
+                .rounded(px(5.0 * layout.scale))
+                .bg(rgba(BADGE_BACKGROUND))
+                .border(px(layout.scale))
+                .border_color(rgb(constants::BRASS))
+                .px(px(6.0 * layout.scale))
+                .flex()
+                .items_center()
+                .font_family("Inter")
+                .font_weight(FontWeight::BOLD)
+                .text_size(px(12.0 * layout.scale))
+                .text_color(rgb(CREAM_TEXT))
+                .child(format!("{count}")),
+        )
         .into_any_element()
 }
 

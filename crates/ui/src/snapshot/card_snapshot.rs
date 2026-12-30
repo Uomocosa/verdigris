@@ -87,7 +87,13 @@ impl CardSnapshot {
     pub fn is_land(&self) -> bool {}
 
     #[must_use]
+    pub fn is_instant(&self) -> bool {}
+
+    #[must_use]
     pub fn is_creature(&self) -> bool {}
+
+    #[must_use]
+    pub fn has_mana_ability(&self) -> bool {}
 
     #[must_use]
     pub fn current_type_line(&self) -> String {}
@@ -110,6 +116,7 @@ impl CardSnapshot {
 
 #[rustfmt::skip]
 impl CardSnapshot {
+    #[must_use] pub fn has_flash(&self) -> bool { self.keywords_now().contains(&verdigris_rule_engine::keywords::flash()) }
     #[must_use] pub fn name(&self) -> &str { self.definition.name.as_str() }
     #[must_use] pub fn mana_cost(&self) -> Vec<cards::ManaSymbol> { self.definition.cost.printed_symbols() }
     #[must_use] pub fn type_line(&self) -> String { self.definition.type_line.to_string() }

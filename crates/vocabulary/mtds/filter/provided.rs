@@ -8,7 +8,7 @@ pub fn provided<E: logic::RoleSet>(
 ) -> card_text::abilities::typed_trigger::TypedTrigger<E> {
     card_text::abilities::typed_trigger::TypedTrigger::new(terms::TriggerEvent::Provided {
         subject,
-        definition: definition.erase(),
+        definition: definition.into(),
     })
 }
 
@@ -44,9 +44,7 @@ mod tests {
             terms::TriggerEvent::from(typed_composite),
             terms::TriggerEvent::Provided {
                 subject: card_text::creature(),
-                definition: logic::Definition::from(
-                    (*(ATTACK_ALONE & !logic::Condition::True)).clone()
-                ),
+                definition: (ATTACK_ALONE & !logic::Condition::True).condition(),
             }
         );
         let exalted = card_text::whenever(

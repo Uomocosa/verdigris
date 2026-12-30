@@ -91,6 +91,7 @@ mod tests {
             ability.alternative_cost(),
             terms::ActionCost {
                 form: terms::CastFormKind::Prototype,
+                prototype_power_toughness: Some(pt!(3, 5)),
                 ..terms::ActionCost::mana_only(
                     terms::KeywordId("702.160a/prototype"),
                     cost![3, G, G],

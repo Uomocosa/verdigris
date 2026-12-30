@@ -1,3 +1,5 @@
+use crate::logic;
+use crate::terms;
 use bevy::prelude::Component;
 
 /// 508.5.
@@ -12,3 +14,7 @@ use bevy::prelude::Component;
 /// the battle that creature was attacking before it was removed from combat.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DefendingPlayer;
+
+impl logic::ComponentIdentity for DefendingPlayer {
+    const ID: terms::ComponentId = terms::ComponentId("defending_player");
+}

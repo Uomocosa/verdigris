@@ -36,7 +36,7 @@ impl BattlefieldCard {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{App, IntoElement as _, ParentElement as _, Styled as _, div, px, rgb};
+    use gpui::{App, IntoElement as _, ParentElement as _, Styled as _, div, px, rgb, rgba};
     use lele_gpui_preview::scene::GpuiTimeline;
     use lele_preview_core::scene::Kind;
     use verdigris_rule_engine::PLUS_ONE_PLUS_ONE;
@@ -53,7 +53,7 @@ mod tests {
     #[test]
     fn battlefield_card_ui_png_preview() {
         let config = testing::preview_config(1200, 760);
-        let width = layout::PREFERRED_FIELD_TILE_WIDTH;
+        let width = layout::FIELD_CARD_WIDTH;
         let height = BattlefieldCard::height_for(width);
         let bears = card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let buffed = PreviewCard::new((GRIZZLY_BEARS.definition)())
@@ -112,7 +112,7 @@ mod tests {
                             .w(px(width))
                             .h(px(height))
                             .rounded(px(BattlefieldCard::corner_radius(width)))
-                            .bg(rgb(views::STACK_BACKGROUND))
+                            .bg(rgb(views::BADGE_BACKGROUND))
                     }))
                     .child(
                         div().absolute().left(px(2.0 * shift)).top(px(2.0 * shift)).child(
@@ -130,7 +130,7 @@ mod tests {
                             .bottom(px(2.0))
                             .right(px(2.0))
                             .rounded(px(4.0))
-                            .bg(rgb(views::LIFE_BADGE_BACKGROUND))
+                            .bg(rgba(views::BADGE_BACKGROUND))
                             .px(px(4.0))
                             .child("x3"),
                     )
@@ -143,7 +143,7 @@ mod tests {
 
     #[test]
     fn battlefield_card_ui_mp4_preview() {
-        let mut config = testing::preview_config(320, 240);
+        let mut config = testing::preview_config(800, 600);
         config.lead_in_frames = 2;
         let elements = vec![PreviewElement {
             label: "untapped to tapped".to_owned(),
@@ -169,7 +169,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let card = card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
-        let width = layout::PREFERRED_FIELD_TILE_WIDTH;
+        let width = layout::FIELD_CARD_WIDTH;
         let height = BattlefieldCard::height_for(width);
         let view = BattlefieldCard {
             card,
@@ -178,7 +178,7 @@ mod tests {
             on_click: None,
         };
         assert_eq!(view.card.name(), "Grizzly Bears");
-        assert_eq!(view.width, layout::PREFERRED_FIELD_TILE_WIDTH);
+        assert_eq!(view.width, layout::FIELD_CARD_WIDTH);
         assert!((view.height - layout::PREFERRED_FIELD_TILE_HEIGHT).abs() < 0.01);
     }
 }

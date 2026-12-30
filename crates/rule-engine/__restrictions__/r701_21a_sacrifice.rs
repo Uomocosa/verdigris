@@ -8,11 +8,11 @@ use crate::rules::prelude::*;
 /// # Notes
 ///
 /// The `NOT_A_PERMANENT` restriction reads "can't sacrifice something that isn't a
-/// permanent" (701.21a) as `has::<OnBattlefield>()`: a permanent controlled by another
+/// permanent" (701.21a) as `permanent()`: a permanent controlled by another
 /// player is not flagged. The gap is shared with the vocabulary copy of this restriction.
 pub fn r701_21a_sacrifice() -> Vec<rules::Restriction> {
     vec![
-        forbid(!Sacrifice::PERMANENT.is::<cards::OnBattlefield>())
+        forbid(!Sacrifice::PERMANENT.is_a(vocabulary::card_text::permanent()))
             .citing(sacrifice::NOT_A_PERMANENT),
     ]
 }

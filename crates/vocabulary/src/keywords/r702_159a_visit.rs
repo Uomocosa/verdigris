@@ -1,3 +1,4 @@
+use crate::definitions;
 use crate::prelude::*;
 
 /// 702.159a
@@ -24,7 +25,7 @@ use crate::prelude::*;
 #[keyword("702.159/visit")]
 pub fn visit(effect: logic::Effect) -> logic::Keyword {
     whenever(
-        THIS.provided(VISIT).if_(result().is_lit_up_on(THIS)),
+        THIS.provided(definitions::VISIT).if_(result().is_lit_up_on(THIS)),
         |_| effect,
     )
 }

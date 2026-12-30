@@ -44,7 +44,7 @@ mod tests {
         let target = Entity::PLACEHOLDER;
         let event = GainKeyword {
             target,
-            keyword: logic::Keyword::from_plain(terms::KeywordId("test/keyword"), Vec::new),
+            keyword: logic::Keyword::from_plain(terms::KeywordId("test/keyword"), vec![]),
             duration: terms::Duration::Instant,
             cause: RESOLUTION_CAUSE,
         };

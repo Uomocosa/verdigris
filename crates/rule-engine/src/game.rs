@@ -1,5 +1,3 @@
-use std::any::TypeId;
-
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::{Entity, Query, With};
@@ -124,7 +122,9 @@ impl Game<'_, '_> {
                 !Self::holds_condition(child, definition, face_down, power, toughness)
             }
             vocabulary::logic::Condition::Has(component)
-                if component.type_id == TypeId::of::<vocabulary::terms::OnBattlefield>() =>
+                if *component
+                    == vocabulary::logic::ComponentRef::of::<vocabulary::terms::OnBattlefield>(
+                    ) =>
             {
                 true
             }

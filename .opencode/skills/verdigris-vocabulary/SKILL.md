@@ -122,6 +122,8 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 
 One idea = one word, two ideas = `&` with the constant (`spell() & CREATURE`, `permanent() & LEGENDARY`, `creature() & !black()`; the constant adds only the type, never a zone) — `.in_zone(..)` only when the card names a zone (109.2a).
 
+A state of an object has one word, the card word (`tapped()`, `token()`, `attacking()`, `card()`, …), used everywhere — in cards and in engine code (`!tapped()`, not `has::<Tapped>()`). `has::<C>()` / `points_to::<C>(..)` live inside such a word's definition, and where no word exists yet.
+
 Card text follows the **current Oracle text** only, not an older printing: Ajani's Pridemate's current
 text has no "may", so its ability is not written with `YOU.may(..)`. The optional effect's choice and
 its "no" behaviour are in `verdigris-rules-style` §19.
@@ -182,9 +184,13 @@ Ask in this order; stop at the first "yes".
    variant needs the user's go.
 7. **Is it a CR keyword?** → a keyword file whose `abilities()` uses only blocks 1–6. A keyword with
    abilities is written as one `pub fn` under `#[keyword("CR id")]` (`crates/vocabulary/src/keywords/r702_67a_fortify.rs`):
-   the body is its abilities, separated by `;`, with `let` lines allowed before them; the macro stores the
-   parameters as the keyword's data and writes the `ID` const. `#[keyword(ID)]` uses a const written by hand.
-   `logic::Keyword::from_data` is for a keyword with data only (backup, morph, ..). A keyword whose
+   the body is its abilities, separated by `;`, with `let` lines allowed before them; the macro builds the
+   abilities when the keyword is written (a keyword is plain data: id, abilities, redundant flag) and writes
+   the named constant beside the fn (`pub const FLYING: terms::KeywordId`). A keyword that is only named is
+   its constant — `with(FLYING)`, `!with(SHADOW)`, `.except(BACKUP)`, `X.has(FLYING)` — and a keyword that
+   is given stays a call (`gain(haste())`, `.keyword(flying())`); the five names taken elsewhere
+   (`EXPLOIT`, `MUTATE`, `VISIT`, `SOLVED`, `INFINITY`) are named with their module (`keywords::MUTATE`).
+   `#[keyword(ID)]` uses a const written by hand. A keyword whose
    parameter is a filter it restricts to (enchant, 702.5a) writes that filter as data
    (`THIS.targets(quality)`, a `Modification::Targets`) beside its rule change, and the reader
    reads the written data, never the keyword's id. The same shape carries a payment option

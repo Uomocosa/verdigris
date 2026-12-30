@@ -1,3 +1,4 @@
+use crate::logic;
 use crate::terms;
 use bevy::prelude::Component;
 use derive_more::Deref;
@@ -22,3 +23,7 @@ use derive_more::Deref;
 /// is not always the player whose untap step phases it back in.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct PhasedOut(pub terms::PlayerId);
+
+impl logic::ComponentIdentity for PhasedOut {
+    const ID: terms::ComponentId = terms::ComponentId("phased_out");
+}

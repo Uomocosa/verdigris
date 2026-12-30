@@ -1,3 +1,5 @@
+use crate::logic;
+use crate::terms;
 use bevy::prelude::Component;
 
 /// 110.4.
@@ -8,3 +10,7 @@ use bevy::prelude::Component;
 /// 3, “Card Types.”
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Creature;
+
+impl logic::ComponentIdentity for Creature {
+    const ID: terms::ComponentId = terms::ComponentId("creature");
+}

@@ -7,7 +7,7 @@ use crate::prelude::*;
 /// Blockers Step.”)
 #[keyword("702.31/horsemanship", redundant)]
 pub fn horsemanship() -> logic::Keyword {
-    THIS.cant_be(blocked()).except_by(creature() & with(horsemanship())).per(BLOCKERS)
+    THIS.cant_be(blocked()).except_by(creature() & with(HORSEMANSHIP)).per(BLOCKERS)
 }
 
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.31b/blockers");

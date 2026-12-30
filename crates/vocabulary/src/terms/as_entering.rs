@@ -9,7 +9,7 @@ pub struct AsEntering {
 
 #[cfg(test)]
 mod tests {
-    use crate::logic;
+    use crate::card_text;
     use crate::terms;
 
     use super::AsEntering;
@@ -18,13 +18,13 @@ mod tests {
     fn test_usage() {
         let as_entering = AsEntering {
             choice: terms::EnteringChoice::Reveal(terms::AnyNumberOf {
-                filter: logic::Filter::card(),
+                filter: card_text::card(),
             }),
         };
         assert_eq!(
             as_entering.choice,
             terms::EnteringChoice::Reveal(terms::AnyNumberOf {
-                filter: logic::Filter::card(),
+                filter: card_text::card(),
             })
         );
     }
