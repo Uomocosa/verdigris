@@ -11,6 +11,7 @@ pub mod battlefield_name;
 pub mod cant_restriction;
 pub mod card_definition;
 pub mod card_text;
+pub mod cards;
 pub mod cast_prototyped;
 pub mod characteristic;
 pub mod chooser;

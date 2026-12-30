@@ -1,0 +1,62 @@
+use vocabulary::logic::CardDefinition;
+
+use crate::sdk;
+
+pub fn replace(known: &mut sdk::KnownCards, definition: CardDefinition) -> Result<(), String> {
+    let front = definition.names().first().map_or_else(String::new, |name| name.to_string());
+    if front.is_empty() {
+        return Err(String::from("a card with no name cannot replace another"));
+    }
+    let mut position = sdk::KnownCards::position_in(known, &front);
+    if position.is_none() {
+        for (index, existing) in known.cards.iter().enumerate() {
+            let clashes = existing
+                .names()
+                .iter()
+                .any(|name| definition.names().iter().any(|other| other == name));
+            if clashes {
+                position = Some(index);
+                break;
+            }
+        }
+    }
+    if let Some(position) = position {
+        return known.cards.get_mut(position).map_or_else(
+            || Err(String::from("the card to replace vanished")),
+            |slot| {
+                *slot = definition;
+                Ok(())
+            },
+        );
+    }
+    Err(format!(
+        "\"{front}\" is not a known card. Use cards.add(..) to add it, or check the name."
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use vocabulary::logic::CardDefinition;
+    use vocabulary::prelude::*;
+
+    use crate::sdk::KnownCards;
+    use crate::testing::GRIZZLY_BEARS;
+
+    use super::replace;
+
+    #[test]
+    fn test_usage() {
+        let bears = CardDefinition::from(GRIZZLY_BEARS);
+        let mut known = KnownCards::from(vec![bears.clone()]);
+        let bigger = card! {
+            cards::creature("Grizzly Bears", cost![1, G], pt!(3, 3));
+        };
+        replace(&mut known, bigger.clone()).unwrap();
+        assert_eq!(known.as_slice(), [bigger]);
+        let unknown = card! {
+            cards::creature("Moss Librarian", cost![1, G], pt!(1, 3));
+        };
+        let mut known = KnownCards::from(vec![bears]);
+        assert!(replace(&mut known, unknown).is_err_and(|error| error.contains("Moss Librarian")));
+    }
+}

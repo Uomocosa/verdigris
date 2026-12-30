@@ -55,8 +55,7 @@ pub use rules_plugin::RulesPlugin;
 mod constants;
 pub use constants::{
     CHOOSE_ASSIST, CHOOSE_DEFENDING_PLAYER, CHOOSE_PAYMENT_CARDS, CHOOSE_TARGETS, COMMANDER_RETURN,
-    GRAVEYARD_ORDER, MAX_STATE_BASED_PASSES, MAY, ORDER_TRIGGERS, REVEAL_CONSPIRACY,
-    SPLICE,
+    GRAVEYARD_ORDER, MAX_STATE_BASED_PASSES, MAY, ORDER_TRIGGERS, REVEAL_CONSPIRACY, SPLICE,
 };
 pub use effects::{
     another, any_target, attacking, controlled_by, creature, enchantment, spell, token,

@@ -35,6 +35,7 @@ pub mod game_mut;
 pub mod game_rng;
 pub mod holders;
 pub mod hook_queue;
+pub mod known_cards;
 pub mod mana_pool;
 #[cfg(feature = "testing")]
 pub mod mock_game;

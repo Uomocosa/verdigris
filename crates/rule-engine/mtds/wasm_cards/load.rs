@@ -1,8 +1,8 @@
-use vocabulary::logic::CardDefinition;
+use vocabulary::logic::Cards;
 
 use crate::sdk;
 
-pub fn load(wasm: &mut sdk::WasmCards) -> Result<Vec<CardDefinition>, String> {
+pub fn load(wasm: &mut sdk::WasmCards) -> Result<Cards, String> {
     let Some(module) = &wasm.module else {
         return Err(wasm
             .errors
@@ -18,6 +18,8 @@ pub fn load(wasm: &mut sdk::WasmCards) -> Result<Vec<CardDefinition>, String> {
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::logic::CardRequest;
+
     use crate::sdk::WasmCards;
 
     use super::load;
@@ -27,10 +29,19 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
-        let cards = load(&mut wasm).unwrap();
-        assert_eq!(cards.len(), 2);
-        let names: Vec<String> = cards.iter().map(|card| card.name.to_string()).collect();
-        assert_eq!(names, ["Moss Librarian", "Quiet Lantern"]);
+        let handed = load(&mut wasm).unwrap();
+        assert_eq!(handed.requests.len(), 3);
+        let names: Vec<String> = handed
+            .requests
+            .iter()
+            .map(|request| match request {
+                CardRequest::Add(definition) | CardRequest::Replace(definition) => {
+                    definition.name.to_string()
+                }
+                CardRequest::Remove(name) => name.to_string(),
+            })
+            .collect();
+        assert_eq!(names, ["Moss Librarian", "Quiet Lantern", "Lightning Bolt"]);
         let mut looping = WasmCards::from_wasm(GUEST, 10_000, 1);
         assert!(
             load(&mut looping).is_err(),

@@ -1,0 +1,31 @@
+use crate::sdk;
+
+pub fn remove(known: &mut sdk::KnownCards, name: &str) -> Result<(), String> {
+    if let Some(position) = sdk::KnownCards::position_in(known, name) {
+        known.cards.remove(position);
+        Ok(())
+    } else {
+        Err(format!(
+            "\"{name}\" is not a known card; there is nothing to remove. Check the name."
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use vocabulary::logic::CardDefinition;
+
+    use crate::sdk::KnownCards;
+    use crate::testing::GRIZZLY_BEARS;
+
+    use super::remove;
+
+    #[test]
+    fn test_usage() {
+        let bears = CardDefinition::from(GRIZZLY_BEARS);
+        let mut known = KnownCards::from(vec![bears]);
+        remove(&mut known, "Grizzly Bears").unwrap();
+        assert_eq!(known.as_slice(), []);
+        assert!(remove(&mut known, "Grizzly Bears").is_err());
+    }
+}

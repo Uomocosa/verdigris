@@ -2,8 +2,10 @@ use vocabulary::prelude::*;
 
 mod wire;
 
-pub fn cards() -> Vec<CardDefinition> {
-    vec![moss_librarian(), quiet_lantern()]
+pub fn cards(cards: &mut Cards) {
+    cards.add(moss_librarian());
+    cards.add(quiet_lantern());
+    cards.replace(lightning_bolt());
 }
 
 fn moss_librarian() -> CardDefinition {
@@ -19,5 +21,12 @@ fn quiet_lantern() -> CardDefinition {
         CardDefinition::from_artifact("Quiet Lantern", cost![2]);
         all(creature() & controlled_by(YOU)).get(pt!(+0, +1)),
         activated(tap(THIS), YOU.gain_life(1)),
+    }
+}
+
+fn lightning_bolt() -> CardDefinition {
+    card! {
+        cards::instant("Lightning Bolt", cost![R])
+            .spell(THIS.deal(damage(4)).to(target(1, any_target())));
     }
 }

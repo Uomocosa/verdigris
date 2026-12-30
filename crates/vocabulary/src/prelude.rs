@@ -9,9 +9,9 @@ pub use crate::events::*;
 pub use crate::keywords::{CHAMPION, EXPLOIT};
 pub use crate::logic;
 pub use crate::logic::{
-    Ability, Action, Additional, All, ArgValue, BlockedBy, Blocking, CardDefinition,
-    CastPrototyped, Chooser, Comparison, ComponentIdentity, ComponentRef, Condition, Controllers,
-    Cost, Counters, Damage, Dealt, Definition, DefinitionRef, Designations, Effect,
+    Ability, Action, Additional, All, ArgValue, BlockedBy, Blocking, CardDefinition, CardRequest,
+    Cards, CastPrototyped, Chooser, Comparison, ComponentIdentity, ComponentRef, Condition,
+    Controllers, Cost, Counters, Damage, Dealt, Definition, DefinitionRef, Designations, Effect,
     EffectiveColors, EntityComponent, Event, EventArgs, EventPattern, EventRule, Filter, Forbidden,
     ForbiddenEventRule, Gets, Groups, HookEvent, Hooked, Keyword, KeywordRuleChange, LandType,
     LandsPlayedThisTurn, Limit, Mana, ManaFromSymbolError, ManaType, MayBeTurnedFaceUp,

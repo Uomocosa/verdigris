@@ -1,6 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::resource::Resource;
-use vocabulary::logic::CardDefinition;
+use vocabulary::logic::Cards;
 
 pub const MAX_PLUGIN_CARD_BYTES: u32 = 262_144;
 
@@ -26,20 +26,20 @@ impl WasmCards {
 
 #[atomic_delegates]
 impl WasmCards {
-    pub fn load(&mut self) -> Result<Vec<CardDefinition>, String> {}
+    pub fn load(&mut self) -> Result<Cards, String> {}
 }
 
 #[atomic_delegates]
 impl WasmCards {
-    pub(crate) fn decode_cards(&mut self, bytes: &[u8]) -> Result<Vec<CardDefinition>, String> {}
+    pub(crate) fn decode_cards(&mut self, bytes: &[u8]) -> Result<Cards, String> {}
 }
 
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
-    use vocabulary::logic::CardDefinition;
+    use vocabulary::logic::{CardDefinition, CardRequest, Cards};
 
-    use crate::sdk::WasmCards;
+    use crate::sdk::{KnownCards, WasmCards};
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND, PLUS_ONE_PLUS_ONE, counters, mana};
 
@@ -47,11 +47,22 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        fn requested_name(request: &CardRequest) -> String {
+            match request {
+                CardRequest::Add(definition) | CardRequest::Replace(definition) => {
+                    definition.name.to_string()
+                }
+                CardRequest::Remove(name) => name.to_string(),
+            }
+        }
         let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
         assert_eq!(wasm.errors.len(), 0);
-        let cards = wasm.load().unwrap();
-        let names: Vec<String> = cards.iter().map(|card| card.name.to_string()).collect();
-        assert_eq!(names, ["Moss Librarian", "Quiet Lantern"]);
+        let handed = wasm.load().unwrap();
+        let names: Vec<String> = handed.requests.iter().map(requested_name).collect();
+        assert_eq!(names, ["Moss Librarian", "Quiet Lantern", "Lightning Bolt"]);
+        assert!(matches!(handed.requests[0], CardRequest::Add(_)));
+        assert!(matches!(handed.requests[1], CardRequest::Add(_)));
+        assert!(matches!(handed.requests[2], CardRequest::Replace(_)));
     }
 
     #[test]
@@ -74,37 +85,54 @@ mod tests {
             }
         }
 
+        fn lightning_bolt_v2_native() -> CardDefinition {
+            use vocabulary::prelude::*;
+            card! {
+                cards::instant("Lightning Bolt", cost![R])
+                    .spell(THIS.deal(damage(4)).to(target(1, any_target())));
+            }
+        }
+
         let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
-        let cards = wasm.load().unwrap();
+        let handed = wasm.load().unwrap();
         assert_eq!(
-            cards,
-            [moss_librarian_native(), quiet_lantern_native()],
+            handed.requests,
+            [
+                CardRequest::Add(moss_librarian_native()),
+                CardRequest::Add(quiet_lantern_native()),
+                CardRequest::Replace(lightning_bolt_v2_native()),
+            ],
             "the bytes from the plugin read back as the same definitions written natively"
         );
         assert_eq!(
-            postcard::to_allocvec(&cards[0]).unwrap(),
-            postcard::to_allocvec(&moss_librarian_native()).unwrap(),
+            postcard::to_allocvec(&handed.requests[0]).unwrap(),
+            postcard::to_allocvec(&CardRequest::Add(moss_librarian_native())).unwrap(),
             "re-serializing the loaded Librarian gives the native one's bytes"
-        );
-        assert_eq!(
-            postcard::to_allocvec(&cards[1]).unwrap(),
-            postcard::to_allocvec(&quiet_lantern_native()).unwrap(),
-            "re-serializing the loaded Lantern gives the native one's bytes"
         );
     }
 
     #[test]
     fn plugin_cards_are_cast_and_do_what_they_say() -> TestResult {
         let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
-        let loaded = wasm.load().unwrap();
-        let moss_definition = loaded.first().unwrap().clone();
-        let lantern_definition = loaded.get(1).unwrap().clone();
+        let handed = wasm.load().unwrap();
+        let original_bolt = CardDefinition::from(LIGHTNING_BOLT);
+        let mut known = KnownCards::from(vec![original_bolt]);
+        known.apply(&handed).unwrap();
+        let moss_definition = known.get("Moss Librarian").unwrap().clone();
+        let lantern_definition = known.get("Quiet Lantern").unwrap().clone();
+        let bolt_definition = known.get("Lightning Bolt").unwrap().clone();
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([moss_definition.clone(), lantern_definition.clone()]).mana_pool(mana![4, G]),
+            P1.hand([
+                moss_definition.clone(),
+                lantern_definition.clone(),
+                bolt_definition.clone(),
+            ])
+            .mana_pool(mana![4, G, R]),
             P2,
         ]);
         let [moss] = game.player(p1).cards_in(HAND).exactly_named::<1>("Moss Librarian")?;
         let [lantern] = game.player(p1).cards_in(HAND).exactly_named::<1>("Quiet Lantern")?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly_named::<1>("Lightning Bolt")?;
         game.play([
             p1.cast(moss).pass_priority(),
             p2.pass_priority(),
@@ -122,13 +150,24 @@ mod tests {
             p1.pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
         let [moss_on_battlefield] =
             game.player(p1).cards_in(BATTLEFIELD).exactly_named::<1>("Moss Librarian")?;
-        game.expect([P1
-            .battlefield([moss_definition, lantern_definition])
-            .graveyard([GRIZZLY_BEARS, GRIZZLY_BEARS, GRIZZLY_BEARS])
-            .empty_hand()
-            .life(21)])?;
+        game.expect([
+            P1.battlefield([moss_definition, lantern_definition])
+                .graveyard([
+                    CardDefinition::from(GRIZZLY_BEARS),
+                    CardDefinition::from(GRIZZLY_BEARS),
+                    CardDefinition::from(GRIZZLY_BEARS),
+                    bolt_definition,
+                ])
+                .empty_hand()
+                .life(21),
+            P2.life(16),
+        ])?;
         assert_eq!(
             game.get::<counters::Counters>(moss_on_battlefield)
                 .map(|held| held.get(PLUS_ONE_PLUS_ONE)),
@@ -185,14 +224,20 @@ mod tests {
             }
         }
 
-        let encode = |cards: Vec<CardDefinition>| postcard::to_allocvec(&cards).unwrap();
+        let encode = |cards: Vec<CardDefinition>| {
+            let mut handed = Cards::default();
+            for definition in cards {
+                handed.add(definition);
+            }
+            postcard::to_allocvec(&handed).unwrap()
+        };
         let moss = moss_card();
         let mut unnamed = moss.clone();
         unnamed.name = vocabulary::terms::CardName::from("");
         assert!(unnamed.name.is_empty());
         let mut oversized_claim = postcard::to_allocvec(&u32::MAX).unwrap();
         oversized_claim.extend_from_slice(&[0_u8; 4_096]);
-        let mut trailing = encode(vec![moss.clone()]);
+        let mut trailing = encode(vec![moss]);
         trailing.push(0);
         let cases: Vec<(&str, Vec<u8>, &str)> = vec![
             (
@@ -207,12 +252,7 @@ mod tests {
             ),
             ("unnamed", encode(vec![unnamed]), "has no name"),
             (
-                "twice",
-                encode(vec![moss.clone(), moss]),
-                "Moss Librarian' twice",
-            ),
-            (
-                "too many cards",
+                "too many requests",
                 encode(vec![moss_card(); 33]),
                 "over the limit of 32",
             ),
@@ -241,7 +281,7 @@ mod tests {
         let mut wasm = WasmCards::from_wasm(&[], 10, 0);
         let placeholder = wasm.decode_cards(&encode(vec![placeholder_card()])).unwrap();
         assert_eq!(
-            placeholder.len(),
+            placeholder.requests.len(),
             1,
             "the placeholder entity names nobody and reads"
         );

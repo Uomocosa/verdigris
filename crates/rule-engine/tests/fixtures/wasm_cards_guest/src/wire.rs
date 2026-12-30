@@ -1,7 +1,7 @@
 //! The wire shim the host calls: postcard bytes both ways, the same exports as
 //! the wasm-mill guest (`verdigris_alloc`, `verdigris_run`). The host passes one
-//! `u32` switch: 0 hand over every card in `cards()`, 1 loop forever, 2 panic,
-//! 3 hand over only the first card (for measuring what one more card costs).
+//! `u32` switch: 0 hand over `crate::cards(..)`, 1 loop forever, 2 panic,
+//! 3 hand over only the first request (for measuring what one more costs).
 
 #[no_mangle]
 pub extern "C" fn verdigris_alloc(len: u32) -> u32 {
@@ -22,9 +22,10 @@ pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
         2 => panic!("guest panic (trial switch 2)"),
         _ => {}
     }
-    let mut cards = crate::cards();
+    let mut cards = vocabulary::logic::Cards::default();
+    crate::cards(&mut cards);
     if switch == 3 {
-        cards.truncate(1);
+        cards.requests.truncate(1);
     }
     let out = postcard::to_allocvec(&cards).unwrap_or_default();
     let out_len = out.len() as u64;
