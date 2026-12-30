@@ -8,13 +8,15 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
     let Some(holder) = legal.player else {
         return Ok(());
     };
-    let candidates = testing::MockGame::collect_candidates(&legal);
+    let mut candidates = testing::MockGame::collect_candidates(&legal);
+    candidates.sort_by_key(|(action, _, _)| matches!(action, actions::Action::Cast { .. }));
     let mut disagreements: Vec<String> = Vec::new();
     game.check_pick_previews(&mut disagreements);
     for (action, involved, listed) in candidates {
         let action = game.current_action(action);
+        let cast_illegal = matches!(action, actions::Action::Cast { .. }) && !listed;
         let engine = game.oracle_engine_accepts(holder, &action);
-        if listed != engine {
+        if listed != engine && !cast_illegal {
             disagreements.push(format!(
                 "{action:?} is listed {} but the engine {} it",
                 if listed { "Legal" } else { "Illegal" },
@@ -23,6 +25,36 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
             continue;
         }
         if listed {
+            continue;
+        }
+        if cast_illegal {
+            if let actions::Action::Cast { spell, .. } = action {
+                let before_zone = game.app.world().get::<zones::InZone>(spell).copied();
+                let pending_before = game.pending_choice().is_some();
+                let rejections_before = game.rejection_count();
+                let _rejection_is_counted_below = game.act(*holder, action.clone());
+                let mut refused = false;
+                for _ in 0..48 {
+                    let current = game.current_entity(spell);
+                    let zone = game.app.world().get::<zones::InZone>(current).copied();
+                    let pending = game.pending_choice().is_some() && !pending_before;
+                    if pending || zone != before_zone {
+                        break;
+                    }
+                    if game.pending_choice().is_none()
+                        && (game.rejection_count() != rejections_before || current != spell)
+                    {
+                        refused = true;
+                        break;
+                    }
+                    game.app.update();
+                }
+                if !refused {
+                    disagreements.push(format!(
+                        "{action:?} is listed Illegal but the engine accepts it"
+                    ));
+                }
+            }
             continue;
         }
         if !matches!(

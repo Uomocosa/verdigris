@@ -6,7 +6,12 @@ use crate::events;
 use crate::players;
 use crate::rules;
 
-pub fn restrictions_apply(answers: &datalog::Answers, spell: Entity, target: Entity) -> bool {
+pub fn restrictions_apply(
+    answers: &datalog::Answers,
+    modifications: &rules::ModificationsCache<'_, '_, '_>,
+    spell: Entity,
+    target: Entity,
+) -> bool {
     let chosen = if answers
         .rules
         .entities
@@ -21,10 +26,9 @@ pub fn restrictions_apply(answers: &datalog::Answers, spell: Entity, target: Ent
         target: chosen,
         targeted_by: spell,
     };
-    let modifications = rules::ModificationsCache::new(&answers.rules);
     for change in datalog::Solver::holder_changes(
         &answers.rules,
-        &modifications,
+        modifications,
         &event,
         rules::Target::event::<events::BecomeTarget>(),
     ) {
@@ -34,7 +38,7 @@ pub fn restrictions_apply(answers: &datalog::Answers, spell: Entity, target: Ent
         let waived = !restriction.unwaivable
             && datalog::Solver::holder_changes(
                 &answers.rules,
-                &modifications,
+                modifications,
                 &event,
                 rules::Target::Restriction(restriction.id),
             )
@@ -67,6 +71,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::datalog;
+    use crate::rules;
     use crate::testing::*;
 
     use super::restrictions_apply;
@@ -84,11 +89,17 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: datalog::Answers| {
+                let modifications = rules::ModificationsCache::new(&answers.rules);
                 assert!(
-                    restrictions_apply(&answers, *murder, *knight),
+                    restrictions_apply(&answers, &modifications, *murder, *knight),
                     "702.16b: protection from black applies while Murder is still in hand"
                 );
-                assert!(!restrictions_apply(&answers, *murder, *bears));
+                assert!(!restrictions_apply(
+                    &answers,
+                    &modifications,
+                    *murder,
+                    *bears
+                ));
             })
             .unwrap();
         Ok(())

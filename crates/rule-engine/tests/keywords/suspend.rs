@@ -344,6 +344,13 @@ fn a_card_with_awaken_impending_or_reinforce_cannot_be_suspended() -> TestResult
         );
     }
 
+    let [discovery] = game.player(p1).cards_in(HAND).exactly::<1>(COASTAL_DISCOVERY)?;
+    let [overlord] = game.player(p1).cards_in(HAND).exactly::<1>(OVERLORD_OF_THE_BOILERBILGES)?;
+    let [bombardier] = game.player(p1).cards_in(HAND).exactly::<1>(BURRENTON_BOMBARDIER)?;
+    let [vision] = game.player(p1).cards_in(HAND).exactly::<1>(ANCESTRAL_VISION)?;
+    let [saw] = game.player(p1).cards_in(HAND).exactly::<1>(SAW_IT_COMING)?;
+    let [djinn] = game.player(p1).cards_in(HAND).exactly::<1>(DJINN_OF_FOOLS_FALL)?;
+
     for card in [discovery, overlord, bombardier] {
         game.act(p1, actions::Action::Suspend(*card))?;
         assert_eq!(

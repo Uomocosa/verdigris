@@ -206,6 +206,7 @@ impl Solver {
     #[must_use]
     pub(crate) fn restrictions_apply(
         answers: &datalog::Answers,
+        modifications: &rules::ModificationsCache<'_, '_, '_>,
         spell: Entity,
         target: Entity,
     ) -> bool {

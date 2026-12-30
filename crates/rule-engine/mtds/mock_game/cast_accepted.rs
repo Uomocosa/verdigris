@@ -4,7 +4,6 @@ use bevy::prelude::Entity;
 use crate::datalog;
 use crate::events;
 use crate::players;
-use crate::rules;
 use crate::rust;
 use crate::testing;
 
@@ -24,17 +23,7 @@ pub fn cast_accepted(
                     caster: holder,
                 },
                 form,
-            ) && {
-                let mut failures = datalog::TranslationFailures::default();
-                datalog::Solver::recheck_cast_verdict(
-                    &answers,
-                    spell,
-                    holder,
-                    form,
-                    rules::Legality::Legal,
-                    &mut failures,
-                ) == rules::Legality::Legal
-            }
+            )
         })
         .is_ok_and(|outcome| outcome)
 }

@@ -90,6 +90,7 @@ mod tests {
             legal.actions
         );
         game.assert_legal_actions_agree()?;
+        let [saw] = game.player(p1).cards_in(HAND).exactly::<1>(SAW_IT_COMING)?;
 
         let rejections_before = game.rejection_count();
         game.play([p1.foretell(saw)])?;

@@ -20,6 +20,7 @@ pub fn fused_targets_legal(
     paid_additional: stack::PaidAdditional<'_>,
     failures: &mut datalog::TranslationFailures,
 ) -> bool {
+    let modifications = rules::ModificationsCache::new(&answers.rules);
     let requirements: Vec<effects::Target> = considered
         .spell_ability()
         .map_or_else(Vec::new, terms::fused_target_requirements)
@@ -56,7 +57,12 @@ pub fn fused_targets_legal(
         let has_legal = match &listed {
             Ok(listed) => listed.iter().any(|(candidate, legality)| {
                 *legality == rules::Legality::Legal
-                    && !datalog::Solver::restrictions_apply(answers, spell, *candidate)
+                    && !datalog::Solver::restrictions_apply(
+                        answers,
+                        &modifications,
+                        spell,
+                        *candidate,
+                    )
             }),
             Err(error) => {
                 failures.push(error.clone());

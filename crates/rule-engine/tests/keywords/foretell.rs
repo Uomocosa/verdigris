@@ -29,6 +29,7 @@ fn foretelling_without_two_mana_is_not_listed_as_legal_and_is_refused() -> TestR
         legal.actions
     );
     game.assert_legal_actions_agree()?;
+    let [saw] = game.player(p1).cards_in(HAND).exactly::<1>(SAW_IT_COMING)?;
 
     game.act(p1, actions::Action::Foretell(*saw))?;
     assert_eq!(
