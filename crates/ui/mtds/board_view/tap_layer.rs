@@ -45,7 +45,6 @@ pub fn tap_layer(
         .absolute()
         .left(px(rotated_width.mul_add(-0.5, centre_x)))
         .top(px(box_height.mul_add(-0.5, centre_y)))
-        .relative()
         .w(px(rotated_width))
         .h(px(box_height))
         .child(cards::BattlefieldCard::shadow_visual(

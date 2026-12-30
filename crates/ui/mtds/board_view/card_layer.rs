@@ -82,7 +82,6 @@ pub fn card_layer(
             .absolute()
             .left(px(rect.x))
             .top(px(rect.y))
-            .relative()
             .w(px(rect.width))
             .h(px(rect.height))
             .rounded(px(BoardView::corner_for(zone, rect.width)))

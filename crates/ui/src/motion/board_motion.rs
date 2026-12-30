@@ -84,6 +84,9 @@ impl BoardMotion {
     pub fn hidden_for(&self, seat: usize) -> Vec<Entity> {}
 
     #[must_use]
+    pub fn flight_angle_at(flight: &FlightMotion, elapsed_ms: u32) -> f32 {}
+
+    #[must_use]
     pub fn flight_rect_at(flight: &FlightMotion, elapsed_ms: u32) -> layout::Rect {}
 
     #[must_use]

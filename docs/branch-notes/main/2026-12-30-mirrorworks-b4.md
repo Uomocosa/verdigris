@@ -72,3 +72,15 @@
 
 - B4 lands with this round. The destination-pile members ride on the flight/tap that lands on them; a retargeted flight keeps the members from the snapshot pair that created it.
 - `hover.mp4`/`hover.png` in the orchestrator's shots folder were deleted as briefed (round 1's spring hover); the springs themselves are unchanged.
+
+## 2026-12-30 (mirrorworks-b4-4: no ghost card in a cross-fade)
+
+### Changed
+
+- `card_layer`, `tap_layer` and `pile_layer` called `.absolute()` and then `.relative()`; GPUI keeps only the last one, so the moving pictures stood in the normal flow and the second picture of a cross-fade was drawn one card height below the first. The `.relative()` calls are gone.
+- `BoardMotion::flight_angle_at` (`crates/ui/mtds/board_motion/flight_angle_at.rs`): both pictures of a flight share one angle, moving from the old place's to the new one's.
+- Test `two_flights_mid_fade_stay_inside_their_rects` (`flight_layer.rs`) draws two flights mid-fade and finds no changed pixel outside their rects (red before: 13636 pixels).
+
+### Heads-up for other branches
+
+- Never write `.absolute()` and `.relative()` on the same element; an absolute element already is the origin of its absolute children.
