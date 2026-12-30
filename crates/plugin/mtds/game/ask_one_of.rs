@@ -1,0 +1,84 @@
+use bevy::prelude::Entity;
+
+use crate::Waiting;
+use crate::basic::structs::PendingQuestion;
+use crate::game::Game;
+use magic_vocabulary::terms;
+
+pub fn ask_one_of(
+    game: &Game,
+    player: terms::PlayerId,
+    among: &[terms::PlayerId],
+) -> Result<terms::PlayerId, Waiting> {
+    if among.len() == 1
+        && let Some(only) = among.first()
+    {
+        return Ok(*only);
+    }
+    let player_handle = u32::try_from(player.to_bits()).unwrap_or_default();
+    let among_handles: Vec<u32> = among
+        .iter()
+        .map(|candidate| u32::try_from(candidate.to_bits()).unwrap_or_default())
+        .collect();
+    let found = game
+        .answers
+        .iter()
+        .find(|answer| {
+            answer.player == player_handle
+                && answer.among.len() == among_handles.len()
+                && answer.among.iter().all(|handle| among_handles.contains(handle))
+        })
+        .and_then(|answer| answer.chosen.first().copied());
+    found.map_or_else(
+        || {
+            Err(Waiting {
+                questions: vec![PendingQuestion {
+                    player,
+                    count: 1,
+                    among: among.iter().map(|candidate| **candidate).collect(),
+                }],
+            })
+        },
+        |handle| Ok(terms::PlayerId(Entity::from_bits(u64::from(handle)))),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::prelude::Entity;
+
+    use crate::basic::structs::GuestAnswer;
+    use crate::game::Game;
+    use magic_vocabulary::terms;
+
+    use super::ask_one_of;
+
+    #[test]
+    fn test_usage() {
+        let chooser = terms::PlayerId(Entity::from_bits(2));
+        let opponents = vec![
+            terms::PlayerId(Entity::from_bits(1)),
+            terms::PlayerId(Entity::from_bits(3)),
+        ];
+        let mut game = Game::default();
+        assert_eq!(
+            ask_one_of(&game, chooser, &opponents[..1]),
+            Ok(opponents[0])
+        );
+        let waiting = ask_one_of(&game, chooser, &opponents).unwrap_err();
+        assert_eq!(waiting.questions.len(), 1);
+        assert_eq!(
+            waiting.questions.first().map(|pending| pending.player),
+            Some(chooser)
+        );
+        game.answers.push(GuestAnswer {
+            player: 2,
+            among: vec![1, 3],
+            chosen: vec![3],
+        });
+        assert_eq!(
+            ask_one_of(&game, chooser, &opponents),
+            Ok(terms::PlayerId(Entity::from_bits(3)))
+        );
+    }
+}

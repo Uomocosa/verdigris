@@ -7530,6 +7530,7 @@ dependencies = [
 name = "verdigris-plugin"
 version = "0.0.2"
 dependencies = [
+ "atomic-delegate-macros 0.0.19",
  "bevy",
  "derive_more",
  "magic-vocabulary",

@@ -1,5 +1,6 @@
 use bevy::prelude::Entity;
 
+use crate::Game;
 use magic_vocabulary::logic::EventById;
 use magic_vocabulary::logic::Outcome;
 use magic_vocabulary::terms;
@@ -50,16 +51,6 @@ pub struct Permanent {
     pub keywords: Vec<terms::KeywordId>,
     pub power: Option<i32>,
     pub toughness: Option<i32>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub struct Game {
-    pub players: Vec<PlayerSnapshot>,
-    pub active_player: Option<u32>,
-    pub priority_holder: Option<u32>,
-    pub step: Option<magic_vocabulary::logic::Step>,
-    pub permanents: Vec<Permanent>,
-    pub answers: Vec<GuestAnswer>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]

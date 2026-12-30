@@ -3,13 +3,25 @@ extern crate self as verdigris_plugin;
 mod apply_error;
 #[path = "__basic__/mod.rs"]
 mod basic;
+pub mod events;
+mod game;
+mod guest;
+mod player;
+#[path = "__traits__/mod.rs"]
+pub mod traits;
+
+#[path = "../mtds/mod.rs"]
+mod mtds;
 
 pub use apply_error::ApplyError;
 pub use basic::structs::{
-    Call, Game, GuestAnswer, GuestQuestion, PendingQuestion, Permanent, PlayerSnapshot, Reply,
-    Waiting,
+    Call, GuestAnswer, GuestQuestion, PendingQuestion, Permanent, PlayerSnapshot, Reply, Waiting,
 };
+pub use events::Events;
+pub use game::Game;
+pub use guest::Guest;
 pub use magic_vocabulary::logic::EventById;
+pub use player::Player;
 
 #[cfg(test)]
 mod tests {
