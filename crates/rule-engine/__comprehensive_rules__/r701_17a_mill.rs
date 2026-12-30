@@ -19,9 +19,11 @@ pub fn r701_17a_mill() -> ScheduleConfigs<ScheduleSystem> {
 
 fn mill(game: &sdk::GameView, events: &sdk::Events) -> sdk::Outcome {
     events
-        .resolving::<sdk::MillInstruction>()
+        .resolve::<sdk::MillInstruction>()
         .into_iter()
-        .map(|mill| game.library(mill.player).top(mill.amount).put_into(sdk::ZoneKind::Graveyard))
+        .map(|mill| {
+            game.library(mill.player).top(mill.amount).put_into(sdk::Destination::Graveyard)
+        })
         .collect()
 }
 

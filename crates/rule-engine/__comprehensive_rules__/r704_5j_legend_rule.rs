@@ -20,16 +20,21 @@ fn legend_rule(game: &sdk::GameView, player: sdk::PlayerId) -> Result<sdk::Outco
     let mut rest = sdk::Outcome::nothing();
     for copies in game.permanents_of(player).legendary().same_name() {
         let keep = game.ask(player, &sdk::Question::choose(1).among(&copies))?;
-        rest = rest.plus(&copies.except(keep).put_into(sdk::ZoneKind::Graveyard));
+        rest = rest.plus(&copies.except(keep).put_into(sdk::Destination::Graveyard));
     }
     Ok(rest)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
+    use bevy::prelude::Entity;
+
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::LEGEND;
     use crate::actions;
     use crate::mana;
     use crate::testing::*;
@@ -68,6 +73,9 @@ mod tests {
             let Some(actions::Choice::Pick(choice)) = game.pending_choice() else {
                 break;
             };
+            if choice.id != LEGEND {
+                break;
+            }
             if choice.player == p1.id {
                 game.play([p1.keep_legendary(p1_keep)])?;
             } else {
@@ -79,6 +87,77 @@ mod tests {
         assert!(game.moved(p1_bury).to(GRAVEYARD).of(p1));
         assert!(game.card(p2_keep).is_in(BATTLEFIELD).of(p2));
         assert!(game.moved(p2_bury).to(GRAVEYARD).of(p2));
+        assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn one_player_with_two_pairs_of_legends_is_asked_once_for_each_pair() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([
+            P1.battlefield([
+                ISAMARU_HOUND_OF_KONDA,
+                ISAMARU_HOUND_OF_KONDA,
+                ROGRAKH_SON_OF_ROHGAHH,
+                ROGRAKH_SON_OF_ROHGAHH,
+            ]),
+            P2,
+        ]);
+        let [isamaru_keep, isamaru_bury] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(ISAMARU_HOUND_OF_KONDA)?;
+        let [rograkh_keep, rograkh_bury] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(ROGRAKH_SON_OF_ROHGAHH)?;
+
+        game.play([p1.pass_priority()])?;
+        let mut asked: Vec<BTreeSet<Entity>> = Vec::new();
+        let mut asked_labels: Vec<&str> = Vec::new();
+        for _ in 0..6 {
+            let Some(actions::Choice::Pick(choice)) = game.pending_choice() else {
+                break;
+            };
+            if choice.id != LEGEND {
+                break;
+            }
+            let Some(among) = choice.fixed() else { break };
+            asked.push(among.iter().copied().collect());
+            asked_labels.push(if among.contains(&Entity::from(isamaru_keep)) {
+                "isamaru"
+            } else if among.contains(&Entity::from(rograkh_keep)) {
+                "rograkh"
+            } else {
+                "other"
+            });
+            if among.contains(&Entity::from(isamaru_keep)) {
+                game.play([p1.keep_legendary(isamaru_keep)])?;
+            } else if among.contains(&Entity::from(rograkh_keep)) {
+                game.play([p1.keep_legendary(rograkh_keep)])?;
+            } else {
+                break;
+            }
+        }
+
+        assert_eq!(
+            asked.len(),
+            2,
+            "each pair of legends is asked about once: {asked_labels:?}"
+        );
+        assert_ne!(asked[0], asked[1]);
+        assert!(asked.contains(&BTreeSet::from([
+            Entity::from(isamaru_keep),
+            Entity::from(isamaru_bury)
+        ])));
+        assert!(asked.contains(&BTreeSet::from([
+            Entity::from(rograkh_keep),
+            Entity::from(rograkh_bury)
+        ])));
+        assert!(game.card(isamaru_keep).is_in(BATTLEFIELD).of(p1));
+        assert!(game.card(rograkh_keep).is_in(BATTLEFIELD).of(p1));
+        assert!(game.moved(isamaru_bury).to(GRAVEYARD).of(p1));
+        assert!(game.moved(rograkh_bury).to(GRAVEYARD).of(p1));
+        let [isamaru_buried] =
+            game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ISAMARU_HOUND_OF_KONDA)?;
+        let [rograkh_buried] =
+            game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ROGRAKH_SON_OF_ROHGAHH)?;
+        game.play([p1.arrange_graveyard([isamaru_buried, rograkh_buried])])?;
         assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
         Ok(())
     }

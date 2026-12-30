@@ -34,3 +34,9 @@ pub struct EventEntry {
     pub phase: sdk::Phase,
     pub data: sdk::EventData,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamedArg {
+    pub name: String,
+    pub value: sdk::ArgValue,
+}

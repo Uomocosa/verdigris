@@ -1,13 +1,18 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use crate::sdk::{Action, Actor, Outcome};
+use crate::sdk::{Action, Actor, Destination, Outcome};
 
 pub fn execute(actor: &mut Actor, outcome: &Outcome, cause: rules::EventId) {
     for action in outcome.iter() {
         match action {
-            Action::PutInGraveyard { card } => {
-                actor.moves.to_graveyard(Entity::from_bits(**card), cause);
+            Action::PutIntoZone { card, zone } => {
+                let object = Entity::from_bits(**card);
+                match zone {
+                    Destination::Graveyard => actor.moves.to_graveyard(object, cause),
+                    Destination::Exile => actor.moves.to_exile(object, cause, None),
+                    Destination::Command => actor.moves.to_command_zone(object, cause),
+                }
             }
         }
     }
@@ -23,7 +28,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::sdk;
-    use crate::sdk::{Action, CardId, Outcome};
+    use crate::sdk::{Action, CardId, Destination, Outcome};
     use crate::testing::*;
 
     use super::execute;
@@ -34,8 +39,9 @@ mod tests {
         let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         let object: Entity = *bears;
         let outcome = Outcome {
-            actions: vec![Action::PutInGraveyard {
+            actions: vec![Action::PutIntoZone {
                 card: CardId(object.to_bits()),
+                zone: Destination::Graveyard,
             }],
         };
         let cause = rules::EventId("701.17a/mill");

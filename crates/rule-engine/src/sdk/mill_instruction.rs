@@ -1,3 +1,5 @@
+use vocabulary::logic::event::Event;
+
 use crate::events;
 use crate::sdk;
 
@@ -10,45 +12,53 @@ pub struct MillInstruction {
 impl sdk::traits::plain_event::PlainEvent for MillInstruction {
     type Engine = events::Mill;
 
-    fn plain(engine: &Self::Engine) -> Self {
-        Self {
-            player: sdk::PlayerId(engine.player.to_bits()),
-            amount: engine.amount,
+    fn from_data(data: &sdk::EventData) -> Option<Self> {
+        if data.id != *Self::Engine::ID {
+            return None;
         }
-    }
-
-    fn data(engine: &Self::Engine) -> sdk::EventData {
-        let plain = Self::plain(engine);
-        sdk::EventData::Mill(plain)
-    }
-
-    fn from_data(data: &sdk::EventData) -> Option<&Self> {
-        match data {
-            sdk::EventData::Mill(mill) => Some(mill),
-        }
+        let player = match data.arg("player") {
+            Some(sdk::ArgValue::Player(player)) => *player,
+            _ => return None,
+        };
+        let amount = match data.arg("amount") {
+            Some(sdk::ArgValue::Amount(amount)) => *amount,
+            _ => return None,
+        };
+        Some(Self { player, amount })
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::Entity;
-
-    use crate::events;
-    use crate::players;
-    use crate::rules;
     use crate::sdk::traits::plain_event::PlainEvent;
-    use crate::sdk::{self, MillInstruction, PlayerId};
+    use crate::sdk::{ArgValue, EventData, MillInstruction, NamedArg, PlayerId};
 
     #[test]
     fn test_usage() {
-        let engine = events::Mill {
-            player: players::PlayerId(Entity::from_bits(7)),
-            amount: 3,
-            cause: rules::EventId("test"),
+        let data = EventData {
+            id: String::from("701.17a/mill"),
+            args: vec![
+                NamedArg {
+                    name: String::from("player"),
+                    value: ArgValue::Player(PlayerId(7)),
+                },
+                NamedArg {
+                    name: String::from("amount"),
+                    value: ArgValue::Amount(3),
+                },
+            ],
         };
-        let mill = MillInstruction::plain(&engine);
-        assert_eq!(mill.player, PlayerId(7));
-        assert_eq!(mill.amount, 3);
-        assert_eq!(MillInstruction::data(&engine), sdk::EventData::Mill(mill));
+        assert_eq!(
+            MillInstruction::from_data(&data),
+            Some(MillInstruction {
+                player: PlayerId(7),
+                amount: 3
+            })
+        );
+        let other = EventData {
+            id: String::from("999.1/other"),
+            args: data.args,
+        };
+        assert_eq!(MillInstruction::from_data(&other), None);
     }
 }

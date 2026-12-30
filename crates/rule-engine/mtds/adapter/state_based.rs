@@ -6,7 +6,7 @@ use vocabulary::terms::ChoiceId;
 use crate::actions;
 use crate::rules;
 use crate::sdk;
-use crate::sdk::{Actor, Answer, StateBasedRule, ViewSource};
+use crate::sdk::{Actor, Answer, StateBasedRule, ViewSource, Waiting};
 
 pub fn state_based(
     rule: StateBasedRule,
@@ -17,9 +17,10 @@ pub fn state_based(
         move |answers: MessageReader<actions::Answered>,
               source: ViewSource,
               actor: Actor,
-              stored: Local<Vec<Answer>>| {
+              stored: Local<Vec<Answer>>,
+              asked: Local<Vec<Waiting>>| {
             sdk::bevy_systems::run_state_based::run_state_based(
-                rule, choice_id, cause, answers, &source, actor, stored,
+                rule, choice_id, cause, answers, &source, actor, stored, asked,
             );
         },
     )

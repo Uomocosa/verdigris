@@ -45,8 +45,9 @@ mod tests {
         let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         let object: Entity = *bears;
         let outcome = Outcome {
-            actions: vec![Action::PutInGraveyard {
+            actions: vec![Action::PutIntoZone {
                 card: CardId(object.to_bits()),
+                zone: crate::sdk::Destination::Graveyard,
             }],
         };
         let cause = rules::EventId("701.17a/mill");

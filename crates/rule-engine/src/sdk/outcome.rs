@@ -44,7 +44,10 @@ mod tests {
         let outcome = Outcome::nothing();
         assert!(outcome.is_empty());
         let outcome = outcome.plus(&Outcome {
-            actions: vec![Action::PutInGraveyard { card: CardId(1) }],
+            actions: vec![Action::PutIntoZone {
+                card: CardId(1),
+                zone: crate::sdk::Destination::Graveyard,
+            }],
         });
         assert_eq!(outcome.len(), 1);
         let collected: Outcome = [Outcome::nothing(), outcome].into_iter().collect();

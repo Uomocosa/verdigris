@@ -16,7 +16,10 @@ mod tests {
         let outcome = plus(
             Outcome::nothing(),
             &Outcome {
-                actions: vec![Action::PutInGraveyard { card: CardId(1) }],
+                actions: vec![Action::PutIntoZone {
+                    card: CardId(1),
+                    zone: crate::sdk::Destination::Graveyard,
+                }],
             },
         );
         assert_eq!(outcome.len(), 1);

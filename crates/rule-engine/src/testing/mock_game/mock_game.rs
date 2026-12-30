@@ -16,11 +16,13 @@ use crate::history;
 use crate::players;
 use crate::rules;
 use crate::rust;
+use crate::sdk;
 use crate::testing;
 use crate::turns;
 use crate::zones;
 
 pub struct MockGame {
+    pub(crate) plugin_error: Option<sdk::ApplyError>,
     pub(crate) players: Vec<players::PlayerId>,
     pub(crate) zones: Vec<BTreeMap<zones::ZoneName, Entity>>,
     pub(crate) stack: Entity,
@@ -42,6 +44,9 @@ impl MockGame {
 impl MockGame {
     #[must_use]
     pub fn builder() -> testing::GameBuilder { testing::GameBuilder::default() }
+
+    #[must_use]
+    pub fn plugin_error(&self) -> Option<String> { self.plugin_error.as_ref().map(ToString::to_string) }
 
     #[must_use]
     pub const fn player(&self, player: testing::TestPlayer) -> testing::PlayerView<'_> { testing::PlayerView::from_game_and_player(self, player) }

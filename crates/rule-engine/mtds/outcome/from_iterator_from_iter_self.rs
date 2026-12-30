@@ -17,7 +17,10 @@ mod tests {
     #[test]
     fn test_usage() {
         let outcome = from_iterator_from_iter_self([Outcome {
-            actions: vec![Action::PutInGraveyard { card: CardId(1) }],
+            actions: vec![Action::PutIntoZone {
+                card: CardId(1),
+                zone: crate::sdk::Destination::Graveyard,
+            }],
         }]);
         assert_eq!(outcome.len(), 1);
     }

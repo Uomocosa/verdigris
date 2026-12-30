@@ -33,6 +33,7 @@ pub fn spawn_game(
 
     let mut app = App::new();
     app.add_plugins(RulesPlugin);
+    let plugin_error = RulesPlugin::apply_plugins(&mut app, &builder.plugins).err();
     if std::env::var("RUST_LOG").is_ok() {
         app.add_plugins(bevy::log::LogPlugin::default());
     }
@@ -92,6 +93,7 @@ pub fn spawn_game(
     app.world_mut().write_message(turns::MulligansComplete);
 
     let game = testing::MockGame {
+        plugin_error,
         players: entities.clone(),
         zones: zone_maps,
         stack,

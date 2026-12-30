@@ -51,6 +51,7 @@ pub mod pending_top_card;
 pub mod pick_choice;
 pub mod player_view;
 pub mod players;
+pub mod plugin_rules;
 pub mod priority;
 pub mod question;
 pub mod recorded_event;

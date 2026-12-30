@@ -2,6 +2,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 
 use crate::Attempt;
+use crate::Rule;
 use crate::comprehensive_rules;
 use crate::events;
 use crate::rules;
@@ -29,9 +30,9 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             ),
             comprehensive_rules::r701_3_attach::r701_3_attach(),
             comprehensive_rules::r701_12d_exchange::r701_12d_exchange(),
-            comprehensive_rules::r121_1_r121_2_draw::r121_1_r121_2_draw,
-            comprehensive_rules::r701_17a_mill::r701_17a_mill(),
-            comprehensive_rules::r119_3_life_loss::r119_3_life_loss(),
+            comprehensive_rules::r121_1_r121_2_draw::r121_1_r121_2_draw.in_set(Rule("121.1")),
+            comprehensive_rules::r701_17a_mill::r701_17a_mill().in_set(Rule("701.17a")),
+            comprehensive_rules::r119_3_life_loss::r119_3_life_loss().in_set(Rule("119.3")),
         )
             .chain(),
         (

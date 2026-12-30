@@ -1,9 +1,14 @@
 use bevy::prelude::{App, IntoScheduleConfigs, Update};
 
+use crate::Rule;
 use crate::RuleSet;
 use crate::rules_plugin::RulesPlugin;
 
 pub fn resolution_pipeline(app: &mut App) {
+    app.configure_sets(
+        Update,
+        (Rule("121.1"), Rule("701.17a"), Rule("119.3")).chain(),
+    );
     app.add_systems(
         Update,
         (

@@ -11,18 +11,41 @@ pub enum ZoneKind {
     Command,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Destination {
+    Graveyard,
+    Exile,
+    Command,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
-    PutInGraveyard { card: sdk::CardId },
+    PutIntoZone {
+        card: sdk::CardId,
+        zone: sdk::Destination,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
-    Resolving,
-    Done,
+    Attempt,
+    Resolve,
+    Did,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum EventData {
-    Mill(sdk::MillInstruction),
+pub enum ArgValue {
+    Card(sdk::CardId),
+    Cards(Vec<sdk::CardId>),
+    Player(sdk::PlayerId),
+    ObjectOrPlayer(Box<sdk::ObjectOrPlayer>),
+    Amount(u32),
+    Event(String),
+    Counter(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ObjectOrPlayer {
+    Card(sdk::CardId),
+    Player(sdk::PlayerId),
 }

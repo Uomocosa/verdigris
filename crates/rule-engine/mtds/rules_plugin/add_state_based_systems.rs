@@ -1,11 +1,16 @@
 use bevy::prelude::{App, IntoScheduleConfigs, Update};
 
+use crate::Rule;
 use crate::RuleSet;
 use crate::StateBasedActions;
 use crate::TriggerStack;
 use crate::comprehensive_rules;
 
 pub fn add_state_based_systems(app: &mut App) {
+    app.configure_sets(
+        StateBasedActions,
+        (Rule("122.3"), Rule("704.5j"), Rule("704.5k")).chain(),
+    );
     app.add_systems(
         StateBasedActions,
         (
@@ -13,9 +18,10 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r704_5g_lethal_damage::r704_5g_lethal_damage,
             comprehensive_rules::r704_5h_deathtouch_damage::r704_5h_deathtouch_damage,
             comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation,
-            comprehensive_rules::r122_3_remove_counters::r122_3_remove_counters(),
-            comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule(),
-            comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule,
+            comprehensive_rules::r122_3_remove_counters::r122_3_remove_counters()
+                .in_set(Rule("122.3")),
+            comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule().in_set(Rule("704.5j")),
+            comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule.in_set(Rule("704.5k")),
             comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal,
             comprehensive_rules::r704_5n_equipment_illegal::r704_5n_equipment_illegal,
             comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield,

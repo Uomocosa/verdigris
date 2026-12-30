@@ -5,26 +5,35 @@ use crate::sdk;
 pub trait PlainEvent: Sized {
     type Engine: Event;
 
-    fn plain(engine: &Self::Engine) -> Self;
-
-    fn data(engine: &Self::Engine) -> sdk::EventData;
-
-    fn from_data(data: &sdk::EventData) -> Option<&Self>;
+    fn from_data(data: &sdk::EventData) -> Option<Self>;
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::{self, EventData, MillInstruction, PlayerId};
+    use crate::sdk::traits::plain_event::PlainEvent;
+    use crate::sdk::{ArgValue, EventData, MillInstruction, NamedArg, PlayerId};
 
     #[test]
     fn test_usage() {
-        let mill = MillInstruction {
-            player: PlayerId(3),
-            amount: 2,
+        let data = EventData {
+            id: String::from("701.17a/mill"),
+            args: vec![
+                NamedArg {
+                    name: String::from("player"),
+                    value: ArgValue::Player(PlayerId(3)),
+                },
+                NamedArg {
+                    name: String::from("amount"),
+                    value: ArgValue::Amount(2),
+                },
+            ],
         };
         assert_eq!(
-            sdk::traits::plain_event::PlainEvent::from_data(&EventData::Mill(mill)),
-            Some(&mill)
+            MillInstruction::from_data(&data),
+            Some(MillInstruction {
+                player: PlayerId(3),
+                amount: 2
+            })
         );
     }
 }
