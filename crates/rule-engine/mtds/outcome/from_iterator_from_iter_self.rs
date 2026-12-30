@@ -10,18 +10,21 @@ pub fn from_iterator_from_iter_self<T: IntoIterator<Item = sdk::Outcome>>(iter: 
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::{Action, CardId, Outcome};
+    use bevy::prelude::Entity;
+
+    use crate::players;
+    use crate::sdk::{Action, Outcome};
 
     use super::from_iterator_from_iter_self;
 
     #[test]
     fn test_usage() {
-        let outcome = from_iterator_from_iter_self([Outcome {
-            actions: vec![Action::PutIntoZone {
-                card: CardId(1),
-                zone: crate::sdk::Destination::Graveyard,
+        let one = Outcome {
+            actions: vec![Action::LoseGame {
+                player: players::PlayerId(Entity::PLACEHOLDER),
             }],
-        }]);
-        assert_eq!(outcome.len(), 1);
+        };
+        let combined = from_iterator_from_iter_self([one]);
+        assert_eq!(combined.len(), 1);
     }
 }

@@ -50,12 +50,19 @@ module = "testing::prelude"
 folders = ["src/testing/cards"]
 reason = "Card fixtures read like oracle text; DSL names are used bare."
 [[glob_import]]
+module = "sdk::prelude"
+folders = ["__comprehensive_rules__"]
+reason = "Rule files read like the CR sentences they state; the SDK names (Game, Events, Outcome, ...) are used bare, as in card fixtures."
+[[glob_import]]
 module = "rules::prelude"
 folders = ["__restrictions__"]
 reason = "Restriction files read like the CR sentences they state; the rules prelude names (forbid, exactly, DealDamage, ...) are used bare, as in card fixtures."
 [[prelude]]
 path = "src/prelude"
 reason = "Card DSL names in one place, for card fixtures."
+[[prelude]]
+path = "src/sdk/prelude"
+reason = "SDK names in one place, for rule files."
 [[prelude]]
 path = "src/testing/prelude"
 reason = "Testing prelude extends the crate prelude."

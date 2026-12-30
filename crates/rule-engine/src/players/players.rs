@@ -20,6 +20,7 @@ pub struct Players<'w, 's> {
             &'static zones::ZoneContents,
         ),
     >,
+    pub(crate) lives: Query<'w, 's, &'static players::Life>,
     pub(crate) permanents: Query<
         'w,
         's,

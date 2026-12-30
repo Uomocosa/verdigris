@@ -1,21 +1,19 @@
 use std::collections::BTreeSet;
 
-use bevy::prelude::Entity;
-use vocabulary::terms::ChoiceId;
-
+use crate::LEGEND;
 use crate::actions;
-use crate::players;
-use crate::sdk::{Actor, Waiting};
+use crate::sdk::{Actor, PendingQuestion};
+use bevy::prelude::Entity;
 
-pub fn ask(actor: &mut Actor, waiting: &Waiting, choice_id: ChoiceId) {
+pub fn ask(actor: &mut Actor, question: &PendingQuestion) {
     actor.asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
-        id: choice_id,
-        player: players::PlayerId(Entity::from_bits(*waiting.player)),
+        id: LEGEND,
+        player: question.player,
         source: None,
         among: actions::Candidates::Fixed(
-            waiting.among.iter().map(|card| Entity::from_bits(**card)).collect::<BTreeSet<_>>(),
+            question.among.iter().copied().collect::<BTreeSet<Entity>>(),
         ),
-        count: actions::Count::exactly(waiting.count),
+        count: actions::Count::exactly(question.count),
         ordered: false,
     })));
 }
@@ -26,10 +24,9 @@ mod tests {
     use bevy::prelude::{Entity, MessageReader};
 
     use crate::HAND;
-    use crate::LEGEND;
     use crate::actions;
-    use crate::sdk;
-    use crate::sdk::{CardId, PlayerId, Waiting};
+    use crate::players;
+    use crate::sdk::{Actor, PendingQuestion};
     use crate::testing::*;
 
     use super::ask;
@@ -39,24 +36,24 @@ mod tests {
         let (mut game, [p1, ..]) = MockGame::new([P1.hand([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         let object: Entity = *bears;
-        let waiting = Waiting {
-            player: PlayerId(p1.id.to_bits()),
+        let question = PendingQuestion {
+            player: p1.id,
             count: 1,
-            among: vec![CardId(object.to_bits())],
+            among: vec![object],
         };
-        let waiting_arg = waiting.clone();
+        let question_arg = question.clone();
         game.app
             .world_mut()
-            .run_system_once(move |mut actor: sdk::Actor| ask(&mut actor, &waiting, LEGEND))
+            .run_system_once(move |mut actor: Actor| ask(&mut actor, &question))
             .unwrap();
-        assert_eq!(waiting_arg.among.len(), 1);
+        assert_eq!(question_arg.among.len(), 1);
         game.app
             .world_mut()
             .run_system_once(move |mut asks: MessageReader<actions::Ask>| {
-                let asked: Vec<_> = asks.read().collect();
-                assert_eq!(asked.len(), 1);
+                assert_eq!(asks.read().count(), 1);
             })
             .unwrap();
+        let _: players::PlayerId = p1.id;
         Ok(())
     }
 }

@@ -1,6 +1,7 @@
 use crate::cards;
 use crate::players;
 use crate::rules;
+use crate::sdk;
 use atomic_delegate_macros::atomic_delegates;
 
 #[derive(Clone, Copy)]
@@ -28,6 +29,9 @@ impl PlayerView<'_, '_> {
 
     #[must_use]
     pub fn opening_hand(&self) -> Vec<cards::CardId> { self.hand() }
+
+    #[must_use]
+    pub fn life(&self) -> i32 { self.players.lives.get(*self.id).map_or(0, |life| **life) }
 }
 
 #[atomic_delegates]
@@ -40,6 +44,12 @@ impl PlayerView<'_, '_> {
 
     #[must_use]
     pub fn hand(&self) -> Vec<cards::CardId> {}
+
+    #[must_use]
+    pub fn lose_the_game(&self) -> sdk::Outcome {}
+
+    #[must_use]
+    pub fn lose_life(&self, amount: u32) -> sdk::Outcome {}
 
     #[must_use]
     pub fn controls_a_permanent_with(

@@ -1,5 +1,6 @@
 use bevy::prelude::App;
 
+use crate::AnswerStore;
 use crate::EventsAnnounced;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
@@ -23,6 +24,7 @@ pub fn register_resources(app: &mut App) {
     app.init_resource::<turns::DayNight>();
     app.world_mut().spawn(history::GameHistory::default());
     app.init_resource::<StateBasedActionsPerformed>();
+    app.world_mut().spawn(AnswerStore::default());
     app.init_resource::<EventsAnnounced>();
     app.init_resource::<effects::LayerChanged>();
     app.init_resource::<effects::Timestamp>();

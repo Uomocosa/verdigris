@@ -1,5 +1,7 @@
 use crate::actions;
 use crate::cards;
+use crate::sdk;
+use crate::zones;
 
 /// Guards the 117.5 loop against an endless chain of state-based actions.
 pub const MAX_STATE_BASED_PASSES: u32 = 64;
@@ -17,7 +19,13 @@ pub const GENERIC_COST_COLOR_ORDER: [cards::Color; 5] = [
     cards::Color::Green,
 ];
 
-pub const LEGEND: actions::ChoiceId = actions::ChoiceId("704.5j");
+pub const LIBRARY: sdk::OwnedZone = sdk::OwnedZone(zones::ZoneName::Library);
+pub const HAND: sdk::OwnedZone = sdk::OwnedZone(zones::ZoneName::Hand);
+pub const GRAVEYARD: sdk::OwnedZone = sdk::OwnedZone(zones::ZoneName::Graveyard);
+pub const BATTLEFIELD: sdk::OwnedZone = sdk::OwnedZone(zones::ZoneName::Battlefield);
+pub const EXILE: sdk::OwnedZone = sdk::OwnedZone(zones::ZoneName::Exile);
+pub const COMMAND: sdk::OwnedZone = sdk::OwnedZone(zones::ZoneName::Command);
+pub const OWNER: sdk::ZoneOwner = sdk::ZoneOwner::Owners;
 
 pub const TARGET: actions::ChoiceId = actions::ChoiceId("601.2c");
 

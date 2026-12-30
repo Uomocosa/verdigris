@@ -1,72 +1,67 @@
 use atomic_delegate_macros::atomic_delegates;
-use derive_more::{Deref, DerefMut};
+use bevy::ecs::system::{Local, SystemChangeTick, SystemParam};
+use bevy::prelude::World;
+use std::any::TypeId;
 
 use crate::sdk;
+use std::collections::HashMap;
+use vocabulary::logic::event::Event;
 
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deref, DerefMut)]
-pub struct Events {
-    pub entries: Vec<sdk::EventEntry>,
+#[derive(SystemParam)]
+pub struct Events<'w, 's> {
+    pub world: &'w World,
+    pub now: SystemChangeTick,
+    pub seen: Local<'s, HashMap<TypeId, sdk::Seen>>,
 }
 
 #[atomic_delegates]
-impl Events {
+impl Events<'_, '_> {
     #[must_use]
-    pub fn attempt<E: sdk::traits::plain_event::PlainEvent>(&self) -> Vec<E> {}
+    pub fn attempt<E: Event + Clone>(&mut self) -> Vec<E> {}
 
     #[must_use]
-    pub fn resolve<E: sdk::traits::plain_event::PlainEvent>(&self) -> Vec<E> {}
+    pub fn resolve<E: Event + Clone>(&mut self) -> Vec<E> {}
 
     #[must_use]
-    pub fn did<E: sdk::traits::plain_event::PlainEvent>(&self) -> Vec<E> {}
+    pub fn did<E: Event + Clone>(&mut self) -> Vec<E> {}
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::{
-        ArgValue, EventData, EventEntry, Events, MillInstruction, NamedArg, Phase, PlayerId,
-    };
+    use bevy::ecs::message::MessageRegistry;
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::prelude::{Entity, World};
+
+    use crate::Resolve;
+    use vocabulary::logic::event::Event;
+
+    use crate::events;
+    use crate::players;
+
+    use super::Events;
 
     #[test]
     fn test_usage() {
-        let mill_data = || EventData {
-            id: String::from("701.17a/mill"),
-            args: vec![
-                NamedArg {
-                    name: String::from("player"),
-                    value: ArgValue::Player(PlayerId(1)),
-                },
-                NamedArg {
-                    name: String::from("amount"),
-                    value: ArgValue::Amount(3),
-                },
-            ],
-        };
-        let resolving = MillInstruction {
-            player: PlayerId(1),
-            amount: 3,
-        };
-        let events = Events {
-            entries: vec![
-                EventEntry {
-                    phase: Phase::Resolve,
-                    data: mill_data(),
-                },
-                EventEntry {
-                    phase: Phase::Did,
-                    data: mill_data(),
-                },
-                EventEntry {
-                    phase: Phase::Attempt,
-                    data: mill_data(),
-                },
-            ],
-        };
-        assert_eq!(events.resolve::<MillInstruction>(), vec![resolving]);
-        assert_eq!(events.did::<MillInstruction>(), vec![resolving]);
-        assert_eq!(events.attempt::<MillInstruction>(), vec![resolving]);
-        assert_eq!(
-            Events::default().resolve::<MillInstruction>(),
-            Vec::<MillInstruction>::new()
-        );
+        let mut world = World::new();
+        MessageRegistry::register_message::<Resolve<events::Mill>>(&mut world);
+        let player = players::PlayerId(Entity::PLACEHOLDER);
+        world.write_message(Resolve(events::Mill {
+            player,
+            amount: 5,
+            cause: events::Mill::ID,
+        }));
+        world
+            .run_system_once(|mut events: Events| {
+                let first = events.resolve::<events::Mill>();
+                let again = events.resolve::<events::Mill>();
+                assert_eq!(first.len(), 1);
+                assert_eq!(
+                    again.len(),
+                    1,
+                    "no mut, and asking twice in one run gives the same events"
+                );
+                assert_eq!(first.first().map_or(0, |mill| mill.amount), 5);
+            })
+            .unwrap();
     }
 }

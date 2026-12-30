@@ -1,22 +1,9 @@
-use bevy::prelude::{Entity, Query, With};
-
-use crate::cards;
-use crate::rules;
-use crate::zones;
-
-const CAUSE: rules::EventId = rules::EventId("704.5f/zero-toughness");
+use crate::sdk::prelude::*;
 
 /// 704.5f If a creature has toughness 0 or less, it’s put into its owner’s graveyard. Regeneration
 /// can’t replace this event.
-pub fn r704_5f_zero_toughness(
-    mut burials: zones::MoveAnnouncer,
-    cards: Query<(Entity, &cards::EffectivePT), With<cards::OnBattlefield>>,
-) {
-    for (creature, effective) in cards.iter() {
-        if effective.toughness <= 0 {
-            burials.to_graveyard(creature, CAUSE);
-        }
-    }
+pub fn r704_5f_zero_toughness(game: Game) -> Outcome {
+    put(game.all(creature() & toughness().is(at_most(0)))).into(GRAVEYARD.of(OWNER))
 }
 
 #[cfg(test)]

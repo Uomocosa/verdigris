@@ -1,42 +1,37 @@
+use bevy::ecs::change_detection::Tick;
+use bevy::prelude::Entity;
+
+use crate::players;
 use crate::sdk;
+use crate::zones;
+use derive_more::Deref;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ZoneCards {
-    pub owner: Option<sdk::PlayerId>,
-    pub kind: sdk::ZoneKind,
-    pub cards: Vec<sdk::CardId>,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ZoneDest {
+    pub kind: zones::ZoneName,
+    pub owner: sdk::ZoneOwner,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PermanentInfo {
-    pub card: sdk::CardId,
-    pub controller: sdk::PlayerId,
-    pub name: String,
-    pub legendary: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Answer {
-    pub player: sdk::PlayerId,
-    pub among: Vec<sdk::CardId>,
-    pub chosen: sdk::CardId,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Waiting {
-    pub player: sdk::PlayerId,
+pub struct PendingQuestion {
+    pub player: players::PlayerId,
     pub count: u32,
-    pub among: Vec<sdk::CardId>,
+    pub among: Vec<Entity>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct EventEntry {
-    pub phase: sdk::Phase,
-    pub data: sdk::EventData,
+pub struct GroupsQuestion {
+    pub count: u32,
+    pub groups: Vec<Vec<Entity>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NamedArg {
-    pub name: String,
-    pub value: sdk::ArgValue,
+pub struct Seen {
+    pub run: Tick,
+    pub from: usize,
+    pub to: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deref)]
+pub struct Waiting {
+    pub questions: Vec<sdk::PendingQuestion>,
 }

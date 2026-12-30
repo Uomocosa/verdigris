@@ -1,33 +1,41 @@
 use atomic_delegate_macros::atomic_delegates;
+use bevy::prelude::Entity;
+use derive_more::Deref;
 
 use crate::sdk;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Question {
-    pub count: u32,
-    pub among: Vec<sdk::CardId>,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deref)]
+pub struct Question(pub u32);
+
+impl Question {
+    #[must_use]
+    pub const fn choose(count: u32) -> Self {
+        Self(count)
+    }
 }
 
 #[atomic_delegates]
 impl Question {
     #[must_use]
-    pub const fn choose(count: u32) -> Self {}
-}
-
-#[atomic_delegates]
-impl Question {
-    #[must_use]
-    pub fn among(&self, cards: &[sdk::CardId]) -> Self {}
+    pub fn from_each(self, groups: &[Vec<Entity>]) -> sdk::GroupsQuestion {}
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::{CardId, Question};
+    use bevy::prelude::Entity;
+
+    use crate::sdk::{GroupsQuestion, Question};
 
     #[test]
     fn test_usage() {
-        let question = Question::choose(1).among(&[CardId(1), CardId(2)]);
-        assert_eq!(question.count, 1);
-        assert_eq!(question.among, vec![CardId(1), CardId(2)]);
+        let groups = vec![vec![Entity::PLACEHOLDER]];
+        assert_eq!(
+            Question::choose(1).from_each(&groups),
+            GroupsQuestion {
+                count: 1,
+                groups: groups.clone(),
+            }
+        );
+        assert_eq!(crate::sdk::choose(2), Question(2));
     }
 }

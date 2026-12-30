@@ -1,8 +1,5 @@
-use bevy::ecs::schedule::ScheduleConfigs;
-use bevy::ecs::system::ScheduleSystem;
-
-use crate::sdk;
-use crate::sdk::traits::cards::Cards;
+use crate::events;
+use crate::sdk::prelude::*;
 
 /// 701.17a For a player to mill a number of cards, that player puts that many cards from the top
 /// of their library into their graveyard.
@@ -13,16 +10,12 @@ use crate::sdk::traits::cards::Cards;
 /// If given the choice to do so, they can’t choose to take that action. If instructed to do so,
 /// they mill as many as possible. Similarly, the player can’t pay a cost that includes milling a
 /// number of cards greater than the number of cards in their library.
-pub fn r701_17a_mill() -> ScheduleConfigs<ScheduleSystem> {
-    sdk::Adapter::events::<sdk::MillInstruction>(mill)
-}
-
-fn mill(game: &sdk::GameView, events: &sdk::Events) -> sdk::Outcome {
+pub fn r701_17a_mill(mut events: Events) -> Outcome {
     events
-        .resolve::<sdk::MillInstruction>()
+        .resolve::<events::Mill>()
         .into_iter()
         .map(|mill| {
-            game.library(mill.player).top(mill.amount).put_into(sdk::Destination::Graveyard)
+            put(top(mill.amount).of(LIBRARY.of(mill.player))).into(GRAVEYARD.of(mill.player))
         })
         .collect()
 }

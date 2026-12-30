@@ -1,4 +1,2 @@
-mod among;
-mod choose;
-pub use among::among;
-pub use choose::choose;
+mod from_each;
+pub use from_each::from_each;

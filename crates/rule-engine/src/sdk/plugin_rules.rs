@@ -1,18 +1,30 @@
 use atomic_delegate_macros::atomic_delegates;
-use derive_more::Deref;
+use bevy::ecs::system::IntoSystem;
+use derive_more::{Deref, DerefMut};
 
 use crate::sdk;
+use crate::sdk::traits::into_outcome::IntoOutcome;
 
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deref)]
+#[derive(Default, Deref, DerefMut)]
 pub struct PluginRules {
     pub changes: Vec<sdk::PluginChange>,
 }
 
 #[atomic_delegates]
 impl PluginRules {
-    pub fn replace(&mut self, id: &str, rule: sdk::EventRule) {}
+    pub fn replace<S, Out, Marker>(&mut self, id: &str, system: S)
+    where
+        S: IntoSystem<(), Out, Marker> + Send + 'static,
+        Out: IntoOutcome + Send + Sync + 'static,
+    {
+    }
 
-    pub fn replace_state_based(&mut self, id: &str, rule: sdk::StateBasedRule) {}
+    pub fn add<S, Out, Marker>(&mut self, system: S)
+    where
+        S: IntoSystem<(), Out, Marker> + Send + 'static,
+        Out: IntoOutcome + Send + Sync + 'static,
+    {
+    }
 }
 
 #[rustfmt::skip]
@@ -22,29 +34,19 @@ impl PluginRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::{EventRule, Events, GameView, Outcome, PluginChange, PluginRules};
+    use crate::sdk::{Events, Outcome, PluginRules};
 
     #[test]
     fn test_usage() {
-        fn mill_rule(_game: &GameView, _events: &Events) -> Outcome {
+        fn mill_into_exile(_events: Events) -> Outcome {
             Outcome::nothing()
         }
-        let rule: EventRule = mill_rule;
+        fn no_changes(_rules: &mut PluginRules) {}
         let mut rules = PluginRules::default();
-        rules.replace("701.17a", mill_rule);
+        rules.replace("701.17a", mill_into_exile);
+        rules.add(mill_into_exile);
         rules.remove("704.5j");
-        assert_eq!(
-            rules.changes,
-            vec![
-                PluginChange::ReplaceEvents {
-                    id: String::from("701.17a"),
-                    rule
-                },
-                PluginChange::Remove {
-                    id: String::from("704.5j")
-                },
-            ]
-        );
-        assert_eq!(PluginRules::default().changes.len(), 0);
+        assert_eq!(rules.changes.len(), 3);
+        no_changes(&mut PluginRules::default());
     }
 }

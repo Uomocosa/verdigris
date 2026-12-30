@@ -1,8 +1,8 @@
 use bevy::prelude::{App, IntoScheduleConfigs, Update};
 
+use crate::Rule;
 use crate::RuleSet;
 use crate::StateBasedActions;
-use crate::comprehensive_rules;
 use crate::zones;
 
 pub fn add_last_known_systems(app: &mut App) {
@@ -14,7 +14,7 @@ pub fn add_last_known_systems(app: &mut App) {
             zones::bevy_systems::snapshot_last_known_before_state_based_actions::snapshot_last_known_before_state_based_actions,
         )
             .chain()
-            .before(comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness),
+            .before(Rule("704.5f")),
     );
     app.add_systems(
         Update,

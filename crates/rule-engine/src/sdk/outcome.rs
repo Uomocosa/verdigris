@@ -24,6 +24,11 @@ impl FromIterator<Self> for Outcome {
 }
 
 #[rustfmt::skip]
+impl sdk::traits::into_outcome::IntoOutcome for Outcome {
+    fn into_outcome(self) -> (Self, Vec<sdk::PendingQuestion>) { (self, Vec::new()) }
+}
+
+#[rustfmt::skip]
 impl Outcome {
     #[must_use]
     pub fn is_empty(&self) -> bool { self.len() == 0 }
@@ -35,22 +40,32 @@ impl Outcome {
     pub fn plus(self, other: &Self) -> Self {}
 }
 
+impl Outcome {
+    #[must_use]
+    pub fn when(self, holds: bool) -> Self {
+        if holds { self } else { Self::default() }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use crate::sdk::{Action, CardId, Outcome};
+    use bevy::prelude::Entity;
+
+    use crate::players;
+    use crate::sdk::{Action, Outcome};
 
     #[test]
     fn test_usage() {
         let outcome = Outcome::nothing();
         assert!(outcome.is_empty());
-        let outcome = outcome.plus(&Outcome {
-            actions: vec![Action::PutIntoZone {
-                card: CardId(1),
-                zone: crate::sdk::Destination::Graveyard,
+        let lost = Outcome {
+            actions: vec![Action::LoseGame {
+                player: players::PlayerId(Entity::PLACEHOLDER),
             }],
-        });
-        assert_eq!(outcome.len(), 1);
-        let collected: Outcome = [Outcome::nothing(), outcome].into_iter().collect();
+        };
+        assert_eq!(lost.clone().when(true), lost);
+        assert!(lost.clone().when(false).is_empty());
+        let collected: Outcome = [Outcome::nothing(), lost].into_iter().collect();
         assert_eq!(collected.len(), 1);
         assert!(!collected.is_empty());
     }

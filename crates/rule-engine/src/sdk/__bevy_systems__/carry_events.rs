@@ -1,0 +1,20 @@
+use bevy::prelude::{In, MessageReader, MessageWriter};
+use vocabulary::logic::event::Event;
+
+use crate::Did;
+use crate::Resolve;
+use crate::sdk::{Actor, traits::into_outcome::IntoOutcome};
+
+pub fn carry_events<E: Event + Clone, Out: IntoOutcome>(
+    In(out): In<Out>,
+    mut resolves: MessageReader<Resolve<E>>,
+    mut did: MessageWriter<Did<E>>,
+    mut actor: Actor,
+) {
+    let originals: Vec<E> = resolves.read().map(|resolve| (**resolve).clone()).collect();
+    let (outcome, _questions) = out.into_outcome();
+    actor.execute(&outcome, E::ID);
+    for original in originals {
+        did.write(Did(original));
+    }
+}

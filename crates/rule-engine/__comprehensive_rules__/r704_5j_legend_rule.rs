@@ -1,28 +1,15 @@
-use bevy::ecs::schedule::ScheduleConfigs;
-use bevy::ecs::system::ScheduleSystem;
-
-use crate::LEGEND;
-use crate::rules;
-use crate::sdk;
-use crate::sdk::traits::cards::Cards;
-use crate::sdk::traits::permanent_list::PermanentList;
-
-const CAUSE: rules::EventId = rules::EventId("704.5j/legend-rule");
+use crate::sdk::prelude::*;
+use crate::sdk::traits::except::Except;
+use crate::sdk::traits::same_name::SameName;
 
 /// 704.5j If two or more legendary permanents with the same name are controlled by the same
 /// player, that player chooses one of them, and the rest are put into their owners’ graveyards.
 /// This is called the “legend rule.”
-pub fn r704_5j_legend_rule() -> ScheduleConfigs<ScheduleSystem> {
-    sdk::Adapter::state_based(legend_rule, LEGEND, CAUSE)
-}
-
-fn legend_rule(game: &sdk::GameView, player: sdk::PlayerId) -> Result<sdk::Outcome, sdk::Waiting> {
-    let mut rest = sdk::Outcome::nothing();
-    for copies in game.permanents_of(player).legendary().same_name() {
-        let keep = game.ask(player, &sdk::Question::choose(1).among(&copies))?;
-        rest = rest.plus(&copies.except(keep).put_into(sdk::Destination::Graveyard));
-    }
-    Ok(rest)
+pub fn r704_5j_legend_rule(game: Game) -> Result<Outcome, Waiting> {
+    let copies =
+        game.all(permanent() & supertype(LEGENDARY)).with_the_same_name_and_controller(&game);
+    let kept = game.ask_each_controller(&choose(1).from_each(&copies))?;
+    Ok(put(copies.except(&kept)).into(GRAVEYARD.of(OWNER)))
 }
 
 #[cfg(test)]

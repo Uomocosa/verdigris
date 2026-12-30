@@ -1,26 +1,34 @@
-use crate::sdk;
+use bevy::prelude::App;
 
-#[derive(Debug, Clone)]
 pub enum PluginChange {
-    ReplaceEvents {
+    Replace {
         id: String,
-        rule: sdk::EventRule,
+        apply: Box<dyn FnOnce(&mut App) + Send>,
     },
-    ReplaceStateBased {
-        id: String,
-        rule: sdk::StateBasedRule,
+    Add {
+        apply: Box<dyn FnOnce(&mut App) + Send>,
     },
     Remove {
         id: String,
     },
 }
 
+impl std::fmt::Debug for PluginChange {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Replace { id, .. } => write!(formatter, "Replace({id})"),
+            Self::Add { .. } => write!(formatter, "Add"),
+            Self::Remove { id } => write!(formatter, "Remove({id})"),
+        }
+    }
+}
+
 impl PartialEq for PluginChange {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
-            (Self::ReplaceEvents { id, .. }, Self::ReplaceEvents { id: other_id, .. })
-            | (Self::ReplaceStateBased { id, .. }, Self::ReplaceStateBased { id: other_id, .. })
+            (Self::Replace { id, .. }, Self::Replace { id: other_id, .. })
             | (Self::Remove { id }, Self::Remove { id: other_id }) => id == other_id,
+            (Self::Add { .. }, Self::Add { .. }) => true,
             _ => false,
         }
     }
@@ -30,28 +38,26 @@ impl Eq for PluginChange {}
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::{Events, GameView, Outcome, PluginChange};
+    use bevy::prelude::App;
+
+    use crate::sdk::{Outcome, PluginChange};
 
     #[test]
     fn test_usage() {
-        fn mill_rule(_game: &GameView, _events: &Events) -> Outcome {
-            Outcome::nothing()
-        }
-        fn other_rule(_game: &GameView, _events: &Events) -> Outcome {
-            Outcome::nothing()
-        }
-        let first = PluginChange::ReplaceEvents {
+        fn apply(_app: &mut App) {}
+        let first = PluginChange::Replace {
             id: String::from("701.17a"),
-            rule: mill_rule,
+            apply: Box::new(apply),
         };
-        let same_id = PluginChange::ReplaceEvents {
+        let same_id = PluginChange::Replace {
             id: String::from("701.17a"),
-            rule: other_rule,
+            apply: Box::new(apply),
         };
         let removed = PluginChange::Remove {
             id: String::from("701.17a"),
         };
         assert_eq!(first, same_id);
         assert_ne!(first, removed);
+        let _ = Outcome::nothing();
     }
 }

@@ -1,80 +1,57 @@
 use bevy::ecs::schedule::ScheduleCleanupPolicy::RemoveSystemsOnly;
-use bevy::prelude::{App, IntoScheduleConfigs as _, Update};
+use bevy::prelude::{App, Update};
 
-use crate::LEGEND;
 use crate::Rule;
 use crate::StateBasedActions;
-use crate::rules;
 use crate::sdk;
 
 pub fn apply_plugins(app: &mut App, plugins: &[sdk::Plugin]) -> Result<(), sdk::ApplyError> {
-    const KNOWN: &[(&str, bool, u8)] = &[
-        ("121.1", true, 0),
-        ("701.17a", true, 1),
-        ("704.5j", false, 2),
+    const KNOWN: &[(&str, bool, bool)] = &[
+        ("121.1", true, false),
+        ("701.17a", true, true),
+        ("704.5j", false, true),
+        ("704.5a", false, true),
+        ("704.5f", false, true),
     ];
     let mut collected = sdk::PluginRules::default();
     for plugin in plugins {
         plugin(&mut collected);
     }
-    for change in &collected.changes {
-        let id = match change {
-            sdk::PluginChange::ReplaceEvents { id, .. }
-            | sdk::PluginChange::ReplaceStateBased { id, .. }
-            | sdk::PluginChange::Remove { id } => id,
-        };
-        let Some(&(known_id, in_update, kind)) =
-            KNOWN.iter().find(|(known_id, ..)| *known_id == id.as_str())
-        else {
-            return Err(sdk::ApplyError::UnknownRule(id.clone()));
-        };
-        match (kind, change) {
-            (1, sdk::PluginChange::ReplaceEvents { .. })
-            | (2, sdk::PluginChange::ReplaceStateBased { .. })
-            | (_, sdk::PluginChange::Remove { .. }) => {}
-            (
-                0,
-                sdk::PluginChange::ReplaceEvents { .. }
-                | sdk::PluginChange::ReplaceStateBased { .. },
-            ) => {
-                return Err(sdk::ApplyError::NotReplaceable(id.clone()));
-            }
-            (1, sdk::PluginChange::ReplaceStateBased { .. }) => {
-                return Err(sdk::ApplyError::WrongKind {
-                    id: id.clone(),
-                    expected: "an event rule",
-                    actual: "a state-based rule",
-                });
-            }
-            _ => {
-                return Err(sdk::ApplyError::WrongKind {
-                    id: id.clone(),
-                    expected: "a state-based rule",
-                    actual: "an event rule",
-                });
-            }
-        }
-        let removed = if in_update {
-            app.remove_systems_in_set(Update, Rule(known_id), RemoveSystemsOnly)
-        } else {
-            app.remove_systems_in_set(StateBasedActions, Rule(known_id), RemoveSystemsOnly)
-        };
-        removed.map_err(|_| sdk::ApplyError::UnknownRule(id.clone()))?;
+    for change in collected.changes {
         match change {
-            sdk::PluginChange::ReplaceEvents { rule, .. } => {
-                app.add_systems(
-                    Update,
-                    sdk::Adapter::events::<sdk::MillInstruction>(*rule).in_set(Rule(known_id)),
-                );
+            sdk::PluginChange::Replace { id, apply } => {
+                let Some(&(known_id, in_update, replaceable)) =
+                    KNOWN.iter().find(|(known_id, ..)| *known_id == id.as_str())
+                else {
+                    return Err(sdk::ApplyError::UnknownRule(id));
+                };
+                if !replaceable {
+                    return Err(sdk::ApplyError::NotReplaceable(id.clone()));
+                }
+                let removed = if in_update {
+                    app.remove_systems_in_set(Update, Rule(known_id), RemoveSystemsOnly)
+                } else {
+                    app.remove_systems_in_set(StateBasedActions, Rule(known_id), RemoveSystemsOnly)
+                };
+                removed.map_err(|_| sdk::ApplyError::UnknownRule(known_id.to_owned()))?;
+                apply(app);
             }
-            sdk::PluginChange::ReplaceStateBased { rule, .. } => {
-                app.add_systems(
-                    StateBasedActions,
-                    sdk::Adapter::state_based(*rule, LEGEND, rules::EventId("704.5j/legend-rule"))
-                        .in_set(Rule(known_id)),
-                );
+            sdk::PluginChange::Add { apply } => {
+                apply(app);
             }
-            sdk::PluginChange::Remove { .. } => {}
+            sdk::PluginChange::Remove { id } => {
+                let Some(&(known_id, in_update, _)) =
+                    KNOWN.iter().find(|(known_id, ..)| *known_id == id.as_str())
+                else {
+                    return Err(sdk::ApplyError::UnknownRule(id));
+                };
+                let removed = if in_update {
+                    app.remove_systems_in_set(Update, Rule(known_id), RemoveSystemsOnly)
+                } else {
+                    app.remove_systems_in_set(StateBasedActions, Rule(known_id), RemoveSystemsOnly)
+                };
+                removed.map_err(|_| sdk::ApplyError::UnknownRule(known_id.to_owned()))?;
+            }
         }
     }
     Ok(())
@@ -88,6 +65,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::EXILE;
     use crate::GRAVEYARD;
+    use crate::Game;
     use crate::HAND;
     use crate::LIBRARY;
     use crate::Rule;
@@ -96,7 +74,9 @@ mod tests {
     use crate::events;
     use crate::mana;
     use crate::sdk;
-    use crate::sdk::traits::cards::Cards;
+    use crate::sdk::prelude::{
+        EXILE as SDK_EXILE, GRAVEYARD as SDK_GRAVEYARD, LIBRARY as SDK_LIBRARY,
+    };
     use crate::testing::*;
 
     use super::apply_plugins;
@@ -112,19 +92,20 @@ mod tests {
 
     #[test]
     fn a_plugin_replaces_mill_with_exile() -> TestResult {
-        fn mill_into_exile(game: &sdk::GameView, events: &sdk::Events) -> sdk::Outcome {
+        fn mill_into_exile(mut events: sdk::Events) -> sdk::Outcome {
             events
-                .resolve::<sdk::MillInstruction>()
+                .resolve::<events::Mill>()
                 .into_iter()
                 .map(|mill| {
-                    game.library(mill.player).top(mill.amount).put_into(sdk::Destination::Exile)
+                    sdk::put(sdk::top(mill.amount).of(SDK_LIBRARY.of(mill.player)))
+                        .into(SDK_EXILE.of(mill.player))
                 })
                 .collect()
         }
-        fn plugin(rules: &mut sdk::PluginRules) {
+        fn exile_plugin(rules: &mut sdk::PluginRules) {
             rules.replace("701.17a", mill_into_exile);
         }
-        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[plugin]).players([
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[exile_plugin]).players([
             P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
             P2.library([
                 GRIZZLY_BEARS,
@@ -150,24 +131,28 @@ mod tests {
 
     #[test]
     fn the_last_plugin_that_names_mill_wins() -> TestResult {
-        fn mill_into_exile(game: &sdk::GameView, events: &sdk::Events) -> sdk::Outcome {
+        fn mill_into_exile(mut events: sdk::Events) -> sdk::Outcome {
             events
-                .resolve::<sdk::MillInstruction>()
+                .resolve::<events::Mill>()
                 .into_iter()
                 .map(|mill| {
-                    game.library(mill.player).top(mill.amount).put_into(sdk::Destination::Exile)
+                    sdk::put(sdk::top(mill.amount).of(SDK_LIBRARY.of(mill.player)))
+                        .into(SDK_EXILE.of(mill.player))
                 })
-                .collect()
-        }
-        fn mill_one_card(game: &sdk::GameView, events: &sdk::Events) -> sdk::Outcome {
-            events
-                .resolve::<sdk::MillInstruction>()
-                .into_iter()
-                .map(|mill| game.library(mill.player).top(1).put_into(sdk::Destination::Graveyard))
                 .collect()
         }
         fn exile_plugin(rules: &mut sdk::PluginRules) {
             rules.replace("701.17a", mill_into_exile);
+        }
+        fn mill_one_card(mut events: sdk::Events) -> sdk::Outcome {
+            events
+                .resolve::<events::Mill>()
+                .into_iter()
+                .map(|mill| {
+                    sdk::put(sdk::top(1).of(SDK_LIBRARY.of(mill.player)))
+                        .into(SDK_GRAVEYARD.of(mill.player))
+                })
+                .collect()
         }
         fn one_card_plugin(rules: &mut sdk::PluginRules) {
             rules.replace("701.17a", mill_one_card);
@@ -210,7 +195,7 @@ mod tests {
 
     #[test]
     fn an_unknown_rule_number_is_an_error_naming_it() {
-        fn mill_rule(_game: &sdk::GameView, _events: &sdk::Events) -> sdk::Outcome {
+        fn mill_rule(_events: sdk::Events) -> sdk::Outcome {
             sdk::Outcome::nothing()
         }
         fn plugin(rules: &mut sdk::PluginRules) {
@@ -226,12 +211,13 @@ mod tests {
 
     #[test]
     fn the_replacement_takes_the_old_place_in_the_rule_set() {
-        fn mill_into_exile(game: &sdk::GameView, events: &sdk::Events) -> sdk::Outcome {
+        fn mill_into_exile(mut events: sdk::Events) -> sdk::Outcome {
             events
-                .resolve::<sdk::MillInstruction>()
+                .resolve::<events::Mill>()
                 .into_iter()
                 .map(|mill| {
-                    game.library(mill.player).top(mill.amount).put_into(sdk::Destination::Exile)
+                    sdk::put(sdk::top(mill.amount).of(SDK_LIBRARY.of(mill.player)))
+                        .into(SDK_EXILE.of(mill.player))
                 })
                 .collect()
         }
@@ -245,5 +231,30 @@ mod tests {
             app.remove_systems_in_set(Update, Rule("701.17a"), RemoveSystemsOnly),
             Ok(1)
         ));
+    }
+
+    #[test]
+    fn an_added_house_rule_runs_with_the_state_based_checks() -> TestResult {
+        fn house_rule(game: Game) -> sdk::Outcome {
+            game.each_player(|player| {
+                player
+                    .lose_life(1)
+                    .when(i32::try_from(player.hand().len()).unwrap_or(i32::MAX) > player.life())
+            })
+        }
+        fn plugin(rules: &mut sdk::PluginRules) {
+            rules.add(house_rule);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .plugins(&[plugin])
+            .players([P1.hand([GRIZZLY_BEARS, GRIZZLY_BEARS]).life(1), P2]);
+        let _ = p2;
+        game.play([p1.pass_priority()])?;
+        game.play([p2.pass_priority()])?;
+        assert!(
+            game.has_lost(p1),
+            "a made-up house rule: more cards in hand than life loses 1 life, repeatedly until 0"
+        );
+        Ok(())
     }
 }

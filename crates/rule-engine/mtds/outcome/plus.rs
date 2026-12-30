@@ -7,21 +7,21 @@ pub fn plus(mut outcome: sdk::Outcome, other: &sdk::Outcome) -> sdk::Outcome {
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::{Action, CardId, Outcome};
+    use bevy::prelude::Entity;
+
+    use crate::players;
+    use crate::sdk::{Action, Outcome};
 
     use super::plus;
 
     #[test]
     fn test_usage() {
-        let outcome = plus(
-            Outcome::nothing(),
-            &Outcome {
-                actions: vec![Action::PutIntoZone {
-                    card: CardId(1),
-                    zone: crate::sdk::Destination::Graveyard,
-                }],
-            },
-        );
-        assert_eq!(outcome.len(), 1);
+        let one = Outcome {
+            actions: vec![Action::LoseGame {
+                player: players::PlayerId(Entity::PLACEHOLDER),
+            }],
+        };
+        let combined = plus(Outcome::nothing(), &one);
+        assert_eq!(combined.len(), 1);
     }
 }

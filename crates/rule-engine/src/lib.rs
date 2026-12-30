@@ -36,6 +36,8 @@ pub mod turns;
 pub mod zones;
 
 pub use attempt::Attempt;
+pub use basic::components::AnswerStore;
+pub use basic::constants::LEGEND;
 pub use basic::enums::RuleSet;
 pub use basic::messages::{Did, HooksDone, May, Resolve};
 pub use basic::newtypes::Rule;
@@ -45,13 +47,14 @@ pub use basic::resources::StateBasedActionsPerformed;
 pub use basic::schedules::SettleEvents;
 pub use basic::schedules::StateBasedActions;
 pub use basic::schedules::TriggerStack;
+pub use basic::structs::StoredAnswer;
 pub use game::Game;
 pub use game_mut::GameMut;
 pub use rules_plugin::RulesPlugin;
 
 mod constants;
 pub use constants::{
-    COMMANDER_RETURN, DEFENDING_PLAYER, GRAVEYARD_ORDER, LEGEND, MAX_STATE_BASED_PASSES, MAY,
+    COMMANDER_RETURN, DEFENDING_PLAYER, GRAVEYARD_ORDER, MAX_STATE_BASED_PASSES, MAY,
     ORDER_TRIGGERS, SPLICE, TARGET,
 };
 pub use effects::{

@@ -1,13 +1,34 @@
-use bevy::ecs::system::SystemParam;
-use bevy::prelude::Query;
+use std::any::TypeId;
 
+use atomic_delegate_macros::atomic_delegates;
+use bevy::ecs::system::SystemParam;
+use bevy::prelude::{Entity, Query, With};
+
+use crate::AnswerStore;
+use crate::cards;
 use crate::players;
+use crate::sdk;
 use crate::turns;
+
+pub type PermanentsQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static cards::Controller,
+        &'static cards::CardDefinition,
+        Option<&'static cards::EffectivePT>,
+        Option<&'static cards::FaceDown>,
+    ),
+    With<cards::OnBattlefield>,
+>;
 
 #[derive(SystemParam, Clone, Copy)]
 pub struct Game<'w, 's> {
-    players: players::Players<'w, 's>,
+    pub(crate) players: players::Players<'w, 's>,
     turn_state: Query<'w, 's, &'static turns::TurnState>,
+    pub(crate) permanents: PermanentsQuery<'w, 's>,
+    pub(crate) answers: Query<'w, 's, &'static AnswerStore>,
 }
 
 #[rustfmt::skip]
@@ -61,6 +82,92 @@ impl Game<'_, '_> {
             .starting_from(active.id)
             .filter(|candidate| self.players.is_still_in_the_game(*candidate))
             .collect()
+    }
+}
+
+#[rustfmt::skip]
+impl Game<'_, '_> {
+    #[must_use]
+    pub fn each_player<F>(&self, each: F) -> sdk::Outcome where F: Fn(players::PlayerView<'_, '_>) -> sdk::Outcome { self.players.still_in_the_game().into_iter().map(each).collect() }
+}
+
+#[atomic_delegates]
+impl Game<'_, '_> {
+    #[must_use]
+    pub fn all(&self, filter: vocabulary::logic::Filter) -> Vec<Entity> {}
+
+    #[must_use]
+    pub fn ask_each_controller(
+        &self,
+        question: &sdk::GroupsQuestion,
+    ) -> Result<Vec<Entity>, sdk::Waiting> {
+    }
+
+    #[must_use]
+    pub fn name_and_controller(&self, entity: Entity) -> Option<(String, players::PlayerId)> {}
+}
+
+impl Game<'_, '_> {
+    pub(crate) fn holds_condition(
+        condition: &vocabulary::logic::Condition,
+        definition: &cards::CardDefinition,
+        face_down: bool,
+        power: Option<i32>,
+        toughness: Option<i32>,
+    ) -> bool {
+        match condition {
+            vocabulary::logic::Condition::True => true,
+            vocabulary::logic::Condition::All(children) => children
+                .iter()
+                .all(|child| Self::holds_condition(child, definition, face_down, power, toughness)),
+            vocabulary::logic::Condition::Any(children) => children
+                .iter()
+                .any(|child| Self::holds_condition(child, definition, face_down, power, toughness)),
+            vocabulary::logic::Condition::Not(child) => {
+                !Self::holds_condition(child, definition, face_down, power, toughness)
+            }
+            vocabulary::logic::Condition::Has(component)
+                if component.type_id == TypeId::of::<vocabulary::terms::OnBattlefield>() =>
+            {
+                true
+            }
+            vocabulary::logic::Condition::CardType(card_type) => {
+                face_down && *card_type == vocabulary::terms::CardType::Creature
+                    || definition.type_line.types.contains(card_type)
+            }
+            vocabulary::logic::Condition::Supertype(supertype) => {
+                !face_down && definition.type_line.supertypes.contains(supertype)
+            }
+            vocabulary::logic::Condition::Subtype(subtype) => {
+                !face_down && definition.type_line.subtypes.contains(subtype)
+            }
+            vocabulary::logic::Condition::Color(color) => definition.stated_colors.contains(color),
+            vocabulary::logic::Condition::HasKeyword(keyword) => {
+                !face_down && definition.keywords().any(|candidate| candidate.id == *keyword)
+            }
+            vocabulary::logic::Condition::Characteristic(
+                vocabulary::terms::Characteristic::Toughness,
+                comparison,
+            ) => toughness.is_some_and(|t| Self::compared(t, comparison)),
+            vocabulary::logic::Condition::Characteristic(
+                vocabulary::terms::Characteristic::Power,
+                comparison,
+            ) => power.is_some_and(|p| Self::compared(p, comparison)),
+            _ => false,
+        }
+    }
+
+    #[must_use]
+    pub(crate) const fn compared(value: i32, comparison: &vocabulary::logic::Comparison) -> bool {
+        match comparison {
+            vocabulary::logic::Comparison::OrMore(threshold) => value >= *threshold,
+            vocabulary::logic::Comparison::OrLess(threshold) => value <= *threshold,
+            vocabulary::logic::Comparison::Exactly(threshold) => value == *threshold,
+            vocabulary::logic::Comparison::GreaterThan(threshold) => value > *threshold,
+            vocabulary::logic::Comparison::LessThan(threshold) => value < *threshold,
+            vocabulary::logic::Comparison::Characteristic(_, _)
+            | vocabulary::logic::Comparison::PlayerQuantity(_, _) => false,
+        }
     }
 }
 
