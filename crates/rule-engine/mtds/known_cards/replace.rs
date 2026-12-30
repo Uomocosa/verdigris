@@ -21,6 +21,28 @@ pub fn replace(known: &mut sdk::KnownCards, definition: CardDefinition) -> Resul
         }
     }
     if let Some(position) = position {
+        for (index, existing) in known.cards.iter().enumerate() {
+            if index == position {
+                continue;
+            }
+            for name in existing.names() {
+                if name.is_empty() {
+                    continue;
+                }
+                let clashes = definition
+                    .names()
+                    .iter()
+                    .any(|other| !other.is_empty() && other.as_str() == name.as_str());
+                if clashes {
+                    let other_name =
+                        existing.names().first().map_or_else(String::new, |face| face.to_string());
+                    return Err(format!(
+                        "replacing \"{front}\" would leave it and \"{other_name}\" sharing the name \"{}\". Give the new version's faces names no other known card has.",
+                        name.as_str()
+                    ));
+                }
+            }
+        }
         return known.cards.get_mut(position).map_or_else(
             || Err(String::from("the card to replace vanished")),
             |slot| {

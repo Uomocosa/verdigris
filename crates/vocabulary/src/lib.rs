@@ -1,5 +1,7 @@
 #![feature(fn_traits, unboxed_closures)]
 
+extern crate self as vocabulary;
+
 pub mod card_text;
 pub mod datalog;
 pub mod definitions;
@@ -46,3 +48,5 @@ pub mod testing;
 
 #[path = "../mtds/mod.rs"]
 mod mtds;
+
+// no test_usage necessary

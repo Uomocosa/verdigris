@@ -50,6 +50,13 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        fn face(name: &str) -> vocabulary::logic::CardFace {
+            let card = card! {
+                cards::creature(name, cost![1], pt!(1, 1));
+            };
+            card.front().clone()
+        }
+
         fn bears() -> CardDefinition {
             CardDefinition::from(GRIZZLY_BEARS)
         }
@@ -97,6 +104,22 @@ mod tests {
 
         let new_bolt = bolt_v2();
         known.replace(new_bolt.clone()).unwrap();
+        assert_eq!(known.get("Lightning Bolt"), Some(&new_bolt));
+
+        let bears_with_bolts_back = CardDefinition::DoubleFaced {
+            kind: vocabulary::logic::DoubleFacedKind::Nonmodal,
+            front: Box::new(face("Grizzly Bears")),
+            back: Box::new(face("Lightning Bolt")),
+            up: vocabulary::terms::Face::Front,
+        };
+        let refused = known.replace(bears_with_bolts_back);
+        assert!(
+            refused.as_ref().is_err_and(
+                |error| error.contains("Grizzly Bears") && error.contains("Lightning Bolt")
+            ),
+            "replace whose other face names another known card names both cards: {refused:?}"
+        );
+        assert_eq!(known.get("Grizzly Bears"), Some(&bears()));
         assert_eq!(known.get("Lightning Bolt"), Some(&new_bolt));
 
         let lantern = card! {

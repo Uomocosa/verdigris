@@ -98,12 +98,22 @@ impl KeywordExpansion {
             syn::Expr::Lit(syn::ExprLit {
                 lit: syn::Lit::Str(text),
                 ..
-            }) => Ok(KeywordId::Generated(text.clone())),
+            }) => Self::check_id(text).map(|()| KeywordId::Generated(text.clone())),
             syn::Expr::Path(_) => Ok(KeywordId::Given(Box::new(arg.clone()))),
             _ => Err(Self::error(
                 "#[keyword] takes a CR id string, or the name of a const",
             )),
         }
+    }
+
+    pub(crate) fn check_id(text: &syn::LitStr) -> syn::Result<()> {
+        let error = syn::Error::new_spanned(text, "#[keyword] id needs an owner and a name");
+        Self::is_named_id(text).then_some(()).ok_or(error)
+    }
+
+    pub(crate) fn is_named_id(text: &syn::LitStr) -> bool {
+        let value = text.value();
+        matches!(value.split('/').collect::<Vec<_>>().as_slice(), [owner, name] if !owner.is_empty() && !name.is_empty())
     }
 
     pub(crate) fn error(message: &str) -> syn::Error {
@@ -118,14 +128,22 @@ impl KeywordExpansion {
 
     pub(crate) fn check_return(item: &syn::ItemFn) -> syn::Result<()> {
         let message = "a #[keyword] fn returns `logic::Keyword`";
-        let syn::ReturnType::Type(_, ty) = &item.sig.output else {
-            return Err(syn::Error::new_spanned(&item.sig, message));
-        };
-        if quote!(#ty).to_string().replace(' ', "") == "logic::Keyword" {
-            Ok(())
-        } else {
-            Err(syn::Error::new_spanned(ty, message))
+        match &item.sig.output {
+            syn::ReturnType::Type(_, ty) if Self::is_keyword_return(ty) => Ok(()),
+            syn::ReturnType::Type(_, ty) => Err(syn::Error::new_spanned(ty, message)),
+            syn::ReturnType::Default => Err(syn::Error::new_spanned(&item.sig, message)),
         }
+    }
+
+    pub(crate) fn is_keyword_return(ty: &syn::Type) -> bool {
+        let written = quote!(#ty).to_string().replace(' ', "");
+        matches!(
+            written.as_str(),
+            "logic::Keyword"
+                | "Keyword"
+                | "vocabulary::logic::Keyword"
+                | "::vocabulary::logic::Keyword"
+        )
     }
 
     pub(crate) fn param_names(item: &syn::ItemFn) -> syn::Result<Vec<syn::Ident>> {
@@ -274,7 +292,7 @@ impl KeywordExpansion {
         quote!({
             #prelude
             #(#lets)*
-            crate::terms::IntoModifications::into_modifications(#expr)
+            ::vocabulary::terms::IntoModifications::into_modifications(#expr)
         })
     }
 
@@ -303,7 +321,7 @@ impl KeywordExpansion {
             return match &self.id {
                 KeywordId::Generated(text) => (
                     quote! {
-                        const ID: crate::terms::KeywordId = crate::terms::KeywordId(#text);
+                        const ID: ::vocabulary::terms::KeywordId = ::vocabulary::terms::KeywordId(#text);
                     },
                     quote!(ID),
                 ),
@@ -313,8 +331,8 @@ impl KeywordExpansion {
         match &self.id {
             KeywordId::Generated(text) => (
                 quote! {
-                    pub const #name: crate::terms::KeywordId = crate::terms::KeywordId(#text);
-                    const ID: crate::terms::KeywordId = #name;
+                    pub const #name: ::vocabulary::terms::KeywordId = ::vocabulary::terms::KeywordId(#text);
+                    const ID: ::vocabulary::terms::KeywordId = #name;
                 },
                 quote!(ID),
             ),
@@ -322,12 +340,12 @@ impl KeywordExpansion {
                 let is_id = matches!(&**expr, syn::Expr::Path(path) if path.path.is_ident("ID"));
                 if is_id {
                     (
-                        quote!(pub const #name: crate::terms::KeywordId = #expr;),
+                        quote!(pub const #name: ::vocabulary::terms::KeywordId = #expr;),
                         quote!(#expr),
                     )
                 } else {
                     (
-                        quote!(pub const #name: crate::terms::KeywordId = #expr;),
+                        quote!(pub const #name: ::vocabulary::terms::KeywordId = #expr;),
                         quote!(#name),
                     )
                 }
@@ -361,9 +379,9 @@ impl KeywordExpansion {
         let data = &self.params;
         let mark = self.redundant.then(|| quote!(.redundant()));
         quote! {
-            crate::logic::Keyword::from_plain(#id_expr, {
+            ::vocabulary::logic::Keyword::from_plain(#id_expr, {
                 let __keyword_params = (#(#data,)*);
-                let abilities: Vec<Vec<crate::terms::Modification>> = vec![#(#blocks),*];
+                let abilities: Vec<Vec<::vocabulary::terms::Modification>> = vec![#(#blocks),*];
                 abilities.concat()
             })
             #mark
@@ -396,8 +414,8 @@ mod tests {
         };
         let expanded =
             KeywordExpansion::expanded(quote!("702.67/fortify"), input).unwrap().to_string();
-        assert!(expanded.contains("pub const FORTIFY : crate :: terms :: KeywordId"));
-        assert!(expanded.contains("const ID : crate :: terms :: KeywordId = FORTIFY"));
+        assert!(expanded.contains("pub const FORTIFY : :: vocabulary :: terms :: KeywordId"));
+        assert!(expanded.contains("const ID : :: vocabulary :: terms :: KeywordId = FORTIFY"));
         assert!(expanded.contains("KeywordId (\"702.67/fortify\")"));
         assert!(expanded.contains("# [must_use]"));
         assert!(expanded.contains("pub fn fortify"));
@@ -418,7 +436,7 @@ mod tests {
         let expanded = KeywordExpansion::expanded(quote!("702.9/flying", redundant), input)
             .unwrap()
             .to_string();
-        assert!(expanded.contains("pub const FLYING : crate :: terms :: KeywordId"));
+        assert!(expanded.contains("pub const FLYING : :: vocabulary :: terms :: KeywordId"));
         assert!(expanded.contains("from_plain (ID , { let __keyword_params = ()"));
         assert!(expanded.contains(". redundant ()"));
         let unknown = quote!("702.9/flying", other);
@@ -449,7 +467,7 @@ mod tests {
             !expanded.contains("pub const SOLVED"),
             "no constant is written: {expanded}"
         );
-        assert!(expanded.contains("const ID : crate :: terms :: KeywordId"));
+        assert!(expanded.contains("const ID : :: vocabulary :: terms :: KeywordId"));
         assert!(expanded.contains("KeywordId (\"702.169/solved\")"));
         assert!(expanded.contains("from_plain (ID ,"));
         let both = KeywordExpansion::expanded(
@@ -476,7 +494,7 @@ mod tests {
             }
         };
         let expanded = KeywordExpansion::expanded(quote!(ID), input).unwrap().to_string();
-        assert!(expanded.contains("pub const CONSPIRE : crate :: terms :: KeywordId = ID"));
+        assert!(expanded.contains("pub const CONSPIRE : :: vocabulary :: terms :: KeywordId = ID"));
         assert!(expanded.contains("from_plain (ID , { let __keyword_params = (cost , n ,)"));
         assert_eq!(
             expanded.matches("IntoModifications :: into_modifications").count(),
@@ -538,11 +556,64 @@ mod tests {
     #[test]
     fn test_usage_rejects_wrong_return() {
         let wrong_return = quote! {
-            pub fn fortify(cost: logic::Mana) -> Keyword {
+            pub fn fortify(cost: logic::Mana) -> u32 {
                 activated(cost, attach(THIS).to(target(1, land())))
             }
         };
         assert!(KeywordExpansion::expanded(quote!("702.67/fortify"), wrong_return).is_err());
+    }
+
+    #[test]
+    fn test_usage_from_outside_the_vocabulary_crate() {
+        let expanded = KeywordExpansion::expanded(
+            quote!("moss/overgrow"),
+            quote! {
+                pub fn overgrow(n: u32) -> Keyword {
+                    whenever(THIS.provided(DEAL_COMBAT_DAMAGE), |_| YOU.mill(n))
+                }
+            },
+        )
+        .unwrap()
+        .to_string();
+        assert!(
+            expanded.contains("pub const OVERGROW : :: vocabulary :: terms :: KeywordId"),
+            "{expanded}"
+        );
+        assert!(
+            expanded.contains("KeywordId (\"moss/overgrow\")"),
+            "{expanded}"
+        );
+        assert!(
+            expanded.contains(":: vocabulary :: logic :: Keyword :: from_plain"),
+            "{expanded}"
+        );
+        assert!(
+            expanded.contains(":: vocabulary :: terms :: IntoModifications"),
+            "{expanded}"
+        );
+        assert!(
+            !expanded.contains("crate ::"),
+            "no crate-local path leaks outside: {expanded}"
+        );
+        for refused in [
+            quote!(""),
+            quote!("overgrow"),
+            quote!("/overgrow"),
+            quote!("moss/"),
+        ] {
+            assert!(
+                KeywordExpansion::expanded(
+                    refused,
+                    quote! {
+                        pub fn overgrow(n: u32) -> Keyword {
+                            x
+                        }
+                    }
+                )
+                .is_err(),
+                "an id with no owner or no name is refused"
+            );
+        }
     }
 
     #[test]
