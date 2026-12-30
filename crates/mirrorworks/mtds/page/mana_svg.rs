@@ -1,17 +1,27 @@
+use std::fmt::Write as _;
+
 use crate::full;
 use crate::{CardFace, Pictures};
 
 pub fn mana_svg(face: &CardFace, pictures: &Pictures) -> String {
+    let size = full::constants::MANA_SYMBOL_SIZE;
+    let gap = full::constants::MANA_SYMBOL_GAP;
+    let step = size + gap;
+    let count = f32::from(u16::try_from(face.mana_cost.len()).unwrap_or(u16::MAX));
+    let first_x = step.mul_add(-count, full::constants::BAR_CONTENT_RIGHT) + gap;
+    let y = (full::constants::TITLE_HEIGHT - size).mul_add(0.5, full::constants::TITLE_Y);
     let mut out = String::new();
-    for (from_end, symbol) in face.mana_cost.iter().rev().enumerate() {
-        let slot = f32::from(u16::try_from(from_end.saturating_add(1)).unwrap_or(u16::MAX));
-        let x = full::constants::BAR_X + full::constants::BAR_WIDTH
-            - 15.0
-            - slot.mul_add(full::constants::MANA_SYMBOL_SIZE + 3.0, 0.0);
-        let y = (full::constants::TITLE_HEIGHT - full::constants::MANA_SYMBOL_SIZE)
-            .mul_add(0.5, full::constants::TITLE_Y);
-        out.push_str(&pictures.symbol_markup(symbol, x, y, full::constants::MANA_SYMBOL_SIZE));
-        let _ = &out;
+    for (index, symbol) in face.mana_cost.iter().enumerate() {
+        let index_f = f32::from(u16::try_from(index).unwrap_or(u16::MAX));
+        let x = step.mul_add(index_f, first_x);
+        let shadow_x = size.mul_add(0.5, x) - 1.5;
+        let shadow_y = size.mul_add(0.5, y) + 3.0;
+        let _ = write!(
+            out,
+            "<circle cx=\"{shadow_x}\" cy=\"{shadow_y}\" r=\"{}\" fill=\"#111111\"/>",
+            size * 0.5
+        );
+        out.push_str(&pictures.symbol_markup(symbol, x, y, size));
     }
     out
 }

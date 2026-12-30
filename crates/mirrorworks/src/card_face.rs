@@ -124,6 +124,7 @@ mod tests {
             }],
             is_tapped: false,
             credits: Some(Credits {
+                rarity: Some('C'),
                 collector_number: "1".to_owned(),
                 set_code: "TST".to_owned(),
                 artist: "A. Maker".to_owned(),
