@@ -295,6 +295,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::FOUNDRY_ASSEMBLER,
     testing::SIMIC_INITIATE,
     testing::SOUL_WARDEN,
+    testing::SPACE_TIME_ANOMALY,
     testing::THE_MIND_STONE,
     testing::THE_THIRD_DOCTOR,
     testing::STINKWEED_IMP,

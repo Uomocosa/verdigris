@@ -2,10 +2,7 @@ use vocabulary::logic;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
-use crate::counters;
-use crate::events;
 use crate::rules;
-use crate::zones;
 
 pub fn resolve_amount<E: Event>(
     _performer: &rules::EffectPerformer,
@@ -38,45 +35,10 @@ pub fn resolve_amount<E: Event>(
                 rules::EffectPerformer.tapped_creature_power(context)
             }
             terms::Amount::Counters { kind, of } => {
-                let reference = *of;
-                let entity = context
-                    .answers
-                    .resolve(reference, context.event)
-                    .or_else(|| {
-                        (reference
-                            == terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY))
-                        .then_some(logic::ArgValue::Entity(context.source))
-                    })
-                    .and_then(|value| match value {
-                        logic::ArgValue::Entity(entity) => Some(entity),
-                        logic::ArgValue::ObjectOrPlayer(found) => Some(found.entity()),
-                        logic::ArgValue::Player(player) => Some(*player),
-                        logic::ArgValue::Entities(entities) => entities.first().copied(),
-                        logic::ArgValue::Amount(_)
-                        | logic::ArgValue::Event(_)
-                        | logic::ArgValue::Counter(_) => None,
-                    });
-                let found = entity.and_then(|entity| context.answers.entities.get(entity).ok());
-                let left_zone = found.is_some_and(|found| found.get::<zones::LeftZone>().is_some());
-                let last_known = left_zone
-                    .then(|| found.and_then(|found| found.get::<zones::LastKnown>()))
-                    .flatten()
-                    .map(|last_known| last_known.counters.get(*kind));
-                let live = found
-                    .and_then(|found| found.get::<counters::Counters>())
-                    .map(|held| held.get(*kind));
-                let amount = if left_zone { last_known.or(live) } else { live };
-                bevy::log::trace!(
-                    target: "verdigris::608.2h",
-                    ?reference,
-                    ?kind,
-                    left_zone,
-                    ?last_known,
-                    ?live,
-                    ?amount,
-                    "counter amount read"
-                );
-                amount.unwrap_or_default()
+                rules::EffectPerformer.counters_amount(context, *kind, *of)
+            }
+            terms::Amount::OfPlayer(found) => {
+                rules::EffectPerformer.player_quantity_amount(context, *found)
             }
             terms::Amount::Count(filter) => context
                 .answers
@@ -119,7 +81,9 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::LIBRARY;
     use crate::PLAYER;
     use crate::counters;
     use crate::events;
@@ -230,6 +194,32 @@ mod tests {
                 );
             })
             .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn a_players_life_total_as_an_amount_mills_that_many_cards() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.life(7).hand([SPACE_TIME_ANOMALY]).mana_pool(mana![2, W, U]),
+            P2.library([
+                GRIZZLY_BEARS,
+                WALKING_CORPSE,
+                WATCHWOLF,
+                TYPHOID_RATS,
+                WIND_DRAKE,
+                FOREST,
+                MOUNTAIN,
+                ISAMARU_HOUND_OF_KONDA,
+                SPORE_CRAWLER,
+            ]),
+        ]);
+        let [anomaly] = game.player(p1).cards_in(HAND).exactly::<1>(SPACE_TIME_ANOMALY)?;
+        game.play([
+            p1.cast(anomaly).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 7);
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 2);
         Ok(())
     }
 }

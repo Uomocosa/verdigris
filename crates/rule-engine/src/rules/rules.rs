@@ -688,6 +688,14 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
+    pub(crate) fn player_value(
+        &self,
+        quantity: rules::PlayerQuantity,
+        subject: Entity,
+        look_back: bool,
+    ) -> Option<i32> {
+    }
+
     pub(crate) fn eval_in_zone<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         zone: zones::ZoneName,

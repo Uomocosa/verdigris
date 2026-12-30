@@ -16,18 +16,19 @@ impl PlayerQuantityOf {
     }
 }
 
-/// `counters(K).of(THIS)` in an amount slot (“gain life equal to the number of charge
-/// counters on this permanent”, 608.2h): the one player quantity that is also an
-/// amount is counters on one object, which is `Amount::Counters`. Every other
-/// quantity (`life().of(YOU)`) has no amount form and reads as zero, like a negative
-/// fixed amount (107.1b); conditions use `.is(..)` for those.
+/// A player quantity in an amount slot: `counters(K).of(THIS)` (“gain life equal to the
+/// number of charge counters on this permanent”, 608.2h) stays `Amount::Counters`, and
+/// every other quantity (`life().of(YOU)`, `cards_in_hand().of(YOU)`,
+/// `cards_in_library().of(YOU)`, `speed().of(YOU)`) is `Amount::OfPlayer`, read from the
+/// game when the effect is applied (608.2h) and clamped at zero like any negative result
+/// (107.1b). Conditions still use `.is(..)` for comparisons.
 impl From<terms::PlayerQuantityOf> for terms::Amount {
     fn from(of: terms::PlayerQuantityOf) -> Self {
         match (of.quantity, of.player) {
             (terms::PlayerQuantity::Counters(kind), terms::Subject::One(player)) => {
                 Self::Counters { kind, of: player }
             }
-            _ => Self::Fixed(0),
+            _ => Self::OfPlayer(of),
         }
     }
 }
@@ -46,6 +47,10 @@ mod tests {
                 kind: CHARGE,
                 of: THIS.into()
             }
+        );
+        assert_eq!(
+            terms::Amount::from(terms::PlayerQuantity::Life.of(crate::YOU)),
+            terms::Amount::OfPlayer(terms::PlayerQuantity::Life.of(crate::YOU))
         );
     }
 }

@@ -203,6 +203,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::SKYREACH_MANTA,
     testing::SNAKE_OF_THE_GOLDEN_GROVE,
     testing::SOUL_WARDEN,
+    testing::SPACE_TIME_ANOMALY,
     testing::STINKWEED_IMP,
     testing::MONASTERY_SWIFTSPEAR,
     testing::SPECTRAL_RIDER,

@@ -85,6 +85,7 @@ pub fn enter_battlefield(
             | terms::Amount::ChosenVariable(_)
             | terms::Amount::PhyrexianLifePaid
             | terms::Amount::LifeLostByPreviousEffect
+            | terms::Amount::OfPlayer(_)
             | terms::Amount::EnteringCounters(_) => 0,
         }
     };

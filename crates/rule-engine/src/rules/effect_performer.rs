@@ -472,6 +472,23 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn player_quantity_amount<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        found: terms::PlayerQuantityOf,
+    ) -> u32 {
+    }
+
+    #[must_use]
+    pub(crate) fn counters_amount<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        kind: terms::CounterId,
+        of: terms::ArgRef,
+    ) -> u32 {
+    }
+
+    #[must_use]
     pub(crate) fn tapped_creature_power<E: Event>(
         &self,
         context: &rules::EffectContext<'_, E>,
