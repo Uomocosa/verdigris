@@ -1,10 +1,6 @@
 use bevy::ecs::system::IntoSystem;
-use bevy::prelude::{App, In, IntoScheduleConfigs, Update};
+use bevy::prelude::{App, In};
 
-use crate::Rule;
-use crate::SettleEvents;
-use crate::StateBasedActions;
-use crate::events;
 use crate::rules;
 use crate::sdk;
 use crate::sdk::traits::into_outcome::IntoOutcome;
@@ -21,70 +17,27 @@ where
             let Some(placement) = placement else {
                 return;
             };
+            let Some((set, schedule)) = placement.places.first().copied() else {
+                return;
+            };
             match placement.carry {
-                sdk::RuleCarry::Mill => {
-                    if placement.schedule == sdk::RuleSchedule::Update {
-                        app.add_systems(
-                            Update,
-                            system
-                                .pipe(
-                                    sdk::bevy_systems::carry_events::carry_events::<
-                                        events::Mill,
-                                        Out,
-                                    >,
-                                )
-                                .in_set(Rule(placement.id)),
-                        );
-                    }
+                sdk::RuleCarry::Performed(event) => {
+                    sdk::PluginRules::carry_performed(app, schedule, set, system, event);
+                }
+                sdk::RuleCarry::Generic => {
+                    sdk::PluginRules::add_to_schedule(
+                        app,
+                        schedule,
+                        system.pipe(sdk::bevy_systems::carry_state_based::carry_state_based::<Out>),
+                        set,
+                    );
                 }
                 sdk::RuleCarry::StateBased(cause) => {
                     let carried = system.pipe(move |In(out): In<Out>, mut actor: sdk::Actor| {
                         actor.carry_outcome(out.into_outcome(), rules::EventId(cause));
                     });
-                    match placement.schedule {
-                        sdk::RuleSchedule::Update => {
-                            app.add_systems(Update, carried.in_set(Rule(placement.id)));
-                        }
-                        sdk::RuleSchedule::StateBasedActions => {
-                            app.add_systems(StateBasedActions, carried.in_set(Rule(placement.id)));
-                        }
-                        sdk::RuleSchedule::SettleEvents => {
-                            app.add_systems(SettleEvents, carried.in_set(Rule(placement.id)));
-                        }
-                    }
+                    sdk::PluginRules::add_to_schedule(app, schedule, carried, set);
                 }
-                sdk::RuleCarry::Generic => match placement.schedule {
-                    sdk::RuleSchedule::Update => {
-                        app.add_systems(
-                            Update,
-                            system
-                                .pipe(
-                                    sdk::bevy_systems::carry_state_based::carry_state_based::<Out>,
-                                )
-                                .in_set(Rule(placement.id)),
-                        );
-                    }
-                    sdk::RuleSchedule::StateBasedActions => {
-                        app.add_systems(
-                            StateBasedActions,
-                            system
-                                .pipe(
-                                    sdk::bevy_systems::carry_state_based::carry_state_based::<Out>,
-                                )
-                                .in_set(Rule(placement.id)),
-                        );
-                    }
-                    sdk::RuleSchedule::SettleEvents => {
-                        app.add_systems(
-                            SettleEvents,
-                            system
-                                .pipe(
-                                    sdk::bevy_systems::carry_state_based::carry_state_based::<Out>,
-                                )
-                                .in_set(Rule(placement.id)),
-                        );
-                    }
-                },
             }
         }),
     });

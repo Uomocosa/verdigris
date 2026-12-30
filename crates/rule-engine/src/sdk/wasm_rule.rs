@@ -1,12 +1,14 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::resource::Resource;
-use magic_vocabulary::logic::Outcome;
+use magic_vocabulary::logic::{EventById, Outcome};
 use std::collections::HashMap;
 
 use crate::players;
+use crate::sdk;
 
 #[derive(Resource)]
-pub struct WasmMill {
+pub struct WasmRule {
+    pub id: String,
     pub(crate) module: Option<wasmi::Module>,
     pub(crate) fuel: u64,
     pub(crate) switch: u32,
@@ -17,19 +19,36 @@ pub struct WasmMill {
     pub errors: Vec<String>,
 }
 
-#[atomic_delegates]
-impl WasmMill {
-    pub fn from_wasm(wasm: &[u8], fuel: u64, switch: u32) -> Self {}
+impl WasmRule {
+    #[must_use]
+    pub fn from_wasm(wasm: &[u8], fuel: u64, switch: u32) -> Self {
+        Self::from_wasm_for_rule("701.17a", wasm, fuel, switch)
+    }
 }
 
 #[atomic_delegates]
-impl WasmMill {
+impl WasmRule {
+    pub fn from_wasm_for_rule(id: &str, wasm: &[u8], fuel: u64, switch: u32) -> Self {}
+}
+
+#[atomic_delegates]
+impl WasmRule {
     pub fn run(&mut self, mills: &[(players::PlayerId, u32)]) -> Result<Outcome, String> {}
+
+    pub fn run_events(&mut self, events: &[EventById]) -> Result<sdk::CarriedOutcome, String> {}
 }
 
 #[atomic_delegates]
-impl WasmMill {
-    pub(crate) fn decode(&mut self, bytes: &[u8]) -> Result<Outcome, String> {}
+impl WasmRule {
+    pub(crate) fn decode(&mut self, bytes: &[u8]) -> Result<sdk::CarriedOutcome, String> {}
+
+    pub(crate) fn translate_questions(
+        &self,
+        guest_questions: Vec<verdigris_plugin::GuestQuestion>,
+    ) -> Result<Vec<sdk::PendingQuestion>, String> {
+    }
+
+    pub(crate) fn validate(&self, outcome: &Outcome) -> Result<(), String> {}
 
     pub(crate) fn handle_for(&mut self, player: players::PlayerId) -> u32 {}
 
@@ -39,6 +58,12 @@ impl WasmMill {
     ) -> Result<players::PlayerId, String> {
     }
 
+    pub(crate) fn by_id<E>(event: &E) -> magic_vocabulary::logic::EventById
+    where
+        E: magic_vocabulary::logic::event::Event + magic_vocabulary::logic::EventArgs,
+    {
+    }
+
     pub(crate) fn translate_zone(
         &self,
         zone: magic_vocabulary::terms::Zone,
@@ -46,7 +71,13 @@ impl WasmMill {
     }
 }
 
-impl WasmMill {
+#[rustfmt::skip]
+impl WasmRule {
+    pub(crate) fn handle_for_entity(&mut self, entity: bevy::prelude::Entity) -> u32 { self.handle_for(players::PlayerId(entity)) }
+    pub(crate) fn translate_entity(&self, entity: bevy::prelude::Entity) -> Result<bevy::prelude::Entity, String> { Ok(*self.translate_player(magic_vocabulary::terms::PlayerId(entity))?) }
+}
+
+impl WasmRule {
     pub(crate) fn translate_subject(
         &self,
         subject: magic_vocabulary::terms::Subject,
@@ -70,7 +101,7 @@ mod tests {
     use magic_vocabulary::logic::{Action, PutObjects};
 
     use crate::players;
-    use crate::sdk::WasmMill;
+    use crate::sdk::WasmRule;
 
     const GUEST: &[u8] =
         include_bytes!("../../tests/fixtures/wasm_mill_guest/mill_into_exile.wasm");
@@ -78,7 +109,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(11));
-        let mut wasm = WasmMill::from_wasm(GUEST, 1_000_000, 0);
+        let mut wasm = WasmRule::from_wasm(GUEST, 1_000_000, 0);
         assert_eq!(wasm.errors.len(), 0);
         let outcome = wasm.run(&[(player, 5)]).unwrap();
         assert_eq!(outcome.actions.len(), 1);
@@ -109,11 +140,8 @@ mod tests {
             .is_err(),
             "an unknown handle inside a subject is refused"
         );
-        let unknown = wasm.run(&[(player, 1)]).unwrap();
-        assert_eq!(unknown.actions.len(), 1);
-        assert_eq!(
-            outcome.actions.first().map(|action| matches!(action, Action::Put { .. })),
-            Some(true)
-        );
+        let named = WasmRule::from_wasm_for_rule("119.3", GUEST, 1_000_000, 0);
+        assert_eq!(named.id, "119.3");
+        assert_eq!(named.errors.len(), 0);
     }
 }

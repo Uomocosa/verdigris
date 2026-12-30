@@ -4,7 +4,7 @@ use crate::players;
 use crate::sdk;
 
 pub fn translate_player(
-    wasm: &sdk::WasmMill,
+    wasm: &sdk::WasmRule,
     player: PlayerId,
 ) -> Result<players::PlayerId, String> {
     let handle = u32::try_from(player.to_bits())
@@ -21,14 +21,14 @@ mod tests {
     use magic_vocabulary::terms::PlayerId;
 
     use crate::players;
-    use crate::sdk::WasmMill;
+    use crate::sdk::WasmRule;
 
     use super::translate_player;
 
     #[test]
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(9));
-        let mut wasm = WasmMill::from_wasm(&[], 10, 0);
+        let mut wasm = WasmRule::from_wasm(&[], 10, 0);
         let handle = wasm.handle_for(player);
         assert_eq!(
             translate_player(&wasm, PlayerId(Entity::from_bits(u64::from(handle)))),

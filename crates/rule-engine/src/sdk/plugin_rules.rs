@@ -1,9 +1,12 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::system::IntoSystem;
+use bevy::prelude::App;
 use derive_more::{Deref, DerefMut};
 
+use crate::events;
 use crate::sdk;
 use crate::sdk::traits::into_outcome::IntoOutcome;
+use crate::{Rule, SettleEvents, StateBasedActions, TriggerStack};
 
 #[derive(Default, Deref, DerefMut)]
 pub struct PluginRules {
@@ -27,11 +30,126 @@ impl PluginRules {
     }
 
     pub fn replace_mill_with_wasm(&mut self, wasm: &[u8], fuel: u64, switch: u32) {}
+
+    pub fn replace_with_wasm(&mut self, id: &str, wasm: &[u8], fuel: u64) {}
+
+    pub fn add_with_wasm(&mut self, event: &str, wasm: &[u8], fuel: u64) {}
 }
 
 #[rustfmt::skip]
 impl PluginRules {
     pub fn remove(&mut self, id: &str) { self.changes.push(sdk::PluginChange::Remove { id: id.to_owned() }); }
+}
+
+#[atomic_delegates]
+impl PluginRules {
+    pub(crate) fn add_guest(app: &mut App, guest: sdk::WasmRule) {}
+
+    pub(crate) fn install_wasm(
+        app: &mut App,
+        schedule: sdk::RuleSchedule,
+        set: Option<&'static str>,
+        guest_id: &str,
+        event: &str,
+    ) {
+    }
+}
+
+impl PluginRules {
+    pub(crate) fn add_to_schedule<C, M>(
+        app: &mut App,
+        schedule: sdk::RuleSchedule,
+        system: C,
+        set: &'static str,
+    ) where
+        C: bevy::ecs::schedule::IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, M>,
+    {
+        match schedule {
+            sdk::RuleSchedule::Update => {
+                app.add_systems(bevy::prelude::Update, system.in_set(Rule(set)));
+            }
+            sdk::RuleSchedule::StateBasedActions => {
+                app.add_systems(StateBasedActions, system.in_set(Rule(set)));
+            }
+            sdk::RuleSchedule::SettleEvents => {
+                app.add_systems(SettleEvents, system.in_set(Rule(set)));
+            }
+            sdk::RuleSchedule::TriggerStack => {
+                app.add_systems(TriggerStack, system.in_set(Rule(set)));
+            }
+        }
+    }
+
+    pub(crate) fn carry_performed<S, Out, Marker>(
+        app: &mut App,
+        schedule: sdk::RuleSchedule,
+        set: &'static str,
+        system: S,
+        event: &str,
+    ) where
+        S: IntoSystem<(), Out, Marker> + Send + 'static,
+        Out: IntoOutcome + Send + Sync + 'static,
+    {
+        match event {
+            "life" => Self::add_to_schedule(
+                app,
+                schedule,
+                system.pipe(sdk::bevy_systems::carry_life_changes::carry_life_changes::<Out>),
+                set,
+            ),
+            "mill" => Self::add_to_schedule(
+                app,
+                schedule,
+                system.pipe(sdk::bevy_systems::carry_events::carry_events::<events::Mill, Out>),
+                set,
+            ),
+            "draw" => Self::add_to_schedule(
+                app,
+                schedule,
+                system.pipe(sdk::bevy_systems::carry_events::carry_events::<events::Draw, Out>),
+                set,
+            ),
+            "damage" => Self::add_to_schedule(
+                app,
+                schedule,
+                system
+                    .pipe(sdk::bevy_systems::carry_events::carry_events::<events::DealDamage, Out>),
+                set,
+            ),
+            "move-to-zone" => Self::add_to_schedule(
+                app,
+                schedule,
+                system
+                    .pipe(sdk::bevy_systems::carry_events::carry_events::<events::MoveToZone, Out>),
+                set,
+            ),
+            "discard" => Self::add_to_schedule(
+                app,
+                schedule,
+                system.pipe(sdk::bevy_systems::carry_events::carry_events::<events::Discard, Out>),
+                set,
+            ),
+            "destroy" => Self::add_to_schedule(
+                app,
+                schedule,
+                system.pipe(sdk::bevy_systems::carry_events::carry_events::<events::Destroy, Out>),
+                set,
+            ),
+            "sacrifice" => Self::add_to_schedule(
+                app,
+                schedule,
+                system
+                    .pipe(sdk::bevy_systems::carry_events::carry_events::<events::Sacrifice, Out>),
+                set,
+            ),
+            _ => Self::add_to_schedule(
+                app,
+                schedule,
+                system.pipe(sdk::bevy_systems::carry_state_based::carry_state_based::<Out>),
+                set,
+            ),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -50,7 +168,9 @@ mod tests {
         rules.add(mill_into_exile);
         rules.remove("704.5j");
         rules.replace_mill_with_wasm(&[], 10, 0);
-        assert_eq!(rules.changes.len(), 4);
+        rules.replace_with_wasm("119.3", &[], 10);
+        rules.add_with_wasm("life", &[], 10);
+        assert_eq!(rules.changes.len(), 6);
         no_changes(&mut PluginRules::default());
     }
 }

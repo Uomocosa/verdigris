@@ -12,6 +12,12 @@ impl IntoOutcome for Outcome {
     }
 }
 
+impl IntoOutcome for (Outcome, Vec<sdk::PendingQuestion>) {
+    fn into_outcome(self) -> (Outcome, Vec<sdk::PendingQuestion>) {
+        self
+    }
+}
+
 impl IntoOutcome for Result<Outcome, sdk::Waiting> {
     fn into_outcome(self) -> (Outcome, Vec<sdk::PendingQuestion>) {
         match self {

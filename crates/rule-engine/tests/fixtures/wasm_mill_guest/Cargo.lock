@@ -1292,6 +1292,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "verdigris-plugin"
+version = "0.0.2"
+dependencies = [
+ "atomic-delegate-macros",
+ "bevy",
+ "derive_more",
+ "magic-vocabulary",
+ "postcard",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1367,6 +1380,8 @@ dependencies = [
  "bevy",
  "magic-vocabulary",
  "postcard",
+ "serde",
+ "verdigris-plugin",
 ]
 
 [[package]]

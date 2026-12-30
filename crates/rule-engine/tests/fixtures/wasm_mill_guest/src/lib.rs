@@ -1,54 +1,29 @@
-//! Guest side of the wasm-mill trial: a plugin rule written with `magic-vocabulary`, plus
-//! the wire shim the host calls.
+//! Guest side of the wasm-mill trial, generalised: one guest that runs any
+//! rule the host hands it events for, through the `verdigris-plugin` author
+//! API (`Guest::per_event` fans the moment's events out inside the plugin).
 //!
-//! Wire, both ways postcard bytes:
-//! input:  `(switch, Vec<Mill>)` — the mill events, each naming its player by the
-//!         handle the host issued (a `PlayerId` whose entity bits are the handle;
-//!         the guest never sees a real entity)
-//! output: `magic_vocabulary::logic::Outcome`
+//! Wire: input `(switch, Call)` postcard bytes — `Call` is
+//! `{ events: Vec<EventById>, game }`, each event naming its player (or
+//! object) by the handle the host issued; output `Reply` postcard bytes.
 //!
-//! `switch` is host-supplied for the misbehaving-plugin tests only: 0 run the rule,
-//! 1 loop forever, 2 panic, 3 return an unknown player handle, 4 allocate far more
-//! memory than the host allows.
+//! `switch` is host-supplied for the misbehaving-plugin tests only: 0 run
+//! the rule, 1 loop forever, 2 panic, 3 return an unknown player handle, 4
+//! allocate far more memory than the host allows, 5 run the rule (the
+//! lose-life pilot), 6 return an unknown event id, 7 return an unknown
+//! number id, 8 return an unknown state id.
 
 use bevy::prelude::Entity;
-use magic_vocabulary::events::{LoseLife, Mill};
-use magic_vocabulary::logic::Outcome;
-use magic_vocabulary::prelude::{put, top, EXILE, LIBRARY};
-use magic_vocabulary::terms::{Subject, Zone};
+use magic_vocabulary::events::{GainLife, LoseLife, Mill};
+use magic_vocabulary::logic::event::Event as _;
+use magic_vocabulary::logic::{Action, EventById, Outcome};
+use magic_vocabulary::prelude::{EXILE, LIBRARY, put, top};
+use magic_vocabulary::terms::{ComponentId, EventId, Subject, Zone};
+use verdigris_plugin::{Call, Guest, Reply};
 
-/// What the host handed the guest: the mill events to resolve. (In a plugin `Events`
-/// cannot be the engine's Bevy type; this small one holds what the host sends.)
-pub struct Events {
-    mills: Vec<Mill>,
+pub fn mill_into_exile(mill: Mill) -> Outcome {
+    put(top(mill.amount).of(LIBRARY.of(mill.player))).into(EXILE.of(mill.player))
 }
 
-pub trait EventList: Sized {
-    fn take(events: &Events) -> Vec<Self>;
-}
-
-impl EventList for Mill {
-    fn take(events: &Events) -> Vec<Self> {
-        events.mills.clone()
-    }
-}
-
-impl Events {
-    pub fn resolve<E: EventList>(&mut self) -> Vec<E> {
-        E::take(self)
-    }
-}
-
-/// The rule an author writes. Mill, but into exile.
-pub fn mill_into_exile(mut events: Events) -> Outcome {
-    events
-        .resolve::<Mill>()
-        .into_iter()
-        .map(|mill| put(top(mill.amount).of(LIBRARY.of(mill.player))).into(EXILE.of(mill.player)))
-        .collect()
-}
-
-/// The rule an author writes for 119.3: it receives its event as a plain parameter.
 pub fn lose_life_rule(loss: LoseLife) -> Outcome {
     let LoseLife {
         player,
@@ -58,6 +33,11 @@ pub fn lose_life_rule(loss: LoseLife) -> Outcome {
     } = loss;
     drop(then);
     player.life().decrease(amount)
+}
+
+pub fn gain_life_rule(gain: GainLife) -> Outcome {
+    let GainLife { player, amount } = gain;
+    player.life().increase(amount)
 }
 
 #[no_mangle]
@@ -71,49 +51,84 @@ pub extern "C" fn verdigris_alloc(len: u32) -> u32 {
 #[no_mangle]
 pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
     let input = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
-    let (switch, mills, losses): (u32, Vec<Mill>, Vec<magic_vocabulary::logic::EventById>) =
-        postcard::from_bytes(input).unwrap_or_default();
+    let (switch, call): (u32, Call) =
+        postcard::from_bytes(input).unwrap_or((0, Call::default()));
     match switch {
         1 => loop {
             std::hint::spin_loop();
         },
         2 => panic!("guest panic (trial switch 2)"),
         4 => {
-            // 64 MiB, four times the host's 16 MiB memory limit.
             let huge = vec![1_u8; 64 * 1024 * 1024];
             std::hint::black_box(huge.iter().sum::<u8>());
         }
         _ => {}
     }
-    let mut outcome = if switch == 5 {
-        losses
-            .into_iter()
-            .filter_map(|event| match (event.player(), event.amount()) {
-                (Some(player), Some(amount)) => Some(lose_life_rule(LoseLife::by(player, amount))),
-                _ => None,
-            })
-            .collect()
-    } else {
-        mill_into_exile(Events { mills })
+    let call_bytes = postcard::to_allocvec(&call).unwrap_or_default();
+    let mut reply_bytes = match switch {
+        6 => postcard::to_allocvec(&Reply {
+            outcome: Outcome {
+                actions: vec![Action::Event {
+                    event: EventById {
+                        id: EventId("999.9/bogus"),
+                        args: Vec::new(),
+                    },
+                }],
+            },
+            questions: Vec::new(),
+        })
+        .unwrap_or_default(),
+        7 => postcard::to_allocvec(&Reply {
+            outcome: Outcome {
+                actions: vec![Action::ChangeNumber {
+                    subject: Entity::from_bits(1),
+                    number: ComponentId("999/bogus"),
+                    delta: 1,
+                }],
+            },
+            questions: Vec::new(),
+        })
+        .unwrap_or_default(),
+        8 => postcard::to_allocvec(&Reply {
+            outcome: Outcome {
+                actions: vec![Action::Becomes {
+                    subject: Entity::from_bits(1),
+                    state: ComponentId("999/bogus"),
+                    held: true,
+                }],
+            },
+            questions: Vec::new(),
+        })
+        .unwrap_or_default(),
+        _ if call.events.iter().any(|event| event.id == Mill::ID) => {
+            Guest::per_event::<Mill, _>(&call_bytes, mill_into_exile)
+        }
+        _ if call.events.iter().any(|event| event.id == GainLife::ID) => {
+            Guest::per_event::<GainLife, _>(&call_bytes, gain_life_rule)
+        }
+        _ => Guest::per_event::<LoseLife, _>(&call_bytes, lose_life_rule),
     };
     if switch == 3 {
-        for action in &mut outcome.actions {
-            if let magic_vocabulary::logic::Action::Put {
-                zone:
-                    Zone::Owned {
-                        of: Subject::One(entity),
-                        ..
-                    },
-                ..
-            } = action
-            {
-                *entity = magic_vocabulary::terms::ArgRef::Entity(Entity::from_bits(424_242));
+        if let Ok(mut reply) = postcard::from_bytes::<Reply>(&reply_bytes) {
+            for action in &mut reply.outcome.actions {
+                if let Action::Put {
+                    zone:
+                        Zone::Owned {
+                            of: Subject::One(entity),
+                            ..
+                        },
+                    ..
+                } = action
+                {
+                    *entity =
+                        magic_vocabulary::terms::ArgRef::Entity(Entity::from_bits(424_242));
+                }
             }
+            reply_bytes = postcard::to_allocvec(&reply).unwrap_or_default();
         }
     }
-    let out = postcard::to_allocvec(&outcome).unwrap_or_default();
-    let out_len = out.len() as u64;
-    let boxed = out.into_boxed_slice();
+    let out_len = reply_bytes.len() as u64;
+    let boxed = reply_bytes.into_boxed_slice();
     let out_ptr = Box::leak(boxed).as_ptr() as u64;
     out_ptr | (out_len << 32)
 }

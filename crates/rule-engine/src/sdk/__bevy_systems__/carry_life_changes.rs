@@ -1,0 +1,31 @@
+use bevy::prelude::{In, MessageReader, MessageWriter};
+use magic_vocabulary::logic::event::Event;
+
+use crate::Did;
+use crate::Resolve;
+use crate::events;
+use crate::sdk::{Actor, traits::into_outcome::IntoOutcome};
+
+pub fn carry_life_changes<Out: IntoOutcome>(
+    In(out): In<Out>,
+    mut losses: MessageReader<Resolve<events::LoseLife>>,
+    mut gains: MessageReader<Resolve<events::GainLife>>,
+    mut did_losses: MessageWriter<Did<events::LoseLife>>,
+    mut did_gains: MessageWriter<Did<events::GainLife>>,
+    mut actor: Actor,
+) {
+    let lost: Vec<events::LoseLife> = losses.read().map(|loss| (**loss).clone()).collect();
+    let gained: Vec<events::GainLife> = gains.read().map(|gain| **gain).collect();
+    let (outcome, _questions) = out.into_outcome();
+    actor.execute(&outcome, events::LoseLife::ID);
+    for loss in lost {
+        if loss.amount > 0 {
+            did_losses.write(Did(loss));
+        }
+    }
+    for gain in gained {
+        if gain.amount > 0 {
+            did_gains.write(Did(gain));
+        }
+    }
+}

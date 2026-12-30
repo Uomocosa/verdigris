@@ -1,4 +1,4 @@
-use bevy::ecs::system::IntoSystem;
+use bevy::ecs::system::IntoSystem as _;
 use bevy::prelude::{App, IntoScheduleConfigs, Update};
 
 use crate::Rule;
@@ -10,14 +10,17 @@ pub fn replace_mill_with_wasm(rules: &mut sdk::PluginRules, wasm: &[u8], fuel: u
     rules.changes.push(sdk::PluginChange::Replace {
         id: String::from("701.17a"),
         apply: Box::new(move |app: &mut App| {
-            app.insert_resource(sdk::WasmMill::from_wasm(&wasm, fuel, switch));
+            sdk::PluginRules::add_guest(
+                app,
+                sdk::WasmRule::from_wasm_for_rule("701.17a", &wasm, fuel, switch),
+            );
             app.add_systems(
                 Update,
                 sdk::bevy_systems::mill_system::mill_system
                     .pipe(
                         sdk::bevy_systems::carry_events::carry_events::<
                             events::Mill,
-                            magic_vocabulary::logic::Outcome,
+                            (magic_vocabulary::logic::Outcome, Vec<sdk::PendingQuestion>),
                         >,
                     )
                     .in_set(Rule("701.17a")),
@@ -29,7 +32,6 @@ pub fn replace_mill_with_wasm(rules: &mut sdk::PluginRules, wasm: &[u8], fuel: u
 #[cfg(test)]
 mod tests {
     use crate::sdk::PluginRules;
-    use magic_vocabulary::logic::Outcome;
 
     use super::replace_mill_with_wasm;
 
@@ -38,6 +40,5 @@ mod tests {
         let mut rules = PluginRules::default();
         replace_mill_with_wasm(&mut rules, &[], 10, 0);
         assert_eq!(rules.changes.len(), 1);
-        let _ = Outcome::nothing();
     }
 }

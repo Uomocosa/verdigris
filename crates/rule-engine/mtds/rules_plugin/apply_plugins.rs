@@ -4,23 +4,45 @@ use bevy::prelude::{App, Update};
 use crate::Rule;
 use crate::SettleEvents;
 use crate::StateBasedActions;
+use crate::TriggerStack;
 use crate::sdk;
 
 pub fn apply_plugins(app: &mut App, plugins: &[sdk::Plugin]) -> Result<(), sdk::ApplyError> {
     let remove_rule =
         |app: &mut App, placement: sdk::RulePlacement| -> Result<usize, sdk::ApplyError> {
             let unknown = || sdk::ApplyError::UnknownRule(placement.id.to_owned());
-            match placement.schedule {
-                sdk::RuleSchedule::Update => app
-                    .remove_systems_in_set(Update, Rule(placement.id), RemoveSystemsOnly)
-                    .map_err(|_| unknown()),
-                sdk::RuleSchedule::StateBasedActions => app
-                    .remove_systems_in_set(StateBasedActions, Rule(placement.id), RemoveSystemsOnly)
-                    .map_err(|_| unknown()),
-                sdk::RuleSchedule::SettleEvents => app
-                    .remove_systems_in_set(SettleEvents, Rule(placement.id), RemoveSystemsOnly)
-                    .map_err(|_| unknown()),
+            let mut removed_any = false;
+            let mut total = 0_usize;
+            for (set, schedule) in placement.places {
+                let removed = match schedule {
+                    sdk::RuleSchedule::Update => {
+                        app.remove_systems_in_set(Update, Rule(set), RemoveSystemsOnly)
+                    }
+                    sdk::RuleSchedule::StateBasedActions => {
+                        app.remove_systems_in_set(StateBasedActions, Rule(set), RemoveSystemsOnly)
+                    }
+                    sdk::RuleSchedule::SettleEvents => {
+                        app.remove_systems_in_set(SettleEvents, Rule(set), RemoveSystemsOnly)
+                    }
+                    sdk::RuleSchedule::TriggerStack => {
+                        app.remove_systems_in_set(TriggerStack, Rule(set), RemoveSystemsOnly)
+                    }
+                };
+                match removed {
+                    Ok(count) => {
+                        total = total.saturating_add(count);
+                        removed_any = removed_any || count > 0;
+                    }
+                    Err(_) => {
+                        if !removed_any
+                            && placement.places.first().is_some_and(|(first, _)| *first == *set)
+                        {
+                            return Err(unknown());
+                        }
+                    }
+                }
             }
+            Ok(total)
         };
     let mut collected = sdk::PluginRules::default();
     for plugin in plugins {
@@ -33,6 +55,22 @@ pub fn apply_plugins(app: &mut App, plugins: &[sdk::Plugin]) -> Result<(), sdk::
                     return Err(sdk::ApplyError::UnknownRule(id));
                 };
                 remove_rule(app, placement)?;
+                apply(app);
+            }
+            sdk::PluginChange::WasmReplace { id, apply } => {
+                let Some(placement) = sdk::RulePlacement::of(&id) else {
+                    return Err(sdk::ApplyError::UnknownRule(id));
+                };
+                if placement.performed().is_none() {
+                    return Err(sdk::ApplyError::NotReplaceable(id));
+                }
+                remove_rule(app, placement)?;
+                apply(app);
+            }
+            sdk::PluginChange::AddWithWasm { event, apply } => {
+                if !sdk::RulePlacement::is_performed_event(&event) {
+                    return Err(sdk::ApplyError::UnknownRule(event));
+                }
                 apply(app);
             }
             sdk::PluginChange::Add { apply } => {
@@ -348,7 +386,7 @@ mod tests {
             p1.cast(tome_scour).targeting(p2).pass_priority(),
             p2.pass_priority(),
         ])?;
-        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        let errors = game.app.world().resource::<sdk::WasmGuests>().errors_for("701.17a");
         assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
         assert_eq!(game.player(p2).cards_in(EXILE).count(), 5);
         assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 0);
@@ -382,7 +420,7 @@ mod tests {
         assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 5);
         assert_eq!(game.player(p2).cards_in(EXILE).count(), 0);
         assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 0);
-        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        let errors = game.app.world().resource::<sdk::WasmGuests>().errors_for("701.17a");
         assert!(
             errors.iter().any(|error| error.contains("701.17a") && error.contains("fuel")),
             "errors: {errors:?}"
@@ -412,7 +450,7 @@ mod tests {
         ])?;
         assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 5);
         assert_eq!(game.player(p2).cards_in(EXILE).count(), 0);
-        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        let errors = game.app.world().resource::<sdk::WasmGuests>().errors_for("701.17a");
         assert!(
             errors.iter().any(|error| error.contains("701.17a")),
             "errors: {errors:?}"
@@ -443,7 +481,7 @@ mod tests {
         ])?;
         assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 5);
         assert_eq!(game.player(p2).cards_in(EXILE).count(), 0);
-        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        let errors = game.app.world().resource::<sdk::WasmGuests>().errors_for("701.17a");
         assert!(
             errors.iter().any(|error| error.contains("701.17a") && error.contains("424242")),
             "errors: {errors:?}"
@@ -459,7 +497,7 @@ mod tests {
         let (mut game, [p1, _p2]) =
             MockGame::builder().plugins(&[wasm_looping_plugin]).players([P1, P2]);
         game.play([p1.pass_priority()])?;
-        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        let errors = game.app.world().resource::<sdk::WasmGuests>().errors_for("701.17a");
         assert_eq!(
             errors.len(),
             0,
@@ -491,7 +529,7 @@ mod tests {
         assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 5);
         assert_eq!(game.player(p2).cards_in(EXILE).count(), 0);
         assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 0);
-        let errors = &game.app.world().resource::<sdk::WasmMill>().errors;
+        let errors = game.app.world().resource::<sdk::WasmGuests>().errors_for("701.17a");
         assert!(
             errors.iter().any(|error| error.contains("701.17a")),
             "errors: {errors:?}"
@@ -520,6 +558,178 @@ mod tests {
         assert!(
             game.has_lost(p1),
             "a made-up house rule: more cards in hand than life loses 1 life, repeatedly until 0"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_generically_replaced_life_rule_still_writes_did_so_triggers_see_the_loss() -> TestResult {
+        fn lose_life_natively(mut events: sdk::Events) -> Outcome {
+            events
+                .resolve::<events::LoseLife>()
+                .iter()
+                .map(|loss| loss.player.life().decrease(loss.amount))
+                .collect()
+        }
+        fn plugin(rules: &mut sdk::PluginRules) {
+            rules.replace("119.3", lose_life_natively);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .plugins(&[plugin])
+            .players([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2]);
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.player(p2).life(), 17);
+        assert!(
+            game.did_rows::<events::LoseLife>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Int(3)),
+            "603.2: a trigger on losing life reads Did<LoseLife> from the replacement"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn removing_the_layers_rule_removes_every_layers_run() {
+        fn plugin(rules: &mut sdk::PluginRules) {
+            rules.remove("613.1");
+        }
+        let mut app = App::new();
+        app.add_plugins(RulesPlugin);
+        apply_plugins(&mut app, &[plugin]).unwrap();
+        assert!(matches!(
+            app.remove_systems_in_set(Update, Rule("613.1/after-turn"), RemoveSystemsOnly),
+            Ok(0)
+        ));
+        assert!(matches!(
+            app.remove_systems_in_set(Update, Rule("613.1/after-turn-end"), RemoveSystemsOnly),
+            Ok(0)
+        ));
+        assert!(matches!(
+            app.remove_systems_in_set(crate::SettleEvents, Rule("613.1"), RemoveSystemsOnly),
+            Ok(0)
+        ));
+    }
+
+    #[test]
+    fn removing_603_3d_removes_the_trigger_stack_rule() {
+        fn plugin(rules: &mut sdk::PluginRules) {
+            rules.remove("603.3d");
+        }
+        let mut app = App::new();
+        app.add_plugins(RulesPlugin);
+        apply_plugins(&mut app, &[plugin]).unwrap();
+        assert!(matches!(
+            app.remove_systems_in_set(crate::TriggerStack, Rule("603.3d"), RemoveSystemsOnly),
+            Ok(0)
+        ));
+    }
+
+    #[test]
+    fn a_wasm_plugin_replaces_the_life_rule_and_still_writes_did() -> TestResult {
+        fn wasm_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_with_wasm("119.3", WASM_MILL, 1_000_000);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .plugins(&[wasm_plugin])
+            .players([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2]);
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let errors = game.app.world().resource::<sdk::WasmGuests>().errors_for("119.3");
+        assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
+        assert_eq!(game.player(p2).life(), 17);
+        assert!(
+            game.did_rows::<events::LoseLife>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Int(3))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_plugin_for_an_unknown_rule_is_refused_at_load() {
+        fn wasm_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_with_wasm("999.9", WASM_MILL, 1_000_000);
+        }
+        let (game, [_p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([P1, P2]);
+        assert_eq!(
+            game.plugin_error,
+            Some(sdk::ApplyError::UnknownRule(String::from("999.9")))
+        );
+    }
+
+    #[test]
+    fn a_wasm_plugin_for_a_rule_with_no_event_is_refused_at_load() {
+        fn wasm_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_with_wasm("704.5j", WASM_MILL, 1_000_000);
+        }
+        let (game, [_p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([P1, P2]);
+        assert_eq!(
+            game.plugin_error,
+            Some(sdk::ApplyError::NotReplaceable(String::from("704.5j")))
+        );
+    }
+
+    #[test]
+    fn an_added_wasm_rule_runs_beside_the_native_one_on_its_event() -> TestResult {
+        fn wasm_plugin(rules: &mut sdk::PluginRules) {
+            rules.add_with_wasm("life", WASM_MILL, 1_000_000);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .plugins(&[wasm_plugin])
+            .players([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2]);
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let errors = game.app.world().resource::<sdk::WasmGuests>().errors_for("added:life");
+        assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
+        assert_eq!(
+            game.player(p2).life(),
+            14,
+            "native 119.3 loses 3 and the added WASM rule loses 3 more"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn an_added_wasm_rule_for_an_unknown_event_is_refused_at_load() {
+        fn wasm_plugin(rules: &mut sdk::PluginRules) {
+            rules.add_with_wasm("bogus", WASM_MILL, 1_000_000);
+        }
+        let (game, [_p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([P1, P2]);
+        assert_eq!(
+            game.plugin_error,
+            Some(sdk::ApplyError::UnknownRule(String::from("bogus")))
+        );
+    }
+
+    #[test]
+    fn a_wasm_plugin_naming_an_unknown_event_is_refused_and_the_game_goes_on() -> TestResult {
+        fn wasm_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 6);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([GRIZZLY_BEARS, WALKING_CORPSE]),
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 2);
+        let errors = game.app.world().resource::<sdk::WasmGuests>().errors_for("701.17a");
+        assert!(
+            errors.iter().any(|error| error.contains("unknown event")),
+            "errors: {errors:?}"
         );
         Ok(())
     }

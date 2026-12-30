@@ -1,7 +1,7 @@
 use crate::players;
 use crate::sdk;
 
-pub fn handle_for(wasm: &mut sdk::WasmMill, player: players::PlayerId) -> u32 {
+pub fn handle_for(wasm: &mut sdk::WasmRule, player: players::PlayerId) -> u32 {
     if let Some(handle) = wasm.handle_by_player.get(&player) {
         return *handle;
     }
@@ -17,14 +17,14 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::players;
-    use crate::sdk::WasmMill;
+    use crate::sdk::WasmRule;
 
     use super::handle_for;
 
     #[test]
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(5));
-        let mut wasm = WasmMill::from_wasm(&[], 10, 0);
+        let mut wasm = WasmRule::from_wasm(&[], 10, 0);
         assert_eq!(handle_for(&mut wasm, player), 1);
         assert_eq!(handle_for(&mut wasm, player), 1);
     }

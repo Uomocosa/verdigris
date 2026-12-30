@@ -31,6 +31,16 @@ pub fn execute(actor: &mut sdk::Actor, outcome: &Outcome, cause: rules::EventId)
                     actor.life_losses.write(Attempt(loss));
                 }
             }
+            Action::Event { event } if event.id == events::GainLife::ID => {
+                if let (Some(player), Some(amount)) = (event.player(), event.amount()) {
+                    actor.life_gains.write(Attempt(events::GainLife { player, amount }));
+                }
+            }
+            Action::Event { event } if event.id == events::WinGame::ID => {
+                if let Some(player) = event.player() {
+                    actor.wins.write(Attempt(events::WinGame { player }));
+                }
+            }
             Action::Event { event } => {
                 bevy::log::trace!(target: "verdigris::plugin", id = ?event.id, "an event by id the host does not carry yet is not announced");
             }

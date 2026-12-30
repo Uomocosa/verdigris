@@ -4,25 +4,17 @@ use magic_vocabulary::logic::Outcome;
 
 use crate::Resolve;
 use crate::events;
-use crate::players;
 use crate::sdk;
 
+#[must_use]
 pub fn mill_system(
     mut mills: MessageReader<Resolve<events::Mill>>,
-    mut wasm: ResMut<sdk::WasmMill>,
-) -> Outcome {
-    let collected: Vec<(players::PlayerId, u32)> =
-        mills.read().map(|mill| (mill.player, mill.amount)).collect();
+    mut guests: ResMut<sdk::WasmGuests>,
+) -> sdk::CarriedOutcome {
+    let collected: Vec<magic_vocabulary::logic::EventById> =
+        mills.read().map(|mill| sdk::WasmRule::by_id(&**mill)).collect();
     if collected.is_empty() {
-        return Outcome::nothing();
+        return (Outcome::nothing(), Vec::new());
     }
-    match wasm.run(&collected) {
-        Ok(outcome) => outcome,
-        Err(error) => {
-            let named = format!("701.17a wasm rule: {error}");
-            bevy::log::error!(target: "verdigris::701.17a", "{named}");
-            wasm.errors.push(named);
-            Outcome::nothing()
-        }
-    }
+    sdk::WasmGuests::call_events(&mut guests, "701.17a", &collected)
 }

@@ -1,34 +1,42 @@
 use magic_vocabulary::datalog::Symbols;
+use magic_vocabulary::logic::event::Event as _;
 use magic_vocabulary::logic::{Action, ArgValue, Outcome, PutObjects};
 use magic_vocabulary::terms;
 use serde::Deserialize;
 
 use crate::sdk;
 
-pub fn decode(wasm: &mut sdk::WasmMill, bytes: &[u8]) -> Result<Outcome, String> {
+pub fn decode(wasm: &mut sdk::WasmRule, bytes: &[u8]) -> Result<sdk::CarriedOutcome, String> {
     let (read, left) = Symbols::with_name_budget(wasm.name_budget_left, || {
         let mut deserializer = postcard::Deserializer::from_bytes(bytes);
-        let outcome = Outcome::deserialize(sdk::DepthLimitedDeserializer::new(&mut deserializer))
-            .map_err(|error| format!("the guest output is not an outcome: {error}"))?;
+        let reply = verdigris_plugin::Reply::deserialize(sdk::DepthLimitedDeserializer::new(
+            &mut deserializer,
+        ))
+        .map_err(|error| format!("the guest output is not a reply: {error}"))?;
+        let questions = reply.questions;
+        let outcome = reply.outcome;
         let rest = deserializer
             .finalize()
             .map_err(|error| format!("the guest output is not an outcome: {error}"))?;
         if !rest.is_empty() {
             return Err(String::from("the guest output has trailing bytes"));
         }
-        Ok(outcome)
+        Ok((outcome, questions))
     });
     wasm.name_budget_left = left;
-    let outcome = read?;
+    let (outcome, guest_questions) = read?;
+    wasm.validate(&outcome)?;
     let mut actions = Vec::new();
     for action in outcome.actions {
         actions.push(match action {
             Action::Put { objects, zone } => Action::Put {
                 objects: match objects {
-                    PutObjects::Cards(_) => {
-                        return Err(String::from(
-                            "the guest named specific cards, which it was never handed",
-                        ));
+                    PutObjects::Cards(cards) => {
+                        let mut translated = Vec::new();
+                        for card in cards {
+                            translated.push(wasm.translate_entity(card)?);
+                        }
+                        PutObjects::Cards(translated)
                     }
                     PutObjects::TopOf { zone, count } => PutObjects::TopOf {
                         zone: wasm.translate_zone(zone)?,
@@ -38,6 +46,18 @@ pub fn decode(wasm: &mut sdk::WasmMill, bytes: &[u8]) -> Result<Outcome, String>
                 zone: wasm.translate_zone(zone)?,
             },
             Action::Event { event } => {
+                if !matches!(
+                    event.id,
+                    magic_vocabulary::events::LoseGame::ID
+                        | magic_vocabulary::events::LoseLife::ID
+                        | magic_vocabulary::events::GainLife::ID
+                        | magic_vocabulary::events::WinGame::ID
+                ) {
+                    return Err(format!(
+                        "{} wasm rule: the guest named unknown event {:?}: refused",
+                        wasm.id, event.id
+                    ));
+                }
                 let mut args = Vec::new();
                 for (id, value) in event.args {
                     let value = match value {
@@ -45,7 +65,14 @@ pub fn decode(wasm: &mut sdk::WasmMill, bytes: &[u8]) -> Result<Outcome, String>
                             ArgValue::Player(wasm.translate_player(player)?)
                         }
                         ArgValue::Entity(entity) => {
-                            ArgValue::Entity(*wasm.translate_player(terms::PlayerId(entity))?)
+                            ArgValue::Entity(wasm.translate_entity(entity)?)
+                        }
+                        ArgValue::Entities(entities) => {
+                            let mut translated = Vec::new();
+                            for entity in entities {
+                                translated.push(wasm.translate_entity(entity)?);
+                            }
+                            ArgValue::Entities(translated)
                         }
                         other => other,
                     };
@@ -75,33 +102,75 @@ pub fn decode(wasm: &mut sdk::WasmMill, bytes: &[u8]) -> Result<Outcome, String>
             },
         });
     }
-    Ok(Outcome { actions })
+    let questions = wasm.translate_questions(guest_questions)?;
+    Ok((Outcome { actions }, questions))
 }
 
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
+    use magic_vocabulary::logic::Outcome;
     use magic_vocabulary::prelude::{EXILE, LIBRARY, put, top};
+    use magic_vocabulary::terms;
 
     use crate::players;
-    use crate::sdk::WasmMill;
+    use crate::sdk::WasmRule;
 
     use super::decode;
 
     #[test]
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(9));
-        let mut wasm = WasmMill::from_wasm(&[], 10, 0);
+        let mut wasm = WasmRule::from_wasm(&[], 10, 0);
         let handle = wasm.handle_for(player);
         let guest_player = magic_vocabulary::terms::PlayerId(Entity::from_bits(u64::from(handle)));
         let outcome = put(top(5).of(LIBRARY.of(guest_player))).into(EXILE.of(guest_player));
-        let bytes = postcard::to_allocvec(&outcome).unwrap();
-        let decoded = decode(&mut wasm, &bytes).unwrap();
+        let bytes = postcard::to_allocvec(&verdigris_plugin::Reply {
+            outcome,
+            questions: Vec::new(),
+        })
+        .unwrap();
+        let (decoded, _questions) = decode(&mut wasm, &bytes).unwrap();
         assert_eq!(decoded.actions.len(), 1);
         assert_eq!(
             decoded,
             put(top(5).of(LIBRARY.of(player))).into(EXILE.of(player))
         );
+        let unknowns = [
+            Outcome {
+                actions: vec![magic_vocabulary::logic::Action::Event {
+                    event: magic_vocabulary::logic::EventById {
+                        id: terms::EventId("999.9/bogus"),
+                        args: Vec::new(),
+                    },
+                }],
+            },
+            Outcome {
+                actions: vec![magic_vocabulary::logic::Action::ChangeNumber {
+                    subject: Entity::from_bits(u64::from(handle)),
+                    number: terms::ComponentId("999/bogus"),
+                    delta: 1,
+                }],
+            },
+            Outcome {
+                actions: vec![magic_vocabulary::logic::Action::Becomes {
+                    subject: Entity::from_bits(u64::from(handle)),
+                    state: terms::ComponentId("999/bogus"),
+                    held: true,
+                }],
+            },
+        ];
+        for unknown in unknowns {
+            let bytes = postcard::to_allocvec(&verdigris_plugin::Reply {
+                outcome: unknown,
+                questions: Vec::new(),
+            })
+            .unwrap();
+            assert!(
+                decode(&mut wasm, &bytes).is_err(),
+                "unknown guest ids are refused"
+            );
+        }
         assert!(
             decode(&mut wasm, &[0x80]).is_err(),
             "truncated bytes are refused"
@@ -121,7 +190,11 @@ mod tests {
             )),
         };
         let named = put(top(1).of(named_zone)).into(EXILE.of(guest_player));
-        let named_bytes = postcard::to_allocvec(&named).unwrap();
+        let named_bytes = postcard::to_allocvec(&verdigris_plugin::Reply {
+            outcome: named,
+            questions: Vec::new(),
+        })
+        .unwrap();
         wasm.name_budget_left = 0;
         assert!(
             decode(&mut wasm, &named_bytes).is_err(),

@@ -37,8 +37,10 @@ mod tests {
         let module = module.unwrap();
         let input = postcard::to_allocvec(&(
             0_u32,
-            Vec::<magic_vocabulary::events::Mill>::new(),
-            Vec::<magic_vocabulary::logic::EventById>::new(),
+            verdigris_plugin::Call {
+                events: Vec::new(),
+                game: verdigris_plugin::Game::default(),
+            },
         ))
         .unwrap();
         let bytes = WasmGuest::call(&module, 1_000_000, &input, 1_000_000).unwrap();
@@ -46,15 +48,18 @@ mod tests {
         let handle_player = magic_vocabulary::terms::PlayerId(bevy::prelude::Entity::from_bits(1));
         let loss_input = postcard::to_allocvec(&(
             5_u32,
-            Vec::<magic_vocabulary::events::Mill>::new(),
-            vec![magic_vocabulary::logic::EventById::lose_life(
-                handle_player,
-                3,
-            )],
+            verdigris_plugin::Call {
+                events: vec![magic_vocabulary::logic::EventById::lose_life(
+                    handle_player,
+                    3,
+                )],
+                game: verdigris_plugin::Game::default(),
+            },
         ))
         .unwrap();
         let loss_bytes = WasmGuest::call(&module, 1_000_000, &loss_input, 1_000_000).unwrap();
-        let outcome: magic_vocabulary::logic::Outcome = postcard::from_bytes(&loss_bytes).unwrap();
+        let reply: verdigris_plugin::Reply = postcard::from_bytes(&loss_bytes).unwrap();
+        let outcome = reply.outcome;
         assert_eq!(
             outcome.actions,
             vec![magic_vocabulary::logic::Action::ChangeNumber {

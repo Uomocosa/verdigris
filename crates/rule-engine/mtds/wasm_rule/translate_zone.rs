@@ -2,7 +2,7 @@ use magic_vocabulary::terms::{ArgRef, PlayerId, Zone};
 
 use crate::sdk;
 
-pub fn translate_zone(wasm: &sdk::WasmMill, zone: Zone) -> Result<Zone, String> {
+pub fn translate_zone(wasm: &sdk::WasmRule, zone: Zone) -> Result<Zone, String> {
     match zone {
         Zone::Owned { name, of } => Ok(Zone::Owned {
             name,
@@ -25,14 +25,14 @@ mod tests {
     use magic_vocabulary::terms::Zone;
 
     use crate::players;
-    use crate::sdk::WasmMill;
+    use crate::sdk::WasmRule;
 
     use super::translate_zone;
 
     #[test]
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(9));
-        let mut wasm = WasmMill::from_wasm(&[], 10, 0);
+        let mut wasm = WasmRule::from_wasm(&[], 10, 0);
         let handle = wasm.handle_for(player);
         let guest_player = magic_vocabulary::terms::PlayerId(Entity::from_bits(u64::from(handle)));
         assert_eq!(

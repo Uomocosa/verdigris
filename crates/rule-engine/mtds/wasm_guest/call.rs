@@ -72,8 +72,10 @@ mod tests {
         let module = module.unwrap();
         let input = postcard::to_allocvec(&(
             0_u32,
-            Vec::<magic_vocabulary::events::Mill>::new(),
-            Vec::<magic_vocabulary::logic::EventById>::new(),
+            verdigris_plugin::Call {
+                events: Vec::new(),
+                game: verdigris_plugin::Game::default(),
+            },
         ))
         .unwrap();
         let bytes = call(&module, 1_000_000, &input, 1_000_000).unwrap();
