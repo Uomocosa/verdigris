@@ -15,7 +15,7 @@ pub fn candidate_legality(
     let mut reasons: Vec<rules::Why> = Vec::new();
     for id in restriction_ids {
         if derived.contains(
-            &datalog::Solver::VIOLATES,
+            &datalog::VIOLATES,
             &[Value::Sym(symbol), card, holder, Value::Sym(id.card)],
         ) {
             reasons.push(rules::Why::Restriction(id));

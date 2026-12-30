@@ -1,4 +1,7 @@
+use bevy::prelude::Entity;
+
 use crate::BoardLayout;
+use crate::LifeMotion;
 use crate::views;
 use crate::{BoardSnapshot, PlayerSnapshot};
 
@@ -9,6 +12,10 @@ pub fn player_area(
     on_hover: views::HoverResolver,
     layout: &BoardLayout,
     is_opponent: bool,
+    hidden: Vec<Entity>,
+    life_motion: Option<LifeMotion>,
+    life_elapsed_ms: u32,
+    pulse_elapsed_ms: u32,
 ) -> views::PlayerArea {
     views::PlayerArea {
         player: player.id,
@@ -20,6 +27,10 @@ pub fn player_area(
         hand: player.hand.clone(),
         is_opponent,
         has_priority: board.priority_player == Some(player.id),
+        hidden,
+        life_motion,
+        life_elapsed_ms,
+        pulse_elapsed_ms,
         on_card_click: Some(on_card_click),
         on_hover: Some(on_hover),
         layout: layout.clone(),
@@ -43,7 +54,18 @@ mod tests {
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let no_click: views::CardClickResolver = Rc::new(|_, _, _| {});
         let no_hover: views::HoverResolver = Rc::new(|_, _, _| {});
-        let area = player_area(&view.snapshot, player, no_click, no_hover, &layout, false);
+        let area = player_area(
+            &view.snapshot,
+            player,
+            no_click,
+            no_hover,
+            &layout,
+            false,
+            Vec::new(),
+            None,
+            0,
+            0,
+        );
         assert_eq!(area.hand.len(), 7);
         assert!(!area.is_opponent);
     }
@@ -72,6 +94,10 @@ mod tests {
                 Rc::clone(&no_hover),
                 &layout,
                 seat == 1,
+                Vec::new(),
+                None,
+                0,
+                0,
             );
             assert_eq!(area.has_priority, expected, "nobody has priority");
         }
@@ -83,10 +109,25 @@ mod tests {
             Rc::clone(&no_hover),
             &layout,
             false,
+            Vec::new(),
+            None,
+            0,
+            0,
         );
         assert!(mine.has_priority);
         board.priority_player = Some(board.players[1].id);
-        let opponent = player_area(&board, &board.players[1], no_click, no_hover, &layout, true);
+        let opponent = player_area(
+            &board,
+            &board.players[1],
+            no_click,
+            no_hover,
+            &layout,
+            true,
+            Vec::new(),
+            None,
+            0,
+            0,
+        );
         assert!(opponent.has_priority);
         let mine = player_area(
             &board,
@@ -95,6 +136,10 @@ mod tests {
             Rc::new(|_, _, _| {}),
             &layout,
             false,
+            Vec::new(),
+            None,
+            0,
+            0,
         );
         assert!(!mine.has_priority);
     }

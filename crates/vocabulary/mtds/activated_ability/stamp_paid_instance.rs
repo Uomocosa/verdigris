@@ -9,8 +9,10 @@ pub fn stamp_paid_instance(
         terms::ActivatedAbility::Effect {
             effect,
             instructions,
+            keyword,
             ..
         } => {
+            *keyword = Some(id);
             effect.stamp_paid_instance(id, instance);
             if let Some(condition) = &mut instructions.only_if {
                 condition.stamp_paid_instance(id, instance);
@@ -46,16 +48,23 @@ mod tests {
                 only_if: Some(logic::Condition::PaidAdditionalCost(id, 0)),
                 limit: terms::ActivationLimit::Unlimited,
             },
+            keyword: None,
         };
         stamp_paid_instance(&mut ability, id, 1);
         let terms::ActivatedAbility::Effect {
             effect,
             instructions,
+            keyword,
             ..
         } = &ability
         else {
             panic!("the ability stays an effect ability");
         };
+        assert_eq!(
+            *keyword,
+            Some(id),
+            "the stamping keyword is the ability's keyword"
+        );
         assert_eq!(
             effect.as_ref(),
             &card_text::draw(terms::Amount::PaidAdditionalCost {

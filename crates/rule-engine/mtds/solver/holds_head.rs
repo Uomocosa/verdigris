@@ -6,10 +6,7 @@ use crate::datalog;
 pub fn holds_head(index: usize) -> Atom {
     Atom {
         rel: datalog::Solver::holds_name(index),
-        terms: vec![
-            Term::Var(datalog::Solver::X_VAR),
-            Term::Var(datalog::Solver::Y_VAR),
-        ],
+        terms: vec![Term::Var(datalog::X_VAR), Term::Var(datalog::Y_VAR)],
     }
 }
 
@@ -28,10 +25,7 @@ mod tests {
             holds_head(2),
             Atom {
                 rel: Rel("holds_2"),
-                terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
-                ],
+                terms: vec![Term::Var(datalog::X_VAR), Term::Var(datalog::Y_VAR),],
             }
         );
     }

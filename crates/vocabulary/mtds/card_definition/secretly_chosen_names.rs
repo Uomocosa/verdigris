@@ -19,19 +19,19 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        use crate::COMMAND;
+        use crate::COMMAND_ZONE;
         use crate::card_text::secretly_choose_names;
 
         let conspiracy = cards::conspiracy("Immediate Action").keyword(keywords::hidden_agenda());
         assert_eq!(
             conspiracy.secretly_chosen_names(),
-            Some(secretly_choose_names(1).when_put_into(COMMAND).face_down()),
+            Some(secretly_choose_names(1).when_put_into(COMMAND_ZONE).face_down()),
             "702.106a: as you put this conspiracy card into the command zone, turn it face down and secretly choose a card name"
         );
         let double = cards::conspiracy("Summoner's Bond").keyword(keywords::double_agenda());
         assert_eq!(
             double.secretly_chosen_names(),
-            Some(secretly_choose_names(2).when_put_into(COMMAND).face_down()),
+            Some(secretly_choose_names(2).when_put_into(COMMAND_ZONE).face_down()),
             "702.106f: secretly name two different cards rather than one"
         );
         let id_only = cards::conspiracy("Immediate Action").keyword(logic::Keyword::from_plain(

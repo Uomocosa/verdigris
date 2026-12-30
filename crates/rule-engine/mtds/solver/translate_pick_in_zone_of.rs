@@ -24,9 +24,9 @@ pub fn translate_pick_in_zone_of(
                 _ => return Err(untranslatable()),
             };
             Ok(vec![vec![Literal::Pos(Atom {
-                rel: datalog::Solver::IN_ZONE,
+                rel: datalog::IN_ZONE,
                 terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::X_VAR),
                     Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
                     Term::Val(Value::Entity(holder.to_bits())),
                 ],
@@ -35,7 +35,7 @@ pub fn translate_pick_in_zone_of(
         rules::Players::All if matches!(zone, ZoneName::Exile | ZoneName::Stack) => {
             Ok(vec![datalog::Solver::shared_zone_literals(
                 zone,
-                datalog::Solver::X_VAR,
+                datalog::X_VAR,
             )])
         }
         _ => Err(untranslatable()),
@@ -73,9 +73,9 @@ mod tests {
                     context,
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {
-                    rel: datalog::Solver::IN_ZONE,
+                    rel: datalog::IN_ZONE,
                     terms: vec![
-                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::X_VAR),
                         Term::Val(Value::Sym("Graveyard")),
                         Term::Val(Value::Entity(p1.id.to_bits())),
                     ],

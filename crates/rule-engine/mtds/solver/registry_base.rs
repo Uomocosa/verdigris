@@ -37,7 +37,7 @@ pub fn registry_base<E: DatalogEvent>() -> Vec<Rule> {
                 &shape,
                 &card,
                 &holder,
-                datalog::Solver::X_VAR,
+                datalog::X_VAR,
                 &candidate.head,
                 &mut scratch,
                 &mut scratch_next,
@@ -52,20 +52,20 @@ pub fn registry_base<E: DatalogEvent>() -> Vec<Rule> {
                     rel: if is_activation {
                         datalog::Solver::WAIVED_ACTIVATE
                     } else {
-                        datalog::Solver::WAIVED
+                        datalog::WAIVED
                     },
                     terms: if is_activation {
                         vec![
-                            Term::Var(datalog::Solver::X_VAR),
-                            Term::Var(datalog::Solver::Y_VAR),
+                            Term::Var(datalog::X_VAR),
+                            Term::Var(datalog::Y_VAR),
                             Term::Var(datalog::Solver::ABILITY_VAR),
                             Term::Val(Value::Sym(restriction.id.card)),
                         ]
                     } else {
                         vec![
                             Term::Val(Value::Sym(*E::ID)),
-                            Term::Var(datalog::Solver::X_VAR),
-                            Term::Var(datalog::Solver::Y_VAR),
+                            Term::Var(datalog::X_VAR),
+                            Term::Var(datalog::Y_VAR),
                             Term::Val(Value::Sym(restriction.id.card)),
                         ]
                     },
@@ -73,8 +73,8 @@ pub fn registry_base<E: DatalogEvent>() -> Vec<Rule> {
             }
             let mut head_terms = vec![
                 Term::Val(Value::Sym(*E::ID)),
-                Term::Var(datalog::Solver::X_VAR),
-                Term::Var(datalog::Solver::Y_VAR),
+                Term::Var(datalog::X_VAR),
+                Term::Var(datalog::Y_VAR),
             ];
             if is_activation {
                 head_terms.push(Term::Var(datalog::Solver::ABILITY_VAR));
@@ -82,7 +82,7 @@ pub fn registry_base<E: DatalogEvent>() -> Vec<Rule> {
             head_terms.push(Term::Val(Value::Sym(restriction.id.card)));
             out.push(Rule {
                 head: Atom {
-                    rel: datalog::Solver::VIOLATES,
+                    rel: datalog::VIOLATES,
                     terms: head_terms,
                 },
                 body,
@@ -117,7 +117,7 @@ mod tests {
         assert!(
             activation.iter().any(|rule| rule.body.iter().any(|literal| matches!(
                 literal,
-                frogmyr::Literal::Pos(atom) if *atom.rel == *vocabulary::datalog::constants::EVENT_ARG
+                frogmyr::Literal::Pos(atom) if *atom.rel == *datalog::EVENT_ARG
             ))),
             "the cached base keeps 602.5a's per-query permanent_symbols condition"
         );
@@ -176,11 +176,11 @@ mod tests {
             vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::OBJECT,
-                    terms: vec![Term::Var(datalog::Solver::X_VAR)],
+                    terms: vec![Term::Var(datalog::X_VAR)],
                 }),
                 Literal::Pos(Atom {
                     rel: datalog::Solver::PLAYER_FACT,
-                    terms: vec![Term::Var(datalog::Solver::Y_VAR)],
+                    terms: vec![Term::Var(datalog::Y_VAR)],
                 }),
             ],
             "the discarded card is an object and its owner is a player"
@@ -221,12 +221,12 @@ mod tests {
             );
         }
         for held in ["creature", "summoning_sick"] {
-            let _ = base.add(datalog::Solver::HAS, vec![card, Value::Sym(held)]);
+            let _ = base.add(datalog::HAS, vec![card, Value::Sym(held)]);
         }
         let violates = |permanent_symbols: i64, waived: Option<i64>, ability: i64| {
             let mut facts = base.clone();
             let _ = facts.add(
-                vocabulary::datalog::constants::EVENT_ARG,
+                datalog::EVENT_ARG,
                 vec![
                     Value::Sym("permanent_symbols"),
                     Value::Int(permanent_symbols),
@@ -245,7 +245,7 @@ mod tests {
                 Value::Int(ability),
                 sick,
             ];
-            program.evaluate(&facts).unwrap().contains(&datalog::Solver::VIOLATES, &key)
+            program.evaluate(&facts).unwrap().contains(&datalog::VIOLATES, &key)
         };
         assert_eq!(
             (

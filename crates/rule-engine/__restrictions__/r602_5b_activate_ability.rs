@@ -86,7 +86,7 @@ fn translated_rules() -> Vec<Rule> {
             &restriction.condition,
             &rules::ArgRef::Arg(Activate::PERMANENT),
             &rules::ArgRef::Arg(Activate::PLAYER),
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut rules,
             &mut next,
@@ -94,11 +94,11 @@ fn translated_rules() -> Vec<Rule> {
         .unwrap();
         rules.push(Rule {
             head: Atom {
-                rel: datalog::Solver::VIOLATES,
+                rel: datalog::VIOLATES,
                 terms: vec![
                     Term::Val(Value::Sym(*events::Activate::ID)),
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::X_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Var(datalog::Solver::ABILITY_VAR),
                     Term::Val(Value::from(restriction.id)),
                 ],
@@ -109,8 +109,8 @@ fn translated_rules() -> Vec<Rule> {
                 Literal::Neg(Atom {
                     rel: datalog::Solver::WAIVED_ACTIVATE,
                     terms: vec![
-                        Term::Var(datalog::Solver::X_VAR),
-                        Term::Var(datalog::Solver::Y_VAR),
+                        Term::Var(datalog::X_VAR),
+                        Term::Var(datalog::Y_VAR),
                         Term::Var(datalog::Solver::ABILITY_VAR),
                         Term::Val(Value::from(restriction.id)),
                     ],
@@ -129,7 +129,7 @@ fn violates(id: rules::RestrictionId, facts: &Facts) -> bool {
     .evaluate(facts)
     .unwrap()
     .contains(
-        &datalog::Solver::VIOLATES,
+        &datalog::VIOLATES,
         &[
             Value::Sym(*events::Activate::ID),
             CARD,

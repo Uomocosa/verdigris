@@ -8,7 +8,7 @@ use vocabulary_macros::EventArgs;
 pub use crate::events::sacrifice_request::SacrificeRequest;
 
 /// Choice id for choosing a permanent to sacrifice (CR 701.21a).
-pub const SACRIFICE: terms::ChoiceId = terms::ChoiceId("701.21a/sacrifice");
+pub const CHOOSE_SACRIFICES: terms::ChoiceId = terms::ChoiceId("701.21a/sacrifice");
 /// Restriction: the chosen object is not a permanent (CR 701.21a).
 pub const NOT_A_PERMANENT: logic::RestrictionId = logic::RestrictionId::rule("701.21a/permanent");
 

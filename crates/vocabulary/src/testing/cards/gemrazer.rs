@@ -9,7 +9,7 @@ pub const GEMRAZER: testing::ReferenceCard = testing::ReferenceCard {
             reach(),
             trample(),
             whenever(
-                THIS.provided(MUTATE),
+                THIS.provided(MUTATES),
                 |_| destroy(target(
                     1,
                     (artifact() | enchantment()) & controlled_by(OPPONENT)

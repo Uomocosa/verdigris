@@ -15,7 +15,7 @@ pub fn action_for_choice(
     let actions::Choice::Pick(pick) = &host.game.pending_choice()? else {
         return None;
     };
-    if pick.id != events::discard::DISCARD || zone != zones::ZoneName::Hand {
+    if pick.id != events::discard::CHOOSE_DISCARDS || zone != zones::ZoneName::Hand {
         return None;
     }
     let chooser: Entity = *pick.player;

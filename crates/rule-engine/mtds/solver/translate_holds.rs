@@ -32,7 +32,7 @@ pub fn translate_holds(
             if subject != L::SOURCE_VAR {
                 return atom;
             }
-            let terms = [L::X_VAR, L::Y_VAR, L::SOURCE_VAR];
+            let terms = [datalog::X_VAR, datalog::Y_VAR, L::SOURCE_VAR];
             Atom {
                 rel: atom.rel,
                 terms: terms.into_iter().map(Term::Var).collect(),
@@ -77,7 +77,11 @@ pub fn translate_holds(
                 Ok(head)
             }
             rules::Condition::Of(entity, inner) if *entity == *card || *entity == *holder => {
-                let subject = if *entity == *card { L::X_VAR } else { L::Y_VAR };
+                let subject = if *entity == *card {
+                    datalog::X_VAR
+                } else {
+                    datalog::Y_VAR
+                };
                 recursion(inner, card, holder, subject, candidate, holds, next_hold)
             }
             rules::Condition::Of(rules::ArgRef::SourceOf(id), inner)
@@ -165,7 +169,7 @@ mod tests {
             &rules::has_priority(events::Play::PLAYER),
             &CARD,
             &HOLDER,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -180,8 +184,8 @@ mod tests {
                 body: vec![
                     Literal::Pos(candidate),
                     Literal::Pos(Atom {
-                        rel: datalog::Solver::PRIORITY,
-                        terms: vec![Term::Var(datalog::Solver::Y_VAR)],
+                        rel: datalog::PRIORITY,
+                        terms: vec![Term::Var(datalog::Y_VAR)],
                     }),
                 ],
             }]
@@ -198,7 +202,7 @@ mod tests {
             &sky_court,
             &blocker,
             &attacker,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut sky_holds,
             &mut sky_next,
@@ -209,7 +213,7 @@ mod tests {
             sky_holds.iter().any(|rule| rule.body.contains(&Literal::Pos(Atom {
                 rel: datalog::Solver::CONSIDERED_HAS_KEYWORD,
                 terms: vec![
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Val(Value::Sym(*keywords::flying().id)),
                 ],
             }))),
@@ -232,7 +236,7 @@ mod tests {
             vec![Value::Sym("sky"), Value::Sym("ground")],
         );
         let _ = facts.add(
-            datalog::Solver::HAS_KEYWORD,
+            datalog::HAS_KEYWORD,
             vec![Value::Sym("sky"), Value::Sym(*keywords::flying().id)],
         );
         let derived = program.evaluate(&facts).unwrap();
@@ -253,7 +257,7 @@ mod tests {
             &quality,
             &card,
             &holder,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -265,7 +269,7 @@ mod tests {
             holds[1].body.contains(&Literal::Pos(Atom {
                 rel: datalog::Solver::SOURCE_OF,
                 terms: vec![
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Var(datalog::Solver::SOURCE_VAR),
                 ],
             })),
@@ -293,7 +297,7 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -326,7 +330,7 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -367,7 +371,7 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -400,7 +404,7 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -418,8 +422,8 @@ mod tests {
                     Literal::Pos(Atom {
                         rel: datalog::Solver::CONSIDERED_CARD_TYPE,
                         terms: vec![
-                            Term::Var(datalog::Solver::X_VAR),
-                            Term::Val(Value::Sym(datalog::Solver::LAND)),
+                            Term::Var(datalog::X_VAR),
+                            Term::Val(Value::Sym(datalog::LAND)),
                         ],
                     }),
                 ],
@@ -468,7 +472,7 @@ mod tests {
                 &condition,
                 &CARD,
                 &HOLDER,
-                datalog::Solver::X_VAR,
+                datalog::X_VAR,
                 &candidate,
                 &mut golden,
                 &mut golden_next,
@@ -499,7 +503,7 @@ mod tests {
                 &condition,
                 &CARD,
                 &HOLDER,
-                datalog::Solver::X_VAR,
+                datalog::X_VAR,
                 &candidate,
                 &mut holds,
                 &mut next_hold,
@@ -514,7 +518,7 @@ mod tests {
             );
             for creature in creatures {
                 let _ = facts.add(
-                    datalog::Solver::CARD_TYPE,
+                    datalog::CARD_TYPE,
                     vec![
                         Value::Sym(creature),
                         Value::Sym(datalog::Solver::card_type_name(cards::CardType::Creature)),
@@ -550,7 +554,7 @@ mod tests {
                 &condition,
                 &CARD,
                 &HOLDER,
-                datalog::Solver::X_VAR,
+                datalog::X_VAR,
                 &candidate,
                 &mut holds,
                 &mut next_hold,
@@ -565,7 +569,7 @@ mod tests {
             );
             for creature in creatures {
                 let _ = facts.add(
-                    datalog::Solver::CARD_TYPE,
+                    datalog::CARD_TYPE,
                     vec![
                         Value::Sym(creature),
                         Value::Sym(datalog::Solver::card_type_name(cards::CardType::Creature)),
@@ -609,7 +613,7 @@ mod tests {
                     &condition,
                     &CARD,
                     &HOLDER,
-                    datalog::Solver::X_VAR,
+                    datalog::X_VAR,
                     &candidate,
                     &mut holds,
                     &mut next_hold,
@@ -629,7 +633,7 @@ mod tests {
                         _ => "d",
                     };
                     let _ = facts.add(
-                        datalog::Solver::CARD_TYPE,
+                        datalog::CARD_TYPE,
                         vec![
                             Value::Sym(name),
                             Value::Sym(datalog::Solver::card_type_name(cards::CardType::Creature)),

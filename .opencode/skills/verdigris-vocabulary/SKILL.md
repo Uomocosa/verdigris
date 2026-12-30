@@ -115,6 +115,7 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "a player" | Filter (one of these players) | `PLAYER`: `target(1, PLAYER)`, `recipient().is_a(PLAYER)`, `PLAYER.provided(..)`, `PLAYER | planeswalker()` |
 | "you could begin to cast this card" (702.62a) | Condition (cast timing) | `could_begin_to_cast()` — 117.1a timing with waivers (flash, “cast as though it had flash”); 702.62c prohibitions are judged by the suspend legality, not by this atom |
 | "something that happened this turn / this combat" | Condition (history) | `happened(who.provided(EVENT)).within(THIS_TURN)`, `.within(THIS_COMBAT)` (sugar: `.this_turn()`, `.this_combat()` — same data); `.count()` after it for "how many" (`happened(permanent().provided(DIE)).within(THIS_TURN).count()`, 700.4) |
+| "as that [keyword] ability resolves" / "as the direct result of a [keyword] ability" | Condition (cause) | `by_ability(EXPLOIT)` (702.110b, 702.72c): the event's `cause` is the resolving keyword ability's id (608.2); a resolving spell or non-keyword ability writes the general resolution cause instead |
 | "you may [effect]" (603.5, 608.2d) | optional effect | `YOU.may(effect)` — Goblin Arsonist: "you may have it deal 1 damage to any target" |
 | "return .. to its owner's hand" (400.6; "return" is not a CR term) | CostOrEffect (`put`) | `put(x).into(HAND.of(OWNER))` as an effect and as a cost — ninjutsu's cost (702.49a), dash's delayed trigger (702.109a); the position decides (RATIONALE §18) |
 | "exile / sacrifice [those objects]" (701.13a, 701.21a) | CostOrEffect of several objects | `create(..).then(\|tokens\| sacrifice(tokens))`, `exile(tokens)`: the bare created-objects value, one verb for one or several objects |
@@ -123,6 +124,14 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 One idea = one word, two ideas = `&` with the constant (`spell() & CREATURE`, `permanent() & LEGENDARY`, `creature() & !black()`; the constant adds only the type, never a zone) — `.in_zone(..)` only when the card names a zone (109.2a).
 
 Every card word exists once, the short word (`tapped()`, `permanent()`, `controlled_by(YOU)`, …), used everywhere — in cards and in engine code (`!tapped()`, not `has::<Tapped>()`). `has::<C>()` / `points_to::<C>(..)` live inside such a word's definition, and where no word exists yet.
+
+| Case | What to do | Example |
+|---|---|---|
+| The same constant is needed in a second place | re-export it by name (`pub use`, never `*`), no second `const` | `datalog::OWNER` |
+| One idea in several forms | one constant, plus the `From` impls its other forms need | `YOU` |
+| Two different ideas | two names | `MUTATE` (the keyword), `MUTATES` (the event) |
+
+An event named like a keyword takes the card's phrase (`EXPLOITS_A_CREATURE`), and a question to a player starts with `CHOOSE_`.
 
 Card text follows the **current Oracle text** only, not an older printing: Ajani's Pridemate's current
 text has no "may", so its ability is not written with `YOU.may(..)`. The optional effect's choice and
@@ -188,9 +197,10 @@ Ask in this order; stop at the first "yes".
    abilities when the keyword is written (a keyword is plain data: id, abilities, redundant flag) and writes
    the named constant beside the fn (`pub const FLYING: terms::KeywordId`). A keyword that is only named is
    its constant — `with(FLYING)`, `!with(SHADOW)`, `.except(BACKUP)`, `X.has(FLYING)` — and a keyword that
-   is given stays a call (`gain(haste())`, `.keyword(flying())`); the five names taken elsewhere
-   (`EXPLOIT`, `MUTATE`, `VISIT`, `SOLVED`, `INFINITY`) are named with their module (`keywords::MUTATE`).
-   `#[keyword(ID)]` uses a const written by hand. A keyword whose
+   is given stays a call (`gain(haste())`, `.keyword(flying())`).
+   `#[keyword(ID)]` uses a const written by hand; `#[keyword("CR id", no_const)]` writes no
+   constant, for a keyword whose id no code names (solved, infinity), so the name stays free for its
+   other idea (the `SOLVED` designation, the `INFINITY` artifact type). A keyword whose
    parameter is a filter it restricts to (enchant, 702.5a) writes that filter as data
    (`THIS.targets(quality)`, a `Modification::Targets`) beside its rule change, and the reader
    reads the written data, never the keyword's id. The same shape carries a payment option

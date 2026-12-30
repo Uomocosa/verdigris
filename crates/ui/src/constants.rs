@@ -45,3 +45,8 @@ pub const MIDLINE_THICKNESS: f32 = 1.5;
 /// landscape enlarged card, centred on the midline's height; it may cover the inner
 /// edges of the creature rows but never the hovered card itself.
 pub const PORTRAIT_INSPECT_CARD_WIDTH: f32 = 300.0;
+
+/// Corner radius of a printed Magic card as a fraction of its width: a card is 63 x 88 mm
+/// and its corners are cut at a 3 mm radius (1/8 in, the print-shop standard; the MTG Wiki
+/// also cites 2.5 mm, but we use 3 mm).
+pub const CARD_CORNER_RATIO: f32 = 3.0 / 63.0;

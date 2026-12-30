@@ -23,23 +23,11 @@ impl ComponentRef {
     pub const fn relation<C: EntityComponent>() -> Self {
         Self { id: C::ID }
     }
+}
 
-    #[must_use]
-    pub fn datalog_symbol(self) -> Option<&'static str> {
-        match *self.id {
-            "creature" => Some(datalog::constants::CREATURE),
-            "on_battlefield" => Some(datalog::constants::ON_BATTLEFIELD),
-            "tapped" => Some(datalog::constants::TAPPED),
-            "summoning_sick" => Some(datalog::constants::SUMMONING_SICK),
-            "token" => Some(datalog::constants::TOKEN),
-            "commander" => Some(datalog::constants::COMMANDER),
-            "attacking" => Some(datalog::constants::ATTACKING),
-            "blocked" => Some(datalog::constants::BLOCKED),
-            "phased_out" => Some(datalog::constants::PHASED_OUT),
-            "chosen_to_attack" => Some(datalog::constants::CHOSEN_TO_ATTACK),
-            _ => None,
-        }
-    }
+#[rustfmt::skip]
+impl ComponentRef {
+    #[must_use] pub fn datalog_symbol(self) -> Option<&'static str> { datalog::constants::DATALOG_STATES.contains(&self.id).then_some(*self.id) }
 }
 
 #[rustfmt::skip]
@@ -49,6 +37,8 @@ impl std::fmt::Debug for ComponentRef {
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
+    use crate::logic::ComponentIdentity;
     use crate::terms;
 
     use super::ComponentRef;
@@ -62,30 +52,26 @@ mod tests {
         let owner = ComponentRef::relation::<terms::Owner>();
         assert_eq!(owner.id, terms::ComponentId("owner"));
         assert_eq!(format!("{tapped:?}"), "tapped");
+        for state in datalog::constants::DATALOG_STATES {
+            let component = ComponentRef { id: *state };
+            assert_eq!(component.datalog_symbol(), Some(**state));
+        }
         assert_eq!(
             ComponentRef::of::<terms::Creature>().datalog_symbol(),
-            Some("creature")
-        );
-        assert_eq!(
-            ComponentRef::of::<terms::OnBattlefield>().datalog_symbol(),
-            Some("on_battlefield")
+            Some(*terms::Creature::ID)
         );
         assert_eq!(
             ComponentRef::of::<terms::Tapped>().datalog_symbol(),
-            Some("tapped")
-        );
-        assert_eq!(
-            ComponentRef::of::<terms::SummoningSick>().datalog_symbol(),
-            Some("summoning_sick")
-        );
-        assert_eq!(
-            ComponentRef::of::<terms::Token>().datalog_symbol(),
-            Some("token")
+            Some(*terms::Tapped::ID)
         );
         assert_eq!(
             ComponentRef::of::<terms::Attacking>().datalog_symbol(),
-            Some("attacking")
+            Some(*terms::Attacking::ID)
         );
         assert_eq!(ComponentRef::of::<terms::Owner>().datalog_symbol(), None);
+        assert_eq!(
+            ComponentRef::of::<crate::logic::CardDefinition>().datalog_symbol(),
+            None
+        );
     }
 }

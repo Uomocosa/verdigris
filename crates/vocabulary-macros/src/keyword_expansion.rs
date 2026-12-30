@@ -9,6 +9,7 @@ use crate::basic::structs::Ability;
 pub struct KeywordExpansion {
     id: KeywordId,
     redundant: bool,
+    no_const: bool,
     params: Vec<syn::Ident>,
     item: syn::ItemFn,
     abilities: Vec<Ability>,
@@ -16,14 +17,15 @@ pub struct KeywordExpansion {
 
 impl KeywordExpansion {
     pub(crate) fn try_from_tokens(attr: TokenStream, item: TokenStream) -> syn::Result<Self> {
-        let (id, redundant) = Self::id_from(attr)?;
+        let (id, redundant, no_const) = Self::id_from(attr)?;
         let item: syn::ItemFn = syn::parse2(item)?;
-        Self::try_from_item(id, redundant, item)
+        Self::try_from_item(id, redundant, no_const, item)
     }
 
     pub(crate) fn try_from_item(
         id: KeywordId,
         redundant: bool,
+        no_const: bool,
         item: syn::ItemFn,
     ) -> syn::Result<Self> {
         let params = Self::signature(&item)?;
@@ -31,6 +33,7 @@ impl KeywordExpansion {
         Ok(Self {
             id,
             redundant,
+            no_const,
             params,
             item,
             abilities,
@@ -42,26 +45,43 @@ impl KeywordExpansion {
         Ok(expansion.tokens())
     }
 
-    pub(crate) fn id_from(attr: TokenStream) -> syn::Result<(KeywordId, bool)> {
+    pub(crate) fn id_from(attr: TokenStream) -> syn::Result<(KeywordId, bool, bool)> {
         let args = Self::arguments(attr)?;
         match args.as_slice() {
             [] => Err(Self::error(
                 "#[keyword] needs its CR id, e.g. #[keyword(\"702.67/fortify\")], or the name of a const",
             )),
-            [id] => Ok((Self::id_of(id)?, false)),
-            [id, mark] if Self::is_redundant_mark(mark) => Ok((Self::id_of(id)?, true)),
-            [_, _] => Err(Self::error(
-                "#[keyword] takes `redundant` as its second argument, and nothing else",
-            )),
-            _ => Err(Self::error(
-                "#[keyword] takes a CR id and, optionally, `redundant`",
-            )),
+            [id, rest @ ..] => match Self::marks(rest) {
+                Some((redundant, no_const)) => Ok((Self::id_of(id)?, redundant, no_const)),
+                None => Err(Self::error(
+                    "#[keyword] takes a CR id and, optionally, `redundant` and/or `no_const`",
+                )),
+            },
         }
     }
 
-    pub(crate) fn is_redundant_mark(arg: &syn::Expr) -> bool {
+    pub(crate) fn marks(args: &[syn::Expr]) -> Option<(bool, bool)> {
+        match args {
+            [] => Some((false, false)),
+            [mark] if Self::is_mark(mark, "redundant") => Some((true, false)),
+            [mark] if Self::is_mark(mark, "no_const") => Some((false, true)),
+            [first, second]
+                if Self::is_mark(first, "redundant") && Self::is_mark(second, "no_const") =>
+            {
+                Some((true, true))
+            }
+            [first, second]
+                if Self::is_mark(first, "no_const") && Self::is_mark(second, "redundant") =>
+            {
+                Some((true, true))
+            }
+            _ => None,
+        }
+    }
+
+    pub(crate) fn is_mark(arg: &syn::Expr, name: &str) -> bool {
         match arg {
-            syn::Expr::Path(path) => path.path.is_ident("redundant"),
+            syn::Expr::Path(path) => path.path.is_ident(name),
             _ => false,
         }
     }
@@ -279,6 +299,17 @@ impl KeywordExpansion {
 
     pub(crate) fn id_parts(&self) -> (TokenStream, TokenStream) {
         let name = self.const_name();
+        if self.no_const {
+            return match &self.id {
+                KeywordId::Generated(text) => (
+                    quote! {
+                        const ID: crate::terms::KeywordId = crate::terms::KeywordId(#text);
+                    },
+                    quote!(ID),
+                ),
+                KeywordId::Given(expr) => (TokenStream::new(), quote!(#expr)),
+            };
+        }
         match &self.id {
             KeywordId::Generated(text) => (
                 quote! {
@@ -402,6 +433,37 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn test_usage_without_a_constant() {
+        let input = quote! {
+            pub fn solved(ability: logic::Ability) -> logic::Keyword {
+                THIS.has(ability)
+            }
+        };
+        let expanded = KeywordExpansion::expanded(quote!("702.169/solved", no_const), input)
+            .unwrap()
+            .to_string();
+        assert!(
+            !expanded.contains("pub const SOLVED"),
+            "no constant is written: {expanded}"
+        );
+        assert!(expanded.contains("const ID : crate :: terms :: KeywordId"));
+        assert!(expanded.contains("KeywordId (\"702.169/solved\")"));
+        assert!(expanded.contains("from_plain (ID ,"));
+        let both = KeywordExpansion::expanded(
+            quote!("702.169/solved", redundant, no_const),
+            quote! {
+                pub fn solved(ability: logic::Ability) -> logic::Keyword {
+                    THIS.has(ability)
+                }
+            },
+        )
+        .unwrap()
+        .to_string();
+        assert!(!both.contains("pub const SOLVED"));
+        assert!(both.contains(". redundant ()"));
     }
 
     #[test]

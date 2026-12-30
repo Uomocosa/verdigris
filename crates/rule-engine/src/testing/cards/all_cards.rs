@@ -330,6 +330,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TEST_DOUBLE_GIFT,
     testing::TEST_DOUBLE_TOXIC,
     testing::TEST_EAGER_WALL,
+    testing::TEST_EXPLOIT_SACRIFICE,
     testing::TEST_FIRST_STRIKE_GRANT,
     testing::TEST_FIRST_STRIKE_LORD,
     testing::TEST_FLYING_REACH,

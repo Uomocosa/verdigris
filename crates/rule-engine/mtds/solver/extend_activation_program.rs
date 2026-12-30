@@ -30,13 +30,13 @@ pub fn extend_activation_program<E: DatalogEvent>(
     let keyed = |rel: Rel| Atom {
         rel,
         terms: vec![
-            Term::Var(datalog::Solver::X_VAR),
-            Term::Var(datalog::Solver::Y_VAR),
+            Term::Var(datalog::X_VAR),
+            Term::Var(datalog::Y_VAR),
             Term::Var(datalog::Solver::ABILITY_VAR),
             Term::Var("I"),
         ],
     };
-    let mut head = keyed(datalog::Solver::VIOLATES);
+    let mut head = keyed(datalog::VIOLATES);
     head.terms.insert(0, Term::Val(Value::Sym(*E::ID)));
     program.rules.push(Rule {
         head,

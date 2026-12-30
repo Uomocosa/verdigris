@@ -21,7 +21,7 @@ pub use detach::Detach;
 
 mod exchange;
 mod exchange_request;
-pub use exchange::{EXCHANGE, Exchange, ExchangeRequest};
+pub use exchange::{CHOOSE_EXCHANGE, Exchange, ExchangeRequest};
 
 mod add_phase;
 pub use add_phase::AddPhase;
@@ -48,7 +48,7 @@ mod pair;
 pub use pair::Pair;
 
 pub mod choose_request;
-pub use choose_request::{CHOOSE, ChooseRequest};
+pub use choose_request::{CHOOSE_OBJECTS, ChooseRequest};
 
 mod become_target;
 
@@ -210,7 +210,7 @@ mod cast_during_resolution;
 pub use cast_during_resolution::CastDuringResolution;
 
 mod look_at_top;
-pub use look_at_top::{LOOK, LookAtTop};
+pub use look_at_top::{CHOOSE_LOOKED_AT_CARDS, LookAtTop};
 
 mod put_in_library;
 pub use put_in_library::PutInLibrary;
@@ -225,4 +225,4 @@ mod reveal;
 pub use reveal::Reveal;
 
 mod reveal_top;
-pub use reveal_top::{REVEAL_CAST, RevealTop};
+pub use reveal_top::{CHOOSE_REVEALED_CAST, RevealTop};

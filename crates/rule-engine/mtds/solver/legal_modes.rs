@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use bevy::prelude::Entity;
 use vocabulary::terms;
 
-use crate::TARGET;
+use crate::CHOOSE_TARGETS;
 use crate::actions;
 use crate::datalog;
 use crate::effects;
@@ -44,7 +44,7 @@ pub fn legal_modes(
             continue;
         };
         let choice = actions::PickChoice {
-            id: TARGET,
+            id: CHOOSE_TARGETS,
             player: controller,
             source: Some(spell),
             among: actions::Candidates::Matching {

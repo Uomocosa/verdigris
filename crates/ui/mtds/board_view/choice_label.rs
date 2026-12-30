@@ -10,7 +10,7 @@ pub fn choice_label(board: &BoardSnapshot) -> Option<String> {
     let seat = board.players.iter().position(|player| player.id == chooser)?;
     let label = format!("Player {}", seat.saturating_add(1));
     match choice {
-        actions::Choice::Pick(pick) if pick.id == events::discard::DISCARD => {
+        actions::Choice::Pick(pick) if pick.id == events::discard::CHOOSE_DISCARDS => {
             let count = pick.count.max;
             let noun = if count == 1 { "card" } else { "cards" };
             Some(format!("{label}: discard {count} {noun}"))

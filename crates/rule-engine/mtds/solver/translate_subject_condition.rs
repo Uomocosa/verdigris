@@ -1,3 +1,5 @@
+use vocabulary::logic::ComponentIdentity;
+
 use crate::cards;
 use crate::players;
 use crate::rules;
@@ -27,10 +29,10 @@ pub fn translate_subject_condition(
         ))),
         rules::Condition::HasDesignation(designation) => {
             let vocabulary::terms::Designation(name) = *designation;
-            Ok(Some(positive(datalog::Solver::HAS_DESIGNATION, name)))
+            Ok(Some(positive(datalog::HAS_DESIGNATION, name)))
         }
         rules::Condition::NameIs(name) => Ok(Some(positive(
-            datalog::Solver::NAME,
+            datalog::NAME,
             vocabulary::datalog::Symbols::interned_name(name.as_str()),
         ))),
         rules::Condition::Characteristic(characteristic, comparison) => {
@@ -65,28 +67,19 @@ pub fn translate_subject_condition(
             Ok(Some(vec![Literal::Pos(atom)]))
         }
         rules::Condition::Has(component) => {
-            let component_name = if *component == rules::ComponentRef::of::<cards::Creature>() {
-                datalog::Solver::CREATURE
-            } else if *component == rules::ComponentRef::of::<cards::OnBattlefield>() {
-                datalog::Solver::ON_BATTLEFIELD
-            } else if *component == rules::ComponentRef::of::<cards::Tapped>() {
-                datalog::Solver::TAPPED
-            } else if *component == rules::ComponentRef::of::<cards::SummoningSick>() {
-                datalog::Solver::SUMMONING_SICK
-            } else if *component == rules::ComponentRef::of::<cards::Commander>() {
-                vocabulary::datalog::constants::COMMANDER
-            } else if *component == rules::ComponentRef::of::<cards::CardDefinition>() {
-                vocabulary::datalog::constants::CARD_DEFINITION
-            } else if *component == rules::ComponentRef::of::<cards::Token>() {
-                "token"
-            } else if *component == rules::ComponentRef::of::<cards::Attacking>() {
-                "attacking"
-            } else if *component == rules::ComponentRef::of::<cards::Blocked>() {
-                "blocked"
+            let component_name = if *component == rules::ComponentRef::of::<cards::CardDefinition>()
+            {
+                *cards::CardDefinition::ID
+            } else if *component == rules::ComponentRef::of::<cards::PhasedOut>()
+                || *component == rules::ComponentRef::of::<cards::ChosenToAttack>()
+            {
+                return Err(datalog::TranslationError::Untranslatable(condition.clone()));
+            } else if let Some(symbol) = component.datalog_symbol() {
+                symbol
             } else {
                 return Err(datalog::TranslationError::Untranslatable(condition.clone()));
             };
-            Ok(Some(positive(datalog::Solver::HAS, component_name)))
+            Ok(Some(positive(datalog::HAS, component_name)))
         }
         rules::Condition::Subtype(subtype) => Ok(Some(positive(
             datalog::Solver::CONSIDERED_SUBTYPE,
@@ -108,6 +101,8 @@ pub fn translate_subject_condition(
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::logic::ComponentIdentity;
+
     use crate::cards;
     use crate::datalog;
     use crate::events;
@@ -135,21 +130,21 @@ mod tests {
             })]
         };
         assert_eq!(
-            translate_subject_condition(&flying, None, datalog::Solver::X_VAR),
-            Ok(Some(flying_atom(datalog::Solver::X_VAR)))
+            translate_subject_condition(&flying, None, datalog::X_VAR),
+            Ok(Some(flying_atom(datalog::X_VAR)))
         );
         assert_eq!(
-            translate_subject_condition(&flying, None, datalog::Solver::Y_VAR),
-            Ok(Some(flying_atom(datalog::Solver::Y_VAR)))
+            translate_subject_condition(&flying, None, datalog::Y_VAR),
+            Ok(Some(flying_atom(datalog::Y_VAR)))
         );
         let power_check = rules::power().is(rules::Value(3).or_more());
         assert_eq!(
-            translate_subject_condition(&power_check, None, datalog::Solver::X_VAR),
+            translate_subject_condition(&power_check, None, datalog::X_VAR),
             Ok(Some(vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CONSIDERED_CHARACTERISTIC,
                     terms: vec![
-                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::X_VAR),
                         Term::Val(Value::Sym("Power")),
                         Term::Var("N"),
                     ],
@@ -161,13 +156,13 @@ mod tests {
             translate_subject_condition(
                 &rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Land)),
                 None,
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             ),
             Ok(Some(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::CONSIDERED_CARD_TYPE,
                 terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Val(Value::Sym(datalog::Solver::LAND)),
+                    Term::Var(datalog::X_VAR),
+                    Term::Val(Value::Sym(datalog::LAND)),
                 ],
             })]))
         );
@@ -176,39 +171,28 @@ mod tests {
             translate_subject_condition(
                 &rules::Condition::from(vocabulary::card_text::color(cards::Color::Black)),
                 None,
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             ),
             Ok(Some(vec![Literal::Pos(Atom {
                 rel: color_relation,
-                terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Val(Value::Sym("Black")),
-                ],
+                terms: vec![Term::Var(datalog::X_VAR), Term::Val(Value::Sym("Black")),],
             })]))
         );
         assert_eq!(
-            translate_subject_condition(
-                &rules::has::<cards::Creature>(),
-                None,
-                datalog::Solver::X_VAR
-            ),
+            translate_subject_condition(&rules::has::<cards::Creature>(), None, datalog::X_VAR),
             Ok(Some(vec![Literal::Pos(Atom {
-                rel: datalog::Solver::HAS,
+                rel: datalog::HAS,
                 terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Val(Value::Sym(datalog::Solver::CREATURE)),
+                    Term::Var(datalog::X_VAR),
+                    Term::Val(Value::Sym(*cards::Creature::ID)),
                 ],
             })]))
         );
         assert_eq!(
-            translate_subject_condition(
-                &rules::has::<players::Player>(),
-                None,
-                datalog::Solver::X_VAR
-            ),
+            translate_subject_condition(&rules::has::<players::Player>(), None, datalog::X_VAR),
             Ok(Some(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::PLAYER_FACT,
-                terms: vec![Term::Var(datalog::Solver::X_VAR)],
+                terms: vec![Term::Var(datalog::X_VAR)],
             })]))
         );
         for condition in [
@@ -216,8 +200,35 @@ mod tests {
             rules::Condition::True,
         ] {
             assert_eq!(
-                translate_subject_condition(&condition, None, datalog::Solver::X_VAR),
+                translate_subject_condition(&condition, None, datalog::X_VAR),
                 Ok(None)
+            );
+        }
+    }
+
+    #[test]
+    fn card_definition_is_answered_and_phased_out_states_are_not() {
+        assert_eq!(
+            translate_subject_condition(
+                &rules::has::<cards::CardDefinition>(),
+                None,
+                datalog::X_VAR
+            ),
+            Ok(Some(vec![Literal::Pos(Atom {
+                rel: datalog::HAS,
+                terms: vec![
+                    Term::Var(datalog::X_VAR),
+                    Term::Val(Value::Sym(*cards::CardDefinition::ID)),
+                ],
+            })]))
+        );
+        for condition in [
+            rules::has::<cards::PhasedOut>(),
+            rules::has::<cards::ChosenToAttack>(),
+        ] {
+            assert_eq!(
+                translate_subject_condition(&condition, None, datalog::X_VAR),
+                Err(datalog::TranslationError::Untranslatable(condition.clone()))
             );
         }
     }
@@ -230,16 +241,16 @@ mod tests {
             translate_subject_condition(
                 &rules::points_to::<cards::Controller>(controller),
                 holder,
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             ),
             Ok(Some(vec![
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::CONTROLLER,
-                    terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("W"),],
+                    rel: datalog::CONTROLLER,
+                    terms: vec![Term::Var(datalog::X_VAR), Term::Var("W"),],
                 }),
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::CONTROLLER,
-                    terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("W"),],
+                    rel: datalog::CONTROLLER,
+                    terms: vec![Term::Var(datalog::Y_VAR), Term::Var("W"),],
                 }),
             ]))
         );
@@ -247,7 +258,7 @@ mod tests {
             translate_subject_condition(
                 &rules::points_to::<cards::Controller>(controller),
                 None,
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             ),
             Ok(None)
         );

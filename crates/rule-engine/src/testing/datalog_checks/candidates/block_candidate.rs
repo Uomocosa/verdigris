@@ -7,10 +7,7 @@ use crate::datalog;
 pub fn block_candidate() -> Atom {
     Atom {
         rel: datalog::Solver::BLOCK_CANDIDATE,
-        terms: vec![
-            Term::Var(datalog::Solver::X_VAR),
-            Term::Var(datalog::Solver::Y_VAR),
-        ],
+        terms: vec![Term::Var(datalog::X_VAR), Term::Var(datalog::Y_VAR)],
     }
 }
 
@@ -28,10 +25,7 @@ mod tests {
             block_candidate(),
             Atom {
                 rel: datalog::Solver::BLOCK_CANDIDATE,
-                terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
-                ],
+                terms: vec![Term::Var(datalog::X_VAR), Term::Var(datalog::Y_VAR),],
             }
         );
     }

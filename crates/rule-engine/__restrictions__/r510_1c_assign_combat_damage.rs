@@ -96,7 +96,7 @@ mod tests {
             };
             let violation = |target: bevy::prelude::Entity| {
                 (
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::AssignCombatDamage::ID),
                         Value::Entity(target.to_bits()),

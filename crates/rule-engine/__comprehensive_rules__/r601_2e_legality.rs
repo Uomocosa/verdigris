@@ -1,8 +1,9 @@
 use bevy::prelude::{Commands, Entity, Has, MessageWriter, Query, ResMut};
 
+use crate::CHOOSE_PAYMENT_CARDS;
+use crate::CHOOSE_TARGETS;
 use crate::Did;
 use crate::HAND;
-use crate::TARGET;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
@@ -13,8 +14,6 @@ use crate::rules;
 use crate::stack;
 use crate::zones;
 use vocabulary::terms;
-
-const PAY_COST_CARDS: actions::ChoiceId = actions::ChoiceId("601.2h");
 
 fn cost_part_choice(
     spell: Entity,
@@ -74,7 +73,7 @@ fn cost_part_choice(
         _ => effects::another(part.filter().cloned().unwrap_or(unpayable) & effects::in_zone(zone)),
     };
     actions::PickChoice {
-        id: PAY_COST_CARDS,
+        id: CHOOSE_PAYMENT_CARDS,
         player: controller,
         source: Some(spell),
         among: actions::Candidates::Matching {
@@ -145,7 +144,7 @@ fn target_choice(
     target: &effects::Target,
 ) -> actions::PickChoice {
     actions::PickChoice {
-        id: TARGET,
+        id: CHOOSE_TARGETS,
         player: controller,
         source: Some(spell),
         among: actions::Candidates::Matching {

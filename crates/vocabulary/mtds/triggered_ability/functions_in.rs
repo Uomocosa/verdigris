@@ -31,6 +31,7 @@ mod tests {
         let ability = functions_in(
             terms::TriggeredAbility {
                 pair: None,
+                keyword: None,
                 event: another(creature()).provided(ENTER).into(),
                 intervening_if: None,
                 effect: YOU.gain_life(1),
@@ -44,6 +45,7 @@ mod tests {
         let cast = functions_in(
             terms::TriggeredAbility {
                 pair: None,
+                keyword: None,
                 event: another(creature()).provided(ENTER).into(),
                 intervening_if: None,
                 effect: YOU.may(THIS.cast_for(cost![R])),

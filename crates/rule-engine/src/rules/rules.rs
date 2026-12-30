@@ -158,7 +158,7 @@ impl Rules<'_, '_> {
     #[must_use]
     pub fn resolve<E: vocabulary::logic::event_args::EventArgs>(
         &self,
-        reference: rules::ArgRef,
+        reference: impl Into<rules::ArgRef>,
         event: &E,
     ) -> Option<rules::ArgValue> {
     }

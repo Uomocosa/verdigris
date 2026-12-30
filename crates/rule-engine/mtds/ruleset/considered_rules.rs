@@ -10,52 +10,41 @@ pub fn considered_rules() -> Vec<Rule> {
     let two = |considered: Rel, plain: Rel| Rule {
         head: Atom {
             rel: considered,
-            terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("T")],
+            terms: vec![Term::Var(datalog::X_VAR), Term::Var("T")],
         },
         body: vec![
             Literal::Pos(Atom {
                 rel: plain,
-                terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("T")],
+                terms: vec![Term::Var(datalog::X_VAR), Term::Var("T")],
             }),
             Literal::Neg(Atom {
                 rel: datalog::Solver::CAST_FORM_CARD,
-                terms: vec![Term::Var(datalog::Solver::X_VAR)],
+                terms: vec![Term::Var(datalog::X_VAR)],
             }),
         ],
     };
     vec![
-        two(
-            datalog::Solver::CONSIDERED_CARD_TYPE,
-            datalog::Solver::CARD_TYPE,
-        ),
+        two(datalog::Solver::CONSIDERED_CARD_TYPE, datalog::CARD_TYPE),
         two(datalog::Solver::CONSIDERED_COLOR, Rel("color")),
         two(datalog::Solver::CONSIDERED_SUBTYPE, Rel("subtype")),
         two(datalog::Solver::CONSIDERED_SUPERTYPE, Rel("supertype")),
         two(
             datalog::Solver::CONSIDERED_HAS_KEYWORD,
-            datalog::Solver::HAS_KEYWORD,
+            datalog::HAS_KEYWORD,
         ),
         Rule {
             head: Atom {
                 rel: datalog::Solver::CONSIDERED_CHARACTERISTIC,
-                terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var("N"),
-                    Term::Var("V"),
-                ],
+                terms: vec![Term::Var(datalog::X_VAR), Term::Var("N"), Term::Var("V")],
             },
             body: vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CHARACTERISTIC,
-                    terms: vec![
-                        Term::Var(datalog::Solver::X_VAR),
-                        Term::Var("N"),
-                        Term::Var("V"),
-                    ],
+                    terms: vec![Term::Var(datalog::X_VAR), Term::Var("N"), Term::Var("V")],
                 }),
                 Literal::Neg(Atom {
                     rel: datalog::Solver::CAST_FORM_CARD,
-                    terms: vec![Term::Var(datalog::Solver::X_VAR)],
+                    terms: vec![Term::Var(datalog::X_VAR)],
                 }),
             ],
         },

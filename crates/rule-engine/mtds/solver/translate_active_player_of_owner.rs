@@ -14,14 +14,14 @@ pub fn translate_active_player_of_owner(
     };
     Ok(vec![
         Literal::Pos(Atom {
-            rel: datalog::Solver::OWNER,
+            rel: datalog::OWNER,
             terms: vec![
                 Term::Var(subject),
                 Term::Var(datalog::Solver::CONTROLLER_VAR),
             ],
         }),
         Literal::Pos(Atom {
-            rel: datalog::Solver::ACTIVE,
+            rel: datalog::ACTIVE,
             terms: vec![Term::Var(datalog::Solver::CONTROLLER_VAR)],
         }),
     ])
@@ -44,17 +44,17 @@ mod tests {
         let condition =
             rules::Condition::ActivePlayer(rules::ArgRef::OwnerOf(events::Activate::PERMANENT));
         assert_eq!(
-            translate_active_player_of_owner(&condition, datalog::Solver::X_VAR),
+            translate_active_player_of_owner(&condition, datalog::X_VAR),
             Ok(vec![
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::OWNER,
+                    rel: datalog::OWNER,
                     terms: vec![
-                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::X_VAR),
                         Term::Var(datalog::Solver::CONTROLLER_VAR),
                     ],
                 }),
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::ACTIVE,
+                    rel: datalog::ACTIVE,
                     terms: vec![Term::Var(datalog::Solver::CONTROLLER_VAR)],
                 }),
             ])

@@ -1,3 +1,5 @@
+use vocabulary::terms;
+
 use crate::actions;
 use crate::cards;
 
@@ -17,11 +19,17 @@ pub const GENERIC_COST_COLOR_ORDER: [cards::Color; 5] = [
     cards::Color::Green,
 ];
 
-pub const TARGET: actions::ChoiceId = actions::ChoiceId("601.2c");
+pub const CHOOSE_TARGETS: actions::ChoiceId = actions::ChoiceId("601.2c");
 
 pub const SPLICE: actions::ChoiceId = actions::ChoiceId("702.47a");
 
-pub const DEFENDING_PLAYER: actions::ChoiceId = actions::ChoiceId("507.1");
+pub const CHOOSE_DEFENDING_PLAYER: actions::ChoiceId = actions::ChoiceId("507.1");
+
+pub const CHOOSE_ASSIST: actions::ChoiceId = actions::ChoiceId("702.132a/assist");
+
+pub const CHOOSE_PAYMENT_CARDS: actions::ChoiceId = actions::ChoiceId("601.2h");
+
+pub const REVEAL_CONSPIRACY: terms::EventId = terms::EventId("702.106e/reveal-conspiracy");
 
 pub const ORDER_TRIGGERS: actions::ChoiceId = actions::ChoiceId("603.3b");
 

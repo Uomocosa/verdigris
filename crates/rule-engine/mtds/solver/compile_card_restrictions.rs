@@ -49,7 +49,7 @@ pub fn compile_card_restrictions<E: Event>(
             &datalog::Solver::bind_legality_shape(&restriction.condition),
             card,
             holder,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             candidate,
             &mut scratch,
             &mut scratch_next,
@@ -69,20 +69,20 @@ pub fn compile_card_restrictions<E: Event>(
                 rel: if is_activation {
                     datalog::Solver::WAIVED_ACTIVATE
                 } else {
-                    datalog::Solver::WAIVED
+                    datalog::WAIVED
                 },
                 terms: if is_activation {
                     vec![
-                        Term::Var(datalog::Solver::X_VAR),
-                        Term::Var(datalog::Solver::Y_VAR),
+                        Term::Var(datalog::X_VAR),
+                        Term::Var(datalog::Y_VAR),
                         Term::Var(datalog::Solver::ABILITY_VAR),
                         Term::Val(Value::Sym(restriction.id.card)),
                     ]
                 } else {
                     vec![
                         Term::Val(Value::Sym(*E::ID)),
-                        Term::Var(datalog::Solver::X_VAR),
-                        Term::Var(datalog::Solver::Y_VAR),
+                        Term::Var(datalog::X_VAR),
+                        Term::Var(datalog::Y_VAR),
                         Term::Val(Value::Sym(restriction.id.card)),
                     ]
                 },
@@ -90,8 +90,8 @@ pub fn compile_card_restrictions<E: Event>(
         }
         let mut head_terms = vec![
             Term::Val(Value::Sym(*E::ID)),
-            Term::Var(datalog::Solver::X_VAR),
-            Term::Var(datalog::Solver::Y_VAR),
+            Term::Var(datalog::X_VAR),
+            Term::Var(datalog::Y_VAR),
         ];
         if is_activation {
             head_terms.push(Term::Var(datalog::Solver::ABILITY_VAR));
@@ -100,7 +100,7 @@ pub fn compile_card_restrictions<E: Event>(
         compiled.push({
             let mut rule = Rule {
                 head: Atom {
-                    rel: datalog::Solver::VIOLATES,
+                    rel: datalog::VIOLATES,
                     terms: head_terms,
                 },
                 body,

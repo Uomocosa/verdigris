@@ -140,4 +140,14 @@ mod tests {
             "an unknown id has no table entry"
         );
     }
+
+    #[test]
+    fn every_datalog_state_has_a_component_table_entry() {
+        for state in vocabulary::datalog::constants::DATALOG_STATES {
+            assert!(
+                ComponentTable::lookup(*state).is_some(),
+                "datalog state {state:?} has no component table entry"
+            );
+        }
+    }
 }

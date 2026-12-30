@@ -70,7 +70,7 @@ fn ask_which_cards(
         };
         let zone = search.zone;
         asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
-            id: events::search::SEARCH,
+            id: events::search::CHOOSE_SEARCHED_CARDS,
             player: affected.id,
             source: Some(search.source),
             among: actions::Candidates::Matching {
@@ -106,7 +106,7 @@ fn find_chosen_cards(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != events::search::SEARCH {
+        if choice.id != events::search::CHOOSE_SEARCHED_CARDS {
             continue;
         }
         let actions::Action::Choose(chosen) = &answered.answer else {
@@ -188,7 +188,7 @@ mod tests {
             ordered: false,
         };
         let inside_search = actions::PickChoice {
-            id: events::search::SEARCH,
+            id: events::search::CHOOSE_SEARCHED_CARDS,
             player: p1.id,
             source: None,
             among: actions::Candidates::Matching {

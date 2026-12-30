@@ -4,7 +4,7 @@ use bevy::prelude::{Entity, Message};
 
 /// Choice id for an untargeted choice made while an effect resolves (608.2d), when the
 /// card names no purpose of its own.
-pub const CHOOSE: terms::ChoiceId = terms::ChoiceId("608.2d/choose");
+pub const CHOOSE_OBJECTS: terms::ChoiceId = terms::ChoiceId("608.2d/choose");
 
 /// A request for a player to choose objects while a spell or ability resolves (608.2d).
 ///

@@ -77,7 +77,7 @@ mod tests {
                 &rules::ModificationsCache::new(&answers.rules),
             );
             assert!(facts.contains(
-                &datalog::Solver::LAND_PLAY_AVAILABLE,
+                &datalog::LAND_PLAY_AVAILABLE,
                 &[Value::Entity(players::PlayerId(*p1).to_bits())]
             ));
         })

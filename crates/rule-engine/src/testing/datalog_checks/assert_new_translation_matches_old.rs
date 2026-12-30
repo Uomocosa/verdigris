@@ -61,7 +61,7 @@ fn assert_translation_matches_verdicts<E: DatalogEvent>(
     let derived = program.evaluate(&datalog::Solver::project_facts(answers, viewer)).unwrap();
     derived
         .iter()
-        .filter(|(rel, _)| *rel == datalog::Solver::VIOLATES || *rel == datalog::Solver::WAIVED)
+        .filter(|(rel, _)| *rel == datalog::VIOLATES || *rel == datalog::WAIVED)
         .map(|(rel, tuple)| (rel, tuple.to_vec()))
         .collect()
 }
@@ -96,7 +96,7 @@ mod tests {
             let verdicts = assert_new_translation_matches_old(answers, &event, viewer, 5);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Attack::ID),
                         Value::Entity(bears.to_bits()),

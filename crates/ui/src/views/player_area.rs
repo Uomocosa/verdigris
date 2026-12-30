@@ -1,8 +1,9 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
-use gpui::{App, IntoElement, RenderOnce, Window};
+use gpui::{App, IntoElement, ParentElement, RenderOnce, Window};
 
 use crate::CardSnapshot;
+use crate::LifeMotion;
 use crate::layout;
 use crate::views;
 
@@ -17,6 +18,10 @@ pub struct PlayerArea {
     pub hand: Vec<CardSnapshot>,
     pub is_opponent: bool,
     pub has_priority: bool,
+    pub hidden: Vec<Entity>,
+    pub life_motion: Option<LifeMotion>,
+    pub life_elapsed_ms: u32,
+    pub pulse_elapsed_ms: u32,
     pub on_card_click: Option<views::CardClickResolver>,
     pub on_hover: Option<views::HoverResolver>,
     pub layout: layout::BoardLayout,
@@ -27,11 +32,30 @@ impl RenderOnce for PlayerArea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {}
 }
 
+impl PlayerArea {
+    pub(crate) fn life_text(&self) -> gpui::AnyElement {
+        match &self.life_motion {
+            Some(motion) if motion.from != self.life => gpui::div()
+                .child(format!(
+                    "{}",
+                    crate::BoardMotion::life_at(motion, self.life_elapsed_ms)
+                ))
+                .into_any_element(),
+            _ => gpui::div().child(format!("{}", self.life)).into_any_element(),
+        }
+    }
+}
+
 #[atomic_delegates]
 impl PlayerArea {
     pub(crate) fn hidden_hand_strip(&self, scale_factor: f32) -> gpui::AnyElement {}
 
-    pub(crate) fn avatar_shadows(has_priority: bool, scale: f32) -> Vec<gpui::BoxShadow> {}
+    pub(crate) fn avatar_shadows(
+        has_priority: bool,
+        scale: f32,
+        strength: f32,
+    ) -> Vec<gpui::BoxShadow> {
+    }
 
     pub(crate) fn life_text_size(life: i32, scale: f32) -> f32 {}
 
@@ -81,6 +105,7 @@ mod tests {
     use lele_preview_core::scene::Kind;
 
     use crate::EngineHost;
+    use crate::LifeMotion;
     use crate::layout;
     use crate::testing;
     use crate::testing::{PlayerAreaPreviewState, PreviewElement};
@@ -89,7 +114,7 @@ mod tests {
 
     #[test]
     fn player_area_ui_png_preview() {
-        let config = testing::preview_config(1280, 400);
+        let config = testing::preview_config(1280, 800);
         let elements = [
             (PlayerAreaPreviewState::OpeningSeat, "opening seat"),
             (
@@ -113,6 +138,10 @@ mod tests {
                         hand: snapshot.hand.clone(),
                         is_opponent: false,
                         has_priority: false,
+                        hidden: Vec::new(),
+                        life_motion: None,
+                        life_elapsed_ms: 0,
+                        pulse_elapsed_ms: 0,
                         on_card_click: None,
                         on_hover: None,
                         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
@@ -127,6 +156,10 @@ mod tests {
                         hand: snapshot.hand.clone(),
                         is_opponent: true,
                         has_priority: false,
+                        hidden: Vec::new(),
+                        life_motion: None,
+                        life_elapsed_ms: 0,
+                        pulse_elapsed_ms: 0,
                         on_card_click: None,
                         on_hover: None,
                         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
@@ -141,11 +174,51 @@ mod tests {
     }
 
     #[test]
+    fn player_area_ui_mp4_preview() {
+        use lele_gpui_preview::scene::GpuiTimeline;
+
+        let config = testing::preview_config(1280, 800);
+        let elements = vec![PreviewElement {
+            label: "priority pulse and counting life".to_owned(),
+            build: Box::new(move |_cx: &mut App| {
+                let snapshot =
+                    testing::player_snapshot_for_preview(PlayerAreaPreviewState::OpeningSeat);
+                let mut area = testing::player_area_for_preview(&snapshot);
+                area.has_priority = true;
+                let live_ms = testing::PreviewMotion::live_elapsed_ms();
+                area.life_motion = Some(LifeMotion {
+                    player: snapshot.id,
+                    from: 17,
+                    to: 20,
+                    delay_ms: 0,
+                });
+                area.life = 20;
+                area.life_elapsed_ms = live_ms;
+                area.pulse_elapsed_ms = live_ms;
+                area.into_any_element()
+            }),
+        }];
+        let timeline = GpuiTimeline {
+            label: "the avatar breathes".to_owned(),
+            frames: 48,
+            fps: 30,
+            apply: testing::PreviewMotion::apply_live,
+        };
+        let scene = testing::preview_scene_with_timeline(
+            "player_area",
+            Kind::Component,
+            elements,
+            timeline,
+        );
+        scene.run(&config).expect("player area MP4 preview");
+    }
+
+    #[test]
     fn test_usage() {
         let mut host = EngineHost::new_two_player();
         let [player, _] = host.players;
         let snapshot = host.snapshot().players.first().expect("two players").clone();
-        let view = PlayerArea {
+        let mut view = PlayerArea {
             player: Entity::from(player),
             life: snapshot.life,
             library_count: snapshot.library.len(),
@@ -155,10 +228,23 @@ mod tests {
             hand: snapshot.hand,
             is_opponent: false,
             has_priority: false,
+            hidden: Vec::new(),
+            life_motion: None,
+            life_elapsed_ms: 0,
+            pulse_elapsed_ms: 0,
             on_card_click: None,
             on_hover: None,
             layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
         };
+        view.life_motion = Some(LifeMotion {
+            player: view.player,
+            from: 17,
+            to: 20,
+            delay_ms: 0,
+        });
+        view.life_elapsed_ms = 150;
+        let shown = PlayerArea::life_text(&view);
+        let _ = shown;
         assert_eq!(view.life, 20);
         assert_eq!(view.hand.len(), 7);
         assert!(!view.is_opponent);

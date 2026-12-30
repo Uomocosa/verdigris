@@ -16,19 +16,19 @@ pub fn count_part_literals(
     match part {
         rules::Condition::PointsTo(_, rules::ArgRef::DefendingPlayerOf(id)) => {
             let attacker = if rules::ArgRef::Arg(*id) == *card {
-                datalog::Solver::X_VAR
+                datalog::X_VAR
             } else if rules::ArgRef::Arg(*id) == *holder {
-                datalog::Solver::Y_VAR
+                datalog::Y_VAR
             } else {
                 return Err(datalog::TranslationError::Untranslatable(part.clone()));
             };
             Ok(vec![
                 Literal::Pos(Atom {
-                    rel: vocabulary::datalog::constants::ATTACKING_PLAYER,
+                    rel: datalog::ATTACKING_PLAYER,
                     terms: vec![Term::Var(attacker), Term::Var(DEFENDING)],
                 }),
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::CONTROLLER,
+                    rel: datalog::CONTROLLER,
                     terms: vec![Term::Var(counted_object), Term::Var(DEFENDING)],
                 }),
             ])
@@ -66,11 +66,11 @@ mod tests {
             literals,
             vec![
                 Literal::Pos(Atom {
-                    rel: vocabulary::datalog::constants::ATTACKING_PLAYER,
-                    terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("D"),],
+                    rel: datalog::ATTACKING_PLAYER,
+                    terms: vec![Term::Var(datalog::X_VAR), Term::Var("D"),],
                 }),
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::CONTROLLER,
+                    rel: datalog::CONTROLLER,
                     terms: vec![Term::Var("O"), Term::Var("D")],
                 }),
             ]

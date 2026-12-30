@@ -225,7 +225,7 @@ fn reveal_the_cards(
             })
             .collect();
         let choice = actions::PickChoice {
-            id: events::REVEAL_CAST,
+            id: events::CHOOSE_REVEALED_CAST,
             player: reveal.player,
             source: Some(reveal.source),
             among: actions::Candidates::Fixed(BTreeSet::from_iter(castable.iter().copied())),
@@ -260,7 +260,7 @@ fn take_the_pick_answer(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != events::REVEAL_CAST {
+        if choice.id != events::CHOOSE_REVEALED_CAST {
             continue;
         }
         let Some(position) = pending.iter().position(|entry| {

@@ -20,9 +20,9 @@ use crate::zones;
 /// # Notes
 ///
 /// The look is an event of its own (`events::LookAtTop`). The player who looks picks one of the
-/// looked-at cards (“one of them”, the `LOOK` choice, exactly one, from the top N in library
-/// order); the follow-up is then applied once, with the picked card first and the others after
-/// it (`ArgRef::LookedOne`, `ArgRef::LookedRest`). Whether the rest are shuffled is the
+/// looked-at cards (“one of them”, the `CHOOSE_LOOKED_AT_CARDS` choice, exactly one, from the top N
+/// in library order); the follow-up is then applied once, with the picked card first and the others
+/// after it (`ArgRef::LookedOne`, `ArgRef::LookedRest`). Whether the rest are shuffled is the
 /// follow-up put's own word (702.75a “in a random order”, 701.24a), not the look's: the look
 /// hands the follow-up the picked card first and the others after it, in library order. The
 /// follow-up waits for the pick through the same
@@ -86,7 +86,7 @@ fn ask_which_card(
             continue;
         }
         asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
-            id: events::LOOK,
+            id: events::CHOOSE_LOOKED_AT_CARDS,
             player: look.player,
             source: Some(look.source),
             among: actions::Candidates::Checked {
@@ -120,7 +120,7 @@ fn find_picked_card(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != events::LOOK {
+        if choice.id != events::CHOOSE_LOOKED_AT_CARDS {
             continue;
         }
         let actions::Action::Choose(chosen) = &answered.answer else {

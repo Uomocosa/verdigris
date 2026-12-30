@@ -70,7 +70,7 @@ fn ask_which_permanent(
             continue;
         };
         let choice = actions::PickChoice {
-            id: events::sacrifice::SACRIFICE,
+            id: events::sacrifice::CHOOSE_SACRIFICES,
             player: affected.id,
             source: Some(request.source),
             among: actions::Candidates::Matching {
@@ -114,7 +114,7 @@ fn sacrifice_chosen_permanent(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != events::sacrifice::SACRIFICE {
+        if choice.id != events::sacrifice::CHOOSE_SACRIFICES {
             continue;
         }
         let actions::Action::Choose(chosen) = &answered.answer else {

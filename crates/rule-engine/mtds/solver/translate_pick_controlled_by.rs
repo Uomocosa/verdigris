@@ -23,8 +23,8 @@ pub fn translate_pick_controlled_by(
     };
     let you = Term::Val(Value::Entity(you.to_bits()));
     let controlled = Literal::Pos(Atom {
-        rel: datalog::Solver::CONTROLLER,
-        terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("W")],
+        rel: datalog::CONTROLLER,
+        terms: vec![Term::Var(datalog::X_VAR), Term::Var("W")],
     });
     let opposing = |subject: Term| {
         Literal::Pos(Atom {
@@ -34,8 +34,8 @@ pub fn translate_pick_controlled_by(
     };
     match set {
         rules::Players::You => Ok(vec![vec![Literal::Pos(Atom {
-            rel: datalog::Solver::CONTROLLER,
-            terms: vec![Term::Var(datalog::Solver::X_VAR), you],
+            rel: datalog::CONTROLLER,
+            terms: vec![Term::Var(datalog::X_VAR), you],
         })]]),
         rules::Players::Opponents | rules::Players::OtherThan(_) => {
             Ok(vec![vec![controlled, opposing(Term::Var("W"))]])
@@ -75,8 +75,8 @@ mod tests {
                 translate_pick_controlled_by(&answers.rules, rules::Players::Opponents, context),
                 Ok(vec![vec![
                     Literal::Pos(Atom {
-                        rel: datalog::Solver::CONTROLLER,
-                        terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("W")],
+                        rel: datalog::CONTROLLER,
+                        terms: vec![Term::Var(datalog::X_VAR), Term::Var("W")],
                     }),
                     Literal::Pos(Atom {
                         rel: datalog::Solver::OPPONENT,

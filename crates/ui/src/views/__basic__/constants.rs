@@ -3,11 +3,6 @@ use crate::layout;
 /// Aspect ratio of a printed Magic card: 63:88.
 pub const CARD_ASPECT: f32 = 63.0 / 88.0;
 
-/// Corner radius of a printed Magic card as a fraction of its width: a card is 63 x 88 mm
-/// and its corners are cut at a 3 mm radius (1/8 in, the print-shop standard; the MTG Wiki
-/// also cites 2.5 mm, but we use 3 mm).
-pub const CARD_CORNER_RATIO: f32 = 3.0 / 63.0;
-
 /// Down-right offset in px between stacked pile layers.
 pub const PILE_STACK_OFFSET: f32 = layout::PILE_LAYER_OFFSET;
 

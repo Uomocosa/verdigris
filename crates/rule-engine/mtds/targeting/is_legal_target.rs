@@ -76,6 +76,7 @@ mod tests {
                         cards::Controller(p2.id),
                         stack::AbilityOnStack {
                             pair: None,
+                            keyword: None,
                             source,
                             intervening_if: None,
                             effect: effects::draw(1),

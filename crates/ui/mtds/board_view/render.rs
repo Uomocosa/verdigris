@@ -9,11 +9,13 @@ use gpui::{
 use crate::BoardLayout;
 use crate::BoardView;
 use crate::constants::{MAT_EDGE, TEXT};
-use crate::views::{self, CardClickResolver, CardClickTarget, ClickHandler, HoverResolver};
+use crate::views::{CardClickResolver, CardClickTarget, ClickHandler, HoverResolver};
 
-pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> impl IntoElement {
-    let about = BoardView::about_handlers(cx);
-    let first_run = BoardView::first_run_handlers(cx);
+pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) -> impl IntoElement {
+    let (about, first_run) = (
+        BoardView::about_handlers(cx),
+        BoardView::first_run_handlers(cx),
+    );
     let resolver: CardClickResolver = Rc::new(cx.listener(
         |view: &mut BoardView, target: &CardClickTarget, _window, cx| {
             view.click_card(target, cx);
@@ -41,21 +43,25 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
         Rc::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
             view.new_game(cx);
         }));
-    let viewport = window.viewport_size();
-    let width = f32::from(viewport.width);
-    let height = f32::from(viewport.height);
+    let (width, height) = (
+        f32::from(window.viewport_size().width),
+        f32::from(window.viewport_size().height),
+    );
     let layout = BoardLayout::from_viewport(width, height);
-    let (opponent, active) = BoardView::scaled_areas(&view.snapshot, &layout, &resolver, &hovered);
+    let (hidden, life, pulse_elapsed, life_elapsed) = view.expire_motion(width, height);
+    BoardView::begin_motion_if_pending(view);
+    let (opponent, active) = BoardView::scaled_areas(
+        &view.snapshot,
+        &layout,
+        &resolver,
+        &hovered,
+        &hidden,
+        &life,
+        life_elapsed,
+        pulse_elapsed,
+    );
 
-    let game_over = view.snapshot.is_game_over;
-    let can_attack = !game_over && BoardView::attack_action(&view.snapshot).is_some();
-    let action_bar = views::ActionBar {
-        can_attack,
-        on_pass: if game_over { None } else { Some(on_pass) },
-        on_next: if game_over { None } else { Some(on_next) },
-        on_attack: if can_attack { Some(on_attack) } else { None },
-        scale: layout.scale,
-    };
+    let action_bar = BoardView::action_bar_for(view, &layout, on_pass, on_next, on_attack);
 
     let mut root = div()
         .size_full()
@@ -90,6 +96,9 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
             &layout,
             &view.snapshot,
         ));
+    }
+    if let Some(motion_child) = BoardView::motion_part(view, window, cx) {
+        root = root.child(motion_child);
     }
     if let Some(overlay) = BoardView::win_overlay(&view.snapshot) {
         root = root.child(overlay);

@@ -54,14 +54,17 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             }
             let holder = owner.map_or(*in_zone, |owner| ***owner);
             #[rustfmt::skip]
-            add(L::IN_ZONE, vec![entity_value, Value::Sym(L::zone_name(*zone)), Value::Entity(holder.to_bits())]);
+            add(datalog::IN_ZONE, vec![entity_value, Value::Sym(L::zone_name(*zone)), Value::Entity(holder.to_bits())]);
         }
         if let Some(zone_name) = L::cast_from_zone_name(answers, entity) {
-            add(L::CAST_FROM, vec![entity_value, Value::Sym(zone_name)]);
+            add(
+                datalog::CAST_FROM,
+                vec![entity_value, Value::Sym(zone_name)],
+            );
         }
         if let Some(owner) = found.get::<cards::Owner>() {
             #[rustfmt::skip]
-            add(L::OWNER, vec![entity_value, Value::Entity((***owner).to_bits())]);
+            add(datalog::OWNER, vec![entity_value, Value::Entity((***owner).to_bits())]);
         }
         let on_stack = found
             .get::<zones::InZone>()
@@ -72,7 +75,10 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             || on_stack
         {
             for keyword in &answers.characteristics(entity, true).keywords {
-                add(L::HAS_KEYWORD, vec![entity_value, Value::Sym(*keyword.id)]);
+                add(
+                    datalog::HAS_KEYWORD,
+                    vec![entity_value, Value::Sym(*keyword.id)],
+                );
             }
         }
         if let Some(effective) = found
@@ -143,13 +149,13 @@ mod tests {
                 drake_facts.contains(&datalog::Solver::OBJECT, &[Value::Entity(drake.to_bits())])
             );
             assert!(drake_facts.contains(
-                &datalog::Solver::CARD_TYPE,
+                &datalog::CARD_TYPE,
                 &[Value::Entity(drake.to_bits()), Value::Sym("Creature")]
             ));
             let (blue, terms) = datalog::relations::color(drake.to_bits(), "Blue");
             assert!(drake_facts.contains(&blue, &terms));
             assert!(drake_facts.contains(
-                &datalog::Solver::HAS_KEYWORD,
+                &datalog::HAS_KEYWORD,
                 &[
                     Value::Entity(drake.to_bits()),
                     Value::Sym(*keywords::flying().id)
@@ -175,7 +181,7 @@ mod tests {
                 ]
             ));
             assert!(drake_facts.contains(
-                &datalog::Solver::CONTROLLER,
+                &datalog::CONTROLLER,
                 &[
                     Value::Entity(drake.to_bits()),
                     Value::Entity((*p1).to_bits()),
@@ -184,7 +190,7 @@ mod tests {
             let mut forest_facts = Facts::default();
             entity_facts(&answers.rules, &mut forest_facts, *forest);
             assert!(forest_facts.contains(
-                &datalog::Solver::CARD_TYPE,
+                &datalog::CARD_TYPE,
                 &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
             ));
             let (forest_subtype, terms) =
@@ -203,7 +209,7 @@ mod tests {
             ));
             assert_eq!(
                 forest_facts.matching(
-                    &datalog::Solver::HAS_KEYWORD,
+                    &datalog::HAS_KEYWORD,
                     &[Term::Val(Value::Entity(forest.to_bits())), Term::Var("K")]
                 ),
                 Vec::<&Vec<Value>>::new()
@@ -246,11 +252,11 @@ mod tests {
             let mut facts = Facts::default();
             entity_facts(&answers.rules, &mut facts, *forest);
             assert!(facts.contains(
-                &datalog::Solver::CARD_TYPE,
+                &datalog::CARD_TYPE,
                 &[Value::Entity(forest.to_bits()), Value::Sym("Creature")]
             ));
             assert!(facts.contains(
-                &datalog::Solver::CARD_TYPE,
+                &datalog::CARD_TYPE,
                 &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
             ));
         });

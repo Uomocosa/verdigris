@@ -56,7 +56,7 @@ pub fn compile_rules(
                         let waived: Vec<&frogmyr::Rule> = compiled
                             .rules
                             .iter()
-                            .filter(|rule| *rule.head.rel == *datalog::Solver::WAIVED)
+                            .filter(|rule| *rule.head.rel == *datalog::WAIVED)
                             .collect();
                         bevy::log::trace!(
                             target: "verdigris::legality",

@@ -66,7 +66,7 @@ pub fn r903_9b_commander_to_command_zone_instead(
     let owner_ref = vocabulary::terms::arg_ref::OWNER;
     let mut effect: logic::Effect =
         vocabulary::card_text::put(vocabulary::terms::ArgRef::Arg(events::MoveToZone::OBJECT))
-            .into(vocabulary::COMMAND.of(owner_ref))
+            .into(vocabulary::COMMAND_ZONE.of(owner_ref))
             .into();
     effect.may = Some(owner_ref.into());
     let then = rules::Then::Effects(vec![effect]);

@@ -15,7 +15,7 @@ pub fn translate_pick_is_one_of_these_players(
 ) -> Result<Vec<Vec<Literal>>, datalog::TranslationError> {
     let player = Literal::Pos(Atom {
         rel: datalog::Solver::PLAYER_FACT,
-        terms: vec![Term::Var(datalog::Solver::X_VAR)],
+        terms: vec![Term::Var(datalog::X_VAR)],
     });
     if set == rules::Players::All {
         return Ok(vec![vec![player]]);
@@ -32,12 +32,12 @@ pub fn translate_pick_is_one_of_these_players(
     let you = Term::Val(Value::Entity(you.to_bits()));
     let opposing = Literal::Pos(Atom {
         rel: datalog::Solver::OPPONENT,
-        terms: vec![you, Term::Var(datalog::Solver::X_VAR)],
+        terms: vec![you, Term::Var(datalog::X_VAR)],
     });
     match set {
         rules::Players::You => Ok(vec![vec![
             player,
-            Literal::Cmp(Term::Var(datalog::Solver::X_VAR), CmpOp::Eq, you),
+            Literal::Cmp(Term::Var(datalog::X_VAR), CmpOp::Eq, you),
         ]]),
         rules::Players::Opponents | rules::Players::OtherThan(_) => {
             Ok(vec![vec![player, opposing]])
@@ -76,13 +76,13 @@ mod tests {
                 Ok(vec![vec![
                     Literal::Pos(Atom {
                         rel: datalog::Solver::PLAYER_FACT,
-                        terms: vec![Term::Var(datalog::Solver::X_VAR)],
+                        terms: vec![Term::Var(datalog::X_VAR)],
                     }),
                     Literal::Pos(Atom {
                         rel: datalog::Solver::OPPONENT,
                         terms: vec![
                             Term::Val(Value::Entity(p1.id.to_bits())),
-                            Term::Var(datalog::Solver::X_VAR),
+                            Term::Var(datalog::X_VAR),
                         ],
                     }),
                 ]])

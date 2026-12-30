@@ -23,7 +23,7 @@ pub fn project_facts_with(
             let Some(Value::Sym(id)) = tuple.last() else {
                 continue;
             };
-            if relation == datalog::Solver::WAIVED {
+            if relation == datalog::WAIVED {
                 waived.push(*id);
             } else if relation == datalog::Solver::ADDED {
                 added.push(*id);
@@ -87,7 +87,7 @@ mod tests {
                 ]
             ));
             assert!(facts.contains(
-                &datalog::Solver::CARD_TYPE,
+                &datalog::CARD_TYPE,
                 &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
             ));
             assert!(facts.contains(
@@ -95,21 +95,15 @@ mod tests {
                 &[Value::Entity(players::PlayerId(*p1).to_bits())]
             ));
             assert!(facts.contains(
-                &datalog::Solver::HAS,
+                &datalog::HAS,
                 &[Value::Entity(bears.to_bits()), Value::Sym("creature")]
             ));
             assert!(!facts.contains(
-                &datalog::Solver::HAS,
+                &datalog::HAS,
                 &[Value::Entity(forest.to_bits()), Value::Sym("creature")]
             ));
-            assert!(facts.contains(
-                &datalog::Solver::YOU_CONTROL,
-                &[Value::Entity(bears.to_bits())]
-            ));
-            assert!(!facts.contains(
-                &datalog::Solver::YOU_CONTROL,
-                &[Value::Entity(forest.to_bits())]
-            ));
+            assert!(facts.contains(&datalog::YOU_CONTROL, &[Value::Entity(bears.to_bits())]));
+            assert!(!facts.contains(&datalog::YOU_CONTROL, &[Value::Entity(forest.to_bits())]));
         })
         .unwrap();
         Ok(())
@@ -126,18 +120,18 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let facts = datalog::Solver::project_facts(answers, players::PlayerId(*p1));
             assert!(facts.contains(
-                &datalog::Solver::HAS,
+                &datalog::HAS,
                 &[
                     Value::Entity(corpse_on_battlefield.to_bits()),
                     Value::Sym("summoning_sick"),
                 ]
             ));
             for row in facts.matching(
-                &datalog::Solver::WAIVED,
+                &datalog::WAIVED,
                 &[
                     Term::Var("E"),
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::X_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Var("I"),
                 ],
             ) {

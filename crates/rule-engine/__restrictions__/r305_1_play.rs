@@ -96,7 +96,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 !verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
@@ -108,7 +108,7 @@ mod tests {
             );
             assert!(
                 !verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
@@ -140,7 +140,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
@@ -152,7 +152,7 @@ mod tests {
             );
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
@@ -188,7 +188,7 @@ mod tests {
             ] {
                 assert!(
                     verdicts.contains(&(
-                        datalog::Solver::VIOLATES,
+                        datalog::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(bears.to_bits()),
@@ -220,7 +220,7 @@ mod tests {
             for id in [events::play::NOT_IN_HAND.card, events::play::NOT_OWNED.card] {
                 assert!(
                     verdicts.contains(&(
-                        datalog::Solver::VIOLATES,
+                        datalog::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(theirs.to_bits()),
@@ -233,7 +233,7 @@ mod tests {
             }
             assert!(
                 !verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Play::ID),
                         Value::Entity(theirs.to_bits()),
@@ -263,7 +263,7 @@ mod tests {
             assert!(
                 verdicts.iter().any(|tuple| *tuple
                     == (
-                        datalog::Solver::VIOLATES,
+                        datalog::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(land.to_bits()),
@@ -276,7 +276,7 @@ mod tests {
             assert!(
                 !verdicts.iter().any(|tuple| *tuple
                     == (
-                        datalog::Solver::VIOLATES,
+                        datalog::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(land.to_bits()),
@@ -306,7 +306,7 @@ mod tests {
             assert!(
                 verdicts.iter().any(|tuple| *tuple
                     == (
-                        datalog::Solver::VIOLATES,
+                        datalog::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(second.to_bits()),
@@ -340,7 +340,7 @@ mod tests {
             assert!(
                 !verdicts.iter().any(|tuple| *tuple
                     == (
-                        datalog::Solver::VIOLATES,
+                        datalog::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(third.to_bits()),

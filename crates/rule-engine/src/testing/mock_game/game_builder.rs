@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{App, Entity};
 
-use crate::COMMAND;
+use crate::COMMAND_ZONE;
 use crate::GRAVEYARD;
 use crate::LIBRARY;
 use crate::cards;
@@ -205,7 +205,7 @@ impl GameBuilder {
         setup: &testing::PlayerSetup,
         player_zones: &BTreeMap<zones::ZoneName, Entity>,
     ) {
-        let command = player_zones.get(&*COMMAND).copied().unwrap_or(Entity::PLACEHOLDER);
+        let command = player_zones.get(&*COMMAND_ZONE).copied().unwrap_or(Entity::PLACEHOLDER);
         for definition in setup.attraction_deck.iter().cloned() {
             let _ =
                 app.world_mut().spawn((definition, zones::InZone(command), cards::Owner(player)));

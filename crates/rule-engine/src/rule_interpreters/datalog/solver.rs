@@ -1017,8 +1017,6 @@ impl Solver {
         }
     }
 
-    pub(crate) const X_VAR: &'static str = vocabulary::datalog::constants::X_VAR;
-    pub(crate) const Y_VAR: &'static str = vocabulary::datalog::constants::Y_VAR;
     pub(crate) const ABILITY_VAR: &'static str = "Ab";
     pub(crate) const CONTROLLER_VAR: &'static str = "H";
     pub(crate) const SOURCE_VAR: &'static str = "SOURCE";
@@ -1028,17 +1026,8 @@ impl Solver {
     pub(crate) const PLAY_CANDIDATE: Rel = Rel("play_candidate");
     pub(crate) const ATTACK_CANDIDATE: Rel = Rel("attack_candidate");
     pub(crate) const BLOCK_CANDIDATE: Rel = Rel("block_candidate");
-    pub(crate) const CARD_TYPE: Rel = vocabulary::datalog::constants::CARD_TYPE;
-    pub(crate) const IN_ZONE: Rel = vocabulary::datalog::constants::IN_ZONE;
-    pub(crate) const OWNER: Rel = vocabulary::datalog::constants::OWNER;
-    pub(crate) const BLOCKING: Rel = vocabulary::datalog::constants::BLOCKING;
     pub(crate) const COST_CHANGE: Rel = Rel("cost_change");
-    pub(crate) const PRIORITY: Rel = vocabulary::datalog::constants::PRIORITY;
-    pub(crate) const ACTIVE: Rel = vocabulary::datalog::constants::ACTIVE;
-    pub(crate) const STEP: Rel = vocabulary::datalog::constants::STEP;
-    pub(crate) const MAIN_STEP: Rel = vocabulary::datalog::constants::MAIN_STEP;
     pub(crate) const ON_STACK: Rel = Rel("on_stack");
-    pub(crate) const CAST_FROM: Rel = vocabulary::datalog::constants::CAST_FROM;
     pub(crate) const CAST_FORM_CARD: Rel = Rel("cast_form_card");
     pub(crate) const CAST_FORM: Rel = Rel("cast_form");
     pub(crate) const CAST_FORM_ALTERNATIVE: Rel = Rel("cast_form_alternative");
@@ -1050,15 +1039,9 @@ impl Solver {
     pub(crate) const CONSIDERED_SUPERTYPE: Rel = Rel("considered_supertype");
     pub(crate) const CONSIDERED_HAS_KEYWORD: Rel = Rel("considered_has_keyword");
     pub(crate) const CONSIDERED_CHARACTERISTIC: Rel = Rel("considered_characteristic");
-    pub(crate) const STACK_EMPTY: Rel = vocabulary::datalog::constants::STACK_EMPTY;
-    pub(crate) const LAND_PLAY_AVAILABLE: Rel = vocabulary::datalog::constants::LAND_PLAY_AVAILABLE;
-    pub(crate) const WAIVED: Rel = vocabulary::datalog::constants::WAIVED;
-    pub(crate) const VIOLATES: Rel = Rel("violates");
     pub(crate) const ADDED: Rel = Rel("added");
     pub(crate) const SOURCE: Rel = Rel("source");
     pub(crate) const SOURCE_OF: Rel = Rel("source_of");
-    pub(crate) const CONTROLLER: Rel = vocabulary::datalog::constants::CONTROLLER;
-    pub(crate) const YOU_CONTROL: Rel = vocabulary::datalog::constants::YOU_CONTROL;
     pub(crate) const OPPONENT: Rel = Rel("opponent");
     pub(crate) const HAPPENED: Rel = Rel("happened");
     pub(crate) const WAS: Rel = Rel("was");
@@ -1078,18 +1061,9 @@ impl Solver {
     pub(crate) const ACTIVATION_ZONE: Rel = Rel("activation_zone");
     pub(crate) const WAIVED_ACTIVATE: Rel = Rel("waived_activate");
     pub(crate) const ADDED_ACTIVATE: Rel = Rel("added_activate");
-    pub(crate) const HAS_KEYWORD: Rel = vocabulary::datalog::constants::HAS_KEYWORD;
-    pub(crate) const HAS_DESIGNATION: Rel = vocabulary::datalog::constants::HAS_DESIGNATION;
-    pub(crate) const NAME: Rel = vocabulary::datalog::constants::NAME;
     pub(crate) const CHARACTERISTIC: Rel = Rel("characteristic");
     pub(crate) const COUNTERS: Rel = Rel("counters");
     pub(crate) const POINTS_TO: Rel = Rel("points_to");
-    pub(crate) const HAS: Rel = vocabulary::datalog::constants::HAS;
-    pub(crate) const CREATURE: &'static str = vocabulary::datalog::constants::CREATURE;
-    pub(crate) const ON_BATTLEFIELD: &'static str = vocabulary::datalog::constants::ON_BATTLEFIELD;
-    pub(crate) const TAPPED: &'static str = vocabulary::datalog::constants::TAPPED;
-    pub(crate) const SUMMONING_SICK: &'static str = vocabulary::datalog::constants::SUMMONING_SICK;
-    pub(crate) const LAND: &'static str = vocabulary::datalog::constants::LAND;
     pub(crate) const PROJECTORS: &[datalog::FactProjector] = &[
         datalog::FactProjector {
             name: "players",
@@ -1105,28 +1079,28 @@ impl Solver {
             name: "entity_facts",
             produces: &[
                 Self::OBJECT,
-                Self::CARD_TYPE,
-                vocabulary::datalog::constants::SUPERTYPE,
+                datalog::CARD_TYPE,
+                datalog::SUPERTYPE,
                 Self::CHARACTERISTIC,
-                vocabulary::datalog::constants::COLOR,
-                vocabulary::datalog::constants::SUBTYPE,
+                datalog::COLOR,
+                datalog::SUBTYPE,
                 Self::ON_STACK,
-                Self::CAST_FROM,
-                Self::IN_ZONE,
-                Self::OWNER,
-                Self::HAS_KEYWORD,
-                Self::HAS_DESIGNATION,
-                Self::NAME,
+                datalog::CAST_FROM,
+                datalog::IN_ZONE,
+                datalog::OWNER,
+                datalog::HAS_KEYWORD,
+                datalog::HAS_DESIGNATION,
+                datalog::NAME,
                 Self::POINTS_TO,
-                Self::CONTROLLER,
+                datalog::CONTROLLER,
                 Self::COUNTERS,
-                Self::BLOCKING,
+                datalog::BLOCKING,
             ],
             run: Self::project_entity_facts,
         },
         datalog::FactProjector {
             name: "has_facts",
-            produces: &[Self::HAS, vocabulary::datalog::constants::ATTACKING_PLAYER],
+            produces: &[datalog::HAS, datalog::ATTACKING_PLAYER],
             run: Self::project_has_facts,
         },
         datalog::FactProjector {
@@ -1144,23 +1118,23 @@ impl Solver {
         },
         datalog::FactProjector {
             name: "you_control",
-            produces: &[Self::YOU_CONTROL],
+            produces: &[datalog::YOU_CONTROL],
             run: Self::project_you_control,
         },
         datalog::FactProjector {
             name: "turn_facts",
             produces: &[
-                Self::PRIORITY,
-                Self::ACTIVE,
+                datalog::PRIORITY,
+                datalog::ACTIVE,
                 Self::TURN_NUMBER,
-                Self::STEP,
-                Self::MAIN_STEP,
+                datalog::STEP,
+                datalog::MAIN_STEP,
             ],
             run: Self::project_turn_facts,
         },
         datalog::FactProjector {
             name: "stack_facts",
-            produces: &[Self::STACK_EMPTY, Self::SOURCE_OF],
+            produces: &[datalog::STACK_EMPTY, Self::SOURCE_OF],
             run: Self::project_stack_facts,
         },
         datalog::FactProjector {
@@ -1174,7 +1148,7 @@ impl Solver {
                 Self::DID_ATTACK,
                 Self::DID_DECLARE_BLOCKER,
                 Self::DID_PUT_INTO_GRAVEYARD,
-                Self::CARD_TYPE,
+                datalog::CARD_TYPE,
             ],
             run: Self::project_history_facts,
         },
@@ -1186,17 +1160,17 @@ impl Solver {
         datalog::FactProjector {
             name: "pair_facts",
             produces: &[
-                Self::WAIVED,
+                datalog::WAIVED,
                 Self::WAIVED_ACTIVATE,
                 Self::ADDED,
                 Self::ADDED_ACTIVATE,
-                Self::LAND_PLAY_AVAILABLE,
+                datalog::LAND_PLAY_AVAILABLE,
             ],
             run: Self::project_pair_facts,
         },
         datalog::FactProjector {
             name: "declare_blocker_pair_facts",
-            produces: &[Self::WAIVED, Self::ADDED],
+            produces: &[datalog::WAIVED, Self::ADDED],
             run: Self::project_declare_blocker_pair_facts,
         },
     ];
@@ -1209,7 +1183,7 @@ impl Solver {
             cards::CardType::Creature => "Creature",
             cards::CardType::Instant => "Instant",
             cards::CardType::Sorcery => "Sorcery",
-            cards::CardType::Land => Self::LAND,
+            cards::CardType::Land => datalog::LAND,
             cards::CardType::Artifact => "Artifact",
             cards::CardType::Enchantment => "Enchantment",
             cards::CardType::Planeswalker => "Planeswalker",
@@ -1263,17 +1237,17 @@ impl Solver {
         if not_in {
             vec![
                 Literal::Pos(Atom {
-                    rel: Self::CAST_FROM,
+                    rel: datalog::CAST_FROM,
                     terms: vec![spell_term, Term::Var("CastFromZone")],
                 }),
                 Literal::Neg(Atom {
-                    rel: Self::CAST_FROM,
+                    rel: datalog::CAST_FROM,
                     terms: vec![spell_term, zone],
                 }),
             ]
         } else {
             vec![Literal::Pos(Atom {
-                rel: Self::CAST_FROM,
+                rel: datalog::CAST_FROM,
                 terms: vec![spell_term, zone],
             })]
         }
@@ -1282,7 +1256,7 @@ impl Solver {
     #[must_use]
     pub(crate) fn cost_change_prefix(source_value: Value, on_battlefield: bool) -> Vec<Literal> {
         let rel = if on_battlefield {
-            Self::IN_ZONE
+            datalog::IN_ZONE
         } else {
             Self::ON_STACK
         };
@@ -1327,7 +1301,7 @@ impl Solver {
             answers.entities.get(entity).ok().and_then(|found| found.get::<cards::Controller>())
         {
             let _ = facts.add(
-                Self::CONTROLLER,
+                datalog::CONTROLLER,
                 vec![
                     Value::Entity(entity.to_bits()),
                     Value::Entity((***controller).to_bits()),
@@ -1524,6 +1498,8 @@ impl Solver {
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::logic::ComponentIdentity;
+
     use std::collections::BTreeSet;
 
     use crate::BATTLEFIELD;
@@ -1551,12 +1527,12 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        assert_eq!(*datalog::Solver::VIOLATES, "violates");
+        assert_eq!(*datalog::VIOLATES, "violates");
         assert_eq!(*datalog::Solver::ZONE_NAME, "zone_name");
         assert_eq!(*datalog::Solver::SOURCE, "source");
         assert_eq!(*datalog::Solver::SOURCE_OF, "source_of");
-        assert_eq!(*datalog::Solver::CONTROLLER, "controller");
-        assert_eq!(*datalog::Solver::YOU_CONTROL, "you_control");
+        assert_eq!(*datalog::CONTROLLER, "controller");
+        assert_eq!(*datalog::YOU_CONTROL, "you_control");
         assert_eq!(*datalog::Solver::OPPONENT, "opponent");
         assert_eq!(*datalog::Solver::PLAY_CANDIDATE, "play_candidate");
         assert_eq!(
@@ -1573,11 +1549,11 @@ mod tests {
                 rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER),
             )
         );
-        assert_eq!(*datalog::Solver::HAS, "has");
-        assert_eq!(datalog::Solver::CREATURE, "creature");
-        assert_eq!(datalog::Solver::ON_BATTLEFIELD, "on_battlefield");
-        assert_eq!(datalog::Solver::TAPPED, "tapped");
-        assert_eq!(datalog::Solver::SUMMONING_SICK, "summoning_sick");
+        assert_eq!(*datalog::HAS, "has");
+        assert_eq!(*cards::Creature::ID, "creature");
+        assert_eq!(*cards::OnBattlefield::ID, "on_battlefield");
+        assert_eq!(*cards::Tapped::ID, "tapped");
+        assert_eq!(*cards::SummoningSick::ID, "summoning_sick");
         assert_eq!(
             datalog::Solver::card_type_name(cards::CardType::Land),
             "Land"

@@ -230,7 +230,7 @@ fn ask_which_card(
             }
             many => {
                 asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
-                    id: events::EXCHANGE,
+                    id: events::CHOOSE_EXCHANGE,
                     player: request.player,
                     source: Some(request.object),
                     among: actions::Candidates::Checked {
@@ -256,7 +256,7 @@ fn exchange_chosen_card(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != events::EXCHANGE {
+        if choice.id != events::CHOOSE_EXCHANGE {
             continue;
         }
         let actions::Action::Choose(chosen) = &answered.answer else {

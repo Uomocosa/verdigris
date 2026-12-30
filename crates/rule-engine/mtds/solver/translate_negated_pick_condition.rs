@@ -33,7 +33,7 @@ pub fn translate_negated_pick_condition(
             Some(ArgValue::Player(player)) => Some(*player),
             _ => None,
         };
-        let x = Term::Var(datalog::Solver::X_VAR);
+        let x = Term::Var(datalog::X_VAR);
         return Ok(entity.map_or_else(
             || vec![Vec::new()],
             |entity| {

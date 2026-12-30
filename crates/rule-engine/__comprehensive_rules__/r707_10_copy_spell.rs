@@ -2,11 +2,11 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, Res, ResMut, With};
 
+use crate::CHOOSE_TARGETS;
 use crate::Did;
 use crate::MAY;
 use crate::Resolve;
 use crate::STACK;
-use crate::TARGET;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
@@ -257,7 +257,7 @@ fn take_new_targets(
             );
             continue;
         }
-        if choice.id != TARGET {
+        if choice.id != CHOOSE_TARGETS {
             continue;
         }
         if stages.get(copy) != Ok(&stack::CastingStage::AwaitingTargets) {
@@ -298,7 +298,7 @@ fn new_target_choice(
     target: &effects::Target,
 ) -> actions::PickChoice {
     actions::PickChoice {
-        id: TARGET,
+        id: CHOOSE_TARGETS,
         player: controller,
         source: Some(copy),
         among: actions::Candidates::Matching {

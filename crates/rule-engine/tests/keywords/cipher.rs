@@ -4,7 +4,7 @@ use crate::mana;
 use crate::pt;
 use crate::testing::*;
 use crate::turns;
-use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, MAY, TARGET};
+use crate::{BATTLEFIELD, CHOOSE_TARGETS, EXILE, GRAVEYARD, HAND, MAY};
 
 fn encode_card(
     game: &mut MockGame,
@@ -546,7 +546,7 @@ fn two_different_encoded_cards_each_copy_their_own_card() -> TestResult {
             break;
         }
         match game.pending_choice() {
-            Some(actions::Choice::Pick(pick)) if pick.id == TARGET => {
+            Some(actions::Choice::Pick(pick)) if pick.id == CHOOSE_TARGETS => {
                 let _ = game.play([TestPlayerActions::of(p1).targeting(p2)]);
             }
             Some(actions::Choice::Pick(pick)) if pick.id == MAY => {

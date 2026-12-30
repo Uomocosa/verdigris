@@ -191,7 +191,7 @@ mod tests {
                 let program =
                     datalog::Solver::build_program(answers, &event).unwrap();
                 program.evaluate(&facts).unwrap().contains(
-                    &datalog::Solver::VIOLATES,
+                    &datalog::VIOLATES,
                     &[
                         Value::Sym(*events::AssignCombatDamage::ID),
                         Value::Entity(target.to_bits()),

@@ -23,13 +23,17 @@ pub fn piles(area: &PlayerArea) -> gpui::AnyElement {
         top: None,
         card_height: area.layout.pile_height,
         on_hover: None,
+        hidden_top: false,
     };
+    let graveyard_hidden =
+        area.graveyard_top.as_ref().is_some_and(|top| area.hidden.contains(&top.entity));
     let graveyard = CountStack {
         label: "Graveyard".to_owned(),
         count: area.graveyard_count,
         top: area.graveyard_top.clone(),
         card_height: area.layout.pile_height,
         on_hover: area.on_hover.clone(),
+        hidden_top: graveyard_hidden,
     };
     let width = (layout::PILE_SPACING + layout::PILE_CARD_WIDTH)
         .mul_add(area.layout.scale, pile_pad(area.graveyard_count, scale));

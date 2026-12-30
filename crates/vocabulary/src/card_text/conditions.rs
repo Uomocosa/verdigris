@@ -17,6 +17,12 @@ pub const fn has_keyword(id: terms::KeywordId) -> logic::Condition {
 }
 
 #[must_use]
+pub const fn by_ability(keyword: terms::KeywordId) -> logic::Condition {
+    let terms::KeywordId(id) = keyword;
+    logic::Condition::CausedBy(terms::EventId(id))
+}
+
+#[must_use]
 pub const fn always() -> logic::Condition {
     logic::Condition::True
 }

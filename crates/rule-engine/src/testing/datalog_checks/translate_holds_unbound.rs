@@ -19,7 +19,7 @@ pub fn translate_holds_unbound<E: DatalogEvent>(
         condition,
         &card,
         &holder,
-        datalog::Solver::X_VAR,
+        datalog::X_VAR,
         &candidate,
         &mut holds,
         &mut next_hold,

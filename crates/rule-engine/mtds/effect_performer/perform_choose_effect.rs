@@ -118,7 +118,7 @@ mod tests {
                 let kind = terms::EffectKind::Choose {
                     count: terms::Amount::Fixed(1),
                     filter: card_text::permanent(),
-                    purpose: events::CHOOSE,
+                    purpose: events::CHOOSE_OBJECTS,
                 };
                 let outputs = perform_choose_effect(
                     &rules::EffectPerformer,
@@ -138,11 +138,11 @@ mod tests {
                 };
                 assert_eq!(request.player, player);
                 assert_eq!(request.count, 1);
-                assert_eq!(request.purpose, events::CHOOSE);
+                assert_eq!(request.purpose, events::CHOOSE_OBJECTS);
                 let empty_kind = terms::EffectKind::Choose {
                     count: terms::Amount::Fixed(1),
                     filter: card_text::permanent() & !card_text::permanent(),
-                    purpose: events::CHOOSE,
+                    purpose: events::CHOOSE_OBJECTS,
                 };
                 let outputs = perform_choose_effect(
                     &rules::EffectPerformer,

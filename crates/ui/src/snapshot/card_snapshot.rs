@@ -11,6 +11,7 @@ use crate::{CardVisibility, CounterSnapshot};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CardSnapshot {
     pub entity: Entity,
+    pub origin_entity: Entity,
     pub definition: cards::CardDefinition,
     pub current_power_toughness: Option<cards::PowerToughness>,
     pub current_characteristics: Option<Box<cards::Characteristics>>,
@@ -37,6 +38,7 @@ impl CardSnapshot {
         let held_counters = held.cloned().unwrap_or_default();
         Self {
             entity,
+            origin_entity: entity,
             definition,
             current_power_toughness,
             current_characteristics,
@@ -126,6 +128,12 @@ impl CardSnapshot {
 }
 
 impl CardSnapshot {
+    #[must_use]
+    pub const fn with_tapped(mut self, tapped: bool) -> Self {
+        self.tapped = tapped;
+        self
+    }
+
     #[must_use]
     pub(crate) fn counter_label(id: &str) -> String {
         match id {

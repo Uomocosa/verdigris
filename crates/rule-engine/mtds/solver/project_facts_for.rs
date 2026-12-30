@@ -64,11 +64,11 @@ mod tests {
             let facts = project_facts_for(
                 answers,
                 players::PlayerId(*p1),
-                &BTreeSet::from([datalog::Solver::CARD_TYPE]),
+                &BTreeSet::from([datalog::CARD_TYPE]),
             )
             .unwrap();
             assert!(facts.contains(
-                &datalog::Solver::CARD_TYPE,
+                &datalog::CARD_TYPE,
                 &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
             ));
             let made_up = Rel("made_up_relation");

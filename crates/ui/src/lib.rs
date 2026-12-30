@@ -6,6 +6,7 @@ mod cards;
 mod constants;
 mod engine_host;
 mod layout;
+mod motion;
 #[path = "../mtds/mod.rs"]
 mod mtds;
 mod settings;
@@ -23,6 +24,11 @@ pub use cards::{
 pub use constants::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
 pub use engine_host::EngineHost;
 pub use layout::{BoardLayout, Corner, FieldRow, FieldSlot, Orientation};
+pub use motion::{
+    BoardMotion, FLIGHT_MAX_TOTAL_MS, FLIGHT_MS, FLIGHT_STAGGER_MS, FlightMotion, LIFE_MS,
+    LifeMotion, MotionClock, MotionLayer, PULSE_MIN_STRENGTH, PULSE_MS, PULSE_STEP_MS, PULSE_STEPS,
+    PileMember, PlacedCard, SLIDE_MS, SlideMember, SlideMotion, TAP_MS, TapMotion, ZoneKind,
+};
 pub use settings::Error as SettingsError;
 pub use settings::{DownloadMode, ImageSettings, Settings, SettingsLoad};
 pub use snapshot::{BoardSnapshot, CardSnapshot, CardVisibility, CounterSnapshot, PlayerSnapshot};

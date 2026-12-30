@@ -18,7 +18,7 @@ pub fn event_reasons<E: Event>(
     {
         if let rules::Change::Restrict { restriction, .. } = change
             && derived.contains(
-                &datalog::Solver::VIOLATES,
+                &datalog::VIOLATES,
                 &[
                     Value::Sym(*E::ID),
                     Value::Entity(candidate),

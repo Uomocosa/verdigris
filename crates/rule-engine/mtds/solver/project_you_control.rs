@@ -21,10 +21,7 @@ pub fn project_you_control(
             .and_then(|found| found.get::<cards::Controller>())
             .is_some_and(|controller| **controller == viewer);
         if is_controlled_by_viewer {
-            let _ = facts.add(
-                datalog::Solver::YOU_CONTROL,
-                vec![Value::Entity(entity.to_bits())],
-            );
+            let _ = facts.add(datalog::YOU_CONTROL, vec![Value::Entity(entity.to_bits())]);
         }
     }
 }
@@ -62,14 +59,8 @@ mod tests {
                 &mut facts,
                 &rules::ModificationsCache::new(&answers.rules),
             );
-            assert!(facts.contains(
-                &datalog::Solver::YOU_CONTROL,
-                &[Value::Entity(bears.to_bits())]
-            ));
-            assert!(!facts.contains(
-                &datalog::Solver::YOU_CONTROL,
-                &[Value::Entity(forest.to_bits())]
-            ));
+            assert!(facts.contains(&datalog::YOU_CONTROL, &[Value::Entity(bears.to_bits())]));
+            assert!(!facts.contains(&datalog::YOU_CONTROL, &[Value::Entity(forest.to_bits())]));
         })
         .unwrap();
         Ok(())

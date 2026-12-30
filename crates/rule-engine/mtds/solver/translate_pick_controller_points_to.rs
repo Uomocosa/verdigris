@@ -30,9 +30,9 @@ pub fn translate_pick_controller_points_to(
         },
         |controller| {
             Ok(vec![vec![Literal::Pos(Atom {
-                rel: datalog::Solver::CONTROLLER,
+                rel: datalog::CONTROLLER,
                 terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::X_VAR),
                     Term::Val(Value::Entity(controller.to_bits())),
                 ],
             })]])
@@ -72,9 +72,9 @@ mod tests {
                     context,
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {
-                    rel: datalog::Solver::CONTROLLER,
+                    rel: datalog::CONTROLLER,
                     terms: vec![
-                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::X_VAR),
                         Term::Val(Value::Entity(p1.id.to_bits())),
                     ],
                 })]]),

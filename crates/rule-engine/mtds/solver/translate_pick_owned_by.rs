@@ -25,11 +25,11 @@ pub fn translate_pick_owned_by(
     let you = Term::Val(Value::Entity(you.to_bits()));
     let player = Literal::Pos(Atom {
         rel: datalog::Solver::PLAYER_FACT,
-        terms: vec![Term::Var(datalog::Solver::X_VAR)],
+        terms: vec![Term::Var(datalog::X_VAR)],
     });
     let owned = Literal::Pos(Atom {
-        rel: datalog::Solver::OWNER,
-        terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("W")],
+        rel: datalog::OWNER,
+        terms: vec![Term::Var(datalog::X_VAR), Term::Var("W")],
     });
     let opposing = |subject: Term| {
         Literal::Pos(Atom {
@@ -41,15 +41,15 @@ pub fn translate_pick_owned_by(
         rules::Players::You => Ok(vec![
             vec![
                 player,
-                Literal::Cmp(Term::Var(datalog::Solver::X_VAR), CmpOp::Eq, you),
+                Literal::Cmp(Term::Var(datalog::X_VAR), CmpOp::Eq, you),
             ],
             vec![Literal::Pos(Atom {
-                rel: datalog::Solver::OWNER,
-                terms: vec![Term::Var(datalog::Solver::X_VAR), you],
+                rel: datalog::OWNER,
+                terms: vec![Term::Var(datalog::X_VAR), you],
             })],
         ]),
         rules::Players::Opponents | rules::Players::OtherThan(_) => Ok(vec![
-            vec![player, opposing(Term::Var(datalog::Solver::X_VAR))],
+            vec![player, opposing(Term::Var(datalog::X_VAR))],
             vec![owned, opposing(Term::Var("W"))],
         ]),
         rules::Players::All => Ok(vec![
@@ -92,20 +92,20 @@ mod tests {
                     vec![
                         Literal::Pos(Atom {
                             rel: datalog::Solver::PLAYER_FACT,
-                            terms: vec![Term::Var(datalog::Solver::X_VAR)],
+                            terms: vec![Term::Var(datalog::X_VAR)],
                         }),
                         Literal::Pos(Atom {
                             rel: datalog::Solver::OPPONENT,
                             terms: vec![
                                 Term::Val(Value::Entity(p1.id.to_bits())),
-                                Term::Var(datalog::Solver::X_VAR),
+                                Term::Var(datalog::X_VAR),
                             ],
                         }),
                     ],
                     vec![
                         Literal::Pos(Atom {
-                            rel: datalog::Solver::OWNER,
-                            terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("W")],
+                            rel: datalog::OWNER,
+                            terms: vec![Term::Var(datalog::X_VAR), Term::Var("W")],
                         }),
                         Literal::Pos(Atom {
                             rel: datalog::Solver::OPPONENT,

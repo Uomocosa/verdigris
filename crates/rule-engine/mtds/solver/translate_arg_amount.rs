@@ -3,7 +3,6 @@ use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::datalog::constants::EVENT_ARG;
 
 use crate::datalog;
 
@@ -29,7 +28,7 @@ pub fn translate_arg_amount(
     let amount = Term::Var("A");
     Ok(vec![
         Literal::Pos(Atom {
-            rel: EVENT_ARG,
+            rel: datalog::EVENT_ARG,
             terms: vec![Term::Val(Value::Sym(**arg)), amount],
         }),
         Literal::Cmp(
@@ -42,6 +41,7 @@ pub fn translate_arg_amount(
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use crate::events;
     use crate::rules;
     use crate::testing::EventKind;
@@ -55,7 +55,6 @@ mod tests {
     use frogmyr::CmpOp;
     use frogmyr::Literal;
     use frogmyr::Term;
-    use vocabulary::datalog::constants::EVENT_ARG;
 
     use super::translate_arg_amount;
 
@@ -66,7 +65,7 @@ mod tests {
             translate_arg_amount(&amount),
             Ok(vec![
                 Literal::Pos(frogmyr::Atom {
-                    rel: EVENT_ARG,
+                    rel: datalog::EVENT_ARG,
                     terms: vec![
                         Term::Val(Value::Sym(*events::Activate::PERMANENT_SYMBOLS)),
                         Term::Var("A"),

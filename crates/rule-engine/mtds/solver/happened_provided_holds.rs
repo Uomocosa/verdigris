@@ -37,8 +37,8 @@ pub fn happened_provided_holds(
         _ => false,
     };
     let bound_subject = if subject_is_card {
-        Some(datalog::Solver::X_VAR)
-    } else if subject == datalog::Solver::X_VAR || subject == datalog::Solver::Y_VAR {
+        Some(datalog::X_VAR)
+    } else if subject == datalog::X_VAR || subject == datalog::Y_VAR {
         Some(subject)
     } else {
         None

@@ -31,18 +31,18 @@ pub fn activation_only_if_rules<E: DatalogEvent>(
         &bound,
         &card,
         &holder,
-        datalog::Solver::X_VAR,
+        datalog::X_VAR,
         &candidate,
         &mut holds,
         next_hold,
     )?;
     holds.push(Rule {
         head: Atom {
-            rel: datalog::Solver::VIOLATES,
+            rel: datalog::VIOLATES,
             terms: vec![
                 Term::Val(Value::Sym(*events::Activate::ID)),
-                Term::Var(datalog::Solver::X_VAR),
-                Term::Var(datalog::Solver::Y_VAR),
+                Term::Var(datalog::X_VAR),
+                Term::Var(datalog::Y_VAR),
                 Term::Var(datalog::Solver::ABILITY_VAR),
                 Term::Val(Value::from(events::activate::ONLY_IF)),
             ],
@@ -53,8 +53,8 @@ pub fn activation_only_if_rules<E: DatalogEvent>(
             Literal::Neg(Atom {
                 rel: datalog::Solver::WAIVED_ACTIVATE,
                 terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::X_VAR),
+                    Term::Var(datalog::Y_VAR),
                     Term::Var(datalog::Solver::ABILITY_VAR),
                     Term::Val(Value::from(events::activate::ONLY_IF)),
                 ],
@@ -122,9 +122,9 @@ mod tests {
             Value::Int(0),
             Value::from(events::activate::ONLY_IF),
         ];
-        assert!(program.evaluate(&facts).unwrap().contains(&datalog::Solver::VIOLATES, &verdict));
-        let _ = facts.add(datalog::Solver::PRIORITY, vec![Value::Entity(bits)]);
-        assert!(!program.evaluate(&facts).unwrap().contains(&datalog::Solver::VIOLATES, &verdict));
+        assert!(program.evaluate(&facts).unwrap().contains(&datalog::VIOLATES, &verdict));
+        let _ = facts.add(datalog::PRIORITY, vec![Value::Entity(bits)]);
+        assert!(!program.evaluate(&facts).unwrap().contains(&datalog::VIOLATES, &verdict));
     }
 
     #[test]
@@ -143,7 +143,7 @@ mod tests {
                 frogmyr::Term::Var("S"),
                 frogmyr::Term::Val(frogmyr::Value::Sym("508.1a/attack")),
                 frogmyr::Term::Val(frogmyr::Value::Sym("attacker")),
-                frogmyr::Term::Var(datalog::Solver::X_VAR),
+                frogmyr::Term::Var(datalog::X_VAR),
             ],
         };
         assert!(
@@ -165,7 +165,7 @@ mod tests {
         let forecast_rules =
             activation_only_if_rules(&forecast_only_if, &ACTIVATION, &mut next_hold).unwrap();
         let step_atom = frogmyr::Atom {
-            rel: datalog::Solver::STEP,
+            rel: datalog::STEP,
             terms: vec![frogmyr::Term::Val(frogmyr::Value::Sym("Upkeep"))],
         };
         assert!(

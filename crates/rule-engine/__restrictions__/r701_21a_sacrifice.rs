@@ -85,7 +85,7 @@ mod tests {
             let violates = |verdicts: &[(frogmyr::Rel, Vec<Value>)],
                             entity: bevy::prelude::Entity| {
                 verdicts.iter().any(|(relation, tuple)| {
-                    *relation == datalog::Solver::VIOLATES
+                    *relation == datalog::VIOLATES
                         && tuple.get(1) == Some(&Value::Entity(entity.to_bits()))
                         && tuple.last() == Some(&Value::Sym(sacrifice::NOT_A_PERMANENT.card))
                 })

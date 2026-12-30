@@ -15,7 +15,7 @@ pub fn blocking_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity)
     };
     for attacker in blocking.attackers() {
         let _ = facts.add(
-            datalog::Solver::BLOCKING,
+            datalog::BLOCKING,
             vec![
                 Value::Entity(entity.to_bits()),
                 Value::Entity(attacker.to_bits()),
@@ -63,7 +63,7 @@ mod tests {
             blocking_facts(&answers.rules, &mut blocker_facts, *bears);
             assert!(
                 blocker_facts.contains(
-                    &datalog::Solver::BLOCKING,
+                    &datalog::BLOCKING,
                     &[
                         Value::Entity(bears.to_bits()),
                         Value::Entity(rats.to_bits()),
@@ -75,7 +75,7 @@ mod tests {
             blocking_facts(&answers.rules, &mut attacker_facts, *rats);
             assert!(
                 !attacker_facts.contains(
-                    &datalog::Solver::BLOCKING,
+                    &datalog::BLOCKING,
                     &[
                         Value::Entity(rats.to_bits()),
                         Value::Entity(bears.to_bits()),

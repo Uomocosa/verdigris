@@ -1,7 +1,7 @@
 use bevy::ecs::system::RunSystemOnce;
 use std::collections::BTreeSet;
 
-use crate::TARGET;
+use crate::CHOOSE_TARGETS;
 use crate::actions;
 use crate::datalog;
 use crate::rules;
@@ -12,7 +12,7 @@ pub fn target_choice(game: &mut testing::MockGame) -> Option<testing::ExpectedTa
     let actions::Choice::Pick(choice) = pending else {
         return None;
     };
-    if choice.id != TARGET {
+    if choice.id != CHOOSE_TARGETS {
         return None;
     }
     let legal = match &choice.among {

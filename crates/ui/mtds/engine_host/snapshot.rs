@@ -41,6 +41,7 @@ pub fn snapshot(host: &mut EngineHost) -> BoardSnapshot {
             let is_playable = timing_allows
                 && host.action_for_click(id, card, HAND).is_some()
                 && (card.is_land() || EngineHost::can_afford(&cost, available));
+            let origin = card.origin_entity;
             *card = CardSnapshot::from_engine(
                 card.entity,
                 card.definition.clone(),
@@ -52,12 +53,14 @@ pub fn snapshot(host: &mut EngineHost) -> BoardSnapshot {
                 card.is_tapped(),
                 is_playable,
             );
+            card.origin_entity = origin;
         }
         for card in &mut player.battlefield {
             let is_playable = can_attack
                 && id == *turn.active
                 && !card.is_tapped()
                 && card.power_toughness().is_some();
+            let origin = card.origin_entity;
             *card = CardSnapshot::from_engine(
                 card.entity,
                 card.definition.clone(),
@@ -69,6 +72,7 @@ pub fn snapshot(host: &mut EngineHost) -> BoardSnapshot {
                 card.is_tapped(),
                 is_playable,
             );
+            card.origin_entity = origin;
         }
     }
     let winner = seats.iter().copied().find(|player| host.game.has_won(*player)).or_else(|| {

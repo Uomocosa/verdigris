@@ -21,7 +21,7 @@ pub fn entity_definition_facts(answers: &rules::Rules, facts: &mut Facts, entity
         let card_types = last_known.map_or_else(|| found.filter(|found| found.contains::<cards::OnBattlefield>() || answers.is_on_stack(entity)).map_or_else(|| definition.type_line.types.clone(), |_| answers.characteristics(entity, false).types), |lk| lk.characteristics.types.clone());
         for card_type in &card_types {
             let terms = vec![entity_value, Value::Sym(L::card_type_name(*card_type))];
-            add(L::CARD_TYPE, terms);
+            add(datalog::CARD_TYPE, terms);
         }
         let current = answers.characteristics(entity, true);
         for supertype in &current.supertypes {
@@ -41,7 +41,7 @@ pub fn entity_definition_facts(answers: &rules::Rules, facts: &mut Facts, entity
                     &definition.name,
                 )),
             ];
-            add(L::NAME, terms);
+            add(datalog::NAME, terms);
         }
     }
 }
@@ -65,7 +65,7 @@ mod tests {
             let mut facts = Facts::default();
             entity_definition_facts(&answers.rules, &mut facts, *forest);
             assert!(facts.contains(
-                &datalog::Solver::CARD_TYPE,
+                &datalog::CARD_TYPE,
                 &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
             ));
             let (supertype, terms) = datalog::relations::supertype(forest.to_bits(), "Basic");

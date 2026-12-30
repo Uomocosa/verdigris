@@ -33,7 +33,7 @@ pub fn card_restriction_rules<E: Event>(
             &restriction.condition.bind(event),
             card,
             holder,
-            datalog::Solver::X_VAR,
+            datalog::X_VAR,
             candidate,
             &mut scratch,
             &mut scratch_next,
@@ -56,20 +56,20 @@ pub fn card_restriction_rules<E: Event>(
                 rel: if is_activation {
                     datalog::Solver::WAIVED_ACTIVATE
                 } else {
-                    datalog::Solver::WAIVED
+                    datalog::WAIVED
                 },
                 terms: if is_activation {
                     vec![
-                        Term::Var(datalog::Solver::X_VAR),
-                        Term::Var(datalog::Solver::Y_VAR),
+                        Term::Var(datalog::X_VAR),
+                        Term::Var(datalog::Y_VAR),
                         Term::Var(datalog::Solver::ABILITY_VAR),
                         Term::Val(Value::Sym(restriction.id.card)),
                     ]
                 } else {
                     vec![
                         Term::Val(Value::Sym(event_name)),
-                        Term::Var(datalog::Solver::X_VAR),
-                        Term::Var(datalog::Solver::Y_VAR),
+                        Term::Var(datalog::X_VAR),
+                        Term::Var(datalog::Y_VAR),
                         Term::Val(Value::Sym(restriction.id.card)),
                     ]
                 },
@@ -88,8 +88,8 @@ pub fn card_restriction_rules<E: Event>(
         }
         let mut head_terms = vec![
             Term::Val(Value::Sym(event_name)),
-            Term::Var(datalog::Solver::X_VAR),
-            Term::Var(datalog::Solver::Y_VAR),
+            Term::Var(datalog::X_VAR),
+            Term::Var(datalog::Y_VAR),
         ];
         if is_activation {
             head_terms.push(Term::Var(datalog::Solver::ABILITY_VAR));
@@ -97,7 +97,7 @@ pub fn card_restriction_rules<E: Event>(
         head_terms.push(Term::Val(Value::Sym(restriction.id.card)));
         rules.push(Rule {
             head: Atom {
-                rel: datalog::Solver::VIOLATES,
+                rel: datalog::VIOLATES,
                 terms: head_terms,
             },
             body,

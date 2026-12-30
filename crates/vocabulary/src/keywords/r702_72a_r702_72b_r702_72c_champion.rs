@@ -23,8 +23,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// 702.72c: “championed” is modelled as `CHAMPIONED` (`definitions/championed.rs`), pair-scoped
-/// for “championed with this creature”; the general case is in that file’s `# Notes`.
+/// 702.72c: “championed” is modelled as `CHAMPIONED` (`definitions/championed.rs`): a move to
+/// exile made by a resolving champion ability (`by_ability(CHAMPION)`), watched by any
+/// permanent.
 ///
 /// 607.3. If, within a pair of linked abilities, one ability refers to a single object as “the
 /// exiled card,” “a card exiled with [this object],” or a similar phrase, and the other ability

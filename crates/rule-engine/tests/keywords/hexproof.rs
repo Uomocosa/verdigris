@@ -1,9 +1,9 @@
 use bevy::ecs::system::RunSystemOnce;
 
 use crate::BATTLEFIELD;
+use crate::CHOOSE_TARGETS;
 use crate::GRAVEYARD;
 use crate::HAND;
-use crate::TARGET;
 use crate::actions;
 use crate::datalog;
 use crate::effects;
@@ -41,7 +41,7 @@ fn an_opponent_cannot_target_a_creature_with_hexproof() -> TestResult {
     );
     assert!(game.moved(blade).to(HAND).of(p1));
     let choice = actions::PickChoice {
-        id: TARGET,
+        id: CHOOSE_TARGETS,
         player: p1.id,
         source: Some(blade_back.into()),
         among: actions::Candidates::Matching {
@@ -84,7 +84,7 @@ fn an_opponent_cannot_target_a_creature_with_hexproof_from_black() -> TestResult
     game.play([p1.cast(blade).targeting(bears)])?;
     let [blade_on_stack] = game.stack().exactly::<1>(DOOM_BLADE)?;
     let choice = actions::PickChoice {
-        id: TARGET,
+        id: CHOOSE_TARGETS,
         player: p1.id,
         source: Some(*blade_on_stack),
         among: actions::Candidates::Matching {
@@ -121,7 +121,7 @@ fn an_opponent_cannot_target_a_creature_with_hexproof_from_black() -> TestResult
     game.play([p1.cast(bolt).targeting(bears)])?;
     let [bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT)?;
     let red_choice = actions::PickChoice {
-        id: TARGET,
+        id: CHOOSE_TARGETS,
         player: p1.id,
         source: Some(*bolt_on_stack),
         among: actions::Candidates::Matching {

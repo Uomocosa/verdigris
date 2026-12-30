@@ -5,6 +5,8 @@ use gpui::{
     linear_color_stop, linear_gradient, px, rgb, rgba,
 };
 
+use crate::BoardMotion;
+use crate::PULSE_STEP_MS;
 use crate::constants;
 use crate::layout;
 use crate::views::{
@@ -22,6 +24,14 @@ pub fn avatar(area: &PlayerArea) -> AnyElement {
         (rgb(PLAYER_TWO_TINT), rgb(PLAYER_TWO_SHADE))
     } else {
         (rgb(PLAYER_ONE_TINT), rgb(PLAYER_ONE_SHADE))
+    };
+    let life_text = PlayerArea::life_text(area);
+    let pulse_strength = if area.has_priority {
+        let stepped =
+            area.pulse_elapsed_ms.saturating_sub(area.pulse_elapsed_ms.rem_euclid(PULSE_STEP_MS));
+        BoardMotion::pulse_strength(stepped)
+    } else {
+        1.0
     };
     let plate = div()
         .absolute()
@@ -51,7 +61,7 @@ pub fn avatar(area: &PlayerArea) -> AnyElement {
         .text_color(rgb(0x00ff_ffff))
         .text_size(px(PlayerArea::life_text_size(area.life, scale)))
         .font_weight(FontWeight::EXTRA_BOLD)
-        .child(format!("{}", area.life));
+        .child(life_text);
     let inside = div()
         .relative()
         .w(px(disc))
@@ -68,7 +78,7 @@ pub fn avatar(area: &PlayerArea) -> AnyElement {
                 .inset(),
         ])
         .child(PlayerArea::person_outline(scale));
-    div()
+    let root = div()
         .relative()
         .w(px(size))
         .h(px(size))
@@ -78,13 +88,17 @@ pub fn avatar(area: &PlayerArea) -> AnyElement {
             linear_color_stop(rgb(AVATAR_RING_FROM), 0.0),
             linear_color_stop(rgb(AVATAR_RING_TO), 1.0),
         ))
-        .shadow(PlayerArea::avatar_shadows(area.has_priority, scale))
+        .shadow(PlayerArea::avatar_shadows(
+            area.has_priority,
+            scale,
+            pulse_strength,
+        ))
         .flex()
         .items_center()
         .justify_center()
         .child(inside)
-        .child(plate)
-        .into_any_element()
+        .child(plate);
+    root.into_any_element()
 }
 
 #[cfg(test)]

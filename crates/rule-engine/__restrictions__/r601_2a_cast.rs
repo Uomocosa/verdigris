@@ -138,12 +138,10 @@ mod tests {
             };
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
-                verdicts.iter().filter(|(rel, _)| *rel == datalog::Solver::VIOLATES).all(
-                    |(_, tuple)| {
-                        tuple[1] != Value::Entity(divination.to_bits())
-                            || tuple[2] != Value::Entity(p1.to_bits())
-                    }
-                ),
+                verdicts.iter().filter(|(rel, _)| *rel == datalog::VIOLATES).all(|(_, tuple)| {
+                    tuple[1] != Value::Entity(divination.to_bits())
+                        || tuple[2] != Value::Entity(p1.to_bits())
+                }),
                 "a sorcery in hand on your own main phase with priority is castable: {verdicts:?}"
             );
         })
@@ -167,7 +165,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
@@ -198,7 +196,7 @@ mod tests {
             for id in [events::cast::NOT_IN_HAND.card, events::cast::NOT_OWNED.card] {
                 assert!(
                     verdicts.contains(&(
-                        datalog::Solver::VIOLATES,
+                        datalog::VIOLATES,
                         vec![
                             Value::Sym(*events::Cast::ID),
                             Value::Entity(theirs.to_bits()),
@@ -228,7 +226,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bears.to_bits()),
@@ -240,7 +238,7 @@ mod tests {
             );
             assert!(
                 !verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bears.to_bits()),
@@ -269,7 +267,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(forest.to_bits()),
@@ -281,7 +279,7 @@ mod tests {
             );
             assert!(
                 !verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(forest.to_bits()),
@@ -312,7 +310,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
@@ -344,7 +342,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
@@ -378,7 +376,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
@@ -408,7 +406,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 !verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bolt.to_bits()),
@@ -442,7 +440,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 !verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(ambush_viper.to_bits()),
@@ -476,7 +474,7 @@ mod tests {
             let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 !verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
@@ -526,7 +524,7 @@ mod tests {
                 let verdicts =
                     testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
                 let has_not_in_hand = verdicts.contains(&(
-                    datalog::Solver::VIOLATES,
+                    datalog::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(spell.to_bits()),

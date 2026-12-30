@@ -81,7 +81,7 @@ fn ask_which_cards(
             continue;
         }
         asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
-            id: events::discard::DISCARD,
+            id: events::discard::CHOOSE_DISCARDS,
             player: request.player,
             source: None,
             among: actions::Candidates::Matching {
@@ -111,7 +111,7 @@ fn discard_chosen_cards(
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
         };
-        if choice.id != events::discard::DISCARD {
+        if choice.id != events::discard::CHOOSE_DISCARDS {
             continue;
         }
         let actions::Action::Choose(chosen) = &answered.answer else {
@@ -219,7 +219,7 @@ mod tests {
         game.play([p1.cast(mind_rot).targeting(p2).end_turn(), p2.end_turn()])?;
 
         let choice = actions::PickChoice {
-            id: events::discard::DISCARD,
+            id: events::discard::CHOOSE_DISCARDS,
             player: p2.id,
             source: None,
             among: actions::Candidates::Matching {
@@ -251,7 +251,7 @@ mod tests {
             .unwrap();
 
         let chooser_pick = actions::PickChoice {
-            id: events::discard::DISCARD,
+            id: events::discard::CHOOSE_DISCARDS,
             player: p2.id,
             source: None,
             among: actions::Candidates::Matching {

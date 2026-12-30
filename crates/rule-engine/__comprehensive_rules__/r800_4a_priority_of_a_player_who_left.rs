@@ -7,6 +7,7 @@ use crate::Did;
 use crate::EXILE;
 use crate::FACE_DOWN_CONSPIRACY;
 use crate::GameMut;
+use crate::REVEAL_CONSPIRACY;
 use crate::STACK;
 use crate::actions;
 use crate::cards;
@@ -18,7 +19,6 @@ use crate::turns;
 use crate::zones;
 
 const CAUSE: rules::EventId = rules::EventId("800.4a/player-left");
-const REVEAL_CAUSE: rules::EventId = rules::EventId("702.106e/reveal-conspiracy");
 
 /// 800.4a When a player leaves the game, all objects (see rule 109) owned by that player leave the
 /// game and any effects which give that player control of any objects or players end. Then, if that
@@ -97,7 +97,7 @@ fn reveal_face_down_conspiracies_of_players_who_left(
             );
             revealed.write(Did(events::TurnFaceUp {
                 permanent: card,
-                cause: REVEAL_CAUSE,
+                cause: REVEAL_CONSPIRACY,
                 counters: Vec::new(),
             }));
         }

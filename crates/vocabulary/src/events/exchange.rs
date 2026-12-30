@@ -36,7 +36,7 @@ impl Event for Exchange {
 pub use crate::events::exchange_request::ExchangeRequest;
 
 /// Choice id for choosing the card to exchange with (CR 701.12d).
-pub const EXCHANGE: terms::ChoiceId = terms::ChoiceId("701.12d/exchange");
+pub const CHOOSE_EXCHANGE: terms::ChoiceId = terms::ChoiceId("701.12d/exchange");
 
 #[cfg(test)]
 mod tests {

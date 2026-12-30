@@ -48,7 +48,7 @@ mod tests {
             assert_eq!(
                 thalia_rules[0].head.terms,
                 vec![
-                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::X_VAR),
                     Term::Val(Value::Entity(thalia.to_bits())),
                     Term::Val(Value::Int(0)),
                     Term::Val(Value::Int(1)),
@@ -56,7 +56,7 @@ mod tests {
             );
             assert!(thalia_rules[0].body.iter().any(|literal| matches!(
                 literal,
-                Literal::Pos(atom) if *atom.rel == *datalog::Solver::IN_ZONE
+                Literal::Pos(atom) if *atom.rel == *datalog::IN_ZONE
             )));
             let frogmite_rules = compile_card_cost_changes(&answers.rules, *frogmite).unwrap();
             assert_eq!(

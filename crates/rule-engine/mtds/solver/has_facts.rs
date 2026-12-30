@@ -1,5 +1,7 @@
 use bevy::prelude::Entity;
 
+use vocabulary::logic::ComponentIdentity;
+
 use crate::cards;
 use crate::rules;
 use frogmyr::Facts;
@@ -9,71 +11,41 @@ use crate::datalog;
 
 pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     if let Ok(found) = answers.entities.get(entity) {
-        let present: [(bool, &str); 10] = [
-            (
-                found.get::<cards::Creature>().is_some(),
-                datalog::Solver::CREATURE,
-            ),
-            (
-                found.get::<cards::OnBattlefield>().is_some(),
-                datalog::Solver::ON_BATTLEFIELD,
-            ),
-            (
-                found.get::<cards::PhasedOut>().is_some(),
-                vocabulary::datalog::constants::PHASED_OUT,
-            ),
-            (
-                found.get::<cards::Blocked>().is_some(),
-                vocabulary::datalog::constants::BLOCKED,
-            ),
-            (
-                found.get::<cards::Tapped>().is_some(),
-                datalog::Solver::TAPPED,
-            ),
-            (
-                found.get::<cards::SummoningSick>().is_some(),
-                datalog::Solver::SUMMONING_SICK,
-            ),
-            (
-                found.get::<cards::ChosenToAttack>().is_some(),
-                vocabulary::datalog::constants::CHOSEN_TO_ATTACK,
-            ),
-            (
-                found.get::<cards::Commander>().is_some(),
-                vocabulary::datalog::constants::COMMANDER,
-            ),
-            (
-                found.get::<cards::Token>().is_some(),
-                vocabulary::datalog::constants::TOKEN,
-            ),
-            (
-                found.get::<cards::CardDefinition>().is_some(),
-                vocabulary::datalog::constants::CARD_DEFINITION,
-            ),
-        ];
-        for (is_present, symbol) in present {
-            if is_present {
+        for state in datalog::DATALOG_STATES {
+            if *state == cards::Attacking::ID {
+                continue;
+            }
+            if rules::ComponentTable::has(*state, &found) {
                 let _ = facts.add(
-                    datalog::Solver::HAS,
-                    vec![Value::Entity(entity.to_bits()), Value::Sym(symbol)],
+                    datalog::HAS,
+                    vec![Value::Entity(entity.to_bits()), Value::Sym(**state)],
                 );
             }
+        }
+        if found.get::<cards::CardDefinition>().is_some() {
+            let _ = facts.add(
+                datalog::HAS,
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Sym(*cards::CardDefinition::ID),
+                ],
+            );
         }
         if !found.contains::<cards::PhasedOut>()
             && let Some(cards::Attacking(player)) = found.get::<cards::Attacking>()
         {
             let _ = facts.add(
-                vocabulary::datalog::constants::ATTACKING_PLAYER,
+                datalog::ATTACKING_PLAYER,
                 vec![
                     Value::Entity(entity.to_bits()),
                     Value::Entity(player.to_bits()),
                 ],
             );
             let _ = facts.add(
-                datalog::Solver::HAS,
+                datalog::HAS,
                 vec![
                     Value::Entity(entity.to_bits()),
-                    Value::Sym(vocabulary::datalog::constants::ATTACKING),
+                    Value::Sym(*cards::Attacking::ID),
                 ],
             );
         }
@@ -82,8 +54,11 @@ pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::logic::ComponentIdentity;
+
     use crate::BATTLEFIELD;
     use crate::HAND;
+    use crate::cards;
     use crate::datalog;
     use crate::mana;
     use crate::testing::GRIZZLY_BEARS;
@@ -109,20 +84,39 @@ mod tests {
             let mut facts = Facts::default();
             has_facts(&answers.rules, &mut facts, *bears);
             assert!(facts.contains(
-                &datalog::Solver::HAS,
-                &[Value::Entity(bears.to_bits()), Value::Sym("creature")]
+                &datalog::HAS,
+                &[
+                    Value::Entity(bears.to_bits()),
+                    Value::Sym(*cards::Creature::ID)
+                ]
             ));
             assert!(facts.contains(
-                &datalog::Solver::HAS,
-                &[Value::Entity(bears.to_bits()), Value::Sym("on_battlefield")]
+                &datalog::HAS,
+                &[
+                    Value::Entity(bears.to_bits()),
+                    Value::Sym(*cards::OnBattlefield::ID)
+                ]
+            ));
+            assert!(facts.contains(
+                &datalog::HAS,
+                &[
+                    Value::Entity(bears.to_bits()),
+                    Value::Sym(*cards::CardDefinition::ID)
+                ]
             ));
             assert!(!facts.contains(
-                &datalog::Solver::HAS,
-                &[Value::Entity(bears.to_bits()), Value::Sym("tapped")]
+                &datalog::HAS,
+                &[
+                    Value::Entity(bears.to_bits()),
+                    Value::Sym(*cards::Tapped::ID)
+                ]
             ));
             assert!(!facts.contains(
-                &datalog::Solver::HAS,
-                &[Value::Entity(bears.to_bits()), Value::Sym("summoning_sick")]
+                &datalog::HAS,
+                &[
+                    Value::Entity(bears.to_bits()),
+                    Value::Sym(*cards::SummoningSick::ID)
+                ]
             ));
         })
         .unwrap();
@@ -137,8 +131,11 @@ mod tests {
             let mut facts = Facts::default();
             has_facts(&answers.rules, &mut facts, *bears);
             assert!(facts.contains(
-                &datalog::Solver::HAS,
-                &[Value::Entity(bears.to_bits()), Value::Sym("attacking")]
+                &datalog::HAS,
+                &[
+                    Value::Entity(bears.to_bits()),
+                    Value::Sym(*cards::Attacking::ID)
+                ]
             ));
         })
         .unwrap();
@@ -151,12 +148,18 @@ mod tests {
             let mut facts = Facts::default();
             has_facts(&answers.rules, &mut facts, *soldier);
             assert!(facts.contains(
-                &datalog::Solver::HAS,
-                &[Value::Entity(soldier.to_bits()), Value::Sym("token")]
+                &datalog::HAS,
+                &[
+                    Value::Entity(soldier.to_bits()),
+                    Value::Sym(*cards::Token::ID)
+                ]
             ));
             assert!(!facts.contains(
-                &datalog::Solver::HAS,
-                &[Value::Entity(soldier.to_bits()), Value::Sym("attacking")]
+                &datalog::HAS,
+                &[
+                    Value::Entity(soldier.to_bits()),
+                    Value::Sym(*cards::Attacking::ID)
+                ]
             ));
         })
         .unwrap();
@@ -175,10 +178,10 @@ mod tests {
             let mut facts = Facts::default();
             has_facts(&answers.rules, &mut facts, *corpse_on_battlefield);
             assert!(facts.contains(
-                &datalog::Solver::HAS,
+                &datalog::HAS,
                 &[
                     Value::Entity(corpse_on_battlefield.to_bits()),
-                    Value::Sym("summoning_sick"),
+                    Value::Sym(*cards::SummoningSick::ID),
                 ]
             ));
         })

@@ -124,6 +124,7 @@ mod tests {
             controller: None,
             ability: abilities::TriggeredAbility {
                 pair: None,
+                keyword: None,
                 event: another(creature()).provided(vocabulary::ENTER).into(),
                 intervening_if: None,
                 effect: YOU.gain_life(1),

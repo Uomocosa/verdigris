@@ -26,20 +26,20 @@ pub fn waiver_rules<E: Event>(
         rel: if is_activation {
             datalog::Solver::WAIVED_ACTIVATE
         } else {
-            datalog::Solver::WAIVED
+            datalog::WAIVED
         },
         terms: if is_activation {
             vec![
-                Term::Var(datalog::Solver::X_VAR),
-                Term::Var(datalog::Solver::Y_VAR),
+                Term::Var(datalog::X_VAR),
+                Term::Var(datalog::Y_VAR),
                 Term::Var(datalog::Solver::ABILITY_VAR),
                 Term::Val(Value::Sym(id.card)),
             ]
         } else {
             vec![
                 Term::Val(Value::Sym(event_name)),
-                Term::Var(datalog::Solver::X_VAR),
-                Term::Var(datalog::Solver::Y_VAR),
+                Term::Var(datalog::X_VAR),
+                Term::Var(datalog::Y_VAR),
                 Term::Val(Value::Sym(id.card)),
             ]
         },
@@ -94,7 +94,7 @@ pub fn waiver_rules<E: Event>(
                             &condition.bind(event),
                             card,
                             holder,
-                            datalog::Solver::X_VAR,
+                            datalog::X_VAR,
                             candidate,
                             &mut scratch,
                             &mut scratch_next,

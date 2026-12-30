@@ -27,6 +27,7 @@ pub fn hand_fan_for_preview(count: usize) -> views::HandFan {
         on_hover: None,
         hovered: None,
         entering: Vec::new(),
+        hidden: Vec::new(),
         scale: 1.0,
         card_height_design: layout::HAND_CARD_HEIGHT_DESIGN,
         hover_scale: layout::HAND_HOVER_SCALE,

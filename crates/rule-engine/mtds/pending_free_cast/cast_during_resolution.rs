@@ -1,6 +1,6 @@
 use bevy::prelude::{Commands, MessageWriter};
 
-use crate::TARGET;
+use crate::CHOOSE_TARGETS;
 use crate::actions;
 use crate::datalog;
 use crate::effects;
@@ -36,7 +36,7 @@ pub fn cast_during_resolution(
             )
         });
     let choice = target.as_ref().map(|target| actions::PickChoice {
-        id: TARGET,
+        id: CHOOSE_TARGETS,
         player: pending.player,
         source: Some(cast.card),
         among: actions::Candidates::Matching {

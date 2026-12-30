@@ -31,7 +31,7 @@ pub fn datalog_derived<E: DatalogEvent>(
         &condition.bind(event),
         &card,
         &holder,
-        datalog::Solver::X_VAR,
+        datalog::X_VAR,
         &candidate_head,
         &mut holds,
         &mut next_hold,
@@ -45,10 +45,7 @@ pub fn datalog_derived<E: DatalogEvent>(
             _ => None,
         };
         if let Some(value) = value {
-            let _ = facts.add(
-                vocabulary::datalog::constants::EVENT_ARG,
-                vec![Value::Sym(**id), value],
-            );
+            let _ = facts.add(datalog::EVENT_ARG, vec![Value::Sym(**id), value]);
         }
     }
     let mut translated = std::mem::take(&mut candidate_rules);

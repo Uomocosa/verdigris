@@ -4,7 +4,7 @@ use bevy::prelude::{Commands, MessageReader, MessageWriter};
 
 use crate::Attempt;
 use crate::BATTLEFIELD;
-use crate::COMMAND;
+use crate::COMMAND_ZONE;
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
@@ -56,7 +56,7 @@ fn open_the_attraction(
     answers: rules::Rules,
 ) {
     for event in opening.read() {
-        let Some(command) = answers.zones.find(COMMAND, Some(event.player)) else {
+        let Some(command) = answers.zones.find(COMMAND_ZONE, Some(event.player)) else {
             continue;
         };
         let Some(battlefield) = answers.zones.find(BATTLEFIELD, Some(event.player)) else {
@@ -97,7 +97,7 @@ fn open_the_attraction(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
-    use crate::COMMAND;
+    use crate::COMMAND_ZONE;
     use crate::HAND;
     use crate::mana;
     use crate::testing::*;
@@ -112,7 +112,7 @@ mod tests {
             P2,
         ]);
         let [deck_top, deck_second] =
-            game.player(p1).cards_in(COMMAND).exactly::<2>(INFORMATION_BOOTH)?;
+            game.player(p1).cards_in(COMMAND_ZONE).exactly::<2>(INFORMATION_BOOTH)?;
         let [attendant_card] = game.player(p1).cards_in(HAND).exactly::<1>(DEADBEAT_ATTENDANT)?;
         game.play([p1.cast(attendant_card).pass_priority(), p2.pass_priority()])?;
         game.play([p1.pass_priority(), p2.pass_priority()])?;
@@ -123,7 +123,8 @@ mod tests {
             "701.51b: the top card of the attraction deck is opened"
         );
         assert!(
-            game.player(p1).cards_in(COMMAND).exactly::<1>(INFORMATION_BOOTH)?[0] == deck_second,
+            game.player(p1).cards_in(COMMAND_ZONE).exactly::<1>(INFORMATION_BOOTH)?[0]
+                == deck_second,
             "701.51b: the rest of the attraction deck stays in the command zone"
         );
         assert!(

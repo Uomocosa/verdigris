@@ -7,9 +7,10 @@ use vocabulary::logic::event_args::EventArgs;
 #[rustfmt::skip]
 pub fn resolve<E: EventArgs>(
     answers: &rules::Rules,
-    reference: rules::ArgRef,
+    reference: impl Into<rules::ArgRef>,
     event: &E,
 ) -> Option<rules::ArgValue> {
+    let reference = reference.into();
     #[rustfmt::skip]
     let defending_player = || answers.entities.iter().find_map(|e| e.get::<players::DefendingPlayer>().map(|_| e.id()));
     if let rules::ArgRef::Entity(entity) = reference {

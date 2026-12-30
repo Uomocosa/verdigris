@@ -5,6 +5,8 @@ use verdigris_rule_engine::counters;
 use crate::{CardSnapshot, CardVisibility};
 
 pub struct PreviewCard {
+    entity: Option<Entity>,
+    origin: Option<Entity>,
     definition: cards::CardDefinition,
     current_power_toughness: Option<cards::PowerToughness>,
     tapped: bool,
@@ -16,6 +18,8 @@ impl PreviewCard {
     #[must_use]
     pub fn new(definition: cards::CardDefinition) -> Self {
         Self {
+            entity: None,
+            origin: None,
             definition,
             current_power_toughness: None,
             tapped: false,
@@ -27,6 +31,18 @@ impl PreviewCard {
     #[must_use]
     pub fn playable(mut self) -> Self {
         self.playable = true;
+        self
+    }
+
+    #[must_use]
+    pub fn entity(mut self, entity: Entity) -> Self {
+        self.entity = Some(entity);
+        self
+    }
+
+    #[must_use]
+    pub fn origin(mut self, origin: Entity) -> Self {
+        self.origin = Some(origin);
         self
     }
 
@@ -50,18 +66,22 @@ impl PreviewCard {
 
     #[must_use]
     pub fn build(self) -> CardSnapshot {
-        let is_tapped = self.tapped;
-        CardSnapshot::from_engine(
-            Entity::PLACEHOLDER,
-            self.definition,
-            self.current_power_toughness,
-            None,
-            None,
-            Some(&self.counters),
-            CardVisibility::Front,
-            is_tapped,
-            self.playable,
-        )
+        let (entity, mut card) = (
+            self.entity.unwrap_or(Entity::PLACEHOLDER),
+            CardSnapshot::from_engine(
+                self.entity.unwrap_or(Entity::PLACEHOLDER),
+                self.definition,
+                self.current_power_toughness,
+                None,
+                None,
+                Some(&self.counters),
+                CardVisibility::Front,
+                self.tapped,
+                self.playable,
+            ),
+        );
+        card.origin_entity = self.origin.unwrap_or(entity);
+        card
     }
 }
 
