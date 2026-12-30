@@ -18,12 +18,11 @@ use vocabulary::logic;
 /// owner's yes is the effect's own `may`, answered as the split optional replacement, so the
 /// owner — not the controller the 616.1 order choice would name — decides; a no lets the move
 /// happen. 614.5's once-only rule is lifted for this instance in the pipeline except right
-/// after its own decline, where the event is unchanged and re-offering would loop. 903.9c
-/// (a melded or merged commander) is not covered: no melded or merged commander is in the
-/// pool (grep `meld` fixtures under `src/testing/cards/`: none is a commander). Known
-/// bug: after another replacement has applied to the same event, declining 903.9b offers
-/// it again without end (`still_applies` in
-/// `r614_1a_r614_5_r616_1_replacement_effects`), so the commander never reaches hand.
+/// after its own decline: `still_applies` (in `r614_1a_r614_5_r616_1_replacement_effects`)
+/// skips the instance while it is the last applied one, where the event is unchanged by that
+/// decline and re-offering would loop. 903.9c (a melded or merged commander) is not covered:
+/// no melded or merged commander is in the pool (grep `meld` fixtures under
+/// `src/testing/cards/`: none is a commander).
 pub fn r903_9b_commander_to_command_zone_instead(
     answers: &rules::Rules,
     object: Entity,
@@ -265,7 +264,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: declining 903.9b after another replacement was declined offers 903.9b again without end, so the commander never reaches hand; expected: 903.9b may apply more than once to the same event, but not after its own decline on the unchanged event (614.5 as lifted by 903.9b); fix: in still_applies (r614_1a_r614_5_r616_1_replacement_effects), skip the commander instance when it is the last one in applied instead of when applied.len() > 1"]
     fn declining_the_command_zone_after_another_replacement_ends_the_question() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.commanders([TEST_COMMANDER_EXILE_INSTEAD]).mana_pool(mana![2, G]),

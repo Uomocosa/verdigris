@@ -602,11 +602,11 @@ fn still_applies(
     unused_applied: &mut Vec<rules::ReplacementInstance>,
     commander_return: Option<&rules::ReplacementInstance>,
 ) -> bool {
-    if applied.len() > 1 && commander_return == Some(instance) {
+    if commander_return == Some(instance) && applied.last() != Some(instance) {
         bevy::log::trace!(
             target: "verdigris::903.9b",
             ?instance,
-            "903.9b may apply more than once to the same event (exception to 614.5); another replacement has applied since"
+            "903.9b may apply more than once to the same event (exception to 614.5); another replacement has applied since its last offer, so the event may have changed (616.1f)"
         );
         return true;
     }
@@ -1368,8 +1368,9 @@ fn process_attempt<E: Event>(
 /// `Draw`, `Mill`, `Create`, `Counter`, `DealDamage`, `LoseLife` and `GainLife` carry it on
 /// `ReplacedAttempt`. The one exception modelled is 903.9b: “This replacement effect may apply
 /// more than once to the same event. This is an exception to rule 614.5.” — its instance is
-/// offered again once another replacement has applied since it did, but not right after its
-/// own decline, where the event is unchanged and re-offering would loop.
+/// offered again once another replacement has applied after it (so the event may have
+/// changed, 616.1f), but not when it is the last applied instance, right after its own
+/// decline, where the event is unchanged and re-offering would loop.
 ///
 /// A `Modify` outcome keeps the event (614.1c): the modified event re-enters the pipeline, and when
 /// it has no modified form the unchanged event does, with the instance in the applied set. 616.1f:

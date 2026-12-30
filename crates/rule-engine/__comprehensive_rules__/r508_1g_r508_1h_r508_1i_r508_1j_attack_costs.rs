@@ -14,9 +14,11 @@ use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
+use crate::rust;
 use crate::turns;
 
 use vocabulary::logic;
+use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 const ATTACK_COST_CHOICE: terms::ChoiceId = terms::ChoiceId("508.1g/attack-cost");
@@ -64,9 +66,12 @@ const ATTACK_COST_CHOICE: terms::ChoiceId = terms::ChoiceId("508.1g/attack-cost"
 /// `discard`, `sacrifice`. A discard cost holds the declaration (`pending_discards`) until
 /// the discard is written (`Did<Discard>`, 701.9a “move it from its owner’s hand to that
 /// player’s graveyard”), so 508.1j “they pay all costs” finishes before 508.1k; a payer who
-/// left the game or holds no card settles it with nothing discarded. Known bug: a discard
-/// the payer cannot make (701.9b illegal) never settles that way, so the declaration stays
-/// open. A sacrifice request’s own sub-choice still settles after this step lets 508.1k
+/// left the game or holds no card settles it with nothing discarded. A discard the payer
+/// cannot make (118.3: a “can’t discard” effect makes the whole `Discard` illegal, as
+/// `r701_9b` checks it) is backed out before it counts as paid, and a payment that fails
+/// afterwards settles the same way in `settle_discard_attack_costs`: the optional cost
+/// (508.1g) is not paid and the declaration goes on. A sacrifice request’s own sub-choice
+/// still settles after this step lets 508.1k
 /// happen, although 508.1j says “they pay all costs” (the `r701_9b` limitation for
 /// sacrifice requests). Two mana costs on one attacker add into the locked total
 /// (508.1h “the total cost”). Required costs are not built here:
@@ -225,12 +230,70 @@ fn ask_attack_costs(
     }
 }
 
+fn payer_can_discard(
+    players: &players::Players,
+    answers: &rules::Rules,
+    payer: players::PlayerId,
+) -> bool {
+    let Some(player_view) =
+        players.still_in_the_game().into_iter().find(|candidate| candidate.id == payer)
+    else {
+        return false;
+    };
+    let hand: Vec<Entity> = player_view.hand().into_iter().map(|card| *card).collect();
+    !hand.is_empty()
+        && rust::Evaluator::legal(
+            answers,
+            &events::Discard {
+                cards: hand,
+                cause: events::Discard::ID,
+            },
+        )
+}
+
+fn perform_attack_cost_payment(
+    effect: &logic::Effect,
+    attacker: Entity,
+    payer: players::PlayerId,
+    sets: &mut ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
+    commands: &mut Commands,
+    players: &players::Players,
+) -> bool {
+    let answers = sets.p0();
+    let source_event = events::AbilityContext {
+        spell_or_ability: attacker,
+    };
+    let mut context = rules::EffectContext::for_event(&source_event, &answers, &[], &[]);
+    context.controller = payer;
+    let discard_count = match &effect.kind {
+        terms::EffectKind::Discard(amount) => {
+            Some(rules::EffectPerformer.resolve_amount(amount, &context))
+        }
+        _ => None,
+    };
+    if discard_count == Some(0)
+        || discard_count.is_some_and(|_| !payer_can_discard(players, &answers, payer))
+    {
+        bevy::log::debug!(
+            target: "verdigris::508.1j",
+            ?attacker,
+            "discard cost cannot be paid (118.3): backing out, nothing is discarded"
+        );
+        return false;
+    }
+    let mut payable = effect.clone();
+    payable.may = None;
+    rules::EffectPerformer.perform_and_write(&payable, &context, commands, &[]);
+    discard_count.is_some()
+}
+
 fn pay_attack_costs(
     mut answered: MessageReader<actions::Answered>,
     mut proceeds: MessageWriter<Resolve<events::Attack>>,
     mut commands: Commands,
     mut pending: ResMut<turns::PendingAttackCosts>,
     mut sets: ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
+    players: players::Players,
 ) {
     for answer in answered.read() {
         let actions::Choice::Pick(choice) = &answer.choice else {
@@ -282,22 +345,14 @@ fn pay_attack_costs(
                     }
                 }
                 _ => {
-                    let answers = sets.p0();
-                    let source_event = events::AbilityContext {
-                        spell_or_ability: attacker,
-                    };
-                    let mut context =
-                        rules::EffectContext::for_event(&source_event, &answers, &[], &[]);
-                    context.controller = payer;
-                    let mut payable = effect.clone();
-                    payable.may = None;
-                    rules::EffectPerformer.perform_and_write(
-                        &payable,
-                        &context,
+                    if perform_attack_cost_payment(
+                        &effect,
+                        attacker,
+                        payer,
+                        &mut sets,
                         &mut commands,
-                        &[],
-                    );
-                    if matches!(effect.kind, terms::EffectKind::Discard(_)) {
+                        &players,
+                    ) {
                         entry.pending_discards = entry.pending_discards.saturating_add(1);
                     }
                 }
@@ -468,6 +523,7 @@ fn settle_discard_attack_costs(
     mut proceeds: MessageWriter<Resolve<events::Attack>>,
     owners: Query<&cards::Owner>,
     players: players::Players,
+    answers: rules::Rules,
 ) {
     let mut settled_any = false;
     for did in did_discards.read() {
@@ -497,7 +553,8 @@ fn settle_discard_attack_costs(
             continue;
         }
         let payer = still_in_the_game.iter().find(|player| player.id == entry.player);
-        let nothing_to_discard = payer.is_none_or(|player| player.hand().is_empty());
+        let nothing_to_discard =
+            payer.is_none() || !payer_can_discard(&players, &answers, entry.player);
         if nothing_to_discard {
             bevy::log::debug!(
                 target: "verdigris::508.1j",
@@ -533,9 +590,10 @@ fn give_fresh_priority_when_declaration_settles(
     mut game: GameMut,
 ) {
     let pending = pending.into_inner();
-    let declaration_settled = pending.iter().any(|entry| {
-        entry.costs.is_empty() && entry.locked_mana.is_none() && entry.pending_discards == 0
-    });
+    let declaration_settled = !pending.is_empty()
+        && pending.iter().all(|entry| {
+            entry.costs.is_empty() && entry.locked_mana.is_none() && entry.pending_discards == 0
+        });
     if declaration_settled && game.have_all_players_passed_in_succession() {
         bevy::log::debug!(
             target: "verdigris::508.2",
@@ -881,7 +939,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a discard cost the payer cannot discard for never settles, so the creature never attacks; expected: 118.3 and 508.1j, an unpayable cost cannot be paid and the optional cost (508.1g) is backed out; fix: check the discard's legality before counting it in settle_discard_attack_costs, and give fresh priority only when every entry has settled"]
     fn an_attack_cost_the_payer_cannot_discard_for_is_not_paid() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([GRIZZLY_BEARS]).battlefield([TEST_DISCARD_COST_ATTACKER, TEST_CANT_DISCARD]),
@@ -913,7 +970,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a discard cost the payer cannot discard for never settles, and fresh priority resets the passes each time, so the declare-attackers step never ends with two attackers; expected: 118.3 and 508.1j, an unpayable cost cannot be paid and the optional cost (508.1g) is backed out; fix: check the discard's legality before counting it in settle_discard_attack_costs, and give fresh priority only when every entry has settled (all, not any)"]
     fn an_attack_cost_the_payer_cannot_discard_for_is_not_paid_with_two_attackers() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([GRIZZLY_BEARS, LIGHTNING_BOLT]).battlefield([
