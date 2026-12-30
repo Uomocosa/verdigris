@@ -34,6 +34,8 @@ pub fn from_zone(
                     entity,
                     definition.clone(),
                     None,
+                    None,
+                    None,
                     held,
                     visibility,
                     tapped,
@@ -44,6 +46,14 @@ pub fn from_zone(
     });
     for snapshot in &mut snapshots {
         snapshot.current_power_toughness = game.pt(snapshot.entity);
+        if snapshot.visibility == CardVisibility::Front {
+            snapshot.current_characteristics =
+                game.characteristics_now(snapshot.entity).map(Box::new);
+            if zone == zones::ZoneName::Hand {
+                snapshot.cost_now =
+                    game.cost_now(snapshot.entity).map(|mana| mana.printed_symbols());
+            }
+        }
     }
     snapshots
 }
@@ -75,8 +85,143 @@ mod tests {
         let theirs = from_zone(&mut host.game, opponent, HAND, player);
         assert_eq!(theirs.len(), 7);
         assert!(theirs.iter().all(|card| card.visibility == CardVisibility::Back));
+        assert!(
+            theirs
+                .iter()
+                .all(|card| card.current_characteristics.is_none() && card.cost_now.is_none()),
+            "an opponent's hidden hand card gives nothing away through the new reads"
+        );
+        assert!(
+            mine.iter().all(|card| card.current_characteristics.is_some()),
+            "my own hand cards read their current characteristics"
+        );
         let library = from_zone(&mut host.game, player, LIBRARY, player);
         assert_eq!(library.len(), 20);
         assert!(library.iter().all(|card| card.visibility == CardVisibility::Back));
+        assert!(
+            library
+                .iter()
+                .all(|card| card.current_characteristics.is_none() && card.cost_now.is_none())
+        );
+    }
+
+    #[test]
+    fn a_creature_with_giant_growth_and_jump_reads_its_current_state() {
+        use verdigris_rule_engine::BATTLEFIELD;
+        use verdigris_rule_engine::cards;
+        use verdigris_rule_engine::mana;
+        use verdigris_rule_engine::testing::{GIANT_GROWTH, GRIZZLY_BEARS, JUMP, MockGame, P1, P2};
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([GIANT_GROWTH, JUMP]).mana_pool(mana![G, U]),
+            P2,
+        ]);
+        let [bears] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).expect("bears");
+        let [growth] = game.player(p1).cards_in(HAND).exactly::<1>(GIANT_GROWTH).expect("growth");
+        let [jump] = game.player(p1).cards_in(HAND).exactly::<1>(JUMP).expect("jump");
+        game.play([
+            p1.cast(growth).targeting(bears),
+            p1.pass_priority(),
+            p2.pass_priority(),
+            p1.cast(jump).targeting(bears),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])
+        .expect("growth and jump resolve");
+        let battlefield = from_zone(&mut game, p1, BATTLEFIELD, p1);
+        let bears =
+            battlefield.iter().find(|card| card.name() == "Grizzly Bears").expect("bears snapshot");
+        assert_eq!(
+            bears.power_toughness(),
+            Some(cards::PowerToughness {
+                power: 5,
+                toughness: 5
+            })
+        );
+        assert!(
+            bears.gained_keywords().iter().any(|keyword| *keyword.id == "702.9/flying"),
+            "Jump's flying is gained: {:?}",
+            bears.gained_keywords()
+        );
+        assert_eq!(bears.lost_keywords(), Vec::new());
+        assert_eq!(bears.current_type_line(), "Creature — Bear");
+        assert_eq!(bears.colors(), vec![cards::Color::Green]);
+        assert!(bears.is_creature());
+    }
+
+    #[test]
+    fn a_creature_under_gravity_sphere_has_lost_flying() {
+        use verdigris_rule_engine::BATTLEFIELD;
+        use verdigris_rule_engine::testing::{GRAVITY_SPHERE, MockGame, P1, P2, WIND_DRAKE};
+
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.battlefield([WIND_DRAKE, GRAVITY_SPHERE]), P2]);
+        let [_drake] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).expect("drake");
+        let [_sphere] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRAVITY_SPHERE).expect("sphere");
+        game.play([p1.pass_priority()]).expect("static applies");
+        let battlefield = from_zone(&mut game, p1, BATTLEFIELD, p1);
+        let drake =
+            battlefield.iter().find(|card| card.name() == "Wind Drake").expect("drake snapshot");
+        assert!(
+            drake.lost_keywords().iter().any(|keyword| *keyword.id == "702.9/flying"),
+            "flying is lost under Gravity Sphere: {:?}",
+            drake.lost_keywords()
+        );
+        assert!(drake.keywords_now().iter().all(|keyword| *keyword.id != "702.9/flying"));
+        assert_eq!(drake.gained_keywords(), Vec::new());
+    }
+
+    #[test]
+    fn a_hand_spell_reads_what_it_costs_now_with_thalia_and_affinity() {
+        use verdigris_rule_engine::BATTLEFIELD;
+        use verdigris_rule_engine::cards;
+        use verdigris_rule_engine::testing::{
+            FROGMITE, LIGHTNING_BOLT, MockGame, ORNITHOPTER, P1, P2, THALIA_GUARDIAN_OF_THRABEN,
+        };
+
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([THALIA_GUARDIAN_OF_THRABEN]).hand([LIGHTNING_BOLT]),
+            P2,
+        ]);
+        let [_thalia] = game
+            .player(p1)
+            .cards_in(BATTLEFIELD)
+            .exactly::<1>(THALIA_GUARDIAN_OF_THRABEN)
+            .expect("thalia");
+        let [_bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT).expect("bolt");
+        game.play([p1.pass_priority()]).expect("static applies");
+        let hand = from_zone(&mut game, p1, HAND, p1);
+        let bolt = hand.iter().find(|card| card.name() == "Lightning Bolt").expect("bolt snapshot");
+        assert_eq!(
+            bolt.cost_now,
+            Some(vec![cards::ManaSymbol::Generic(1), cards::ManaSymbol::Red])
+        );
+        assert_eq!(bolt.mana_cost(), vec![cards::ManaSymbol::Red]);
+        assert!(
+            game.player(p1).cards_in(HAND).has(LIGHTNING_BOLT),
+            "nothing was cast"
+        );
+
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([ORNITHOPTER, ORNITHOPTER]).hand([FROGMITE]),
+            P2,
+        ]);
+        let [_a, _b] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(ORNITHOPTER).expect("ornithopters");
+        let [frogmite] = game.player(p1).cards_in(HAND).exactly::<1>(FROGMITE).expect("frogmite");
+        let _ = frogmite;
+        game.play([p1.pass_priority()]).expect("static applies");
+        let hand = from_zone(&mut game, p1, HAND, p1);
+        let frogmite =
+            hand.iter().find(|card| card.name() == "Frogmite").expect("frogmite snapshot");
+        assert_eq!(frogmite.cost_now, Some(vec![cards::ManaSymbol::Generic(2)]));
+        assert_eq!(frogmite.mana_cost(), vec![cards::ManaSymbol::Generic(4)]);
+        assert!(
+            game.player(p1).cards_in(HAND).has(FROGMITE),
+            "nothing was cast"
+        );
     }
 }

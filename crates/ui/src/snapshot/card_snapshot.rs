@@ -13,6 +13,8 @@ pub struct CardSnapshot {
     pub entity: Entity,
     pub definition: cards::CardDefinition,
     pub current_power_toughness: Option<cards::PowerToughness>,
+    pub current_characteristics: Option<Box<cards::Characteristics>>,
+    pub cost_now: Option<Vec<cards::ManaSymbol>>,
     pub counters: counters::Counters,
     pub visibility: CardVisibility,
     tapped: bool,
@@ -25,6 +27,8 @@ impl CardSnapshot {
         entity: Entity,
         definition: cards::CardDefinition,
         current_power_toughness: Option<cards::PowerToughness>,
+        current_characteristics: Option<Box<cards::Characteristics>>,
+        cost_now: Option<Vec<cards::ManaSymbol>>,
         held: Option<&counters::Counters>,
         visibility: CardVisibility,
         tapped: bool,
@@ -35,6 +39,8 @@ impl CardSnapshot {
             entity,
             definition,
             current_power_toughness,
+            current_characteristics,
+            cost_now,
             counters: held_counters,
             visibility,
             tapped,
@@ -76,18 +82,38 @@ impl CardSnapshot {
 
     #[must_use]
     pub fn is_weakened(&self) -> bool {}
+
+    #[must_use]
+    pub fn is_land(&self) -> bool {}
+
+    #[must_use]
+    pub fn is_creature(&self) -> bool {}
+
+    #[must_use]
+    pub fn current_type_line(&self) -> String {}
+
+    #[must_use]
+    pub fn colors(&self) -> Vec<cards::Color> {}
+
+    #[must_use]
+    pub fn keywords_now(&self) -> Vec<verdigris_rule_engine::keywords::Keyword> {}
+
+    #[must_use]
+    pub fn gained_keywords(&self) -> Vec<verdigris_rule_engine::keywords::Keyword> {}
+
+    #[must_use]
+    pub fn lost_keywords(&self) -> Vec<verdigris_rule_engine::keywords::Keyword> {}
+
+    #[must_use]
+    pub fn power_toughness(&self) -> Option<cards::PowerToughness> {}
 }
 
 #[rustfmt::skip]
 impl CardSnapshot {
     #[must_use] pub fn name(&self) -> &str { self.definition.name.as_str() }
-    #[must_use] pub fn is_land(&self) -> bool { self.definition.type_line.types.contains(&cards::CardType::Land) }
-    #[must_use] pub fn is_creature(&self) -> bool { self.definition.type_line.types.contains(&cards::CardType::Creature) }
     #[must_use] pub fn mana_cost(&self) -> Vec<cards::ManaSymbol> { self.definition.cost.printed_symbols() }
     #[must_use] pub fn type_line(&self) -> String { self.definition.type_line.to_string() }
-    #[must_use] pub fn colors(&self) -> Vec<cards::Color> { self.definition.colors() }
     #[must_use] pub fn printed_power_toughness(&self) -> Option<cards::PowerToughness> { self.definition.power_toughness }
-    #[must_use] pub fn power_toughness(&self) -> Option<cards::PowerToughness> { self.current_power_toughness.or_else(|| self.printed_power_toughness()) }
     #[must_use] pub const fn is_tapped(&self) -> bool { self.tapped }
     #[must_use] pub const fn is_playable(&self) -> bool { self.playable }
 }
@@ -144,6 +170,17 @@ mod tests {
             })
         );
         assert_eq!(bears.counter_labels(), Vec::<CounterSnapshot>::new());
+        let current = bears.current_characteristics.as_ref().expect("current characteristics");
+        assert_eq!(current.types, vec![cards::CardType::Creature]);
+        assert_eq!(current.colors, vec![cards::Color::Green]);
+        assert_eq!(bears.current_type_line(), bears.type_line());
+        assert_eq!(bears.colors(), bears.colors());
+        assert_eq!(bears.cost_now, Some(bears.mana_cost()));
+        assert_eq!(bears.gained_keywords(), Vec::new());
+        assert_eq!(bears.lost_keywords(), Vec::new());
+        let forest = cards.iter().find(|card| card.name() == "Forest").expect("Forest in hand");
+        assert_eq!(forest.cost_now, None, "a land has no cost now");
+        assert!(forest.is_land());
     }
 
     #[test]

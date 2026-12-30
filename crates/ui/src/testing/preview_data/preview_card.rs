@@ -55,6 +55,8 @@ impl PreviewCard {
             Entity::PLACEHOLDER,
             self.definition,
             self.current_power_toughness,
+            None,
+            None,
             Some(&self.counters),
             CardVisibility::Front,
             is_tapped,
