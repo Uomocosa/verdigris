@@ -17,7 +17,7 @@ pub struct HandFan {
     pub on_hover: Option<views::HoverResolver>,
     pub entering: Vec<Entity>,
     pub visible_max: usize,
-    pub fan_width: f32,
+    pub scale: f32,
 }
 
 #[atomic_delegates]
@@ -27,7 +27,7 @@ impl Render for HandFan {
 
 #[atomic_delegates]
 impl HandFan {
-    pub fn stride(visible: usize, width: f32) -> f32 {}
+    pub fn stride(visible: usize, scale: f32) -> f32 {}
 
     pub fn thumb_geometry(
         track_width: f32,
@@ -85,7 +85,7 @@ impl HandFan {
 
 #[atomic_delegates]
 impl HandFan {
-    pub(crate) fn rise_at(slot: f32, visible: usize) -> f32 {}
+    pub(crate) fn rise_at(slot: f32, visible: usize, scale: f32) -> f32 {}
 
     pub(crate) fn tilt_at(slot: f32, visible: usize) -> f32 {}
 
@@ -95,7 +95,7 @@ impl HandFan {
         spawn_from: f32,
         page_visible: usize,
         is_hovered: bool,
-        scale: f32,
+        scales: (f32, f32),
         on_click: Option<views::ClickHandler>,
         cache: &cards::CardImageCache,
         scale_factor: f32,
@@ -103,7 +103,7 @@ impl HandFan {
     ) -> gpui::AnyElement {
     }
 
-    pub(crate) fn spread_for(fan_index: usize, hovered_slot: Option<usize>) -> f32 {}
+    pub(crate) fn spread_for(fan_index: usize, hovered_slot: Option<usize>, scale: f32) -> f32 {}
 
     pub(crate) fn scaled_card_face(
         card: &CardSnapshot,
@@ -168,8 +168,8 @@ mod tests {
                     on_hover: None,
                     hovered: None,
                     entering: Vec::new(),
-                    visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
-                    fan_width: layout::HAND_FAN_WIDTH,
+                    visible_max: 10,
+                    scale: 1.0,
                 });
                 let view: gpui::AnyView = fan.into();
                 view.into_any_element()
@@ -186,8 +186,8 @@ mod tests {
                     on_hover: None,
                     hovered: None,
                     entering: Vec::new(),
-                    visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
-                    fan_width: layout::HAND_FAN_WIDTH,
+                    visible_max: 10,
+                    scale: 1.0,
                 });
                 let view: gpui::AnyView = fan.into();
                 view.into_any_element()
@@ -251,8 +251,8 @@ mod tests {
             on_hover: None,
             hovered: None,
             entering: Vec::new(),
-            visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
-            fan_width: layout::HAND_FAN_WIDTH,
+            visible_max: 10,
+            scale: 1.0,
         };
         assert_eq!(fan.cards.len(), 7);
         assert_eq!(fan.offset, 0);
@@ -429,8 +429,8 @@ mod tests {
             on_hover: None,
             hovered: None,
             entering: Vec::new(),
-            visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
-            fan_width: layout::HAND_FAN_WIDTH,
+            visible_max: 10,
+            scale: 1.0,
         };
         fan.offset = fan.clamped_page_offset(start, total);
         fan.scroll_by(step);

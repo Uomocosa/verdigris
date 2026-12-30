@@ -9,22 +9,10 @@ pub const CARD_ASPECT: f32 = 63.0 / 88.0;
 pub const CARD_CORNER_RATIO: f32 = 3.0 / 63.0;
 
 /// Height of a full card in a hand.
-pub const HAND_CARD_HEIGHT: f32 = 190.0;
-
-/// Fraction of a hand card's height that stays above the window's bottom edge.
-pub const HAND_CARD_VISIBLE_FRACTION: f32 = 0.65;
-
-/// Fraction of a card's width between the centres of two neighbouring hand cards.
-pub const HAND_FAN_STRIDE_RATIO: f32 = 0.55;
-
-/// Height of one face-down card in the opponent's hidden hand strip.
-pub const HIDDEN_HAND_CARD_HEIGHT: f32 = 56.0;
-
-/// Horizontal stride between face-down cards in the hidden hand strip.
-pub const HIDDEN_HAND_STRIDE: f32 = 14.0;
+pub const HAND_CARD_HEIGHT: f32 = layout::HAND_CARD_HEIGHT_DESIGN;
 
 /// Down-right offset in px between stacked pile layers.
-pub const PILE_STACK_OFFSET: f32 = 5.0;
+pub const PILE_STACK_OFFSET: f32 = layout::PILE_LAYER_OFFSET;
 
 /// Underlayer count for a small pile (2-5 cards).
 pub const PILE_STACK_SMALL: usize = 2;
@@ -41,21 +29,9 @@ pub const FIELD_TILE_RADIUS: f32 = 8.0;
 /// Width of the border around a face-down battlefield tile.
 pub const FIELD_BORDER: f32 = 2.0;
 
-/// Width of a battlefield card: the preferred tile width from `layout`.
-pub const FIELD_TILE_WIDTH: f32 = layout::PREFERRED_FIELD_TILE_WIDTH;
-
 /// Height of a battlefield card: the preferred tile height from `layout`
 /// (the 140:110 shape), derived there in one place.
 pub const FIELD_TILE_HEIGHT: f32 = layout::PREFERRED_FIELD_TILE_HEIGHT;
-
-/// Extra vertical room below the fan in px; edge cards drop by this much.
-pub const HAND_FAN_EDGE_DROP: f32 = 30.0;
-
-/// Maximum tilt of a hand-fan edge card in degrees; the centre card sits at zero.
-pub const HAND_FAN_MAX_TILT_DEG: f32 = 12.0;
-
-/// How far a hovered hand card lifts in px; un-hover eases back down.
-pub const HAND_FAN_HOVER_LIFT: f32 = 120.0;
 
 /// Size of a hovered hand card relative to its resting size.
 pub const HAND_FAN_HOVER_SCALE: f32 = 1.25;
@@ -115,35 +91,6 @@ pub const CARD_SHADOW_NEAR: u32 = 0x0000_00bb;
 /// Far card shadow from the plan: `0 7 14 black 53%` at a unit of a 140px-wide card (RRGGBBAA).
 pub const CARD_SHADOW_FAR: u32 = 0x0000_0088;
 
-/// Diameter of a player's round avatar.
-pub const AVATAR_SIZE: f32 = 72.0;
-
-/// Width of the life plate overlapping the avatar bottom.
-pub const LIFE_PLATE_WIDTH: f32 = 44.0;
-
-/// Height of the life plate overlapping the avatar bottom.
-pub const LIFE_PLATE_HEIGHT: f32 = 28.0;
-
-/// Distance the life plate hangs below the round avatar.
-pub const LIFE_PLATE_OVERHANG: f32 = 8.0;
-
-/// Gap between the local hand's visible top and the lowest battlefield row; for the
-/// opponent, between the avatar's life plate and the highest battlefield row.
-pub const AVATAR_FIELD_CLEARANCE: f32 = 16.0;
-
-/// Bottom inset of the local avatar from the window's bottom edge.
-pub const AVATAR_BOTTOM_INSET: f32 = 12.0;
-
-/// Nominal distance from the unshifted leftmost hand card's left edge to the avatar's
-/// centre; raised when needed to clear the hovered card's lift path.
-pub const AVATAR_FAN_CENTRE_OFFSET: f32 = 24.0;
-
-/// Minimum clear space between the avatar and the fan, the piles and the hover lift path.
-pub const AVATAR_SIDE_CLEARANCE: f32 = 8.0;
-
-/// Top inset of the opponent's avatar within its half of the board.
-pub const OPPONENT_SEAT_TOP: f32 = 8.0;
-
 /// Gradient start of the local player's avatar.
 pub const PLAYER_ONE_TINT: u32 = 0x002f_6fb0;
 
@@ -161,12 +108,6 @@ pub const PRIMARY_FROM: u32 = 0x002a_7fd4;
 
 /// Gradient end of the glowing primary action button.
 pub const PRIMARY_TO: u32 = 0x001a_4f9a;
-
-/// Width of the primary action button.
-pub const PRIMARY_WIDTH: f32 = 180.0;
-
-/// Height of the primary action button.
-pub const PRIMARY_HEIGHT: f32 = 48.0;
 
 /// Muted grey for phase text and secondary actions.
 pub const MUTED_TEXT: u32 = 0x00c8_c8c8;
@@ -210,15 +151,6 @@ pub const DOWNLOAD_ROW_PADDING_Y: f32 = 8.0;
 
 /// Diameter of the gold dot marking the selected download choice, in pixels.
 pub const DOWNLOAD_DOT_DIAMETER: f32 = 10.0;
-
-/// Diameter of the round information button on the board, in pixels.
-pub const INFO_BUTTON_DIAMETER: f32 = 26.0;
-
-/// Distance from the top edge of the window to the information button, in pixels.
-pub const INFO_BUTTON_TOP: f32 = 92.0;
-
-/// Distance from the right edge of the window to the information button, in pixels.
-pub const INFO_BUTTON_RIGHT: f32 = 16.0;
 
 /// Horizontal padding of the small cache button, in pixels.
 pub const CACHE_BUTTON_PADDING_X: f32 = 10.0;

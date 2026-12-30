@@ -19,7 +19,7 @@ pub struct PlayerArea {
     pub is_opponent: bool,
     pub on_card_click: Option<views::CardClickResolver>,
     pub on_hover: Option<views::HoverResolver>,
-    pub tile_scale: f32,
+    pub layout: layout::BoardLayout,
 }
 
 #[atomic_delegates]
@@ -33,29 +33,14 @@ impl PlayerArea {
 
     pub(crate) fn avatar(&self) -> gpui::AnyElement {}
 
-    pub(crate) fn opponent_seat(&self) -> gpui::AnyElement {}
-
-    pub(crate) fn piles(&self, pile_height: f32) -> gpui::AnyElement {}
-
-    pub(crate) fn rows_available_height(&self, viewport_height: f32) -> f32 {}
-
-    pub(crate) fn local_insets(layout: &layout::BoardLayout) -> (f32, f32) {}
-
-    pub(crate) fn local_avatar_insets(
-        &self,
-        layout: &layout::BoardLayout,
-        viewport_width: f32,
-    ) -> (f32, f32) {
-    }
+    pub(crate) fn piles(&self) -> gpui::AnyElement {}
 
     pub(crate) fn battlefield_rows(&self, layout: &layout::BoardLayout) -> Vec<gpui::AnyElement> {}
-
-    pub(crate) fn field_grid_extent(&self, layout: &layout::BoardLayout) -> (usize, usize) {}
 
     pub(crate) fn shown_field_rows(
         &self,
         layout: &layout::BoardLayout,
-    ) -> Vec<Vec<layout::FieldSlot>> {
+    ) -> Vec<(layout::FieldRow, Vec<layout::FieldSlot>)> {
     }
 
     pub(crate) fn field_slot(
@@ -72,7 +57,7 @@ impl PlayerArea {
         count: usize,
         tile_width: f32,
         tile_height: f32,
-        face: gpui::AnyElement,
+        faces: Vec<gpui::AnyElement>,
     ) -> gpui::AnyElement {
     }
 }
@@ -84,6 +69,7 @@ mod tests {
     use lele_preview_core::scene::Kind;
 
     use crate::EngineHost;
+    use crate::layout;
     use crate::testing;
     use crate::testing::{PlayerAreaPreviewState, PreviewElement};
 
@@ -117,7 +103,7 @@ mod tests {
                         is_opponent: false,
                         on_card_click: None,
                         on_hover: None,
-                        tile_scale: 1.0,
+                        layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
                     },
                     PlayerAreaPreviewState::DamagedSeatWithTappedCreature => PlayerArea {
                         player: snapshot.id,
@@ -131,7 +117,7 @@ mod tests {
                         is_opponent: true,
                         on_card_click: None,
                         on_hover: None,
-                        tile_scale: 1.0,
+                        layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
                     },
                 };
                 area.into_any_element()
@@ -159,7 +145,7 @@ mod tests {
             is_opponent: false,
             on_card_click: None,
             on_hover: None,
-            tile_scale: 1.0,
+            layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
         };
         assert_eq!(view.label, "Player 1");
         assert_eq!(view.life, 20);

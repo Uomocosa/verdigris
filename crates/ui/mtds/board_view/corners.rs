@@ -1,12 +1,16 @@
 use gpui::{AnyElement, IntoElement, PathBuilder, Styled, canvas, point, px, rgb};
 
 use crate::constants;
+use crate::layout;
 
 const CORNER_INSET: f32 = 12.0;
 const CORNER_REACH: f32 = 74.0;
 const CORNER_TURN: f32 = 24.0;
 
-pub fn corners(width: f32, height: f32, scale: f32) -> AnyElement {
+pub fn corners(layout: &layout::BoardLayout) -> AnyElement {
+    let width = layout.viewport_width;
+    let height = layout.viewport_height;
+    let scale = layout.table_scale;
     let corner_inset = CORNER_INSET * scale;
     let brass = rgb(constants::BRASS);
     canvas(
@@ -60,13 +64,14 @@ pub fn corners(width: f32, height: f32, scale: f32) -> AnyElement {
 
 #[cfg(test)]
 mod tests {
+    use crate::layout;
+
     use super::corners;
 
     #[test]
     fn test_usage() {
-        let width = 1280.0_f32;
-        let height = 800.0_f32;
-        corners(width, height, 1.0);
-        assert!(width > height);
+        let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
+        corners(&layout);
+        assert!(layout.viewport_width > layout.viewport_height);
     }
 }

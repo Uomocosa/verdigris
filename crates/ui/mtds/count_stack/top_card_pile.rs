@@ -31,7 +31,7 @@ pub fn top_card_pile(
             },
         )
         .children((0..underlayers).map(|index| {
-            let shift = PILE_STACK_OFFSET * HandFan::scalar_count(index);
+            let shift = PILE_STACK_OFFSET * stack.card_height / 90.0 * HandFan::scalar_count(index);
             div()
                 .absolute()
                 .left(px(shift))

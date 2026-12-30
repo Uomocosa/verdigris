@@ -1,4 +1,5 @@
 use crate::PlayerSnapshot;
+use crate::layout;
 use crate::views;
 
 #[must_use]
@@ -15,7 +16,7 @@ pub fn player_area_for_preview(snapshot: &PlayerSnapshot) -> views::PlayerArea {
         is_opponent: false,
         on_card_click: None,
         on_hover: None,
-        tile_scale: 1.0,
+        layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
     }
 }
 

@@ -21,7 +21,7 @@ pub fn action_bar_for_preview(state: testing::ActionBarPreviewState) -> ActionBa
         on_pass: handler(),
         on_next: handler(),
         on_attack: handler(),
-        on_new_game: handler(),
+        scale: 1.0,
     }
 }
 

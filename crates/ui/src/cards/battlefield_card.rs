@@ -53,7 +53,7 @@ mod tests {
     #[test]
     fn battlefield_card_ui_png_preview() {
         let config = testing::preview_config(1200, 760);
-        let width = layout::PREFERRED_FIELD_TILE_WIDTH;
+        let width = layout::FIELD_CARD_WIDTH;
         let height = BattlefieldCard::height_for(width);
         let bears = card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let buffed = PreviewCard::new((GRIZZLY_BEARS.definition)())
@@ -143,7 +143,7 @@ mod tests {
 
     #[test]
     fn battlefield_card_ui_mp4_preview() {
-        let mut config = testing::preview_config(320, 240);
+        let mut config = testing::preview_config(800, 600);
         config.lead_in_frames = 2;
         let elements = vec![PreviewElement {
             label: "untapped to tapped".to_owned(),
@@ -169,7 +169,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let card = card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
-        let width = layout::PREFERRED_FIELD_TILE_WIDTH;
+        let width = layout::FIELD_CARD_WIDTH;
         let height = BattlefieldCard::height_for(width);
         let view = BattlefieldCard {
             card,
@@ -178,7 +178,7 @@ mod tests {
             on_click: None,
         };
         assert_eq!(view.card.name(), "Grizzly Bears");
-        assert_eq!(view.width, layout::PREFERRED_FIELD_TILE_WIDTH);
+        assert_eq!(view.width, layout::FIELD_CARD_WIDTH);
         assert!((view.height - layout::PREFERRED_FIELD_TILE_HEIGHT).abs() < 0.01);
     }
 }

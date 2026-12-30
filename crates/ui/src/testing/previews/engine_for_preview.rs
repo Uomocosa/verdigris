@@ -8,11 +8,13 @@ use crate::{BoardView, EngineHost, testing};
 #[must_use]
 pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
     use testing::PreviewBoardState::{
-        BusyBoard, CanAttack, GameOver, GroupedLands, Opening, OpponentPermanents, PendingDiscard,
+        BusyBoard, BusyBoardMany, CanAttack, GameOver, GroupedLands, Opening, OpponentPermanents,
+        PendingDiscard,
     };
 
     match state {
         BusyBoard => testing::busy_board_engine(),
+        BusyBoardMany => testing::busy_board_many_engine(),
         Opening => EngineHost::new_two_player(),
         CanAttack => {
             let (game, players) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
@@ -143,7 +145,8 @@ mod tests {
 
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
         let board = host.snapshot();
-        assert!(board.players.iter().all(|player| player.battlefield.len() == 10));
+        assert_eq!(board.players[0].battlefield.len(), 11);
+        assert_eq!(board.players[1].battlefield.len(), 10);
         assert_eq!(board.players.first().expect("two players").hand.len(), 7);
         assert!(
             board

@@ -23,7 +23,8 @@ pub fn render_once_render(
     } else {
         PILE_STACK_LARGE
     };
-    let pad = PILE_STACK_OFFSET * HandFan::scalar_count(underlayers);
+    let layer_offset = PILE_STACK_OFFSET * stack.card_height / 90.0;
+    let pad = layer_offset * HandFan::scalar_count(underlayers);
     div().id(format!("pile-{}", stack.label)).child(match top {
         Some(card) => stack.top_card_pile(&card, card_width, corner_radius, pad, underlayers),
         None if stack.count > 0 => div()
@@ -31,7 +32,7 @@ pub fn render_once_render(
             .h(px(stack.card_height + pad))
             .relative()
             .children((0..underlayers).map(|index| {
-                let shift = PILE_STACK_OFFSET * HandFan::scalar_count(index);
+                let shift = layer_offset * HandFan::scalar_count(index);
                 div()
                     .absolute()
                     .left(px(shift))

@@ -12,12 +12,16 @@ pub fn slider_track(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyE
     let total = view.cards.len();
     let visible = view.page_visible_count(total);
     let page = isize::try_from(visible).unwrap_or(isize::MAX);
-    let (thumb_width, thumb_left) =
-        views::HandFan::thumb_geometry(HAND_FAN_TRACK_WIDTH, view.offset, total, visible);
+    let (thumb_width, thumb_left) = views::HandFan::thumb_geometry(
+        HAND_FAN_TRACK_WIDTH * view.scale,
+        view.offset,
+        total,
+        visible,
+    );
     let fan_id = view.player.to_bits();
     div()
         .relative()
-        .w(px(HAND_FAN_TRACK_WIDTH))
+        .w(px(HAND_FAN_TRACK_WIDTH * view.scale))
         .h(px(12.0))
         .rounded(px(6.0))
         .bg(rgba(PLATE_BACKGROUND))

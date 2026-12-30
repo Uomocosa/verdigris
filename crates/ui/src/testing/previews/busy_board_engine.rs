@@ -1,6 +1,8 @@
 use verdigris_rule_engine::mana;
 use verdigris_rule_engine::testing::{
-    AWAKENING_OF_VITU_GHAZI, FOREST, GIANT_GROWTH, GRIZZLY_BEARS, MockGame, P1, P2,
+    BONESPLITTER, COLOSSAL_DREADMAW, FOREST, GIANT_GROWTH, GIANT_SPIDER, GRIZZLY_BEARS,
+    ISAMARU_HOUND_OF_KONDA, MOUNTAIN, MURDER, MockGame, P1, P2, SERRA_ASCENDANT, SWAMP,
+    THE_MIND_STONE, TYPHOID_RATS, WATCHWOLF, WHITE_KNIGHT, WIND_DRAKE,
 };
 
 use crate::EngineHost;
@@ -8,67 +10,54 @@ use crate::EngineHost;
 pub fn busy_board_engine() -> EngineHost {
     let (mut game, players) = MockGame::new([
         P1.battlefield([
-            GRIZZLY_BEARS,
-            GRIZZLY_BEARS,
-            GRIZZLY_BEARS,
-            GRIZZLY_BEARS,
             FOREST,
             FOREST,
             FOREST,
             FOREST,
+            THE_MIND_STONE,
+            BONESPLITTER,
+            SERRA_ASCENDANT,
+            GRIZZLY_BEARS,
+            GIANT_SPIDER,
         ])
-        .battlefield_tapped([GRIZZLY_BEARS, FOREST])
+        .battlefield_tapped([MOUNTAIN, COLOSSAL_DREADMAW])
         .hand([
-            GRIZZLY_BEARS,
-            GRIZZLY_BEARS,
-            FOREST,
             FOREST,
             GIANT_GROWTH,
-            AWAKENING_OF_VITU_GHAZI,
-            FOREST,
             GRIZZLY_BEARS,
-            FOREST,
+            WATCHWOLF,
+            MURDER,
+            WIND_DRAKE,
+            COLOSSAL_DREADMAW,
+            GIANT_GROWTH,
         ])
         .mana_pool(mana![G, G, G, G, G, G]),
         P2.battlefield([
-            GRIZZLY_BEARS,
-            GRIZZLY_BEARS,
-            GRIZZLY_BEARS,
-            GRIZZLY_BEARS,
-            FOREST,
-            FOREST,
-            FOREST,
-            FOREST,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            WHITE_KNIGHT,
+            WIND_DRAKE,
+            TYPHOID_RATS,
         ])
-        .battlefield_tapped([GRIZZLY_BEARS, FOREST])
-        .hand([FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST]),
+        .battlefield_tapped([SWAMP, ISAMARU_HOUND_OF_KONDA])
+        .hand([SWAMP, SWAMP, SWAMP, SWAMP, SWAMP]),
     ]);
     let [p1, p2] = players;
     let bears = game
         .player(p1)
         .cards_in(verdigris_rule_engine::BATTLEFIELD)
-        .exactly::<5>(GRIZZLY_BEARS)
-        .expect("five bears");
-    let forests = game
-        .player(p1)
-        .cards_in(verdigris_rule_engine::BATTLEFIELD)
-        .exactly::<5>(FOREST)
-        .expect("five forests");
-    let growth = game
+        .exactly::<1>(GRIZZLY_BEARS)
+        .expect("one bears");
+    let growths = game
         .player(p1)
         .cards_in(verdigris_rule_engine::HAND)
-        .exactly::<1>(GIANT_GROWTH)
-        .expect("giant growth");
-    let awakening = game
-        .player(p1)
-        .cards_in(verdigris_rule_engine::HAND)
-        .exactly::<1>(AWAKENING_OF_VITU_GHAZI)
-        .expect("awakening");
+        .exactly::<2>(GIANT_GROWTH)
+        .expect("two giant growths");
     let _ = game.play([
-        p1.cast(growth[0]).targeting(bears[0]),
-        p1.pass_priority(),
-        p2.pass_priority(),
-        p1.cast(awakening[0]).targeting(forests[0]),
+        p1.cast(growths[0]).targeting(bears[0]),
         p1.pass_priority(),
         p2.pass_priority(),
     ]);
@@ -84,6 +73,14 @@ mod tests {
         let mut host = busy_board_engine();
         let board = host.snapshot();
         assert_eq!(board.players.len(), 2);
-        assert_eq!(board.players[0].battlefield.len(), 10);
+        let mine = board.players.first().expect("two players");
+        assert_eq!(mine.battlefield.len(), 11);
+        assert_eq!(mine.hand.len(), 7);
+        let bears =
+            mine.battlefield.iter().find(|card| card.name() == "Grizzly Bears").expect("bears");
+        assert!(bears.is_buffed(), "raised by Giant Growth");
+        let opponent = board.players.get(1).expect("opponent");
+        assert_eq!(opponent.battlefield.len(), 10);
+        assert_eq!(opponent.hand.len(), 5);
     }
 }

@@ -5,9 +5,8 @@ use gpui::{
 
 use crate::CardSnapshot;
 use crate::cards;
-use crate::views::{
-    self, CARD_ASPECT, HAND_CARD_HEIGHT, HAND_FAN_HOVER_LIFT, HAND_FAN_HOVER_SCALE,
-};
+use crate::layout;
+use crate::views::{self, HAND_FAN_HOVER_SCALE};
 
 const FAN_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
 
@@ -22,17 +21,17 @@ pub fn fan_card(
     scale_factor: f32,
     renderer: gpui::SvgRenderer,
 ) -> AnyElement {
-    let stride = views::HandFan::stride(page_visible, view.fan_width);
-    let card_width = HAND_CARD_HEIGHT * CARD_ASPECT;
-    let gaps = views::HandFan::scalar_count(page_visible.saturating_sub(1));
-    let fan_origin = (view.fan_width - stride.mul_add(gaps, card_width)) * 0.5;
+    let stride = views::HandFan::stride(page_visible, view.scale);
+    let fan_scale = view.scale;
+    let fan_origin = 0.0;
     let spawn = views::HandFan::scalar_count(page_visible);
     let bits = card.entity.to_bits();
     let slot = views::HandFan::scalar_count(fan_index);
     let is_hovered = view.hovered == Some(card.entity);
-    let lift = f32::from(is_hovered) * HAND_FAN_HOVER_LIFT;
+    let rise = views::HandFan::rise_at(slot, page_visible, view.scale);
+    let lift = f32::from(is_hovered) * layout::HAND_HOVER_LIFT_DESIGN.mul_add(view.scale, rise);
     let scale = f32::from(is_hovered).mul_add(HAND_FAN_HOVER_SCALE - 1.0, 1.0);
-    let spread = views::HandFan::spread_for(fan_index, hovered_slot);
+    let spread = views::HandFan::spread_for(fan_index, hovered_slot, view.scale);
     let entering = view.entering.contains(&card.entity);
     let fade_from = f32::from(!entering);
     let spawn_from = if entering { spawn } else { slot };
@@ -73,7 +72,7 @@ pub fn fan_card(
                                     spawn_from,
                                     page_visible,
                                     is_hovered,
-                                    scale,
+                                    (scale * fan_scale, fan_scale),
                                     on_click.clone(),
                                     &images,
                                     scale_factor,
@@ -105,9 +104,11 @@ pub fn fan_card(
             ("hand-fan-slot", bits),
             SpringAnimation::new(FAN_SPRING).to(slot).from(spawn_from),
             move |placed, slot| {
-                placed
-                    .left(px(stride.mul_add(slot, fan_origin)))
-                    .top(px(views::HandFan::rise_at(slot, page_visible)))
+                placed.left(px(stride.mul_add(slot, fan_origin))).top(px(views::HandFan::rise_at(
+                    slot,
+                    page_visible,
+                    fan_scale,
+                )))
             },
         )
         .child(positioned_card)

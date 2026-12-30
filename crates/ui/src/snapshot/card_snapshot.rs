@@ -90,6 +90,9 @@ impl CardSnapshot {
     pub fn is_creature(&self) -> bool {}
 
     #[must_use]
+    pub fn has_mana_ability(&self) -> bool {}
+
+    #[must_use]
     pub fn current_type_line(&self) -> String {}
 
     #[must_use]

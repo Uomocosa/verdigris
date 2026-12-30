@@ -2,14 +2,15 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px, rgb};
 
 use crate::BoardView;
 use crate::constants::{BRASS, BRASS_LINE_OPACITY, TABLE_EDGE};
+use crate::layout;
 
 const BAND: f32 = 11.0;
 const BRASS_INSET: f32 = 11.5;
 const BRASS_WIDTH: f32 = 1.5;
 const BRASS_RADIUS: f32 = 5.0;
 
-pub fn edge(width: f32, height: f32) -> AnyElement {
-    let scale = BoardView::board_scale(width, height);
+pub fn edge(layout: &layout::BoardLayout) -> AnyElement {
+    let scale = layout.table_scale;
     let band = BAND * scale;
     let brass_inset = BRASS_INSET * scale;
     let brass_width = BRASS_WIDTH * scale;
@@ -38,19 +39,20 @@ pub fn edge(width: f32, height: f32) -> AnyElement {
                 .border_color(rgb(BRASS).opacity(BRASS_LINE_OPACITY))
                 .rounded(px(BRASS_RADIUS * scale)),
         )
-        .child(BoardView::corners(width, height, scale))
+        .child(BoardView::corners(layout))
         .into_any_element()
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::layout;
+
     use super::edge;
 
     #[test]
     fn test_usage() {
-        let width = 1280.0_f32;
-        let height = 800.0_f32;
-        edge(width, height);
-        assert!(width > height);
+        let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
+        edge(&layout);
+        assert!(layout.viewport_width > layout.viewport_height);
     }
 }

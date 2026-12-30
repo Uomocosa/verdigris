@@ -2,37 +2,67 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px};
 
 use crate::cards;
 use crate::layout;
-use crate::views;
+use crate::views::{self, TAPPED_TILT_DEG};
 
 pub fn battlefield_rows(area: &views::PlayerArea, layout: &layout::BoardLayout) -> Vec<AnyElement> {
-    let scale = area.tile_scale;
-    let tile_width = views::FIELD_TILE_WIDTH * scale;
-    let tile_height = cards::BattlefieldCard::height_for(tile_width);
+    let slot_box_size = |slot: &layout::FieldSlot, card_width: f32, card_height: f32| {
+        let (top, count) = match slot {
+            layout::FieldSlot::Single(card) => (card, 1),
+            layout::FieldSlot::Group { top, count } => (top, *count),
+        };
+        let (base_width, base_height) = if top.is_tapped() {
+            cards::TiltedImage::rotated_bounds(card_width, card_height, TAPPED_TILT_DEG)
+        } else {
+            (card_width, card_height)
+        };
+        if count <= 1 {
+            (base_width, base_height)
+        } else {
+            let unit = card_width / layout::FIELD_CARD_WIDTH;
+            let steps = f32::from(u16::try_from(count.saturating_sub(1)).unwrap_or(u16::MAX));
+            let extra_x = if count == 2 {
+                layout::LAND_PAIR_STEP_X
+            } else {
+                layout::LAND_PILE_STEP_X * steps
+            };
+            let extra_y = if count == 2 {
+                0.0
+            } else {
+                layout::LAND_PILE_STEP_Y * steps
+            };
+            (
+                f32::mul_add(extra_x, unit, base_width),
+                f32::mul_add(extra_y, unit, base_height),
+            )
+        }
+    };
     let shown_rows = area.shown_field_rows(layout);
-    let row_count = shown_rows.len();
     shown_rows
         .into_iter()
-        .enumerate()
-        .map(|(index, shown)| {
-            let row =
-                div().flex().flex_row().justify_center().gap(px(layout::FIELD_TILE_GAP)).children(
-                    shown.into_iter().map(|slot| area.field_slot(&slot, tile_width, tile_height)),
+        .map(|(row, slots)| {
+            let widths: Vec<f32> =
+                slots.iter().map(|slot| layout.slot_design_width(slot)).collect();
+            let (factor, gap, first_left) = layout.row_layout(row, area.is_opponent, &widths);
+            let card_width = layout::FIELD_CARD_WIDTH * factor * layout.scale;
+            let card_height = cards::BattlefieldCard::height_for(card_width);
+            let centre_y = (layout::FIELD_CARD_HEIGHT * layout.scale)
+                .mul_add(0.5, layout.row_top_y(row, area.is_opponent));
+            let mut cursor = first_left;
+            let mut row_elements: Vec<AnyElement> = Vec::new();
+            for slot in &slots {
+                let (box_width, box_height) = slot_box_size(slot, card_width, card_height);
+                let centre_x = box_width.mul_add(0.5, cursor);
+                row_elements.push(
+                    div()
+                        .absolute()
+                        .left(px(box_width.mul_add(-0.5, centre_x)))
+                        .top(px(box_height.mul_add(-0.5, centre_y)))
+                        .child(area.field_slot(slot, card_width, card_height))
+                        .into_any_element(),
                 );
-            if area.is_opponent {
-                let gap = if index.saturating_add(1) == row_count {
-                    layout::BATTLEFIELD_SEAM_GAP
-                } else {
-                    layout::FIELD_ROW_GAP
-                };
-                row.mb(px(gap)).into_any_element()
-            } else {
-                let gap = if index == 0 {
-                    layout::BATTLEFIELD_SEAM_GAP
-                } else {
-                    layout::FIELD_ROW_GAP
-                };
-                row.mt(px(gap)).into_any_element()
+                cursor += box_width + gap;
             }
+            div().absolute().inset_0().children(row_elements).into_any_element()
         })
         .collect()
 }

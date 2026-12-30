@@ -1,6 +1,5 @@
 use bevy::prelude::Entity;
 
-use crate::layout;
 use crate::testing;
 use crate::views;
 
@@ -28,8 +27,8 @@ pub fn hand_fan_for_preview(count: usize) -> views::HandFan {
         on_hover: None,
         hovered: None,
         entering: Vec::new(),
-        visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
-        fan_width: layout::HAND_FAN_WIDTH,
+        visible_max: 10,
+        scale: 1.0,
     }
 }
 

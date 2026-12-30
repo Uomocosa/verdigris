@@ -14,6 +14,7 @@ thread_local! {
 enum HoverPath {
     FanSweep,
     FieldHover,
+    BoardHandHover,
 }
 
 pub struct PreviewPointer;
@@ -29,11 +30,17 @@ impl PreviewPointer {
         FRAME.with(|stored| stored.set(0));
     }
 
+    pub fn reset_board_hand_hover() {
+        PATH.with(|stored| stored.set(HoverPath::BoardHandHover));
+        FRAME.with(|stored| stored.set(0));
+    }
+
     #[must_use]
     pub fn path_at(frame: usize) -> Point<Pixels> {
         match PATH.with(Cell::get) {
             HoverPath::FanSweep => Self::fan_point(frame),
             HoverPath::FieldHover => Self::field_point(frame),
+            HoverPath::BoardHandHover => Self::board_hand_point(),
         }
     }
 
@@ -57,21 +64,14 @@ impl PreviewPointer {
 
 impl PreviewPointer {
     pub(crate) fn fan_first_centre() -> f32 {
-        let stride = views::HandFan::stride(7, layout::HAND_FAN_WIDTH);
-        let fan_origin = (layout::HAND_FAN_WIDTH
-            - stride.mul_add(
-                views::HandFan::scalar_count(6),
-                views::HAND_CARD_HEIGHT * views::CARD_ASPECT,
-            ))
-            * 0.5;
-        (views::HAND_CARD_HEIGHT * views::CARD_ASPECT).mul_add(
-            0.5,
-            (1280.0 - layout::HAND_FAN_WIDTH).mul_add(0.5, fan_origin),
-        )
+        let first_card = layout::BoardLayout::from_viewport(1280.0, 800.0).hand_card_rect(0, 7);
+        first_card.x + 75.0
     }
+}
 
+impl PreviewPointer {
     pub(crate) fn fan_frame_point(first_centre: f32, progress: f32) -> Point<Pixels> {
-        let stride = views::HandFan::stride(7, layout::HAND_FAN_WIDTH);
+        let stride = views::HandFan::stride(7, 1.0);
         let span = stride * views::HandFan::scalar_count(6);
         Point {
             x: px(span.mul_add(progress, first_centre)),
@@ -100,6 +100,14 @@ impl PreviewPointer {
         }
     }
 
+    pub(crate) fn board_hand_point() -> Point<Pixels> {
+        let card = layout::BoardLayout::from_viewport(1280.0, 800.0).hand_card_rect(3, 7);
+        Point {
+            x: px(card.width.mul_add(0.5, card.x)),
+            y: px(card.height.mul_add(0.4, card.y)),
+        }
+    }
+
     pub(crate) fn field_point(frame: usize) -> Point<Pixels> {
         let step = f32::from(u16::try_from(frame).unwrap_or(u16::MAX));
         Point {
@@ -111,6 +119,10 @@ impl PreviewPointer {
 
 #[cfg(test)]
 mod tests {
+    use gpui::px;
+
+    use crate::layout;
+
     use super::PreviewPointer;
 
     #[test]
@@ -127,5 +139,11 @@ mod tests {
         let bottom = PreviewPointer::path_at(30);
         assert_eq!(top.x, bottom.x);
         assert!(top.y < bottom.y);
+        PreviewPointer::reset_board_hand_hover();
+        let hand = PreviewPointer::path_at(10);
+        let card = layout::BoardLayout::from_viewport(1280.0, 800.0).hand_card_rect(3, 7);
+        assert!(hand.x > px(card.x));
+        assert!(hand.y > px(card.y));
+        assert!(hand.y < px(800.0));
     }
 }

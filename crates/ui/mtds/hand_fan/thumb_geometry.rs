@@ -17,8 +17,6 @@ pub fn thumb_geometry(track_width: f32, offset: usize, total: usize, visible: us
 mod tests {
     use rstest::rstest;
 
-    use crate::layout;
-
     use super::thumb_geometry;
 
     #[test]
@@ -33,7 +31,7 @@ mod tests {
     #[case(1)]
     #[case(10)]
     fn thumb_fills_the_track_without_paging(#[case] total: usize) {
-        let visible = total.min(layout::LANDSCAPE_HAND_VISIBLE_MAX);
+        let visible = total;
         let (width, start) = thumb_geometry(400.0, 0, total, visible);
         assert!((width - 400.0).abs() < 0.001);
         assert!(start.abs() < f32::EPSILON);

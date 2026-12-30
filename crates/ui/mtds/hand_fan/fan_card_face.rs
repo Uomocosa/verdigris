@@ -18,20 +18,26 @@ pub fn fan_card_face(
     spawn_from: f32,
     page_visible: usize,
     is_hovered: bool,
-    scale: f32,
+    scales: (f32, f32),
     on_click: Option<views::ClickHandler>,
     cache: &CardImageCache,
     scale_factor: f32,
     renderer: gpui::SvgRenderer,
 ) -> AnyElement {
+    let (scale, fan_scale) = scales;
     if card.visibility != CardVisibility::Front {
         return views::HandFan::scaled_card_face(card, scale, on_click, scale_factor, &renderer);
     }
-    let hovered_width_px = cards::TiltedImage::whole_number(
-        views::HAND_CARD_HEIGHT * views::CARD_ASPECT * views::HAND_FAN_HOVER_SCALE * scale_factor,
+    let target_scale = if is_hovered {
+        views::HAND_FAN_HOVER_SCALE
+    } else {
+        1.0
+    };
+    let target_width_px = cards::TiltedImage::whole_number(
+        views::HAND_CARD_HEIGHT * views::CARD_ASPECT * fan_scale * target_scale * scale_factor,
     );
     let source = cards::CardPicture::try_from_card(card, cache)
-        .and_then(|picture| picture.picture(Shape::Full, hovered_width_px.max(1)));
+        .and_then(|picture| picture.picture(Shape::Full, target_width_px.max(1)));
     let Some(source) = source else {
         return views::HandFan::scaled_card_face(card, scale, on_click, scale_factor, &renderer);
     };

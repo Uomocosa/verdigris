@@ -2,42 +2,50 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px, rgb};
 
 use crate::CardVisibility;
 use crate::cards;
-use crate::views::{
-    CARD_ASPECT, CARD_BORDER, CARD_CORNER_RATIO, CountStack, HAND_CARD_HEIGHT,
-    HIDDEN_HAND_CARD_HEIGHT, HIDDEN_HAND_STRIDE, HandFan, PlayerArea,
-};
+use crate::layout;
+use crate::views::{CARD_BORDER, CARD_CORNER_RATIO, CountStack, PlayerArea};
 
 pub fn hidden_hand_strip(area: &PlayerArea) -> AnyElement {
-    let card_width = HIDDEN_HAND_CARD_HEIGHT * 63.0 / 88.0;
+    let layout = &area.layout;
     let shown: Vec<_> =
         area.hand.iter().filter(|card| card.visibility != CardVisibility::Hidden).collect();
-    let followers = HandFan::scalar_count(shown.len().saturating_sub(1));
-    let strip_width = HIDDEN_HAND_STRIDE.mul_add(followers, card_width);
-    let middle = followers * 0.5;
+    let count = shown.len();
+    if count == 0 {
+        return div()
+            .relative()
+            .w(px(layout::OPPONENT_HAND_CARD_WIDTH * layout.scale))
+            .h(px(layout::OPPONENT_HAND_CARD_HEIGHT * layout.scale))
+            .into_any_element();
+    }
+    let first = layout.opponent_hand_card_rect(0, count);
+    let last = layout.opponent_hand_card_rect(count.saturating_sub(1), count);
+    let strip_width = last.x + last.width - first.x;
+    let card_width = layout::OPPONENT_HAND_CARD_WIDTH * layout.scale;
+    let card_height = layout::OPPONENT_HAND_CARD_HEIGHT * layout.scale;
     div()
         .relative()
         .w(px(strip_width))
-        .h(px(HIDDEN_HAND_CARD_HEIGHT))
+        .h(px(card_height))
         .children(shown.iter().enumerate().map(|(index, card)| {
-            let left = HIDDEN_HAND_STRIDE * HandFan::scalar_count(index);
-            let sag = (HandFan::scalar_count(index) - middle).abs() * 2.0;
+            let rect = layout.opponent_hand_card_rect(index, count);
+            let left = rect.x - first.x;
             match card.visibility {
                 CardVisibility::Front => div()
                     .absolute()
                     .left(px(left))
-                    .top(px(sag))
+                    .top(px(0.0))
                     .child(cards::HandCard {
                         card: (*card).clone(),
-                        width: HAND_CARD_HEIGHT * CARD_ASPECT,
+                        width: card_width,
                         on_click: None,
                     })
                     .into_any_element(),
                 CardVisibility::Back => div()
                     .absolute()
                     .left(px(left))
-                    .top(px(sag))
+                    .top(px(0.0))
                     .w(px(card_width))
-                    .h(px(HIDDEN_HAND_CARD_HEIGHT))
+                    .h(px(card_height))
                     .rounded(px(card_width * CARD_CORNER_RATIO))
                     .overflow_hidden()
                     .border(px(1.0))

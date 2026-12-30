@@ -31,10 +31,34 @@ impl TiltedImage {
         height_px: u32,
     ) -> Option<Arc<RenderImage>> {
     }
+
+    #[must_use]
+    pub fn shadow_source(
+        source: &cards::TiltSource,
+        width: f32,
+        playable: bool,
+    ) -> Option<cards::TiltSource> {
+    }
 }
 
 #[atomic_delegates]
 impl TiltedImage {
+    #[must_use]
+    pub(crate) fn shadow_blur(
+        alpha: &[f32],
+        width: usize,
+        height: usize,
+        radius: usize,
+    ) -> Vec<f32> {
+    }
+
+    #[must_use]
+    pub(crate) fn shadow_canvas(
+        source_image: &RgbaImage,
+        playable: bool,
+    ) -> Option<Arc<RgbaImage>> {
+    }
+
     pub(crate) fn whole_number(value: f32) -> u32 {}
 
     pub(crate) fn fixed_point_index(value: f32) -> u32 {}
@@ -203,7 +227,7 @@ mod tests {
                     if tapped {
                         builder = builder.tapped();
                     }
-                    let tile_width = layout::PREFERRED_FIELD_TILE_WIDTH;
+                    let tile_width = layout::FIELD_CARD_WIDTH;
                     BattlefieldCard {
                         card: builder.build(),
                         width: tile_width,

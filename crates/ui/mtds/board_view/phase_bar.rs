@@ -1,93 +1,105 @@
 use gpui::{IntoElement, ParentElement, Styled, div, px, rgb, rgba};
 
+use crate::BoardSnapshot;
 use crate::BoardView;
 use crate::constants;
 use crate::layout;
-use crate::views::{ACTIONABLE_GLOW, GOLD_RIM, MUTED_TEXT, PLATE_BACKGROUND};
-use crate::{BoardSnapshot, views};
+use crate::views::{self, ACTIONABLE_GLOW, ActionBar, MUTED_TEXT};
 
 pub fn phase_bar(
     board: &BoardSnapshot,
     toast: Option<String>,
     action_bar: views::ActionBar,
-    orientation: layout::Orientation,
-    viewport_height: f32,
+    layout: &layout::BoardLayout,
 ) -> Vec<gpui::AnyElement> {
+    let scale = layout.scale;
+    let (main_label, main_handler) = action_bar.primary_action();
+    let ActionBar {
+        can_attack,
+        has_priority,
+        on_next,
+        on_attack,
+        ..
+    } = action_bar;
+    let text_line = |text: String, colour: u32, rect: layout::Rect| {
+        div()
+            .absolute()
+            .left(px(rect.x))
+            .top(px(rect.y))
+            .w(px(rect.width))
+            .h(px(rect.height))
+            .text_right()
+            .text_size(px(13.0 * scale))
+            .text_color(rgb(colour))
+            .child(text)
+            .into_any_element()
+    };
+    let mut parts: Vec<gpui::AnyElement> = Vec::new();
     let prompt = BoardView::choice_label(board).unwrap_or_default();
+    if !prompt.is_empty() {
+        parts.push(text_line(
+            prompt,
+            constants::CHOICE_TEXT,
+            layout.prompt_rect(),
+        ));
+    }
     let notice = toast.unwrap_or_default();
-    let status = if prompt.is_empty() {
-        div().into_any_element()
-    } else {
-        div()
-            .w(px(420.0))
-            .text_right()
-            .text_sm()
-            .text_color(rgb(constants::CHOICE_TEXT))
-            .child(prompt)
-            .into_any_element()
-    };
-    let toast_line = if notice.is_empty() {
-        div().into_any_element()
-    } else {
-        div()
-            .w(px(420.0))
-            .text_right()
-            .text_sm()
-            .text_color(rgb(MUTED_TEXT))
-            .child(notice)
-            .into_any_element()
-    };
+    if !notice.is_empty() {
+        parts.push(text_line(notice, MUTED_TEXT, layout.toast_rect()));
+    }
     let dot = if board.priority_player.is_some() {
-        div().w(px(6.0)).h(px(6.0)).rounded(px(3.0)).bg(rgba(ACTIONABLE_GLOW)).into_any_element()
+        div()
+            .w(px(6.0 * scale))
+            .h(px(6.0 * scale))
+            .rounded(px(3.0 * scale))
+            .bg(rgba(ACTIONABLE_GLOW))
+            .into_any_element()
     } else {
         div().into_any_element()
     };
-    let plate = div()
-        .rounded(px(10.0))
-        .bg(rgba(PLATE_BACKGROUND))
-        .border_1()
-        .border_color(rgba(GOLD_RIM))
-        .px_3()
-        .py_1()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap_2()
-        .text_sm()
-        .text_color(rgb(MUTED_TEXT))
-        .child(format!(
-            "Turn {} · {}",
-            board.turn_number,
-            BoardView::step_label(board.step)
-        ))
-        .child(dot);
-    let seam_plate = div()
-        .absolute()
-        .left(px(16.0))
-        .top(px(0.0))
-        .h(px(viewport_height))
-        .flex()
-        .flex_col()
-        .justify_center()
-        .child(plate)
-        .into_any_element();
-    let status_bar = div()
-        .absolute()
-        .bottom(if orientation == layout::Orientation::Portrait {
-            px(200.0)
-        } else {
-            px(8.0)
-        })
-        .right(px(8.0))
-        .flex()
-        .flex_col()
-        .items_end()
-        .gap(px(6.0))
-        .child(status)
-        .child(toast_line)
-        .child(action_bar)
-        .into_any_element();
-    vec![seam_plate, status_bar]
+    let turn_rect = layout.turn_text_rect();
+    parts.push(
+        div()
+            .absolute()
+            .left(px(turn_rect.x))
+            .top(px(turn_rect.y))
+            .w(px(turn_rect.width))
+            .h(px(turn_rect.height))
+            .flex()
+            .flex_row()
+            .items_center()
+            .justify_center()
+            .gap(px(8.0 * scale))
+            .text_size(px(13.0 * scale))
+            .text_color(rgb(MUTED_TEXT))
+            .child(format!(
+                "Turn {} \u{00b7} {}",
+                board.turn_number,
+                BoardView::step_label(board.step)
+            ))
+            .child(dot)
+            .into_any_element(),
+    );
+    parts.push(ActionBar::primary_button(
+        main_label,
+        main_handler,
+        has_priority,
+        layout.main_button_rect(),
+        scale,
+    ));
+    parts.push(ActionBar::quiet_button(
+        "Pass until something happens",
+        on_next,
+        layout.pass_button_rect(),
+        scale,
+    ));
+    parts.push(ActionBar::quiet_button(
+        "Attack with all",
+        on_attack.filter(|_| can_attack),
+        layout.attack_button_rect(),
+        scale,
+    ));
+    parts
 }
 
 // no test_usage necessary
