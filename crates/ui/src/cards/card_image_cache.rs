@@ -89,6 +89,9 @@ impl CardImageCache {
     #[must_use]
     pub fn artist(&self, name: &str) -> Option<String> {}
 
+    #[must_use]
+    pub fn printed(&self, name: &str) -> Option<cards::PrintedCard> {}
+
     pub fn apply_ready(&self, ready: ImageReady) {}
 
     pub fn clear(&self) {}
@@ -115,6 +118,8 @@ mod tests {
         assert!(cache.cache_dir.is_none());
         assert!(cache.requests.is_none());
         assert_eq!(cache.artist("Grizzly Bears"), None);
+        assert_eq!(cache.printed("Grizzly Bears").unwrap().set_code, "10e");
+        assert_eq!(cache.printed("Unknown Card"), None);
         assert_eq!(cache.download, settings::DownloadMode::AsIPlay);
     }
 

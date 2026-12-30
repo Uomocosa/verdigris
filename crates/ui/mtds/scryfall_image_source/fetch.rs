@@ -47,6 +47,8 @@ pub fn fetch(
         .or_else(|| face.and_then(|card_face| card_face.get("artist")))
         .and_then(Value::as_str)
         .map(str::to_owned);
+    let mut printed = cards::ScryfallImageSource::printed_from(&metadata);
+    printed.set_symbol_svg = source.set_symbol_svg(&metadata);
 
     let download = |url: &str, accept: &str| -> Result<Vec<u8>, ImageFetchError> {
         let response = source
@@ -75,6 +77,7 @@ pub fn fetch(
     Ok(FetchedCardImage {
         id: id.to_owned(),
         artist,
+        printed: Some(printed),
         normal: download(url("normal")?, "image/jpeg,image/*;q=0.8")?,
         art_crop: download(url("art_crop")?, "image/jpeg,image/*;q=0.8")?,
     })

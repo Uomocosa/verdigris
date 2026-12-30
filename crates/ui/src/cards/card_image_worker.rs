@@ -11,6 +11,7 @@ mod worker_types {
     use std::time::Duration;
 
     use futures::channel::mpsc::UnboundedSender;
+    use serde::{Deserialize, Serialize};
     use thiserror::Error;
 
     use crate::cards;
@@ -36,9 +37,21 @@ mod worker_types {
         MissingImages { name: String },
     }
 
+    #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub struct PrintedCard {
+        pub oracle_text: String,
+        pub flavor_text: Option<String>,
+        pub collector_number: String,
+        pub set_code: String,
+        pub artist: Option<String>,
+        pub year: u32,
+        pub set_symbol_svg: Option<String>,
+    }
+
     pub struct FetchedCardImage {
         pub id: String,
         pub artist: Option<String>,
+        pub printed: Option<PrintedCard>,
         pub normal: Vec<u8>,
         pub art_crop: Vec<u8>,
     }
@@ -48,7 +61,7 @@ mod worker_types {
     pub type Sleeper = Arc<dyn Fn(Duration) + Send + Sync>;
 }
 
-pub use worker_types::{FetchedCardImage, ImageFetchError, ReadySenders, Sleeper};
+pub use worker_types::{FetchedCardImage, ImageFetchError, PrintedCard, ReadySenders, Sleeper};
 
 pub struct CardImageWorker {
     pub(crate) cache_dir: PathBuf,
@@ -97,6 +110,7 @@ mod tests {
             Ok(cards::FetchedCardImage {
                 id: name.to_owned(),
                 artist: None,
+                printed: None,
                 normal: Vec::new(),
                 art_crop: Vec::new(),
             })

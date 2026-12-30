@@ -22,4 +22,7 @@ Card images that are not committed to this repository are downloaded at runtime 
 [Scryfall API](https://scryfall.com/docs/api) into the user's cache directory
 (`dirs::cache_dir()/verdigris/cards`). They are stored only in that local cache and are never
 redistributed by verdigris. When a downloaded image is shown in the inspect view, the artist is
-credited on the card with an `Illus. <artist>` line.
+credited on the card with an `Illus. <artist>` line. The same downloads also keep the printing's
+printed text, flavour text, collector number, set code, year and set icon beside the pictures in
+that cache; the bundled cards' printed data is committed in `crates/ui/assets/cards/`
+(`<snake_name>.printed.json`, see its `SOURCE.txt`).

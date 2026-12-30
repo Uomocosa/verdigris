@@ -24,6 +24,7 @@ mod tests {
         let image = cards::FetchedCardImage {
             id: "unknown-id".to_owned(),
             artist: Some("D. J. Cleland-Hura".to_owned()),
+            printed: None,
             normal: Vec::new(),
             art_crop: Vec::new(),
         };

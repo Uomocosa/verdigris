@@ -17,7 +17,7 @@ mod views;
 pub use board_view::BoardView;
 pub use cards::{
     CardImageCache, CardImageKind, CardImageManifest, CardImageRequest, CardImageWorker,
-    FetchedCardImage, FieldTileFace, FieldTilePicture, ImageFetchError, ImageReady,
+    FetchedCardImage, FieldTileFace, FieldTilePicture, ImageFetchError, ImageReady, PrintedCard,
     STACK_CARD_WIDTH, ScryfallImageSource, StackCard, TiltedImage,
 };
 pub use constants::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};

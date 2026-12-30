@@ -6,7 +6,7 @@ use futures::StreamExt as _;
 
 use crate::cards;
 
-const REQUEST_SPACING_MS: u64 = 100;
+const REQUEST_SPACING_MS: u64 = 500;
 const MAX_RETRY_AFTER_SECS: u64 = 60;
 
 pub fn start(mut worker: cards::CardImageWorker) {
@@ -36,9 +36,30 @@ pub fn start(mut worker: cards::CardImageWorker) {
             if manifest.is_blocked(&name, now) {
                 continue;
             }
+            let known_id = manifest.names.get(name.as_str()).cloned();
+            let printed_only = known_id.is_some() && !manifest.has_printed(&name);
             for attempt in 0..2 {
                 (worker.sleep)(Duration::from_millis(REQUEST_SPACING_MS));
-                match worker.source.fetch(&name) {
+                let fetched = if printed_only {
+                    worker.source.fetch_printed(&name).map(|printed| cards::FetchedCardImage {
+                        id: known_id.clone().unwrap_or_default(),
+                        artist: printed.artist.clone(),
+                        printed: Some(printed),
+                        normal: Vec::new(),
+                        art_crop: Vec::new(),
+                    })
+                } else {
+                    worker.source.fetch(&name)
+                };
+                match fetched {
+                    Ok(image) if printed_only => {
+                        if let Some(printed) = &image.printed {
+                            manifest.record_printed(&name, printed);
+                        }
+                        manifest.save(&worker.cache_dir);
+                        notify(&name);
+                        break;
+                    }
                     Ok(image) => {
                         let dir = worker.cache_dir.join(&image.id);
                         let normal = write_image(&dir, "normal.jpg", &image.normal);
@@ -111,6 +132,7 @@ mod tests {
             Ok(cards::FetchedCardImage {
                 id: "grizzly-bears-id".to_owned(),
                 artist: Some("D. J. Cleland-Hura".to_owned()),
+                printed: None,
                 normal: name.as_bytes().to_vec(),
                 art_crop: b"art".to_vec(),
             })
@@ -138,7 +160,7 @@ mod tests {
     }
 
     #[test]
-    fn spaces_requests_by_at_least_100ms() {
+    fn spaces_requests_by_at_least_500ms() {
         let dir = tempfile::tempdir().unwrap();
         let (request_sender, requests) = unbounded();
         let (ready_sender, _ready_receiver) = unbounded();
@@ -164,7 +186,7 @@ mod tests {
         start(worker);
         request_sender.unbounded_send(cards::CardImageRequest("Unknown Card".to_owned())).unwrap();
         futures::executor::block_on(slept_receiver.next()).unwrap();
-        assert!(sleeps.lock().unwrap().contains(&Duration::from_millis(100)));
+        assert!(sleeps.lock().unwrap().contains(&Duration::from_millis(500)));
     }
 
     #[test]
@@ -186,6 +208,7 @@ mod tests {
                 Ok(cards::FetchedCardImage {
                     id: "bears-id".to_owned(),
                     artist: None,
+                    printed: None,
                     normal: Vec::new(),
                     art_crop: Vec::new(),
                 })
@@ -207,5 +230,112 @@ mod tests {
         let normal = dir.path().join("bears-id/normal.jpg");
         assert!(normal.exists());
         assert!(sleeps.lock().unwrap().contains(&Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn fetched_printed_data_is_saved_with_the_pictures() {
+        fn sample_printed() -> cards::PrintedCard {
+            cards::PrintedCard {
+                oracle_text: "Vanilla.".to_owned(),
+                flavor_text: None,
+                collector_number: "268".to_owned(),
+                set_code: "10e".to_owned(),
+                artist: Some("D. J. Cleland-Hura".to_owned()),
+                year: 2007,
+                set_symbol_svg: None,
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let (request_sender, requests) = unbounded();
+        let (ready_sender, mut ready_receiver) = unbounded();
+        let source: Arc<dyn ImageSource> = Arc::new(|_name: &str| {
+            Ok(cards::FetchedCardImage {
+                id: "bears-id".to_owned(),
+                artist: Some("D. J. Cleland-Hura".to_owned()),
+                printed: Some(sample_printed()),
+                normal: b"normal".to_vec(),
+                art_crop: b"art".to_vec(),
+            })
+        });
+        let worker = cards::CardImageWorker::new(
+            dir.path().to_path_buf(),
+            source,
+            requests,
+            Arc::new(Mutex::new(vec![ready_sender])),
+            Arc::new(|_| {}),
+        );
+        start(worker);
+        request_sender.unbounded_send(cards::CardImageRequest("Grizzly Bears".to_owned())).unwrap();
+        futures::executor::block_on(ready_receiver.next()).unwrap();
+        futures::executor::block_on(ready_receiver.next()).unwrap();
+        let manifest = cards::CardImageManifest::from(dir.path());
+        assert_eq!(
+            manifest.printed_for("Grizzly Bears"),
+            Some(sample_printed())
+        );
+    }
+
+    #[test]
+    fn old_cache_entry_is_refilled_with_printed_data_only() {
+        fn sample_printed() -> cards::PrintedCard {
+            cards::PrintedCard {
+                oracle_text: "Vanilla.".to_owned(),
+                flavor_text: None,
+                collector_number: "268".to_owned(),
+                set_code: "10e".to_owned(),
+                artist: Some("D. J. Cleland-Hura".to_owned()),
+                year: 2007,
+                set_symbol_svg: None,
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let image_dir = dir.path().join("bears-id");
+        fs::create_dir_all(&image_dir).unwrap();
+        fs::write(image_dir.join("normal.jpg"), b"old normal").unwrap();
+        fs::write(image_dir.join("art_crop.jpg"), b"old art").unwrap();
+        let mut manifest = cards::CardImageManifest::default();
+        let old_image = cards::FetchedCardImage {
+            id: "bears-id".to_owned(),
+            artist: None,
+            printed: None,
+            normal: Vec::new(),
+            art_crop: Vec::new(),
+        };
+        manifest.record_fetch("Grizzly Bears", &old_image, 0);
+        manifest.save(dir.path());
+        let (request_sender, requests) = unbounded();
+        let (ready_sender, mut ready_receiver) = unbounded();
+        let source: Arc<dyn ImageSource> = Arc::new(|_name: &str| {
+            Ok(cards::FetchedCardImage {
+                id: "bears-id".to_owned(),
+                artist: Some("D. J. Cleland-Hura".to_owned()),
+                printed: Some(sample_printed()),
+                normal: b"new normal".to_vec(),
+                art_crop: b"new art".to_vec(),
+            })
+        });
+        let worker = cards::CardImageWorker::new(
+            dir.path().to_path_buf(),
+            source,
+            requests,
+            Arc::new(Mutex::new(vec![ready_sender])),
+            Arc::new(|_| {}),
+        );
+        start(worker);
+        request_sender.unbounded_send(cards::CardImageRequest("Grizzly Bears".to_owned())).unwrap();
+        futures::executor::block_on(ready_receiver.next()).unwrap();
+        assert_eq!(
+            fs::read(image_dir.join("normal.jpg")).unwrap(),
+            b"old normal"
+        );
+        assert_eq!(
+            fs::read(image_dir.join("art_crop.jpg")).unwrap(),
+            b"old art"
+        );
+        let manifest = cards::CardImageManifest::from(dir.path());
+        assert_eq!(
+            manifest.printed_for("Grizzly Bears"),
+            Some(sample_printed())
+        );
     }
 }

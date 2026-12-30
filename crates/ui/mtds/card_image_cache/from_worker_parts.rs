@@ -49,6 +49,7 @@ mod tests {
             Ok(FetchedCardImage {
                 id: "bears-id".to_owned(),
                 artist: None,
+                printed: None,
                 normal: Vec::new(),
                 art_crop: Vec::new(),
             })
@@ -69,6 +70,7 @@ mod tests {
             Ok(FetchedCardImage {
                 id: "bears-id".to_owned(),
                 artist: None,
+                printed: None,
                 normal: name.as_bytes().to_vec(),
                 art_crop: Vec::new(),
             })
