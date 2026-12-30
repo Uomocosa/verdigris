@@ -2,6 +2,7 @@ use bevy::ecs::schedule::ScheduleCleanupPolicy::RemoveSystemsOnly;
 use bevy::prelude::{App, Update};
 
 use crate::Rule;
+use crate::SettleEvents;
 use crate::StateBasedActions;
 use crate::sdk;
 
@@ -15,6 +16,9 @@ pub fn apply_plugins(app: &mut App, plugins: &[sdk::Plugin]) -> Result<(), sdk::
                     .map_err(|_| unknown()),
                 sdk::RuleSchedule::StateBasedActions => app
                     .remove_systems_in_set(StateBasedActions, Rule(placement.id), RemoveSystemsOnly)
+                    .map_err(|_| unknown()),
+                sdk::RuleSchedule::SettleEvents => app
+                    .remove_systems_in_set(SettleEvents, Rule(placement.id), RemoveSystemsOnly)
                     .map_err(|_| unknown()),
             }
         };
@@ -227,6 +231,40 @@ mod tests {
         apply_plugins(&mut app, &[plugin]).unwrap();
         assert!(matches!(
             app.remove_systems_in_set(Update, Rule("121.1"), RemoveSystemsOnly),
+            Ok(1)
+        ));
+    }
+
+    #[test]
+    fn a_plugin_can_remove_a_resolution_rule() -> TestResult {
+        fn plugin(rules: &mut sdk::PluginRules) {
+            rules.remove("119.3");
+        }
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .plugins(&[plugin])
+            .players([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2]);
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.player(p2).life(), 20);
+        Ok(())
+    }
+
+    #[test]
+    fn the_replacement_takes_the_old_place_in_a_settle_rule_set() {
+        fn settle_nothing(_events: sdk::Events) -> Outcome {
+            Outcome::nothing()
+        }
+        fn plugin(rules: &mut sdk::PluginRules) {
+            rules.replace("400.6", settle_nothing);
+        }
+        let mut app = App::new();
+        app.add_plugins(RulesPlugin);
+        apply_plugins(&mut app, &[plugin]).unwrap();
+        assert!(matches!(
+            app.remove_systems_in_set(crate::SettleEvents, Rule("400.6"), RemoveSystemsOnly),
             Ok(1)
         ));
     }

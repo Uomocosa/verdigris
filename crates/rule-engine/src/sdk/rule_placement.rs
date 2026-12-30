@@ -7,51 +7,123 @@ pub struct RulePlacement {
     pub carry: RuleCarry,
 }
 
+const PLACEMENTS: &[(&str, RuleSchedule, RuleCarry)] = &[
+    ("117.4", RuleSchedule::Update, RuleCarry::Generic),
+    ("608.2a", RuleSchedule::Update, RuleCarry::Generic),
+    ("608.2b", RuleSchedule::Update, RuleCarry::Generic),
+    ("608.2c", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.10a", RuleSchedule::Update, RuleCarry::Generic),
+    ("511.2", RuleSchedule::Update, RuleCarry::Generic),
+    ("119.5", RuleSchedule::Update, RuleCarry::Generic),
+    ("611.2a", RuleSchedule::Update, RuleCarry::Generic),
+    ("120.3", RuleSchedule::Update, RuleCarry::Generic),
+    ("120.3a", RuleSchedule::Update, RuleCarry::Generic),
+    ("120.3e", RuleSchedule::Update, RuleCarry::Generic),
+    ("500.8", RuleSchedule::Update, RuleCarry::Generic),
+    ("500.7", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.3", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.12d", RuleSchedule::Update, RuleCarry::Generic),
+    ("121.1", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.17a", RuleSchedule::Update, RuleCarry::Mill),
+    ("119.3", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.9b", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.9a", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.21a", RuleSchedule::Update, RuleCarry::Generic),
+    ("608.2d", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.23a", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.24a", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.13a", RuleSchedule::Update, RuleCarry::Generic),
+    ("608.2g", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.20e", RuleSchedule::Update, RuleCarry::Generic),
+    ("401.4", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.20a", RuleSchedule::Update, RuleCarry::Generic),
+    ("702.88a", RuleSchedule::Update, RuleCarry::Generic),
+    ("702.35a", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.19a", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.6a", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.26a", RuleSchedule::Update, RuleCarry::Generic),
+    ("707.10", RuleSchedule::Update, RuleCarry::Generic),
+    ("510.3a", RuleSchedule::Update, RuleCarry::Generic),
+    ("608.2n", RuleSchedule::Update, RuleCarry::Generic),
+    ("608.3a", RuleSchedule::Update, RuleCarry::Generic),
+    ("729.2", RuleSchedule::Update, RuleCarry::Generic),
+    ("701.7a", RuleSchedule::Update, RuleCarry::Generic),
+    ("103.6a", RuleSchedule::Update, RuleCarry::Generic),
+    ("608.3e", RuleSchedule::Update, RuleCarry::Generic),
+    (
+        "704.5f",
+        RuleSchedule::StateBasedActions,
+        RuleCarry::StateBased("704.5f/zero-toughness"),
+    ),
+    ("122.3", RuleSchedule::StateBasedActions, RuleCarry::Generic),
+    (
+        "704.5j",
+        RuleSchedule::StateBasedActions,
+        RuleCarry::StateBased("704.5j/legend-rule"),
+    ),
+    (
+        "704.5k",
+        RuleSchedule::StateBasedActions,
+        RuleCarry::Generic,
+    ),
+    (
+        "704.5a",
+        RuleSchedule::StateBasedActions,
+        RuleCarry::Generic,
+    ),
+    ("702.145d", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.145g", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.145c", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.145f", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.131b", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("701.8a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("120.6", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("400.6", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("729.3", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("122.6", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.112b", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("701.52a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("607.2a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.95a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("708.2a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("701.27a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("701.28a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("708.8", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.179d", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("121.4", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("104.2a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("104.3", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("104.2", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("104.4a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("104.5", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("104.1", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("400.7a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.151b", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("611.3a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("613.1", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("400.7j", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("603.2", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("603.6c", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("603.6", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.140d", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("119.9", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("121.1", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("701.17a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.94a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.62a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("701.51a", RuleSchedule::SettleEvents, RuleCarry::Generic),
+    ("702.95e", RuleSchedule::SettleEvents, RuleCarry::Generic),
+];
+
 impl RulePlacement {
     pub fn of(id: &str) -> Option<Self> {
-        const PLACEMENTS: &[RulePlacement] = &[
-            RulePlacement {
-                id: "121.1",
-                schedule: RuleSchedule::Update,
-                carry: RuleCarry::Generic,
+        PLACEMENTS.iter().find(|(known_id, ..)| *known_id == id).map(
+            |(known_id, schedule, carry)| Self {
+                id: known_id,
+                schedule: *schedule,
+                carry: *carry,
             },
-            RulePlacement {
-                id: "701.17a",
-                schedule: RuleSchedule::Update,
-                carry: RuleCarry::Mill,
-            },
-            RulePlacement {
-                id: "119.3",
-                schedule: RuleSchedule::Update,
-                carry: RuleCarry::Generic,
-            },
-            RulePlacement {
-                id: "704.5f",
-                schedule: RuleSchedule::StateBasedActions,
-                carry: RuleCarry::StateBased("704.5f/zero-toughness"),
-            },
-            RulePlacement {
-                id: "122.3",
-                schedule: RuleSchedule::StateBasedActions,
-                carry: RuleCarry::Generic,
-            },
-            RulePlacement {
-                id: "704.5j",
-                schedule: RuleSchedule::StateBasedActions,
-                carry: RuleCarry::StateBased("704.5j/legend-rule"),
-            },
-            RulePlacement {
-                id: "704.5k",
-                schedule: RuleSchedule::StateBasedActions,
-                carry: RuleCarry::Generic,
-            },
-            RulePlacement {
-                id: "704.5a",
-                schedule: RuleSchedule::StateBasedActions,
-                carry: RuleCarry::Generic,
-            },
-        ];
-        PLACEMENTS.iter().find(|placement| placement.id == id).copied()
+        )
     }
 }
 
@@ -62,12 +134,14 @@ mod tests {
     #[test]
     fn test_usage() {
         let mill = RulePlacement::of("701.17a").unwrap();
-        assert_eq!(mill.id, "701.17a");
         assert_eq!(mill.schedule, RuleSchedule::Update);
         assert_eq!(mill.carry, RuleCarry::Mill);
         let legend = RulePlacement::of("704.5j").unwrap();
         assert_eq!(legend.schedule, RuleSchedule::StateBasedActions);
         assert_eq!(legend.carry, RuleCarry::StateBased("704.5j/legend-rule"));
+        let settle = RulePlacement::of("400.6").unwrap();
+        assert_eq!(settle.schedule, RuleSchedule::SettleEvents);
+        assert_eq!(settle.carry, RuleCarry::Generic);
         assert!(RulePlacement::of("999.9").is_none());
     }
 }

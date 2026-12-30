@@ -2,6 +2,7 @@ use bevy::ecs::system::IntoSystem;
 use bevy::prelude::{App, In, IntoScheduleConfigs, Update};
 
 use crate::Rule;
+use crate::SettleEvents;
 use crate::StateBasedActions;
 use crate::events;
 use crate::rules;
@@ -47,6 +48,9 @@ where
                         sdk::RuleSchedule::StateBasedActions => {
                             app.add_systems(StateBasedActions, carried.in_set(Rule(placement.id)));
                         }
+                        sdk::RuleSchedule::SettleEvents => {
+                            app.add_systems(SettleEvents, carried.in_set(Rule(placement.id)));
+                        }
                     }
                 }
                 sdk::RuleCarry::Generic => match placement.schedule {
@@ -63,6 +67,16 @@ where
                     sdk::RuleSchedule::StateBasedActions => {
                         app.add_systems(
                             StateBasedActions,
+                            system
+                                .pipe(
+                                    sdk::bevy_systems::carry_state_based::carry_state_based::<Out>,
+                                )
+                                .in_set(Rule(placement.id)),
+                        );
+                    }
+                    sdk::RuleSchedule::SettleEvents => {
+                        app.add_systems(
+                            SettleEvents,
                             system
                                 .pipe(
                                     sdk::bevy_systems::carry_state_based::carry_state_based::<Out>,

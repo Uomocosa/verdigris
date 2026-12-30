@@ -7,7 +7,87 @@ use crate::rules_plugin::RulesPlugin;
 pub fn resolution_pipeline(app: &mut App) {
     app.configure_sets(
         Update,
-        (Rule("121.1"), Rule("701.17a"), Rule("119.3")).chain(),
+        (
+            (
+                (
+                    (
+                        (
+                            (Rule("117.4"), Rule("608.2a")).chain(),
+                            (Rule("608.2b"), Rule("608.2c")).chain(),
+                        )
+                            .chain(),
+                        (
+                            (Rule("701.10a"), Rule("511.2")).chain(),
+                            (Rule("119.5"), Rule("611.2a")).chain(),
+                        )
+                            .chain(),
+                    )
+                        .chain(),
+                    (
+                        (
+                            (Rule("120.3"), Rule("120.3a")).chain(),
+                            (Rule("120.3e"), Rule("500.8")).chain(),
+                        )
+                            .chain(),
+                        (
+                            (Rule("500.7"), Rule("701.3")).chain(),
+                            (Rule("701.12d"), Rule("121.1")).chain(),
+                        )
+                            .chain(),
+                    )
+                        .chain(),
+                )
+                    .chain(),
+                (
+                    (
+                        (
+                            (Rule("701.17a"), Rule("119.3")).chain(),
+                            (Rule("701.9b"), Rule("701.9a")).chain(),
+                        )
+                            .chain(),
+                        (
+                            (Rule("701.21a"), Rule("608.2d")).chain(),
+                            (Rule("701.23a"), Rule("701.24a")).chain(),
+                        )
+                            .chain(),
+                    )
+                        .chain(),
+                    (
+                        (
+                            (Rule("701.13a"), Rule("608.2g")).chain(),
+                            (Rule("701.20e"), Rule("401.4")).chain(),
+                        )
+                            .chain(),
+                        (
+                            (Rule("701.20a"), Rule("702.88a")).chain(),
+                            (Rule("702.35a"), Rule("701.19a")).chain(),
+                        )
+                            .chain(),
+                    )
+                        .chain(),
+                )
+                    .chain(),
+            )
+                .chain(),
+            (
+                (
+                    (
+                        (Rule("701.6a"), Rule("701.26a")).chain(),
+                        (Rule("707.10"), Rule("510.3a")).chain(),
+                    )
+                        .chain(),
+                    (
+                        (Rule("608.2n"), Rule("608.3a")).chain(),
+                        (Rule("729.2"), Rule("701.7a")).chain(),
+                    )
+                        .chain(),
+                )
+                    .chain(),
+                (Rule("103.6a"), Rule("608.3e")).chain(),
+            )
+                .chain(),
+        )
+            .chain(),
     );
     app.add_systems(
         Update,

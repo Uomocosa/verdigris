@@ -2,6 +2,7 @@
 pub enum RuleSchedule {
     Update,
     StateBasedActions,
+    SettleEvents,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
