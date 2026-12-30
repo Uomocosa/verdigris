@@ -9,7 +9,7 @@ use crate::rules;
 pub fn eval_each_assigned<E: Event>(
     answers: &rules::Rules,
     filter: &rules::Condition,
-    definition: vocabulary::logic::DefinitionRef,
+    definition: &vocabulary::logic::DefinitionRef,
     event: &E,
     proposal: Option<&HashMap<Entity, u32>>,
 ) -> bool {
@@ -21,7 +21,7 @@ pub fn eval_each_assigned<E: Event>(
     else {
         return false;
     };
-    let definition: rules::Definition = rules::Condition::Defines(definition).into();
+    let definition: rules::Definition = rules::Condition::Defines(definition.clone()).into();
     answers
         .entities
         .iter()
@@ -92,7 +92,7 @@ mod tests {
                 assert!(!eval_each_assigned(
                     &answers,
                     &filter,
-                    definition,
+                    &definition,
                     &assignment,
                     Some(&below_lethal)
                 ));
@@ -100,7 +100,7 @@ mod tests {
                 assert!(eval_each_assigned(
                     &answers,
                     &filter,
-                    definition,
+                    &definition,
                     &assignment,
                     Some(&lethal)
                 ));
@@ -108,14 +108,14 @@ mod tests {
                 assert!(eval_each_assigned(
                     &answers,
                     &empty_match,
-                    definition,
+                    &definition,
                     &assignment,
                     Some(&lethal)
                 ));
                 assert!(!eval_each_assigned(
                     &answers,
                     &filter,
-                    definition,
+                    &definition,
                     &assignment,
                     None
                 ));
@@ -157,7 +157,7 @@ mod tests {
                 assert!(eval_each_assigned(
                     &answers,
                     &filter,
-                    definition,
+                    &definition,
                     &assignment,
                     Some(&one)
                 ));

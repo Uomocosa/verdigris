@@ -16,8 +16,8 @@ pub fn engine() -> rules::RuleRegistry {
     }
     restrictions.extend(rules::RuleRegistry::keyword_restriction_ids());
     let results = HashSet::from([LOSES_LIFE, DAMAGE_MARKED]);
-    let named = vocabulary::DEFINITIONS.iter().filter_map(vocabulary::logic::Definition::named);
-    let definitions = named.map(|definition| definition.id).collect();
+    let definitions =
+        vocabulary::DEFINITIONS.iter().filter_map(vocabulary::logic::Definition::id).collect();
     let values = HashSet::from([
         rules::LandPlays::ID,
         rules::MaximumHandSize::ID,

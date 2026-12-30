@@ -42,7 +42,7 @@ impl TriggerEvent {
         let Self::Provided { definition, .. } = self else {
             return false;
         };
-        definition.has_this_way()
+        definition.condition().has_this_way()
     }
 }
 

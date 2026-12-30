@@ -40,7 +40,7 @@ pub fn substitute_this(condition: &logic::Condition, subject: terms::ArgId) -> l
         }
         logic::Condition::EachAssigned(filter, definition) => logic::Condition::EachAssigned(
             Box::new(logic::Filter::from_condition(*recurse(filter))),
-            *definition,
+            definition.clone(),
         ),
         other => other.clone(),
     }

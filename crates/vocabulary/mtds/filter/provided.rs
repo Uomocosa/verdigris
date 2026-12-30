@@ -45,7 +45,7 @@ mod tests {
             terms::TriggerEvent::Provided {
                 subject: card_text::creature(),
                 definition: logic::Definition::from(
-                    (*(ATTACK_ALONE & !logic::Condition::True)).clone()
+                    (ATTACK_ALONE & !logic::Condition::True).condition()
                 ),
             }
         );

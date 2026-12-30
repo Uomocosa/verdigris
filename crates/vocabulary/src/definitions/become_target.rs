@@ -30,11 +30,11 @@ mod tests {
             BECOME_TARGET.named(),
             Some(logic::DefinitionRef {
                 id: terms::DefinitionId("601.2c/become-target"),
-                default,
+                meaning: Box::new(logic::Condition::from(default())),
             })
         );
         assert_eq!(
-            *default(),
+            default().condition(),
             logic::Condition::EventIs(
                 events::BecomeTarget::ID,
                 terms::ArgRef::Arg(events::BecomeTarget::TARGET)

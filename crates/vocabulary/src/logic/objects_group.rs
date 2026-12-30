@@ -244,7 +244,7 @@ mod tests {
         assert_eq!(lasting.duration, terms::Duration::UntilEndOfTurn);
         let definition = ATTACK.named().unwrap();
         assert_eq!(
-            ObjectsGroup(logic::Filter::attacking()).is_assigned(definition),
+            ObjectsGroup(logic::Filter::attacking()).is_assigned(definition.clone()),
             logic::Condition::EachAssigned(Box::new(logic::Filter::attacking()), definition)
         );
         let tapped = card_text::tap(card_text::each(

@@ -12,7 +12,7 @@ pub fn defines<D: vocabulary::logic::RoleSet, E: Event>(
         Some(rules::ArgValue::Player(player)) => Some(*player),
         _ => None,
     };
-    let erased: rules::Definition = rules::Definition::from((**definition).clone());
+    let erased = definition.condition();
     answers.eval(&erased, event, holder)
 }
 

@@ -38,7 +38,7 @@ pub fn bind<E: EventArgs>(condition: &logic::Condition, event: &E) -> logic::Con
         logic::Condition::Not(inner) => logic::Condition::Not(Box::new(bind(inner, event))),
         logic::Condition::EachAssigned(filter, definition) => logic::Condition::EachAssigned(
             Box::new(logic::Filter::from_condition(filter.bind(event))),
-            *definition,
+            definition.clone(),
         ),
         _ => condition.clone(),
     }

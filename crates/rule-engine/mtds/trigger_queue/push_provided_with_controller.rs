@@ -37,15 +37,13 @@ pub fn push_provided_with_controller<E: Event>(
             else {
                 continue;
             };
-            let looks_back = definition.named().is_some_and(|named| {
-                [
-                    vocabulary::DIE.named(),
-                    vocabulary::LEAVE_THE_BATTLEFIELD.named(),
-                ]
-                .into_iter()
-                .flatten()
-                .any(|look_back| look_back == named)
+            let looks_back = definition.id().is_some_and(|id| {
+                [vocabulary::DIE.id(), vocabulary::LEAVE_THE_BATTLEFIELD.id()]
+                    .into_iter()
+                    .flatten()
+                    .any(|look_back| look_back == id)
             });
+            let definition_condition = definition.condition();
             let checked = EventWithSource {
                 event: event.clone(),
                 source,
@@ -61,7 +59,8 @@ pub fn push_provided_with_controller<E: Event>(
                     continue;
                 };
                 let matched_subject = answers.eval_for_trigger(subject, &context, Some(candidate));
-                let matched_event = answers.eval_for_trigger(definition, &checked, Some(candidate));
+                let matched_event =
+                    answers.eval_for_trigger(&definition_condition, &checked, Some(candidate));
                 bevy::log::trace!(
                     target: "verdigris::603.2",
                     source = ?source,

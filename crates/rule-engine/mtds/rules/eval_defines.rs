@@ -5,12 +5,12 @@ use crate::rules;
 
 pub fn eval_defines<E: Event>(
     answers: &rules::Rules,
-    named: vocabulary::logic::DefinitionRef,
+    named: &vocabulary::logic::DefinitionRef,
     event: &E,
     viewpoint: Option<Entity>,
 ) -> bool {
-    let default = (named.default)();
-    if answers.eval(&default, event, viewpoint) {
+    let default: vocabulary::logic::Definition = (*named.meaning).clone().into();
+    if answers.eval(&named.meaning, event, viewpoint) {
         return true;
     }
     let its_events = default.events();
@@ -46,19 +46,19 @@ mod tests {
                 let attack_alone_definition = vocabulary::ATTACK_ALONE.named().unwrap();
                 assert!(eval_defines(
                     &answers,
-                    attack_definition,
+                    &attack_definition,
                     &attack,
                     Some(*bears)
                 ));
                 assert!(!eval_defines(
                     &answers,
-                    attack_definition,
+                    &attack_definition,
                     &attack,
                     Some(*p1.id)
                 ));
                 assert!(!eval_defines(
                     &answers,
-                    attack_alone_definition,
+                    &attack_alone_definition,
                     &attack,
                     Some(*bears)
                 ));

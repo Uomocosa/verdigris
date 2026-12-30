@@ -731,7 +731,7 @@ impl Rules<'_, '_> {
 
     pub(crate) fn eval_defines<E: vocabulary::logic::event::Event>(
         &self,
-        named: vocabulary::logic::DefinitionRef,
+        named: &vocabulary::logic::DefinitionRef,
         event: &E,
         viewpoint: Option<Entity>,
     ) -> bool {
@@ -740,7 +740,7 @@ impl Rules<'_, '_> {
     pub(crate) fn eval_each_assigned<E: vocabulary::logic::event::Event>(
         &self,
         filter: &rules::Condition,
-        definition: vocabulary::logic::DefinitionRef,
+        definition: &vocabulary::logic::DefinitionRef,
         event: &E,
         proposal: Option<&HashMap<Entity, u32>>,
     ) -> bool {
