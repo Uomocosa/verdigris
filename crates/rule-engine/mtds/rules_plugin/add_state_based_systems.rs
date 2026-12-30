@@ -30,9 +30,9 @@ pub fn add_state_based_systems(app: &mut App) {
                     actor.carry_outcome((outcome, Vec::new()), rules::EventId("704.5f/zero-toughness"));
                 })
                 .in_set(Rule("704.5f")),
-            comprehensive_rules::r704_5g_lethal_damage::r704_5g_lethal_damage,
-            comprehensive_rules::r704_5h_deathtouch_damage::r704_5h_deathtouch_damage,
-            comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation,
+            comprehensive_rules::r704_5g_lethal_damage::r704_5g_lethal_damage.in_set(Rule("704.5g")),
+            comprehensive_rules::r704_5h_deathtouch_damage::r704_5h_deathtouch_damage.in_set(Rule("704.5h")),
+            comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation.in_set(Rule("704.5q")),
             comprehensive_rules::r122_3_remove_counters::r122_3_remove_counters()
                 .in_set(Rule("122.3")),
             comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule
@@ -44,36 +44,37 @@ pub fn add_state_based_systems(app: &mut App) {
                 })
                 .in_set(Rule("704.5j")),
             comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule.in_set(Rule("704.5k")),
-            comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal,
-            comprehensive_rules::r704_5n_equipment_illegal::r704_5n_equipment_illegal,
-            comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield,
-            comprehensive_rules::r704_5e_copy_outside_stack::r704_5e_copy_outside_stack,
+            comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal.in_set(Rule("704.5m")),
+            comprehensive_rules::r704_5n_equipment_illegal::r704_5n_equipment_illegal.in_set(Rule("704.5n")),
+            comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield.in_set(Rule("704.5d")),
+            comprehensive_rules::r704_5e_copy_outside_stack::r704_5e_copy_outside_stack.in_set(Rule("704.5e")),
             comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life
                 .pipe(sdk::bevy_systems::carry_state_based::carry_state_based::<magic_vocabulary::logic::Outcome>)
                 .in_set(Rule("704.5a")),
-            comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library,
-            comprehensive_rules::r704_5c_poison::r704_5c_poison,
-            comprehensive_rules::r704_3_state_based_abilities::r704_3_state_based_abilities,
-            comprehensive_rules::r714_4_sacrifice_saga::r714_4_sacrifice_saga,
-            comprehensive_rules::r903_10a_commander_damage::r903_10a_commander_damage(),
-            comprehensive_rules::r903_9a_commander_returns_to_command_zone::r903_9a_commander_returns_to_command_zone(),
-            comprehensive_rules::r704_5u_sector_designations::r704_5u_sector_designations(),
+            comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library.in_set(Rule("704.5b")),
+            comprehensive_rules::r704_5c_poison::r704_5c_poison.in_set(Rule("704.5c")),
+            comprehensive_rules::r704_3_state_based_abilities::r704_3_state_based_abilities.in_set(Rule("704.3")),
+            comprehensive_rules::r714_4_sacrifice_saga::r714_4_sacrifice_saga.in_set(Rule("714.4")),
+            comprehensive_rules::r903_10a_commander_damage::r903_10a_commander_damage().in_set(Rule("903.10a")),
+            comprehensive_rules::r903_9a_commander_returns_to_command_zone::r903_9a_commander_returns_to_command_zone().in_set(Rule("903.9a")),
+            comprehensive_rules::r704_5u_sector_designations::r704_5u_sector_designations().in_set(Rule("704.5u")),
         )
             .chain(),
     );
     app.add_systems(
         TriggerStack,
-        comprehensive_rules::r603_3d_trigger_targets::r603_3d_trigger_targets(),
+        comprehensive_rules::r603_3d_trigger_targets::r603_3d_trigger_targets()
+            .in_set(Rule("603.3d")),
     );
     app.add_systems(
         Update,
         (
-            comprehensive_rules::r603_4_intervening_if::r603_4_intervening_if,
-            comprehensive_rules::r603_7_delayed_triggered_abilities::r603_7_delayed_triggered_abilities,
-            comprehensive_rules::r603_3b_apnap_trigger_order::r603_3b_apnap_trigger_order,
-            comprehensive_rules::r603_3_triggers_on_stack::r603_3_triggers_on_stack,
-            comprehensive_rules::r117_5_r704_3_state_based_actions::r117_5_r704_3_state_based_actions,
-            comprehensive_rules::r800_4a_priority_of_a_player_who_left::r800_4a_priority_of_a_player_who_left(),
+            comprehensive_rules::r603_4_intervening_if::r603_4_intervening_if.in_set(Rule("603.4")),
+            comprehensive_rules::r603_7_delayed_triggered_abilities::r603_7_delayed_triggered_abilities.in_set(Rule("603.7")),
+            comprehensive_rules::r603_3b_apnap_trigger_order::r603_3b_apnap_trigger_order.in_set(Rule("603.3b")),
+            comprehensive_rules::r603_3_triggers_on_stack::r603_3_triggers_on_stack.in_set(Rule("603.3")),
+            comprehensive_rules::r117_5_r704_3_state_based_actions::r117_5_r704_3_state_based_actions.in_set(Rule("117.5")),
+            comprehensive_rules::r800_4a_priority_of_a_player_who_left::r800_4a_priority_of_a_player_who_left().in_set(Rule("800.4a")),
         )
             .chain()
             .in_set(RuleSet::StateBased),
@@ -82,8 +83,10 @@ pub fn add_state_based_systems(app: &mut App) {
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::schedule::ScheduleCleanupPolicy::RemoveSystemsOnly;
     use bevy::prelude::{App, Schedule, Update};
 
+    use crate::Rule;
     use crate::StateBasedActions;
     use crate::TriggerStack;
 
@@ -107,5 +110,17 @@ mod tests {
             app.get_schedule(TriggerStack).map(Schedule::systems_len),
             Some(2)
         );
+        assert!(matches!(
+            app.remove_systems_in_set(StateBasedActions, Rule("704.5g"), RemoveSystemsOnly),
+            Ok(count) if count > 0
+        ));
+        assert!(matches!(
+            app.remove_systems_in_set(Update, Rule("603.4"), RemoveSystemsOnly),
+            Ok(count) if count > 0
+        ));
+        assert!(matches!(
+            app.remove_systems_in_set(TriggerStack, Rule("603.3d"), RemoveSystemsOnly),
+            Ok(count) if count > 0
+        ));
     }
 }
