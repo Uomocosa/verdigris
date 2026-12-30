@@ -41,4 +41,5 @@ pub struct Layout {
     pub height: f32,
     pub shift: f32,
     pub under_panel: bool,
+    pub centred: bool,
 }

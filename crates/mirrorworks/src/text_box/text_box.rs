@@ -94,7 +94,7 @@ impl TextBox {
 #[cfg(test)]
 mod tests {
     use crate::text_box::constants;
-    use crate::text_box::{Layout, Piece, Rectangle, RowKind};
+    use crate::text_box::{Layout, ParagraphPieces, Piece, Rectangle, RowKind};
     use crate::{CardFace, Change, Frame, Pictures, TextLine};
 
     use super::TextBox;
@@ -458,6 +458,146 @@ mod tests {
         );
         assert!(empty_svg.contains("#dbe8e0"));
         assert!(!empty_svg.contains("<text"));
+    }
+
+    #[test]
+    fn short_rules_text_is_centred_sideways_without_flavour() {
+        let dir =
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../ui/assets/symbols"));
+        let pictures = Pictures {
+            mana_symbols_dir: dir,
+            ..Pictures::default()
+        };
+        let options = CardFace::svg_options(&pictures);
+        let rectangle = Rectangle {
+            x: 56.0,
+            y: 651.0,
+            width: 632.0,
+            height: 310.0,
+        };
+        let layout_for = |texts: &[(&str, Change)]| {
+            let paragraphs: Vec<ParagraphPieces> = texts
+                .iter()
+                .map(|(text, change)| {
+                    TextBox::pieces_of_text(text, false, *change, &pictures, &options)
+                })
+                .collect();
+            TextBox::laid_out(&paragraphs, None, constants::TEXT_SIZE, rectangle)
+        };
+        let text_xs = |svg: &str| -> Vec<f32> {
+            svg.split("<text x=\"")
+                .skip(1)
+                .filter_map(|chunk| chunk.split('"').next().and_then(|x| x.parse().ok()))
+                .collect()
+        };
+        let row_width = |layout: &Layout, row_index: usize| -> f32 {
+            layout.rows[row_index]
+                .pieces
+                .iter()
+                .enumerate()
+                .map(|(index, piece)| {
+                    if index > 0 {
+                        piece.width_before + piece.width
+                    } else {
+                        piece.width
+                    }
+                })
+                .sum()
+        };
+        let singles: [&[(&str, Change)]; 3] = [
+            &[("Flying", Change::Printed)],
+            &[("Flying, trample", Change::Printed)],
+            &[("Counter target spell.", Change::Printed)],
+        ];
+        for texts in singles {
+            let layout = layout_for(texts);
+            assert!(layout.centred, "{texts:?}");
+            assert_eq!(layout.rows.len(), 1, "{texts:?}");
+        }
+        let flying = layout_for(&[("Flying", Change::Printed)]);
+        let svg = TextBox::rows_svg(&pictures, rectangle, &flying, constants::TEXT_SIZE);
+        let xs = text_xs(&svg);
+        let left_space = xs[0] - rectangle.x;
+        let right_space = rectangle.x + rectangle.width - (xs[0] + row_width(&flying, 0));
+        assert!(
+            (left_space - right_space).abs() <= 1.0,
+            "Flying rendered left {left_space}, right {right_space}"
+        );
+        let layout = layout_for(&[("Trample", Change::Printed), ("Flying", Change::Gained)]);
+        assert!(layout.centred);
+        assert_eq!(layout.rows.len(), 2);
+        let svg = TextBox::rows_svg(&pictures, rectangle, &layout, constants::TEXT_SIZE);
+        let xs = text_xs(&svg);
+        assert_eq!(xs.len(), 2);
+        for (row_index, left) in xs.iter().enumerate() {
+            let left_space = left - rectangle.x;
+            let right_space =
+                rectangle.x + rectangle.width - (left + row_width(&layout, row_index));
+            assert!(
+                (left_space - right_space).abs() <= 1.0,
+                "row {row_index}: left {left_space}, right {right_space}"
+            );
+        }
+    }
+
+    #[test]
+    fn flavoured_wrapped_and_full_stop_rules_text_stays_left() {
+        let dir =
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../ui/assets/symbols"));
+        let pictures = Pictures {
+            mana_symbols_dir: dir,
+            ..Pictures::default()
+        };
+        let options = CardFace::svg_options(&pictures);
+        let rectangle = Rectangle {
+            x: 56.0,
+            y: 651.0,
+            width: 632.0,
+            height: 310.0,
+        };
+        let layout_for = |texts: &[(&str, Change)], flavor: Option<&str>| -> (Layout, String) {
+            let paragraphs: Vec<ParagraphPieces> = texts
+                .iter()
+                .map(|(text, change)| {
+                    TextBox::pieces_of_text(text, false, *change, &pictures, &options)
+                })
+                .collect();
+            let flavor_pieces = flavor.map(|text| {
+                TextBox::pieces_of_text(text, true, Change::Printed, &pictures, &options)
+            });
+            let layout = TextBox::laid_out(
+                &paragraphs,
+                flavor_pieces.as_ref().map(|pieces| &pieces.hard_lines),
+                constants::TEXT_SIZE,
+                rectangle,
+            );
+            let svg = TextBox::rows_svg(&pictures, rectangle, &layout, constants::TEXT_SIZE);
+            (layout, svg)
+        };
+        let inner_left = rectangle.x + constants::PADDING_X;
+        let (layout, svg) = layout_for(&[("Flying", Change::Printed)], Some("Some flavour words."));
+        assert!(!layout.centred);
+        assert!(svg.contains(&format!("<text x=\"{inner_left}\"")));
+        let (layout, svg) = layout_for(
+            &[(
+                "Destroy target creature. It cannot be regenerated by any means.",
+                Change::Printed,
+            )],
+            None,
+        );
+        assert!(!layout.centred);
+        assert_eq!(layout.rows.len(), 2);
+        assert!(svg.contains(&format!("<text x=\"{inner_left}\"")));
+        let (layout, svg) = layout_for(
+            &[
+                ("{T}: Add {C}.", Change::Printed),
+                ("{T}: Add {W} or {U}.", Change::Printed),
+            ],
+            None,
+        );
+        assert!(!layout.centred);
+        assert_eq!(layout.rows.len(), 2);
+        assert_eq!(svg.matches("translate(66 ").count(), 2);
     }
 
     #[test]

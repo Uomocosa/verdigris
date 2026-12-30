@@ -37,7 +37,24 @@ pub fn rows_svg(pictures: &Pictures, rectangle: Rectangle, layout: &Layout, size
         } else {
             CardFace::changed_color(row.change)
         };
-        let mut cursor = inner_left;
+        let mut cursor = if layout.centred && row.kind == RowKind::Rules {
+            let row_width: f32 = row
+                .pieces
+                .iter()
+                .enumerate()
+                .map(|(index, piece)| {
+                    if index > 0 {
+                        piece.width_before.mul_add(scale, piece.width.mul_add(scale, 0.0))
+                    } else {
+                        piece.width.mul_add(scale, 0.0)
+                    }
+                })
+                .sum();
+            let centre = rectangle.x + rectangle.width.mul_add(0.5, 0.0);
+            row_width.mul_add(-0.5, centre)
+        } else {
+            inner_left
+        };
         let row_start = cursor;
         for (index, piece) in row.pieces.iter().enumerate() {
             if index > 0 {
