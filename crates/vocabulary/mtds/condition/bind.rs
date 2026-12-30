@@ -47,6 +47,7 @@ pub fn bind<E: EventArgs>(condition: &logic::Condition, event: &E) -> logic::Con
 #[cfg(test)]
 mod tests {
     use crate::ATTACK;
+    use crate::card_text;
     use crate::events;
     use crate::logic;
     use crate::terms;
@@ -66,7 +67,7 @@ mod tests {
         let at_least_two = events::Draw::AMOUNT.is_amount(terms::Value(2).or_more());
         assert_eq!(bind(&at_least_two, &draw_two), logic::Condition::True);
         let assigned = logic::Condition::EachAssigned(
-            Box::new(logic::Filter::attacking()),
+            Box::new(card_text::attacking()),
             ATTACK.named().unwrap(),
         );
         assert_eq!(bind(&assigned, &draw_two), assigned);

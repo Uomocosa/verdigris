@@ -211,7 +211,7 @@ mod tests {
             player: p1.id,
             source: None,
             among: actions::Candidates::Matching {
-                filter: effects::Filter::token(),
+                filter: effects::token(),
                 context: events::AbilityContext {
                     spell_or_ability: *bears,
                 },

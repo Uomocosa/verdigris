@@ -122,6 +122,8 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 
 One idea = one word, two ideas = `&` with the constant (`spell() & CREATURE`, `permanent() & LEGENDARY`, `creature() & !black()`; the constant adds only the type, never a zone) — `.in_zone(..)` only when the card names a zone (109.2a).
 
+A state of an object has one word, the card word (`tapped()`, `token()`, `attacking()`, `card()`, …), used everywhere — in cards and in engine code (`!tapped()`, not `has::<Tapped>()`). `has::<C>()` / `points_to::<C>(..)` live inside such a word's definition, and where no word exists yet.
+
 Card text follows the **current Oracle text** only, not an older printing: Ajani's Pridemate's current
 text has no "may", so its ability is not written with `YOU.may(..)`. The optional effect's choice and
 its "no" behaviour are in `verdigris-rules-style` §19.

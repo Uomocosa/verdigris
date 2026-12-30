@@ -1442,11 +1442,6 @@ impl Solver {
     pub(crate) fn project_history_facts(answers: &datalog::Answers, viewer: players::PlayerId, facts: &mut Facts, _modifications: &rules::ModificationsCache<'_, '_, '_>) { Self::history_facts(&answers.rules, viewer, facts); }
 }
 
-#[rustfmt::skip]
-impl Solver {
-    pub(crate) fn untapped() -> effects::Filter { effects::Filter::from(!rules::has::<cards::Tapped>()) }
-}
-
 impl Solver {
     pub(crate) const DELVE_CARDS: actions::ChoiceId = actions::ChoiceId("702.66a/delve");
     pub(crate) const MAY_PAY_TAP: actions::ChoiceId = actions::ChoiceId("601.2h/may-pay-tap");
@@ -1513,7 +1508,7 @@ impl Solver {
     pub(crate) fn tap_filter(colors: &[terms::Color], with: &terms::CostPart) -> effects::Filter {
         let mut filter = effects::Filter::permanent()
             & with.filter().cloned().unwrap_or_else(effects::Filter::permanent)
-            & Self::untapped()
+            & !effects::tapped()
             & effects::Filter::controlled_by(rules::Players::You)
             & !effects::Filter::source();
         if let Some(any_color) = colors

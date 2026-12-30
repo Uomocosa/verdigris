@@ -40,8 +40,7 @@ pub fn r601_2a_cast() -> Vec<rules::Restriction> {
         forbid(
             !(Cast::SPELL.is_in(HAND_ZONE.of(Cast::CASTER))
                 | (Cast::SPELL.is_in(COMMAND_ZONE.of(Cast::CASTER))
-                    & vocabulary::card_text::conditions::has::<cards::Commander>()
-                        .of(Cast::SPELL))),
+                    & Cast::SPELL.is_a(vocabulary::card_text::commander()))),
         )
         .citing(cast::NOT_IN_HAND),
         forbid(!Cast::SPELL.is_owned_by(Cast::CASTER)).citing(cast::NOT_OWNED),

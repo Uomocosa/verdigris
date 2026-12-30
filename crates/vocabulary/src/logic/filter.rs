@@ -148,21 +148,6 @@ impl Filter {
     }
 
     #[must_use]
-    pub const fn token() -> Self {
-        Self(card_text::has::<terms::Token>())
-    }
-
-    #[must_use]
-    pub fn card() -> Self {
-        Self(card_text::has::<logic::CardDefinition>()) & !Self::token()
-    }
-
-    #[must_use]
-    pub const fn attacking() -> Self {
-        Self(card_text::has::<terms::Attacking>())
-    }
-
-    #[must_use]
     pub fn blocking_or_blocked_by(who: impl Into<terms::ArgRef>) -> Self {
         let who = who.into();
         Self(
@@ -326,9 +311,9 @@ mod tests {
             logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Land),
             logic::Filter::permanent() & logic::Condition::CardType(terms::CardType::Land)
         );
-        assert_eq!(!logic::Filter::token(), !logic::Filter::token());
-        assert_eq!(logic::Filter::card(), logic::Filter::card());
-        assert_ne!(logic::Filter::card(), logic::Filter::token());
+        assert_eq!(!card_text::token(), !card_text::token());
+        assert_eq!(card_text::card(), card_text::card());
+        assert_ne!(card_text::card(), card_text::token());
         assert_eq!(
             terms::TriggerEvent::from(logic::Filter::permanent().provided(ATTACK)),
             terms::TriggerEvent::Provided {

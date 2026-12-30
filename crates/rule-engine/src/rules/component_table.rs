@@ -18,27 +18,56 @@ impl ComponentTable {
     pub fn targets(id: terms::ComponentId, entity: &EntityRef<'_>) -> Option<Vec<Entity>> {}
 }
 
+#[atomic_delegates]
+impl ComponentTable {
+    pub(crate) const fn state<C: logic::ComponentIdentity>() -> rules::ComponentTableEntry {}
+
+    pub(crate) const fn relation<C: EntityComponent>() -> rules::ComponentTableEntry {}
+}
+
 #[rustfmt::skip]
 impl ComponentTable {
     pub(crate) const ENTRIES: &[rules::ComponentTableEntry] = &[
-        rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::Attacking>().id, has: Self::has_of::<cards::Attacking>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::Bestowed>().id, has: Self::has_of::<cards::Bestowed>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::Blocked>().id, has: Self::has_of::<cards::Blocked>, targets: None },
-        rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::CardDefinition>().id, has: Self::has_of::<cards::CardDefinition>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::ChosenToAttack>().id, has: Self::has_of::<cards::ChosenToAttack>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::Commander>().id, has: Self::has_of::<cards::Commander>, targets: None },
-        rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::Creature>().id, has: Self::has_of::<cards::Creature>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<players::DefendingPlayer>().id, has: Self::has_of::<players::DefendingPlayer>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::FaceDown>().id, has: Self::has_of::<cards::FaceDown>, targets: None },
-        rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::OnBattlefield>().id, has: Self::has_of::<cards::OnBattlefield>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::PhasedOut>().id, has: Self::has_of::<cards::PhasedOut>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::PhasedOutIndirectly>().id, has: Self::has_of::<cards::PhasedOutIndirectly>, targets: None },
-        rules::ComponentTableEntry { id: logic::ComponentRef::of::<players::Player>().id, has: Self::has_of::<players::Player>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<players::Speed>().id, has: Self::has_of::<players::Speed>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::SummoningSick>().id, has: Self::has_of::<cards::SummoningSick>, targets: None },
-        rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::Tapped>().id, has: Self::has_of::<cards::Tapped>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<cards::Token>().id, has: Self::has_of::<cards::Token>, targets: None }, rules::ComponentTableEntry { id: logic::ComponentRef::of::<effects::RegenerationShield>().id, has: Self::has_of::<effects::RegenerationShield>, targets: None },
-        rules::ComponentTableEntry { id: logic::ComponentRef::relation::<cards::Band>().id, has: Self::has_of::<cards::Band>, targets: Some(Self::targets_of::<cards::Band>) }, rules::ComponentTableEntry { id: logic::ComponentRef::relation::<cards::BlockedBy>().id, has: Self::has_of::<cards::BlockedBy>, targets: Some(Self::targets_of::<cards::BlockedBy>) }, rules::ComponentTableEntry { id: logic::ComponentRef::relation::<cards::Blocking>().id, has: Self::has_of::<cards::Blocking>, targets: Some(Self::targets_of::<cards::Blocking>) },
-        rules::ComponentTableEntry { id: logic::ComponentRef::relation::<cards::Controller>().id, has: Self::has_of::<cards::Controller>, targets: Some(Self::targets_of::<cards::Controller>) }, rules::ComponentTableEntry { id: logic::ComponentRef::relation::<cards::Enchanting>().id, has: Self::has_of::<cards::Enchanting>, targets: Some(Self::targets_of::<cards::Enchanting>) }, rules::ComponentTableEntry { id: logic::ComponentRef::relation::<cards::LinkedObjects>().id, has: Self::has_of::<cards::LinkedObjects>, targets: Some(Self::targets_of::<cards::LinkedObjects>) },
-        rules::ComponentTableEntry { id: logic::ComponentRef::relation::<cards::MergedComponents>().id, has: Self::has_of::<cards::MergedComponents>, targets: Some(Self::targets_of::<cards::MergedComponents>) }, rules::ComponentTableEntry { id: logic::ComponentRef::relation::<cards::Owner>().id, has: Self::has_of::<cards::Owner>, targets: Some(Self::targets_of::<cards::Owner>) }, rules::ComponentTableEntry { id: logic::ComponentRef::relation::<cards::PairedWith>().id, has: Self::has_of::<cards::PairedWith>, targets: Some(Self::targets_of::<cards::PairedWith>) },
+        Self::state::<cards::Attacking>(),
+        Self::state::<cards::Bestowed>(),
+        Self::state::<cards::Blocked>(),
+        Self::state::<cards::CardDefinition>(),
+        Self::state::<cards::ChosenToAttack>(),
+        Self::state::<cards::Commander>(),
+        Self::state::<cards::Creature>(),
+        Self::state::<players::DefendingPlayer>(),
+        Self::state::<cards::FaceDown>(),
+        Self::state::<cards::OnBattlefield>(),
+        Self::state::<cards::PhasedOut>(),
+        Self::state::<cards::PhasedOutIndirectly>(),
+        Self::state::<players::Player>(),
+        Self::state::<players::Speed>(),
+        Self::state::<cards::SummoningSick>(),
+        Self::state::<cards::Tapped>(),
+        Self::state::<cards::Token>(),
+        Self::state::<effects::RegenerationShield>(),
+        Self::relation::<cards::Band>(),
+        Self::relation::<cards::BlockedBy>(),
+        Self::relation::<cards::Blocking>(),
+        Self::relation::<cards::Controller>(),
+        Self::relation::<cards::Enchanting>(),
+        Self::relation::<cards::LinkedObjects>(),
+        Self::relation::<cards::MergedComponents>(),
+        Self::relation::<cards::Owner>(),
+        Self::relation::<cards::PairedWith>(),
     ];
 
-    pub(crate) fn lookup(id: terms::ComponentId) -> Option<&'static rules::ComponentTableEntry> { Self::ENTRIES.iter().find(|entry| entry.id == id) }
+    pub(crate) fn lookup(id: terms::ComponentId) -> Option<&'static rules::ComponentTableEntry> {
+        Self::ENTRIES.iter().find(|entry| entry.id == id)
+    }
 
-    pub(crate) fn has_of<C: Component>(entity: &EntityRef<'_>) -> bool { entity.contains::<C>() }
+    pub(crate) fn has_of<C: Component>(entity: &EntityRef<'_>) -> bool {
+        entity.contains::<C>()
+    }
 
-    pub(crate) fn targets_of<C: EntityComponent>(entity: &EntityRef<'_>) -> Option<Vec<Entity>> { entity.get::<C>().map(EntityComponent::targets) }
-
-
+    pub(crate) fn targets_of<C: EntityComponent>(entity: &EntityRef<'_>) -> Option<Vec<Entity>> {
+        entity.get::<C>().map(EntityComponent::targets)
+    }
 }
 
 #[cfg(test)]
@@ -47,8 +76,6 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::cards;
-    use crate::effects;
-    use crate::players;
     use crate::rules;
     use crate::testing::*;
     use vocabulary::terms;
@@ -99,43 +126,7 @@ mod tests {
     }
 
     #[test]
-    fn every_named_component_is_in_the_table_once() {
-        let named: &[terms::ComponentId] = &[
-            rules::ComponentRef::of::<cards::Attacking>().id,
-            rules::ComponentRef::of::<cards::Bestowed>().id,
-            rules::ComponentRef::of::<cards::Blocked>().id,
-            rules::ComponentRef::of::<cards::CardDefinition>().id,
-            rules::ComponentRef::of::<cards::ChosenToAttack>().id,
-            rules::ComponentRef::of::<cards::Commander>().id,
-            rules::ComponentRef::of::<cards::Creature>().id,
-            rules::ComponentRef::of::<players::DefendingPlayer>().id,
-            rules::ComponentRef::of::<cards::FaceDown>().id,
-            rules::ComponentRef::of::<cards::OnBattlefield>().id,
-            rules::ComponentRef::of::<cards::PhasedOut>().id,
-            rules::ComponentRef::of::<cards::PhasedOutIndirectly>().id,
-            rules::ComponentRef::of::<players::Player>().id,
-            rules::ComponentRef::of::<players::Speed>().id,
-            rules::ComponentRef::of::<cards::SummoningSick>().id,
-            rules::ComponentRef::of::<cards::Tapped>().id,
-            rules::ComponentRef::of::<cards::Token>().id,
-            rules::ComponentRef::of::<effects::RegenerationShield>().id,
-            rules::ComponentRef::relation::<cards::Band>().id,
-            rules::ComponentRef::relation::<cards::BlockedBy>().id,
-            rules::ComponentRef::relation::<cards::Blocking>().id,
-            rules::ComponentRef::relation::<cards::Controller>().id,
-            rules::ComponentRef::relation::<cards::Enchanting>().id,
-            rules::ComponentRef::relation::<cards::LinkedObjects>().id,
-            rules::ComponentRef::relation::<cards::MergedComponents>().id,
-            rules::ComponentRef::relation::<cards::Owner>().id,
-            rules::ComponentRef::relation::<cards::PairedWith>().id,
-        ];
-        for id in named {
-            assert!(
-                ComponentTable::lookup(*id).is_some(),
-                "component {id:?} is named by a condition but has no table entry"
-            );
-        }
-        assert_eq!(named.len(), ComponentTable::ENTRIES.len());
+    fn no_two_entries_share_an_id_and_an_unknown_id_is_an_error() {
         let mut ids: Vec<&str> = ComponentTable::ENTRIES.iter().map(|entry| *entry.id).collect();
         ids.sort_unstable();
         ids.dedup();
@@ -143,6 +134,10 @@ mod tests {
             ids.len(),
             ComponentTable::ENTRIES.len(),
             "no two entries share an id"
+        );
+        assert!(
+            ComponentTable::lookup(terms::ComponentId("no_such_component")).is_none(),
+            "an unknown id has no table entry"
         );
     }
 }

@@ -36,11 +36,11 @@ pub fn r508_1a_declare_attackers() -> Vec<rules::Restriction> {
     vec![
         forbid(!Attack::ATTACKER.is::<cards::Creature>()).citing(attack::NOT_A_CREATURE),
         forbid(
-            !Attack::ATTACKER.is::<cards::OnBattlefield>()
+            !Attack::ATTACKER.is_a(vocabulary::card_text::permanent())
                 | !rules::active_player(Attack::ATTACKER.controller()),
         )
         .citing(attack::NOT_CONTROLLED),
-        forbid(Attack::ATTACKER.is::<cards::Tapped>()).citing(attack::TAPPED),
+        forbid(Attack::ATTACKER.is_a(vocabulary::card_text::tapped())).citing(attack::TAPPED),
         forbid(Attack::ATTACKER.is::<cards::SummoningSick>()).citing(attack::SUMMONING_SICK),
     ]
 }

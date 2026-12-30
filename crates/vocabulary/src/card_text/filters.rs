@@ -229,7 +229,7 @@ pub fn same_owner_as(who: impl Into<terms::ArgRef>) -> logic::Filter {
 
 #[must_use]
 pub const fn token() -> logic::Filter {
-    logic::Filter::token()
+    logic::Filter::from_condition(card_text::has::<terms::Token>())
 }
 
 /// 701.26a: a tapped permanent.
@@ -264,12 +264,12 @@ pub fn paired_with(who: impl Into<terms::ArgRef>) -> logic::Filter {
 
 #[must_use]
 pub fn card() -> logic::Filter {
-    logic::Filter::card()
+    logic::Filter::from_condition(card_text::has::<logic::CardDefinition>()) & !token()
 }
 
 #[must_use]
 pub const fn attacking() -> logic::Filter {
-    logic::Filter::attacking()
+    logic::Filter::from_condition(card_text::has::<terms::Attacking>())
 }
 
 /// 509.1h: “An attacking creature with one or more creatures declared as blockers for it

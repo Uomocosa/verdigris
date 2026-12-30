@@ -1,7 +1,6 @@
 use bevy::prelude::Entity;
 
 use crate::actions;
-use crate::cards;
 use crate::effects;
 use crate::events;
 use crate::players;
@@ -28,7 +27,7 @@ pub fn tap_others_choice(
                 & effects::Filter::card_type(terms::CardType::Creature)
                 & effects::Filter::controlled_by(rules::Players::You)
                 & !effects::Filter::source()
-                & !rules::has::<cards::Tapped>(),
+                & !effects::tapped(),
             context: events::AbilityContext {
                 spell_or_ability: source,
             },

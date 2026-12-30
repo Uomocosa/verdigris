@@ -392,13 +392,10 @@ mod tests {
             "109.2: no zone named, battlefield"
         );
         assert!(!Condition::Not(Box::new(Condition::Spell)).names_zone());
-        let assigned = logic::ObjectsGroup(logic::Filter::attacking()).is_assigned(ATTACK);
+        let assigned = logic::ObjectsGroup(card_text::attacking()).is_assigned(ATTACK);
         assert_eq!(
             assigned,
-            Condition::EachAssigned(
-                Box::new(logic::Filter::attacking()),
-                ATTACK.named().unwrap()
-            )
+            Condition::EachAssigned(Box::new(card_text::attacking()), ATTACK.named().unwrap())
         );
     }
 

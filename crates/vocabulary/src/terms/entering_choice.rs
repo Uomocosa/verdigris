@@ -50,8 +50,8 @@ impl From<logic::CostOrEffect> for EnteringChoice {
 #[cfg(test)]
 mod tests {
     use crate::YOU;
+    use crate::card_text;
     use crate::card_text::{any_number_of, creature, sacrifice};
-    use crate::logic;
     use crate::terms;
 
     use super::EnteringChoice;
@@ -59,7 +59,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let any = terms::AnyNumberOf {
-            filter: logic::Filter::card(),
+            filter: card_text::card(),
         };
         assert_eq!(
             EnteringChoice::Reveal(any.clone()),

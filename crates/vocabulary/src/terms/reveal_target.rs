@@ -44,6 +44,7 @@ impl From<logic::EffectSubject> for RevealTarget {
 #[cfg(test)]
 mod tests {
     use crate::THIS;
+    use crate::card_text;
     use crate::logic;
     use crate::terms;
 
@@ -52,13 +53,13 @@ mod tests {
     #[test]
     fn test_usage() {
         let entering: RevealTarget = terms::AnyNumberOf {
-            filter: logic::Filter::card(),
+            filter: card_text::card(),
         }
         .into();
         assert_eq!(
             entering,
             RevealTarget::Entering(terms::AnyNumberOf {
-                filter: logic::Filter::card(),
+                filter: card_text::card(),
             })
         );
         let shown: RevealTarget = THIS.into();
