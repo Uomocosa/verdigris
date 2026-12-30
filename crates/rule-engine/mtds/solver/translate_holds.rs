@@ -245,7 +245,7 @@ mod tests {
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
         let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
         let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>()[0].head.clone();
-        let quality = rules::color(cards::Color::Black)
+        let quality = vocabulary::card_text::color(cards::Color::Black)
             .of(rules::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY));
         let mut holds = Vec::new();
         let mut next_hold = 0;
@@ -393,7 +393,9 @@ mod tests {
         let candidate = testing::play_candidate();
         let mut holds = Vec::new();
         let mut next_hold = 0;
-        let condition = (!rules::card_type(cards::CardType::Land)).of(events::Play::CARD);
+        let condition =
+            (!rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Land)))
+                .of(events::Play::CARD);
         let root = translate_holds(
             &condition,
             &CARD,
@@ -480,7 +482,9 @@ mod tests {
     #[test]
     fn exactly_one_holds_only_for_one_matching_creature() {
         let condition = rules::Condition::CountOf(
-            Box::new(rules::card_type(cards::CardType::Creature)),
+            Box::new(rules::Condition::from(vocabulary::card_text::card_type(
+                cards::CardType::Creature,
+            ))),
             rules::Comparison::Exactly(1),
         );
         for (creatures, expected) in [
@@ -529,7 +533,9 @@ mod tests {
     #[test]
     fn or_less_one_holds_at_zero_and_one_matching_creatures() {
         let condition = rules::Condition::CountOf(
-            Box::new(rules::card_type(cards::CardType::Creature)),
+            Box::new(rules::Condition::from(vocabulary::card_text::card_type(
+                cards::CardType::Creature,
+            ))),
             rules::Comparison::OrLess(1),
         );
         for (creatures, expected) in [
@@ -590,7 +596,9 @@ mod tests {
         ];
         for comparison in comparisons {
             let condition = rules::Condition::CountOf(
-                Box::new(rules::card_type(cards::CardType::Creature)),
+                Box::new(rules::Condition::from(vocabulary::card_text::card_type(
+                    cards::CardType::Creature,
+                ))),
                 comparison.clone(),
             );
             for count in 0_i32..=3 {
@@ -654,7 +662,7 @@ mod tests {
             rules::Condition::CausedBy(RESOLUTION_CAUSE),
             rules::Condition::EventIs(events::Attack::ID, rules::ArgRef::Arg(events::Attack::ATTACKER)),
             rules::Condition::Defines(vocabulary::ATTACK.named().unwrap()),
-            rules::Condition::EachAssigned(Box::new(vocabulary::logic::Filter::permanent()), vocabulary::LETHAL_DAMAGE.named().unwrap()),
+            rules::Condition::EachAssigned(Box::new(vocabulary::card_text::permanent()), vocabulary::LETHAL_DAMAGE.named().unwrap()),
             rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback"), 0),
             rules::Condition::PaidAdditionalCost(vocabulary::terms::KeywordId("702.33a/kicker"), 0),
         ];

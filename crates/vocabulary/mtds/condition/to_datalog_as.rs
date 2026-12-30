@@ -122,7 +122,6 @@ mod tests {
     use crate::card_text;
     use crate::datalog;
     use crate::events;
-    use crate::logic;
     use crate::terms;
 
     use super::to_datalog_as;
@@ -162,7 +161,7 @@ mod tests {
     fn at_least_one_matching_object_is_a_join_over_a_fresh_variable() {
         let mut scope = Scope::new("509.1a/declare-blocker");
         let subject = scope.subject();
-        let swamp = card_text::count(logic::Filter::card_type(terms::CardType::Land))
+        let swamp = card_text::count(card_text::card_type(terms::CardType::Land))
             .is(terms::Value(1).or_more());
         assert_eq!(
             to_datalog_as(&swamp, &mut scope, subject),

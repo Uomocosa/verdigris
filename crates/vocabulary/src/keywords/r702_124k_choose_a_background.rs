@@ -25,6 +25,6 @@ use crate::prelude::*;
 #[keyword("702.124/choose-a-background")]
 pub fn choose_a_background() -> logic::Keyword {
     THIS.may_be_commander_with(
-        logic::Filter::card_type(terms::CardType::Enchantment) & LEGENDARY & BACKGROUND,
+        card_text::card_type(terms::CardType::Enchantment) & LEGENDARY & BACKGROUND,
     )
 }

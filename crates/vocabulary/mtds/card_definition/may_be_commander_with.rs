@@ -39,8 +39,8 @@ mod tests {
         assert_eq!(
             may_be_commander_with(&partnered)[0],
             logic::MayBeCommanderWith {
-                quality: crate::logic::Filter::card_type(crate::terms::CardType::Creature)
-                    & crate::logic::Filter::supertype(crate::LEGENDARY)
+                quality: crate::card_text::card_type(crate::terms::CardType::Creature)
+                    & crate::card_text::supertype(crate::LEGENDARY)
                     & crate::logic::Filter::has_keyword(crate::terms::KeywordId("702.124/partner")),
                 the_other_commander_must_match_too: true,
             },

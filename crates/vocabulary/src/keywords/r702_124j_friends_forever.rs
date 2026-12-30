@@ -19,7 +19,7 @@ use crate::prelude::*;
 #[keyword("702.124/friends-forever")]
 pub fn friends_forever() -> logic::Keyword {
     THIS.may_be_commander_with(
-        logic::Filter::card_type(terms::CardType::Creature)
+        card_text::card_type(terms::CardType::Creature)
             & LEGENDARY
             & logic::Filter::has_keyword(ID),
     )

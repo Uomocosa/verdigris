@@ -170,7 +170,7 @@ mod tests {
             assert_eq!(
                 translate_pick_condition(
                     &answers.rules,
-                    &effects::Filter::controlled_by(rules::Players::Opponents),
+                    &effects::controlled_by(rules::Players::Opponents),
                     player_context
                 ),
                 Ok(vec![vec![
@@ -256,7 +256,9 @@ mod tests {
             assert_eq!(
                 translate_pick_condition(
                     &answers.rules,
-                    &effects::Filter::from(rules::color(cards::Color::Green).of(vocabulary::THIS)),
+                    &effects::Filter::from(
+                        vocabulary::card_text::color(cards::Color::Green).of(vocabulary::THIS)
+                    ),
                     context,
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {

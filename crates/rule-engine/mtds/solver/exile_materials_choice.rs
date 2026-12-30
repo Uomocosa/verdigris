@@ -14,8 +14,8 @@ pub fn exile_materials_choice(
     spec: &terms::ExileMaterials,
 ) -> actions::PickChoice {
     let filter = ((*spec.filter).clone()
-        & effects::Filter::permanent()
-        & effects::Filter::controlled_by(rules::Players::You))
+        & effects::permanent()
+        & effects::controlled_by(rules::Players::You))
         | ((*spec.filter).clone()
             & effects::Filter::from_in_zone(
                 terms::OwnedZoneName::new(terms::ZoneName::Graveyard).of(rules::YOU),
@@ -41,7 +41,6 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::actions;
-    use crate::effects;
     use crate::testing::*;
     use vocabulary::terms;
 
@@ -53,7 +52,7 @@ mod tests {
         let source = Entity::from_raw_u32(1).unwrap();
         let spec = terms::ExileMaterials::exactly(
             1,
-            effects::Filter::card_type(terms::CardType::Artifact),
+            vocabulary::card_text::card_type(terms::CardType::Artifact),
         );
         let choice = exile_materials_choice(p1.id, Some(source), source, &spec);
         assert_eq!(choice.id, actions::ChoiceId("702.167a/materials"));

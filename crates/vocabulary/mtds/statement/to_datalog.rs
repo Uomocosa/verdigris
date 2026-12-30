@@ -259,7 +259,9 @@ mod tests {
     #[test]
     fn unwaivable_restrictions_have_no_waiver_literal() {
         let restriction = logic::RestrictionId::rule("305.3/not-own-turn")
-            .restriction(!card_text::conditions::card_type(terms::CardType::Land))
+            .restriction(!logic::Condition::from(card_text::card_type(
+                terms::CardType::Land,
+            )))
             .unwaivable();
         let mut scope = Scope::new("305.1/play");
         let rules = to_datalog(&restriction, &mut scope).unwrap();

@@ -263,7 +263,8 @@ mod tests {
         let holder = rules::ArgRef::Arg(events::Play::PLAYER);
         assert_eq!(
             translate_condition(
-                &rules::card_type(cards::CardType::Instant).of(events::Play::CARD),
+                &events::Play::CARD
+                    .is_a(vocabulary::card_text::card_type(cards::CardType::Instant)),
                 &card,
                 &holder,
                 datalog::Solver::X_VAR
@@ -278,12 +279,14 @@ mod tests {
         );
         for (condition, relation, name) in [
             (
-                rules::subtype(cards::FOREST),
+                rules::Condition::from(vocabulary::card_text::subtype(cards::FOREST)),
                 "considered_subtype",
                 *cards::FOREST,
             ),
             (
-                rules::supertype(cards::Supertype::Legendary),
+                rules::Condition::from(vocabulary::card_text::supertype(
+                    cards::Supertype::Legendary,
+                )),
                 "considered_supertype",
                 "Legendary",
             ),
@@ -381,7 +384,7 @@ mod tests {
         let card = rules::ArgRef::Arg(events::Play::CARD);
         let holder = rules::ArgRef::Arg(events::Play::PLAYER);
         let foreign_card = rules::ArgRef::Arg(rules::ArgId("other"));
-        let condition = rules::card_type(cards::CardType::Land).of(foreign_card);
+        let condition = vocabulary::card_text::card_type(cards::CardType::Land).of(foreign_card);
         assert_eq!(
             translate_condition(&condition, &card, &holder, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(condition.clone()))
@@ -554,14 +557,14 @@ mod tests {
             ("HasKeyword", rules::has_keyword(keywords::flying().id), vec![(drake, p1.id, true), (bears, p1.id, false), (elves, p1.id, false)]),
             ("PointsTo", rules::points_to::<cards::Owner>(events::Play::PLAYER), vec![(bears, p1.id, true), (wolf, p1.id, false), (bears, p2.id, false)]),
             ("Is", rules::is(events::Play::PLAYER.controller()), vec![(bears, p1.id, false), (wolf, p1.id, false)]),
-            ("CardType", rules::card_type(cards::CardType::Land), vec![(forest, p1.id, true), (bears, p1.id, false), (corpse, p1.id, false)]),
-            ("Color", rules::color(cards::Color::Green), vec![(bears, p1.id, true), (drake, p1.id, false)]),
-            ("Subtype", rules::subtype(vocabulary::FOREST), vec![(forest, p1.id, true), (bears, p1.id, false)]),
-            ("Supertype", rules::supertype(cards::Supertype::Legendary), vec![(azusa, p1.id, true), (bears, p1.id, false)]),
+            ("CardType", rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Land)), vec![(forest, p1.id, true), (bears, p1.id, false), (corpse, p1.id, false)]),
+            ("Color", rules::Condition::from(vocabulary::card_text::color(cards::Color::Green)), vec![(bears, p1.id, true), (drake, p1.id, false)]),
+            ("Subtype", rules::Condition::from(vocabulary::card_text::subtype(vocabulary::FOREST)), vec![(forest, p1.id, true), (bears, p1.id, false)]),
+            ("Supertype", rules::Condition::from(vocabulary::card_text::supertype(cards::Supertype::Legendary)), vec![(azusa, p1.id, true), (bears, p1.id, false)]),
             ("Characteristic", rules::power().is(rules::Value(3).or_more()), vec![(wolf, p1.id, true), (bears, p1.id, false)]),
             ("PlayerValue", rules::counters(vocabulary::PLUS_ONE_PLUS_ONE).is(rules::Value(1).or_more()), vec![(feeder, p1.id, true), (bears, p1.id, false)]),
             ("Of", rules::Condition::True.of(events::Play::CARD), vec![(bears, p1.id, true), (drake, p1.id, false)]),
-            ("All", rules::card_type(cards::CardType::Creature) & rules::has::<cards::Tapped>(), vec![(drake, p1.id, true), (bears, p1.id, false), (forest, p1.id, false)]),
+            ("All", rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Creature)) & rules::has::<cards::Tapped>(), vec![(drake, p1.id, true), (bears, p1.id, false), (forest, p1.id, false)]),
             ("Any", rules::main_phase(), vec![(bears, p1.id, true), (wolf, p2.id, true)]),
             ("Not", !rules::Condition::True, vec![(bears, p1.id, true), (drake, p1.id, false)]),
             ("True", rules::Condition::True, vec![(bears, p1.id, true), (forest, p2.id, true)]),
@@ -571,7 +574,7 @@ mod tests {
             ("ActivePlayer", rules::active_player(events::Play::PLAYER), vec![(bears, p1.id, true), (bears, p2.id, false)]),
             ("HasPriority", rules::has_priority(events::Play::PLAYER), vec![(bears, p2.id, true), (bears, p1.id, false)]),
             ("LandPlayAvailable", rules::land_play_available(events::Play::PLAYER), vec![(forest, p1.id, true), (forest, p2.id, true)]),
-            ("CountOf", rules::Condition::CountOf(Box::new(rules::card_type(cards::CardType::Creature)), rules::Comparison::Exactly(1)), vec![(bears, p1.id, true), (forest, p2.id, true)]),
+            ("CountOf", rules::Condition::CountOf(Box::new(rules::Condition::from(vocabulary::card_text::card_type(cards::CardType::Creature))), rules::Comparison::Exactly(1)), vec![(bears, p1.id, true), (forest, p2.id, true)]),
             ("IsOneOfThesePlayers", rules::Condition::IsOneOfThesePlayers(rules::Players::All).of(events::Play::PLAYER), vec![(bears, p1.id, true), (bears, p2.id, true), (wolf, p2.id, true)]),
         ];
         game.read_rules(|answers, _legal| {
@@ -866,7 +869,7 @@ mod tests {
     #[rustfmt::skip]
     fn each_assigned_holds_when_every_permanent_takes_lethal_damage() -> TestResult {
         let SnapshotCombat { mut game, rats, blocker, bystander, .. } = snapshot_combat()?;
-        let condition = sample(&rules::Condition::EachAssigned(Box::new(vocabulary::logic::Filter::permanent()), vocabulary::LETHAL_DAMAGE.named().unwrap())).condition;
+        let condition = sample(&rules::Condition::EachAssigned(Box::new(vocabulary::card_text::permanent()), vocabulary::LETHAL_DAMAGE.named().unwrap())).condition;
         let event = events::AssignCombatDamage { target: blocker, source: rats, amount: 1 };
         game.read_rules(|answers, _legal| {
             let lethal = HashMap::from([(rats, 1), (blocker, 1), (bystander, 1)]);

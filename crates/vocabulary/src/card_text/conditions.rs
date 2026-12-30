@@ -17,26 +17,6 @@ pub const fn has_keyword(id: terms::KeywordId) -> logic::Condition {
 }
 
 #[must_use]
-pub const fn card_type(card: terms::CardType) -> logic::Condition {
-    logic::Condition::CardType(card)
-}
-
-#[must_use]
-pub const fn color(color: terms::Color) -> logic::Condition {
-    logic::Condition::Color(color)
-}
-
-#[must_use]
-pub const fn subtype(subtype: terms::SubtypeId) -> logic::Condition {
-    logic::Condition::Subtype(subtype)
-}
-
-#[must_use]
-pub const fn supertype(supertype: terms::Supertype) -> logic::Condition {
-    logic::Condition::Supertype(supertype)
-}
-
-#[must_use]
 pub const fn always() -> logic::Condition {
     logic::Condition::True
 }
@@ -47,38 +27,8 @@ pub fn never() -> logic::Condition {
 }
 
 #[must_use]
-pub const fn spell() -> logic::Condition {
-    logic::Condition::Spell
-}
-
-#[must_use]
 pub const fn represented_by_card() -> logic::Condition {
     logic::Condition::RepresentedByCard
-}
-
-#[must_use]
-pub fn controlled_by(who: impl Into<logic::Controllers>) -> logic::Condition {
-    match who.into() {
-        logic::Controllers::Players(players) => logic::Condition::ControlledBy(players),
-        logic::Controllers::Role(reference) => points_to::<terms::Controller>(reference),
-        logic::Controllers::Target(target) => {
-            logic::Condition::ControlledByTarget(Box::new(target))
-        }
-    }
-}
-
-pub fn owned_by(players: impl Into<logic::Players>) -> logic::Condition {
-    logic::Condition::OwnedBy(players.into())
-}
-
-#[must_use]
-pub const fn enchanted() -> logic::Condition {
-    logic::Condition::Enchanted
-}
-
-#[must_use]
-pub const fn equipped() -> logic::Condition {
-    logic::Condition::Enchanted
 }
 
 #[must_use]

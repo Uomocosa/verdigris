@@ -79,11 +79,11 @@ impl This {
         card_text::counters(kind).of(self).is(card_text::at_least(1))
     }
     /// "This permanent is attached to a <filter>" (702.151a): the equipped creature THIS is
-    /// attached to matches the filter. `equipped()` reads the ability source's `Enchanting`,
-    /// and THIS is the source of the ability that asks.
+    /// attached to matches the filter. `Condition::Enchanted` reads the ability source's
+    /// `Enchanting`, and THIS is the source of the ability that asks.
     #[must_use]
     pub fn is_attached_to(self, filter: logic::Filter) -> logic::Condition {
-        card_text::count(filter & logic::Filter::equipped()).is(card_text::at_least(1))
+        card_text::count(filter & logic::Condition::Enchanted).is(card_text::at_least(1))
     }
     /// "This targets [quality]" (702.5a: enchant restricts what an Aura spell can target):
     /// this spell or permanent's target is one matching `quality`, read back by
@@ -255,7 +255,7 @@ mod tests {
         );
         assert_eq!(
             THIS.is_attached_to(card_text::creature()),
-            card_text::count(card_text::creature() & logic::Filter::equipped())
+            card_text::count(card_text::creature() & logic::Condition::Enchanted)
                 .is(card_text::at_least(1))
         );
         assert_eq!(

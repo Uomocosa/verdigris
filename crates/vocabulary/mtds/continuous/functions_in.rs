@@ -23,13 +23,13 @@ mod tests {
     fn test_usage() {
         let keyword = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), vec![]);
         let ability = functions_in(
-            card_text::all(logic::Filter::card_type(terms::CardType::Creature)).gain(keyword),
+            card_text::all(card_text::card_type(terms::CardType::Creature)).gain(keyword),
             GRAVEYARD,
         );
         assert_eq!(ability.functions_in, Some(terms::ZoneName::Graveyard));
         assert_eq!(
             ability.filter,
-            logic::Filter::card_type(terms::CardType::Creature)
+            card_text::card_type(terms::CardType::Creature)
         );
     }
 }

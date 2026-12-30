@@ -30,7 +30,7 @@ impl RestrictionFilter {
     pub fn condition(&self, subject: terms::ArgId, other: terms::ArgId) -> logic::Condition {
         match self {
             Self::OpponentControls => {
-                !((card_text::conditions::controlled_by(other.controller())
+                !((logic::Condition::from(card_text::controlled_by(other.controller()))
                     | card_text::is(other.controller()))
                 .of(subject))
             }

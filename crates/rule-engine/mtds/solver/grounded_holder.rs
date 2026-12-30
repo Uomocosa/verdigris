@@ -101,7 +101,7 @@ mod tests {
                 grounded_holder(
                     &answers.rules,
                     vocabulary::THIS.into(),
-                    &rules::color(cards::Color::Green),
+                    &rules::Condition::from(vocabulary::card_text::color(cards::Color::Green)),
                     context,
                 ),
                 Ok(vec![Literal::Pos(Atom {

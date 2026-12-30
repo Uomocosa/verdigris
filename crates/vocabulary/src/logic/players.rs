@@ -51,7 +51,7 @@ impl Players {
     /// "Whenever [players] cast [a spell]": the spell, controlled by them, becomes cast (601.2a, 601.2i).
     #[must_use]
     pub fn cast(self, spell: logic::Filter) -> card_text::abilities::typed_trigger::TypedTrigger<events::Cast> {
-        (spell & logic::Filter::controlled_by(self)).provided(CAST)
+        (spell & card_text::controlled_by(self)).provided(CAST)
     }
 
     /// "Whenever [one of these players] [definition]": `OPPONENT.provided(LOSE_LIFE)`.

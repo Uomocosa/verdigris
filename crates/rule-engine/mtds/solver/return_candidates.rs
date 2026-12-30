@@ -35,16 +35,15 @@ mod tests {
     fn test_usage() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        let filter = effects::Filter::permanent()
-            & effects::Filter::card_type(terms::CardType::Creature)
-            & effects::Filter::controlled_by(rules::Players::You);
+        let filter = effects::permanent()
+            & vocabulary::card_text::card_type(terms::CardType::Creature)
+            & effects::controlled_by(rules::Players::You);
         game.app.update();
         game.app
             .world_mut()
             .run_system_once(move |answers: datalog::Answers| {
                 assert_eq!(return_candidates(&answers, *bears, p1.id, &filter), Some(1));
-                let none = effects::Filter::permanent()
-                    & effects::Filter::controlled_by(rules::Players::Opponents);
+                let none = effects::permanent() & effects::controlled_by(rules::Players::Opponents);
                 assert_eq!(return_candidates(&answers, *bears, p1.id, &none), None);
             })
             .unwrap();
