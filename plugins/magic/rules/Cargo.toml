@@ -1,0 +1,19 @@
+[package]
+name = "magic-rules"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Magic's Comprehensive Rules: plain rule functions over magic-engine's Game and verdigris-plugin events"
+
+[lints]
+workspace = true
+
+[dependencies]
+magic-engine = { path = "../engine" }
+magic-vocabulary = { path = "../vocabulary" }
+verdigris-plugin = { path = "../../../crates/plugin" }
+
+[dev-dependencies]
+bevy.workspace = true
+frogmyr = { path = "../../../crates/frogmyr" }
+verdigris-rule-engine = { path = "../../../crates/rule-engine", features = ["testing"] }

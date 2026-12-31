@@ -1,6 +1,4 @@
-use crate::events;
-use crate::plugins;
-use magic_vocabulary::prelude::*;
+use magic_engine::prelude::*;
 
 /// 701.17a For a player to mill a number of cards, that player puts that many cards from the top
 /// of their library into their graveyard.
@@ -11,22 +9,22 @@ use magic_vocabulary::prelude::*;
 /// If given the choice to do so, they can’t choose to take that action. If instructed to do so,
 /// they mill as many as possible. Similarly, the player can’t pay a cost that includes milling a
 /// number of cards greater than the number of cards in their library.
-pub fn r701_17a_mill(mut events: plugins::Events) -> Outcome {
-    events
-        .resolve::<events::Mill>()
-        .into_iter()
-        .map(|mill| {
-            put(top(mill.amount).of(LIBRARY.of(mill.player))).into(GRAVEYARD.of(mill.player))
-        })
-        .collect()
+#[must_use]
+pub fn r701_17a_mill(mill: Mill) -> Outcome {
+    let player = mill.player;
+    let cards = top(mill.amount).of(LIBRARY.of(player));
+    put(cards).into(GRAVEYARD.of(player))
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::events;
-    use crate::mana;
-    use crate::testing::*;
-    use crate::{GRAVEYARD, HAND, LIBRARY};
+    use verdigris_rule_engine::events;
+    use verdigris_rule_engine::mana;
+    use verdigris_rule_engine::plugins;
+    use verdigris_rule_engine::testing::*;
+    use verdigris_rule_engine::{GRAVEYARD, HAND, LIBRARY};
+
+    const WASM_MILL: &[u8] = include_bytes!("../../rules-wasm/magic_rules.wasm");
 
     #[test]
     fn tome_scour_mills_the_top_five_cards() -> TestResult {
@@ -118,6 +116,38 @@ mod tests {
 
         assert!(game.card(never_buried).is_in(LIBRARY).of(p2));
         assert!(!game.card(never_buried).is_in(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn tome_scour_mills_the_top_five_cards_from_wasm() -> TestResult {
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.replace_with_wasm("701.17a", WASM_MILL, 1_000_000);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([
+                GRIZZLY_BEARS,
+                WALKING_CORPSE,
+                WATCHWOLF,
+                TYPHOID_RATS,
+                WIND_DRAKE,
+                FOREST,
+            ]),
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.plugin_error(),
+            None,
+            "701.17a must load as a WASM replacement"
+        );
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 5);
+        assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 1);
+        assert!(game.player(p2).cards_in(LIBRARY).has(FOREST));
         Ok(())
     }
 }

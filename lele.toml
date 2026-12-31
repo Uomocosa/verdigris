@@ -4,7 +4,7 @@
 
 [workspace]
 
-members = ["crates/rule-engine", "crates/plugin", "crates/vocabulary-macros", "plugins/magic/parser", "crates/game", "crates/ui", "crates/verdigris-lint", "plugins/magic/vocabulary", "plugins/magic/engine", "crates/frogmyr", "crates/frogmyr-macros", "crates/mirrorworks"]
+members = ["crates/rule-engine", "crates/plugin", "crates/vocabulary-macros", "plugins/magic/parser", "crates/game", "crates/ui", "crates/verdigris-lint", "plugins/magic/vocabulary", "plugins/magic/engine", "plugins/magic/rules", "crates/frogmyr", "crates/frogmyr-macros", "crates/mirrorworks"]
 
 # LELECORE001 · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds…
 [workspace.rules.lint.atomic_file]
@@ -196,6 +196,6 @@ declared_dishonest = ["std::time::SystemTime::now", "std::time::Instant::now", "
 comprehensive_rules = "docs/MagicCompRules-20250919.txt"
 keywords_dir = "plugins/magic/vocabulary/src/keywords"
 restrictions_dir = "crates/rule-engine/__restrictions__"
-rules_dirs = ["crates/rule-engine/__comprehensive_rules__"]
+rules_dirs = ["crates/rule-engine/__comprehensive_rules__", "plugins/magic/rules/__comprehensive_rules__"]
 quoted_dirs = ["plugins/magic/vocabulary/src/terms", "plugins/magic/vocabulary/src/logic", "crates/rule-engine/__restrictions__"]
 

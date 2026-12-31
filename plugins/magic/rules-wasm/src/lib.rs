@@ -1,0 +1,38 @@
+use magic_engine::Game;
+use magic_vocabulary::events::Mill;
+use magic_vocabulary::logic::event::Event as _;
+use verdigris_plugin::{Call, Guest};
+
+#[no_mangle]
+pub extern "C" fn verdigris_alloc(len: u32) -> u32 {
+    let layout = std::alloc::Layout::from_size_align((len as usize).max(1), 8)
+        .unwrap_or(std::alloc::Layout::new::<u8>());
+    let ptr = unsafe { std::alloc::alloc(layout) };
+    ptr as u32
+}
+
+#[no_mangle]
+pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
+    let input = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
+    let (_switch, call): (u32, Call<Game>) =
+        postcard::from_bytes(input).unwrap_or((0, Call::default()));
+    let call_bytes = postcard::to_allocvec(&call).unwrap_or_default();
+    let reply_bytes = if call.events.iter().any(|event| event.id == Mill::ID) {
+        Guest::per_event::<Mill, Game, _>(
+            &call_bytes,
+            magic_rules::comprehensive_rules::r701_17a_mill::r701_17a_mill,
+        )
+    } else {
+        Guest::per_event::<Mill, Game, _>(
+            &call_bytes,
+            |mill| {
+                let _ = mill;
+                magic_vocabulary::logic::Outcome::nothing()
+            },
+        )
+    };
+    let out_len = reply_bytes.len() as u64;
+    let boxed = reply_bytes.into_boxed_slice();
+    let out_ptr = Box::leak(boxed).as_ptr() as u64;
+    out_ptr | (out_len << 32)
+}

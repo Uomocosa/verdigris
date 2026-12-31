@@ -57,12 +57,13 @@ check-crate CRATE:
         verdigris-lint) dir=crates/verdigris-lint ;;
         magic-vocabulary) dir=plugins/magic/vocabulary ;;
         magic-engine) dir=plugins/magic/engine ;;
+        magic-rules) dir=plugins/magic/rules ;;
         casebook) dir=crates/casebook ;;
         frogmyr) dir=crates/frogmyr ;;
         frogmyr-macros) dir=crates/frogmyr-macros ;;
         mirrorworks) dir=crates/mirrorworks ;;
         *)
-            echo "check-crate: unknown crate '{{ CRATE }}'; known: vocabulary-macros verdigris-rule-engine verdigris-plugin verdigris-parser verdigris-game verdigris-ui verdigris-p2p verdigris-lint magic-vocabulary casebook frogmyr frogmyr-macros mirrorworks" >&2
+            echo "check-crate: unknown crate '{{ CRATE }}'; known: vocabulary-macros verdigris-rule-engine verdigris-plugin verdigris-parser verdigris-game verdigris-ui verdigris-p2p verdigris-lint magic-vocabulary magic-engine magic-rules casebook frogmyr frogmyr-macros mirrorworks" >&2
             exit 1
             ;;
     esac
@@ -98,6 +99,7 @@ lint:
     done
     lint "plugins/magic/vocabulary"
     lint "plugins/magic/engine"
+    lint "plugins/magic/rules"
     lint "plugins/magic/parser"
     exit $bad
 

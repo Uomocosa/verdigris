@@ -7,7 +7,7 @@ e2e_test_dirs = ["tests"]
 [package]
 
 
-depends_on = ["frogmyr", "magic-engine", "vocabulary-macros", "magic-vocabulary", "verdigris-plugin"]
+depends_on = ["frogmyr", "magic-engine", "magic-rules", "vocabulary-macros", "magic-vocabulary", "verdigris-plugin"]
 
 
 [[boundary]]
@@ -225,6 +225,9 @@ workspace = true
 # LELE047 · `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and…
 [rules.lint.dependency_allowlist]
 workspace = true
+[[rules.lint.dependency_allowlist.exempt]]
+path = "lele.toml"
+reason = "The only cycle is test-only: magic-rules dev-depends on this crate only so its rule tests can drive MockGame, and this crate depends on magic-rules in production; no production dependency goes from magic-rules to the engine."
 
 # LELE048 · A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a…
 [rules.lint.companion_colocation]

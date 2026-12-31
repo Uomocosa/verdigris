@@ -13,6 +13,7 @@ members = [
     "crates/frogmyr-macros",
     "plugins/magic/vocabulary",
     "plugins/magic/engine",
+    "plugins/magic/rules",
     "crates/casebook",
     "crates/mirrorworks",
 ]

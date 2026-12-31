@@ -4156,6 +4156,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "magic-rules"
+version = "0.0.2"
+dependencies = [
+ "bevy",
+ "frogmyr",
+ "magic-engine",
+ "magic-vocabulary",
+ "verdigris-plugin",
+ "verdigris-rule-engine",
+]
+
+[[package]]
 name = "magic-vocabulary"
 version = "0.0.2"
 dependencies = [
@@ -7561,6 +7573,7 @@ dependencies = [
  "derive_more",
  "frogmyr",
  "magic-engine",
+ "magic-rules",
  "magic-vocabulary",
  "postcard",
  "serde",

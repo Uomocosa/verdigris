@@ -20,6 +20,7 @@ vocabulary-macros.workspace = true
 magic-vocabulary = { path = "../../plugins/magic/vocabulary" }
 verdigris-plugin = { path = "../plugin" }
 magic-engine = { path = "../../plugins/magic/engine" }
+magic-rules = { path = "../../plugins/magic/rules" }
 wasmi = "=2.0.6"
 
 [features]
