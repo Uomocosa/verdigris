@@ -74,7 +74,7 @@ mod tests {
             0_u32,
             verdigris_plugin::Call {
                 events: Vec::new(),
-                game: verdigris_plugin::Game::default(),
+                game: magic_engine::Game::default(),
             },
         ))
         .unwrap();

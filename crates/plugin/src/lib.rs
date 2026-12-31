@@ -4,9 +4,7 @@ mod apply_error;
 #[path = "__basic__/mod.rs"]
 mod basic;
 pub mod events;
-mod game;
 mod guest;
-mod player;
 #[path = "__traits__/mod.rs"]
 pub mod traits;
 
@@ -14,14 +12,10 @@ pub mod traits;
 mod mtds;
 
 pub use apply_error::ApplyError;
-pub use basic::structs::{
-    Call, GuestAnswer, GuestQuestion, PendingQuestion, Permanent, PlayerSnapshot, Reply, Waiting,
-};
+pub use basic::structs::{Call, GuestAnswer, GuestQuestion, PendingQuestion, Reply, Waiting};
 pub use events::Events;
-pub use game::Game;
 pub use guest::Guest;
 pub use magic_vocabulary::logic::EventById;
-pub use player::Player;
 
 #[cfg(test)]
 mod tests {
@@ -30,19 +24,19 @@ mod tests {
     use magic_vocabulary::logic::EventById as Event;
     use magic_vocabulary::terms;
 
-    use super::{Call, Game, Reply};
+    use super::{Call, Reply};
 
     #[test]
     fn test_usage() {
         let player = terms::PlayerId(Entity::from_bits(1));
         let call = Call {
             events: vec![Event::lose_life(player, 3)],
-            game: Game::default(),
+            game: (),
         };
         let bytes = postcard::to_allocvec(&call).unwrap();
-        let guest_call: Call = postcard::from_bytes(&bytes).unwrap();
+        let guest_call: Call<()> = postcard::from_bytes(&bytes).unwrap();
         assert_eq!(guest_call, call);
-        assert_eq!(Call::default().events.len(), 0);
+        assert_eq!(Call::<()>::default().events.len(), 0);
         let reply = Reply::default();
         let reply_bytes = postcard::to_allocvec(&reply).unwrap();
         let guest_reply: Reply = postcard::from_bytes(&reply_bytes).unwrap();

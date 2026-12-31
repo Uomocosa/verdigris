@@ -1,0 +1,19 @@
+[package]
+name = "magic-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "How Magic's game state works: one Game, filled by the engine"
+
+[lints]
+workspace = true
+
+[dependencies]
+atomic-delegate-macros.workspace = true
+bevy.workspace = true
+magic-vocabulary = { path = "../vocabulary" }
+serde = { workspace = true, features = ["derive"] }
+verdigris-plugin = { path = "../../../crates/plugin" }
+
+[dev-dependencies]
+postcard.workspace = true

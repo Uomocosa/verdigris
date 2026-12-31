@@ -19,6 +19,7 @@ thiserror.workspace = true
 vocabulary-macros.workspace = true
 magic-vocabulary = { path = "../../plugins/magic/vocabulary" }
 verdigris-plugin = { path = "../plugin" }
+magic-engine = { path = "../../plugins/magic/engine" }
 wasmi = "=2.0.6"
 
 [features]

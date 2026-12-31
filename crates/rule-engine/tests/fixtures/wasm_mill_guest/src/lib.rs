@@ -51,7 +51,7 @@ pub extern "C" fn verdigris_alloc(len: u32) -> u32 {
 #[no_mangle]
 pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
     let input = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
-    let (switch, call): (u32, Call) =
+    let (switch, call): (u32, Call<magic_engine::Game>) =
         postcard::from_bytes(input).unwrap_or((0, Call::default()));
     match switch {
         1 => loop {
@@ -101,12 +101,12 @@ pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
         })
         .unwrap_or_default(),
         _ if call.events.iter().any(|event| event.id == Mill::ID) => {
-            Guest::per_event::<Mill, _>(&call_bytes, mill_into_exile)
+            Guest::per_event::<Mill, magic_engine::Game, _>(&call_bytes, mill_into_exile)
         }
         _ if call.events.iter().any(|event| event.id == GainLife::ID) => {
-            Guest::per_event::<GainLife, _>(&call_bytes, gain_life_rule)
+            Guest::per_event::<GainLife, magic_engine::Game, _>(&call_bytes, gain_life_rule)
         }
-        _ => Guest::per_event::<LoseLife, _>(&call_bytes, lose_life_rule),
+        _ => Guest::per_event::<LoseLife, magic_engine::Game, _>(&call_bytes, lose_life_rule),
     };
     if switch == 3 {
         if let Ok(mut reply) = postcard::from_bytes::<Reply>(&reply_bytes) {

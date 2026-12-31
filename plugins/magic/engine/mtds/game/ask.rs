@@ -1,8 +1,8 @@
-use crate::Waiting;
-use crate::basic::structs::PendingQuestion;
 use crate::game::Game;
 use magic_vocabulary::logic::Question;
 use magic_vocabulary::terms;
+use verdigris_plugin::PendingQuestion;
+use verdigris_plugin::Waiting;
 
 pub fn ask(game: &Game, question: &Question) -> Result<Vec<terms::Card>, Waiting> {
     let mut kept: Vec<terms::Card> = Vec::new();
@@ -57,7 +57,9 @@ pub fn ask(game: &Game, question: &Question) -> Result<Vec<terms::Card>, Waiting
 mod tests {
     use bevy::prelude::Entity;
 
-    use crate::basic::structs::{GuestAnswer, Permanent};
+    use verdigris_plugin::GuestAnswer;
+
+    use crate::basic::structs::Permanent;
     use crate::game::Game;
     use magic_vocabulary::CONTROLLER;
     use magic_vocabulary::logic::Groups;

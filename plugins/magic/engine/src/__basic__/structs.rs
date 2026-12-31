@@ -1,0 +1,23 @@
+use magic_vocabulary::terms;
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PlayerSnapshot {
+    pub handle: u32,
+    pub life: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Permanent {
+    pub handle: u32,
+    pub names: Vec<terms::CardName>,
+    pub controller: u32,
+    pub owner: u32,
+    pub face_down: bool,
+    pub types: Vec<terms::CardType>,
+    pub supertypes: Vec<terms::Supertype>,
+    pub subtypes: Vec<terms::SubtypeId>,
+    pub colors: Vec<terms::Color>,
+    pub keywords: Vec<terms::KeywordId>,
+    pub power: Option<i32>,
+    pub toughness: Option<i32>,
+}

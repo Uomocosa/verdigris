@@ -837,6 +837,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "magic-engine"
+version = "0.0.2"
+dependencies = [
+ "atomic-delegate-macros",
+ "bevy",
+ "magic-vocabulary",
+ "serde",
+ "verdigris-plugin",
+]
+
+[[package]]
 name = "magic-vocabulary"
 version = "0.0.2"
 dependencies = [
@@ -1378,6 +1389,7 @@ name = "wasm-mill-guest"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "magic-engine",
  "magic-vocabulary",
  "postcard",
  "serde",

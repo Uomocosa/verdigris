@@ -1,6 +1,5 @@
 use bevy::prelude::Entity;
 
-use crate::Game;
 use magic_vocabulary::logic::EventById;
 use magic_vocabulary::logic::Outcome;
 use magic_vocabulary::terms;
@@ -31,32 +30,10 @@ pub struct GuestAnswer {
     pub chosen: Vec<u32>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct PlayerSnapshot {
-    pub handle: u32,
-    pub life: i32,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct Permanent {
-    pub handle: u32,
-    pub names: Vec<terms::CardName>,
-    pub controller: u32,
-    pub owner: u32,
-    pub face_down: bool,
-    pub types: Vec<terms::CardType>,
-    pub supertypes: Vec<terms::Supertype>,
-    pub subtypes: Vec<terms::SubtypeId>,
-    pub colors: Vec<terms::Color>,
-    pub keywords: Vec<terms::KeywordId>,
-    pub power: Option<i32>,
-    pub toughness: Option<i32>,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub struct Call {
+pub struct Call<G> {
     pub events: Vec<EventById>,
-    pub game: Game,
+    pub game: G,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]

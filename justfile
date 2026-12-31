@@ -56,6 +56,7 @@ check-crate CRATE:
         verdigris-p2p) dir=crates/p2p ;;
         verdigris-lint) dir=crates/verdigris-lint ;;
         magic-vocabulary) dir=plugins/magic/vocabulary ;;
+        magic-engine) dir=plugins/magic/engine ;;
         casebook) dir=crates/casebook ;;
         frogmyr) dir=crates/frogmyr ;;
         frogmyr-macros) dir=crates/frogmyr-macros ;;
@@ -96,6 +97,7 @@ lint:
         lint "crates/$crate"
     done
     lint "plugins/magic/vocabulary"
+    lint "plugins/magic/engine"
     lint "plugins/magic/parser"
     exit $bad
 

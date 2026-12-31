@@ -1,10 +1,11 @@
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::Waiting;
-use crate::basic::structs::{GuestAnswer, Permanent, PlayerSnapshot};
+use crate::basic::structs::{Permanent, PlayerSnapshot};
 use crate::player::Player;
 use magic_vocabulary::logic::{All, Filter, Outcome, Question, Step};
 use magic_vocabulary::terms;
+use verdigris_plugin::GuestAnswer;
+use verdigris_plugin::Waiting;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Game {
@@ -140,5 +141,75 @@ mod tests {
         let holder = game.priority_holder().unwrap();
         assert_eq!(*holder.id, Entity::from_bits(1));
         assert_eq!(Game::default().active_player(), None);
+    }
+
+    #[test]
+    fn guest_game_runs_the_legend_rule_and_reasks_with_the_answer() {
+        use verdigris_plugin::{Call, Guest, GuestAnswer, Reply, Waiting};
+
+        use crate::basic::structs::Permanent;
+        use magic_vocabulary::CONTROLLER;
+        use magic_vocabulary::logic::{Action, PutObjects};
+        use magic_vocabulary::prelude::{GRAVEYARD, LEGENDARY, OWNER, permanent, put};
+        use magic_vocabulary::terms::{CardName, CardType, Supertype};
+
+        fn legend_rule(game: &Game) -> Result<magic_vocabulary::logic::Outcome, Waiting> {
+            let copies = game
+                .all(permanent() & LEGENDARY)
+                .group_by(|a, b| a.name() == b.name() && a.controller() == b.controller());
+            let kept = game.ask(&CONTROLLER.choose(1, &copies))?;
+            Ok(put(copies.except(&kept)).into(GRAVEYARD.of(OWNER)))
+        }
+
+        let isamaru = |handle: u32| Permanent {
+            handle,
+            names: vec![CardName::from("Isamaru, Hound of Konda")],
+            controller: 1,
+            owner: 1,
+            face_down: false,
+            types: vec![CardType::Creature],
+            supertypes: vec![Supertype::Legendary],
+            subtypes: Vec::new(),
+            colors: Vec::new(),
+            keywords: Vec::new(),
+            power: Some(2),
+            toughness: Some(2),
+        };
+        let snapshot = Game {
+            permanents: vec![isamaru(10), isamaru(11)],
+            ..Game::default()
+        };
+        let run = |game: Game| {
+            let input = postcard::to_allocvec(&Call {
+                events: Vec::new(),
+                game,
+            })
+            .unwrap();
+            postcard::from_bytes::<Reply>(&Guest::game::<Game, _>(&input, legend_rule)).unwrap()
+        };
+        let waiting = run(snapshot.clone());
+        assert_eq!(waiting.questions.len(), 1);
+        assert_eq!(
+            waiting.questions.first().map(|question| question.among.clone()),
+            Some(vec![10, 11])
+        );
+        assert!(waiting.outcome.is_empty());
+        let answered = Game {
+            answers: vec![GuestAnswer {
+                player: 1,
+                among: vec![10, 11],
+                chosen: vec![10],
+            }],
+            ..snapshot
+        };
+        let reply = run(answered);
+        assert_eq!(reply.questions.len(), 0);
+        assert_eq!(
+            reply.outcome.actions,
+            vec![Action::Put {
+                objects: PutObjects::Cards(vec![Entity::from_bits(11)]),
+                zone: GRAVEYARD.of(OWNER),
+            }]
+        );
     }
 }

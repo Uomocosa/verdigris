@@ -1,9 +1,9 @@
 use bevy::prelude::Entity;
 
-use crate::Waiting;
-use crate::basic::structs::PendingQuestion;
 use crate::game::Game;
 use magic_vocabulary::terms;
+use verdigris_plugin::PendingQuestion;
+use verdigris_plugin::Waiting;
 
 pub fn ask_one_of(
     game: &Game,
@@ -47,9 +47,9 @@ pub fn ask_one_of(
 mod tests {
     use bevy::prelude::Entity;
 
-    use crate::basic::structs::GuestAnswer;
     use crate::game::Game;
     use magic_vocabulary::terms;
+    use verdigris_plugin::GuestAnswer;
 
     use super::ask_one_of;
 

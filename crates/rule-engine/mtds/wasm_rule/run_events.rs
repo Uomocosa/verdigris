@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
 use magic_vocabulary::logic::{ArgValue, EventById};
 use magic_vocabulary::terms::PlayerId;
-use verdigris_plugin::{Call, Game};
+use verdigris_plugin::Call;
 
 use crate::players;
 use crate::sdk;
@@ -49,7 +49,7 @@ pub fn run_events(
         wasm.switch,
         Call {
             events: handed,
-            game: Game::default(),
+            game: magic_engine::Game::default(),
         },
     ))
     .map_err(|error| format!("encoding the guest input: {error}"))?;
