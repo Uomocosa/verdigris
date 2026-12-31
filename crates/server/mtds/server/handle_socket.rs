@@ -11,9 +11,14 @@ pub async fn handle_socket(server: &Server, mut socket: WebSocketConnection) {
     use crate::{ClientMessage, ConnState, ServerMessage};
 
     let (outbox_tx, mut outbox_rx) = tokio::sync::mpsc::channel::<ServerMessage>(OUTBOX_CAPACITY);
+    let connection_id = server
+        .next_connection_id
+        .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+        .saturating_add(1);
     let mut conn = ConnState {
         code: None,
         seat: 0,
+        connection_id,
     };
     let mut sent_waiting_version: Option<u64> = None;
     let mut window: VecDeque<tokio::time::Instant> = VecDeque::new();
@@ -40,13 +45,19 @@ pub async fn handle_socket(server: &Server, mut socket: WebSocketConnection) {
                                 let replies =
                                     server.on_client_message(&mut conn, client, &outbox_tx);
                                 for reply in replies {
-                                    let _sent = outbox_tx.try_send(reply);
+                                    if outbox_tx.try_send(reply).is_err() {
+                                        break 'connection;
+                                    }
                                 }
                             }
                             Err(_) => break 'connection,
                         }
                     }
-                    None | Some(Err(_) | Ok(_)) => break 'connection,
+                    Some(Ok(Message::Ping(_) | Message::Pong(_))) => {}
+                    None
+                    | Some(Err(_) | Ok(Message::Text(_) | Message::Close(_))) => {
+                        break 'connection;
+                    }
                 }
             }
             outgoing = outbox_rx.recv() => {
@@ -61,13 +72,21 @@ pub async fn handle_socket(server: &Server, mut socket: WebSocketConnection) {
                 }
             }
             () = tokio::time::sleep(Duration::from_millis(100)) => {
+                if let Some(code) = &conn.code
+                    && !server.lobby.is_current_connection(code, conn.seat, conn.connection_id)
+                {
+                    break 'connection;
+                }
                 if conn.code.is_none() {
                     let version = server.lobby.waiting_version();
                     if sent_waiting_version != Some(version) {
                         sent_waiting_version = Some(version);
-                        let _sent = outbox_tx.try_send(ServerMessage::WaitingGames {
+                        let waiting = ServerMessage::WaitingGames {
                             games: server.lobby.waiting_games(),
-                        });
+                        };
+                        if outbox_tx.try_send(waiting).is_err() {
+                            break 'connection;
+                        }
                     }
                 }
                 if server.stopping.load(std::sync::atomic::Ordering::SeqCst) {
@@ -77,7 +96,7 @@ pub async fn handle_socket(server: &Server, mut socket: WebSocketConnection) {
         }
     }
     if let Some(code) = &conn.code {
-        server.lobby.disconnect_seat(code, conn.seat);
+        server.lobby.disconnect_seat(code, conn.seat, conn.connection_id);
     }
 }
 

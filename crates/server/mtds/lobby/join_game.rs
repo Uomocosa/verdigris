@@ -5,6 +5,7 @@ pub fn join_game(
     code: &str,
     deck: Option<String>,
     outbox: Outbox,
+    connection_id: u64,
 ) -> Result<CreatedGame, String> {
     let normalized = Lobby::normalized_code(code);
     let mut inner = lobby.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -17,11 +18,12 @@ pub fn join_game(
         .iter()
         .position(|seat| seat.token.is_empty())
         .ok_or_else(|| "That game is already full.".to_owned())?;
-    let token = Lobby::new_token();
+    let token = Lobby::new_token()?;
     if let Some(taken) = game.seats.get_mut(seat) {
         taken.token.clone_from(&token);
         taken.deck = deck;
         taken.outbox = Some(outbox);
+        taken.connection_id = connection_id;
     }
     let is_full = game.seats.iter().all(|seat| !seat.token.is_empty());
     if is_full && !game.is_started {
@@ -38,10 +40,11 @@ pub fn join_game(
             decks.push(name);
         }
         let format: GameFormat = game.format;
+        let seed = Lobby::new_seed()?;
         let dispatch_result = game.thread.send(Command::Start {
             format,
             decks,
-            seed: Lobby::new_seed(),
+            seed,
         });
         inner.version = inner.version.saturating_add(1);
         drop(inner);
@@ -77,14 +80,14 @@ mod tests {
         let (outbox, _receiver) = tokio::sync::mpsc::channel(4);
         let (events, _event_receiver) = tokio::sync::mpsc::channel(4);
         let created =
-            lobby.create_game(GameFormat::OneVsOne, None, outbox, events).expect("a game");
+            lobby.create_game(GameFormat::OneVsOne, None, outbox, 1, events).expect("a game");
         let (second_outbox, _second_receiver) = tokio::sync::mpsc::channel(4);
-        let joined = join_game(&lobby, &created.code, None, second_outbox).expect("joining");
+        let joined = join_game(&lobby, &created.code, None, second_outbox, 2).expect("joining");
         assert_eq!(joined.seat, 1);
         assert!(joined.is_started);
         let (third_outbox, _third_receiver) = tokio::sync::mpsc::channel(4);
         assert_eq!(
-            join_game(&lobby, &created.code, None, third_outbox),
+            join_game(&lobby, &created.code, None, third_outbox, 3),
             Err("That game is already full.".to_owned())
         );
     }

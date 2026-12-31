@@ -6,6 +6,11 @@ pub fn forward_command(server: &Server, conn: &ConnState, command: Command) -> V
             text: "Join a game first.".to_owned(),
         }];
     };
+    if !server.lobby.is_current_connection(code, conn.seat, conn.connection_id) {
+        return vec![ServerMessage::Refused {
+            text: "This connection is no longer your seat. Reconnect to keep playing.".to_owned(),
+        }];
+    }
     match server.lobby.send_to_thread(code, command) {
         Ok(()) => Vec::new(),
         Err(text) => vec![ServerMessage::Refused { text }],
@@ -29,6 +34,7 @@ mod tests {
         let mut conn = ConnState {
             code: None,
             seat: 0,
+            connection_id: 1,
         };
         let replies = forward_command(&server, &conn, Command::Shutdown);
         assert!(matches!(

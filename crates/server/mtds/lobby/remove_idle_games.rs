@@ -36,8 +36,8 @@ mod tests {
         let (outbox, _receiver) = tokio::sync::mpsc::channel(4);
         let (events, _event_receiver) = tokio::sync::mpsc::channel(4);
         let created =
-            lobby.create_game(GameFormat::OneVsOne, None, outbox, events).expect("a game");
-        lobby.disconnect_seat(&created.code, 0);
+            lobby.create_game(GameFormat::OneVsOne, None, outbox, 1, events).expect("a game");
+        lobby.disconnect_seat(&created.code, 0, 1);
         remove_idle_games(&lobby, Lobby::now_millis());
         assert_eq!(lobby.waiting_games().len(), 1);
         remove_idle_games(&lobby, Lobby::now_millis().saturating_add(900_000));

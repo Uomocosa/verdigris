@@ -20,7 +20,7 @@ mod tests {
         let (outbox, _receiver) = tokio::sync::mpsc::channel(4);
         let (events, _event_receiver) = tokio::sync::mpsc::channel(4);
         let created =
-            lobby.create_game(GameFormat::OneVsOne, None, outbox, events).expect("a game");
+            lobby.create_game(GameFormat::OneVsOne, None, outbox, 1, events).expect("a game");
         let outboxes = all_seat_outboxes(&lobby, &created.code);
         assert_eq!(outboxes.len(), 2);
         assert!(outboxes[0].is_some());

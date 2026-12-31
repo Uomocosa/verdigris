@@ -43,11 +43,11 @@ mod tests {
         let (outbox, _receiver) = tokio::sync::mpsc::channel(4);
         let (events, _event_receiver) = tokio::sync::mpsc::channel(4);
         let created =
-            lobby.create_game(GameFormat::OneVsOne, None, outbox, events).expect("a game");
+            lobby.create_game(GameFormat::OneVsOne, None, outbox, 1, events).expect("a game");
         assert!(mark_new_game_request(&lobby, &created.code, 0).is_err());
         lobby.note_game_over(&created.code, true);
         let (second_outbox, _second_receiver) = tokio::sync::mpsc::channel(4);
-        lobby.join_game(&created.code, None, second_outbox).expect("joining");
+        lobby.join_game(&created.code, None, second_outbox, 2).expect("joining");
         lobby.note_game_over(&created.code, true);
         assert_eq!(mark_new_game_request(&lobby, &created.code, 0), Ok(false));
         assert_eq!(mark_new_game_request(&lobby, &created.code, 1), Ok(true));

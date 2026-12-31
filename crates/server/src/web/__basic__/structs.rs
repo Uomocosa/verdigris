@@ -9,6 +9,7 @@ pub struct Seat {
     pub token: String,
     pub deck: Option<String>,
     pub outbox: Option<Outbox>,
+    pub connection_id: u64,
     pub has_asked_new_game: bool,
 }
 
@@ -46,9 +47,11 @@ pub struct PageResponse {
 pub struct FunnelStart {
     pub name: String,
     pub child: std::process::Child,
+    pub output: std::sync::Arc<std::sync::Mutex<String>>,
 }
 
 pub struct ConnState {
     pub code: Option<String>,
     pub seat: u32,
+    pub connection_id: u64,
 }

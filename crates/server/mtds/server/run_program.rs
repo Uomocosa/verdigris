@@ -17,7 +17,14 @@ pub fn run_program() -> ExitCode {
         || PathBuf::from("cards"),
         |base| base.join("verdigris").join("cards"),
     );
-    let server = Server::from_parts(Lobby::new_secret(), page_dir, cards_dir);
+    let secret = match Lobby::new_secret() {
+        Ok(secret) => secret,
+        Err(error) => {
+            eprintln!("verdigris-server: could not start: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let server = Server::from_parts(secret, page_dir, cards_dir);
     let runtime = match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
         Ok(runtime) => runtime,
         Err(error) => {

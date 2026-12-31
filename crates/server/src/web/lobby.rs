@@ -21,6 +21,7 @@ impl Lobby {
         format: GameFormat,
         deck: Option<String>,
         outbox: Outbox,
+        connection_id: u64,
         events: EventSender,
     ) -> Result<CreatedGame, String> {
     }
@@ -30,6 +31,7 @@ impl Lobby {
         code: &str,
         deck: Option<String>,
         outbox: Outbox,
+        connection_id: u64,
     ) -> Result<CreatedGame, String> {
     }
 
@@ -39,6 +41,7 @@ impl Lobby {
         seat: u32,
         token: &str,
         outbox: Outbox,
+        connection_id: u64,
     ) -> Result<CreatedGame, String> {
     }
 
@@ -48,13 +51,17 @@ impl Lobby {
 
     pub fn all_seat_outboxes(&self, code: &str) -> Vec<Option<Outbox>> {}
 
+    pub fn all_seat_connection_ids(&self, code: &str) -> Vec<u64> {}
+
     pub fn send_to_thread(&self, code: &str, command: Command) -> Result<(), String> {}
 
     pub fn note_game_over(&self, code: &str, is_game_over: bool) {}
 
     pub fn mark_new_game_request(&self, code: &str, seat: u32) -> Result<bool, String> {}
 
-    pub fn disconnect_seat(&self, code: &str, seat: u32) {}
+    pub fn disconnect_seat(&self, code: &str, seat: u32, connection_id: u64) {}
+
+    pub fn is_current_connection(&self, code: &str, seat: u32, connection_id: u64) -> bool {}
 
     pub fn remove_game(&self, code: &str) {}
 
@@ -62,22 +69,27 @@ impl Lobby {
 
     pub fn stop_all_games(&self, text: &str) {}
 
-    pub fn new_secret() -> String {}
+    pub fn new_secret() -> Result<String, String> {}
 
-    pub fn new_code() -> String {}
+    pub fn new_code() -> Result<String, String> {}
 
-    pub fn new_token() -> String {}
+    pub fn new_token() -> Result<String, String> {}
 
-    pub fn new_seed() -> u64 {}
+    pub fn new_seed() -> Result<u64, String> {}
 
     pub fn now_millis() -> u64 {}
 }
 
 #[atomic_delegates]
 impl Lobby {
-    pub(crate) fn random_bytes(count: usize) -> Vec<u8> {}
+    pub(crate) fn random_bytes_from_path(path: &str, count: usize) -> Result<Vec<u8>, String> {}
 
-    pub(crate) fn random_text(length: usize, alphabet: &'static [u8]) -> String {}
+    pub(crate) fn random_text(length: usize, alphabet: &'static [u8]) -> Result<String, String> {}
+}
+
+#[rustfmt::skip]
+impl Lobby {
+    pub(crate) fn random_bytes(count: usize) -> Result<Vec<u8>, String> { Self::random_bytes_from_path("/dev/urandom", count) }
 }
 
 #[rustfmt::skip]
@@ -93,7 +105,8 @@ mod tests {
     fn test_usage() {
         let lobby = Lobby::empty();
         assert_eq!(lobby.waiting_games().len(), 0);
-        assert_eq!(Lobby::new_code().len(), 4);
+        assert_eq!(Lobby::new_code().expect("a code").len(), 4);
         assert_eq!(Lobby::normalized_code(" k7-qf "), "K7QF");
+        assert_eq!(Lobby::random_bytes(16).expect("random bytes").len(), 16);
     }
 }

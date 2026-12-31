@@ -1,6 +1,10 @@
 mod dns_name_from_status_json;
+mod funnel_outcome_from_output;
+mod report_funnel_failure;
 mod start_funnel;
 mod status_json;
 pub use dns_name_from_status_json::dns_name_from_status_json;
+pub use funnel_outcome_from_output::funnel_outcome_from_output;
+pub use report_funnel_failure::report_funnel_failure;
 pub use start_funnel::start_funnel;
 pub use status_json::status_json;

@@ -25,7 +25,7 @@ mod tests {
         let (outbox, _receiver) = tokio::sync::mpsc::channel(4);
         let (events, _event_receiver) = tokio::sync::mpsc::channel(4);
         let created =
-            lobby.create_game(GameFormat::OneVsOne, None, outbox, events).expect("a game");
+            lobby.create_game(GameFormat::OneVsOne, None, outbox, 1, events).expect("a game");
         let waiting = waiting_games(&lobby);
         assert_eq!(waiting.len(), 1);
         assert_eq!(waiting[0].code, created.code);

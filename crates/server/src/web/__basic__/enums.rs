@@ -25,6 +25,13 @@ pub enum Command {
     Shutdown,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FunnelOutcome {
+    Working,
+    Failed(String),
+    Pending,
+}
+
 pub enum GameEventKind {
     Views(Vec<(u32, View)>),
     RefusedTo { seat: u32, text: String },

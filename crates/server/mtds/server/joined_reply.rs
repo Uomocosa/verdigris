@@ -38,6 +38,7 @@ mod tests {
         let mut conn = ConnState {
             code: None,
             seat: 0,
+            connection_id: 1,
         };
         let replies = joined_reply(
             &server,

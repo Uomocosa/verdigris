@@ -2,7 +2,7 @@ use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicUsize};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize};
 
 use atomic_delegate_macros::atomic_delegates;
 
@@ -20,6 +20,7 @@ pub struct Server {
     pub(crate) connections: std::sync::Arc<AtomicUsize>,
     pub(crate) stopping: std::sync::Arc<AtomicBool>,
     pub(crate) events: std::sync::Arc<Mutex<Option<EventSender>>>,
+    pub(crate) next_connection_id: std::sync::Arc<AtomicU64>,
 }
 
 #[atomic_delegates]

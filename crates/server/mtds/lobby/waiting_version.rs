@@ -17,7 +17,7 @@ mod tests {
         let before = waiting_version(&lobby);
         let (outbox, _receiver) = tokio::sync::mpsc::channel(4);
         let (events, _event_receiver) = tokio::sync::mpsc::channel(4);
-        lobby.create_game(GameFormat::OneVsOne, None, outbox, events).expect("a game");
+        lobby.create_game(GameFormat::OneVsOne, None, outbox, 1, events).expect("a game");
         assert!(waiting_version(&lobby) > before);
     }
 }

@@ -1,4 +1,7 @@
 use std::process::Child;
+use std::sync::{Arc, Mutex};
+
+use crate::FunnelOutcome;
 
 use atomic_delegate_macros::atomic_delegates;
 
@@ -10,7 +13,11 @@ impl Tailscale {
 
     pub fn status_json() -> Option<String> {}
 
-    pub fn start_funnel() -> Option<Child> {}
+    pub fn start_funnel() -> Option<(Child, Arc<Mutex<String>>)> {}
+
+    pub fn funnel_outcome_from_output(output: &str) -> FunnelOutcome {}
+
+    pub fn report_funnel_failure(output: &str, reason: &str) {}
 }
 
 #[cfg(test)]

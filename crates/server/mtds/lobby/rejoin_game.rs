@@ -6,6 +6,7 @@ pub fn rejoin_game(
     seat: u32,
     token: &str,
     outbox: Outbox,
+    connection_id: u64,
 ) -> Result<CreatedGame, String> {
     let normalized = Lobby::normalized_code(code);
     let mut inner = lobby.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -24,6 +25,7 @@ pub fn rejoin_game(
         );
     }
     occupant.outbox = Some(outbox);
+    occupant.connection_id = connection_id;
     let token = occupant.token.clone();
     let is_started = game.is_started;
     game.empty_since_millis = None;
@@ -48,7 +50,7 @@ mod tests {
         let (outbox, _receiver) = tokio::sync::mpsc::channel(4);
         let (events, _event_receiver) = tokio::sync::mpsc::channel(4);
         let created =
-            lobby.create_game(GameFormat::OneVsOne, None, outbox, events).expect("a game");
+            lobby.create_game(GameFormat::OneVsOne, None, outbox, 1, events).expect("a game");
         let (again_outbox, _again_receiver) = tokio::sync::mpsc::channel(4);
         let rejoined = rejoin_game(
             &lobby,
@@ -56,10 +58,11 @@ mod tests {
             created.seat,
             &created.token,
             again_outbox,
+            2,
         )
         .expect("rejoining with the token");
         assert_eq!(rejoined.seat, 0);
         let (bad_outbox, _bad_receiver) = tokio::sync::mpsc::channel(4);
-        assert!(rejoin_game(&lobby, &created.code, 0, "wrong token", bad_outbox).is_err());
+        assert!(rejoin_game(&lobby, &created.code, 0, "wrong token", bad_outbox, 3).is_err());
     }
 }

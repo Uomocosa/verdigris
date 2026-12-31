@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize};
 use std::sync::{Arc, Mutex};
 
 use crate::{Lobby, Server};
@@ -13,6 +13,7 @@ pub fn from_parts(secret: String, page_dir: PathBuf, cards_dir: PathBuf) -> Serv
         connections: Arc::new(AtomicUsize::new(0)),
         stopping: Arc::new(AtomicBool::new(false)),
         events: Arc::new(Mutex::new(None)),
+        next_connection_id: Arc::new(AtomicU64::new(0)),
     }
 }
 

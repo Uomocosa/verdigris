@@ -3,7 +3,7 @@ pub mod macros;
 pub mod structs;
 pub mod type_aliases;
 
-pub use enums::{Command, GameEventKind};
+pub use enums::{Command, FunnelOutcome, GameEventKind};
 pub use structs::{
     ConnState, CreatedGame, FunnelStart, Game, GameEvent, LobbyInner, PageResponse, Seat,
 };

@@ -20,9 +20,9 @@ pub use snapshot::{
     StackTarget,
 };
 pub use web::{
-    Command, ConnState, CreatedGame, EventSender, FunnelStart, Game, GameEvent, GameEventKind,
-    GameThread, Lobby, LobbyInner, Outbox, PageResponse, Seat, Server, Tailscale, WebResponse,
-    WebSocketConnection,
+    Command, ConnState, CreatedGame, EventSender, FunnelOutcome, FunnelStart, Game, GameEvent,
+    GameEventKind, GameThread, Lobby, LobbyInner, Outbox, PageResponse, Seat, Server, Tailscale,
+    WebResponse, WebSocketConnection,
 };
 
 #[cfg(test)]

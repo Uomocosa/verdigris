@@ -285,6 +285,89 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn reloading_keeps_the_seat_and_the_other_seat_still_reaches_it() {
+        let (server, secret, address, handle) =
+            start_test_server!("verdigris-server-serve-test-reload");
+        let (code, token, mut first_old, mut second) =
+            make_game!(address, format!("{secret}/socket"));
+        let _view_first = receive_view_message!(first_old).expect("first view");
+        let view_second = receive_view_message!(second).expect("second view");
+        let (mut rejoined, _) =
+            tokio_tungstenite::connect_async(format!("ws://{address}/{secret}/socket"))
+                .await
+                .expect("rejoin socket");
+        send_client!(
+            rejoined,
+            ClientMessage::Rejoin {
+                code: code.clone(),
+                seat: 0,
+                token,
+            }
+        );
+        match receive_message!(rejoined) {
+            Some(ServerMessage::Joined { seat, .. }) => assert_eq!(seat, 0),
+            other => panic!("expected Joined after rejoin, got {other:?}"),
+        }
+        assert!(
+            receive_view_message!(rejoined).is_some(),
+            "view after rejoin"
+        );
+        drop(first_old);
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        let (number, revision) = view_second
+            .moves
+            .iter()
+            .find(|movement| movement.kind == MoveKind::Concede)
+            .map(|movement| (movement.number, view_second.revision))
+            .expect("the other seat can concede");
+        send_client!(
+            second,
+            ClientMessage::TakeMoves {
+                revision,
+                moves: vec![number],
+                amounts: Vec::new(),
+            }
+        );
+        assert!(
+            receive_view_message!(rejoined).is_some(),
+            "a move by the other seat must still reach the rejoined connection"
+        );
+        server.request_shutdown();
+        let _outcome = tokio::time::timeout(std::time::Duration::from_secs(10), handle).await;
+    }
+
+    #[tokio::test]
+    async fn ping_and_pong_do_not_close_the_connection_but_text_does() {
+        let (server, secret, address, handle) =
+            start_test_server!("verdigris-server-serve-test-ping");
+        let (mut client, _) =
+            tokio_tungstenite::connect_async(format!("ws://{address}/{secret}/socket"))
+                .await
+                .expect("socket");
+        client.send(Message::Ping(vec![1, 2, 3].into())).await.expect("sending ping");
+        send_client!(client, ClientMessage::ListGames);
+        match receive_message!(client) {
+            Some(ServerMessage::WaitingGames { .. }) => {}
+            other => panic!("ping closed the connection or was not answered: {other:?}"),
+        }
+        client.send(Message::Pong(vec![1, 2, 3].into())).await.expect("sending pong");
+        send_client!(client, ClientMessage::ListGames);
+        match receive_message!(client) {
+            Some(ServerMessage::WaitingGames { .. }) => {}
+            other => panic!("pong closed the connection or was not answered: {other:?}"),
+        }
+        client.send(Message::Text("hello".into())).await.expect("sending text");
+        let after_text =
+            tokio::time::timeout(std::time::Duration::from_secs(5), client.next()).await;
+        assert!(
+            !matches!(after_text, Ok(Some(Ok(Message::Binary(_))))),
+            "a text frame must still close the connection"
+        );
+        server.request_shutdown();
+        let _outcome = tokio::time::timeout(std::time::Duration::from_secs(10), handle).await;
+    }
+
+    #[tokio::test]
     async fn a_crashed_game_closes_and_the_other_game_goes_on() {
         let (server, secret, address, handle) =
             start_test_server!("verdigris-server-serve-test-crash");

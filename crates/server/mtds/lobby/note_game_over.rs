@@ -20,7 +20,7 @@ mod tests {
         let (outbox, _receiver) = tokio::sync::mpsc::channel(4);
         let (events, _event_receiver) = tokio::sync::mpsc::channel(4);
         let created =
-            lobby.create_game(GameFormat::OneVsOne, None, outbox, events).expect("a game");
+            lobby.create_game(GameFormat::OneVsOne, None, outbox, 1, events).expect("a game");
         note_game_over(&lobby, &created.code, true);
         assert_eq!(lobby.mark_new_game_request(&created.code, 0), Ok(false));
         note_game_over(&lobby, &created.code, false);

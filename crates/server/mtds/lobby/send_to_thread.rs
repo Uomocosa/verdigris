@@ -26,7 +26,7 @@ mod tests {
         let (outbox, _receiver) = tokio::sync::mpsc::channel(4);
         let (events, _event_receiver) = tokio::sync::mpsc::channel(4);
         let created =
-            lobby.create_game(GameFormat::OneVsOne, None, outbox, events).expect("a game");
+            lobby.create_game(GameFormat::OneVsOne, None, outbox, 1, events).expect("a game");
         assert!(send_to_thread(&lobby, &created.code, Command::Shutdown).is_ok());
         assert!(send_to_thread(&lobby, "ZZZZ", Command::Shutdown).is_err());
     }

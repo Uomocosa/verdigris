@@ -32,7 +32,7 @@ mod tests {
         let (outbox, mut receiver) = tokio::sync::mpsc::channel(4);
         let (events, _event_receiver) = tokio::sync::mpsc::channel(4);
         let created =
-            lobby.create_game(GameFormat::OneVsOne, None, outbox, events).expect("a game");
+            lobby.create_game(GameFormat::OneVsOne, None, outbox, 1, events).expect("a game");
         stop_all_games(&lobby, "The server is stopping.");
         assert_eq!(lobby.waiting_games().len(), 0);
         assert_eq!(
