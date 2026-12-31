@@ -2,7 +2,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, Query, With};
 
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::players;
 use crate::turns;
 use crate::turns::traits::step_begins_ext::StepBeginsExt;
@@ -17,7 +17,7 @@ pub fn r506_2_defending_player() -> ScheduleConfigs<ScheduleSystem> {
 
 fn only_opponent_is_the_defending_player(
     mut commands: Commands,
-    game: Game,
+    game: GameToBeDeleted,
     defending: Query<Entity, With<players::DefendingPlayer>>,
 ) {
     for player in defending.iter() {

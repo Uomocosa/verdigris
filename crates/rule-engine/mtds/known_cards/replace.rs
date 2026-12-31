@@ -1,13 +1,13 @@
 use magic_vocabulary::logic::CardDefinition;
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn replace(known: &mut sdk::KnownCards, definition: CardDefinition) -> Result<(), String> {
+pub fn replace(known: &mut plugins::KnownCards, definition: CardDefinition) -> Result<(), String> {
     let front = definition.names().first().map_or_else(String::new, |name| name.to_string());
     if front.is_empty() {
         return Err(String::from("a card with no name cannot replace another"));
     }
-    let mut position = sdk::KnownCards::position_in(known, &front);
+    let mut position = plugins::KnownCards::position_in(known, &front);
     if position.is_none() {
         for (index, existing) in known.cards.iter().enumerate() {
             let clashes = existing
@@ -61,7 +61,7 @@ mod tests {
     use magic_vocabulary::logic::CardDefinition;
     use magic_vocabulary::prelude::*;
 
-    use crate::sdk::KnownCards;
+    use crate::plugins::KnownCards;
     use crate::testing::GRIZZLY_BEARS;
 
     use super::replace;

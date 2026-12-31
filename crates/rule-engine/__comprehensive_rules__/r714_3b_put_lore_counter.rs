@@ -3,7 +3,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Entity, MessageWriter, Query, With};
 
 use crate::Attempt;
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::LORE;
 use crate::cards;
 use crate::events;
@@ -20,7 +20,7 @@ pub fn r714_3b_put_lore_counter() -> ScheduleConfigs<ScheduleSystem> {
 
 fn put_a_lore_counter(
     mut puts: MessageWriter<Attempt<events::PutCounters>>,
-    game: Game,
+    game: GameToBeDeleted,
     sagas: Query<(Entity, &cards::Controller), With<cards::OnBattlefield>>,
     answers: rules::Rules,
 ) {

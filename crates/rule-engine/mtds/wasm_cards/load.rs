@@ -1,8 +1,8 @@
 use magic_vocabulary::logic::Cards;
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn load(wasm: &mut sdk::WasmCards) -> Result<Cards, String> {
+pub fn load(wasm: &mut plugins::WasmCards) -> Result<Cards, String> {
     let Some(module) = &wasm.module else {
         return Err(wasm
             .errors
@@ -12,7 +12,8 @@ pub fn load(wasm: &mut sdk::WasmCards) -> Result<Cards, String> {
     };
     let input = postcard::to_allocvec(&wasm.switch)
         .map_err(|error| format!("encoding the guest input: {error}"))?;
-    let bytes = sdk::WasmGuest::call(module, wasm.fuel, &input, sdk::MAX_PLUGIN_CARD_BYTES)?;
+    let bytes =
+        plugins::WasmGuest::call(module, wasm.fuel, &input, plugins::MAX_PLUGIN_CARD_BYTES)?;
     wasm.decode_cards(&bytes)
 }
 
@@ -20,7 +21,7 @@ pub fn load(wasm: &mut sdk::WasmCards) -> Result<Cards, String> {
 mod tests {
     use magic_vocabulary::logic::CardRequest;
 
-    use crate::sdk::WasmCards;
+    use crate::plugins::WasmCards;
 
     use super::load;
 

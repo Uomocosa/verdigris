@@ -1,7 +1,7 @@
 use crate::STACK;
 use bevy::prelude::{MessageWriter, Query};
 
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::stack;
 use crate::turns;
 use crate::zones;
@@ -12,7 +12,7 @@ use crate::zones;
 pub fn r117_4_priority(
     mut resolutions: MessageWriter<stack::Resolution>,
     mut all_players_passed: MessageWriter<turns::AllPlayersPassed>,
-    mut game: GameMut,
+    mut game: GameMutToBeDeleted,
     cards: Query<(&zones::InZone, Option<&stack::CastingStage>)>,
     zones: zones::ZoneLookup,
     stack_contents: Query<&zones::ZoneContents>,

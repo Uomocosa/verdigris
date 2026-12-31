@@ -1,7 +1,7 @@
 use crate::StoredAnswer;
-use crate::sdk;
+use crate::plugins;
 
-pub fn answers(snapshot: &sdk::GameSnapshot) -> Vec<StoredAnswer> {
+pub fn answers(snapshot: &plugins::GameSnapshot) -> Vec<StoredAnswer> {
     let Ok(store) = snapshot.answers.single_inner() else {
         return Vec::new();
     };
@@ -20,7 +20,7 @@ pub fn answers(snapshot: &sdk::GameSnapshot) -> Vec<StoredAnswer> {
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
-    use crate::sdk::GameSnapshot;
+    use crate::plugins::GameSnapshot;
     use crate::testing::*;
 
     use super::answers;

@@ -4,11 +4,11 @@ use derive_more::{Deref, DerefMut};
 use std::collections::HashMap;
 
 use crate::Resolve;
-use crate::sdk;
+use crate::plugins;
 
 #[derive(Resource, Default, Deref, DerefMut)]
 pub struct WasmGuests {
-    pub guests: HashMap<String, sdk::WasmRule>,
+    pub guests: HashMap<String, plugins::WasmRule>,
 }
 
 impl WasmGuests {
@@ -16,9 +16,9 @@ impl WasmGuests {
         id: String,
     ) -> impl FnMut(
         bevy::prelude::MessageReader<Resolve<E>>,
-        sdk::GameSnapshot,
+        plugins::GameSnapshot,
         bevy::ecs::system::ResMut<Self>,
-    ) -> sdk::CarriedOutcome
+    ) -> plugins::CarriedOutcome
     where
         E: magic_vocabulary::logic::event::Event
             + magic_vocabulary::logic::EventArgs
@@ -28,10 +28,10 @@ impl WasmGuests {
             + 'static,
     {
         move |mut resolves: bevy::prelude::MessageReader<Resolve<E>>,
-              snapshot: sdk::GameSnapshot,
+              snapshot: plugins::GameSnapshot,
               mut guests: bevy::ecs::system::ResMut<Self>| {
             let events: Vec<magic_vocabulary::logic::EventById> =
-                resolves.read().map(|resolve| sdk::WasmRule::by_id(&**resolve)).collect();
+                resolves.read().map(|resolve| plugins::WasmRule::by_id(&**resolve)).collect();
             if events.is_empty() {
                 return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
             }
@@ -42,8 +42,9 @@ impl WasmGuests {
     pub(crate) fn game_system_for(
         id: String,
         moment: magic_vocabulary::terms::EventId,
-    ) -> impl FnMut(sdk::GameSnapshot, bevy::ecs::system::ResMut<Self>) -> sdk::CarriedOutcome {
-        move |snapshot: sdk::GameSnapshot, mut guests: bevy::ecs::system::ResMut<Self>| {
+    ) -> impl FnMut(plugins::GameSnapshot, bevy::ecs::system::ResMut<Self>) -> plugins::CarriedOutcome
+    {
+        move |snapshot: plugins::GameSnapshot, mut guests: bevy::ecs::system::ResMut<Self>| {
             let events = vec![magic_vocabulary::logic::EventById {
                 id: moment,
                 args: Vec::new(),
@@ -55,18 +56,18 @@ impl WasmGuests {
     pub(crate) fn life_system_for(
         id: String,
     ) -> impl FnMut(
-        sdk::LifeLosses<'_, '_>,
-        sdk::LifeGains<'_, '_>,
-        sdk::GameSnapshot,
+        plugins::LifeLosses<'_, '_>,
+        plugins::LifeGains<'_, '_>,
+        plugins::GameSnapshot,
         bevy::ecs::system::ResMut<Self>,
-    ) -> sdk::CarriedOutcome {
-        move |mut losses: sdk::LifeLosses<'_, '_>,
-              mut gains: sdk::LifeGains<'_, '_>,
-              snapshot: sdk::GameSnapshot,
+    ) -> plugins::CarriedOutcome {
+        move |mut losses: plugins::LifeLosses<'_, '_>,
+              mut gains: plugins::LifeGains<'_, '_>,
+              snapshot: plugins::GameSnapshot,
               mut guests: bevy::ecs::system::ResMut<Self>| {
             let mut events: Vec<magic_vocabulary::logic::EventById> =
-                losses.read().map(|resolve| sdk::WasmRule::by_id(&**resolve)).collect();
-            events.extend(gains.read().map(|resolve| sdk::WasmRule::by_id(&**resolve)));
+                losses.read().map(|resolve| plugins::WasmRule::by_id(&**resolve)).collect();
+            events.extend(gains.read().map(|resolve| plugins::WasmRule::by_id(&**resolve)));
             if events.is_empty() {
                 return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
             }
@@ -77,7 +78,7 @@ impl WasmGuests {
 
 #[rustfmt::skip]
 impl WasmGuests {
-    pub fn insert(&mut self, guest: sdk::WasmRule) { self.guests.insert(guest.id.clone(), guest); }
+    pub fn insert(&mut self, guest: plugins::WasmRule) { self.guests.insert(guest.id.clone(), guest); }
     pub fn errors_for(&self, id: &str) -> Vec<String> { self.guests.get(id).map_or_else(Vec::new, |guest| guest.errors.clone()) }
 }
 
@@ -87,8 +88,8 @@ impl WasmGuests {
         guests: &mut Self,
         id: &str,
         events: &[magic_vocabulary::logic::EventById],
-        snapshot: &sdk::GameSnapshot,
-    ) -> sdk::CarriedOutcome {
+        snapshot: &plugins::GameSnapshot,
+    ) -> plugins::CarriedOutcome {
     }
 }
 
@@ -98,7 +99,7 @@ impl WasmGuests {
         id: &str,
         events: &[magic_vocabulary::logic::EventById],
         game: magic_engine::Game,
-    ) -> sdk::CarriedOutcome {
+    ) -> plugins::CarriedOutcome {
         let Some(guest) = guests.guests.get_mut(id) else {
             bevy::log::error!(target: "verdigris::plugin", "{id} wasm rule: no guest loaded");
             return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
@@ -125,7 +126,7 @@ mod tests {
     fn test_usage() {
         let mut guests = WasmGuests::default();
         assert_eq!(guests.errors_for("701.17a"), Vec::<String>::new());
-        guests.insert(super::sdk::WasmRule::from_wasm_for_rule(
+        guests.insert(super::plugins::WasmRule::from_wasm_for_rule(
             "119.3",
             &[],
             10,

@@ -1,4 +1,5 @@
 mod add;
+mod add_event_wasm;
 mod add_guest;
 mod add_with_wasm;
 mod install_game_wasm;
@@ -7,6 +8,7 @@ mod replace;
 mod replace_mill_with_wasm;
 mod replace_with_wasm;
 pub use add::add;
+pub use add_event_wasm::add_event_wasm;
 pub use add_guest::add_guest;
 pub use add_with_wasm::add_with_wasm;
 pub use install_game_wasm::install_game_wasm;

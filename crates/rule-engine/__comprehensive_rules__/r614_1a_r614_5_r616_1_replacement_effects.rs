@@ -2,7 +2,7 @@ use bevy::prelude::{Commands, Entity, Local, MessageReader, MessageWriter, Param
 use std::collections::VecDeque;
 
 use crate::Attempt;
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::MAY;
 use crate::May;
 use crate::Resolve;
@@ -1534,7 +1534,7 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     mut state: Local<rules::ReplacementState<E>>,
     mut rules_and_game: ParamSet<(
         rules::Rules,
-        Game,
+        GameToBeDeleted,
         Res<actions::AskQueue>,
         ResMut<stack::ResolutionMayState>,
     )>,

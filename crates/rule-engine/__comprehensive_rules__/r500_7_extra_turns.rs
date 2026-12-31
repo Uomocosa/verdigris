@@ -1,7 +1,7 @@
 use bevy::prelude::{MessageReader, MessageWriter};
 
 use crate::Did;
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::Resolve;
 use crate::events;
 
@@ -19,7 +19,7 @@ use crate::events;
 pub fn r500_7_extra_turns(
     mut added: MessageReader<Resolve<events::AddTurn>>,
     mut did_additions: MessageWriter<Did<events::AddTurn>>,
-    mut game: GameMut,
+    mut game: GameMutToBeDeleted,
 ) {
     for add in added.read() {
         game.add_extra_turn(add.player);

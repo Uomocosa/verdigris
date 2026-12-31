@@ -3,7 +3,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, Query, With, on_message};
 
 use crate::Did;
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::cards;
 use crate::events;
 use crate::turns;
@@ -41,7 +41,7 @@ fn make_gained_permanents_summoning_sick(
 
 fn remove_summoning_sickness(
     mut commands: Commands,
-    game: Game,
+    game: GameToBeDeleted,
     sick: Query<(Entity, &cards::Controller), With<cards::SummoningSick>>,
 ) {
     let Some(active_player) = game.active_player() else {

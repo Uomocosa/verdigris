@@ -16,8 +16,8 @@ pub mod effects;
 #[path = "../__restrictions__/mod.rs"]
 mod restrictions;
 pub use magic_vocabulary::events;
-mod game;
-mod game_mut;
+mod game_mut_to_be_deleted;
+mod game_to_be_deleted;
 pub mod history;
 pub mod hooks;
 pub mod keywords;
@@ -26,8 +26,8 @@ pub mod prelude;
 pub mod rule_interpreters;
 pub mod rules;
 pub(crate) use rule_interpreters::{datalog, rust};
+pub mod plugins;
 mod rules_plugin;
-pub mod sdk;
 pub mod stack;
 pub mod statics;
 #[cfg(feature = "testing")]
@@ -48,8 +48,8 @@ pub use basic::schedules::SettleEvents;
 pub use basic::schedules::StateBasedActions;
 pub use basic::schedules::TriggerStack;
 pub use basic::structs::StoredAnswer;
-pub use game::Game;
-pub use game_mut::GameMut;
+pub use game_mut_to_be_deleted::GameMutToBeDeleted;
+pub use game_to_be_deleted::GameToBeDeleted;
 pub use rules_plugin::RulesPlugin;
 
 mod constants;

@@ -3,7 +3,7 @@ use bevy::ecs::system::{Local, SystemChangeTick, SystemParam};
 use bevy::prelude::World;
 use std::any::TypeId;
 
-use crate::sdk;
+use crate::plugins;
 use magic_vocabulary::logic::event::Event;
 use std::collections::HashMap;
 
@@ -11,7 +11,7 @@ use std::collections::HashMap;
 pub struct Events<'w, 's> {
     pub world: &'w World,
     pub now: SystemChangeTick,
-    pub seen: Local<'s, HashMap<TypeId, sdk::Seen>>,
+    pub seen: Local<'s, HashMap<TypeId, plugins::Seen>>,
 }
 
 #[atomic_delegates]

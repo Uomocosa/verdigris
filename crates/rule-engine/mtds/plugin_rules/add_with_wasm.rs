@@ -1,21 +1,21 @@
 use bevy::prelude::App;
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn add_with_wasm(rules: &mut sdk::PluginRules, event: &str, wasm: &[u8], fuel: u64) {
+pub fn add_with_wasm(rules: &mut plugins::PluginRules, event: &str, wasm: &[u8], fuel: u64) {
     let wasm = wasm.to_owned();
     let owned_event = event.to_owned();
-    rules.changes.push(sdk::PluginChange::AddWithWasm {
+    rules.changes.push(plugins::PluginChange::AddWithWasm {
         event: event.to_owned(),
         apply: Box::new(move |app: &mut App| {
             let guest_id = format!("added:{owned_event}");
-            sdk::PluginRules::add_guest(
+            plugins::PluginRules::add_guest(
                 app,
-                sdk::WasmRule::from_wasm_for_rule(&guest_id, &wasm, fuel, 0),
+                plugins::WasmRule::from_wasm_for_rule(&guest_id, &wasm, fuel, 0),
             );
-            sdk::PluginRules::install_wasm(
+            plugins::PluginRules::install_wasm(
                 app,
-                sdk::RuleSchedule::StateBasedActions,
+                plugins::RuleSchedule::StateBasedActions,
                 None,
                 &guest_id,
                 &owned_event,
@@ -26,7 +26,7 @@ pub fn add_with_wasm(rules: &mut sdk::PluginRules, event: &str, wasm: &[u8], fue
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::PluginRules;
+    use crate::plugins::PluginRules;
 
     use super::add_with_wasm;
 

@@ -1,10 +1,10 @@
 use magic_vocabulary::terms::PlayerId;
 
 use crate::players;
-use crate::sdk;
+use crate::plugins;
 
 pub fn translate_player(
-    wasm: &sdk::WasmRule,
+    wasm: &plugins::WasmRule,
     player: PlayerId,
 ) -> Result<players::PlayerId, String> {
     let handle = u32::try_from(player.to_bits())
@@ -21,7 +21,7 @@ mod tests {
     use magic_vocabulary::terms::PlayerId;
 
     use crate::players;
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
 
     use super::translate_player;
 

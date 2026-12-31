@@ -2,7 +2,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Entity, Query, Res, ResMut, With, not, on_message};
 
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::STACK;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
@@ -26,7 +26,7 @@ pub fn r514_3a_cleanup_reentry() -> ScheduleConfigs<ScheduleSystem> {
 }
 
 fn check_for_a_priority_window(
-    mut game: GameMut,
+    mut game: GameMutToBeDeleted,
     reentry: ResMut<turns::CleanupReentry>,
     triggers: Res<stack::TriggerQueue>,
     held: Query<Entity, With<stack::PendingTrigger>>,
@@ -58,7 +58,7 @@ fn check_for_a_priority_window(
     }
 }
 
-fn repeat_cleanup_step(reentry: ResMut<turns::CleanupReentry>, mut game: GameMut) {
+fn repeat_cleanup_step(reentry: ResMut<turns::CleanupReentry>, mut game: GameMutToBeDeleted) {
     let reentry = reentry.into_inner();
     if !reentry.is_priority_window {
         return;

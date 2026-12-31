@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use crate::LEGEND;
 use crate::actions;
-use crate::sdk::{Actor, PendingQuestion};
+use crate::plugins::{Actor, PendingQuestion};
 use bevy::prelude::Entity;
 
 pub fn ask(actor: &mut Actor, question: &PendingQuestion) {
@@ -26,7 +26,7 @@ mod tests {
     use crate::HAND;
     use crate::actions;
     use crate::players;
-    use crate::sdk::{Actor, PendingQuestion};
+    use crate::plugins::{Actor, PendingQuestion};
     use crate::testing::*;
 
     use super::ask;

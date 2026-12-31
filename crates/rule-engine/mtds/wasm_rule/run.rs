@@ -5,10 +5,10 @@ use magic_vocabulary::logic::{ArgValue, EventById, Outcome};
 use magic_vocabulary::terms::PlayerId;
 
 use crate::players;
-use crate::sdk;
+use crate::plugins;
 
 pub fn run(
-    wasm: &mut sdk::WasmRule,
+    wasm: &mut plugins::WasmRule,
     mills: &[(players::PlayerId, u32)],
 ) -> Result<Outcome, String> {
     let events: Vec<EventById> = mills
@@ -31,7 +31,7 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::players;
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
 
     use super::run;
 

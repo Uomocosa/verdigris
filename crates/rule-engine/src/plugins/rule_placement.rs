@@ -1,4 +1,4 @@
-use crate::sdk::{RuleCarry, RuleSchedule};
+use crate::plugins::{RuleCarry, RuleSchedule};
 
 type PlacementRow = (
     &'static str,
@@ -1134,7 +1134,7 @@ impl RulePlacement {
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::{RuleCarry, RulePlacement, RuleSchedule};
+    use crate::plugins::{RuleCarry, RulePlacement, RuleSchedule};
 
     #[test]
     fn test_usage() {

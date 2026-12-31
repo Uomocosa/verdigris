@@ -1,5 +1,5 @@
 use crate::events;
-use crate::sdk::prelude::*;
+use crate::plugins;
 use magic_vocabulary::prelude::*;
 
 /// 701.17a For a player to mill a number of cards, that player puts that many cards from the top
@@ -11,7 +11,7 @@ use magic_vocabulary::prelude::*;
 /// If given the choice to do so, they can’t choose to take that action. If instructed to do so,
 /// they mill as many as possible. Similarly, the player can’t pay a cost that includes milling a
 /// number of cards greater than the number of cards in their library.
-pub fn r701_17a_mill(mut events: Events) -> Outcome {
+pub fn r701_17a_mill(mut events: plugins::Events) -> Outcome {
     events
         .resolve::<events::Mill>()
         .into_iter()

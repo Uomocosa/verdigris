@@ -2,7 +2,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::on_message;
 
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::HooksDone;
 use crate::events;
 
@@ -11,7 +11,7 @@ pub fn r103_8_first_turn() -> ScheduleConfigs<ScheduleSystem> {
     first_turn.run_if(on_message::<HooksDone<events::OpeningHandAction>>)
 }
 
-fn first_turn(mut game: GameMut) {
+fn first_turn(mut game: GameMutToBeDeleted) {
     game.give_priority_to_active_player();
 }
 

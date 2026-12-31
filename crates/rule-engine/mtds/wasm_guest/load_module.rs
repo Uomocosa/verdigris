@@ -10,7 +10,7 @@ pub fn load_module(wasm: &[u8], what: &str) -> (Option<wasmi::Module>, Vec<Strin
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::WasmGuest;
+    use crate::plugins::WasmGuest;
 
     use super::load_module;
 

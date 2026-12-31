@@ -2,7 +2,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::MessageWriter;
 
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::actions;
 use crate::rules;
 use crate::turns;
@@ -19,7 +19,7 @@ pub fn r514_1_cleanup_discard() -> ScheduleConfigs<ScheduleSystem> {
 
 fn discard_to_maximum_hand_size(
     mut discards: MessageWriter<actions::DiscardRequest>,
-    game: Game,
+    game: GameToBeDeleted,
     answers: rules::Rules,
 ) {
     let Some(active_player) = game.active_player() else {

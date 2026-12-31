@@ -3,7 +3,7 @@ use magic_vocabulary::logic::event::Event;
 
 use crate::Did;
 use crate::Resolve;
-use crate::sdk::{Actor, traits::into_outcome::IntoOutcome};
+use crate::plugins::{Actor, traits::into_outcome::IntoOutcome};
 
 pub fn carry_events<E: Event + Clone, Out: IntoOutcome>(
     In(out): In<Out>,

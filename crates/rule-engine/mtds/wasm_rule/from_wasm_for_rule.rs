@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn from_wasm_for_rule(id: &str, wasm: &[u8], fuel: u64, switch: u32) -> sdk::WasmRule {
-    let (module, errors) = sdk::WasmGuest::load_module(wasm, &format!("{id} wasm rule"));
-    sdk::WasmRule {
+pub fn from_wasm_for_rule(id: &str, wasm: &[u8], fuel: u64, switch: u32) -> plugins::WasmRule {
+    let (module, errors) = plugins::WasmGuest::load_module(wasm, &format!("{id} wasm rule"));
+    plugins::WasmRule {
         id: id.to_owned(),
         module,
         fuel,
@@ -20,7 +20,7 @@ pub fn from_wasm_for_rule(id: &str, wasm: &[u8], fuel: u64, switch: u32) -> sdk:
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
 
     use super::from_wasm_for_rule;
 

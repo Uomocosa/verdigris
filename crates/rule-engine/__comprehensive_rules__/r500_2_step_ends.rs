@@ -2,7 +2,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{MessageWriter, on_message};
 
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::turns;
 
 /// 500.2. A phase or step in which players receive priority ends when the stack is empty and all
@@ -13,7 +13,7 @@ pub fn r500_2_step_ends() -> ScheduleConfigs<ScheduleSystem> {
     step_ends.run_if(on_message::<turns::AllPlayersPassed>)
 }
 
-fn step_ends(mut next_step: MessageWriter<turns::NextStep>, game: Game) {
+fn step_ends(mut next_step: MessageWriter<turns::NextStep>, game: GameToBeDeleted) {
     if let Some(next) = game.turn().next_step() {
         next_step.write(turns::NextStep(next));
     }

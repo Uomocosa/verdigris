@@ -3,7 +3,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut, With};
 
 use crate::CHOOSE_DEFENDING_PLAYER;
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::actions;
 use crate::datalog;
 use crate::effects;
@@ -39,7 +39,7 @@ pub fn r507_1_choose_defending_player() -> ScheduleConfigs<ScheduleSystem> {
 fn ask_which_opponent(
     mut asks: MessageWriter<actions::Ask>,
     mut failures: ResMut<datalog::TranslationFailures>,
-    game: Game,
+    game: GameToBeDeleted,
     answers: datalog::Answers,
 ) {
     let Some(attacking_player) = game.active_player() else {

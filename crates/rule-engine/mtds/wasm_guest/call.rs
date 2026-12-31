@@ -58,7 +58,7 @@ pub fn call(
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::WasmGuest;
+    use crate::plugins::WasmGuest;
 
     use super::call;
 

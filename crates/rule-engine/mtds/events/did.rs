@@ -4,9 +4,9 @@ use bevy::ecs::message::Messages;
 use magic_vocabulary::logic::event::Event;
 
 use crate::Did;
-use crate::sdk;
+use crate::plugins;
 
-pub fn did<E: Event + Clone>(events: &mut sdk::Events) -> Vec<E> {
+pub fn did<E: Event + Clone>(events: &mut plugins::Events) -> Vec<E> {
     let run = events.now.this_run();
     let Some(messages) = events.world.get_resource::<Messages<Did<E>>>() else {
         return Vec::new();
@@ -14,13 +14,13 @@ pub fn did<E: Event + Clone>(events: &mut sdk::Events) -> Vec<E> {
     let range = {
         let seen = &mut *events.seen;
         let end = messages.len().saturating_add(messages.oldest_message_count());
-        let entry = seen.entry(TypeId::of::<Did<E>>()).or_insert(sdk::Seen {
+        let entry = seen.entry(TypeId::of::<Did<E>>()).or_insert(plugins::Seen {
             run,
             from: 0,
             to: end,
         });
         if entry.run != run {
-            *entry = sdk::Seen {
+            *entry = plugins::Seen {
                 run,
                 from: entry.to,
                 to: end,
@@ -42,7 +42,7 @@ mod tests {
     use crate::Did;
     use crate::events;
     use crate::players;
-    use crate::sdk;
+    use crate::plugins;
     use magic_vocabulary::logic::event::Event as _;
 
     use super::did;
@@ -58,7 +58,7 @@ mod tests {
             cause: events::Mill::ID,
         }));
         world
-            .run_system_once(|mut events: sdk::Events| {
+            .run_system_once(|mut events: plugins::Events| {
                 let first = did::<events::Mill>(&mut events);
                 let again = did::<events::Mill>(&mut events);
                 assert_eq!(first.len(), 1);

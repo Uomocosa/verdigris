@@ -27,11 +27,10 @@ pub mod events;
 #[cfg(feature = "testing")]
 pub mod expected_targets;
 pub mod follow_up;
-pub mod game;
 #[cfg(feature = "testing")]
 pub mod game_builder;
 pub mod game_history;
-pub mod game_mut;
+pub mod game_mut_to_be_deleted;
 pub mod game_rng;
 pub mod game_snapshot;
 pub mod holders;

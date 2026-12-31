@@ -1,6 +1,6 @@
 use bevy::prelude::{Res, ResMut};
 
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::ORDER_TRIGGERS;
 use crate::actions;
 use crate::datalog;
@@ -10,7 +10,7 @@ pub fn refresh_legal_actions(
     mut legal: ResMut<actions::LegalActions>,
     mut failures: ResMut<datalog::TranslationFailures>,
     pending: Res<actions::PendingChoice>,
-    game: Game,
+    game: GameToBeDeleted,
     answers: datalog::Answers,
 ) {
     let actions::PendingChoice(choice) = pending.into_inner();

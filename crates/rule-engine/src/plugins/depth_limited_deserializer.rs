@@ -1,4 +1,4 @@
-use crate::sdk;
+use crate::plugins;
 use serde::de::{self, DeserializeSeed, EnumAccess, MapAccess, SeqAccess, VariantAccess, Visitor};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -500,7 +500,7 @@ impl<'de, D: de::Deserializer<'de>> de::Deserializer<'de> for DepthLimitedDeseri
 }
 
 impl<D> DepthLimitedDeserializer<D> {
-    pub(crate) fn enter_depth<E>(&self) -> Result<sdk::DepthGuard, E>
+    pub(crate) fn enter_depth<E>(&self) -> Result<plugins::DepthGuard, E>
     where
         E: de::Error,
     {
@@ -508,7 +508,7 @@ impl<D> DepthLimitedDeserializer<D> {
             return Err(E::custom("the bytes nest containers too deeply"));
         }
         self.remaining.set(self.remaining.get().saturating_sub(1));
-        Ok(sdk::DepthGuard::new(Rc::clone(&self.remaining)))
+        Ok(plugins::DepthGuard::new(Rc::clone(&self.remaining)))
     }
 }
 

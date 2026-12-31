@@ -5,7 +5,7 @@ use bevy::ecs::query::QueryData;
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::{App, Component, Entity, Query};
 
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::actions;
 use crate::cards;
 use crate::damage;
@@ -14,15 +14,15 @@ use crate::declarations;
 use crate::events;
 use crate::history;
 use crate::players;
+use crate::plugins;
 use crate::rules;
 use crate::rust;
-use crate::sdk;
 use crate::testing;
 use crate::turns;
 use crate::zones;
 
 pub struct MockGame {
-    pub(crate) plugin_error: Option<sdk::ApplyError>,
+    pub(crate) plugin_error: Option<plugins::ApplyError>,
     pub(crate) players: Vec<players::PlayerId>,
     pub(crate) zones: Vec<BTreeMap<zones::ZoneName, Entity>>,
     pub(crate) stack: Entity,
@@ -358,7 +358,7 @@ impl MockGame {
             actions::Action::DeclareAttackersInBands { attackers, bands } => self
                 .app
                 .world_mut()
-                .run_system_once(move |turn: Game, answers: datalog::Answers| {
+                .run_system_once(move |turn: GameToBeDeleted, answers: datalog::Answers| {
                     declarations::Declarations::validate_attackers_in_bands(
                         &answers, &turn, holder, &attackers, &bands,
                     )
@@ -368,7 +368,7 @@ impl MockGame {
             actions::Action::DeclareAttackers(attackers) => self
                 .app
                 .world_mut()
-                .run_system_once(move |turn: Game, answers: datalog::Answers| {
+                .run_system_once(move |turn: GameToBeDeleted, answers: datalog::Answers| {
                     declarations::Declarations::validate_attackers(
                         &answers, &turn, holder, &attackers,
                     )
@@ -378,7 +378,7 @@ impl MockGame {
             actions::Action::DeclareBlockers(assignments) => self
                 .app
                 .world_mut()
-                .run_system_once(move |turn: Game, answers: datalog::Answers| {
+                .run_system_once(move |turn: GameToBeDeleted, answers: datalog::Answers| {
                     declarations::Declarations::validate_blockers(
                         &answers,
                         &turn,

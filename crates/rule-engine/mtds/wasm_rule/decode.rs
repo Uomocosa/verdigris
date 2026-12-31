@@ -1,12 +1,15 @@
 use magic_vocabulary::datalog::Symbols;
 use serde::Deserialize;
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn decode(wasm: &mut sdk::WasmRule, bytes: &[u8]) -> Result<sdk::CarriedOutcome, String> {
+pub fn decode(
+    wasm: &mut plugins::WasmRule,
+    bytes: &[u8],
+) -> Result<plugins::CarriedOutcome, String> {
     let (read, left) = Symbols::with_name_budget(wasm.name_budget_left, || {
         let mut deserializer = postcard::Deserializer::from_bytes(bytes);
-        let reply = verdigris_plugin::Reply::deserialize(sdk::DepthLimitedDeserializer::new(
+        let reply = verdigris_plugin::Reply::deserialize(plugins::DepthLimitedDeserializer::new(
             &mut deserializer,
         ))
         .map_err(|error| format!("the guest output is not a reply: {error}"))?;
@@ -36,7 +39,7 @@ mod tests {
     use magic_vocabulary::terms;
 
     use crate::players;
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
 
     use super::decode;
 

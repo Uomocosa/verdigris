@@ -4,7 +4,7 @@ use bevy::prelude::App;
 use magic_vocabulary::logic::Outcome;
 
 use crate::events;
-use crate::sdk;
+use crate::plugins;
 
 const ADDED_SETS: &[(&str, &str)] = &[
     ("life", "added-life"),
@@ -19,7 +19,7 @@ const ADDED_SETS: &[(&str, &str)] = &[
 
 pub fn install_wasm(
     app: &mut App,
-    schedule: sdk::RuleSchedule,
+    schedule: plugins::RuleSchedule,
     set: Option<&'static str>,
     guest_id: &str,
     event: &str,
@@ -32,92 +32,34 @@ pub fn install_wasm(
     });
     let guest = guest_id.to_owned();
     match event {
-        "life" => sdk::PluginRules::add_to_schedule(
+        "life" => plugins::PluginRules::add_to_schedule(
             app,
             schedule,
-            sdk::WasmGuests::life_system_for(guest).pipe(
-                sdk::bevy_systems::carry_life_changes::carry_life_changes::<(
+            plugins::WasmGuests::life_system_for(guest).pipe(
+                plugins::bevy_systems::carry_life_changes::carry_life_changes::<(
                     Outcome,
-                    Vec<sdk::PendingQuestion>,
+                    Vec<plugins::PendingQuestion>,
                 )>,
             ),
             set,
         ),
-        "mill" => sdk::PluginRules::add_to_schedule(
-            app,
-            schedule,
-            sdk::WasmGuests::system_for::<events::Mill>(guest).pipe(
-                sdk::bevy_systems::carry_events::carry_events::<events::Mill, sdk::CarriedOutcome>,
-            ),
-            set,
-        ),
-        "draw" => sdk::PluginRules::add_to_schedule(
-            app,
-            schedule,
-            sdk::WasmGuests::system_for::<events::Draw>(guest).pipe(
-                sdk::bevy_systems::carry_events::carry_events::<events::Draw, sdk::CarriedOutcome>,
-            ),
-            set,
-        ),
-        "damage" => sdk::PluginRules::add_to_schedule(
-            app,
-            schedule,
-            sdk::WasmGuests::system_for::<events::DealDamage>(guest).pipe(
-                sdk::bevy_systems::carry_events::carry_events::<
-                    events::DealDamage,
-                    sdk::CarriedOutcome,
-                >,
-            ),
-            set,
-        ),
-        "move-to-zone" => sdk::PluginRules::add_to_schedule(
-            app,
-            schedule,
-            sdk::WasmGuests::system_for::<events::MoveToZone>(guest).pipe(
-                sdk::bevy_systems::carry_events::carry_events::<
-                    events::MoveToZone,
-                    sdk::CarriedOutcome,
-                >,
-            ),
-            set,
-        ),
+        "mill" => plugins::PluginRules::add_event_wasm::<events::Mill>(app, schedule, set, guest),
+        "draw" => plugins::PluginRules::add_event_wasm::<events::Draw>(app, schedule, set, guest),
+        "damage" => {
+            plugins::PluginRules::add_event_wasm::<events::DealDamage>(app, schedule, set, guest);
+        }
+        "move-to-zone" => {
+            plugins::PluginRules::add_event_wasm::<events::MoveToZone>(app, schedule, set, guest);
+        }
         "discard" => {
-            sdk::PluginRules::add_to_schedule(
-                app,
-                schedule,
-                sdk::WasmGuests::system_for::<events::Discard>(guest).pipe(
-                    sdk::bevy_systems::carry_events::carry_events::<
-                        events::Discard,
-                        sdk::CarriedOutcome,
-                    >,
-                ),
-                set,
-            );
+            plugins::PluginRules::add_event_wasm::<events::Discard>(app, schedule, set, guest);
         }
         "destroy" => {
-            sdk::PluginRules::add_to_schedule(
-                app,
-                schedule,
-                sdk::WasmGuests::system_for::<events::Destroy>(guest).pipe(
-                    sdk::bevy_systems::carry_events::carry_events::<
-                        events::Destroy,
-                        sdk::CarriedOutcome,
-                    >,
-                ),
-                set,
-            );
+            plugins::PluginRules::add_event_wasm::<events::Destroy>(app, schedule, set, guest);
         }
-        "sacrifice" => sdk::PluginRules::add_to_schedule(
-            app,
-            schedule,
-            sdk::WasmGuests::system_for::<events::Sacrifice>(guest).pipe(
-                sdk::bevy_systems::carry_events::carry_events::<
-                    events::Sacrifice,
-                    sdk::CarriedOutcome,
-                >,
-            ),
-            set,
-        ),
+        "sacrifice" => {
+            plugins::PluginRules::add_event_wasm::<events::Sacrifice>(app, schedule, set, guest);
+        }
         _ => {}
     }
 }
@@ -128,17 +70,17 @@ mod tests {
     use bevy::prelude::{App, Update};
 
     use crate::Rule;
-    use crate::sdk;
+    use crate::plugins;
 
     use super::install_wasm;
 
     #[test]
     fn test_usage() {
         let mut app = App::new();
-        app.init_resource::<sdk::WasmGuests>();
+        app.init_resource::<plugins::WasmGuests>();
         install_wasm(
             &mut app,
-            sdk::RuleSchedule::Update,
+            plugins::RuleSchedule::Update,
             Some("701.17a"),
             "701.17a",
             "mill",

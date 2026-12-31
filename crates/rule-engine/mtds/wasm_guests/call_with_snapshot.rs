@@ -1,4 +1,4 @@
-use crate::sdk::{CarriedOutcome, GameSnapshot, WasmGuests};
+use crate::plugins::{CarriedOutcome, GameSnapshot, WasmGuests};
 
 pub fn call_with_snapshot(
     guests: &mut WasmGuests,
@@ -29,7 +29,7 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::App;
 
-    use crate::sdk::{GameSnapshot, WasmGuests};
+    use crate::plugins::{GameSnapshot, WasmGuests};
 
     use super::call_with_snapshot;
 

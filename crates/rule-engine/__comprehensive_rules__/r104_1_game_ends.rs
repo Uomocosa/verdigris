@@ -4,8 +4,8 @@ use bevy::prelude::{Commands, MessageWriter, Query};
 
 use crate::Did;
 use crate::FACE_DOWN_CONSPIRACY;
-use crate::Game;
 use crate::GameEnded;
+use crate::GameToBeDeleted;
 use crate::REVEAL_CONSPIRACY;
 use crate::cards;
 use crate::events;
@@ -22,7 +22,7 @@ pub fn r104_1_game_ends() -> ScheduleConfigs<ScheduleSystem> {
     (mark_the_game_ended, reveal_face_down_conspiracies).chain()
 }
 
-fn mark_the_game_ended(mut commands: Commands, game: Game) {
+fn mark_the_game_ended(mut commands: Commands, game: GameToBeDeleted) {
     if game.is_over() {
         commands.insert_resource(GameEnded);
     }
@@ -31,7 +31,7 @@ fn mark_the_game_ended(mut commands: Commands, game: Game) {
 fn reveal_face_down_conspiracies(
     mut revealed: MessageWriter<Did<events::TurnFaceUp>>,
     mut commands: Commands,
-    game: Game,
+    game: GameToBeDeleted,
     conspiracies: Query<(bevy::prelude::Entity, &mut cards::Designations)>,
 ) {
     if !game.is_over() {

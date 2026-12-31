@@ -1,6 +1,6 @@
 use bevy::prelude::Entity;
 
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
@@ -12,7 +12,7 @@ use crate::turns;
 
 pub fn validate_attackers(
     answers: &datalog::Answers,
-    game: &Game,
+    game: &GameToBeDeleted,
     player: players::PlayerId,
     attackers: &[Entity],
 ) -> Result<(), Vec<actions::DeclarationWhy>> {
@@ -119,7 +119,7 @@ mod tests {
     use magic_vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
-    use crate::Game;
+    use crate::GameToBeDeleted;
     use crate::actions;
     use crate::declarations;
     use crate::rules;
@@ -136,7 +136,7 @@ mod tests {
         ])?;
         game.app
             .world_mut()
-            .run_system_once(move |answers: datalog::Answers, game: Game| {
+            .run_system_once(move |answers: datalog::Answers, game: GameToBeDeleted| {
                 assert_eq!(
                     declarations::Declarations::validate_attackers(
                         &answers,

@@ -3,7 +3,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
@@ -116,7 +116,7 @@ pub fn r508_1a_declare_attackers() -> ScheduleConfigs<ScheduleSystem> {
 
 fn validate_declaration(
     answers: &datalog::Answers,
-    game: &Game,
+    game: &GameToBeDeleted,
     player: players::PlayerId,
     attackers: &[Entity],
     bands: &[Vec<Entity>],
@@ -133,7 +133,7 @@ fn validate_declaration(
 fn announce_bands(
     mut actions: MessageReader<actions::PlayerAction>,
     mut commands: Commands,
-    game: Game,
+    game: GameToBeDeleted,
     answers: datalog::Answers,
 ) {
     for action in actions.read() {
@@ -162,7 +162,7 @@ fn declare_attackers(
     mut rejected: MessageWriter<actions::Rejected>,
     mut declared: MessageWriter<Attempt<events::Attack>>,
     mut commands: Commands,
-    game: Game,
+    game: GameToBeDeleted,
     answers: datalog::Answers,
     defending: Query<Entity, With<players::DefendingPlayer>>,
 ) {

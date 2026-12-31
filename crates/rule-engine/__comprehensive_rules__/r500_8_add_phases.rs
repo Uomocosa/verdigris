@@ -1,7 +1,7 @@
 use bevy::prelude::{MessageReader, MessageWriter};
 
 use crate::Did;
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::Resolve;
 use crate::events;
 
@@ -11,7 +11,7 @@ use crate::events;
 pub fn r500_8_add_phases(
     mut added: MessageReader<Resolve<events::AddPhase>>,
     mut did_additions: MessageWriter<Did<events::AddPhase>>,
-    mut game: GameMut,
+    mut game: GameMutToBeDeleted,
 ) {
     for add in added.read() {
         game.add_phase_after_this_one(add.phase);

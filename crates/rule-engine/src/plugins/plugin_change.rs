@@ -57,7 +57,7 @@ impl Eq for PluginChange {}
 mod tests {
     use bevy::prelude::App;
 
-    use crate::sdk::PluginChange;
+    use crate::plugins::PluginChange;
     use magic_vocabulary::logic::Outcome;
 
     #[test]

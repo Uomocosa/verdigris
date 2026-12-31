@@ -1,6 +1,6 @@
 use bevy::prelude::MessageMutator;
 
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::players;
 use crate::turns;
 
@@ -8,7 +8,7 @@ use crate::turns;
 /// Step”) of their first turn.
 pub fn r103_8a_skip_first_draw_step(
     mut next_step: MessageMutator<turns::NextStep>,
-    game: Game,
+    game: GameToBeDeleted,
     players: players::Players,
 ) {
     for step in next_step.read() {

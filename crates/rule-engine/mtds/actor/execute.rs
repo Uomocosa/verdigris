@@ -7,10 +7,10 @@ use crate::Attempt;
 use crate::cards;
 use crate::events;
 use crate::players;
+use crate::plugins;
 use crate::rules;
-use crate::sdk;
 
-pub fn execute(actor: &mut sdk::Actor, outcome: &Outcome, cause: rules::EventId) {
+pub fn execute(actor: &mut plugins::Actor, outcome: &Outcome, cause: rules::EventId) {
     for action in &outcome.actions {
         match action {
             Action::Put { objects, zone } => {
@@ -97,8 +97,8 @@ mod tests {
     use crate::HAND;
     use crate::events;
     use crate::players;
+    use crate::plugins::Actor;
     use crate::rules;
-    use crate::sdk::Actor;
     use crate::testing::*;
 
     use super::execute;

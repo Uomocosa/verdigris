@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use bevy::prelude::{Commands, Entity, MessageReader, ParamSet, Query, Res, With};
 
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::RESOLUTION_CAUSE;
 use crate::STACK;
 use crate::cards;
@@ -32,7 +32,7 @@ pub fn r608_2n_graveyard(
     spells: Query<(&cards::CardDefinition, &zones::InZone)>,
     zones: zones::ZoneLookup,
     may: Res<stack::ResolutionMayState>,
-    mut game_and_answers: ParamSet<(GameMut, rules::Rules)>,
+    mut game_and_answers: ParamSet<(GameMutToBeDeleted, rules::Rules)>,
 ) {
     let may = may.into_inner();
     let mut finished: HashSet<Entity> = HashSet::new();

@@ -5,7 +5,7 @@ use crate::RuleSet;
 use crate::StateBasedActions;
 use crate::TriggerStack;
 use crate::comprehensive_rules;
-use crate::sdk;
+use crate::plugins;
 
 pub fn add_state_based_systems(app: &mut App) {
     app.configure_sets(
@@ -22,8 +22,8 @@ pub fn add_state_based_systems(app: &mut App) {
     app.add_systems(
         StateBasedActions,
         (
-            sdk::bevy_systems::ingest_answered::ingest_answered,
-            sdk::bevy_systems::game_rule::game_rule(
+            plugins::bevy_systems::ingest_answered::ingest_answered,
+            plugins::bevy_systems::game_rule::game_rule(
                 comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
                 "704.5f/zero-toughness",
             )
@@ -33,7 +33,7 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation.in_set(Rule("704.5q")),
             comprehensive_rules::r122_3_remove_counters::r122_3_remove_counters()
                 .in_set(Rule("122.3")),
-            sdk::bevy_systems::game_rule::game_rule(
+            plugins::bevy_systems::game_rule::game_rule(
                 comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule,
                 "704.5j/legend-rule",
             )
@@ -43,7 +43,7 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r704_5n_equipment_illegal::r704_5n_equipment_illegal.in_set(Rule("704.5n")),
             comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield.in_set(Rule("704.5d")),
             comprehensive_rules::r704_5e_copy_outside_stack::r704_5e_copy_outside_stack.in_set(Rule("704.5e")),
-            sdk::bevy_systems::game_rule::game_rule(
+            plugins::bevy_systems::game_rule::game_rule(
                 comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
                 "704.5a/zero-life",
             )

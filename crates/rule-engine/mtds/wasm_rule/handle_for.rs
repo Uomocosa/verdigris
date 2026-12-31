@@ -1,7 +1,7 @@
 use crate::players;
-use crate::sdk;
+use crate::plugins;
 
-pub fn handle_for(wasm: &mut sdk::WasmRule, player: players::PlayerId) -> u32 {
+pub fn handle_for(wasm: &mut plugins::WasmRule, player: players::PlayerId) -> u32 {
     if let Some(handle) = wasm.handle_by_player.get(&player) {
         return *handle;
     }
@@ -17,7 +17,7 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::players;
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
 
     use super::handle_for;
 

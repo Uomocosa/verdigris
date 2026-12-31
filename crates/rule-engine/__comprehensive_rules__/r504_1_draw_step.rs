@@ -3,7 +3,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::MessageWriter;
 
 use crate::Attempt;
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::events;
 use crate::rules;
 use crate::turns;
@@ -16,7 +16,7 @@ pub fn r504_1_draw_step() -> ScheduleConfigs<ScheduleSystem> {
     draw_a_card.run_if(turns::Step::Draw.begins())
 }
 
-fn draw_a_card(mut draws: MessageWriter<Attempt<events::Draw>>, game: Game) {
+fn draw_a_card(mut draws: MessageWriter<Attempt<events::Draw>>, game: GameToBeDeleted) {
     if let Some(active_player) = game.active_player() {
         draws.write(Attempt(events::Draw {
             drawn: Vec::new(),

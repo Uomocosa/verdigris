@@ -1,12 +1,12 @@
 use bevy::prelude::App;
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn replace_with_wasm(rules: &mut sdk::PluginRules, id: &str, wasm: &[u8], fuel: u64) {
-    let placement = sdk::RulePlacement::of(id);
+pub fn replace_with_wasm(rules: &mut plugins::PluginRules, id: &str, wasm: &[u8], fuel: u64) {
+    let placement = plugins::RulePlacement::of(id);
     let wasm = wasm.to_owned();
     let owned_id = id.to_owned();
-    rules.changes.push(sdk::PluginChange::WasmReplace {
+    rules.changes.push(plugins::PluginChange::WasmReplace {
         id: id.to_owned(),
         apply: Box::new(move |app: &mut App| {
             let Some(placement) = placement else {
@@ -15,18 +15,18 @@ pub fn replace_with_wasm(rules: &mut sdk::PluginRules, id: &str, wasm: &[u8], fu
             let Some((set, schedule)) = placement.places.first().copied() else {
                 return;
             };
-            sdk::PluginRules::add_guest(
+            plugins::PluginRules::add_guest(
                 app,
-                sdk::WasmRule::from_wasm_for_rule(&owned_id, &wasm, fuel, 0),
+                plugins::WasmRule::from_wasm_for_rule(&owned_id, &wasm, fuel, 0),
             );
             match placement.carry {
-                sdk::RuleCarry::Performed(event) => {
-                    sdk::PluginRules::install_wasm(app, schedule, Some(set), &owned_id, event);
+                plugins::RuleCarry::Performed(event) => {
+                    plugins::PluginRules::install_wasm(app, schedule, Some(set), &owned_id, event);
                 }
-                sdk::RuleCarry::StateBased(cause) => {
-                    sdk::PluginRules::install_game_wasm(app, schedule, set, &owned_id, cause);
+                plugins::RuleCarry::StateBased(cause) => {
+                    plugins::PluginRules::install_game_wasm(app, schedule, set, &owned_id, cause);
                 }
-                sdk::RuleCarry::Generic => {}
+                plugins::RuleCarry::Generic => {}
             }
         }),
     });
@@ -34,7 +34,7 @@ pub fn replace_with_wasm(rules: &mut sdk::PluginRules, id: &str, wasm: &[u8], fu
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::PluginRules;
+    use crate::plugins::PluginRules;
 
     use super::replace_with_wasm;
 

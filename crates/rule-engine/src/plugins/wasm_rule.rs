@@ -4,7 +4,7 @@ use magic_vocabulary::logic::{EventById, Outcome};
 use std::collections::HashMap;
 
 use crate::players;
-use crate::sdk;
+use crate::plugins;
 
 #[derive(Resource)]
 pub struct WasmRule {
@@ -16,7 +16,7 @@ pub struct WasmRule {
     pub(crate) player_by_handle: HashMap<u32, players::PlayerId>,
     pub(crate) next_handle: u32,
     pub(crate) name_budget_left: usize,
-    pub(crate) last_questions: Vec<sdk::PendingQuestion>,
+    pub(crate) last_questions: Vec<plugins::PendingQuestion>,
     pub errors: Vec<String>,
 }
 
@@ -36,26 +36,26 @@ impl WasmRule {
 impl WasmRule {
     pub fn run(&mut self, mills: &[(players::PlayerId, u32)]) -> Result<Outcome, String> {}
 
-    pub fn run_events(&mut self, events: &[EventById]) -> Result<sdk::CarriedOutcome, String> {}
+    pub fn run_events(&mut self, events: &[EventById]) -> Result<plugins::CarriedOutcome, String> {}
 
     pub fn run_events_game(
         &mut self,
         events: &[EventById],
         game: magic_engine::Game,
-    ) -> Result<sdk::CarriedOutcome, String> {
+    ) -> Result<plugins::CarriedOutcome, String> {
     }
 }
 
 #[atomic_delegates]
 impl WasmRule {
-    pub(crate) fn decode(&mut self, bytes: &[u8]) -> Result<sdk::CarriedOutcome, String> {}
+    pub(crate) fn decode(&mut self, bytes: &[u8]) -> Result<plugins::CarriedOutcome, String> {}
 
     pub(crate) fn translate_outcome(&self, outcome: &Outcome) -> Result<Outcome, String> {}
 
     pub(crate) fn translate_questions(
         &self,
         guest_questions: Vec<verdigris_plugin::GuestQuestion>,
-    ) -> Result<Vec<sdk::PendingQuestion>, String> {
+    ) -> Result<Vec<plugins::PendingQuestion>, String> {
     }
 
     pub(crate) fn validate(&self, outcome: &Outcome) -> Result<(), String> {}
@@ -111,7 +111,7 @@ mod tests {
     use magic_vocabulary::logic::{Action, PutObjects};
 
     use crate::players;
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
 
     const GUEST: &[u8] =
         include_bytes!("../../tests/fixtures/wasm_mill_guest/mill_into_exile.wasm");

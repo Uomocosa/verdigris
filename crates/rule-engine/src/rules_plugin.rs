@@ -3,7 +3,7 @@ use bevy::ecs::schedule::ScheduleConfigs;
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{App, Plugin};
 
-use crate::sdk;
+use crate::plugins;
 
 pub struct RulesPlugin;
 
@@ -38,7 +38,11 @@ impl RulesPlugin {
 
     pub fn add_turn_end_systems(app: &mut App) {}
 
-    pub fn apply_plugins(app: &mut App, plugins: &[sdk::Plugin]) -> Result<(), sdk::ApplyError> {}
+    pub fn apply_plugins(
+        app: &mut App,
+        plugins: &[plugins::Plugin],
+    ) -> Result<(), plugins::ApplyError> {
+    }
 }
 
 #[rustfmt::skip]

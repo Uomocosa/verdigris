@@ -1,6 +1,6 @@
 use bevy::prelude::Entity;
 
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::actions;
 use crate::datalog;
 use crate::declarations;
@@ -9,7 +9,7 @@ use crate::rules;
 
 pub fn validate_attackers_in_bands(
     answers: &datalog::Answers,
-    game: &Game,
+    game: &GameToBeDeleted,
     player: players::PlayerId,
     attackers: &[Entity],
     bands: &[Vec<Entity>],
@@ -87,7 +87,7 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
-    use crate::Game;
+    use crate::GameToBeDeleted;
     use crate::actions;
     use crate::datalog;
     use crate::declarations;
@@ -108,7 +108,7 @@ mod tests {
         ])?;
         game.app
             .world_mut()
-            .run_system_once(move |answers: datalog::Answers, game: Game| {
+            .run_system_once(move |answers: datalog::Answers, game: GameToBeDeleted| {
                 assert_eq!(
                     declarations::Declarations::validate_attackers_in_bands(
                         &answers,

@@ -9,8 +9,8 @@ use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::events;
 use crate::players;
+use crate::plugins;
 use crate::rules;
-use crate::sdk;
 use crate::zones;
 
 #[derive(SystemParam)]
@@ -31,11 +31,14 @@ pub struct Actor<'w, 's> {
 impl Actor<'_, '_> {
     pub fn execute(&mut self, outcome: &magic_vocabulary::logic::Outcome, cause: rules::EventId) {}
 
-    pub fn ask(&mut self, question: &sdk::PendingQuestion) {}
+    pub fn ask(&mut self, question: &plugins::PendingQuestion) {}
 
     pub fn carry_outcome(
         &mut self,
-        carried: (magic_vocabulary::logic::Outcome, Vec<sdk::PendingQuestion>),
+        carried: (
+            magic_vocabulary::logic::Outcome,
+            Vec<plugins::PendingQuestion>,
+        ),
         cause: rules::EventId,
     ) {
     }

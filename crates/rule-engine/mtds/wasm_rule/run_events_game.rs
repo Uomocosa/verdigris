@@ -4,15 +4,15 @@ use magic_vocabulary::terms::PlayerId;
 use verdigris_plugin::Call;
 
 use crate::players;
-use crate::sdk;
+use crate::plugins;
 
 const MAX_OUTPUT: u32 = 1_000_000;
 
 pub fn run_events_game(
-    wasm: &mut sdk::WasmRule,
+    wasm: &mut plugins::WasmRule,
     events: &[EventById],
     game: magic_engine::Game,
-) -> Result<sdk::CarriedOutcome, String> {
+) -> Result<plugins::CarriedOutcome, String> {
     let handed: Vec<EventById> = events
         .iter()
         .map(|event| EventById {
@@ -61,7 +61,7 @@ pub fn run_events_game(
             .cloned()
             .unwrap_or_else(|| format!("{} wasm rule: no module loaded", wasm.id)));
     };
-    let bytes = sdk::WasmGuest::call(module, wasm.fuel, &input, MAX_OUTPUT)?;
+    let bytes = plugins::WasmGuest::call(module, wasm.fuel, &input, MAX_OUTPUT)?;
     let (outcome, questions) = wasm.decode(&bytes)?;
     wasm.last_questions.clone_from(&questions);
     Ok((outcome, questions))
@@ -73,7 +73,7 @@ mod tests {
     use magic_vocabulary::logic::EventById;
 
     use crate::players;
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
 
     use super::run_events_game;
 

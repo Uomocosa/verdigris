@@ -2,24 +2,24 @@ use magic_vocabulary::datalog::Symbols;
 use magic_vocabulary::logic::{CardRequest, Cards};
 use serde::Deserialize;
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn decode_cards(wasm: &mut sdk::WasmCards, bytes: &[u8]) -> Result<Cards, String> {
-    if bytes.len() > usize::try_from(sdk::MAX_PLUGIN_CARD_BYTES).unwrap_or(usize::MAX) {
+pub fn decode_cards(wasm: &mut plugins::WasmCards, bytes: &[u8]) -> Result<Cards, String> {
+    if bytes.len() > usize::try_from(plugins::MAX_PLUGIN_CARD_BYTES).unwrap_or(usize::MAX) {
         return Err(format!(
             "the plugin's cards are {} bytes, over the {} byte limit",
             bytes.len(),
-            sdk::MAX_PLUGIN_CARD_BYTES
+            plugins::MAX_PLUGIN_CARD_BYTES
         ));
     }
     let (read, left) = Symbols::with_name_budget(wasm.name_budget_left, || {
         magic_vocabulary::terms::deserialize_entity::refusing_real_entities(|| {
             let mut deserializer = postcard::Deserializer::from_bytes(bytes);
-            let cards = Cards::deserialize(sdk::DepthLimitedDeserializer::from_limits(
+            let cards = Cards::deserialize(plugins::DepthLimitedDeserializer::from_limits(
                 &mut deserializer,
-                sdk::MAX_DEPTH,
-                sdk::MAX_CARD_ELEMENTS,
-                sdk::MAX_CARD_HINT,
+                plugins::MAX_DEPTH,
+                plugins::MAX_CARD_ELEMENTS,
+                plugins::MAX_CARD_HINT,
             ))
             .map_err(|error| {
                 let reason = magic_vocabulary::terms::deserialize_entity::refusal_note()
@@ -37,7 +37,7 @@ pub fn decode_cards(wasm: &mut sdk::WasmCards, bytes: &[u8]) -> Result<Cards, St
     });
     wasm.name_budget_left = left;
     let cards = read?;
-    if cards.requests.len() > sdk::MAX_PLUGIN_CARDS {
+    if cards.requests.len() > plugins::MAX_PLUGIN_CARDS {
         let first = cards.requests.first().map_or_else(String::new, |request| match request {
             CardRequest::Add(definition) | CardRequest::Replace(definition) => {
                 definition.name.to_string()
@@ -47,7 +47,7 @@ pub fn decode_cards(wasm: &mut sdk::WasmCards, bytes: &[u8]) -> Result<Cards, St
         return Err(format!(
             "the plugin handed over {} requests, over the limit of {}; the first is '{first}'",
             cards.requests.len(),
-            sdk::MAX_PLUGIN_CARDS
+            plugins::MAX_PLUGIN_CARDS
         ));
     }
     for (index, request) in cards.requests.iter().enumerate() {
@@ -68,7 +68,7 @@ pub fn decode_cards(wasm: &mut sdk::WasmCards, bytes: &[u8]) -> Result<Cards, St
 mod tests {
     use magic_vocabulary::logic::{CardDefinition, CardRequest, Cards};
 
-    use crate::sdk::WasmCards;
+    use crate::plugins::WasmCards;
     use crate::testing::GRIZZLY_BEARS;
 
     use super::decode_cards;

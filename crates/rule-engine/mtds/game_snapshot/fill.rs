@@ -1,9 +1,9 @@
 use bevy::prelude::Entity;
 use verdigris_plugin::GuestAnswer;
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn fill<F>(snapshot: &sdk::GameSnapshot, handle_for: &mut F) -> magic_engine::Game
+pub fn fill<F>(snapshot: &plugins::GameSnapshot, handle_for: &mut F) -> magic_engine::Game
 where
     F: FnMut(Entity) -> u32,
 {
@@ -75,7 +75,7 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::Entity;
 
-    use crate::sdk::GameSnapshot;
+    use crate::plugins::GameSnapshot;
     use crate::testing::*;
 
     use super::fill;

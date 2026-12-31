@@ -6,7 +6,7 @@ use crate::Attempt;
 use crate::Did;
 use crate::EXILE;
 use crate::FACE_DOWN_CONSPIRACY;
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::REVEAL_CONSPIRACY;
 use crate::STACK;
 use crate::actions;
@@ -297,7 +297,7 @@ fn offers_held_for_players_who_left_are_dropped(
     }
 }
 
-fn priority_passes_to_the_next_player_still_in_the_game(mut game: GameMut) {
+fn priority_passes_to_the_next_player_still_in_the_game(mut game: GameMutToBeDeleted) {
     let Some(holder) = game.priority_holder() else {
         return;
     };

@@ -2,7 +2,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{MessageWriter, Res, ResMut, not};
 
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::actions;
 use crate::turns;
 use crate::turns::traits::step_begins_ext::StepBeginsExt;
@@ -36,7 +36,7 @@ pub fn r500_3_r503_1_step_without_priority_ends() -> ScheduleConfigs<ScheduleSys
 fn end_cleanup_step(
     mut step_started: MessageWriter<turns::StepStarted>,
     mut turn_started: MessageWriter<turns::TurnStarted>,
-    mut game: GameMut,
+    mut game: GameMutToBeDeleted,
     mut reentry: ResMut<turns::CleanupReentry>,
     pending: Res<actions::PendingChoice>,
 ) {
@@ -62,7 +62,10 @@ fn end_cleanup_step(
     }
 }
 
-fn begin_upkeep_step(mut step_started: MessageWriter<turns::StepStarted>, mut game: GameMut) {
+fn begin_upkeep_step(
+    mut step_started: MessageWriter<turns::StepStarted>,
+    mut game: GameMutToBeDeleted,
+) {
     if game.step() != turns::Step::Untap {
         return;
     }

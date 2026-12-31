@@ -39,7 +39,7 @@ mod tests {
     use bevy::prelude::Entity;
     use magic_vocabulary::logic::{CardDefinition, CardRequest, Cards};
 
-    use crate::sdk::{KnownCards, WasmCards};
+    use crate::plugins::{KnownCards, WasmCards};
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND, PLUS_ONE_PLUS_ONE, counters, mana};

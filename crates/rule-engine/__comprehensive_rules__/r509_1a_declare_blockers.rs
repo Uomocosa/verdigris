@@ -1,7 +1,7 @@
 use bevy::prelude::{MessageReader, MessageWriter};
 
 use crate::Attempt;
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::actions;
 use crate::datalog;
 use crate::declarations;
@@ -48,7 +48,7 @@ pub fn r509_1a_declare_blockers(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut declared: MessageWriter<Attempt<events::DeclareBlocker>>,
-    game: Game,
+    game: GameToBeDeleted,
     answers: datalog::Answers,
 ) {
     for action in actions.read() {

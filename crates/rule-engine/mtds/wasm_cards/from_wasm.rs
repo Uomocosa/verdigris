@@ -1,8 +1,8 @@
-use crate::sdk;
+use crate::plugins;
 
-pub fn from_wasm(wasm: &[u8], fuel: u64, switch: u32) -> sdk::WasmCards {
-    let (module, errors) = sdk::WasmGuest::load_module(wasm, "wasm cards");
-    sdk::WasmCards {
+pub fn from_wasm(wasm: &[u8], fuel: u64, switch: u32) -> plugins::WasmCards {
+    let (module, errors) = plugins::WasmGuest::load_module(wasm, "wasm cards");
+    plugins::WasmCards {
         module,
         fuel,
         switch,
@@ -13,7 +13,7 @@ pub fn from_wasm(wasm: &[u8], fuel: u64, switch: u32) -> sdk::WasmCards {
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::WasmCards;
+    use crate::plugins::WasmCards;
 
     use super::from_wasm;
 

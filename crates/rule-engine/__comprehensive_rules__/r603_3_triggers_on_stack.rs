@@ -1,7 +1,7 @@
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::{Entity, With, World};
 
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::ORDER_TRIGGERS;
 use crate::actions;
 use crate::cards;
@@ -76,7 +76,8 @@ pub fn r603_3_triggers_on_stack(world: &mut World) {
             world.spawn((cards::Controller(controller), trigger));
         }
     }
-    let Ok(apnap) = world.run_system_once(|game: Game| game.players_in_apnap_order()) else {
+    let Ok(apnap) = world.run_system_once(|game: GameToBeDeleted| game.players_in_apnap_order())
+    else {
         return;
     };
     let mut held: Vec<(players::PlayerId, Entity)> = world

@@ -1,7 +1,7 @@
-use crate::sdk;
+use crate::plugins;
 
-pub fn remove(known: &mut sdk::KnownCards, name: &str) -> Result<(), String> {
-    if let Some(position) = sdk::KnownCards::position_in(known, name) {
+pub fn remove(known: &mut plugins::KnownCards, name: &str) -> Result<(), String> {
+    if let Some(position) = plugins::KnownCards::position_in(known, name) {
         known.cards.remove(position);
         Ok(())
     } else {
@@ -15,7 +15,7 @@ pub fn remove(known: &mut sdk::KnownCards, name: &str) -> Result<(), String> {
 mod tests {
     use magic_vocabulary::logic::CardDefinition;
 
-    use crate::sdk::KnownCards;
+    use crate::plugins::KnownCards;
     use crate::testing::GRIZZLY_BEARS;
 
     use super::remove;

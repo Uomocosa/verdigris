@@ -6,13 +6,13 @@ use crate::players;
 use crate::turns;
 
 #[derive(SystemParam)]
-pub struct GameMut<'w, 's> {
+pub struct GameMutToBeDeleted<'w, 's> {
     pub(crate) players: players::Players<'w, 's>,
     pub(crate) turn_state: ResMut<'w, turns::TurnState>,
 }
 
 #[rustfmt::skip]
-impl<'w, 's> GameMut<'w, 's> {
+impl<'w, 's> GameMutToBeDeleted<'w, 's> {
     #[must_use]
     pub fn step(&self) -> turns::Step { self.turn_state.turn.step }
 
@@ -34,7 +34,7 @@ impl<'w, 's> GameMut<'w, 's> {
     pub fn begin_step(&mut self, step: turns::Step) { self.turn_state.begin_step(step); }
 }
 
-impl GameMut<'_, '_> {
+impl GameMutToBeDeleted<'_, '_> {
     #[must_use]
     pub fn have_all_players_passed_in_succession(&self) -> bool {
         let still_in_the_game = self.players.still_in_the_game();
@@ -53,11 +53,11 @@ impl GameMut<'_, '_> {
 }
 
 #[atomic_delegates]
-impl GameMut<'_, '_> {
+impl GameMutToBeDeleted<'_, '_> {
     pub fn begin_next_turn(&mut self) -> Option<players::PlayerView<'_, '_>> {}
 }
 
-impl GameMut<'_, '_> {
+impl GameMutToBeDeleted<'_, '_> {
     pub(crate) fn resume_priority(&mut self) {
         bevy::log::debug!(
             target: "verdigris::117.2e",
@@ -75,7 +75,7 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
 
-    use super::GameMut;
+    use super::GameMutToBeDeleted;
 
     #[test]
     fn test_usage() {
@@ -83,7 +83,7 @@ mod tests {
         game.app.update();
         game.app
             .world_mut()
-            .run_system_once(move |mut answers: GameMut| {
+            .run_system_once(move |mut answers: GameMutToBeDeleted| {
                 assert_eq!(answers.step(), turns::Step::PrecombatMain);
                 assert_eq!(
                     answers.priority_holder().map(|player| player.id),

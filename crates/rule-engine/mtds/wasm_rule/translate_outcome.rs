@@ -2,9 +2,9 @@ use magic_vocabulary::logic::event::Event as _;
 use magic_vocabulary::logic::{Action, ArgValue, Outcome, PutObjects};
 use magic_vocabulary::terms;
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn translate_outcome(wasm: &sdk::WasmRule, outcome: &Outcome) -> Result<Outcome, String> {
+pub fn translate_outcome(wasm: &plugins::WasmRule, outcome: &Outcome) -> Result<Outcome, String> {
     let mut actions = Vec::new();
     for action in &outcome.actions {
         actions.push(match action {
@@ -91,7 +91,7 @@ mod tests {
     use magic_vocabulary::prelude::{EXILE, LIBRARY, put, top};
 
     use crate::players;
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
 
     use super::translate_outcome;
 

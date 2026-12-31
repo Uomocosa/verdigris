@@ -7,7 +7,7 @@ use bevy::prelude::{
 };
 
 use crate::Did;
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::Resolve;
 use crate::actions;
 use crate::cards;
@@ -568,7 +568,7 @@ fn settle_discard_attack_costs(
 
 fn give_fresh_priority_when_declaration_settles(
     pending: Res<turns::PendingAttackCosts>,
-    mut game: GameMut,
+    mut game: GameMutToBeDeleted,
 ) {
     let pending = pending.into_inner();
     if declaration_is_settled(pending) && game.have_all_players_passed_in_succession() {

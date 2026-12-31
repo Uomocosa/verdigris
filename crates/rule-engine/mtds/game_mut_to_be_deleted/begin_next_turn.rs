@@ -1,8 +1,10 @@
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::players;
 use crate::turns;
 
-pub fn begin_next_turn<'w, 's>(game: &mut GameMut<'w, 's>) -> Option<players::PlayerView<'w, 's>> {
+pub fn begin_next_turn<'w, 's>(
+    game: &mut GameMutToBeDeleted<'w, 's>,
+) -> Option<players::PlayerView<'w, 's>> {
     let next_id = loop {
         match game.turn_state.extra_turns.pop() {
             Some(player) if game.players.is_still_in_the_game(player) => break player,
@@ -28,7 +30,7 @@ pub fn begin_next_turn<'w, 's>(game: &mut GameMut<'w, 's>) -> Option<players::Pl
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
-    use crate::GameMut;
+    use crate::GameMutToBeDeleted;
     use crate::testing::*;
     use crate::turns;
 
@@ -39,7 +41,7 @@ mod tests {
         let (mut game, [_p1, p2]) = MockGame::new([P1, P2]);
         game.app
             .world_mut()
-            .run_system_once(move |mut answers: GameMut| {
+            .run_system_once(move |mut answers: GameMutToBeDeleted| {
                 let next = begin_next_turn(&mut answers);
                 assert_eq!(next.map(|player| player.id), Some(p2.id));
                 assert_eq!(answers.step(), turns::Step::Untap);
@@ -56,7 +58,7 @@ mod tests {
         let (mut game, [p1, p2]) = MockGame::new([P1, P2]);
         game.app
             .world_mut()
-            .run_system_once(move |mut answers: GameMut| {
+            .run_system_once(move |mut answers: GameMutToBeDeleted| {
                 answers.add_extra_turn(p1.id);
                 answers.add_extra_turn(p2.id);
                 let next = begin_next_turn(&mut answers);

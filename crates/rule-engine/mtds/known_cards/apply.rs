@@ -1,9 +1,9 @@
 use magic_vocabulary::logic::{CardRequest, Cards};
 
 use crate::mtds;
-use crate::sdk;
+use crate::plugins;
 
-pub fn apply(known: &mut sdk::KnownCards, cards: &Cards) -> Result<(), String> {
+pub fn apply(known: &mut plugins::KnownCards, cards: &Cards) -> Result<(), String> {
     let mut next = known.clone();
     for request in &cards.requests {
         let applied = match request {
@@ -25,7 +25,7 @@ pub fn apply(known: &mut sdk::KnownCards, cards: &Cards) -> Result<(), String> {
 mod tests {
     use magic_vocabulary::logic::{CardDefinition, Cards};
 
-    use crate::sdk::KnownCards;
+    use crate::plugins::KnownCards;
     use crate::testing::GRIZZLY_BEARS;
 
     use super::apply;

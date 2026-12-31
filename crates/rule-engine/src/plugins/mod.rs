@@ -15,7 +15,6 @@ mod game_snapshot;
 mod known_cards;
 mod plugin_change;
 mod plugin_rules;
-pub mod prelude;
 mod rule_placement;
 mod wasm_cards;
 mod wasm_guest;

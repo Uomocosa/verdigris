@@ -1,9 +1,12 @@
 use crate::Resolve;
-use crate::sdk;
+use crate::plugins;
 
-pub type Plugin = fn(&mut sdk::PluginRules);
+pub type Plugin = fn(&mut plugins::PluginRules);
 
-pub type CarriedOutcome = (magic_vocabulary::logic::Outcome, Vec<sdk::PendingQuestion>);
+pub type CarriedOutcome = (
+    magic_vocabulary::logic::Outcome,
+    Vec<plugins::PendingQuestion>,
+);
 
 pub type LifeLosses<'w, 's> =
     bevy::prelude::MessageReader<'w, 's, Resolve<magic_vocabulary::events::LoseLife>>;

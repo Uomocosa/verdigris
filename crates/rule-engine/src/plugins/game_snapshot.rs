@@ -6,8 +6,8 @@ use crate::AnswerStore;
 use crate::StoredAnswer;
 use crate::cards;
 use crate::players;
+use crate::plugins;
 use crate::rules;
-use crate::sdk;
 use crate::turns;
 
 #[derive(SystemParam, Clone, Copy)]
@@ -40,7 +40,7 @@ impl GameSnapshot<'_, '_> {
     #[must_use]
     pub fn answers(&self) -> Vec<StoredAnswer> {}
 
-    pub fn forget_asked(&self, asked: &[sdk::PendingQuestion]) {}
+    pub fn forget_asked(&self, asked: &[plugins::PendingQuestion]) {}
 }
 
 #[cfg(test)]
@@ -88,7 +88,7 @@ mod tests {
                 assert_eq!(
                     flying.len(),
                     1,
-                    "613.1: Jump grants flying now, so the filled Game sees it"
+                    "613.1: Jump grants flying now, so the filled GameToBeDeleted sees it"
                 );
                 let kept = flying.first().expect("the flying creature");
                 assert_eq!(

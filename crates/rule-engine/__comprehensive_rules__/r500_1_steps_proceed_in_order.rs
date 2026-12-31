@@ -1,6 +1,6 @@
 use bevy::prelude::{MessageReader, MessageWriter};
 
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::turns;
 
 /// 500.1. A turn consists of five phases, in this order: beginning, precombat main, combat,
@@ -10,7 +10,7 @@ use crate::turns;
 pub fn r500_1_steps_proceed_in_order(
     mut next_step: MessageReader<turns::NextStep>,
     mut step_started: MessageWriter<turns::StepStarted>,
-    mut game: GameMut,
+    mut game: GameMutToBeDeleted,
 ) {
     for next in next_step.read() {
         bevy::log::trace!(target: "verdigris::500.1", step = ?**next, "step started");

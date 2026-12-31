@@ -4,18 +4,18 @@ use magic_vocabulary::logic::Outcome;
 
 use crate::Resolve;
 use crate::events;
-use crate::sdk;
+use crate::plugins;
 
 #[must_use]
 pub fn mill_system(
     mut mills: MessageReader<Resolve<events::Mill>>,
-    snapshot: sdk::GameSnapshot,
-    mut guests: ResMut<sdk::WasmGuests>,
-) -> sdk::CarriedOutcome {
+    snapshot: plugins::GameSnapshot,
+    mut guests: ResMut<plugins::WasmGuests>,
+) -> plugins::CarriedOutcome {
     let collected: Vec<magic_vocabulary::logic::EventById> =
-        mills.read().map(|mill| sdk::WasmRule::by_id(&**mill)).collect();
+        mills.read().map(|mill| plugins::WasmRule::by_id(&**mill)).collect();
     if collected.is_empty() {
         return (Outcome::nothing(), Vec::new());
     }
-    sdk::WasmGuests::call_with_snapshot(&mut guests, "701.17a", &collected, &snapshot)
+    plugins::WasmGuests::call_with_snapshot(&mut guests, "701.17a", &collected, &snapshot)
 }

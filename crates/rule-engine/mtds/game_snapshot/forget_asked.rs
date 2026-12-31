@@ -1,6 +1,6 @@
-use crate::sdk;
+use crate::plugins;
 
-pub fn forget_asked(snapshot: &sdk::GameSnapshot, asked: &[sdk::PendingQuestion]) {
+pub fn forget_asked(snapshot: &plugins::GameSnapshot, asked: &[plugins::PendingQuestion]) {
     if asked.is_empty() {
         return;
     }
@@ -26,7 +26,7 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::StoredAnswer;
-    use crate::sdk::{GameSnapshot, PendingQuestion};
+    use crate::plugins::{GameSnapshot, PendingQuestion};
     use crate::testing::*;
 
     use super::forget_asked;

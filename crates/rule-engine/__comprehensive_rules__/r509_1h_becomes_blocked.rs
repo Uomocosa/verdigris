@@ -4,7 +4,7 @@ use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, 
 use magic_vocabulary::logic::event::Event;
 
 use crate::Did;
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::actions;
 use crate::cards;
 use crate::events;
@@ -40,7 +40,7 @@ pub fn r509_1h_becomes_blocked(
     blocked_by: Query<&cards::BlockedBy>,
     attackers: Attackers<'_, '_>,
     defenders: Query<Entity, With<players::DefendingPlayer>>,
-    game: Game,
+    game: GameToBeDeleted,
 ) {
     let mut by_attacker: BTreeMap<Entity, BTreeSet<Entity>> = BTreeMap::new();
     for declaration in declared.read() {

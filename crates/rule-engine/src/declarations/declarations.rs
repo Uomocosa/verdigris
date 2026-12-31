@@ -1,7 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
 
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::actions;
 use crate::datalog;
 use crate::players;
@@ -14,7 +14,7 @@ impl Declarations {
     #[must_use]
     pub fn validate_attackers(
         answers: &datalog::Answers,
-        game: &Game,
+        game: &GameToBeDeleted,
         player: players::PlayerId,
         attackers: &[Entity],
     ) -> Result<(), Vec<actions::DeclarationWhy>> {
@@ -23,7 +23,7 @@ impl Declarations {
     #[must_use]
     pub fn validate_attackers_in_bands(
         answers: &datalog::Answers,
-        game: &Game,
+        game: &GameToBeDeleted,
         player: players::PlayerId,
         attackers: &[Entity],
         bands: &[Vec<Entity>],
@@ -33,7 +33,7 @@ impl Declarations {
     #[must_use]
     pub fn validate_blockers(
         answers: &datalog::Answers,
-        game: &Game,
+        game: &GameToBeDeleted,
         player: players::PlayerId,
         assignments: &[actions::BlockAssignment],
     ) -> Result<(), Vec<actions::DeclarationWhy>> {

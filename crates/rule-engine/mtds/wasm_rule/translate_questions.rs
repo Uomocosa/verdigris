@@ -2,19 +2,19 @@ use bevy::prelude::Entity;
 use verdigris_plugin::GuestQuestion;
 
 use crate::players;
-use crate::sdk;
+use crate::plugins;
 
 pub fn translate_questions(
-    wasm: &sdk::WasmRule,
+    wasm: &plugins::WasmRule,
     guest_questions: Vec<GuestQuestion>,
-) -> Result<Vec<sdk::PendingQuestion>, String> {
+) -> Result<Vec<plugins::PendingQuestion>, String> {
     let mut questions = Vec::new();
     for question in guest_questions {
         let mut among = Vec::new();
         for handle in question.among {
             among.push(wasm.translate_entity(Entity::from_bits(u64::from(handle)))?);
         }
-        questions.push(sdk::PendingQuestion {
+        questions.push(plugins::PendingQuestion {
             player: players::PlayerId(
                 wasm.translate_entity(Entity::from_bits(u64::from(question.player)))?,
             ),
@@ -31,7 +31,7 @@ mod tests {
     use verdigris_plugin::GuestQuestion;
 
     use crate::players;
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
 
     use super::translate_questions;
 

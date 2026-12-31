@@ -5,8 +5,8 @@ use crate::Attempt;
 use crate::Rule;
 use crate::comprehensive_rules;
 use crate::events;
+use crate::plugins;
 use crate::rules;
-use crate::sdk;
 
 pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
     let reveal = (
@@ -33,7 +33,7 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             comprehensive_rules::r701_12d_exchange::r701_12d_exchange().in_set(Rule("701.12d")),
             comprehensive_rules::r121_1_r121_2_draw::r121_1_r121_2_draw.in_set(Rule("121.1")),
             comprehensive_rules::r701_17a_mill::r701_17a_mill
-                .pipe(sdk::bevy_systems::carry_events::carry_events::<events::Mill, magic_vocabulary::logic::Outcome>) .in_set(Rule("701.17a")),
+                .pipe(plugins::bevy_systems::carry_events::carry_events::<events::Mill, magic_vocabulary::logic::Outcome>) .in_set(Rule("701.17a")),
             comprehensive_rules::r119_3_life_loss::r119_3_life_loss().in_set(Rule("119.3")),
         )
             .chain(),

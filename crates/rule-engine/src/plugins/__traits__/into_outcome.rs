@@ -1,25 +1,25 @@
 use magic_vocabulary::logic::Outcome;
 
-use crate::sdk;
+use crate::plugins;
 
 pub trait IntoOutcome {
-    fn into_outcome(self) -> (Outcome, Vec<sdk::PendingQuestion>);
+    fn into_outcome(self) -> (Outcome, Vec<plugins::PendingQuestion>);
 }
 
 impl IntoOutcome for Outcome {
-    fn into_outcome(self) -> (Outcome, Vec<sdk::PendingQuestion>) {
+    fn into_outcome(self) -> (Outcome, Vec<plugins::PendingQuestion>) {
         (self, Vec::new())
     }
 }
 
-impl IntoOutcome for (Outcome, Vec<sdk::PendingQuestion>) {
-    fn into_outcome(self) -> (Outcome, Vec<sdk::PendingQuestion>) {
+impl IntoOutcome for (Outcome, Vec<plugins::PendingQuestion>) {
+    fn into_outcome(self) -> (Outcome, Vec<plugins::PendingQuestion>) {
         self
     }
 }
 
-impl IntoOutcome for Result<Outcome, sdk::Waiting> {
-    fn into_outcome(self) -> (Outcome, Vec<sdk::PendingQuestion>) {
+impl IntoOutcome for Result<Outcome, plugins::Waiting> {
+    fn into_outcome(self) -> (Outcome, Vec<plugins::PendingQuestion>) {
         match self {
             Ok(outcome) => (outcome, Vec::new()),
             Err(waiting) => (Outcome::nothing(), waiting.questions),
@@ -34,8 +34,8 @@ mod tests {
 
     use crate::players;
 
-    use crate::sdk::traits::into_outcome::IntoOutcome as _;
-    use crate::sdk::{PendingQuestion, Waiting};
+    use crate::plugins::traits::into_outcome::IntoOutcome as _;
+    use crate::plugins::{PendingQuestion, Waiting};
 
     #[test]
     fn test_usage() {

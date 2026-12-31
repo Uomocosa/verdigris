@@ -82,6 +82,7 @@ mod tests {
         };
         let copies = game.all(permanent() & LEGENDARY);
         assert_eq!(copies.len(), 2);
+        let one_copy = copies.cards.first().cloned().expect("a copy");
         let question = CONTROLLER.choose(
             1,
             &Groups {
@@ -106,5 +107,20 @@ mod tests {
             Some(Entity::from_bits(10))
         );
         let _ = PlayerId(Entity::from_bits(1));
+        let single = ask(
+            &game,
+            &CONTROLLER.choose(
+                1,
+                &Groups {
+                    groups: vec![vec![one_copy]],
+                },
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            single.len(),
+            1,
+            "a group of one asks nothing and keeps its card"
+        );
     }
 }

@@ -4,7 +4,7 @@ use bevy::prelude::{Entity, MessageWriter, Query, ResMut, With};
 
 use crate::ATTRACTION;
 use crate::Attempt;
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::cards;
 use crate::events;
 use crate::rules;
@@ -40,7 +40,7 @@ pub fn r717_4_roll_to_visit() -> ScheduleConfigs<ScheduleSystem> {
 fn roll_to_visit(
     mut rolls: MessageWriter<Attempt<events::RollToVisit>>,
     mut rng: ResMut<rules::GameRng>,
-    game: Game,
+    game: GameToBeDeleted,
     attractions: Query<(Entity, &cards::Controller), With<cards::OnBattlefield>>,
     answers: rules::Rules,
 ) {

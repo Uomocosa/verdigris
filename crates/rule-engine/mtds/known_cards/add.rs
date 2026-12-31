@@ -1,8 +1,8 @@
 use magic_vocabulary::logic::CardDefinition;
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn add(known: &mut sdk::KnownCards, definition: CardDefinition) -> Result<(), String> {
+pub fn add(known: &mut plugins::KnownCards, definition: CardDefinition) -> Result<(), String> {
     if definition.name.is_empty() {
         return Err(String::from("a card with no name cannot be added"));
     }
@@ -27,7 +27,7 @@ pub fn add(known: &mut sdk::KnownCards, definition: CardDefinition) -> Result<()
 mod tests {
     use magic_vocabulary::logic::CardDefinition;
 
-    use crate::sdk::KnownCards;
+    use crate::plugins::KnownCards;
     use crate::testing::GRIZZLY_BEARS;
 
     use super::add;

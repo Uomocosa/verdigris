@@ -1,9 +1,9 @@
 use magic_vocabulary::logic::{Action, ComponentIdentity as _, Outcome};
 use magic_vocabulary::terms;
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn validate(wasm: &sdk::WasmRule, outcome: &Outcome) -> Result<(), String> {
+pub fn validate(wasm: &plugins::WasmRule, outcome: &Outcome) -> Result<(), String> {
     for action in &outcome.actions {
         match action {
             Action::ChangeNumber { number, .. } if *number != terms::Life::ID => {
@@ -35,7 +35,7 @@ mod tests {
     use magic_vocabulary::logic::{Action, ComponentIdentity as _, Outcome};
     use magic_vocabulary::terms;
 
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
 
     use super::validate;
 

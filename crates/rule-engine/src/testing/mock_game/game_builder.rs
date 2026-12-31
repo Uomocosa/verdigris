@@ -8,8 +8,8 @@ use crate::GRAVEYARD;
 use crate::LIBRARY;
 use crate::cards;
 use crate::players;
+use crate::plugins;
 use crate::rules;
-use crate::sdk;
 use crate::testing;
 use crate::turns;
 use crate::zones;
@@ -18,7 +18,7 @@ pub struct GameBuilder {
     pub(crate) turn_number: u32,
     pub(crate) step: turns::Step,
     pub(crate) seed: u64,
-    pub(crate) plugins: Vec<sdk::Plugin>,
+    pub(crate) plugins: Vec<plugins::Plugin>,
 }
 
 impl Default for GameBuilder {
@@ -40,7 +40,7 @@ impl GameBuilder {
     }
 
     #[must_use]
-    pub fn plugins(mut self, plugins: &[sdk::Plugin]) -> Self {
+    pub fn plugins(mut self, plugins: &[plugins::Plugin]) -> Self {
         self.plugins.extend_from_slice(plugins);
         self
     }

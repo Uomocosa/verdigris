@@ -3,7 +3,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Entity, MessageWriter, Query, With};
 
 use crate::Attempt;
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::cards;
 use crate::events;
 use crate::rules;
@@ -22,7 +22,7 @@ pub fn r502_3_untap() -> ScheduleConfigs<ScheduleSystem> {
 
 fn untap(
     mut untaps: MessageWriter<Attempt<events::Untap>>,
-    game: Game,
+    game: GameToBeDeleted,
     tapped: Query<(Entity, &cards::Controller), With<cards::Tapped>>,
     phased_out: Query<(), With<cards::PhasedOut>>,
 ) {

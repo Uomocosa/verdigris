@@ -423,7 +423,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
 mod tests {
     use serde::Deserialize;
 
-    use crate::sdk;
+    use crate::plugins;
     use crate::testing;
 
     #[test]
@@ -442,7 +442,7 @@ mod tests {
             let mut deserializer = postcard::Deserializer::from_bytes(&bytes);
             let limited: Result<magic_vocabulary::logic::CardDefinition, postcard::Error> =
                 magic_vocabulary::logic::CardDefinition::deserialize(
-                    sdk::DepthLimitedDeserializer::new(&mut deserializer),
+                    plugins::DepthLimitedDeserializer::new(&mut deserializer),
                 );
             assert_eq!(
                 limited.unwrap(),

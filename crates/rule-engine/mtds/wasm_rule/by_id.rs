@@ -12,7 +12,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
     use magic_vocabulary::events;
     use magic_vocabulary::logic::EventById;
     use magic_vocabulary::logic::event::Event as _;

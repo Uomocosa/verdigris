@@ -1,12 +1,12 @@
 use magic_vocabulary::logic::event::Event as _;
 use magic_vocabulary::logic::{Action, Outcome, PutObjects};
 
+use crate::plugins;
 use crate::rules;
-use crate::sdk;
 
 pub fn carry_outcome(
-    actor: &mut sdk::Actor,
-    carried: (Outcome, Vec<sdk::PendingQuestion>),
+    actor: &mut plugins::Actor,
+    carried: (Outcome, Vec<plugins::PendingQuestion>),
     cause: rules::EventId,
 ) {
     let (outcome, questions) = carried;
@@ -40,8 +40,8 @@ mod tests {
 
     use crate::Attempt;
     use crate::events;
+    use crate::plugins::Actor;
     use crate::rules;
-    use crate::sdk::Actor;
     use crate::testing::*;
 
     use super::carry_outcome;

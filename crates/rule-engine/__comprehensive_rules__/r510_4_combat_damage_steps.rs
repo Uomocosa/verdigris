@@ -4,7 +4,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, Has, ParamSet, Query, ResMut};
 
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::cards;
 use crate::events;
 use crate::rules;
@@ -38,7 +38,7 @@ pub fn r510_4_combat_damage_steps() -> ScheduleConfigs<ScheduleSystem> {
 
 fn the_first_combat_damage_step(
     mut commands: Commands,
-    mut game_and_answers: ParamSet<(GameMut, rules::Rules)>,
+    mut game_and_answers: ParamSet<(GameMutToBeDeleted, rules::Rules)>,
     mut participants: ResMut<turns::CombatDamageParticipants>,
     combatants: Query<Entity, cards::InCombat>,
 ) {

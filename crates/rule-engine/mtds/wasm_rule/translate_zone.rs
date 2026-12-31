@@ -1,8 +1,8 @@
 use magic_vocabulary::terms::{ArgRef, PlayerId, Zone};
 
-use crate::sdk;
+use crate::plugins;
 
-pub fn translate_zone(wasm: &sdk::WasmRule, zone: Zone) -> Result<Zone, String> {
+pub fn translate_zone(wasm: &plugins::WasmRule, zone: Zone) -> Result<Zone, String> {
     match zone {
         Zone::Owned { name, of } => Ok(Zone::Owned {
             name,
@@ -25,7 +25,7 @@ mod tests {
     use magic_vocabulary::terms::Zone;
 
     use crate::players;
-    use crate::sdk::WasmRule;
+    use crate::plugins::WasmRule;
 
     use super::translate_zone;
 

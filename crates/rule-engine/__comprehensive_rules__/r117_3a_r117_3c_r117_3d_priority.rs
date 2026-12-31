@@ -1,6 +1,6 @@
 use bevy::prelude::{MessageReader, MessageWriter};
 
-use crate::GameMut;
+use crate::GameMutToBeDeleted;
 use crate::actions;
 
 /// 117.3a The active player receives priority at the beginning of most steps and phases, after any
@@ -18,7 +18,7 @@ use crate::actions;
 pub fn r117_3a_r117_3c_r117_3d_priority(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
-    mut game: GameMut,
+    mut game: GameMutToBeDeleted,
 ) {
     for action in actions.read() {
         let holder = game.priority_holder().map(|holder| holder.id);

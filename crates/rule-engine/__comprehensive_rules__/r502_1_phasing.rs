@@ -4,7 +4,7 @@ use bevy::prelude::{Commands, Entity, MessageWriter, Query, With};
 
 use crate::Attempt;
 use crate::BATTLEFIELD;
-use crate::Game;
+use crate::GameToBeDeleted;
 use crate::cards;
 use crate::effects;
 use crate::events;
@@ -50,7 +50,7 @@ pub fn r502_1_phasing() -> ScheduleConfigs<ScheduleSystem> {
 fn phase_at_untap(
     mut commands: Commands,
     mut phase_ins: MessageWriter<Attempt<events::PhaseIn>>,
-    game: Game,
+    game: GameToBeDeleted,
     answers: rules::Rules,
     zones: zones::ZoneLookup,
     permanents: Query<

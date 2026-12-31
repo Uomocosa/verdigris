@@ -4,10 +4,10 @@ use bevy::prelude::{Entity, ParamSet};
 use verdigris_plugin::GuestQuestion;
 
 use crate::players;
-use crate::rules;
-use crate::sdk::{
+use crate::plugins::{
     Actor, GameSnapshot, PendingQuestion, WasmRule, traits::into_outcome::IntoOutcome,
 };
+use crate::rules;
 
 pub fn game_rule<F, Out>(
     mut rule: F,
