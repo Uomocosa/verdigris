@@ -216,3 +216,14 @@ pub const GOLD_WASH: u32 = 0xc9a2_4a1f;
 
 /// Fully opaque gold rim, used for the selected row dot and hover borders (RRGGBBAA).
 pub const GOLD_SOLID: u32 = 0xc9a2_4aff;
+
+/// Estimated width of one Inter character, in em: how button and list
+/// labels are measured before they are drawn.
+pub const CHAR_WIDTH_EM: f32 = 0.56;
+
+/// Font size of a list line, in design pixels.
+pub const LIST_TEXT_SIZE: f32 = 14.0;
+
+/// Side space a list line needs beyond its text, in design pixels: the
+/// panel padding plus the line padding on both sides.
+pub const LIST_SIDE_PADDING: f32 = 52.0;

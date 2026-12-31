@@ -16,14 +16,16 @@ pub fn middle_items(board: &View, layout: &BoardLayout, drawn_cards: &[u64]) -> 
                     && candidate.card.is_none_or(|card| !drawn_cards.contains(&card)))
         })
         .collect();
+    let texts: Vec<String> = middle.iter().map(|candidate| candidate.text.clone()).collect();
+    let rects = BoardView::middle_list_rects(layout, &texts);
     middle
         .iter()
-        .enumerate()
-        .map(|(index, candidate)| Clickable {
+        .zip(rects)
+        .map(|(candidate, rect)| Clickable {
             name: candidate.text.clone(),
             place: ClickPlace::List,
             card: candidate.card,
-            rect: BoardView::middle_list_line_rect(layout, index, middle.len()),
+            rect,
             move_number: Some(candidate.number),
         })
         .collect()

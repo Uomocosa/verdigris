@@ -34,7 +34,7 @@ impl MagicMatch {
             hidden_ids: std::collections::BTreeMap::new(),
             hidden_rng: seed ^ 0xE703_7ED1_A0B4_28DB,
         };
-        game.settle(None);
+        game.settle();
         Ok(game)
     }
 
@@ -124,7 +124,7 @@ impl MagicMatch {
     ) -> Result<(EngineHost, u32), MatchError> {
     }
 
-    pub(crate) fn settle(&mut self, viewer: Option<u32>) {}
+    pub(crate) fn settle(&mut self) {}
 
     pub(crate) fn offered_moves(
         &mut self,

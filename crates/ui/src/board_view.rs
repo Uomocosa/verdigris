@@ -579,18 +579,15 @@ impl BoardView {
     pub(crate) fn stack_item_rect(layout: &BoardLayout, index: usize) -> layout::Rect {}
     #[must_use]
     pub(crate) fn concede_rect(layout: &BoardLayout) -> layout::Rect {}
-    pub(crate) fn card_menu_line_rect(
+    pub(crate) fn card_menu_rects(
         layout: &BoardLayout,
         card_rect: layout::Rect,
-        index: usize,
-    ) -> layout::Rect {
+        texts: &[String],
+    ) -> Vec<layout::Rect> {
     }
-    pub(crate) fn middle_list_line_rect(
-        layout: &BoardLayout,
-        index: usize,
-        count: usize,
-    ) -> layout::Rect {
-    }
+    pub(crate) fn middle_list_rects(layout: &BoardLayout, texts: &[String]) -> Vec<layout::Rect> {}
+    pub(crate) fn needed_list_width(layout: &BoardLayout, texts: &[String]) -> f32 {}
+    pub(crate) fn list_wrapped_lines(layout: &BoardLayout, text: &str, width: f32) -> usize {}
     pub(crate) fn damage_receiver_rect(
         board: &View,
         layout: &BoardLayout,
@@ -1838,7 +1835,7 @@ mod tests {
             stack.y,
             12.0f32.mul_add(layout.scale, concede.y + concede.height)
         );
-        let line = BoardView::middle_list_line_rect(&layout, 0, 2);
+        let line = BoardView::middle_list_rects(&layout, &["one".to_owned(), "two".to_owned()])[0];
         assert_eq!(
             line.width,
             390.0 - 32.0,
@@ -2083,6 +2080,56 @@ mod tests {
             board.view.question,
             board.view.moves,
             board.toast
+        );
+        let layout = BoardLayout::from_viewport(1280.0, 800.0);
+        let mode_lines: Vec<String> = board
+            .view
+            .moves
+            .iter()
+            .filter(|candidate| candidate.text.starts_with("Barbed Lightning deals"))
+            .map(|candidate| candidate.text.clone())
+            .collect();
+        assert_eq!(
+            mode_lines.len(),
+            2,
+            "both modes are offered: {mode_lines:?}"
+        );
+        let width = BoardView::needed_list_width(&layout, &mode_lines);
+        assert!(
+            width > 290.0 && width <= 560.0,
+            "the mode list is as wide as its longest line needs, at most 560: {width}"
+        );
+        let rects = BoardView::clickables(&board.view, &layout, None, &[], false, &[]);
+        let mode_rects: Vec<&views::Clickable> =
+            rects.iter().filter(|item| mode_lines.contains(&item.name)).collect();
+        assert_eq!(mode_rects.len(), 2, "both mode lines are clickable");
+        for rect in &mode_rects {
+            assert_eq!(rect.rect.width, width, "the list is as wide as needed");
+            assert!(
+                rect.rect.x + rect.rect.width <= 1280.0,
+                "the list stays on the 1280 screen: {:?}",
+                rect.rect
+            );
+            assert_eq!(
+                rect.rect.height,
+                BoardView::list_line_height(&layout)
+                    * f32::from(
+                        u16::try_from(BoardView::list_wrapped_lines(&layout, &rect.name, width,))
+                            .unwrap_or(u16::MAX)
+                    ),
+                "a wrapped line grows: {}",
+                rect.name
+            );
+        }
+        let very_long = vec!["word ".repeat(40)];
+        assert_eq!(
+            BoardView::needed_list_width(&layout, &very_long),
+            560.0,
+            "a longer line is capped and wraps"
+        );
+        assert!(
+            BoardView::list_wrapped_lines(&layout, &very_long[0], 560.0) > 1,
+            "the capped line grows to two or more lines"
         );
         board
             .click_by_name("Barbed Lightning deals 3 damage to target creature")

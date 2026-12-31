@@ -2,7 +2,6 @@ use crate::{MagicMatch, View};
 
 pub fn view(game: &mut MagicMatch, seat: u32) -> View {
     let seat = seat.min(1);
-    game.settle(Some(seat));
     let board = game.host.snapshot(usize::try_from(seat).unwrap_or(0));
     let (numbered, offered) = game.offered_moves(seat, &board);
     if let Some(slot) = game.offered.get_mut(usize::try_from(seat).unwrap_or(0)) {
@@ -68,6 +67,72 @@ mod tests {
         assert!(
             hand_ids.iter().all(|id| !own_ids.contains(id)),
             "the other seat's names are not the real ids"
+        );
+    }
+
+    #[test]
+    fn both_seats_see_the_same_revision_and_asking_again_changes_nothing() {
+        use crate::MoveKind;
+
+        let decks = vec!["Green-Red".to_owned(), "Blue-Black".to_owned()];
+        let mut starting_seats_seen = Vec::new();
+        for seed in 0..60_u64 {
+            if starting_seats_seen.len() == 2 && seed >= 4 {
+                break;
+            }
+            let mut game =
+                MagicMatch::new(GameFormat::OneVsOne, &decks, seed).expect("a ready game");
+            if !starting_seats_seen.contains(&game.starting_seat) {
+                starting_seats_seen.push(game.starting_seat);
+            }
+            for step in 0..10 {
+                let mine = game.view(0);
+                let theirs = game.view(1);
+                assert_eq!(
+                    mine.revision, theirs.revision,
+                    "seed {seed} step {step}: the seats disagree on the revision"
+                );
+                assert_eq!(
+                    game.view(0).revision,
+                    mine.revision,
+                    "seed {seed} step {step}"
+                );
+                assert_eq!(
+                    game.view(1).revision,
+                    mine.revision,
+                    "seed {seed} step {step}"
+                );
+                let actor = mine.priority_seat.or(Some(mine.active_seat));
+                let Some(actor) = actor else {
+                    break;
+                };
+                let actor_view = game.view(actor);
+                if actor_view.is_game_over {
+                    break;
+                }
+                let Some(candidate) = actor_view
+                    .moves
+                    .iter()
+                    .find(|candidate| candidate.kind == MoveKind::Pass)
+                    .or_else(|| {
+                        actor_view
+                            .moves
+                            .iter()
+                            .find(|candidate| candidate.kind != MoveKind::Concede)
+                    })
+                else {
+                    break;
+                };
+                let (revision, number) = (actor_view.revision, candidate.number);
+                if game.take(actor, revision, &[number], &[]).is_err() {
+                    break;
+                }
+            }
+        }
+        assert_eq!(
+            starting_seats_seen.len(),
+            2,
+            "the seeds must start both seats: {starting_seats_seen:?}"
         );
     }
 }

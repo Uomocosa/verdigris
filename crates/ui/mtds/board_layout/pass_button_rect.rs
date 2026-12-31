@@ -9,10 +9,10 @@ pub fn pass_button_rect(layout: &layout::BoardLayout) -> layout::Rect {
             layout::RIGHT_COLUMN_WIDTH,
         ),
         layout::Orientation::Portrait => (
-            layout::PORTRAIT_QUIET_BUTTON_X,
+            layout::PORTRAIT_PASS_BUTTON_X,
             layout::PORTRAIT_PASS_BUTTON_Y,
             layout::HorizontalAnchor::Centre,
-            layout::PORTRAIT_QUIET_BUTTON_WIDTH,
+            layout::PORTRAIT_PASS_BUTTON_WIDTH,
         ),
     };
     let placed_point = layout.point(
@@ -49,7 +49,7 @@ mod tests {
         let rect = pass_button_rect(&portrait);
         assert_eq!(
             (rect.x, rect.y, rect.width, rect.height),
-            (414.0, 854.0, 170.0, 82.0)
+            (350.0, 854.0, 274.0, 82.0)
         );
     }
 }

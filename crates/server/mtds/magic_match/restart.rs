@@ -12,7 +12,7 @@ pub fn restart(game: &mut MagicMatch, seed: u64) {
         game.offered = [Vec::new(), Vec::new()];
         game.hidden_ids = BTreeMap::new();
         game.hidden_rng = seed ^ 0xE703_7ED1_A0B4_28DB;
-        game.settle(None);
+        game.settle();
     }
 }
 

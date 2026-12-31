@@ -7,9 +7,7 @@ pub fn set_auto_pass(game: &mut MagicMatch, seat: u32, enabled: bool) {
     if let Some(flag) = game.auto_pass.get_mut(usize::try_from(seat).unwrap_or(0)) {
         *flag = enabled;
     }
-    if enabled {
-        game.settle(Some(seat));
-    }
+    game.settle();
 }
 
 #[cfg(test)]

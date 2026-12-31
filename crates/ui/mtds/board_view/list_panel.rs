@@ -72,7 +72,7 @@ pub fn list_panel(
             div()
                 .id(("list-line", number))
                 .w_full()
-                .h(px(BoardView::list_line_height(layout)))
+                .min_h(px(BoardView::list_line_height(layout)))
                 .rounded(px(8.0 * scale))
                 .bg(rgba(if is_selected {
                     views::GOLD_WASH

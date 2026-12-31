@@ -38,7 +38,7 @@ pub fn take(
     game.perform_selected(seat, amounts, &selected)?;
     game.revision = game.revision.saturating_add(1);
     game.offered = [Vec::new(), Vec::new()];
-    game.settle(Some(seat));
+    game.settle();
     Ok(())
 }
 

@@ -32,6 +32,6 @@ mod tests {
                 < 0.01
         );
         let portrait = BoardLayout::from_viewport(800.0, 1280.0);
-        assert_eq!(right_column_x(&portrait), 592.0);
+        assert_eq!(right_column_x(&portrait), 632.0);
     }
 }

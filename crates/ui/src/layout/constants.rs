@@ -256,11 +256,18 @@ pub const PORTRAIT_TURN_WIDTH: f32 = 200.0;
 /// Design top of the portrait turn text.
 pub const PORTRAIT_TURN_TEXT_Y: f32 = 944.0;
 
-/// Design left edge of the portrait quiet buttons.
+/// Design left edge of the portrait attack button.
 pub const PORTRAIT_QUIET_BUTTON_X: f32 = 414.0;
 
-/// Design width of the portrait quiet buttons.
+/// Design width of the portrait attack button: its two wrapped lines fit.
 pub const PORTRAIT_QUIET_BUTTON_WIDTH: f32 = 170.0;
+
+/// Design left edge of the portrait pass button: wide enough that
+/// "something happens" fits at 12 real pixels with 6 pixels to spare.
+pub const PORTRAIT_PASS_BUTTON_X: f32 = 350.0;
+
+/// Design width of the portrait pass button.
+pub const PORTRAIT_PASS_BUTTON_WIDTH: f32 = 274.0;
 
 /// Design y of the first portrait quiet button.
 pub const PORTRAIT_PASS_BUTTON_Y: f32 = 854.0;
@@ -269,13 +276,13 @@ pub const PORTRAIT_PASS_BUTTON_Y: f32 = 854.0;
 pub const PORTRAIT_ATTACK_BUTTON_Y: f32 = 938.0;
 
 /// Design left edge of the portrait main button.
-pub const PORTRAIT_MAIN_BUTTON_X: f32 = 592.0;
+pub const PORTRAIT_MAIN_BUTTON_X: f32 = 632.0;
 
 /// Design y of the portrait main button.
 pub const PORTRAIT_MAIN_BUTTON_Y: f32 = 854.0;
 
 /// Design width of the portrait main button.
-pub const PORTRAIT_MAIN_BUTTON_WIDTH: f32 = 180.0;
+pub const PORTRAIT_MAIN_BUTTON_WIDTH: f32 = 140.0;
 
 /// Design height of the portrait main button.
 pub const PORTRAIT_MAIN_BUTTON_HEIGHT: f32 = 84.0;
@@ -400,8 +407,11 @@ pub const PORTRAIT_STACK_X: f32 = 16.0;
 /// Design top of the stack panel in portrait.
 pub const PORTRAIT_STACK_TOP: f32 = 214.0;
 
-/// Design width of the middle list panel in landscape.
+/// Least design width of a list panel in landscape.
 pub const LIST_WIDTH: f32 = 290.0;
+
+/// Most design width of a list panel: a longer line wraps inside it.
+pub const LIST_MAX_WIDTH: f32 = 560.0;
 
 /// Design centre x of the middle list in landscape.
 pub const LIST_CENTRE_X: f32 = 640.0;
@@ -409,11 +419,8 @@ pub const LIST_CENTRE_X: f32 = 640.0;
 /// Design centre y of the middle list in landscape.
 pub const LIST_CENTRE_Y: f32 = 400.0;
 
-/// Design width of the middle list in portrait: the screen minus 32.
-pub const PORTRAIT_LIST_WIDTH: f32 = 768.0;
-
-/// Design width of the small list beside a card.
-pub const CARD_MENU_WIDTH: f32 = 240.0;
+/// Least design width of the small list beside a card.
+pub const CARD_MENU_WIDTH: f32 = 290.0;
 
 /// Design gap between a card and the small list beside it.
 pub const CARD_MENU_GAP: f32 = 10.0;

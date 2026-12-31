@@ -35,12 +35,14 @@ pub fn menu_items(
                     )
             })
             .collect();
-        for (index, candidate) in moves.iter().enumerate() {
+        let texts: Vec<String> = moves.iter().map(|candidate| candidate.text.clone()).collect();
+        let rects = BoardView::card_menu_rects(layout, card_rect, &texts);
+        for (candidate, rect) in moves.iter().zip(rects) {
             lines.push(Clickable {
                 name: candidate.text.clone(),
                 place: ClickPlace::List,
                 card: Some(menu),
-                rect: BoardView::card_menu_line_rect(layout, card_rect, index),
+                rect,
                 move_number: Some(candidate.number),
             });
         }

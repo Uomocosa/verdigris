@@ -57,6 +57,8 @@ impl ActionBar {
 
     pub(crate) fn quiet_text_size(label: &str, box_width: f32, scale: f32) -> f32 {}
 
+    pub(crate) fn quiet_lines(label: &str, box_width: f32, scale: f32) -> Vec<String> {}
+
     pub(crate) fn quiet_shadows(scale: f32) -> Vec<gpui::BoxShadow> {}
 
     pub(crate) fn quiet_button(

@@ -13,7 +13,7 @@ pub fn quiet_button(
     scale: f32,
 ) -> AnyElement {
     let enabled = ActionBar::clickable(handler.as_ref());
-    let mut element = div()
+    let element = div()
         .id(label)
         .absolute()
         .left(px(rect.x))
@@ -28,14 +28,21 @@ pub fn quiet_button(
         ))
         .shadow(ActionBar::quiet_shadows(scale))
         .flex()
+        .flex_col()
         .items_center()
         .justify_center()
-        .px(px(8.0 * scale))
+        .px(px(if scale < 1.0 { 6.0 } else { 8.0 * scale }))
         .font_family("Inter")
         .font_weight(FontWeight::SEMIBOLD)
         .text_size(px(ActionBar::quiet_text_size(label, rect.width, scale)))
-        .text_color(rgb(0x00ff_ffff))
-        .child(label);
+        .text_color(rgb(0x00ff_ffff));
+    let mut element = {
+        let mut with_lines = element;
+        for line in ActionBar::quiet_lines(label, rect.width, scale) {
+            with_lines = with_lines.child(line);
+        }
+        with_lines
+    };
     if enabled {
         element = element.on_click(
             move |event: &ClickEvent, window: &mut Window, app: &mut gpui::App| {
