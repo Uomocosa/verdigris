@@ -14,6 +14,7 @@ pub fn questions_of(waiting: &Waiting) -> Vec<GuestQuestion> {
                 .collect::<Result<Vec<u32>, _>>()
                 .ok()?;
             Some(GuestQuestion {
+                id: pending.id,
                 player,
                 count: pending.count,
                 among,
@@ -36,6 +37,7 @@ mod tests {
     fn test_usage() {
         let waiting = Waiting {
             questions: vec![PendingQuestion {
+                id: magic_vocabulary::terms::ChoiceId("test/choice"),
                 player: terms::PlayerId(Entity::from_bits(2)),
                 count: 1,
                 among: vec![Entity::from_bits(10)],

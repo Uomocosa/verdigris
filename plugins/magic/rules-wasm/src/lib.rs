@@ -1,5 +1,5 @@
 use magic_engine::Game;
-use magic_vocabulary::events::Mill;
+use magic_vocabulary::events::{GainLife, LoseLife, Mill, Untap};
 use magic_vocabulary::logic::event::Event as _;
 use magic_vocabulary::terms::EventId;
 use verdigris_plugin::{Call, Guest};
@@ -26,6 +26,25 @@ pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
     } else if call.events.iter().any(|event| event.id == EventId("704.5k/world-rule")) {
         Guest::game::<Game, _>(&call_bytes, |game: &Game| {
             Ok(magic_rules::comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule(game))
+        })
+    } else if call.events.iter().any(|event| event.id == EventId("507.1")) {
+        Guest::game::<Game, _>(
+            &call_bytes,
+            magic_rules::comprehensive_rules::r507_1_choose_defending_player::
+                r507_1_choose_defending_player,
+        )
+    } else if call.events.iter().any(|event| event.id == Untap::ID) {
+        Guest::per_event::<Untap, Game, _>(
+            &call_bytes,
+            magic_rules::comprehensive_rules::r701_26b_untap::r701_26b_untap,
+        )
+    } else if call
+        .events
+        .iter()
+        .any(|event| event.id == LoseLife::ID || event.id == GainLife::ID)
+    {
+        Guest::game_and_events::<Game, _>(&call_bytes, |_game: &Game, events: &verdigris_plugin::Events| {
+            Ok(magic_rules::comprehensive_rules::r119_3_life_loss::r119_3_life_loss(events))
         })
     } else if call.events.iter().any(|event| event.id == Mill::ID) {
         Guest::per_event::<Mill, Game, _>(

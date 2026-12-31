@@ -85,7 +85,7 @@ pub fn defending_player_rule(
     if opponents.len() < 2 {
         return Ok(Outcome::nothing());
     }
-    let chosen = game.ask_one_of(active.id, &opponents)?;
+    let chosen = game.ask_one_of(magic_vocabulary::terms::ChoiceId("507.1"), active.id, &opponents)?;
     Ok(Outcome {
         actions: vec![magic_vocabulary::logic::Action::becomes(
             chosen.0,
@@ -113,7 +113,7 @@ pub fn mill_asking_rule(
         if among.is_empty() {
             continue;
         }
-        let chosen = game.ask_one_of(mill.player, &among)?;
+        let chosen = game.ask_one_of(magic_vocabulary::terms::ChoiceId("test/mill-choice"), mill.player, &among)?;
         outcomes.push(put(vec![chosen.0]).into(EXILE.of(OWNER)));
     }
     Ok(outcomes.into_iter().collect())

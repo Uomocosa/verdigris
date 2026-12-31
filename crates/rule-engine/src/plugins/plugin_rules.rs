@@ -1,3 +1,4 @@
+use crate::rules::bevy_systems::trace_resolve::trace_resolve;
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::system::IntoSystem;
 use bevy::prelude::App;
@@ -114,6 +115,18 @@ impl PluginRules {
         }
     }
 
+    pub(crate) fn add_after_untap<C, M>(
+        app: &mut App,
+        schedule: plugins::RuleSchedule,
+        system: C,
+        set: &'static str,
+    ) where
+        C: bevy::ecs::schedule::IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, M>,
+    {
+        let after = system.after(trace_resolve::<events::Untap>);
+        Self::add_to_schedule(app, schedule, after, set);
+    }
+
     pub(crate) fn carry_performed<S, Out, Marker>(
         app: &mut App,
         schedule: plugins::RuleSchedule,
@@ -173,6 +186,12 @@ impl PluginRules {
                 system.pipe(
                     plugins::bevy_systems::carry_events::carry_events::<events::Destroy, Out>,
                 ),
+                set,
+            ),
+            "untap" => Self::add_after_untap(
+                app,
+                schedule,
+                system.pipe(plugins::bevy_systems::carry_untaps::carry_untaps::<Out>),
                 set,
             ),
             "sacrifice" => Self::add_to_schedule(

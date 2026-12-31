@@ -56,6 +56,7 @@ where
     let mut answers = Vec::new();
     for stored in snapshot.answers() {
         answers.push(GuestAnswer {
+            id: stored.id,
             player: handle_for(*stored.player),
             among: stored.among.iter().map(|entity| handle_for(*entity)).collect(),
             chosen: vec![handle_for(stored.chosen)],

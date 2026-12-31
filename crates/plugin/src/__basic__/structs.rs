@@ -6,6 +6,7 @@ use magic_vocabulary::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingQuestion {
+    pub id: terms::ChoiceId,
     pub player: terms::PlayerId,
     pub count: u32,
     pub among: Vec<Entity>,
@@ -18,6 +19,7 @@ pub struct Waiting {
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct GuestQuestion {
+    pub id: terms::ChoiceId,
     pub player: u32,
     pub count: u32,
     pub among: Vec<u32>,
@@ -25,6 +27,7 @@ pub struct GuestQuestion {
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct GuestAnswer {
+    pub id: terms::ChoiceId,
     pub player: u32,
     pub among: Vec<u32>,
     pub chosen: Vec<u32>,

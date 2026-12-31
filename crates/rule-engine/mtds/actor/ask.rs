@@ -1,13 +1,12 @@
 use std::collections::BTreeSet;
 
-use crate::LEGEND;
 use crate::actions;
 use crate::plugins::{Actor, PendingQuestion};
 use bevy::prelude::Entity;
 
 pub fn ask(actor: &mut Actor, question: &PendingQuestion) {
     actor.asks.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
-        id: LEGEND,
+        id: question.id,
         player: question.player,
         source: None,
         among: actions::Candidates::Fixed(
@@ -37,6 +36,7 @@ mod tests {
         let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         let object: Entity = *bears;
         let question = PendingQuestion {
+            id: magic_vocabulary::terms::ChoiceId("test/choice"),
             player: p1.id,
             count: 1,
             among: vec![object],

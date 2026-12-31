@@ -49,6 +49,7 @@ impl Game {
 
     pub fn ask_one_of(
         &self,
+        id: terms::ChoiceId,
         player: terms::PlayerId,
         among: &[terms::PlayerId],
     ) -> Result<terms::PlayerId, Waiting> {
@@ -197,6 +198,7 @@ mod tests {
         assert!(waiting.outcome.is_empty());
         let answered = Game {
             answers: vec![GuestAnswer {
+                id: magic_vocabulary::terms::ChoiceId("704.5j"),
                 player: 1,
                 among: vec![10, 11],
                 chosen: vec![10],

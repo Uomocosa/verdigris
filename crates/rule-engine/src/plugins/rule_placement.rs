@@ -688,7 +688,7 @@ const PLACEMENTS: &[PlacementRow] = &[
     (
         "701.26b",
         RuleSchedule::Update,
-        RuleCarry::Generic,
+        RuleCarry::Performed("untap"),
         &[("701.26b", RuleSchedule::Update)],
     ),
     (

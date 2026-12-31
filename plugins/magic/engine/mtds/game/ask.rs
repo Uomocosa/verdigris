@@ -17,7 +17,8 @@ pub fn ask(game: &Game, question: &Question) -> Result<Vec<terms::Card>, Waiting
         }
         let controller = first.controller();
         let found = game.answers.iter().find(|answer| {
-            u64::from(answer.player) == controller.to_bits()
+            answer.id == terms::ChoiceId("704.5j")
+                && u64::from(answer.player) == controller.to_bits()
                 && answer.among.len() == group.len()
                 && answer.among.iter().all(|handle| {
                     group.iter().any(|card| card.entity.to_bits() == u64::from(*handle))
@@ -32,6 +33,7 @@ pub fn ask(game: &Game, question: &Question) -> Result<Vec<terms::Card>, Waiting
                 }
             }
             None => missing.push(PendingQuestion {
+                id: terms::ChoiceId("704.5j"),
                 player: controller,
                 count: question.count,
                 among: group.iter().map(|card| card.entity).collect(),
@@ -97,6 +99,7 @@ mod tests {
             Some(1)
         );
         game.answers.push(GuestAnswer {
+            id: magic_vocabulary::terms::ChoiceId("704.5j"),
             player: 1,
             among: vec![10, 11],
             chosen: vec![10],

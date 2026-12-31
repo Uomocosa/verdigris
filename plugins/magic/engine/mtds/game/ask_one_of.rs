@@ -7,6 +7,7 @@ use verdigris_plugin::Waiting;
 
 pub fn ask_one_of(
     game: &Game,
+    id: terms::ChoiceId,
     player: terms::PlayerId,
     among: &[terms::PlayerId],
 ) -> Result<terms::PlayerId, Waiting> {
@@ -19,7 +20,8 @@ pub fn ask_one_of(
         .answers
         .iter()
         .find(|answer| {
-            u64::from(answer.player) == player.to_bits()
+            answer.id == id
+                && u64::from(answer.player) == player.to_bits()
                 && answer.among.len() == among.len()
                 && answer.among.iter().all(|handle| {
                     among.iter().any(|candidate| candidate.to_bits() == u64::from(*handle))
@@ -30,6 +32,7 @@ pub fn ask_one_of(
         || {
             Err(Waiting {
                 questions: vec![PendingQuestion {
+                    id,
                     player,
                     count: 1,
                     among: among.iter().map(|candidate| **candidate).collect(),
@@ -59,22 +62,29 @@ mod tests {
         ];
         let mut game = Game::default();
         assert_eq!(
-            ask_one_of(&game, chooser, &opponents[..1]),
+            ask_one_of(
+                &game,
+                terms::ChoiceId("test/choice"),
+                chooser,
+                &opponents[..1]
+            ),
             Ok(opponents[0])
         );
-        let waiting = ask_one_of(&game, chooser, &opponents).unwrap_err();
+        let waiting =
+            ask_one_of(&game, terms::ChoiceId("test/choice"), chooser, &opponents).unwrap_err();
         assert_eq!(waiting.questions.len(), 1);
         assert_eq!(
             waiting.questions.first().map(|pending| pending.player),
             Some(chooser)
         );
         game.answers.push(GuestAnswer {
+            id: terms::ChoiceId("test/choice"),
             player: 2,
             among: vec![1, 3],
             chosen: vec![3],
         });
         assert_eq!(
-            ask_one_of(&game, chooser, &opponents),
+            ask_one_of(&game, terms::ChoiceId("test/choice"), chooser, &opponents),
             Ok(terms::PlayerId(Entity::from_bits(3)))
         );
     }

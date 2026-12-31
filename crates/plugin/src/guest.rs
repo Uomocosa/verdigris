@@ -53,6 +53,7 @@ mod tests {
     fn test_usage() {
         let waiting = Waiting {
             questions: vec![PendingQuestion {
+                id: magic_vocabulary::terms::ChoiceId("test/choice"),
                 player: terms::PlayerId(Entity::from_bits(2)),
                 count: 1,
                 among: vec![Entity::from_bits(10), Entity::from_bits(11)],

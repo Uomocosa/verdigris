@@ -46,6 +46,7 @@ mod tests {
             }
             Err(Waiting {
                 questions: vec![PendingQuestion {
+                    id: terms::ChoiceId("test/choice"),
                     player: terms::PlayerId(Entity::from_bits(2)),
                     count: 1,
                     among: vec![Entity::from_bits(1), Entity::from_bits(3)],

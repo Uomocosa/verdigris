@@ -45,6 +45,7 @@ mod tests {
         );
         let waiting = Waiting {
             questions: vec![PendingQuestion {
+                id: magic_vocabulary::terms::ChoiceId("test/choice"),
                 player: players::PlayerId(Entity::PLACEHOLDER),
                 count: 1,
                 among: vec![Entity::PLACEHOLDER],

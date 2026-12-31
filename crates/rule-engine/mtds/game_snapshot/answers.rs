@@ -9,6 +9,7 @@ pub fn answers(snapshot: &plugins::GameSnapshot) -> Vec<StoredAnswer> {
     inner
         .iter()
         .map(|stored| StoredAnswer {
+            id: stored.id,
             player: stored.player,
             among: stored.among.clone(),
             chosen: stored.chosen,

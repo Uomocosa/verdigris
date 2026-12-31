@@ -8,7 +8,10 @@ use crate::Rule;
 use crate::RuleSet;
 use crate::comprehensive_rules;
 use crate::history;
+use crate::plugins;
 use crate::rules;
+use magic_rules::comprehensive_rules::r507_1_choose_defending_player::r507_1_choose_defending_player;
+use magic_vocabulary::logic::Step;
 
 pub fn add_step_started_systems(app: &mut App) {
     app.add_systems(
@@ -67,10 +70,7 @@ pub fn add_step_started_systems(app: &mut App) {
     );
     app.add_systems(
         Update,
-        (Attempt::<events::Untap>::resolved_by(
-            comprehensive_rules::r701_26b_untap::r701_26b_untap,
-        )
-        .in_set(Rule("701.26b")),)
+        (plugins::bevy_systems::untap_system::untap_system(),)
             .after(RuleSet::StepStarted)
             .before(RuleSet::Cleanup),
     );
@@ -78,16 +78,24 @@ pub fn add_step_started_systems(app: &mut App) {
         Update,
         (
             (
-                comprehensive_rules::r506_1_combat_phase::r506_1_combat_phase().in_set(Rule("506.1")),
-                comprehensive_rules::r506_2_defending_player::r506_2_defending_player().in_set(Rule("506.2")),
-                comprehensive_rules::r507_1_choose_defending_player::r507_1_choose_defending_player(
+                comprehensive_rules::r506_1_combat_phase::r506_1_combat_phase()
+                    .in_set(Rule("506.1")),
+                comprehensive_rules::r506_2_defending_player::r506_2_defending_player()
+                    .in_set(Rule("506.2")),
+                plugins::bevy_systems::step_rule::step_rule(
+                    r507_1_choose_defending_player,
+                    "507.1",
+                    Step::BeginningOfCombat,
                 )
                 .in_set(Rule("507.1")),
             )
                 .chain(),
-            comprehensive_rules::r506_4_leaves_the_battlefield::r506_4_leaves_the_battlefield.in_set(Rule("506.4")),
-            comprehensive_rules::r511_3_end_of_combat_ends::r511_3_end_of_combat_ends().in_set(Rule("511.3")),
-            comprehensive_rules::r500_5_until_end_of_combat::r500_5_until_end_of_combat().in_set(Rule("500.5")),
+            comprehensive_rules::r506_4_leaves_the_battlefield::r506_4_leaves_the_battlefield
+                .in_set(Rule("506.4")),
+            comprehensive_rules::r511_3_end_of_combat_ends::r511_3_end_of_combat_ends()
+                .in_set(Rule("511.3")),
+            comprehensive_rules::r500_5_until_end_of_combat::r500_5_until_end_of_combat()
+                .in_set(Rule("500.5")),
         )
             .in_set(RuleSet::StepStarted),
     );
@@ -121,7 +129,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(54)
+            Some(53)
         );
         for rule in ["500.4", "502.3", "701.26b", "506.4", "730.1"] {
             assert!(matches!(

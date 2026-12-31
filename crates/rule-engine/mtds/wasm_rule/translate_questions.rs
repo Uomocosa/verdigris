@@ -15,6 +15,7 @@ pub fn translate_questions(
             among.push(wasm.translate_entity(Entity::from_bits(u64::from(handle)))?);
         }
         questions.push(plugins::PendingQuestion {
+            id: question.id,
             player: players::PlayerId(
                 wasm.translate_entity(Entity::from_bits(u64::from(question.player)))?,
             ),
@@ -44,6 +45,7 @@ mod tests {
         let questions = translate_questions(
             &wasm,
             vec![GuestQuestion {
+                id: magic_vocabulary::terms::ChoiceId("test/choice"),
                 player: handle,
                 count: 1,
                 among: vec![object_handle],
@@ -63,6 +65,7 @@ mod tests {
             translate_questions(
                 &wasm,
                 vec![GuestQuestion {
+                    id: magic_vocabulary::terms::ChoiceId("test/choice"),
                     player: 424_242,
                     count: 1,
                     among: Vec::new(),

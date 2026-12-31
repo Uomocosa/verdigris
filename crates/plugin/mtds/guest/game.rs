@@ -38,6 +38,7 @@ mod tests {
         fn asks(_game: &String) -> Result<Outcome, Waiting> {
             Err(Waiting {
                 questions: vec![PendingQuestion {
+                    id: terms::ChoiceId("test/choice"),
                     player: terms::PlayerId(Entity::from_bits(1)),
                     count: 1,
                     among: vec![Entity::from_bits(10), Entity::from_bits(11)],

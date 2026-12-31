@@ -15,6 +15,7 @@ const ADDED_SETS: &[(&str, &str)] = &[
     ("discard", "added-discard"),
     ("destroy", "added-destroy"),
     ("sacrifice", "added-sacrifice"),
+    ("untap", "added-untap"),
 ];
 
 pub fn install_wasm(
@@ -57,6 +58,13 @@ pub fn install_wasm(
         "destroy" => {
             plugins::PluginRules::add_event_wasm::<events::Destroy>(app, schedule, set, guest);
         }
+        "untap" => plugins::PluginRules::add_after_untap(
+            app,
+            schedule,
+            plugins::WasmGuests::system_for::<events::Untap>(guest)
+                .pipe(plugins::bevy_systems::carry_untaps::carry_untaps::<plugins::CarriedOutcome>),
+            set,
+        ),
         "sacrifice" => {
             plugins::PluginRules::add_event_wasm::<events::Sacrifice>(app, schedule, set, guest);
         }

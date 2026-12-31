@@ -12,7 +12,8 @@ pub fn forget_asked(snapshot: &plugins::GameSnapshot, asked: &[plugins::PendingQ
         asked.iter().map(|question| question.among.clone()).collect();
     inner.retain(|stored| {
         !asked.iter().zip(&asked_among).any(|(question, among)| {
-            *question.player == *stored.player
+            question.id == stored.id
+                && *question.player == *stored.player
                 && among.len() == stored.among.len()
                 && among.iter().all(|entity| stored.among.contains(entity))
         })
@@ -47,6 +48,7 @@ mod tests {
                     let store = snapshot.answers.single_inner().expect("the answer store");
                     store.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(
                         StoredAnswer {
+                            id: magic_vocabulary::terms::ChoiceId("test/choice"),
                             player: p1.id,
                             among: vec![*first, *second],
                             chosen: *first,
@@ -57,6 +59,7 @@ mod tests {
                 forget_asked(
                     &snapshot,
                     &[PendingQuestion {
+                        id: magic_vocabulary::terms::ChoiceId("test/choice"),
                         player: magic_vocabulary::terms::PlayerId(*p1.id),
                         count: 1,
                         among: vec![*second, *first],

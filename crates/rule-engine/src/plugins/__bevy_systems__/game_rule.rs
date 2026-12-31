@@ -71,6 +71,7 @@ where
                     .collect::<Result<Vec<u32>, _>>(),
             ) {
                 (Ok(player), Ok(among)) => guest_questions.push(GuestQuestion {
+                    id: question.id,
                     player,
                     count: question.count,
                     among,

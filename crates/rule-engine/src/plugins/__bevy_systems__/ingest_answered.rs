@@ -1,7 +1,6 @@
 use bevy::prelude::{MessageReader, Query};
 
 use crate::AnswerStore;
-use crate::LEGEND;
 use crate::StoredAnswer;
 use crate::actions;
 
@@ -17,9 +16,6 @@ pub fn ingest_answered(
         let actions::Choice::Pick(choice) = &message.choice else {
             continue;
         };
-        if choice.id != LEGEND {
-            continue;
-        }
         let actions::Action::Choose(chosen) = &message.answer else {
             continue;
         };
@@ -27,6 +23,7 @@ pub fn ingest_answered(
             continue;
         };
         inner.push(StoredAnswer {
+            id: choice.id,
             player: choice.player,
             among: choice.fixed().into_iter().flatten().copied().collect(),
             chosen,

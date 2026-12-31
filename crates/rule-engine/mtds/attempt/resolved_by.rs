@@ -31,7 +31,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let configs =
-            resolved_by::<events::Untap, _>(comprehensive_rules::r701_26b_untap::r701_26b_untap);
+            resolved_by::<events::Tap, _>(comprehensive_rules::r701_26a_tap::r701_26a_tap);
         let ScheduleConfigs::Configs {
             configs, metadata, ..
         } = configs
