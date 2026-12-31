@@ -95,6 +95,8 @@ pub fn fan_card_face(
     );
     if is_hidden {
         div().opacity(0.0).child(face).into_any_element()
+    } else if card.is_dimmed() {
+        div().opacity(0.62).child(face).into_any_element()
     } else {
         face.into_any_element()
     }

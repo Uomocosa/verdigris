@@ -22,6 +22,7 @@ pub fn view(game: &mut MagicMatch, seat: u32) -> View {
             if name != "card"
                 && (question.text == "Choose a target"
                     || question.text == "Choose a number"
+                    || question.text.ends_with("mode")
                     || question.text.ends_with("modes"))
             {
                 question.text = format!("{} for {name}", question.text);

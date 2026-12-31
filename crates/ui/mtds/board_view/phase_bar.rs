@@ -2,7 +2,6 @@ use gpui::{FontWeight, IntoElement, ParentElement, Styled, div, px, rgb};
 
 use crate::BoardView;
 use crate::View;
-use crate::constants;
 use crate::layout;
 use crate::views::{self, ActionBar, CREAM_TEXT};
 
@@ -23,15 +22,6 @@ pub fn phase_bar(
         ..
     } = action_bar;
     let mut parts: Vec<gpui::AnyElement> = Vec::new();
-    let prompt = BoardView::choice_label(board).unwrap_or_default();
-    if !prompt.is_empty() {
-        parts.push(BoardView::plate_line(
-            prompt,
-            constants::CHOICE_TEXT,
-            layout.prompt_rect(),
-            layout,
-        ));
-    }
     let notice = toast.unwrap_or_default();
     if !notice.is_empty() {
         parts.push(BoardView::plate_line(

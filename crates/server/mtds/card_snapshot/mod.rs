@@ -1,4 +1,3 @@
-mod click_action;
 mod colors;
 mod counter_labels;
 mod current_type_line;
@@ -15,7 +14,6 @@ mod lost_keywords;
 mod mana_cost;
 mod power_toughness;
 mod type_line;
-pub use click_action::click_action;
 pub use colors::colors;
 pub use counter_labels::counter_labels;
 pub use current_type_line::current_type_line;

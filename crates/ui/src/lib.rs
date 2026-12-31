@@ -11,6 +11,8 @@ pub fn web_start() {
     run();
 }
 
+#[path = "__basic__/mod.rs"]
+mod basic;
 mod board_view;
 mod cards;
 mod constants;
@@ -23,6 +25,7 @@ mod settings;
 mod testing;
 mod views;
 
+pub use basic::constants::{LIST_LINE_HEIGHT, PORTRAIT_LIST_LINE_HEIGHT};
 pub use board_view::BoardView;
 pub use cards::{
     CardImageCache, CardImageKind, CardImageManifest, CardImageRequest, CardImageWorker,
@@ -40,7 +43,8 @@ pub use settings::{DownloadMode, ImageSettings, Settings, SettingsLoad};
 pub use verdigris_server::EngineHost;
 pub use verdigris_server::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
 pub use verdigris_server::{
-    CardView, CardVisibility, CounterSnapshot, ManaCostSymbol, PlayerView, View,
+    CardView, CardVisibility, CounterSnapshot, MagicMatch, ManaCostSymbol, MoveKind, NumberedMove,
+    PlayerView, View,
 };
 
 pub fn run() {
@@ -58,9 +62,9 @@ pub fn run() {
         cx.set_global(settings.clone());
         let cache = CardImageCache::from_environment(settings.images.download)
             .unwrap_or_else(CardImageCache::offline);
-        let mut engine = EngineHost::new_two_player();
-        let board = View::from_snapshot(&engine.snapshot(0), 0, 0, Vec::new());
-        let names: Vec<String> = board
+        let mut board_view = BoardView::local_game();
+        let names: Vec<String> = board_view
+            .view
             .players
             .iter()
             .flat_map(|seat| seat.library.iter().chain(seat.hand.iter()))
@@ -76,11 +80,10 @@ pub fn run() {
                 ..Default::default()
             },
             |_, cx| {
-                cx.new(|cx| {
-                    let mut view = BoardView::from(engine);
-                    view.is_first_run_open = is_first_run;
-                    view.start_card_image_refresh(cx);
-                    view
+                cx.new(move |cx| {
+                    board_view.is_first_run_open = is_first_run;
+                    board_view.start_card_image_refresh(cx);
+                    board_view
                 })
             },
         );

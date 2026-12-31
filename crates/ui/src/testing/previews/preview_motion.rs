@@ -90,25 +90,26 @@ impl PreviewMotion {
     }
 
     pub(crate) fn play_murder(view: &mut BoardView, cx: &mut Context<BoardView>) {
-        let players = view.engine.players;
+        let players = view.game.host_mut().players;
         let _ = Self::murder_of(view, players)
             .map(|(murder, spider)| Self::cast_murder(view, cx, players, murder, spider));
     }
 
     pub(crate) fn play_bolt(view: &mut BoardView, cx: &mut Context<BoardView>) {
-        let players = view.engine.players;
+        let players = view.game.host_mut().players;
         let cast = Self::bolt_of(view, players).map(|bolt| (players, bolt));
         let _ = cast.map(|(players, bolt)| Self::cast_bolt(view, cx, players, bolt));
     }
 
     pub(crate) fn bolt_of(
-        view: &BoardView,
+        view: &mut BoardView,
         players: [verdigris_rule_engine::testing::TestPlayer; 2],
     ) -> Option<verdigris_rule_engine::testing::TestCard> {
         use verdigris_rule_engine::testing::LIGHTNING_BOLT;
         use verdigris_rule_engine::zones;
 
-        view.engine
+        view.game
+            .host_mut()
             .game
             .player(players[0])
             .cards_in(zones::ZoneName::Hand)
@@ -123,23 +124,25 @@ impl PreviewMotion {
         players: [verdigris_rule_engine::testing::TestPlayer; 2],
         bolt: verdigris_rule_engine::testing::TestCard,
     ) {
-        let _ = view.engine.game.play([
+        let _ = view.game.host_mut().game.play([
             players[0].cast(bolt).targeting(players[1]),
             players[0].pass_priority(),
             players[1].pass_priority(),
         ]);
-        view.refresh(None, cx);
+        view.refresh_from_source();
+        cx.notify();
     }
 
     pub(crate) fn murder_of(
-        view: &BoardView,
+        view: &mut BoardView,
         players: [verdigris_rule_engine::testing::TestPlayer; 2],
     ) -> Option<(
         verdigris_rule_engine::testing::TestCard,
         verdigris_rule_engine::testing::TestCard,
     )> {
         let murder = view
-            .engine
+            .game
+            .host_mut()
             .game
             .player(players[0])
             .cards_in(zones::ZoneName::Hand)
@@ -147,7 +150,8 @@ impl PreviewMotion {
             .ok()
             .map(|[murder]| murder);
         let spider = view
-            .engine
+            .game
+            .host_mut()
             .game
             .player(players[1])
             .cards_in(zones::ZoneName::Battlefield)
@@ -164,30 +168,31 @@ impl PreviewMotion {
         murder: verdigris_rule_engine::testing::TestCard,
         spider: verdigris_rule_engine::testing::TestCard,
     ) {
-        let _ = view.engine.game.play([
+        let _ = view.game.host_mut().game.play([
             players[0].cast(murder).targeting(spider),
             players[0].pass_priority(),
             players[1].pass_priority(),
         ]);
-        view.refresh(None, cx);
+        view.refresh_from_source();
+        cx.notify();
     }
 
-    pub(crate) fn draw_own(view: &mut BoardView, cx: &mut Context<BoardView>) {
-        let players = view.engine.players;
-        let _ = view.engine.game.play([
+    pub(crate) fn draw_own(view: &mut BoardView, _cx: &mut Context<BoardView>) {
+        let players = view.game.host_mut().players;
+        let _ = view.game.host_mut().game.play([
             players[0].pass_to(verdigris_rule_engine::turns::Step::PrecombatMain),
             players[1].pass_to(verdigris_rule_engine::turns::Step::PrecombatMain),
         ]);
-        view.refresh(None, cx);
+        view.refresh_from_source();
     }
 
-    pub(crate) fn draw_opponent(view: &mut BoardView, cx: &mut Context<BoardView>) {
-        let players = view.engine.players;
-        let _ = view.engine.game.play([
+    pub(crate) fn draw_opponent(view: &mut BoardView, _cx: &mut Context<BoardView>) {
+        let players = view.game.host_mut().players;
+        let _ = view.game.host_mut().game.play([
             players[0].end_turn(),
             players[1].pass_to(verdigris_rule_engine::turns::Step::PrecombatMain),
         ]);
-        view.refresh(None, cx);
+        view.refresh_from_source();
     }
 
     pub(crate) fn click_named(

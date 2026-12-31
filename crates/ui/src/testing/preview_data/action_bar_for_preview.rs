@@ -17,9 +17,16 @@ pub fn action_bar_for_preview(state: testing::ActionBarPreviewState) -> ActionBa
     };
     ActionBar {
         can_attack: is_enabled,
+        primary_label: if is_enabled {
+            "Attack".to_owned()
+        } else {
+            "Pass".to_owned()
+        },
+        primary_enabled: is_enabled,
         on_pass: handler(),
         on_next: handler(),
         on_attack: handler(),
+        on_confirm: handler(),
         scale: 1.0,
     }
 }

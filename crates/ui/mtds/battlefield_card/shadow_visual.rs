@@ -1,3 +1,4 @@
+use crate::views;
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px};
 use mirrorworks::Shape;
 
@@ -24,9 +25,19 @@ pub fn shadow_visual(
         let width_px = cards::TiltedImage::whole_number(picture_width * scale_factor);
         picture.picture(Shape::Battlefield, width_px.saturating_mul(2).max(1))
     });
-    let shadow_source = source
-        .as_ref()
-        .and_then(|source| cards::TiltedImage::shadow_source(source, width, card.is_playable()));
+    let shadow_source = source.as_ref().and_then(|source| {
+        cards::TiltedImage::shadow_source(
+            source,
+            width,
+            if card.is_selected() {
+                views::SELECTED_GLOW
+            } else if card.is_playable() {
+                views::PLAYABLE_GLOW
+            } else {
+                0
+            },
+        )
+    });
     shadow_source.map_or_else(
         || {
             div()

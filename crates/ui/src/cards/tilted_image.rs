@@ -36,7 +36,7 @@ impl TiltedImage {
     pub fn shadow_source(
         source: &cards::TiltSource,
         width: f32,
-        playable: bool,
+        glow: u32,
     ) -> Option<cards::TiltSource> {
     }
 }
@@ -53,11 +53,7 @@ impl TiltedImage {
     }
 
     #[must_use]
-    pub(crate) fn shadow_canvas(
-        source_image: &RgbaImage,
-        playable: bool,
-    ) -> Option<Arc<RgbaImage>> {
-    }
+    pub(crate) fn shadow_canvas(source_image: &RgbaImage, glow: u32) -> Option<Arc<RgbaImage>> {}
 
     pub(crate) fn whole_number(value: f32) -> u32 {}
 

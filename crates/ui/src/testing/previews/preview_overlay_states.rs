@@ -2,7 +2,7 @@ use gpui::{App, AppContext as _, IntoElement as _};
 
 use crate::settings;
 use crate::testing::{PreviewBoardState, PreviewElement, engine_for_preview};
-use crate::{BoardLayout, BoardMotion, BoardView, CardImageCache, MotionClock, View};
+use crate::{BoardView, CardImageCache};
 
 #[must_use]
 pub fn preview_overlay_states() -> Vec<PreviewElement> {
@@ -45,26 +45,13 @@ pub fn preview_overlay_states() -> Vec<PreviewElement> {
                 preview_settings.images.download = download;
                 cx.set_global(preview_settings);
                 cx.set_global(CardImageCache::offline());
-                let mut engine = engine_for_preview(state);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
-                let view: gpui::AnyView = cx
-                    .new(|_| BoardView {
-                        engine,
-                        view,
-                        toast: None,
-                        hovered: None,
-                        is_about_open,
-                        about_focus: None,
-                        is_first_run_open,
-                        first_run_download: download,
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
-                    })
-                    .into();
+                let engine = engine_for_preview(state);
+                let mut created =
+                    BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0));
+                created.is_about_open = is_about_open;
+                created.is_first_run_open = is_first_run_open;
+                created.first_run_download = download;
+                let view: gpui::AnyView = cx.new(|_| created).into();
                 view.into_any_element()
             }),
         },

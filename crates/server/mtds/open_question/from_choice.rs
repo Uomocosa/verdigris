@@ -13,8 +13,9 @@ pub fn from_choice(choice: &actions::Choice, card: Option<u64>) -> OpenQuestion 
                 "Choose the order your cards go to your graveyard".to_owned()
             } else if (*pick.id).contains("discard") {
                 format!(
-                    "Choose {} to discard",
-                    OpenQuestion::count_words(pick.count)
+                    "Discard {} {}",
+                    OpenQuestion::count_words(pick.count),
+                    if pick.count.max == 1 { "card" } else { "cards" }
                 )
             } else if *pick.id == *verdigris_rule_engine::MAY {
                 "You may choose".to_string()
@@ -48,7 +49,15 @@ pub fn from_choice(choice: &actions::Choice, card: Option<u64>) -> OpenQuestion 
             }
         }
         actions::Choice::Modes(modes) => OpenQuestion {
-            text: format!("Choose {} modes", OpenQuestion::count_words(modes.count)),
+            text: format!(
+                "Choose {} {}",
+                OpenQuestion::count_words(modes.count),
+                if modes.count.min == modes.count.max && modes.count.max == 1 {
+                    "mode"
+                } else {
+                    "modes"
+                }
+            ),
             minimum: modes.count.min,
             maximum: modes.count.max,
             card: card.or_else(|| Some(modes.source.to_bits())),

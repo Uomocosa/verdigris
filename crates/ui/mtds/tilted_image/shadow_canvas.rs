@@ -3,9 +3,9 @@ use std::sync::Arc;
 use image::{Rgba, RgbaImage};
 
 use crate::cards;
-use crate::views::{CARD_GLOW_BLUR, PLAYABLE_GLOW};
+use crate::views;
 
-pub fn shadow_canvas(source_image: &RgbaImage, playable: bool) -> Option<Arc<RgbaImage>> {
+pub fn shadow_canvas(source_image: &RgbaImage, glow: u32) -> Option<Arc<RgbaImage>> {
     let index_of = |x: usize, y: usize, width: usize| {
         y.checked_mul(width).and_then(|row| row.checked_add(x)).unwrap_or(usize::MAX)
     };
@@ -24,15 +24,15 @@ pub fn shadow_canvas(source_image: &RgbaImage, playable: bool) -> Option<Arc<Rgb
         let height_usize = usize::try_from(canvas_height).unwrap_or(usize::MAX);
         let pixel_count = width_usize.saturating_mul(height_usize);
         let mut layers: Vec<([f32; 3], f32, f32, f32)> = Vec::new();
-        if playable {
-            let red = f32::from(u8::try_from((PLAYABLE_GLOW >> 24) & 0xff).unwrap_or(u8::MAX));
-            let green = f32::from(u8::try_from((PLAYABLE_GLOW >> 16) & 0xff).unwrap_or(u8::MAX));
-            let blue = f32::from(u8::try_from((PLAYABLE_GLOW >> 8) & 0xff).unwrap_or(u8::MAX));
-            let alpha = f32::from(u8::try_from(PLAYABLE_GLOW & 0xff).unwrap_or(u8::MAX)) / 255.0;
+        if glow != 0 {
+            let red = f32::from(u8::try_from((glow >> 24) & 0xff).unwrap_or(u8::MAX));
+            let green = f32::from(u8::try_from((glow >> 16) & 0xff).unwrap_or(u8::MAX));
+            let blue = f32::from(u8::try_from((glow >> 8) & 0xff).unwrap_or(u8::MAX));
+            let alpha = f32::from(u8::try_from(glow & 0xff).unwrap_or(u8::MAX)) / 255.0;
             layers.push((
                 [red / 255.0, green / 255.0, blue / 255.0],
                 alpha,
-                CARD_GLOW_BLUR,
+                views::CARD_GLOW_BLUR,
                 0.0,
             ));
         }
@@ -102,7 +102,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let source = RgbaImage::from_pixel(140, 110, Rgba([200, 30, 30, 255]));
-        let canvas = shadow_canvas(&source, false).expect("shadow canvas");
+        let canvas = shadow_canvas(&source, 0).expect("shadow canvas");
         assert!(canvas.width() > 140);
         assert!(canvas.height() > 110);
     }

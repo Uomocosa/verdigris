@@ -44,7 +44,7 @@ pub fn snapshot(host: &mut EngineHost, viewer_seat: usize) -> BoardSnapshot {
             let timing_allows = card.is_instant() || card.has_flash() || (own_main && stack_empty);
             let is_playable = card.definition.is_some()
                 && timing_allows
-                && host.action_for_click(id, card, HAND).is_some()
+                && priority.map(|holder| *holder) == Some(id)
                 && (card.is_land() || EngineHost::can_afford(&cost, available));
             let origin = card.origin_entity;
             *card = CardSnapshot::from_engine(

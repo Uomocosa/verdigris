@@ -11,6 +11,7 @@ pub fn scaled_areas(
     layout: &BoardLayout,
     on_card_click: &views::CardClickResolver,
     on_hover: &views::HoverResolver,
+    on_press: &views::PressResolver,
     hidden: &[Vec<u64>],
     life: &[Option<LifeMotion>],
     life_elapsed_ms: u32,
@@ -44,7 +45,7 @@ pub fn scaled_areas(
         [zero] => (zero, &empty_seat_one),
         _ => (&empty_seat_zero, &empty_seat_one),
     };
-    let opponent = BoardView::player_area(
+    let mut opponent = BoardView::player_area(
         board,
         seat_one,
         Rc::clone(on_card_click),
@@ -56,7 +57,7 @@ pub fn scaled_areas(
         life_elapsed_ms,
         pulse_elapsed_ms,
     );
-    let active = BoardView::player_area(
+    let mut active = BoardView::player_area(
         board,
         seat_zero,
         Rc::clone(on_card_click),
@@ -68,6 +69,8 @@ pub fn scaled_areas(
         life_elapsed_ms,
         pulse_elapsed_ms,
     );
+    opponent.on_press = Some(Rc::clone(on_press));
+    active.on_press = Some(Rc::clone(on_press));
     (opponent, active)
 }
 
@@ -82,12 +85,25 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let view = BoardView::from(EngineHost::new_two_player());
+        let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+            EngineHost::new_two_player(),
+            0,
+        ));
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let no_click: views::CardClickResolver = Rc::new(|_, _, _| {});
         let no_hover: views::HoverResolver = Rc::new(|_, _, _| {});
-        let (opponent, mine) =
-            scaled_areas(&view.view, &layout, &no_click, &no_hover, &[], &[], 0, 0);
+        let no_press: views::PressResolver = Rc::new(|_, _, _| {});
+        let (opponent, mine) = scaled_areas(
+            &view.view,
+            &layout,
+            &no_click,
+            &no_hover,
+            &no_press,
+            &[],
+            &[],
+            0,
+            0,
+        );
         assert!(opponent.is_opponent);
         assert!(!mine.is_opponent);
         assert_eq!(opponent.layout, mine.layout);

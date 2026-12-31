@@ -19,32 +19,16 @@ pub fn offered_moves(
         return (numbered, offered);
     };
     let player_entity = Entity::from(seat_player);
-    let push_offer = |offer: magic_match::ChoiceOffer,
-                      numbered: &mut Vec<NumberedMove>,
-                      offered: &mut Vec<magic_match::OfferedMove>| {
-        let number = u32::try_from(offered.len()).unwrap_or(u32::MAX);
-        offered.push(magic_match::OfferedMove {
-            number,
-            seat,
-            prepared: offer.prepared,
-            kind: offer.kind,
-        });
-        numbered.push(NumberedMove {
-            number,
-            text: offer.text,
-            card: offer.card,
-            kind: offer.kind,
-        });
-    };
     let concede = |numbered: &mut Vec<NumberedMove>,
                    offered: &mut Vec<magic_match::OfferedMove>| {
-        push_offer(
-            magic_match::ChoiceOffer {
-                prepared: magic_match::PreparedMove::Action(actions::Action::Concede),
-                text: "Concede".to_owned(),
-                card: None,
-                kind: MoveKind::Concede,
-            },
+        MagicMatch::push_numbered(
+            seat,
+            MagicMatch::plain_offer(
+                magic_match::PreparedMove::Action(actions::Action::Concede),
+                "Concede".to_owned(),
+                None,
+                MoveKind::Concede,
+            ),
             numbered,
             offered,
         );
@@ -58,13 +42,14 @@ pub fn offered_moves(
     }
     if board.priority_player != Some(player_entity) {
         if board.priority_player.is_none() && board.active_player == player_entity {
-            push_offer(
-                magic_match::ChoiceOffer {
-                    prepared: magic_match::PreparedMove::Action(actions::Action::PassPriority),
-                    text: "Pass".to_owned(),
-                    card: None,
-                    kind: MoveKind::Pass,
-                },
+            MagicMatch::push_numbered(
+                seat,
+                MagicMatch::plain_offer(
+                    magic_match::PreparedMove::Action(actions::Action::PassPriority),
+                    "Pass".to_owned(),
+                    None,
+                    MoveKind::Pass,
+                ),
                 &mut numbered,
                 &mut offered,
             );
@@ -75,31 +60,33 @@ pub fn offered_moves(
     let legal = game.host.game.read_rules(|_answers, legal| legal.clone()).unwrap_or_default();
     let (legal_offers, has_pass, has_concede) = game.legal_offers(board, seat, &legal);
     for offer in legal_offers {
-        push_offer(offer, &mut numbered, &mut offered);
+        MagicMatch::push_numbered(seat, offer, &mut numbered, &mut offered);
     }
     for offer in game.mana_moves(board, seat) {
-        push_offer(
-            magic_match::ChoiceOffer {
-                prepared: magic_match::PreparedMove::Action(offer.action),
-                text: offer.text,
-                card: Some(offer.card),
-                kind: MoveKind::Mana,
-            },
+        MagicMatch::push_numbered(
+            seat,
+            MagicMatch::plain_offer(
+                magic_match::PreparedMove::Action(offer.action),
+                offer.text,
+                Some(offer.card),
+                MoveKind::Mana,
+            ),
             &mut numbered,
             &mut offered,
         );
     }
     for offer in game.combat_offers(board, &legal) {
-        push_offer(offer, &mut numbered, &mut offered);
+        MagicMatch::push_numbered(seat, offer, &mut numbered, &mut offered);
     }
     if has_pass {
-        push_offer(
-            magic_match::ChoiceOffer {
-                prepared: magic_match::PreparedMove::Action(actions::Action::PassPriority),
-                text: "Pass".to_owned(),
-                card: None,
-                kind: MoveKind::Pass,
-            },
+        MagicMatch::push_numbered(
+            seat,
+            MagicMatch::plain_offer(
+                magic_match::PreparedMove::Action(actions::Action::PassPriority),
+                "Pass".to_owned(),
+                None,
+                MoveKind::Pass,
+            ),
             &mut numbered,
             &mut offered,
         );

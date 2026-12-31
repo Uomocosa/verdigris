@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::magic_match::{ChoiceOffer, ManaOffer, OfferedMove};
-use crate::{BoardSnapshot, EngineHost, GameFormat, MatchError, NumberedMove, View};
+use crate::magic_match::{ChoiceOffer, ManaOffer, OfferedMove, PreparedMove};
+use crate::{BoardSnapshot, EngineHost, GameFormat, MatchError, MoveKind, NumberedMove, View};
 
 pub struct MagicMatch {
     pub(crate) format: GameFormat,
@@ -39,12 +39,33 @@ impl MagicMatch {
     }
 
     #[must_use]
+    pub fn from_engine_host(mut host: EngineHost, starting_seat: u32) -> Self {
+        host.game.tick();
+        Self {
+            format: GameFormat::OneVsOne,
+            deck_names: Self::ready_deck_names(GameFormat::OneVsOne),
+            host,
+            revision: 0,
+            auto_pass: [false, false],
+            starting_seat: starting_seat.min(1),
+            offered: [Vec::new(), Vec::new()],
+            hidden_ids: std::collections::BTreeMap::new(),
+            hidden_rng: 0xE703_7ED1_A0B4_28DB,
+        }
+    }
+
+    #[must_use]
     pub fn ready_deck_names(format: GameFormat) -> Vec<String> {
         match format {
             GameFormat::OneVsOne => vec!["Green-Red".to_owned(), "Blue-Black".to_owned()],
             GameFormat::CommanderOneVsOne => Self::commander_names(),
         }
     }
+}
+
+#[rustfmt::skip]
+impl MagicMatch {
+    pub const fn host_mut(&mut self) -> &mut EngineHost { &mut self.host }
 }
 
 #[atomic_delegates]
@@ -68,6 +89,22 @@ impl MagicMatch {
 
 #[atomic_delegates]
 impl MagicMatch {
+    pub(crate) const fn plain_offer(
+        prepared: PreparedMove,
+        text: String,
+        card: Option<u64>,
+        kind: MoveKind,
+    ) -> ChoiceOffer {
+    }
+
+    pub(crate) fn push_numbered(
+        seat: u32,
+        offer: ChoiceOffer,
+        numbered: &mut Vec<NumberedMove>,
+        offered: &mut Vec<OfferedMove>,
+    ) {
+    }
+
     pub(crate) fn build_host(
         format: GameFormat,
         deck_names: &[String],

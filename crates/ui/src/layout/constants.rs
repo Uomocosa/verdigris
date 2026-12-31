@@ -263,7 +263,7 @@ pub const PORTRAIT_QUIET_BUTTON_X: f32 = 414.0;
 pub const PORTRAIT_QUIET_BUTTON_WIDTH: f32 = 170.0;
 
 /// Design y of the first portrait quiet button.
-pub const PORTRAIT_PASS_BUTTON_Y: f32 = 902.0;
+pub const PORTRAIT_PASS_BUTTON_Y: f32 = 854.0;
 
 /// Design y of the second portrait quiet button.
 pub const PORTRAIT_ATTACK_BUTTON_Y: f32 = 938.0;
@@ -272,13 +272,13 @@ pub const PORTRAIT_ATTACK_BUTTON_Y: f32 = 938.0;
 pub const PORTRAIT_MAIN_BUTTON_X: f32 = 592.0;
 
 /// Design y of the portrait main button.
-pub const PORTRAIT_MAIN_BUTTON_Y: f32 = 902.0;
+pub const PORTRAIT_MAIN_BUTTON_Y: f32 = 854.0;
 
 /// Design width of the portrait main button.
 pub const PORTRAIT_MAIN_BUTTON_WIDTH: f32 = 180.0;
 
 /// Design height of the portrait main button.
-pub const PORTRAIT_MAIN_BUTTON_HEIGHT: f32 = 66.0;
+pub const PORTRAIT_MAIN_BUTTON_HEIGHT: f32 = 84.0;
 
 /// Design bottom of the portrait prompt and toast text, centred on x 310.
 pub const PORTRAIT_PROMPT_BOTTOM_Y: f32 = 566.0;
@@ -369,6 +369,69 @@ pub const LAND_PILE_STEP_Y: f32 = 3.0;
 
 /// Land pile of two: the back card stands this far right in design pixels, not lower.
 pub const LAND_PAIR_STEP_X: f32 = 20.0;
+
+/// Design centre of the question pill in landscape: above the own portrait.
+pub const QUESTION_CENTRE_X: f32 = 640.0;
+
+/// Design centre y of the question pill in landscape.
+pub const QUESTION_CENTRE_Y: f32 = 529.0;
+
+/// Design centre of the question pill in portrait: above the own portrait.
+pub const PORTRAIT_QUESTION_CENTRE_X: f32 = 400.0;
+
+/// Design centre y of the question pill in portrait.
+pub const PORTRAIT_QUESTION_CENTRE_Y: f32 = 712.0;
+
+/// Design width of the stack panel: its right edge is 22 from the board edge.
+pub const STACK_WIDTH: f32 = 200.0;
+
+/// Design top of the stack panel in landscape.
+pub const STACK_TOP: f32 = 158.0;
+
+/// Design height of one stack item.
+pub const STACK_ITEM_HEIGHT: f32 = 54.0;
+
+/// Design gap between stack items.
+pub const STACK_ITEM_GAP: f32 = 6.0;
+
+/// Design left edge of the stack panel in portrait, under the opponent portrait.
+pub const PORTRAIT_STACK_X: f32 = 16.0;
+
+/// Design top of the stack panel in portrait.
+pub const PORTRAIT_STACK_TOP: f32 = 214.0;
+
+/// Design width of the middle list panel in landscape.
+pub const LIST_WIDTH: f32 = 290.0;
+
+/// Design centre x of the middle list in landscape.
+pub const LIST_CENTRE_X: f32 = 640.0;
+
+/// Design centre y of the middle list in landscape.
+pub const LIST_CENTRE_Y: f32 = 400.0;
+
+/// Design width of the middle list in portrait: the screen minus 32.
+pub const PORTRAIT_LIST_WIDTH: f32 = 768.0;
+
+/// Design width of the small list beside a card.
+pub const CARD_MENU_WIDTH: f32 = 240.0;
+
+/// Design gap between a card and the small list beside it.
+pub const CARD_MENU_GAP: f32 = 10.0;
+
+/// Design width of one damage stepper pill (minus, amount, plus).
+pub const DAMAGE_STEPPER_WIDTH: f32 = 104.0;
+
+/// Design height of one damage stepper pill.
+pub const DAMAGE_STEPPER_HEIGHT: f32 = 36.0;
+
+/// Design gap between a receiver and its damage stepper pill.
+pub const DAMAGE_STEPPER_GAP: f32 = 8.0;
+
+/// Distance in design pixels that an attacker or blocker stands toward the middle.
+pub const ATTACKER_LIFT: f32 = 24.0;
+
+/// Design height of the portrait quiet buttons: at a 390-wide window at least 40 px tall.
+pub const PORTRAIT_QUIET_BUTTON_HEIGHT: f32 = 82.0;
 
 /// Resting angle of a tapped card, clockwise, in degrees.
 pub const TAPPED_CARD_DEG: f32 = 12.0;

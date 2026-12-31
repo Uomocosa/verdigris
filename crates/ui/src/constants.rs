@@ -34,6 +34,10 @@ pub const MIDLINE_THICKNESS: f32 = 1.5;
 /// edges of the creature rows but never the hovered card itself.
 pub const PORTRAIT_INSPECT_CARD_WIDTH: f32 = 300.0;
 
+/// Long-press threshold in microseconds before a press shows the card enlarged instead of playing
+/// it.
+pub const LONG_PRESS_US: u64 = 500_000;
+
 /// Corner radius of a printed Magic card as a fraction of its width: a card is 63 x 88 mm
 /// and its corners are cut at a 3 mm radius (1/8 in, the print-shop standard; the MTG Wiki
 /// also cites 2.5 mm, but we use 3 mm).

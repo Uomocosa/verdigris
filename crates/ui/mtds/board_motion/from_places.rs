@@ -240,7 +240,6 @@ mod tests {
 
     #[test]
     fn a_tapped_card_turns_in_place() {
-        use verdigris_rule_engine::BATTLEFIELD;
         use verdigris_rule_engine::testing::FOREST;
 
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
@@ -252,10 +251,15 @@ mod tests {
             .find(|card| card.name() == "Forest" && !card.is_tapped())
             .expect("an untapped forest");
         let entity = forest.entity.to_bits();
-        let (player, action) = host
-            .action_for_click(snapshot.players[0].id, forest, BATTLEFIELD)
-            .expect("the forest taps for mana");
-        let _ = host.submit(player, action);
+        let _ = host.submit(
+            host.players[0],
+            verdigris_rule_engine::actions::Action::ActivateManaAbility {
+                source: forest.entity,
+                produces: verdigris_rule_engine::cards::ManaType::from(
+                    verdigris_rule_engine::cards::Color::Green,
+                ),
+            },
+        );
         let after = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let motion = BoardMotion::from_places(

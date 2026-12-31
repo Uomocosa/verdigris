@@ -31,12 +31,32 @@ pub fn pick_offers(
         } else {
             format!("Choose {target_name}")
         };
-        let is_player = board.players.iter().any(|player| player.id == entity);
+        let player_seat = board
+            .players
+            .iter()
+            .position(|player| player.id == entity)
+            .map(|seat| u32::try_from(seat).unwrap_or(u32::MAX));
+        let stack_item = board.stack.iter().find(|item| item.entity == entity);
+        let stack_card = stack_item.and_then(|item| item.card);
         offers.push(ChoiceOffer {
             prepared: PreparedMove::Pick(entity),
             text,
-            card: (!is_player).then_some(entity.to_bits()),
+            card: if player_seat.is_some() {
+                None
+            } else if let Some(card) = stack_card {
+                Some(card.to_bits())
+            } else if stack_item.is_some() {
+                None
+            } else {
+                Some(entity.to_bits())
+            },
             kind: MoveKind::Target,
+            target_player: player_seat,
+            target_stack: stack_item.map(|item| item.entity.to_bits()),
+            damage_source: None,
+            damage_receiver_card: None,
+            damage_receiver_player: None,
+            damage_total: None,
         });
     }
     offers

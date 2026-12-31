@@ -6,20 +6,20 @@ use crate::cards;
 pub fn shadow_source(
     source: &cards::TiltSource,
     _width: f32,
-    playable: bool,
+    glow: u32,
 ) -> Option<cards::TiltSource> {
     let cards::TiltSource::Picture { key, image } = source;
     let (source_width, source_height) = image.dimensions();
-    let cache_key = (*key, playable, source_width, source_height);
+    let cache_key = (*key, glow, source_width, source_height);
     thread_local! {
-        static SHADOW_CACHE: RefCell<HashMap<(u64, bool, u32, u32), cards::TiltSource>> =
+        static SHADOW_CACHE: RefCell<HashMap<(u64, u32, u32, u32), cards::TiltSource>> =
             RefCell::new(HashMap::new());
     }
     let cached = SHADOW_CACHE.with(|cache| cache.borrow().get(&cache_key).cloned());
     if let Some(cached) = cached {
         return Some(cached);
     }
-    let shadow_image = cards::TiltedImage::shadow_canvas(image, playable)?;
+    let shadow_image = cards::TiltedImage::shadow_canvas(image, glow)?;
     let shadow = cards::TiltSource::Picture {
         key: key.wrapping_add(0x5eed_0000),
         image: shadow_image,
@@ -50,7 +50,7 @@ mod tests {
             key: 41,
             image: Arc::new(RgbaImage::from_pixel(140, 110, Rgba([200, 30, 30, 255]))),
         };
-        let shadow = shadow_source(&source, 140.0, false).expect("shadow picture");
+        let shadow = shadow_source(&source, 140.0, 0).expect("shadow picture");
         let TiltSource::Picture { image, .. } = &shadow;
         assert!(image.width() > 140, "shadow canvas wider than the card");
     }
@@ -62,7 +62,7 @@ mod tests {
             CardPicture::try_from_card(&card, &CardImageCache::offline()).expect("bears picture");
         let source = picture.picture(Shape::Battlefield, 322).expect("battlefield picture");
         let started = Instant::now();
-        let shadow = shadow_source(&source, 161.0, false).expect("shadow picture");
+        let shadow = shadow_source(&source, 161.0, 0).expect("shadow picture");
         let shadow_time = started.elapsed();
         let started = Instant::now();
         let turned = TiltedImage::rotated(&shadow, 12, 225, 190).expect("turned shadow frame");
@@ -87,7 +87,7 @@ mod tests {
             key: 43,
             image: Arc::new(RgbaImage::from_pixel(140, 110, Rgba([200, 30, 30, 255]))),
         };
-        let shadow = shadow_source(&source, 140.0, false).expect("shadow picture");
+        let shadow = shadow_source(&source, 140.0, 0).expect("shadow picture");
         let TiltSource::Picture { image, .. } = &shadow;
         let (below, above) = alpha_below_above(image);
         assert!(below > above, "0 degrees: below {below} above {above}");

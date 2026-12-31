@@ -25,7 +25,10 @@ pub fn attack_button_rect(layout: &layout::BoardLayout) -> layout::Rect {
         x: placed_point.x,
         y: placed_point.y,
         width: width_design * layout.scale,
-        height: layout::QUIET_BUTTON_HEIGHT * layout.scale,
+        height: (match layout.orientation {
+            layout::Orientation::Landscape => layout::QUIET_BUTTON_HEIGHT,
+            layout::Orientation::Portrait => layout::PORTRAIT_QUIET_BUTTON_HEIGHT,
+        }) * layout.scale,
     }
 }
 
@@ -46,7 +49,7 @@ mod tests {
         let rect = attack_button_rect(&portrait);
         assert_eq!(
             (rect.x, rect.y, rect.width, rect.height),
-            (414.0, 938.0, 170.0, 30.0)
+            (414.0, 938.0, 170.0, 82.0)
         );
     }
 }

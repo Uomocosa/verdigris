@@ -48,7 +48,10 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let view = BoardView::from(EngineHost::new_two_player());
+        let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+            EngineHost::new_two_player(),
+            0,
+        ));
         assert!(win_overlay(&view.view).is_none());
     }
 }

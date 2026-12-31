@@ -12,6 +12,7 @@ pub struct PlayerArea {
     pub life: i32,
     pub library_count: usize,
     pub graveyard_count: usize,
+    pub exile_count: usize,
     pub graveyard_top: Option<CardView>,
     pub battlefield: Vec<CardView>,
     pub hand: Vec<CardView>,
@@ -23,6 +24,7 @@ pub struct PlayerArea {
     pub pulse_elapsed_ms: u32,
     pub on_card_click: Option<views::CardClickResolver>,
     pub on_hover: Option<views::HoverResolver>,
+    pub on_press: Option<views::PressResolver>,
     pub layout: layout::BoardLayout,
 }
 
@@ -47,6 +49,16 @@ impl PlayerArea {
 
 #[atomic_delegates]
 impl PlayerArea {
+    pub(crate) fn press_down(
+        press: Option<views::PressResolver>,
+        card: u64,
+    ) -> impl Fn(&gpui::MouseDownEvent, &mut Window, &mut App) {
+    }
+    pub(crate) fn press_up(
+        press: Option<views::PressResolver>,
+        card: u64,
+    ) -> impl Fn(&gpui::MouseUpEvent, &mut Window, &mut App) {
+    }
     pub(crate) fn hidden_hand_strip(&self, scale_factor: f32) -> gpui::AnyElement {}
 
     pub(crate) fn avatar_shadows(
@@ -132,6 +144,7 @@ mod tests {
                         life: snapshot.life,
                         library_count: snapshot.library.len(),
                         graveyard_count: snapshot.graveyard.len(),
+                        exile_count: 0,
                         graveyard_top: snapshot.graveyard.last().cloned(),
                         battlefield: snapshot.battlefield.clone(),
                         hand: snapshot.hand.clone(),
@@ -143,6 +156,7 @@ mod tests {
                         pulse_elapsed_ms: 0,
                         on_card_click: None,
                         on_hover: None,
+                        on_press: None,
                         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
                     },
                     PlayerAreaPreviewState::DamagedSeatWithTappedCreature => PlayerArea {
@@ -150,6 +164,7 @@ mod tests {
                         life: snapshot.life,
                         library_count: snapshot.library.len(),
                         graveyard_count: snapshot.graveyard.len(),
+                        exile_count: 0,
                         graveyard_top: snapshot.graveyard.last().cloned(),
                         battlefield: snapshot.battlefield.clone(),
                         hand: snapshot.hand.clone(),
@@ -161,6 +176,7 @@ mod tests {
                         pulse_elapsed_ms: 0,
                         on_card_click: None,
                         on_hover: None,
+                        on_press: None,
                         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
                     },
                 };
@@ -225,6 +241,7 @@ mod tests {
             life: snapshot.life,
             library_count: snapshot.library.len(),
             graveyard_count: snapshot.graveyard.len(),
+            exile_count: 0,
             graveyard_top: snapshot.graveyard.last().cloned(),
             battlefield: snapshot.battlefield,
             hand: snapshot.hand,
@@ -236,6 +253,7 @@ mod tests {
             pulse_elapsed_ms: 0,
             on_card_click: None,
             on_hover: None,
+            on_press: None,
             layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
         };
         view.life_motion = Some(LifeMotion {

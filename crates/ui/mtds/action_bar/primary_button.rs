@@ -9,7 +9,7 @@ use crate::views::{
 };
 
 pub fn primary_button(
-    label: &'static str,
+    label: String,
     handler: Option<ClickHandler>,
     rect: layout::Rect,
     scale: f32,
@@ -64,7 +64,7 @@ mod tests {
     fn test_usage() {
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let rect = layout.main_button_rect();
-        let _ = primary_button("Pass", None, rect, 1.0);
+        let _ = primary_button("Pass".to_owned(), None, rect, 1.0);
         assert_eq!(rect.width, 194.0);
     }
 }

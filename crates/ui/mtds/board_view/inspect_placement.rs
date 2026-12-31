@@ -91,7 +91,10 @@ mod tests {
     #[test]
     fn test_usage() {
         let card = testing::card_view_for_preview(CardPreviewState::UntappedGrizzlyBears);
-        let view = BoardView::from(EngineHost::new_two_player());
+        let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+            EngineHost::new_two_player(),
+            0,
+        ));
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let placement = inspect_placement(&card, &layout, &view.view).expect("a placement");
         assert_eq!(placement.width, cards::INSPECT_CARD_WIDTH);

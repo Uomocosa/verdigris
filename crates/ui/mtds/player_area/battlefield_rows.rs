@@ -58,11 +58,21 @@ pub fn battlefield_rows(
             for slot in &slots {
                 let (box_width, box_height) = slot_box_size(slot, card_width, card_height);
                 let centre_x = box_width.mul_add(0.5, cursor);
+                let lifted = match slot {
+                    layout::FieldSlot::Single(card)
+                    | layout::FieldSlot::Group { top: card, .. } => card.is_lifted(),
+                };
+                let slot_centre_y = if lifted {
+                    let direction = if area.is_opponent { 1.0 } else { -1.0 };
+                    (layout::ATTACKER_LIFT * layout.scale).mul_add(direction, centre_y)
+                } else {
+                    centre_y
+                };
                 row_elements.push(
                     div()
                         .absolute()
                         .left(px(box_width.mul_add(-0.5, centre_x)))
-                        .top(px(box_height.mul_add(-0.5, centre_y)))
+                        .top(px(box_height.mul_add(-0.5, slot_centre_y)))
                         .child(area.field_slot(slot, card_width, card_height, scale_factor))
                         .into_any_element(),
                 );

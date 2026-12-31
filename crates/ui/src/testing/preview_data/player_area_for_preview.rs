@@ -9,6 +9,7 @@ pub fn player_area_for_preview(snapshot: &PlayerView) -> views::PlayerArea {
         life: snapshot.life,
         library_count: snapshot.library.len(),
         graveyard_count: snapshot.graveyard.len(),
+        exile_count: snapshot.exile.len(),
         graveyard_top: snapshot.graveyard.last().cloned(),
         battlefield: snapshot.battlefield.clone(),
         hand: snapshot.hand.clone(),
@@ -20,6 +21,7 @@ pub fn player_area_for_preview(snapshot: &PlayerView) -> views::PlayerArea {
         pulse_elapsed_ms: 0,
         on_card_click: None,
         on_hover: None,
+        on_press: None,
         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
     }
 }

@@ -11,6 +11,7 @@ pub struct HandFan {
     pub on_card_click: Option<views::CardClickResolver>,
     pub hovered: Option<u64>,
     pub on_hover: Option<views::HoverResolver>,
+    pub on_press: Option<views::PressResolver>,
     pub entering: Vec<u64>,
     pub hidden: Vec<u64>,
     pub scale: f32,
@@ -54,6 +55,22 @@ impl HandFan {
 
     pub(crate) fn tilt_at(slot: f32, visible: usize) -> f32 {}
 
+    pub(crate) fn fan_hover(
+        cx: &Context<views::HandFan>,
+        report: Option<views::HoverResolver>,
+        entity: u64,
+    ) -> impl Fn(&bool, &mut gpui::Window, &mut gpui::App) + 'static {
+    }
+    pub(crate) fn press_down(
+        press: Option<views::PressResolver>,
+        entity: u64,
+    ) -> impl Fn(&gpui::MouseDownEvent, &mut gpui::Window, &mut gpui::App) {
+    }
+    pub(crate) fn press_up(
+        press: Option<views::PressResolver>,
+        entity: u64,
+    ) -> impl Fn(&gpui::MouseUpEvent, &mut gpui::Window, &mut gpui::App) {
+    }
     pub(crate) fn fan_card_face(
         card: &CardView,
         slot: f32,
@@ -129,6 +146,7 @@ mod tests {
                     player: 0,
                     on_card_click: None,
                     on_hover: None,
+                    on_press: None,
                     hovered: None,
                     entering: Vec::new(),
                     hidden: Vec::new(),
@@ -149,6 +167,7 @@ mod tests {
                     player: 0,
                     on_card_click: None,
                     on_hover: None,
+                    on_press: None,
                     hovered: None,
                     entering: Vec::new(),
                     hidden: Vec::new(),
@@ -220,6 +239,7 @@ mod tests {
             player: 0,
             on_card_click: None,
             on_hover: None,
+            on_press: None,
             hovered: None,
             entering: Vec::new(),
             hidden: Vec::new(),

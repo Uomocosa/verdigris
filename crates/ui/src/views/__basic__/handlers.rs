@@ -22,3 +22,17 @@ pub struct CardClickTarget {
 }
 
 pub type CardClickResolver = Rc<dyn Fn(&CardClickTarget, &mut Window, &mut App) + 'static>;
+
+#[derive(Clone, Copy)]
+pub struct PressTarget {
+    pub card: u64,
+    pub down: bool,
+}
+
+pub type PressResolver = Rc<dyn Fn(&PressTarget, &mut Window, &mut App) + 'static>;
+
+pub type MoveResolver = Rc<dyn Fn(&u32, &mut Window, &mut App) + 'static>;
+
+pub type DamageResolver = Rc<dyn Fn(&(u32, i32), &mut Window, &mut App) + 'static>;
+
+pub type StackResolver = Rc<dyn Fn(&u64, &mut Window, &mut App) + 'static>;

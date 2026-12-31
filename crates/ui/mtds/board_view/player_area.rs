@@ -20,6 +20,7 @@ pub fn player_area(
         life: player.life,
         library_count: player.library.len(),
         graveyard_count: player.graveyard.len(),
+        exile_count: player.exile.len(),
         graveyard_top: player.graveyard.last().cloned(),
         battlefield: player.battlefield.clone(),
         hand: player.hand.clone(),
@@ -31,6 +32,7 @@ pub fn player_area(
         pulse_elapsed_ms,
         on_card_click: Some(on_card_click),
         on_hover: Some(on_hover),
+        on_press: None,
         layout: layout.clone(),
     }
 }
@@ -47,7 +49,10 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let view = BoardView::from(EngineHost::new_two_player());
+        let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+            EngineHost::new_two_player(),
+            0,
+        ));
         let player = view.view.players.first().expect("two players");
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let no_click: views::CardClickResolver = Rc::new(|_, _, _| {});
@@ -77,7 +82,10 @@ mod tests {
 
         use super::player_area;
 
-        let view = BoardView::from(EngineHost::new_two_player());
+        let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+            EngineHost::new_two_player(),
+            0,
+        ));
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let no_click: views::CardClickResolver = Rc::new(|_, _, _| {});
         let no_hover: views::HoverResolver = Rc::new(|_, _, _| {});

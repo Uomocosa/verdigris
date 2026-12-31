@@ -12,6 +12,11 @@ pub fn damage_offers(
     for required in &damage.needed {
         let source_name = game.thing_name(board, required.source);
         for target in &required.legal {
+            let receiver_player = board
+                .players
+                .iter()
+                .position(|player| player.id == *target)
+                .map(|seat| u32::try_from(seat).unwrap_or(u32::MAX));
             offers.push(ChoiceOffer {
                 prepared: PreparedMove::Damage {
                     source: required.source,
@@ -23,6 +28,12 @@ pub fn damage_offers(
                 ),
                 card: Some(required.source.to_bits()),
                 kind: MoveKind::Damage,
+                target_player: None,
+                target_stack: None,
+                damage_source: Some(required.source.to_bits()),
+                damage_receiver_card: receiver_player.is_none().then_some(target.to_bits()),
+                damage_receiver_player: receiver_player,
+                damage_total: Some(required.amount),
             });
         }
     }

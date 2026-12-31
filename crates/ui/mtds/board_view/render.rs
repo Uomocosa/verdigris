@@ -1,67 +1,58 @@
-use std::rc::Rc;
-
 use gpui::{
-    ClickEvent, Context, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Styled,
-    Window, div, rgb,
+    Context, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Styled, Window, div, rgb,
 };
 
-use crate::BoardLayout;
-use crate::BoardView;
 use crate::constants::{MAT_EDGE, TEXT};
-use crate::views::{CardClickResolver, CardClickTarget, ClickHandler, HoverResolver};
+use crate::{BoardLayout, BoardView};
 
 pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) -> impl IntoElement {
     let (about, first_run) = (
         BoardView::about_handlers(cx),
         BoardView::first_run_handlers(cx),
     );
-    let resolver: CardClickResolver = Rc::new(cx.listener(
-        |view: &mut BoardView, target: &CardClickTarget, _window, cx| {
-            view.click_card(target, cx);
-        },
-    ));
-    let hovered: HoverResolver = Rc::new(cx.listener(
-        |view: &mut BoardView, entity: &Option<u64>, _window, cx| {
-            view.hovered = *entity;
-            cx.notify();
-        },
-    ));
-    let on_pass: ClickHandler =
-        Rc::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
-            view.pass_priority(cx);
-        }));
-    let on_next: ClickHandler =
-        Rc::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
-            view.next_step(cx);
-        }));
-    let on_attack: ClickHandler =
-        Rc::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
-            view.attack_all(cx);
-        }));
-    let on_new: ClickHandler =
-        Rc::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
-            view.new_game(cx);
-        }));
+    let (resolver, hovered, pressed) = BoardView::card_handlers(cx);
+    let (on_pass, on_next, on_attack, on_confirm, on_new) = BoardView::button_handlers(cx);
+    let (on_concede, on_move, on_damage, on_stack) = BoardView::move_handlers(cx);
     let (width, height) = (
         f32::from(window.viewport_size().width),
         f32::from(window.viewport_size().height),
     );
     let layout = BoardLayout::from_viewport(width, height);
+    view.last_layout.clone_from(&layout);
     let (hidden, life, pulse_elapsed, life_elapsed) = view.expire_motion(width, height);
     BoardView::begin_motion_if_pending(view);
-    let (opponent, active) = BoardView::scaled_areas(
+    let annotated = view.annotated_view();
+    let armed = view.concede_armed();
+    let clickables = BoardView::clickables(
         &view.view,
+        &layout,
+        view.card_menu,
+        &view.selected_moves,
+        armed,
+        &view.damage_amounts,
+    );
+    let (opponent, active) = BoardView::scaled_areas(
+        &annotated,
         &layout,
         &resolver,
         &hovered,
+        &pressed,
         &hidden,
         &life,
         life_elapsed,
         pulse_elapsed,
     );
 
-    let action_bar = BoardView::action_bar_for(view, &layout, on_pass, on_next, on_attack);
+    let action_bar =
+        BoardView::action_bar_for(view, &layout, on_pass, on_next, on_attack, on_confirm);
 
+    let concede_armed = view.concede_armed();
+    let damage_left = view
+        .view
+        .moves
+        .iter()
+        .any(|candidate| candidate.kind == verdigris_server::MoveKind::Damage)
+        .then(|| view.damage_left());
     let mut root = div()
         .size_full()
         .relative()
@@ -72,12 +63,25 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
         .child(BoardView::midline(&layout))
         .child(div().absolute().inset_0().child(opponent))
         .child(div().absolute().inset_0().child(active))
+        .children(BoardView::command_overlay(
+            &annotated, &layout, &resolver, &hovered,
+        ))
         .children(BoardView::phase_bar(
             &view.view,
             view.toast.clone(),
             action_bar,
             &layout,
         ));
+    root = root.children(BoardView::board_overlays(
+        view,
+        &annotated,
+        &layout,
+        &clickables,
+        &on_stack,
+        &on_move,
+        &on_damage,
+        damage_left,
+    ));
     if let Some(handle) = &view.about_focus {
         root = root.track_focus(handle);
     }
@@ -89,21 +93,15 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
     );
     root = root.child(BoardView::info_button(about.toggle.clone(), &layout));
     root = root.child(BoardView::new_game_button(on_new, &layout));
-    if let Some(inspected) = view.hovered_card() {
-        root = root.child(BoardView::inspect_overlay(&inspected, &layout, &view.view));
-    }
-    if let Some(motion_child) = BoardView::motion_part(view, window, cx) {
-        root = root.child(motion_child);
-    }
-    if let Some(overlay) = BoardView::win_overlay(&view.view) {
-        root = root.child(overlay);
-    }
-    if let Some(overlay) = view.about_overlay(cx, &about) {
-        root = root.child(overlay);
-    }
-    if let Some(overlay) = view.first_run_overlay(&first_run) {
-        root = root.child(overlay);
-    }
+    root = root.child(BoardView::concede_button(
+        on_concede,
+        &layout,
+        concede_armed,
+    ));
+    root = root.children(BoardView::portrait_click_targets(view, &layout, cx));
+    root = root.children(BoardView::end_overlays(
+        view, &layout, window, cx, &about, &first_run,
+    ));
     root
 }
 

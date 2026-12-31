@@ -7,7 +7,12 @@ pub fn hovered_card(view: &BoardView) -> Option<CardView> {
         .players
         .iter()
         .flat_map(|player| {
-            player.hand.iter().chain(player.battlefield.iter()).chain(player.graveyard.iter())
+            player
+                .hand
+                .iter()
+                .chain(player.battlefield.iter())
+                .chain(player.graveyard.iter())
+                .chain(player.command_zone.iter())
         })
         .find(|card| card.id == hovered)
         .filter(|card| card.visibility == CardVisibility::Front)
@@ -23,7 +28,10 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let view = BoardView::from(EngineHost::new_two_player());
+        let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+            EngineHost::new_two_player(),
+            0,
+        ));
         assert_eq!(hovered_card(&view), None);
     }
 
@@ -31,7 +39,10 @@ mod tests {
     fn hovering_a_hand_card_returns_the_front_visible_snapshot() {
         use crate::testing;
 
-        let view = BoardView::from(EngineHost::new_two_player());
+        let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+            EngineHost::new_two_player(),
+            0,
+        ));
         let card = view
             .view
             .players

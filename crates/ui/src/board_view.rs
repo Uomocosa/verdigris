@@ -1,20 +1,19 @@
 use atomic_delegate_macros::atomic_delegates;
 use gpui::{AnyElement, Context, FocusHandle, IntoElement, ParentElement, Render, Styled, Window};
-use verdigris_rule_engine::actions;
-use verdigris_rule_engine::testing;
 use verdigris_rule_engine::turns;
 
 use crate::cards;
 use crate::layout;
 use crate::views::{self, CardClickResolver, CardClickTarget};
 use crate::{
-    BoardLayout, BoardMotion, CardView, EngineHost, FlightMotion, LifeMotion, MotionClock,
-    PileMember, PlacedCard, PlayerView, SlideMotion, TapMotion, View, ZoneKind, constants,
-    settings,
+    BoardLayout, BoardMotion, CardView, FlightMotion, LIST_LINE_HEIGHT, LifeMotion, MotionClock,
+    PORTRAIT_LIST_LINE_HEIGHT, PileMember, PlacedCard, PlayerView, SlideMotion, TapMotion, View,
+    ZoneKind, constants, settings,
 };
+use verdigris_server::{EngineHost, GameFormat, MagicMatch, MoveKind};
 
 pub struct BoardView {
-    pub engine: EngineHost,
+    pub game: MagicMatch,
     pub view: View,
     pub motion: BoardMotion,
     pub clock: MotionClock,
@@ -23,20 +22,40 @@ pub struct BoardView {
     pub last_places: Vec<PlacedCard>,
     pub toast: Option<String>,
     pub hovered: Option<u64>,
+    pub selected_moves: Vec<u32>,
+    pub damage_amounts: Vec<(u32, u32)>,
+    pub card_menu: Option<u64>,
+    pub pending_blocker: Option<u64>,
+    pub concede_until_us: Option<u64>,
+    pub pressed_card: Option<u64>,
+    pub press_started_us: Option<u64>,
+    pub last_press: Option<(u64, u64)>,
     pub is_about_open: bool,
     pub about_focus: Option<FocusHandle>,
     pub is_first_run_open: bool,
     pub first_run_download: settings::DownloadMode,
 }
 
-impl From<EngineHost> for BoardView {
-    fn from(mut engine: EngineHost) -> Self {
-        let board = engine.snapshot(0);
-        let view = View::from_snapshot(&board, 0, 0, Vec::new());
+impl BoardView {
+    #[must_use]
+    pub fn local_game() -> Self {
+        let seed = Self::clock_seed();
+        let decks = MagicMatch::ready_deck_names(GameFormat::OneVsOne);
+        Self::from(
+            MagicMatch::new(GameFormat::OneVsOne, &decks, seed)
+                .unwrap_or_else(|_| MagicMatch::from_engine_host(EngineHost::new_two_player(), 0)),
+        )
+    }
+}
+
+impl From<MagicMatch> for BoardView {
+    fn from(game: MagicMatch) -> Self {
+        let mut game = game;
+        let view = game.view(0);
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let last_places = BoardMotion::placements(&view, &layout);
-        Self {
-            engine,
+        let mut board = Self {
+            game,
             view,
             motion: BoardMotion::default(),
             clock: MotionClock::default(),
@@ -45,11 +64,21 @@ impl From<EngineHost> for BoardView {
             last_places,
             toast: None,
             hovered: None,
+            selected_moves: Vec::new(),
+            damage_amounts: Vec::new(),
+            card_menu: None,
+            pending_blocker: None,
+            concede_until_us: None,
+            pressed_card: None,
+            press_started_us: None,
+            last_press: None,
             is_about_open: false,
             about_focus: None,
             is_first_run_open: false,
             first_run_download: settings::DownloadMode::default(),
-        }
+        };
+        board.init_damage_amounts();
+        board
     }
 }
 
@@ -59,36 +88,92 @@ impl Render for BoardView {
 }
 
 impl BoardView {
-    pub fn apply(
-        &mut self,
-        player: testing::TestPlayer,
-        action: actions::Action,
-        cx: &mut Context<Self>,
-    ) {
-        let rejected = self.engine.submit(player, action);
-        self.refresh(rejected, cx);
+    #[must_use]
+    pub fn clock_seed() -> u64 {
+        #[cfg(target_family = "wasm")]
+        {
+            u64::try_from(web_time::Instant::now().elapsed().as_nanos()).unwrap_or(0)
+        }
+        #[cfg(not(target_family = "wasm"))]
+        {
+            u64::try_from(
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |duration| duration.as_nanos()),
+            )
+            .unwrap_or(u64::MAX)
+        }
+    }
+}
+
+impl BoardView {
+    pub fn init_damage_amounts(&mut self) {
+        let mut sources: Vec<u64> = Vec::new();
+        for candidate in &self.view.moves {
+            if candidate.kind != MoveKind::Damage {
+                continue;
+            }
+            if self.damage_amounts.iter().any(|(number, _)| *number == candidate.number) {
+                continue;
+            }
+            let source = candidate.damage_source.unwrap_or(0);
+            if sources.contains(&source) {
+                self.damage_amounts.push((candidate.number, 0));
+            } else {
+                sources.push(source);
+                self.damage_amounts.push((candidate.number, candidate.damage_total.unwrap_or(0)));
+            }
+        }
     }
 
     pub fn pass_priority(&mut self, cx: &mut Context<Self>) {
-        let Some(player) = self.engine.acting_player() else {
-            return;
-        };
-        self.apply(player, actions::Action::PassPriority, cx);
-    }
-
-    pub fn next_step(&mut self, cx: &mut Context<Self>) {
-        let rejected = self.engine.pass_all();
-        self.refresh(rejected, cx);
+        if let Some(pass) = self
+            .view
+            .moves
+            .iter()
+            .find(|candidate| candidate.kind == MoveKind::Pass)
+            .map(|candidate| candidate.number)
+            && let Err(text) = self.take_moves(&[pass], &[])
+        {
+            self.toast = Some(text);
+        }
+        cx.notify();
     }
 
     pub fn attack_all(&mut self, cx: &mut Context<Self>) {
-        let Some(player) = self.engine.acting_player() else {
-            return;
-        };
-        let Some(action) = Self::attack_action(&self.view) else {
-            return;
-        };
-        self.apply(player, action, cx);
+        self.selected_moves = self
+            .view
+            .moves
+            .iter()
+            .filter(|candidate| candidate.kind == MoveKind::Attacker)
+            .map(|candidate| candidate.number)
+            .collect();
+        if let Err(text) = self.confirm_selection() {
+            self.toast = Some(text);
+        }
+        cx.notify();
+    }
+
+    pub fn toggle_selected(&mut self, number: u32) {
+        if let Some(position) =
+            self.selected_moves.iter().position(|candidate| *candidate == number)
+        {
+            self.selected_moves.remove(position);
+        } else {
+            self.selected_moves.push(number);
+        }
+    }
+
+    #[must_use]
+    pub fn was_long_press(&mut self, card: u64) -> bool {
+        if let Some((pressed, started)) = self.last_press
+            && pressed == card
+            && self.now_us().saturating_sub(started) >= constants::LONG_PRESS_US
+        {
+            self.last_press = None;
+            return true;
+        }
+        false
     }
 
     pub fn clear_motion(&mut self) {
@@ -142,15 +227,30 @@ impl BoardView {
 impl BoardView {
     pub fn start_card_image_refresh(&mut self, cx: &Context<Self>) {}
     pub fn click_card(&mut self, target: &CardClickTarget, cx: &mut Context<Self>) {}
-    #[must_use]
-    pub fn submit(
+    pub fn activate_clickable(
         &mut self,
-        player: testing::TestPlayer,
-        action: actions::Action,
-    ) -> Option<actions::Rejected> {
+        clickable: &views::Clickable,
+        layout: &BoardLayout,
+    ) -> Result<(), String> {
     }
     pub fn new_game(&mut self, cx: &mut Context<Self>) {}
+    pub fn refresh_from_source(&mut self) {}
+    pub fn damage_left(&self) -> u32 {}
+    pub fn damage_adjust(&mut self, number: u32, delta: i32) {}
+    pub fn confirm_selection(&mut self) -> Result<(), String> {}
+    pub fn next_step(&mut self, cx: &mut Context<BoardView>) {}
+    pub fn confirm_primary(&mut self, cx: &mut Context<BoardView>) {}
+    pub fn new_game_from_source(&mut self) {}
+    pub fn click_by_name(&mut self, name: &str) -> Result<(), String> {}
+    pub fn take_moves(&mut self, moves: &[u32], amounts: &[u32]) -> Result<(), String> {}
+    pub fn press_card(&mut self, target: &views::PressTarget) {}
+    pub fn damage_amount(&self, number: u32) -> u32 {}
     pub fn advance_motion(&mut self, next: &View) {}
+}
+
+#[rustfmt::skip]
+impl BoardView {
+    pub fn concede_armed(&mut self) -> bool { self.concede_until_us.is_some_and(|deadline| self.now_us() <= deadline) }
 }
 
 impl BoardView {
@@ -166,9 +266,18 @@ impl BoardView {
 
 #[atomic_delegates]
 impl BoardView {
-    pub(crate) fn refresh(&mut self, rejected: Option<actions::Rejected>, cx: &mut Context<Self>) {}
-    pub(crate) fn attack_action(board: &View) -> Option<actions::Action> {}
-    pub(crate) fn choice_label(board: &View) -> Option<String> {}
+    #[must_use]
+    pub(crate) fn clickables(
+        board: &View,
+        layout: &BoardLayout,
+        menu_card: Option<u64>,
+        selected_moves: &[u32],
+        concede_armed: bool,
+        amounts: &[(u32, u32)],
+    ) -> Vec<views::Clickable> {
+    }
+    #[must_use]
+    pub(crate) fn annotated_view(&self) -> View {}
     pub(crate) fn label_for(board: &View, seat: u32) -> String {}
     pub(crate) fn hovered_card(&self) -> Option<CardView> {}
     pub(crate) fn hovered_centre(
@@ -200,6 +309,7 @@ impl BoardView {
         layout: &BoardLayout,
         on_card_click: &views::CardClickResolver,
         on_hover: &views::HoverResolver,
+        on_press: &views::PressResolver,
         hidden: &[Vec<u64>],
         life: &[Option<LifeMotion>],
         life_elapsed_ms: u32,
@@ -234,7 +344,60 @@ impl BoardView {
         on_pass: views::ClickHandler,
         on_next: views::ClickHandler,
         on_attack: views::ClickHandler,
+        on_confirm: views::ClickHandler,
     ) -> views::ActionBar {
+    }
+    #[must_use]
+    pub(crate) fn primary_label(
+        board: &View,
+        selected_moves: &[u32],
+        amounts: &[(u32, u32)],
+    ) -> (String, bool) {
+    }
+    pub(crate) fn stack_overlay(
+        board: &View,
+        layout: &BoardLayout,
+        on_stack_click: &views::StackResolver,
+    ) -> Vec<gpui::AnyElement> {
+    }
+    pub(crate) fn question_pill(
+        board: &View,
+        layout: &BoardLayout,
+        selected_count: usize,
+        damage_left: Option<u32>,
+    ) -> Option<gpui::AnyElement> {
+    }
+    pub(crate) fn mana_pill(player: &PlayerView, layout: &BoardLayout) -> Option<gpui::AnyElement> {
+    }
+    pub(crate) fn command_overlay(
+        board: &View,
+        layout: &BoardLayout,
+        on_card_click: &views::CardClickResolver,
+        on_hover: &views::HoverResolver,
+    ) -> Vec<gpui::AnyElement> {
+    }
+    pub(crate) fn list_overlays(
+        board: &View,
+        layout: &BoardLayout,
+        clickables: &[views::Clickable],
+        selected_moves: &[u32],
+        on_line: &views::MoveResolver,
+    ) -> Vec<gpui::AnyElement> {
+    }
+    pub(crate) fn damage_overlay(
+        board: &View,
+        layout: &BoardLayout,
+        clickables: &[views::Clickable],
+        amounts: &[(u32, u32)],
+        on_adjust: &views::DamageResolver,
+    ) -> Vec<gpui::AnyElement> {
+    }
+    pub(crate) fn blocker_lines(
+        board: &View,
+        layout: &BoardLayout,
+        clickables: &[views::Clickable],
+        selected_moves: &[u32],
+    ) -> Vec<gpui::AnyElement> {
     }
     pub(crate) fn expire_motion(
         &mut self,
@@ -356,6 +519,12 @@ impl BoardView {
     pub(crate) fn win_overlay(board: &View) -> Option<gpui::AnyElement> {}
     pub(crate) fn about_handlers(cx: &Context<Self>) -> views::AboutHandlers {}
     pub(crate) fn info_button(on_click: views::ClickHandler, layout: &BoardLayout) -> AnyElement {}
+    pub(crate) fn concede_button(
+        on_click: views::ClickHandler,
+        layout: &BoardLayout,
+        armed: bool,
+    ) -> AnyElement {
+    }
     pub(crate) fn new_game_button(
         on_click: views::ClickHandler,
         layout: &BoardLayout,
@@ -373,7 +542,199 @@ impl BoardView {
         handlers: &views::FirstRunHandlers,
     ) -> Option<AnyElement> {
     }
+    pub(crate) fn first_move_for_card(board: &View, card: u64) -> Option<u32> {}
+    pub(crate) fn hand_items(board: &View, layout: &BoardLayout) -> Vec<views::Clickable> {}
+    pub(crate) fn battlefield_items(
+        board: &View,
+        layout: &BoardLayout,
+        selected_moves: &[u32],
+    ) -> Vec<views::Clickable> {
+    }
+    pub(crate) fn stack_items(board: &View, layout: &BoardLayout) -> Vec<views::Clickable> {}
+    pub(crate) fn portrait_items(board: &View, layout: &BoardLayout) -> Vec<views::Clickable> {}
+    pub(crate) fn button_items(
+        board: &View,
+        layout: &BoardLayout,
+        selected_moves: &[u32],
+        concede_armed: bool,
+        amounts: &[(u32, u32)],
+    ) -> Vec<views::Clickable> {
+    }
+    pub(crate) fn menu_items(
+        board: &View,
+        layout: &BoardLayout,
+        menu_card: Option<u64>,
+        items: &[views::Clickable],
+    ) -> Vec<views::Clickable> {
+    }
+    pub(crate) fn middle_items(
+        board: &View,
+        layout: &BoardLayout,
+        drawn_cards: &[u64],
+    ) -> Vec<views::Clickable> {
+    }
+    pub(crate) fn damage_items(
+        board: &View,
+        layout: &BoardLayout,
+        items: &[views::Clickable],
+    ) -> Vec<views::Clickable> {
+    }
+    pub(crate) fn lifted_cards(board: &View, selected_moves: &[u32]) -> Vec<u64> {}
+    pub(crate) fn battlefield_rects(
+        board: &View,
+        layout: &BoardLayout,
+        player: &PlayerView,
+        is_opponent: bool,
+        lifted: &[u64],
+    ) -> Vec<(CardView, layout::Rect)> {
+    }
+    #[must_use]
+    pub(crate) fn stack_item_rect(layout: &BoardLayout, index: usize) -> layout::Rect {}
+    #[must_use]
+    pub(crate) fn concede_rect(layout: &BoardLayout) -> layout::Rect {}
+    pub(crate) fn card_menu_line_rect(
+        layout: &BoardLayout,
+        card_rect: layout::Rect,
+        index: usize,
+    ) -> layout::Rect {
+    }
+    pub(crate) fn middle_list_line_rect(
+        layout: &BoardLayout,
+        index: usize,
+        count: usize,
+    ) -> layout::Rect {
+    }
+    pub(crate) fn damage_receiver_rect(
+        board: &View,
+        layout: &BoardLayout,
+        candidate: &verdigris_server::NumberedMove,
+        items: &[views::Clickable],
+    ) -> Option<layout::Rect> {
+    }
+    pub(crate) fn damage_receiver_name(
+        board: &View,
+        candidate: &verdigris_server::NumberedMove,
+    ) -> String {
+    }
+    pub(crate) fn damage_stepper_rect(
+        layout: &BoardLayout,
+        receiver: layout::Rect,
+    ) -> layout::Rect {
+    }
+    pub(crate) fn activate_move_number(&mut self, number: u32) -> Result<(), String> {}
+    pub(crate) fn activate_card_by_id(&mut self, card: u64) -> Result<(), String> {}
+    pub(crate) fn activate_blocker_click(
+        &mut self,
+        card: u64,
+        blocker_moves: &[verdigris_server::NumberedMove],
+    ) {
+    }
+    pub(crate) fn number_of_kind(&self, kind: &MoveKind) -> Option<u32> {}
+    pub(crate) fn activate_button_click(
+        &mut self,
+        clickable: &views::Clickable,
+    ) -> Result<(), String> {
+    }
+    pub(crate) fn annotate_card(
+        card: &mut CardView,
+        id: u64,
+        question_open: bool,
+        playable: &[u64],
+        candidates: &[u64],
+        selected: &[u64],
+        lifted: &[u64],
+    ) {
+    }
+    pub(crate) fn stack_label(layout: &BoardLayout, first: layout::Rect) -> AnyElement {}
+    pub(crate) fn target_names(
+        board: &View,
+        item: &verdigris_server::StackItemView,
+    ) -> Vec<String> {
+    }
+    pub(crate) fn art_colours(name: &str) -> (u32, u32) {}
+    pub(crate) fn panel_contains(group: &[&views::Clickable], line: &views::Clickable) -> bool {}
+    pub(crate) fn card_handlers(
+        cx: &Context<BoardView>,
+    ) -> (
+        CardClickResolver,
+        views::HoverResolver,
+        views::PressResolver,
+    ) {
+    }
+    pub(crate) fn button_handlers(
+        cx: &Context<BoardView>,
+    ) -> (
+        views::ClickHandler,
+        views::ClickHandler,
+        views::ClickHandler,
+        views::ClickHandler,
+        views::ClickHandler,
+    ) {
+    }
+    pub(crate) fn board_overlays(
+        &self,
+        annotated: &View,
+        layout: &BoardLayout,
+        clickables: &[views::Clickable],
+        on_stack: &views::StackResolver,
+        on_move: &views::MoveResolver,
+        on_damage: &views::DamageResolver,
+        damage_left: Option<u32>,
+    ) -> Vec<gpui::AnyElement> {
+    }
+    pub(crate) fn move_handlers(
+        cx: &Context<BoardView>,
+    ) -> (
+        views::ClickHandler,
+        views::MoveResolver,
+        views::DamageResolver,
+        views::StackResolver,
+    ) {
+    }
+    pub(crate) fn portrait_click_targets(
+        &self,
+        layout: &BoardLayout,
+        cx: &Context<BoardView>,
+    ) -> Vec<gpui::AnyElement> {
+    }
+    pub(crate) fn board_stack_matches(
+        board: &View,
+        clickable: &views::Clickable,
+        stack_id: u64,
+    ) -> bool {
+    }
+    pub(crate) fn end_overlays(
+        &mut self,
+        layout: &BoardLayout,
+        window: &Window,
+        cx: &Context<Self>,
+        about: &views::AboutHandlers,
+        first_run: &views::FirstRunHandlers,
+    ) -> Vec<AnyElement> {
+    }
+    pub(crate) fn stack_item_element(
+        board: &View,
+        layout: &BoardLayout,
+        item: &verdigris_server::StackItemView,
+        index: usize,
+        on_stack_click: &views::StackResolver,
+    ) -> AnyElement {
+    }
     pub(crate) fn finish_first_run(&self, mode: settings::DownloadMode, cx: &mut Context<Self>) {}
+}
+
+impl BoardView {
+    pub(crate) fn list_line_height(layout: &BoardLayout) -> f32 {
+        match layout.orientation {
+            layout::Orientation::Landscape => LIST_LINE_HEIGHT * layout.scale,
+            layout::Orientation::Portrait => PORTRAIT_LIST_LINE_HEIGHT * layout.scale,
+        }
+    }
+}
+
+#[rustfmt::skip]
+impl BoardView {
+    pub(crate) fn choice_label(board: &View) -> Option<String> { board.question.as_ref().map(|question| question.text.clone()) }
 }
 
 impl BoardView {
@@ -441,7 +802,8 @@ mod tests {
     use crate::testing::{PreviewBoardState, PreviewElement};
     use crate::views;
     use crate::{
-        BoardLayout, BoardMotion, BoardView, CardView, EngineHost, MotionClock, View, settings,
+        BoardLayout, BoardMotion, BoardView, CardView, EngineHost, MagicMatch, MoveKind, View,
+        settings,
     };
 
     #[test]
@@ -460,24 +822,11 @@ mod tests {
         .map(|(state, label)| PreviewElement {
             label: label.to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let mut engine = testing::engine_for_preview(state);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let engine = testing::engine_for_preview(state);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
                         toast: None,
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -498,19 +847,8 @@ mod tests {
                     .map(|card| card.id);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
-                        toast: None,
                         hovered,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -534,24 +872,11 @@ mod tests {
         .map(|(state, label)| PreviewElement {
             label: label.to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let mut engine = testing::engine_for_preview(state);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let engine = testing::engine_for_preview(state);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
                         toast: None,
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -593,24 +918,11 @@ mod tests {
         let elements = vec![PreviewElement {
             label: "busy board".to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
                         toast: None,
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -631,24 +943,11 @@ mod tests {
         .map(|(state, label)| PreviewElement {
             label: label.to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let mut engine = testing::engine_for_preview(state);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let engine = testing::engine_for_preview(state);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
                         toast: None,
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -660,23 +959,10 @@ mod tests {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
                 let [player, _] = engine.players;
                 let _ = engine.submit(player, verdigris_rule_engine::actions::Action::PassPriority);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
                         toast: None,
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -685,24 +971,14 @@ mod tests {
         .chain([PreviewElement {
             label: "pending discard".to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let mut engine = testing::engine_for_preview(PreviewBoardState::PendingDiscard);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let engine = testing::engine_for_preview(PreviewBoardState::PendingDiscard);
                 let view: gpui::AnyView = cx
-                    .new(|_| BoardView {
-                        engine,
-                        view,
-                        toast: Some("That spell needs black mana.".to_owned()),
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                    .new(|_| {
+                        let mut created = BoardView::from(
+                            verdigris_server::MagicMatch::from_engine_host(engine, 0),
+                        );
+                        created.toast = Some("That spell needs black mana.".to_owned());
+                        created
                     })
                     .into();
                 view.into_any_element()
@@ -719,24 +995,11 @@ mod tests {
         let elements = vec![PreviewElement {
             label: "busy board".to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let mut engine = testing::engine_for_preview(PreviewBoardState::PlayableBoard);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let engine = testing::engine_for_preview(PreviewBoardState::PlayableBoard);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
                         toast: None,
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -752,24 +1015,11 @@ mod tests {
         let elements = vec![PreviewElement {
             label: "busy board".to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
                         toast: None,
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -795,24 +1045,11 @@ mod tests {
         .map(|(state, label)| PreviewElement {
             label: label.to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let mut engine = testing::engine_for_preview(state);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let engine = testing::engine_for_preview(state);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
                         toast: None,
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -833,19 +1070,8 @@ mod tests {
                     .map(|card| card.id);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
-                        toast: None,
                         hovered,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -867,24 +1093,11 @@ mod tests {
         .map(|(state, label)| PreviewElement {
             label: label.to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let mut engine = testing::engine_for_preview(state);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let engine = testing::engine_for_preview(state);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
                         toast: None,
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -901,24 +1114,11 @@ mod tests {
         let elements = vec![PreviewElement {
             label: "busy board".to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
                         toast: None,
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -934,24 +1134,11 @@ mod tests {
         let elements = vec![PreviewElement {
             label: "busy board".to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
-                let snapshot = engine.snapshot(0);
-                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
-                        engine,
-                        view,
                         toast: None,
-                        hovered: None,
-                        is_about_open: false,
-                        about_focus: None,
-                        is_first_run_open: false,
-                        first_run_download: settings::DownloadMode::default(),
-                        motion: BoardMotion::default(),
-                        clock: MotionClock::default(),
-                        motion_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_layout: BoardLayout::from_viewport(1280.0, 800.0),
-                        last_places: Vec::new(),
+                        ..BoardView::from(verdigris_server::MagicMatch::from_engine_host(engine, 0))
                     })
                     .into();
                 view.into_any_element()
@@ -1208,7 +1395,10 @@ mod tests {
             build: |_window: &mut gpui::Window, cx: &mut App| {
                 views::Fonts::register(cx);
                 cx.new(|cx| {
-                    let view = BoardView::from(testing::motion_destroy_engine());
+                    let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+                        testing::motion_destroy_engine(),
+                        0,
+                    ));
                     testing::PreviewMotion::capture(cx.weak_entity());
                     view
                 })
@@ -1238,7 +1428,10 @@ mod tests {
             build: |_window: &mut gpui::Window, cx: &mut App| {
                 views::Fonts::register(cx);
                 cx.new(|cx| {
-                    let view = BoardView::from(testing::motion_draw_engine());
+                    let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+                        testing::motion_draw_engine(),
+                        0,
+                    ));
                     testing::PreviewMotion::capture(cx.weak_entity());
                     view
                 })
@@ -1268,7 +1461,10 @@ mod tests {
             build: |_window: &mut gpui::Window, cx: &mut App| {
                 views::Fonts::register(cx);
                 cx.new(|cx| {
-                    let view = BoardView::from(testing::motion_life_engine());
+                    let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+                        testing::motion_life_engine(),
+                        0,
+                    ));
                     testing::PreviewMotion::capture(cx.weak_entity());
                     view
                 })
@@ -1298,7 +1494,10 @@ mod tests {
             build: |_window: &mut gpui::Window, cx: &mut App| {
                 views::Fonts::register(cx);
                 cx.new(|cx| {
-                    let view = BoardView::from(testing::motion_land_engine());
+                    let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+                        testing::motion_land_engine(),
+                        0,
+                    ));
                     testing::PreviewMotion::capture(cx.weak_entity());
                     view
                 })
@@ -1351,7 +1550,7 @@ mod tests {
     #[test]
     fn the_motion_clock_starts_after_the_first_picture_and_skips_late_frames() {
         let host = testing::engine_for_preview(PreviewBoardState::BusyBoard);
-        let mut view = BoardView::from(host);
+        let mut view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(host, 0));
         view.use_virtual_clock();
         let mut next = view.view.clone();
         let mut tapped = next.players[0].battlefield[0].clone();
@@ -1388,11 +1587,8 @@ mod tests {
         use std::time::Instant;
 
         use gpui::SvgRenderer;
-        use mirrorworks::Shape;
-        use verdigris_rule_engine::BATTLEFIELD;
 
-        use crate::cards::{CardImageCache, CardPicture, TiltedImage};
-        use crate::testing::PreviewBoardState;
+        use crate::cards::CardImageCache;
 
         fn measure(label: &str, run: u32, mut frame: impl FnMut()) {
             let mut times = Vec::new();
@@ -1432,6 +1628,45 @@ mod tests {
             &after,
             &layout,
         );
+        for elapsed in (0..=400).step_by(16) {
+            let _ =
+                BoardView::motion_overlay(&flight_motion, elapsed, &layout, 1.0, &cache, &renderer);
+        }
+        for run in 1..=2 {
+            measure("flight+slide", run, || {
+                let _ =
+                    BoardView::motion_overlay(&flight_motion, 120, &layout, 1.0, &cache, &renderer);
+            });
+        }
+    }
+
+    #[test]
+    fn tap_motion_frame_timing() {
+        use std::sync::Arc;
+        use std::time::Instant;
+
+        use gpui::SvgRenderer;
+        use mirrorworks::Shape;
+
+        use crate::cards::{CardImageCache, CardPicture, TiltedImage};
+        use crate::testing::PreviewBoardState;
+
+        fn measure(label: &str, run: u32, mut frame: impl FnMut()) {
+            let mut times = Vec::new();
+            for _ in 0..30 {
+                let started = Instant::now();
+                frame();
+                times.push(started.elapsed());
+            }
+            times.sort();
+            let median = times[times.len() / 2];
+            let worst = *times.last().expect("one frame");
+            eprintln!("motion timing run {run} {label}: median {median:?}, worst {worst:?}");
+        }
+
+        let layout = BoardLayout::from_viewport(1280.0, 800.0);
+        let cache = CardImageCache::offline();
+        let renderer = SvgRenderer::new(Arc::new(()));
         let mut tap_host = testing::engine_for_preview(PreviewBoardState::BusyBoard);
         let tap_before = tap_host.snapshot(0);
         let forest = tap_before.players[0]
@@ -1440,10 +1675,13 @@ mod tests {
             .find(|card| card.name() == "Forest" && !card.is_tapped())
             .expect("a forest")
             .clone();
-        let (player, action) = tap_host
-            .action_for_click(tap_before.players[0].id, &forest, BATTLEFIELD)
-            .expect("tap for mana");
-        let _ = tap_host.submit(player, action);
+        let action = verdigris_rule_engine::actions::Action::ActivateManaAbility {
+            source: forest.entity,
+            produces: verdigris_rule_engine::cards::ManaType::from(
+                verdigris_rule_engine::cards::Color::Green,
+            ),
+        };
+        let _ = tap_host.submit(tap_host.players[0], action);
         let tap_before_view = View::from_snapshot(&tap_before, 0, 0, Vec::new());
         let tap_after_view = View::from_snapshot(&tap_host.snapshot(0), 0, 0, Vec::new());
         let tap_motion = BoardMotion::from_places(
@@ -1457,14 +1695,12 @@ mod tests {
         let plain_source = CardPicture::try_from_card(&untapped, &cache)
             .and_then(|picture| picture.picture(Shape::Battlefield, 220))
             .expect("plain picture");
-        let shadow = TiltedImage::shadow_source(&plain_source, 110.0, false).expect("shadow");
+        let shadow = TiltedImage::shadow_source(&plain_source, 110.0, 0).expect("shadow");
         for degrees in 0..=12 {
             let _ = TiltedImage::rotated(&plain_source, degrees, 260, 210);
             let _ = TiltedImage::rotated(&shadow, degrees, 320, 260);
         }
         for elapsed in (0..=400).step_by(16) {
-            let _ =
-                BoardView::motion_overlay(&flight_motion, elapsed, &layout, 1.0, &cache, &renderer);
             let _ =
                 BoardView::motion_overlay(&tap_motion, elapsed, &layout, 1.0, &cache, &renderer);
         }
@@ -1472,10 +1708,6 @@ mod tests {
         area.has_priority = true;
         area.pulse_elapsed_ms = 800;
         for run in 1..=2 {
-            measure("flight+slide", run, || {
-                let _ =
-                    BoardView::motion_overlay(&flight_motion, 120, &layout, 1.0, &cache, &renderer);
-            });
             measure("tap", run, || {
                 let _ = BoardView::motion_overlay(&tap_motion, 80, &layout, 1.0, &cache, &renderer);
                 if let Some(tap) = tap_motion.taps.first() {
@@ -1490,8 +1722,63 @@ mod tests {
     }
 
     #[test]
+    fn board_view_moves_png_preview() {
+        type Builder = fn() -> BoardView;
+        let config = testing::preview_config(1280, 800);
+        let builders: [(Builder, &str); 6] = [
+            (testing::target_question_board, "target question"),
+            (testing::stack_board, "stack with two items"),
+            (testing::blockers_board, "blockers with lines"),
+            (testing::damage_board, "divided damage"),
+            (testing::card_list_board, "list on a card"),
+            (testing::mode_list_board, "mode list"),
+        ];
+        let elements: Vec<PreviewElement> = builders
+            .into_iter()
+            .map(|(build, label)| PreviewElement {
+                label: label.to_owned(),
+                build: Box::new(move |cx: &mut App| {
+                    let view: gpui::AnyView = cx.new(|_| build()).into();
+                    view.into_any_element()
+                }),
+            })
+            .collect();
+        let scene = testing::preview_scene("board_view_moves", Kind::App, elements);
+        scene.run(&config).expect("board moves PNG previews");
+    }
+
+    #[test]
+    fn board_view_moves_portrait_png_preview() {
+        type Builder = fn() -> BoardView;
+        let config = testing::preview_config(390, 844);
+        let builders: [(Builder, &str); 6] = [
+            (testing::target_question_board, "target question"),
+            (testing::stack_board, "stack with two items"),
+            (testing::blockers_board, "blockers with lines"),
+            (testing::damage_board, "divided damage"),
+            (testing::card_list_board, "list on a card"),
+            (testing::mode_list_board, "mode list"),
+        ];
+        let elements: Vec<PreviewElement> = builders
+            .into_iter()
+            .map(|(build, label)| PreviewElement {
+                label: label.to_owned(),
+                build: Box::new(move |cx: &mut App| {
+                    let view: gpui::AnyView = cx.new(|_| build()).into();
+                    view.into_any_element()
+                }),
+            })
+            .collect();
+        let scene = testing::preview_scene("board_view_moves_portrait", Kind::App, elements);
+        scene.run(&config).expect("board moves portrait PNG previews");
+    }
+
+    #[test]
     fn test_usage() {
-        let view = BoardView::from(EngineHost::new_two_player());
+        let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+            EngineHost::new_two_player(),
+            0,
+        ));
         assert_eq!(view.view.turn_number, 1);
         assert_eq!(view.view.players.len(), 2);
         assert!(view.view.players.iter().all(|player| player.life == 20));
@@ -1500,5 +1787,527 @@ mod tests {
         assert!(view.about_focus.is_none());
         assert!(!view.is_first_run_open);
         assert_eq!(view.first_run_download, settings::DownloadMode::AsIPlay);
+    }
+
+    #[test]
+    fn a_whole_game_played_by_clicking_the_board() {
+        use verdigris_rule_engine::testing::{
+            CHILD_OF_NIGHT, COLOSSAL_DREADMAW, FOREST, GIANT_SPIDER, GRIZZLY_BEARS, LIGHTNING_BOLT,
+            MOUNTAIN, MockGame, P1, P2,
+        };
+        use verdigris_rule_engine::turns;
+
+        let (game, players) = MockGame::new([
+            P1.battlefield([FOREST, FOREST, COLOSSAL_DREADMAW]).hand([
+                MOUNTAIN,
+                LIGHTNING_BOLT,
+                GRIZZLY_BEARS,
+            ]),
+            P2.battlefield([GIANT_SPIDER, GRIZZLY_BEARS, CHILD_OF_NIGHT]).life(6),
+        ]);
+        let host = EngineHost { game, players };
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        board.game.set_auto_pass(1, true);
+        board.click_by_name("Mountain").expect("playing the Mountain by clicking it");
+        board.click_by_name("Lightning Bolt").expect("casting the Bolt by clicking it");
+        let pending = format!("{:?}", board.game.host_mut().game.pending_choice());
+        assert!(
+            board.view.question.is_some(),
+            "a target question follows the cast: pending {pending} stack {:?} priority {:?} moves {:?}",
+            board.view.stack,
+            board.view.priority_seat,
+            board.view.moves
+        );
+        board.click_by_name("Child of Night").expect("choosing its target by clicking it");
+        board.click_by_name("Pass").expect("passing with the Bolt on the stack");
+        assert!(
+            board.view.players[1].graveyard.iter().any(|card| card.name() == "Child of Night"),
+            "the Bolt killed the Child of Night: {:?}",
+            board.view.players[1].graveyard
+        );
+        board.click_by_name("Grizzly Bears").expect("casting the Bears by clicking them");
+        testing::advance_board(&mut board, &|view| {
+            view.step == turns::Step::DeclareAttackers && view.priority_seat == Some(0)
+        });
+        board.click_by_name("Colossal Dreadmaw").expect("marking the Dreadmaw as an attacker");
+        assert_eq!(board.selected_moves.len(), 1, "one attacker is marked");
+        board.click_by_name("Attack").expect("confirming the attackers");
+        testing::advance_board(&mut board, &|view| {
+            view.step == turns::Step::DeclareBlockers && view.priority_seat == Some(1)
+        });
+        let theirs = board.game.view(1);
+        let blockers: Vec<u32> = theirs
+            .moves
+            .iter()
+            .filter(|candidate| candidate.text.contains("Block Colossal Dreadmaw with"))
+            .map(|candidate| candidate.number)
+            .collect();
+        assert_eq!(
+            blockers.len(),
+            2,
+            "both blockers are offered: {:?}",
+            theirs.moves
+        );
+        board
+            .game
+            .take(1, theirs.revision, &blockers, &[])
+            .expect("the opponent declares both blockers");
+        board.refresh_from_source();
+        testing::advance_board(&mut board, &|view| view.question.is_some());
+        testing::divide_damage_by_clicks(&mut board, &[("Giant Spider", 4), ("Grizzly Bears", 2)]);
+        testing::advance_board(&mut board, &|view| view.step == turns::Step::PostcombatMain);
+        let theirs = &board.view.players[1];
+        assert!(
+            theirs.graveyard.iter().any(|card| card.name() == "Giant Spider")
+                && theirs.graveyard.iter().any(|card| card.name() == "Grizzly Bears"),
+            "both blockers died to the divided damage: {:?}",
+            theirs.graveyard
+        );
+        assert!(
+            board.view.players[0].battlefield.iter().any(|card| card.name() == "Grizzly Bears"),
+            "the cast Bears are on the battlefield"
+        );
+    }
+
+    #[test]
+    fn blocking_by_clicking_own_creature_then_attacker() {
+        use verdigris_rule_engine::testing::{
+            COLOSSAL_DREADMAW, GIANT_SPIDER, GRIZZLY_BEARS, MockGame, P1, P2,
+        };
+        use verdigris_rule_engine::turns;
+
+        let (game, players) = MockGame::new([
+            P1.battlefield([GIANT_SPIDER, GRIZZLY_BEARS]),
+            P2.battlefield([COLOSSAL_DREADMAW]),
+        ]);
+        let host = EngineHost { game, players };
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        testing::advance_board(&mut board, &|view| {
+            view.step == turns::Step::DeclareAttackers
+                && view.priority_seat == Some(1)
+                && view.active_seat == 1
+        });
+        let theirs = board.game.view(1);
+        let attack = theirs
+            .moves
+            .iter()
+            .find(|candidate| candidate.text.contains("Attack with Colossal Dreadmaw"))
+            .expect("the Dreadmaw can attack")
+            .number;
+        board.game.take(1, theirs.revision, &[attack], &[]).expect("the opponent attacks");
+        board.refresh_from_source();
+        testing::advance_board(&mut board, &|view| {
+            view.step == turns::Step::DeclareBlockers && view.priority_seat == Some(0)
+        });
+        board.click_by_name("Giant Spider").expect("clicking the first blocker");
+        board.click_by_name("Colossal Dreadmaw").expect("clicking the attacker it blocks");
+        board.click_by_name("Grizzly Bears").expect("clicking the second blocker");
+        board.click_by_name("Colossal Dreadmaw").expect("clicking the attacker it blocks");
+        assert_eq!(board.selected_moves.len(), 2, "two blocks are marked");
+        board.click_by_name("Block").expect("confirming the blocks");
+        for _ in 0..80 {
+            let theirs = board.game.view(1);
+            if theirs.question.is_some() {
+                let find = |text: &str| {
+                    theirs
+                        .moves
+                        .iter()
+                        .find(|candidate| candidate.text.contains(text))
+                        .unwrap_or_else(|| {
+                            panic!("no move containing {text:?} in {:?}", theirs.moves)
+                        })
+                        .number
+                };
+                board
+                    .game
+                    .take(
+                        1,
+                        theirs.revision,
+                        &[
+                            find("damage to Giant Spider"),
+                            find("damage to Grizzly Bears"),
+                        ],
+                        &[4, 2],
+                    )
+                    .expect("the opponent divides the damage");
+                break;
+            }
+            if board.view.priority_seat == Some(0) {
+                if board.click_by_name("Pass").is_err() {
+                    let pass = board
+                        .view
+                        .moves
+                        .iter()
+                        .find(|candidate| candidate.kind == MoveKind::Pass)
+                        .map(|candidate| candidate.number)
+                        .expect("seat 0 can pass");
+                    board.take_moves(&[pass], &[]).expect("passing is accepted");
+                }
+            } else if let Some(pass) = theirs
+                .moves
+                .iter()
+                .find(|candidate| candidate.kind == MoveKind::Pass)
+                .map(|candidate| candidate.number)
+            {
+                board.game.take(1, theirs.revision, &[pass], &[]).expect("passing is accepted");
+            }
+            board.refresh_from_source();
+            if board.view.step == turns::Step::PostcombatMain {
+                break;
+            }
+        }
+        board.refresh_from_source();
+        testing::advance_board(&mut board, &|view| view.step == turns::Step::PostcombatMain);
+        let mine = &board.view.players[0];
+        assert!(
+            mine.graveyard.iter().any(|card| card.name() == "Giant Spider")
+                && mine.graveyard.iter().any(|card| card.name() == "Grizzly Bears"),
+            "both blockers died: {:?}",
+            mine.graveyard
+        );
+    }
+
+    #[test]
+    fn choosing_a_player_target_by_clicking_the_portrait() {
+        use verdigris_rule_engine::mana;
+        use verdigris_rule_engine::testing::{LIGHTNING_BOLT, MOUNTAIN, MockGame, P1, P2};
+        use verdigris_rule_engine::turns;
+
+        let (game, players) = MockGame::new([
+            P1.battlefield([MOUNTAIN]).hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+            P2,
+        ]);
+        let host = EngineHost { game, players };
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        board.game.set_auto_pass(1, true);
+        board.click_by_name("Lightning Bolt").expect("casting the Bolt");
+        board.click_by_name("Opponent").expect("choosing the opponent as the target");
+        testing::advance_board(&mut board, &|view| view.step == turns::Step::PostcombatMain);
+        assert_eq!(
+            board.view.players[1].life, 17,
+            "the Bolt dealt 3 to the opponent"
+        );
+    }
+
+    #[test]
+    fn choosing_both_modes_from_the_middle_list_then_their_targets() {
+        use verdigris_rule_engine::mana;
+        use verdigris_rule_engine::testing::{BARBED_LIGHTNING, GRIZZLY_BEARS, MockGame, P1, P2};
+        use verdigris_rule_engine::turns;
+
+        let (game, players) = MockGame::new([
+            P1.hand([BARBED_LIGHTNING]).mana_pool(mana![2, R, 2]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let host = EngineHost { game, players };
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        board.game.set_auto_pass(1, true);
+        board.click_by_name("Barbed Lightning").expect("casting Barbed Lightning");
+        assert!(
+            board.view.question.is_some(),
+            "a modes question follows the cast: {:?} moves {:?} toast {:?}",
+            board.view.question,
+            board.view.moves,
+            board.toast
+        );
+        board.click_by_name("Choose mode 1 for Barbed Lightning").expect("marking the first mode");
+        board.click_by_name("Choose mode 2 for Barbed Lightning").expect("marking the second mode");
+        assert_eq!(board.selected_moves.len(), 2, "both modes are marked");
+        board.click_by_name("Done").expect("confirming the modes");
+        board.click_by_name("Grizzly Bears").expect("choosing the creature for the first mode");
+        board.click_by_name("Opponent").expect("choosing the player for the second mode");
+        testing::advance_board(&mut board, &|view| view.step == turns::Step::PostcombatMain);
+        assert_eq!(board.view.players[1].life, 17);
+        assert!(
+            board.view.players[1].graveyard.iter().any(|card| card.name() == "Grizzly Bears"),
+            "the first mode killed the Bears"
+        );
+    }
+
+    #[test]
+    fn choosing_a_number_from_the_middle_list() {
+        use verdigris_rule_engine::mana;
+        use verdigris_rule_engine::testing::{JACKED_RABBIT, MockGame, P1, P2};
+        use verdigris_rule_engine::turns;
+
+        let (game, players) = MockGame::new([P1.hand([JACKED_RABBIT]).mana_pool(mana![6, W]), P2]);
+        let host = EngineHost { game, players };
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        board.game.set_auto_pass(1, true);
+        board.click_by_name("Jacked Rabbit").expect("casting the Rabbit");
+        assert!(
+            board.view.question.is_some(),
+            "a number question follows the cast: {:?} moves {:?} toast {:?}",
+            board.view.question,
+            board.view.moves,
+            board.toast
+        );
+        board.click_by_name("Choose 5 for Jacked Rabbit").expect("choosing five");
+        testing::advance_board(&mut board, &|view| view.step == turns::Step::PostcombatMain);
+        let rabbit = board.view.players[0]
+            .battlefield
+            .iter()
+            .find(|card| card.name() == "Jacked Rabbit")
+            .expect("the Rabbit entered");
+        assert!(
+            rabbit.counters.iter().any(|counter| counter.label == "+1/+1" && counter.amount == 5),
+            "X=5 enters with five counters: {:?}",
+            rabbit.counters
+        );
+    }
+
+    #[test]
+    fn countering_a_spell_by_clicking_it_on_the_stack() {
+        use verdigris_rule_engine::mana;
+        use verdigris_rule_engine::testing::{
+            CANCEL, GRIZZLY_BEARS, LIGHTNING_BOLT, MOUNTAIN, MockGame, P1, P2,
+        };
+        use verdigris_rule_engine::turns;
+
+        let (game, players) = MockGame::new([
+            P1.battlefield([MOUNTAIN, MOUNTAIN])
+                .hand([LIGHTNING_BOLT, CANCEL])
+                .mana_pool(mana![R, U, U]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let host = EngineHost { game, players };
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        board.game.set_auto_pass(1, true);
+        board.click_by_name("Lightning Bolt").expect("casting the Bolt");
+        board.click_by_name("Grizzly Bears").expect("targeting the Bears");
+        assert_eq!(
+            board.view.stack.len(),
+            1,
+            "the Bolt is on the stack: stack {:?} question {:?} moves {:?} toast {:?}",
+            board.view.stack,
+            board.view.question,
+            board.view.moves,
+            board.toast
+        );
+        let legal = board
+            .game
+            .host_mut()
+            .game
+            .read_rules(|_answers, legal| {
+                legal
+                    .actions
+                    .iter()
+                    .filter(|(action, legality)| {
+                        matches!(action, verdigris_rule_engine::actions::Action::Cast { .. })
+                            && *legality == verdigris_rule_engine::rules::Legality::Legal
+                    })
+                    .map(|(action, _)| format!("{action:?}"))
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let snapshot = board.game.host_mut().snapshot(0);
+        let cancel =
+            snapshot.players[0].hand.iter().find(|card| card.name() == "Cancel").map(|card| {
+                format!(
+                    "cost_now {:?} mana_cost {:?}",
+                    card.cost_now,
+                    card.mana_cost()
+                )
+            });
+        let pool = format!("{:?}", snapshot.players[0].mana_pool);
+        assert!(
+            board.view.moves.iter().any(|candidate| candidate.text == "Cast Cancel"),
+            "Cancel is offered: legal casts {legal:?} cancel {cancel:?} pool {pool} stack {:?} moves {:?} toast {:?}",
+            board.view.stack,
+            board.view.moves,
+            board.toast
+        );
+        board.click_by_name("Cancel").expect("casting Cancel in response");
+        assert!(
+            board.view.moves.iter().any(|candidate| candidate.target_stack.is_some()),
+            "Cancel can target the Bolt on the stack: stack {:?} moves {:?} toast {:?}",
+            board.view.stack,
+            board.view.moves,
+            board.toast
+        );
+        board.click_by_name("Lightning Bolt").expect("countering the Bolt on the stack");
+        assert!(
+            board.view.question.is_none() && board.view.stack.len() == 2,
+            "Cancel is on the stack above the Bolt: stack {:?} question {:?} toast {:?}",
+            board.view.stack,
+            board.view.question,
+            board.toast
+        );
+        testing::advance_board(&mut board, &|view| view.step == turns::Step::PostcombatMain);
+        assert!(
+            board.view.players[0].graveyard.iter().any(|card| card.name() == "Lightning Bolt"),
+            "the countered Bolt is in the graveyard"
+        );
+        assert!(
+            board.view.players[1].battlefield.iter().any(|card| card.name() == "Grizzly Bears"),
+            "the Bears survived"
+        );
+    }
+
+    #[test]
+    fn discarding_two_cards_by_marking_them_then_done() {
+        use verdigris_rule_engine::testing::{
+            FOREST, GRIZZLY_BEARS, MOUNTAIN, MockGame, P1, P2, SWAMP,
+        };
+
+        let (mut game, players) = MockGame::new([
+            P1.hand([
+                FOREST,
+                MOUNTAIN,
+                SWAMP,
+                GRIZZLY_BEARS,
+                GRIZZLY_BEARS,
+                GRIZZLY_BEARS,
+                GRIZZLY_BEARS,
+                GRIZZLY_BEARS,
+                GRIZZLY_BEARS,
+            ]),
+            P2,
+        ]);
+        let [first, second] = players;
+        game.play([first.end_turn(), second.end_turn()]).expect("turn ends");
+        let host = EngineHost { game, players };
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        assert!(board.view.question.is_some(), "a discard question is open");
+        board.click_by_name("Forest").expect("marking the Forest to discard");
+        board.click_by_name("Mountain").expect("marking the Mountain to discard");
+        assert_eq!(board.selected_moves.len(), 2, "two discards are marked");
+        board.click_by_name("Done").expect("confirming the discards");
+        let graveyard: Vec<&str> =
+            board.view.players[0].graveyard.iter().map(verdigris_server::CardView::name).collect();
+        assert!(
+            graveyard.contains(&"Forest") && graveyard.contains(&"Mountain"),
+            "both marked cards were discarded: {graveyard:?}"
+        );
+    }
+
+    #[test]
+    fn conceding_needs_two_clicks_within_three_seconds() {
+        let host = EngineHost::new_two_player();
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        board.use_virtual_clock();
+        board.click_by_name("Concede").expect("first concede click arms it");
+        assert!(!board.view.is_game_over);
+        for _ in 0..200 {
+            board.tick_virtual_clock();
+        }
+        board.click_by_name("Concede").expect("after three seconds the button is Concede again");
+        assert!(!board.view.is_game_over, "a late second click only re-arms");
+        board.click_by_name("Really concede?").expect("the second click concedes");
+        assert!(board.view.is_game_over);
+        assert_eq!(board.view.winner_seat, Some(1));
+    }
+
+    #[test]
+    fn attack_with_all_declares_every_attacker() {
+        use verdigris_rule_engine::testing::{GRIZZLY_BEARS, MockGame, P1, P2};
+        use verdigris_rule_engine::turns;
+
+        let (game, players) = MockGame::new([P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]), P2]);
+        let host = EngineHost { game, players };
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        testing::advance_board(&mut board, &|view| {
+            view.step == turns::Step::DeclareAttackers && view.priority_seat == Some(0)
+        });
+        board.click_by_name("Attack with all").expect("attacking with all");
+        assert!(
+            board.view.players[0].battlefield.iter().all(|card| card.attacking_seat == Some(1)),
+            "both Bears declared as attackers: {:?}",
+            board.view.players[0].battlefield
+        );
+    }
+
+    #[test]
+    fn the_small_list_beside_a_card_offers_its_moves() {
+        use verdigris_rule_engine::testing::{FOREST, LLANOWAR_ELVES, MockGame, P1, P2};
+        use verdigris_rule_engine::turns;
+
+        let (game, players) = MockGame::new([P1.battlefield([LLANOWAR_ELVES, FOREST]), P2]);
+        let host = EngineHost { game, players };
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        testing::advance_board(&mut board, &|view| {
+            view.step == turns::Step::DeclareAttackers && view.priority_seat == Some(0)
+        });
+        board.click_by_name("Llanowar Elves").expect("clicking the Elves");
+        assert!(
+            board.card_menu.is_some(),
+            "the small list beside the Elves is open"
+        );
+        let layout = BoardLayout::from_viewport(1280.0, 800.0);
+        let armed = board.concede_armed();
+        let items = BoardView::clickables(
+            &board.view,
+            &layout,
+            board.card_menu,
+            &board.selected_moves,
+            armed,
+            &board.damage_amounts,
+        );
+        assert!(items.iter().any(|item| item.name == "Tap Llanowar Elves for green"));
+        assert!(items.iter().any(|item| item.name == "Attack with Llanowar Elves"));
+        board
+            .click_by_name("Tap Llanowar Elves for green")
+            .expect("tapping the Elves from the list");
+        assert_eq!(board.view.players[0].mana_pool.green, 1);
+    }
+
+    #[test]
+    fn passing_until_something_happens_auto_passes_later_turns() {
+        use verdigris_rule_engine::testing::{GRIZZLY_BEARS, MockGame, P1, P2};
+
+        let (game, players) = MockGame::new([P1.hand([GRIZZLY_BEARS]), P2]);
+        let host = EngineHost { game, players };
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        board
+            .click_by_name("Pass until something happens")
+            .expect("passing until something happens");
+        assert_eq!(
+            board.view.priority_seat,
+            Some(1),
+            "the pass reached the opponent"
+        );
+        let theirs = board.game.view(1);
+        let pass = theirs
+            .moves
+            .iter()
+            .find(|candidate| candidate.kind == MoveKind::Pass)
+            .expect("the opponent can pass")
+            .number;
+        board.game.take(1, theirs.revision, &[pass], &[]).expect("the opponent passes");
+        board.refresh_from_source();
+        assert_eq!(
+            board.view.priority_seat,
+            Some(1),
+            "seat 0 was auto-passed straight back to the opponent"
+        );
+    }
+
+    #[test]
+    fn a_long_press_inspects_instead_of_playing() {
+        let host = EngineHost::new_two_player();
+        let mut board = BoardView::from(MagicMatch::from_engine_host(host, 0));
+        board.use_virtual_clock();
+        let card = board.view.players[0].hand[0].id;
+        let press = |board: &mut BoardView, down: bool| {
+            board.press_card(&views::PressTarget { card, down });
+        };
+        press(&mut board, true);
+        for _ in 0..5 {
+            board.tick_virtual_clock();
+        }
+        press(&mut board, false);
+        assert!(
+            !board.was_long_press(card),
+            "a quick press is a click, not an inspect"
+        );
+        press(&mut board, true);
+        for _ in 0..40 {
+            board.tick_virtual_clock();
+        }
+        press(&mut board, false);
+        assert!(
+            board.was_long_press(card),
+            "half a second held is an inspect"
+        );
     }
 }

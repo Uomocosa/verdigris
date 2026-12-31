@@ -19,6 +19,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
         is_opponent,
         on_card_click,
         on_hover,
+        on_press,
         hidden,
         ..
     } = view;
@@ -47,12 +48,14 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
         let fan_layout = layout.clone();
         let resolver = on_card_click.clone();
         let hover = on_hover.clone();
+        let press = on_press.clone();
         let hand_fan = window.use_keyed_state(("hand-fan", player), cx, move |_, _| HandFan {
             cards: Vec::new(),
             player,
             on_card_click: resolver,
             hovered: None,
             on_hover: hover,
+            on_press: press,
             entering: Vec::new(),
             hidden: Vec::new(),
             scale: fan_layout.scale,
@@ -64,6 +67,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
             fan.player = player;
             fan.on_card_click = on_card_click;
             fan.on_hover = on_hover;
+            fan.on_press = on_press;
             fan.scale = layout.scale;
             fan.card_height_design = layout.hand_card_height_design;
             fan.hover_scale = layout.hand_hover_scale;

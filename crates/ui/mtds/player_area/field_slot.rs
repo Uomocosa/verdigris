@@ -83,11 +83,17 @@ pub fn field_slot(
             PlayerArea::field_group_tile(area, top, *count, tile_width, tile_height, faces)
         }
     };
+    let top_card = match slot {
+        FieldSlot::Single(card) | FieldSlot::Group { top: card, .. } => card,
+    };
     let tile = if area.hidden.contains(&top_entity) {
         div().opacity(0.0).child(tile).into_any_element()
+    } else if top_card.is_dimmed() {
+        div().opacity(0.62).child(tile).into_any_element()
     } else {
         tile
     };
+    let press = area.on_press.clone();
     div()
         .relative()
         .flex()
@@ -101,6 +107,14 @@ pub fn field_slot(
                     report(&next, window, cx);
                 }
             },
+        )
+        .on_mouse_down(
+            gpui::MouseButton::Left,
+            PlayerArea::press_down(press.clone(), top_entity),
+        )
+        .on_mouse_up(
+            gpui::MouseButton::Left,
+            PlayerArea::press_up(press.clone(), top_entity),
         )
         .child(tile)
         .into_any_element()

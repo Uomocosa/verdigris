@@ -46,7 +46,7 @@ mod tests {
         let rect = main_button_rect(&portrait);
         assert_eq!(
             (rect.x, rect.y, rect.width, rect.height),
-            (592.0, 902.0, 180.0, 66.0)
+            (592.0, 854.0, 180.0, 84.0)
         );
     }
 }

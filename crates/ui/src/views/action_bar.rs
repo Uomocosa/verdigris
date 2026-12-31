@@ -7,9 +7,12 @@ use crate::views;
 #[derive(IntoElement)]
 pub struct ActionBar {
     pub can_attack: bool,
+    pub primary_label: String,
+    pub primary_enabled: bool,
     pub on_pass: Option<views::ClickHandler>,
     pub on_next: Option<views::ClickHandler>,
     pub on_attack: Option<views::ClickHandler>,
+    pub on_confirm: Option<views::ClickHandler>,
     pub scale: f32,
 }
 
@@ -34,13 +37,14 @@ impl ActionBar {
         }
     }
 
-    pub(crate) fn primary_action(&self) -> (&'static str, Option<views::ClickHandler>) {
-        if self.can_attack && self.on_attack.is_some() {
-            ("Attack", self.on_attack.clone())
-        } else if self.on_pass.is_some() {
-            ("Pass", self.on_pass.clone())
+    pub(crate) fn primary_action(&self) -> (String, Option<views::ClickHandler>) {
+        if self.primary_enabled {
+            (
+                self.primary_label.clone(),
+                self.on_confirm.clone().or_else(|| self.on_pass.clone()),
+            )
         } else {
-            ("Pass", None)
+            (self.primary_label.clone(), None)
         }
     }
 }
@@ -64,7 +68,7 @@ impl ActionBar {
     }
 
     pub(crate) fn primary_button(
-        label: &'static str,
+        label: String,
         handler: Option<views::ClickHandler>,
         rect: layout::Rect,
         scale: f32,
@@ -102,16 +106,22 @@ mod tests {
                 let bar = match state {
                     ActionBarPreviewState::Enabled => ActionBar {
                         can_attack: true,
+                        primary_label: "Attack".to_owned(),
+                        primary_enabled: true,
                         on_pass: click_handler(),
                         on_next: click_handler(),
                         on_attack: click_handler(),
+                        on_confirm: click_handler(),
                         scale: 1.0,
                     },
                     ActionBarPreviewState::Disabled => ActionBar {
                         can_attack: false,
+                        primary_label: "Pass".to_owned(),
+                        primary_enabled: false,
                         on_pass: None,
                         on_next: None,
                         on_attack: None,
+                        on_confirm: None,
                         scale: 1.0,
                     },
                 };
@@ -130,9 +140,12 @@ mod tests {
         assert!(enabled.primary_action().1.is_some());
         let bar = ActionBar {
             can_attack: false,
+            primary_label: "Pass".to_owned(),
+            primary_enabled: false,
             on_pass: None,
             on_next: None,
             on_attack: None,
+            on_confirm: None,
             scale: 1.0,
         };
         assert!(!bar.can_attack);

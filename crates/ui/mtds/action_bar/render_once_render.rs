@@ -8,11 +8,14 @@ pub fn render_once_render(
     _window: &mut Window,
     _cx: &mut App,
 ) -> impl IntoElement {
-    let can_attack = view.can_attack;
-    let on_pass = view.on_pass;
-    let on_next = view.on_next;
-    let on_attack = view.on_attack;
-    let scale = view.scale;
+    let (label, handler) = view.primary_action();
+    let views::ActionBar {
+        can_attack,
+        on_next,
+        on_attack,
+        scale,
+        ..
+    } = view;
     let design = layout::BoardLayout::from_viewport(
         layout::DESIGN_WIDTH * scale,
         layout::DESIGN_HEIGHT * scale,
@@ -25,13 +28,6 @@ pub fn render_once_render(
         y: rect.y - main_rect.y,
         width: rect.width,
         height: rect.height,
-    };
-    let (label, handler) = if can_attack && on_attack.is_some() {
-        ("Attack", on_attack.clone())
-    } else if on_pass.is_some() {
-        ("Pass", on_pass.clone())
-    } else {
-        ("Pass", None)
     };
     div()
         .relative()

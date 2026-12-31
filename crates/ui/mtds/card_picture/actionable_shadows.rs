@@ -3,6 +3,7 @@ use gpui::{BoxShadow, px, rgba};
 use crate::CardView;
 use crate::views::{
     CARD_GLOW_BLUR, CARD_GLOW_SPREAD, CARD_SHADOW_FAR, CARD_SHADOW_NEAR, PLAYABLE_GLOW,
+    SELECTED_GLOW,
 };
 
 pub fn actionable_shadows(card: &CardView, width: f32) -> Vec<BoxShadow> {
@@ -13,7 +14,13 @@ pub fn actionable_shadows(card: &CardView, width: f32) -> Vec<BoxShadow> {
         BoxShadow::new(px(0.0), px(7.0 * unit), rgba(CARD_SHADOW_FAR).into())
             .blur_radius(px(14.0 * unit)),
     ];
-    if card.is_playable() {
+    if card.is_selected() {
+        shadows.push(
+            BoxShadow::new(px(0.0), px(0.0), rgba(SELECTED_GLOW).into())
+                .blur_radius(px(CARD_GLOW_BLUR * unit))
+                .spread_radius(px(CARD_GLOW_SPREAD * unit)),
+        );
+    } else if card.is_playable() {
         shadows.push(
             BoxShadow::new(px(0.0), px(0.0), rgba(PLAYABLE_GLOW).into())
                 .blur_radius(px(CARD_GLOW_BLUR * unit))

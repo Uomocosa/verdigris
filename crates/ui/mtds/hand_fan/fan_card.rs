@@ -38,6 +38,7 @@ pub fn fan_card(
     let spawn_from = if entering { spawn } else { slot };
     let entity = card.id;
     let report = view.on_hover.clone();
+    let press = view.on_press.clone();
     let scale_card = card.clone();
     let is_hidden = view.hidden.contains(&card.id);
     let images = cx
@@ -93,21 +94,15 @@ pub fn fan_card(
     div()
         .absolute()
         .id(("hand-fan-card", bits))
-        .on_hover(cx.listener(
-            move |fan: &mut views::HandFan, hovered: &bool, window, cx| {
-                fan.hovered = if *hovered {
-                    Some(entity)
-                } else if fan.hovered == Some(entity) {
-                    None
-                } else {
-                    fan.hovered
-                };
-                if let Some(report) = report.as_ref() {
-                    report(&fan.hovered, window, cx);
-                }
-                cx.notify();
-            },
-        ))
+        .on_mouse_down(
+            gpui::MouseButton::Left,
+            views::HandFan::press_down(press.clone(), entity),
+        )
+        .on_mouse_up(
+            gpui::MouseButton::Left,
+            views::HandFan::press_up(press.clone(), entity),
+        )
+        .on_hover(views::HandFan::fan_hover(cx, report, entity))
         .with_spring(
             ("hand-fan-slot", bits),
             SpringAnimation::new(FAN_SPRING).to(slot).from(spawn_from),

@@ -23,6 +23,12 @@ pub fn legal_offers(
                 text: format!("Play {}", game.display_name(board, *card)),
                 card: Some(card.to_bits()),
                 kind: MoveKind::Play,
+                target_player: None,
+                target_stack: None,
+                damage_source: None,
+                damage_receiver_card: None,
+                damage_receiver_player: None,
+                damage_total: None,
             }),
             actions::Action::Cast { spell, .. } => {
                 let payable = game
@@ -34,6 +40,12 @@ pub fn legal_offers(
                         text: format!("Cast {}", game.display_name(board, *spell)),
                         card: Some(spell.to_bits()),
                         kind: MoveKind::Cast,
+                        target_player: None,
+                        target_stack: None,
+                        damage_source: None,
+                        damage_receiver_card: None,
+                        damage_receiver_player: None,
+                        damage_total: None,
                     });
                 }
             }
@@ -42,6 +54,12 @@ pub fn legal_offers(
                 text: format!("Activate {}", game.display_name(board, *source)),
                 card: Some(source.to_bits()),
                 kind: MoveKind::Ability,
+                target_player: None,
+                target_stack: None,
+                damage_source: None,
+                damage_receiver_card: None,
+                damage_receiver_player: None,
+                damage_total: None,
             }),
             actions::Action::PassPriority => has_pass = true,
             actions::Action::Concede => has_concede = true,

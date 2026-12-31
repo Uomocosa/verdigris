@@ -24,6 +24,12 @@ pub fn number_offers(
             text: format!("Choose {value} for {source_name}"),
             card: Some(number.source.to_bits()),
             kind: MoveKind::Number,
+            target_player: None,
+            target_stack: None,
+            damage_source: None,
+            damage_receiver_card: None,
+            damage_receiver_player: None,
+            damage_total: None,
         });
     }
     if offers.is_empty() {
@@ -33,6 +39,12 @@ pub fn number_offers(
                 text: format!("Choose {value} for {source_name}"),
                 card: Some(number.source.to_bits()),
                 kind: MoveKind::Number,
+                target_player: None,
+                target_stack: None,
+                damage_source: None,
+                damage_receiver_card: None,
+                damage_receiver_player: None,
+                damage_total: None,
             });
         }
     }

@@ -15,7 +15,10 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let view = BoardView::from(EngineHost::new_two_player());
+        let view = BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+            EngineHost::new_two_player(),
+            0,
+        ));
         let active = view.view.active_seat;
         assert_eq!(label_for(&view.view, active), "Player 1");
         assert_eq!(label_for(&view.view, u32::MAX), "unknown");

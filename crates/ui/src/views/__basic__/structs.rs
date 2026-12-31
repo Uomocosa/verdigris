@@ -1,4 +1,14 @@
+use crate::layout;
 use crate::views;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Clickable {
+    pub name: String,
+    pub place: views::ClickPlace,
+    pub card: Option<u64>,
+    pub rect: layout::Rect,
+    pub move_number: Option<u32>,
+}
 
 pub struct AboutHandlers {
     pub toggle: views::ClickHandler,

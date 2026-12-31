@@ -1,0 +1,26 @@
+## 2026-12-31 (board-moves: every move of a game by clicking on the board)
+
+### Agreed with the user
+
+- One way to act: everything goes through `View.moves`. The board never builds an engine `Action`; it holds one source it gets views from and answers with (`revision`, move numbers, amounts). In this job the source is a local `MagicMatch` (seat 0 is the player; seat 1 is auto-passed by the source); the next job adds the connection as a second source behind the same interface. A click never waits for an answer inside the handler: `take` returns, then the view is refreshed.
+- Clicks: one move for a card is taken at once; several open the small list beside the card. A question with maximum 1 takes a candidate at once; with more allowed, candidates are marked and the orange button confirms between minimum and maximum. Attackers are marked ("Attack"/"No attack"), blockers are own-creature-then-attacker pairs with a brass line ("Block"/"No block"), divided damage uses −/+ steppers starting with everything on the first receiver ("Done" at 0 left), and modes/numbers/other board-less moves are lines in the middle list.
+- Glow: blue for a card with a move, orange for a candidate of the open question or a marked card; while a question is open other cards are darker and blue glows are off. The orange button says "Pass" when nothing else is asked; "Pass until something happens" and "Attack with all" keep their meanings (the latter marks all attackers and confirms). Concede is a quiet button under "New game" needing a second click within 3 seconds; "New game" is always active in a local game.
+- The stack is drawn at the right (newest on top, orange border on top), the mana pool beside each portrait, attackers/blockers stand 24 design px toward the middle, the command zone sits by the library (only when not empty) and exile is a count under the graveyard. Phone layout (390x844): stack under the opponent's portrait, lists nearly full width, everything clickable at least ~40px high, long-press (500ms) inspects instead of playing.
+- One clickable list (`BoardView::clickables`) gives every clickable thing with name, place, card id and window rectangle; the drawing uses the same rectangles. Tests click by name from that list, never by position.
+
+### Changed
+
+- `crates/ui`: `BoardView` no longer holds an `EngineHost`. It holds the local `MagicMatch` source and a `View`; all clicks, buttons and questions resolve through `View.moves` (`take_moves(revision, numbers, amounts)`), refusals show in the existing toast. Deleted from the server: `EngineHost::action_for_click`, `EngineHost::action_for_choice`, `CardSnapshot::click_action` and `BoardView::attack_action` (and their tests; the scripted numbered-move games cover the same play). `MagicMatch::from_engine_host(host, starting_seat)` (ticks the prepared game) is how previews/tests build a board from a prepared position.
+- `crates/server` messages: `NumberedMove` gains `target_player`, `target_stack`, `damage_source`, `damage_receiver_card`, `damage_receiver_player`, `damage_total` so the board never reads a player target, a stack item or a damage pair out of move text (filled in `magic_match` offers). Question texts are player words now ("Discard 1 card", "Choose 1 mode for ..."); the board no longer looks for "/discard".
+- New overlays: question pill above the own portrait (with "1 of 2"/"3 left"), stack panel, mana pills, card list, middle list, damage steppers, blocker lines, commander zone cards, exile counts, concede button. Attackers/blockers lift toward the middle; selected cards glow orange (the battlefield shadow canvas now takes a glow colour, 0 = none).
+
+### Touched outside the home area
+
+- `crates/server/src/engine_host.rs` tests that used `action_for_click`/`action_for_choice` (two click-translation tests deleted; the discard answer in the hot-seat test now submits `Choose` directly), `crates/server/mtds/engine_host/snapshot.rs` (playable flag no longer calls `action_for_click`; it checks the priority holder directly), and preview/test helpers in `crates/ui` that drove `view.engine` (now `view.game.host_mut()` in testing code only).
+- Type changes other crates read: `NumberedMove` new fields (additive; `web` needed no changes), `CardView` flags bits `IS_SELECTED`/`IS_DIMMED`/`IS_LIFTED` with `is_selected()`/`is_dimmed()`/`is_lifted()`.
+
+### Heads-up for other branches
+
+- The board source interface for `board-online`: `BoardView::from(MagicMatch)` / `BoardView::local_game()`, `take_moves`, `refresh_from_source`, `click_by_name` (tests), and the clickable list. Replace the local `MagicMatch` field with the connection behind the same three operations (view by revision, take numbers+amounts, refresh without blocking).
+- `MagicMatch::from_engine_host` ticks the game once; a prepared position that needs no tick should not be wrapped twice.
+- Known limits recorded in the report: order-of-triggers/replacement questions still offer only Concede (server-side, unchanged); the own command zone sits above the library instead of one card left of it (off-board at x=32); portrait quiet buttons are 82 design px tall (40px at 390 wide).

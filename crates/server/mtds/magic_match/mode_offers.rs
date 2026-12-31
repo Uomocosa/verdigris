@@ -27,6 +27,12 @@ pub fn mode_offers(
             text: format!("Choose mode {} for {source_name}", mode.saturating_add(1)),
             card: Some(modes.source.to_bits()),
             kind: MoveKind::Mode,
+            target_player: None,
+            target_stack: None,
+            damage_source: None,
+            damage_receiver_card: None,
+            damage_receiver_player: None,
+            damage_total: None,
         });
     }
     offers

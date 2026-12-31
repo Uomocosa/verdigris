@@ -19,6 +19,12 @@ pub fn combat_offers(
                     text: format!("Attack with {}", game.display_name(board, *attacker)),
                     card: Some(attacker.to_bits()),
                     kind: MoveKind::Attacker,
+                    target_player: None,
+                    target_stack: None,
+                    damage_source: None,
+                    damage_receiver_card: None,
+                    damage_receiver_player: None,
+                    damage_total: None,
                 });
             }
         }
@@ -37,6 +43,12 @@ pub fn combat_offers(
                     kind: MoveKind::Blocker {
                         blocks: Some(assignment.attacker.to_bits()),
                     },
+                    target_player: None,
+                    target_stack: None,
+                    damage_source: None,
+                    damage_receiver_card: None,
+                    damage_receiver_player: None,
+                    damage_total: None,
                 });
             }
         }

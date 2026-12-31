@@ -22,6 +22,7 @@ pub fn hand_fan_for_preview(count: usize) -> views::HandFan {
         player: 0,
         on_card_click: None,
         on_hover: None,
+        on_press: None,
         hovered: None,
         entering: Vec::new(),
         hidden: Vec::new(),

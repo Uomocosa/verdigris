@@ -1,9 +1,6 @@
-use bevy::prelude::Entity;
-use verdigris_rule_engine::HAND;
 use verdigris_rule_engine::testing::{FOREST, GRIZZLY_BEARS, MockGame, P1, P2};
-use verdigris_rule_engine::turns;
 
-use crate::{BoardView, EngineHost, View, testing};
+use crate::{EngineHost, testing};
 
 #[must_use]
 pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
@@ -23,58 +20,7 @@ pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
             let _ = game.play([first.end_turn(), second.end_turn()]);
             EngineHost { game, players }
         }
-        GameOver => {
-            let (game, players) =
-                MockGame::builder().turn(4, turns::Step::PrecombatMain).players([
-                    P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS, GRIZZLY_BEARS])
-                        .hand([GRIZZLY_BEARS; 8]),
-                    P2.life(4),
-                ]);
-            let mut host = EngineHost { game, players };
-            host.game.tick();
-            let [attacker, _] = host.players;
-            for _ in 0..120 {
-                let board = host.snapshot(0);
-                if board.is_game_over {
-                    break;
-                }
-                if let Some(choice) = &board.pending_choice {
-                    let chooser = *choice.player();
-                    let card = board
-                        .players
-                        .iter()
-                        .find(|seat| seat.id == chooser)
-                        .and_then(|seat| seat.hand.last())
-                        .expect("a card in the chooser's hand")
-                        .clone();
-                    if let Some((player, action)) = host.action_for_choice(chooser, &card, HAND) {
-                        let _ = host.submit(player, action);
-                    }
-                    continue;
-                }
-                if board.turn_number >= 5
-                    && board.step == turns::Step::DeclareAttackers
-                    && board.active_player == Entity::from(attacker)
-                    && board.priority_player == Some(Entity::from(attacker))
-                {
-                    break;
-                }
-                host.pass_all();
-            }
-            let board = host.snapshot(0);
-            if let Some(action) =
-                BoardView::attack_action(&View::from_snapshot(&board, 0, 0, Vec::new()))
-            {
-                let _ = host.submit(attacker, action);
-            }
-            for _ in 0..60 {
-                if host.snapshot(0).is_game_over {
-                    break;
-                }
-                host.pass_all();
-            }
-            host
-        }
+        GameOver => testing::game_over_engine(),
         GroupedLands => {
             let (game, players) = MockGame::new([
                 P1.battlefield([FOREST, FOREST, FOREST, FOREST, FOREST])
@@ -101,7 +47,6 @@ pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
 mod tests {
     use verdigris_rule_engine::turns;
 
-    use crate::View;
     use crate::testing::PreviewBoardState;
     use crate::testing::engine_for_preview;
 
@@ -121,11 +66,15 @@ mod tests {
         let mut host = engine_for_preview(PreviewBoardState::GameOver);
         assert!(host.snapshot(0).is_game_over);
 
-        let mut host = engine_for_preview(PreviewBoardState::CanAttack);
-        let board = host.snapshot(0);
+        let host = engine_for_preview(PreviewBoardState::CanAttack);
+        let mut match_game = verdigris_server::MagicMatch::from_engine_host(host, 0);
+        let view = match_game.view(0);
         assert!(
-            crate::BoardView::attack_action(&View::from_snapshot(&board, 0, 0, Vec::new()))
-                .is_some()
+            view.moves
+                .iter()
+                .any(|candidate| candidate.kind == verdigris_server::MoveKind::Attacker),
+            "attackers are offered: {:?}",
+            view.moves
         );
 
         let mut host = engine_for_preview(PreviewBoardState::GroupedLands);

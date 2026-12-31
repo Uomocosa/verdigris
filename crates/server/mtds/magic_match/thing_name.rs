@@ -8,6 +8,9 @@ pub fn thing_name(game: &MagicMatch, board: &BoardSnapshot, entity: Entity) -> S
             return format!("player {}", index.saturating_add(1));
         }
     }
+    if let Some(item) = board.stack.iter().find(|item| item.entity == entity) {
+        return item.name.clone().unwrap_or_else(|| "spell on the stack".to_owned());
+    }
     game.display_name(board, entity)
 }
 

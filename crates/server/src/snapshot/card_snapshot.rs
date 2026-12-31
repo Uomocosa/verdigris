@@ -1,6 +1,5 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
-use verdigris_rule_engine::actions;
 use verdigris_rule_engine::cards;
 use verdigris_rule_engine::counters;
 use verdigris_rule_engine::testing;
@@ -69,14 +68,6 @@ impl CardSnapshot {
 
 #[atomic_delegates]
 impl CardSnapshot {
-    #[must_use]
-    pub fn click_action(
-        &self,
-        zone: impl Into<zones::ZoneName>,
-        is_acting_player: bool,
-    ) -> Option<actions::Action> {
-    }
-
     #[must_use]
     pub fn counter_labels(&self) -> Vec<CounterSnapshot> {}
 

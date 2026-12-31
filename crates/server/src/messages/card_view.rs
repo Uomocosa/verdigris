@@ -46,10 +46,16 @@ impl CardView {
     pub const IS_PLAYABLE: u32 = 2;
     pub const HAS_MANA_ABILITY: u32 = 4;
     pub const LOST_ALL_ABILITIES: u32 = 8;
+    pub const IS_SELECTED: u32 = 16;
+    pub const IS_DIMMED: u32 = 32;
+    pub const IS_LIFTED: u32 = 64;
     #[must_use] pub const fn is_tapped(&self) -> bool { self.flags & Self::IS_TAPPED != 0 }
     #[must_use] pub const fn is_playable(&self) -> bool { self.flags & Self::IS_PLAYABLE != 0 }
     #[must_use] pub const fn has_mana_ability(&self) -> bool { self.flags & Self::HAS_MANA_ABILITY != 0 }
     #[must_use] pub const fn lost_all_abilities(&self) -> bool { self.flags & Self::LOST_ALL_ABILITIES != 0 }
+    #[must_use] pub const fn is_selected(&self) -> bool { self.flags & Self::IS_SELECTED != 0 }
+    #[must_use] pub const fn is_dimmed(&self) -> bool { self.flags & Self::IS_DIMMED != 0 }
+    #[must_use] pub const fn is_lifted(&self) -> bool { self.flags & Self::IS_LIFTED != 0 }
     #[must_use] pub fn is_land(&self) -> bool { self.has_type_word("Land") }
     #[must_use] pub fn is_creature(&self) -> bool { self.has_type_word("Creature") }
     #[must_use] pub fn is_instant(&self) -> bool { self.has_type_word("Instant") }

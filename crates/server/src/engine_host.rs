@@ -3,7 +3,6 @@ use bevy::prelude::Entity;
 use verdigris_rule_engine::actions;
 use verdigris_rule_engine::cards;
 use verdigris_rule_engine::testing;
-use verdigris_rule_engine::zones;
 
 use crate::{BoardSnapshot, CardSnapshot, StackSnapshot};
 
@@ -22,24 +21,6 @@ impl EngineHost {
 impl EngineHost {
     #[must_use]
     pub fn snapshot(&mut self, viewer_seat: usize) -> BoardSnapshot {}
-
-    #[must_use]
-    pub fn action_for_click(
-        &self,
-        player: Entity,
-        card: &CardSnapshot,
-        zone: impl Into<zones::ZoneName>,
-    ) -> Option<(testing::TestPlayer, actions::Action)> {
-    }
-
-    #[must_use]
-    pub fn action_for_choice(
-        &self,
-        player: Entity,
-        card: &CardSnapshot,
-        zone: impl Into<zones::ZoneName>,
-    ) -> Option<(testing::TestPlayer, actions::Action)> {
-    }
 }
 
 impl EngineHost {
@@ -121,12 +102,11 @@ impl EngineHost {
 mod tests {
     use bevy::prelude::Entity;
     use verdigris_rule_engine::actions;
-    use verdigris_rule_engine::testing::{FOREST, GRIZZLY_BEARS, P1, P2};
+    use verdigris_rule_engine::testing::{GRIZZLY_BEARS, P1, P2};
     use verdigris_rule_engine::testing::{MockGame, TestPlayer};
     use verdigris_rule_engine::turns;
-    use verdigris_rule_engine::{BATTLEFIELD, HAND};
 
-    use crate::{CardSnapshot, EngineHost};
+    use crate::EngineHost;
 
     #[test]
     fn test_usage() {
@@ -143,66 +123,6 @@ mod tests {
         assert!(
             after.priority_player != before.priority_player || after.step != before.step,
             "PassPriority changed neither priority nor step: {before:?} -> {after:?}"
-        );
-    }
-
-    #[test]
-    fn a_click_plays_a_forest_and_taps_it_for_green() {
-        let mut host = EngineHost::new_two_player();
-        let [player, _] = host.players;
-        let hand_card = |host: &mut EngineHost, name: &str| -> CardSnapshot {
-            host.snapshot(0)
-                .players
-                .into_iter()
-                .find(|seat| seat.id == Entity::from(player))
-                .and_then(|seat| seat.hand.into_iter().find(|card| card.name() == name))
-                .expect("a card in hand")
-        };
-        let battlefield_card = |host: &mut EngineHost, name: &str| -> CardSnapshot {
-            host.snapshot(0)
-                .players
-                .into_iter()
-                .find(|seat| seat.id == Entity::from(player))
-                .and_then(|seat| seat.battlefield.into_iter().find(|card| card.name() == name))
-                .expect("a card on the battlefield")
-        };
-        assert_eq!(host.snapshot(0).priority_player, Some(Entity::from(player)));
-        let forest = hand_card(&mut host, "Forest");
-
-        let (seat, action) = host
-            .action_for_click(Entity::from(player), &forest, HAND)
-            .expect("playing a Forest from hand");
-        assert_eq!(action, actions::Action::Play(forest.entity));
-        assert_eq!(host.submit(seat, action), None);
-
-        let on_battlefield = battlefield_card(&mut host, "Forest");
-        let (seat, action) = host
-            .action_for_click(Entity::from(player), &on_battlefield, BATTLEFIELD)
-            .expect("tapping the Forest");
-        assert_eq!(
-            action,
-            actions::Action::ActivateManaAbility {
-                source: on_battlefield.entity,
-                produces: verdigris_rule_engine::cards::ManaType::from(
-                    verdigris_rule_engine::cards::Color::Green
-                ),
-            }
-        );
-        assert_eq!(host.submit(seat, action), None);
-        assert!(battlefield_card(&mut host, "Forest").is_tapped());
-        assert_eq!(host.game.mana_pool(player).green, 1);
-
-        let bears = hand_card(&mut host, "Grizzly Bears");
-        let (seat, action) = host
-            .action_for_click(Entity::from(player), &bears, HAND)
-            .expect("clicking Grizzly Bears casts it");
-        assert_eq!(action, actions::Action::cast(bears.entity));
-        assert!(
-            matches!(
-                host.submit(seat, action),
-                Some(actions::Rejected::CannotPay { .. })
-            ),
-            "one Forest pays the green cost but not the generic one of Grizzly Bears"
         );
     }
 
@@ -252,87 +172,6 @@ mod tests {
     }
 
     #[test]
-    fn forest_mana_casts_bears_which_attack_for_two() {
-        let (game, players) =
-            MockGame::new([P1.battlefield([FOREST]).hand([FOREST, GRIZZLY_BEARS]), P2]);
-        let mut host = EngineHost { game, players };
-        host.game.tick();
-        let [player, _] = host.players;
-        let hand_card = |host: &mut EngineHost, name: &str| -> CardSnapshot {
-            host.snapshot(0)
-                .players
-                .into_iter()
-                .find(|seat| seat.id == Entity::from(player))
-                .and_then(|seat| seat.hand.into_iter().find(|card| card.name() == name))
-                .expect("a card in hand")
-        };
-        let battlefield_card = |host: &mut EngineHost, name: &str| -> CardSnapshot {
-            host.snapshot(0)
-                .players
-                .into_iter()
-                .find(|seat| seat.id == Entity::from(player))
-                .and_then(|seat| seat.battlefield.into_iter().find(|card| card.name() == name))
-                .expect("a card on the battlefield")
-        };
-        let forest = hand_card(&mut host, "Forest");
-        let (seat, action) =
-            host.action_for_click(Entity::from(player), &forest, HAND).expect("playing a Forest");
-        assert_eq!(host.submit(seat, action), None);
-
-        for _ in 0..2 {
-            let on_battlefield = host
-                .snapshot(0)
-                .players
-                .first()
-                .expect("P1")
-                .battlefield
-                .iter()
-                .find(|card| card.name() == "Forest" && !card.is_tapped())
-                .expect("an untapped Forest")
-                .clone();
-            let (seat, action) = host
-                .action_for_click(Entity::from(player), &on_battlefield, BATTLEFIELD)
-                .expect("tapping a Forest");
-            assert_eq!(host.submit(seat, action), None);
-        }
-        assert_eq!(host.game.mana_pool(player).green, 2);
-
-        let bears = hand_card(&mut host, "Grizzly Bears");
-        let (seat, action) = host
-            .action_for_click(Entity::from(player), &bears, HAND)
-            .expect("casting Grizzly Bears");
-        assert_eq!(host.submit(seat, action), None);
-        host.pass_all();
-        let bears_on_battlefield = battlefield_card(&mut host, "Grizzly Bears");
-
-        let advance_to_attackers = |host: &mut EngineHost, player: TestPlayer| {
-            for _ in 0..100 {
-                let board = host.snapshot(0);
-                if board.turn_number >= 3
-                    && board.active_player == Entity::from(player)
-                    && board.step == turns::Step::DeclareAttackers
-                {
-                    return;
-                }
-                host.pass_all();
-            }
-            panic!("did not reach turn 3, DeclareAttackers");
-        };
-        advance_to_attackers(&mut host, player);
-        let action = actions::Action::DeclareAttackers(vec![bears_on_battlefield.entity]);
-        let seat = host.acting_player().expect("P1 holds priority");
-        assert_eq!(host.submit(seat, action), None);
-
-        for _ in 0..100 {
-            if host.snapshot(0).players.last().expect("P2").life == 18 {
-                break;
-            }
-            host.pass_all();
-        }
-        assert_eq!(host.snapshot(0).players.last().expect("P2").life, 18);
-    }
-
-    #[test]
     fn bears_win_a_full_hot_seat_game() {
         let (game, players) = MockGame::builder().turn(4, turns::Step::PrecombatMain).players([
             P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS, GRIZZLY_BEARS]).hand([GRIZZLY_BEARS; 8]),
@@ -364,10 +203,12 @@ mod tests {
                     .and_then(|seat| seat.hand.last())
                     .expect("a card in the chooser's hand")
                     .clone();
-                let (player, action) = host
-                    .action_for_choice(chooser, &card, HAND)
-                    .expect("answering the pending discard");
-                let _rejection = host.submit(player, action);
+                let player = host
+                    .players
+                    .into_iter()
+                    .find(|seat| Entity::from(*seat) == chooser)
+                    .expect("the chooser is seated");
+                let _rejection = host.submit(player, actions::Action::Choose(vec![card.entity]));
                 assert!(
                     host.game.pending_choice().is_none(),
                     "the discard answer cleared the choice"

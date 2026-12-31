@@ -3,7 +3,10 @@ use crate::testing;
 
 #[must_use]
 pub fn board_view_for_preview(state: testing::PreviewBoardState) -> BoardView {
-    BoardView::from(testing::engine_for_preview(state))
+    BoardView::from(verdigris_server::MagicMatch::from_engine_host(
+        testing::engine_for_preview(state),
+        0,
+    ))
 }
 
 #[cfg(test)]
