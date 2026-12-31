@@ -11,7 +11,7 @@ pub struct WasmRule {
     pub id: String,
     pub(crate) module: Option<wasmi::Module>,
     pub(crate) fuel: u64,
-    pub(crate) switch: u32,
+    pub(crate) rule: String,
     pub(crate) handle_by_player: HashMap<players::PlayerId, u32>,
     pub(crate) player_by_handle: HashMap<u32, players::PlayerId>,
     pub(crate) next_handle: u32,
@@ -22,14 +22,14 @@ pub struct WasmRule {
 
 impl WasmRule {
     #[must_use]
-    pub fn from_wasm(wasm: &[u8], fuel: u64, switch: u32) -> Self {
-        Self::from_wasm_for_rule("701.17a", wasm, fuel, switch)
+    pub fn from_wasm(wasm: &[u8], fuel: u64) -> Self {
+        Self::from_wasm_for_rule("701.17a", wasm, fuel)
     }
 }
 
 #[atomic_delegates]
 impl WasmRule {
-    pub fn from_wasm_for_rule(id: &str, wasm: &[u8], fuel: u64, switch: u32) -> Self {}
+    pub fn from_wasm_for_rule(id: &str, wasm: &[u8], fuel: u64) -> Self {}
 }
 
 #[atomic_delegates]
@@ -107,19 +107,20 @@ impl WasmRule {
 
 #[cfg(test)]
 mod tests {
+    use crate::testing;
     use bevy::prelude::Entity;
     use magic_vocabulary::logic::{Action, PutObjects};
 
     use crate::players;
     use crate::plugins::WasmRule;
 
-    const GUEST: &[u8] =
-        include_bytes!("../../tests/fixtures/wasm_mill_guest/mill_into_exile.wasm");
-
     #[test]
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(11));
-        let mut wasm = WasmRule::from_wasm(GUEST, 1_000_000, 0);
+        let mut wasm = WasmRule::from_wasm(
+            &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+            1_000_000,
+        );
         assert_eq!(wasm.errors.len(), 0);
         let outcome = wasm.run(&[(player, 5)]).unwrap();
         assert_eq!(outcome.actions.len(), 1);
@@ -150,7 +151,11 @@ mod tests {
             .is_err(),
             "an unknown handle inside a subject is refused"
         );
-        let named = WasmRule::from_wasm_for_rule("119.3", GUEST, 1_000_000, 0);
+        let named = WasmRule::from_wasm_for_rule(
+            "119.3",
+            &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+            1_000_000,
+        );
         assert_eq!(named.id, "119.3");
         assert_eq!(named.errors.len(), 0);
     }

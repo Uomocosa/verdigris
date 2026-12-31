@@ -79,7 +79,7 @@ mod tests {
         let mut handed = Cards::default();
         handed.add(bears);
         let bytes = postcard::to_allocvec(&handed).unwrap();
-        let mut wasm = WasmCards::from_wasm(&[], 10, 0);
+        let mut wasm = WasmCards::from_wasm(&[], 10);
         let read = decode_cards(&mut wasm, &bytes).unwrap();
         assert_eq!(read.requests.len(), 1);
         let name = match &read.requests[0] {

@@ -45,8 +45,6 @@ mod tests {
     use verdigris_rule_engine::testing::*;
     use verdigris_rule_engine::turns;
 
-    const WASM_DEFENDING: &[u8] = include_bytes!("../../rules-wasm/magic_rules.wasm");
-
     #[test]
     fn the_active_player_chooses_one_opponent_as_the_defending_player() -> TestResult {
         let (mut game, [p1, p2, p3]) =
@@ -125,7 +123,11 @@ mod tests {
     #[test]
     fn the_active_player_chooses_a_defending_player_from_wasm() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("507.1", WASM_DEFENDING, 1_000_000);
+            rules.replace_with_wasm(
+                "507.1",
+                &wasm_guest_bytes("magic_rules_wasm").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, p2, p3]) = MockGame::builder()
             .plugins(&[wasm_plugin])

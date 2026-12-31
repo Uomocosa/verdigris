@@ -198,6 +198,10 @@ workspace = true
 [rules.lint.boundary_imports]
 workspace = true
 
+[[rules.lint.boundary_imports.exempt]]
+path = "src/testing/wasm_guest_bytes.rs"
+reason = "Test-only helper in the testing module: it locates the freshly built plugin guest on disk for tests; no rule system reads it, and the headless boundary still holds for every rule."
+
 # LELE036 · An associated fn that builds `Self` (or `Result<Self, _>`) from exactly one argument is a…
 [rules.lint.constructors]
 workspace = true

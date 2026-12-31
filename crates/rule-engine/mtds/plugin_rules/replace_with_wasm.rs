@@ -17,7 +17,7 @@ pub fn replace_with_wasm(rules: &mut plugins::PluginRules, id: &str, wasm: &[u8]
             };
             plugins::PluginRules::add_guest(
                 app,
-                plugins::WasmRule::from_wasm_for_rule(&owned_id, &wasm, fuel, 0),
+                plugins::WasmRule::from_wasm_for_rule(&owned_id, &wasm, fuel),
             );
             match placement.carry {
                 plugins::RuleCarry::Performed(event) => {

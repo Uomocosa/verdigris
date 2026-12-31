@@ -146,7 +146,8 @@ mod tests {
 
     #[test]
     fn guest_game_runs_the_legend_rule_and_reasks_with_the_answer() {
-        use verdigris_plugin::{Call, Guest, GuestAnswer, Reply, Waiting};
+        use verdigris_plugin::traits::wasm_rule::WasmRule;
+        use verdigris_plugin::{Call, GuestAnswer, Waiting};
 
         use crate::basic::structs::Permanent;
         use magic_vocabulary::CONTROLLER;
@@ -182,12 +183,13 @@ mod tests {
             ..Game::default()
         };
         let run = |game: Game| {
-            let input = postcard::to_allocvec(&Call {
-                events: Vec::new(),
-                game,
-            })
-            .unwrap();
-            postcard::from_bytes::<Reply>(&Guest::game::<Game, _>(&input, legend_rule)).unwrap()
+            WasmRule::answer(
+                legend_rule,
+                Call {
+                    events: Vec::new(),
+                    game,
+                },
+            )
         };
         let waiting = run(snapshot.clone());
         assert_eq!(waiting.questions.len(), 1);

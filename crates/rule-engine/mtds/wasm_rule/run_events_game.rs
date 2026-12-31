@@ -46,13 +46,10 @@ pub fn run_events_game(
                 .collect(),
         })
         .collect();
-    let input = postcard::to_allocvec(&(
-        wasm.switch,
-        Call {
-            events: handed,
-            game,
-        },
-    ))
+    let input = postcard::to_allocvec(&Call {
+        events: handed,
+        game,
+    })
     .map_err(|error| format!("encoding the guest input: {error}"))?;
     let Some(module) = &wasm.module else {
         return Err(wasm
@@ -61,7 +58,7 @@ pub fn run_events_game(
             .cloned()
             .unwrap_or_else(|| format!("{} wasm rule: no module loaded", wasm.id)));
     };
-    let bytes = plugins::WasmGuest::call(module, wasm.fuel, &input, MAX_OUTPUT)?;
+    let bytes = plugins::WasmGuest::call(module, wasm.fuel, &wasm.rule, &input, MAX_OUTPUT)?;
     let (outcome, questions) = wasm.decode(&bytes)?;
     wasm.last_questions.clone_from(&questions);
     Ok((outcome, questions))
@@ -69,6 +66,7 @@ pub fn run_events_game(
 
 #[cfg(test)]
 mod tests {
+    use crate::testing;
     use bevy::prelude::Entity;
     use magic_vocabulary::logic::EventById;
 
@@ -77,14 +75,15 @@ mod tests {
 
     use super::run_events_game;
 
-    const GUEST: &[u8] =
-        include_bytes!("../../tests/fixtures/wasm_mill_guest/mill_into_exile.wasm");
-
     #[test]
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(3));
         let loss = EventById::lose_life(magic_vocabulary::terms::PlayerId(*player), 4);
-        let mut wasm = WasmRule::from_wasm_for_rule("119.3", GUEST, 1_000_000, 0);
+        let mut wasm = WasmRule::from_wasm_for_rule(
+            "119.3",
+            &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+            1_000_000,
+        );
         let (outcome, questions) =
             run_events_game(&mut wasm, &[loss], magic_engine::Game::default()).unwrap();
         assert_eq!(outcome.actions.len(), 1);

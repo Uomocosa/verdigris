@@ -60,7 +60,7 @@ where
             id: String::from("native-game-rule"),
             module: None,
             fuel: 0,
-            switch: 0,
+            rule: String::new(),
             handle_by_player: by_entity
                 .iter()
                 .map(|(entity, handle)| (players::PlayerId(*entity), *handle))

@@ -24,8 +24,6 @@ mod tests {
     use verdigris_rule_engine::testing::*;
     use verdigris_rule_engine::{GRAVEYARD, HAND, LIBRARY};
 
-    const WASM_MILL: &[u8] = include_bytes!("../../rules-wasm/magic_rules.wasm");
-
     #[test]
     fn tome_scour_mills_the_top_five_cards() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
@@ -122,7 +120,11 @@ mod tests {
     #[test]
     fn tome_scour_mills_the_top_five_cards_from_wasm() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("701.17a", WASM_MILL, 1_000_000);
+            rules.replace_with_wasm(
+                "701.17a",
+                &wasm_guest_bytes("magic_rules_wasm").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
             P1.hand([TOME_SCOUR]).mana_pool(mana![U]),

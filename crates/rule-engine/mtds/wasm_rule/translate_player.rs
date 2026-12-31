@@ -28,7 +28,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(9));
-        let mut wasm = WasmRule::from_wasm(&[], 10, 0);
+        let mut wasm = WasmRule::from_wasm(&[], 10);
         let handle = wasm.handle_for(player);
         assert_eq!(
             translate_player(&wasm, PlayerId(Entity::from_bits(u64::from(handle)))),

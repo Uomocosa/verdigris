@@ -1,24 +1,18 @@
 [package]
 name = "magic-rules-wasm"
-version = "0.1.0"
-edition = "2021"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Magic's rules as a wit plugin: one answer function over magic-rules"
 
-[workspace]
+[lints]
+workspace = true
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-bevy = { version = "=0.20.1", default-features = false }
-postcard = { version = "=1.2.0", default-features = false, features = ["alloc"] }
-magic-engine = { path = "../../magic/engine" }
+magic-engine = { path = "../engine" }
 magic-rules = { path = "../rules" }
-magic-vocabulary = { path = "../../magic/vocabulary" }
+postcard.workspace = true
 verdigris-plugin = { path = "../../../crates/plugin" }
-
-[profile.release]
-panic = "abort"
-strip = true
-opt-level = "z"
-lto = true
-codegen-units = 1

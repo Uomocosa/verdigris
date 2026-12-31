@@ -14,14 +14,14 @@ pub const MAX_CARD_HINT: usize = 128;
 pub struct WasmCards {
     pub(crate) module: Option<wasmi::Module>,
     pub(crate) fuel: u64,
-    pub(crate) switch: u32,
+    pub(crate) rule: String,
     pub(crate) name_budget_left: usize,
     pub errors: Vec<String>,
 }
 
 #[atomic_delegates]
 impl WasmCards {
-    pub fn from_wasm(wasm: &[u8], fuel: u64, switch: u32) -> Self {}
+    pub fn from_wasm(wasm: &[u8], fuel: u64) -> Self {}
 }
 
 #[atomic_delegates]
@@ -36,6 +36,7 @@ impl WasmCards {
 
 #[cfg(test)]
 mod tests {
+    use crate::testing;
     use bevy::prelude::Entity;
     use magic_vocabulary::logic::{CardDefinition, CardRequest, Cards};
 
@@ -43,9 +44,6 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND, PLUS_ONE_PLUS_ONE, counters, mana};
-
-    const GUEST: &[u8] =
-        include_bytes!("../../../../plugins/examples/custom-cards/custom_cards.wasm");
 
     #[test]
     fn test_usage() {
@@ -57,7 +55,10 @@ mod tests {
                 CardRequest::Remove(name) => name.to_string(),
             }
         }
-        let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
+        let mut wasm = WasmCards::from_wasm(
+            &testing::wasm_guest_bytes("wasm_cards_guest").unwrap(),
+            1_000_000,
+        );
         assert_eq!(wasm.errors.len(), 0);
         let handed = wasm.load().unwrap();
         let names: Vec<String> = handed.requests.iter().map(requested_name).collect();
@@ -113,7 +114,10 @@ mod tests {
             }
         }
 
-        let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
+        let mut wasm = WasmCards::from_wasm(
+            &testing::wasm_guest_bytes("wasm_cards_guest").unwrap(),
+            1_000_000,
+        );
         let handed = wasm.load().unwrap();
         assert_eq!(
             handed.requests,
@@ -133,7 +137,10 @@ mod tests {
 
     #[test]
     fn plugin_cards_are_cast_and_do_what_they_say() -> TestResult {
-        let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
+        let mut wasm = WasmCards::from_wasm(
+            &testing::wasm_guest_bytes("wasm_cards_guest").unwrap(),
+            1_000_000,
+        );
         let handed = wasm.load().unwrap();
         let original_bolt = CardDefinition::from(LIGHTNING_BOLT);
         let mut known = KnownCards::from(vec![original_bolt]);
@@ -204,7 +211,10 @@ mod tests {
 
     #[test]
     fn whenever_this_creature_overgrows_it_gains_life() -> TestResult {
-        let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
+        let mut wasm = WasmCards::from_wasm(
+            &testing::wasm_guest_bytes("wasm_cards_guest").unwrap(),
+            1_000_000,
+        );
         let handed = wasm.load().unwrap();
         let mut known = KnownCards::from(vec![CardDefinition::from(LIGHTNING_BOLT)]);
         known.apply(&handed).unwrap();
@@ -388,14 +398,14 @@ mod tests {
             ("garbage", vec![0xFF, 0xFF, 0xFF], "not cards"),
         ];
         for (label, bytes, expected) in cases {
-            let mut wasm = WasmCards::from_wasm(&[], 10, 0);
+            let mut wasm = WasmCards::from_wasm(&[], 10);
             let refused = wasm.decode_cards(&bytes);
             assert!(
                 refused.as_ref().is_err_and(|error| error.contains(expected)),
                 "{label}: expected a refusal containing {expected:?}, got {refused:?}"
             );
         }
-        let mut wasm = WasmCards::from_wasm(&[], 10, 0);
+        let mut wasm = WasmCards::from_wasm(&[], 10);
         let placeholder = wasm.decode_cards(&encode(vec![placeholder_card()])).unwrap();
         assert_eq!(
             placeholder.requests.len(),

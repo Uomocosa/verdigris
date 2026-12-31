@@ -21,8 +21,6 @@ mod tests {
     use verdigris_rule_engine::testing::*;
     use verdigris_rule_engine::turns;
 
-    const WASM_UNTAP: &[u8] = include_bytes!("../../rules-wasm/magic_rules.wasm");
-
     #[test]
     fn a_permanent_that_skips_untap_stays_tapped() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
@@ -43,7 +41,11 @@ mod tests {
     #[test]
     fn a_permanent_untaps_from_wasm() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("701.26b", WASM_UNTAP, 1_000_000);
+            rules.replace_with_wasm(
+                "701.26b",
+                &wasm_guest_bytes("magic_rules_wasm").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder()
             .plugins(&[wasm_plugin])

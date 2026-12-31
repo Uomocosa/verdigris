@@ -1,38 +1,43 @@
-//! Guest side of the wasm-mill trial, generalised: one guest that runs any
-//! rule the host hands it events for, through the `verdigris-plugin` author
-//! API (`Guest::per_event` fans the moment's events out inside the plugin).
-//!
-//! Wire: input `(switch, Call)` postcard bytes — `Call` is
-//! `{ events: Vec<EventById>, game }`, each event naming its player (or
-//! object) by the handle the host issued; output `Reply` postcard bytes.
-//!
-//! `switch` is host-supplied for the misbehaving-plugin tests only: 0 run
-//! the rule, 1 loop forever, 2 panic, 3 return an unknown player handle, 4
-//! allocate far more memory than the host allows, 5 run the rule (the
-//! lose-life pilot), 6 return an unknown event id, 7 return an unknown
-//! number id, 8 return an unknown state id.
-
 use bevy::prelude::Entity;
 use magic_vocabulary::events::{GainLife, LoseLife, Mill};
-use magic_vocabulary::logic::event::Event as _;
 use magic_vocabulary::logic::{Action, EventById, Outcome};
-use magic_vocabulary::prelude::{EXILE, GRAVEYARD, LEGENDARY, LIBRARY, OWNER, at_most, creature, permanent, put, top, toughness};
+use magic_vocabulary::prelude::{
+    EXILE, GRAVEYARD, LEGENDARY, LIBRARY, OWNER, at_most, creature, permanent, put, top, toughness,
+};
 use magic_vocabulary::terms::{ComponentId, EventId, Subject, Zone};
-use verdigris_plugin::{Call, Guest, Reply};
+use verdigris_plugin::Events;
 
+#[must_use]
 pub fn mill_into_exile(mill: Mill) -> Outcome {
     put(top(mill.amount).of(LIBRARY.of(mill.player))).into(EXILE.of(mill.player))
 }
 
-pub fn lose_life_rule(loss: LoseLife) -> Outcome {
-    let LoseLife {
-        player,
-        amount,
-        then,
-        ..
-    } = loss;
-    drop(then);
-    player.life().decrease(amount)
+#[must_use]
+pub fn lose_life_rule(events: &Events) -> Outcome {
+    let mut losses: Outcome = events
+        .resolve::<LoseLife>()
+        .into_iter()
+        .map(|loss| {
+            let LoseLife {
+                player,
+                amount,
+                then,
+                ..
+            } = loss;
+            drop(then);
+            player.life().decrease(amount)
+        })
+        .collect();
+    let gains: Outcome = events
+        .resolve::<GainLife>()
+        .into_iter()
+        .map(|gain| {
+            let GainLife { player, amount } = gain;
+            player.life().increase(amount)
+        })
+        .collect();
+    losses.actions.extend(gains.actions);
+    losses
 }
 
 pub fn zero_toughness(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin::Waiting> {
@@ -51,17 +56,12 @@ pub fn zero_life_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_pl
     Ok(game.each_player(|player| player.lose_the_game().when(player.life() <= 0)))
 }
 
-/// The filled snapshot carries no entered-the-battlefield time, so this guest buries every
-/// world permanent when there are two or more: right for the tie case the test uses, and a
-/// named approximation until the snapshot carries the time (see report-onegame.md).
 pub fn world_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin::Waiting> {
     let worlds: Vec<Entity> = game
         .permanents
         .iter()
         .filter(|permanent| {
-            permanent
-                .supertypes
-                .contains(&magic_vocabulary::terms::Supertype::World)
+            permanent.supertypes.contains(&magic_vocabulary::terms::Supertype::World)
         })
         .map(|permanent| Entity::from_bits(u64::from(permanent.handle)))
         .collect();
@@ -85,7 +85,11 @@ pub fn defending_player_rule(
     if opponents.len() < 2 {
         return Ok(Outcome::nothing());
     }
-    let chosen = game.ask_one_of(magic_vocabulary::terms::ChoiceId("507.1"), active.id, &opponents)?;
+    let chosen = game.ask_one_of(
+        magic_vocabulary::terms::ChoiceId("507.1"),
+        active.id,
+        &opponents,
+    )?;
     Ok(Outcome {
         actions: vec![magic_vocabulary::logic::Action::becomes(
             chosen.0,
@@ -95,8 +99,6 @@ pub fn defending_player_rule(
     })
 }
 
-/// Switch 9: a performed-event guest that asks (the known-bug test): exile the permanent
-/// the milling player chooses among the permanents in the game.
 pub fn mill_asking_rule(
     game: &magic_engine::Game,
     events: &verdigris_plugin::Events,
@@ -113,122 +115,104 @@ pub fn mill_asking_rule(
         if among.is_empty() {
             continue;
         }
-        let chosen = game.ask_one_of(magic_vocabulary::terms::ChoiceId("test/mill-choice"), mill.player, &among)?;
+        let chosen = game.ask_one_of(
+            magic_vocabulary::terms::ChoiceId("test/mill-choice"),
+            mill.player,
+            &among,
+        )?;
         outcomes.push(put(vec![chosen.0]).into(EXILE.of(OWNER)));
     }
     Ok(outcomes.into_iter().collect())
 }
 
-pub fn gain_life_rule(gain: GainLife) -> Outcome {
-    let GainLife { player, amount } = gain;
-    player.life().increase(amount)
-}
-
-#[no_mangle]
-pub extern "C" fn verdigris_alloc(len: u32) -> u32 {
-    let layout = std::alloc::Layout::from_size_align((len as usize).max(1), 8)
-        .unwrap_or(std::alloc::Layout::new::<u8>());
-    let ptr = unsafe { std::alloc::alloc(layout) };
-    ptr as u32
-}
-
-#[no_mangle]
-pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
-    let input = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
-    let (switch, call): (u32, Call<magic_engine::Game>) =
-        postcard::from_bytes(input).unwrap_or((0, Call::default()));
-    match switch {
-        1 => loop {
-            std::hint::spin_loop();
-        },
-        2 => panic!("guest panic (trial switch 2)"),
-        4 => {
-            let huge = vec![1_u8; 64 * 1024 * 1024];
-            std::hint::black_box(huge.iter().sum::<u8>());
-        }
-        _ => {}
+#[must_use]
+pub fn loop_forever(_events: &Events) -> Outcome {
+    loop {
+        std::hint::spin_loop();
     }
-    let call_bytes = postcard::to_allocvec(&call).unwrap_or_default();
-    let mut reply_bytes = match switch {
-        6 => postcard::to_allocvec(&Reply {
-            outcome: Outcome {
-                actions: vec![Action::Event {
-                    event: EventById {
-                        id: EventId("999.9/bogus"),
-                        args: Vec::new(),
-                    },
-                }],
-            },
-            questions: Vec::new(),
-        })
-        .unwrap_or_default(),
-        7 => postcard::to_allocvec(&Reply {
-            outcome: Outcome {
-                actions: vec![Action::ChangeNumber {
-                    subject: Entity::from_bits(1),
-                    number: ComponentId("999/bogus"),
-                    delta: 1,
-                }],
-            },
-            questions: Vec::new(),
-        })
-        .unwrap_or_default(),
-        8 => postcard::to_allocvec(&Reply {
-            outcome: Outcome {
-                actions: vec![Action::Becomes {
-                    subject: Entity::from_bits(1),
-                    state: ComponentId("999/bogus"),
-                    held: true,
-                }],
-            },
-            questions: Vec::new(),
-        })
-        .unwrap_or_default(),
-        _ if call.events.iter().any(|event| event.id == EventId("704.5f/zero-toughness")) => {
-            Guest::game::<magic_engine::Game, _>(&call_bytes, zero_toughness)
-        }
-        _ if call.events.iter().any(|event| event.id == EventId("704.5j/legend-rule")) => {
-            Guest::game::<magic_engine::Game, _>(&call_bytes, legend_rule)
-        }
-        _ if call.events.iter().any(|event| event.id == EventId("704.5a")) => {
-            Guest::game::<magic_engine::Game, _>(&call_bytes, zero_life_rule)
-        }
-        _ if call.events.iter().any(|event| event.id == EventId("704.5k") || event.id == EventId("704.5k/world-rule")) => {
-            Guest::game::<magic_engine::Game, _>(&call_bytes, world_rule)
-        }
-        _ if call.events.iter().any(|event| event.id == EventId("507.1")) => {
-            Guest::game::<magic_engine::Game, _>(&call_bytes, defending_player_rule)
-        }
-        _ if switch == 9 => Guest::game_and_events::<magic_engine::Game, _>(&call_bytes, mill_asking_rule),
-        _ if call.events.iter().any(|event| event.id == Mill::ID) => {
-            Guest::per_event::<Mill, magic_engine::Game, _>(&call_bytes, mill_into_exile)
-        }
-        _ if call.events.iter().any(|event| event.id == GainLife::ID) => {
-            Guest::per_event::<GainLife, magic_engine::Game, _>(&call_bytes, gain_life_rule)
-        }
-        _ => Guest::per_event::<LoseLife, magic_engine::Game, _>(&call_bytes, lose_life_rule),
-    };
-    if switch == 3 {
-        if let Ok(mut reply) = postcard::from_bytes::<Reply>(&reply_bytes) {
-            for action in &mut reply.outcome.actions {
-                if let Action::Put {
-                    zone:
-                        Zone::Owned {
-                            of: Subject::One(entity),
-                            ..
-                        },
+}
+
+#[must_use]
+pub fn panics(_events: &Events) -> Outcome {
+    std::process::abort()
+}
+
+#[must_use]
+pub fn too_much_memory(_events: &Events) -> Outcome {
+    let huge = vec![1_u8; 64 * 1024 * 1024];
+    std::hint::black_box(huge.iter().sum::<u8>());
+    Outcome::nothing()
+}
+
+#[must_use]
+pub fn unknown_handle(mill: Mill) -> Outcome {
+    let mut outcome = mill_into_exile(mill);
+    for action in &mut outcome.actions {
+        if let Action::Put {
+            zone:
+                Zone::Owned {
+                    of: Subject::One(entity),
                     ..
-                } = action
-                {
-                    *entity =
-                        magic_vocabulary::terms::ArgRef::Entity(Entity::from_bits(424_242));
-                }
-            }
-            reply_bytes = postcard::to_allocvec(&reply).unwrap_or_default();
+                },
+            ..
+        } = action
+        {
+            *entity = magic_vocabulary::terms::ArgRef::Entity(Entity::from_bits(424_242));
         }
     }
-    let out_len = reply_bytes.len() as u64;
-    let boxed = reply_bytes.into_boxed_slice();
-    let out_ptr = Box::leak(boxed).as_ptr() as u64;
-    out_ptr | (out_len << 32)
+    outcome
+}
+
+#[must_use]
+pub fn bogus_event(_events: &Events) -> Outcome {
+    Outcome {
+        actions: vec![Action::Event {
+            event: EventById {
+                id: EventId("999.9/bogus"),
+                args: Vec::new(),
+            },
+        }],
+    }
+}
+
+#[must_use]
+pub fn bogus_number(_events: &Events) -> Outcome {
+    Outcome {
+        actions: vec![Action::ChangeNumber {
+            subject: Entity::from_bits(1),
+            number: ComponentId("999/bogus"),
+            delta: 1,
+        }],
+    }
+}
+
+#[must_use]
+pub fn bogus_state(_events: &Events) -> Outcome {
+    Outcome {
+        actions: vec![Action::Becomes {
+            subject: Entity::from_bits(1),
+            state: ComponentId("999/bogus"),
+            held: true,
+        }],
+    }
+}
+
+verdigris_plugin::wasm_rules! {
+    game: magic_engine::Game;
+    "701.17a" => mill_into_exile,
+    "119.3" => lose_life_rule,
+    "added:life" => lose_life_rule,
+    "704.5f" => zero_toughness,
+    "704.5j" => legend_rule,
+    "704.5a" => zero_life_rule,
+    "704.5k" => world_rule,
+    "507.1" => defending_player_rule,
+    "test/mill-asking" => mill_asking_rule,
+    "test/loop-forever" => loop_forever,
+    "test/panic" => panics,
+    "test/too-much-memory" => too_much_memory,
+    "test/unknown-handle" => unknown_handle,
+    "test/bogus-event" => bogus_event,
+    "test/bogus-number" => bogus_number,
+    "test/bogus-state" => bogus_state,
 }

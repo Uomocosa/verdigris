@@ -172,7 +172,6 @@ mod tests {
             "119.3",
             &[],
             10,
-            0,
         ));
         assert_eq!(guests.errors_for("119.3").len(), 1);
         assert!(guests.errors_for("119.3").first().is_some_and(|error| error.contains("119.3")));

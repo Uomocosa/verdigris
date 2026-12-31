@@ -3,6 +3,7 @@ mod datalog_checks;
 mod fakes;
 mod mock_game;
 pub mod prelude;
+mod wasm_guest_bytes;
 
 pub use cards::*;
 pub use datalog_checks::{
@@ -20,6 +21,7 @@ pub use mock_game::{
     TestError, TestPlayer, TestPlayerActions, TestResult, TestTrigger, TriggerQuery, ZoneCheck,
     ZoneObject, ZoneOwner, pick,
 };
+pub use wasm_guest_bytes::wasm_guest_bytes;
 
 #[cfg(test)]
 pub(crate) use datalog_checks::{

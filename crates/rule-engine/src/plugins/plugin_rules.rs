@@ -30,7 +30,7 @@ impl PluginRules {
     {
     }
 
-    pub fn replace_mill_with_wasm(&mut self, wasm: &[u8], fuel: u64, switch: u32) {}
+    pub fn replace_mill_with_wasm(&mut self, wasm: &[u8], fuel: u64, rule: &str) {}
 
     pub fn replace_with_wasm(&mut self, id: &str, wasm: &[u8], fuel: u64) {}
 
@@ -227,7 +227,7 @@ mod tests {
         rules.replace("701.17a", mill_into_exile);
         rules.add(mill_into_exile);
         rules.remove("704.5j");
-        rules.replace_mill_with_wasm(&[], 10, 0);
+        rules.replace_mill_with_wasm(&[], 10, "701.17a");
         rules.replace_with_wasm("119.3", &[], 10);
         rules.add_with_wasm("life", &[], 10);
         assert_eq!(rules.changes.len(), 6);

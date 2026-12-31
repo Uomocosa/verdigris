@@ -39,6 +39,12 @@ pub struct Call<G> {
     pub game: G,
 }
 
+pub struct WholeGame;
+
+pub struct AllEvents;
+
+pub struct GameAndEvents;
+
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Reply {
     pub outcome: Outcome,

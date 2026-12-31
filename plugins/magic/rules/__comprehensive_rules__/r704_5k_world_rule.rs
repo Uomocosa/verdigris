@@ -34,8 +34,6 @@ mod tests {
     use verdigris_rule_engine::testing::*;
     use verdigris_rule_engine::{BATTLEFIELD, GRAVEYARD, HAND};
 
-    const WASM_WORLD: &[u8] = include_bytes!("../../rules-wasm/magic_rules.wasm");
-
     #[test]
     fn two_world_permanents_entering_together_are_both_buried() -> TestResult {
         let (mut game, [p1, ..]) = MockGame::new([
@@ -88,7 +86,11 @@ mod tests {
     #[test]
     fn the_newer_world_permanent_survives_from_wasm() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("704.5k", WASM_WORLD, 1_000_000);
+            rules.replace_with_wasm(
+                "704.5k",
+                &wasm_guest_bytes("magic_rules_wasm").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
             P1.battlefield([CONCORDANT_CROSSROADS])

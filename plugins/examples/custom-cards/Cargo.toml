@@ -1,21 +1,17 @@
 [package]
 name = "wasm-cards-guest"
-version = "0.1.0"
-edition = "2021"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Example cards plugin: answers under the reserved cards name of the wit plugin function"
 
-[workspace]
+[lints]
+workspace = true
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-bevy = { version = "=0.20.1", default-features = false }
-postcard = { version = "=1.2.0", default-features = false, features = ["alloc"] }
 magic-vocabulary = { path = "../../magic/vocabulary" }
-
-[profile.release]
-panic = "abort"
-strip = true
-opt-level = "z"
-lto = true
-codegen-units = 1
+postcard.workspace = true
+verdigris-plugin = { path = "../../../crates/plugin" }

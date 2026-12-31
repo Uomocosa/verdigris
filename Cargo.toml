@@ -15,6 +15,9 @@ members = [
     "plugins/magic/vocabulary",
     "plugins/magic/engine",
     "plugins/magic/rules",
+    "plugins/magic/rules-wasm",
+    "plugins/examples/custom-cards",
+    "crates/rule-engine/tests/fixtures/wasm_mill_guest",
     "crates/casebook",
     "crates/mirrorworks",
 ]
@@ -51,6 +54,7 @@ tiny-skia = "=0.12.0"
 toml = "=0.8.23"
 usvg = "=0.49.0"
 wasm-bindgen = "=0.2.130"
+wit-bindgen = "=0.64.1"
 web-time = "=1.1.0"
 winnow = { version = "=1.0.5" }
 frogmyr-macros = { path = "crates/frogmyr-macros" }
@@ -88,6 +92,14 @@ missing_errors_doc = "allow"
 # `opt-level = 3` on every dependency pushed cold builds into OOM on 14 GB machines.
 # Debug info is the other big RAM/disk cost; keep only line tables for our crate
 # (readable backtraces) and none for dependencies.
+[profile.plugin]
+inherits = "release"
+panic = "abort"
+opt-level = "z"
+lto = true
+strip = true
+codegen-units = 1
+
 [profile.dev]
 opt-level = 0
 debug = "line-tables-only"

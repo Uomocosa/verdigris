@@ -24,7 +24,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(5));
-        let mut wasm = WasmRule::from_wasm(&[], 10, 0);
+        let mut wasm = WasmRule::from_wasm(&[], 10);
         assert_eq!(handle_for(&mut wasm, player), 1);
         assert_eq!(handle_for(&mut wasm, player), 1);
         let wide = players::PlayerId(Entity::from_bits((1_u64 << 40) | 9));

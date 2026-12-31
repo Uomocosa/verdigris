@@ -92,6 +92,7 @@ pub fn apply_plugins(
 
 #[cfg(test)]
 mod tests {
+    use crate::testing;
     use bevy::ecs::schedule::ScheduleCleanupPolicy::RemoveSystemsOnly;
     use bevy::prelude::{App, Update};
 
@@ -310,9 +311,6 @@ mod tests {
         ));
     }
 
-    const WASM_MILL: &[u8] =
-        include_bytes!("../../tests/fixtures/wasm_mill_guest/mill_into_exile.wasm");
-
     #[test]
     fn a_plugin_rule_taking_game_and_events_mills_unless_the_player_has_five_or_less_life()
     -> TestResult {
@@ -372,7 +370,11 @@ mod tests {
     #[test]
     fn a_wasm_plugin_replaces_mill_with_exile() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 0);
+            rules.replace_mill_with_wasm(
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+                "701.17a",
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
             P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
@@ -403,7 +405,11 @@ mod tests {
     #[test]
     fn a_wasm_plugin_that_never_ends_runs_out_of_fuel_and_the_game_goes_on() -> TestResult {
         fn wasm_looping_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_mill_with_wasm(WASM_MILL, 10_000, 1);
+            rules.replace_mill_with_wasm(
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                10_000,
+                "test/loop-forever",
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_looping_plugin]).players([
             P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
@@ -434,7 +440,11 @@ mod tests {
     #[test]
     fn a_wasm_plugin_that_panics_is_reported_and_the_game_goes_on() -> TestResult {
         fn wasm_panicking_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 2);
+            rules.replace_mill_with_wasm(
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+                "test/panic",
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_panicking_plugin]).players([
             P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
@@ -464,7 +474,11 @@ mod tests {
     #[test]
     fn a_wasm_plugin_naming_a_player_the_host_never_issued_is_refused() -> TestResult {
         fn wasm_unknown_handle_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 3);
+            rules.replace_mill_with_wasm(
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+                "test/unknown-handle",
+            );
         }
         let (mut game, [p1, p2]) =
             MockGame::builder().plugins(&[wasm_unknown_handle_plugin]).players([
@@ -495,7 +509,11 @@ mod tests {
     #[test]
     fn a_wasm_plugin_is_not_called_when_there_is_no_mill() -> TestResult {
         fn wasm_looping_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_mill_with_wasm(WASM_MILL, 10_000, 1);
+            rules.replace_mill_with_wasm(
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                10_000,
+                "test/loop-forever",
+            );
         }
         let (mut game, [p1, _p2]) =
             MockGame::builder().plugins(&[wasm_looping_plugin]).players([P1, P2]);
@@ -512,7 +530,11 @@ mod tests {
     #[test]
     fn a_wasm_plugin_that_asks_for_too_much_memory_is_refused() -> TestResult {
         fn wasm_greedy_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 4);
+            rules.replace_mill_with_wasm(
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+                "test/too-much-memory",
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_greedy_plugin]).players([
             P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
@@ -638,7 +660,11 @@ mod tests {
     #[test]
     fn a_wasm_plugin_replaces_the_life_rule_and_still_writes_did() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("119.3", WASM_MILL, 1_000_000);
+            rules.replace_with_wasm(
+                "119.3",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder()
             .plugins(&[wasm_plugin])
@@ -662,7 +688,11 @@ mod tests {
     #[test]
     fn a_wasm_plugin_for_an_unknown_rule_is_refused_at_load() {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("999.9", WASM_MILL, 1_000_000);
+            rules.replace_with_wasm(
+                "999.9",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
         }
         let (game, [_p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([P1, P2]);
         assert_eq!(
@@ -674,7 +704,11 @@ mod tests {
     #[test]
     fn a_wasm_plugin_for_a_rule_with_no_event_and_no_state_based_moment_is_refused_at_load() {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("119.5", WASM_MILL, 1_000_000);
+            rules.replace_with_wasm(
+                "119.5",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
         }
         let (game, [_p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([P1, P2]);
         assert_eq!(
@@ -686,7 +720,11 @@ mod tests {
     #[test]
     fn a_wasm_zero_toughness_rule_buries_the_disfigured_creature() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("704.5f", WASM_MILL, 1_000_000);
+            rules.replace_with_wasm(
+                "704.5f",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
             P1.hand([DISFIGURE]).mana_pool(mana![B]),
@@ -708,7 +746,11 @@ mod tests {
     #[test]
     fn a_wasm_legend_rule_asks_then_buries_the_other() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("704.5j", WASM_MILL, 1_000_000);
+            rules.replace_with_wasm(
+                "704.5j",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([
             P1.battlefield([ISAMARU_HOUND_OF_KONDA, ISAMARU_HOUND_OF_KONDA]),
@@ -729,7 +771,11 @@ mod tests {
     #[test]
     fn a_wasm_zero_life_rule_loses_the_game_at_zero_life() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("704.5a", WASM_MILL, 1_000_000);
+            rules.replace_with_wasm(
+                "704.5a",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder()
             .plugins(&[wasm_plugin])
@@ -752,7 +798,11 @@ mod tests {
     #[test]
     fn a_wasm_world_rule_buries_both_world_permanents() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("704.5k", WASM_MILL, 1_000_000);
+            rules.replace_with_wasm(
+                "704.5k",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([
             P1.battlefield([CONCORDANT_CROSSROADS, CONCORDANT_CROSSROADS]),
@@ -778,7 +828,11 @@ mod tests {
         use crate::turns;
 
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("507.1", WASM_MILL, 1_000_000);
+            rules.replace_with_wasm(
+                "507.1",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, p2, p3]) = MockGame::builder()
             .plugins(&[wasm_plugin])
@@ -805,7 +859,11 @@ mod tests {
     #[ignore = "known bug: a performed-event WASM rule that asks is not called again with the answer, so its outcome after the choice never happens; expected: the guest is re-called with the answer in the filled Game and its further outcome is carried (as game-only rules are at the state-based check and at a step start); fix: a performed carrier that keeps the moment's events while the guest's last_questions is non-empty and an answer to it is stored, then calls the guest again with them"]
     fn a_wasm_mill_rule_that_asks_is_called_again_with_the_answer() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 9);
+            rules.replace_mill_with_wasm(
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+                "test/mill-asking",
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
             P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
@@ -834,7 +892,11 @@ mod tests {
     #[test]
     fn an_added_wasm_rule_runs_beside_the_native_one_on_its_event() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.add_with_wasm("life", WASM_MILL, 1_000_000);
+            rules.add_with_wasm(
+                "life",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder()
             .plugins(&[wasm_plugin])
@@ -857,7 +919,11 @@ mod tests {
     #[test]
     fn an_added_wasm_rule_for_an_unknown_event_is_refused_at_load() {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.add_with_wasm("bogus", WASM_MILL, 1_000_000);
+            rules.add_with_wasm(
+                "bogus",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
         }
         let (game, [_p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([P1, P2]);
         assert_eq!(
@@ -869,7 +935,11 @@ mod tests {
     #[test]
     fn a_wasm_plugin_naming_an_unknown_event_is_refused_and_the_game_goes_on() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 6);
+            rules.replace_mill_with_wasm(
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+                "test/bogus-event",
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
             P1.hand([TOME_SCOUR]).mana_pool(mana![U]),

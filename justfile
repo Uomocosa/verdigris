@@ -31,8 +31,13 @@ build:
     cargo build --workspace --all-targets --all-features
 
 [group('dev')]
+[doc('Build every plugin guest (private: tp, test and slow depend on it).')]
+_wasm:
+    cargo build --profile plugin --target wasm32-unknown-unknown -p magic-rules-wasm -p wasm-cards-guest -p wasm-mill-guest
+
+[group('dev')]
 [doc('All tests of ONE package, without stopping at the first failure: once, when a job is written.')]
-tp PACKAGE:
+tp PACKAGE: _wasm
     {{ _queue }} cargo nextest run -p {{ PACKAGE }} --tests --all-features --no-run
     TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run -p {{ PACKAGE }} --tests --all-features --no-tests=pass --no-fail-fast
 
@@ -59,12 +64,15 @@ check-crate CRATE:
         magic-vocabulary) dir=plugins/magic/vocabulary ;;
         magic-engine) dir=plugins/magic/engine ;;
         magic-rules) dir=plugins/magic/rules ;;
+        magic-rules-wasm) dir=plugins/magic/rules-wasm ;;
+        wasm-cards-guest) dir=plugins/examples/custom-cards ;;
+        wasm-mill-guest) dir=crates/rule-engine/tests/fixtures/wasm_mill_guest ;;
         casebook) dir=crates/casebook ;;
         frogmyr) dir=crates/frogmyr ;;
         frogmyr-macros) dir=crates/frogmyr-macros ;;
         mirrorworks) dir=crates/mirrorworks ;;
         *)
-            echo "check-crate: unknown crate '{{ CRATE }}'; known: vocabulary-macros verdigris-rule-engine verdigris-plugin verdigris-parser verdigris-game verdigris-ui verdigris-server verdigris-p2p verdigris-lint magic-vocabulary magic-engine magic-rules casebook frogmyr frogmyr-macros mirrorworks" >&2
+            echo "check-crate: unknown crate '{{ CRATE }}'; known: vocabulary-macros verdigris-rule-engine verdigris-plugin verdigris-parser verdigris-game verdigris-ui verdigris-server verdigris-p2p verdigris-lint magic-vocabulary magic-engine magic-rules magic-rules-wasm wasm-cards-guest wasm-mill-guest casebook frogmyr frogmyr-macros mirrorworks" >&2
             exit 1
             ;;
     esac
@@ -101,6 +109,9 @@ lint:
     lint "plugins/magic/vocabulary"
     lint "plugins/magic/engine"
     lint "plugins/magic/rules"
+    lint "plugins/magic/rules-wasm"
+    lint "plugins/examples/custom-cards"
+    lint "crates/rule-engine/tests/fixtures/wasm_mill_guest"
     lint "plugins/magic/parser"
     exit $bad
 
@@ -118,7 +129,7 @@ sync-methods:
 
 [group('gate')]
 [doc('Run the full workspace test suite (nextest).')]
-test:
+test: _wasm
     #!/usr/bin/env bash
     set -euo pipefail
     {{ _queue }} cargo nextest run --workspace --tests --all-features --no-run
@@ -136,7 +147,7 @@ test:
 
 [group('gate')]
 [doc('Run slow-tagged tests (_slow).')]
-slow *FLAGS:
+slow *FLAGS: _wasm
     TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --tests --all-features --no-tests=pass --ignore-default-filter -E 'test(/_slow(::|$)/)' {{ FLAGS }}
 
 [group('gate')]

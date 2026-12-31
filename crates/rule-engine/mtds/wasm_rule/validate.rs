@@ -41,7 +41,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let wasm = WasmRule::from_wasm_for_rule("119.3", &[], 10, 0);
+        let wasm = WasmRule::from_wasm_for_rule("119.3", &[], 10);
         let known = Outcome {
             actions: vec![Action::ChangeNumber {
                 subject: Entity::PLACEHOLDER,

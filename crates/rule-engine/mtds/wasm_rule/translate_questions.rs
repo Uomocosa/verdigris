@@ -39,7 +39,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(9));
-        let mut wasm = WasmRule::from_wasm(&[], 10, 0);
+        let mut wasm = WasmRule::from_wasm(&[], 10);
         let handle = wasm.handle_for(player);
         let object_handle = wasm.handle_for_entity(Entity::from_bits(42));
         let questions = translate_questions(

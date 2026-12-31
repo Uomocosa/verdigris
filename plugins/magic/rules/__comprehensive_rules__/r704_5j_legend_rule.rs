@@ -37,7 +37,6 @@ mod tests {
     use verdigris_rule_engine::testing::*;
     use verdigris_rule_engine::{BATTLEFIELD, GRAVEYARD, HAND, LEGEND};
 
-    const WASM_LEGEND: &[u8] = include_bytes!("../../rules-wasm/magic_rules.wasm");
     #[test]
     fn legend_rule_keeps_the_chosen_permanent_and_buries_the_other() -> TestResult {
         let (mut game, [p1, ..]) = MockGame::new([
@@ -220,7 +219,11 @@ mod tests {
     #[test]
     fn legend_rule_keeps_the_chosen_permanent_from_wasm() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("704.5j", WASM_LEGEND, 1_000_000);
+            rules.replace_with_wasm(
+                "704.5j",
+                &wasm_guest_bytes("magic_rules_wasm").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([
             P1.battlefield([ISAMARU_HOUND_OF_KONDA, ISAMARU_HOUND_OF_KONDA]),

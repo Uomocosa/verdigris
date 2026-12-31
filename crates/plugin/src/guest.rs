@@ -2,38 +2,9 @@ use atomic_delegate_macros::atomic_delegates;
 
 use crate::Waiting;
 use crate::basic::structs::GuestQuestion;
-use crate::events::Events;
-use crate::traits::heard::Heard;
-use magic_vocabulary::logic::Outcome;
-use magic_vocabulary::logic::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Guest;
-
-#[atomic_delegates]
-impl Guest {
-    pub fn per_event<E, G, F>(input: &[u8], rule: F) -> Vec<u8>
-    where
-        E: Heard + Event,
-        G: serde::de::DeserializeOwned + Default,
-        F: FnMut(E) -> Outcome,
-    {
-    }
-
-    pub fn game<G, F>(input: &[u8], rule: F) -> Vec<u8>
-    where
-        G: serde::de::DeserializeOwned + Default,
-        F: FnMut(&G) -> Result<Outcome, Waiting>,
-    {
-    }
-
-    pub fn game_and_events<G, F>(input: &[u8], rule: F) -> Vec<u8>
-    where
-        G: serde::de::DeserializeOwned + Default,
-        F: FnMut(&G, &Events) -> Result<Outcome, Waiting>,
-    {
-    }
-}
 
 #[atomic_delegates]
 impl Guest {

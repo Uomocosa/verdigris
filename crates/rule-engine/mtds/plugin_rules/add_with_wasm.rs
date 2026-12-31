@@ -11,7 +11,7 @@ pub fn add_with_wasm(rules: &mut plugins::PluginRules, event: &str, wasm: &[u8],
             let guest_id = format!("added:{owned_event}");
             plugins::PluginRules::add_guest(
                 app,
-                plugins::WasmRule::from_wasm_for_rule(&guest_id, &wasm, fuel, 0),
+                plugins::WasmRule::from_wasm_for_rule(&guest_id, &wasm, fuel),
             );
             plugins::PluginRules::install_wasm(
                 app,

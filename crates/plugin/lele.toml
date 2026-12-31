@@ -46,6 +46,10 @@ workspace = true
 # LELECORE011 · No `#[allow(...)]`/`#[expect(...)]` unless whitelisted in `lele.toml` with the exact lint, file and…
 [rules.lint.no_allow_attributes]
 workspace = true
+[[rules.lint.no_allow_attributes.exempt]]
+allow = "clippy::same_length_and_capacity"
+file = "src/lib.rs"
+reason = "generated code: wit-bindgen's list<u8> lowering uses Vec::from_raw_parts with equal length and capacity; the allow covers only the generated wit module."
 
 # LELECORE012 · `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13…
 [rules.lint.clippy_config]

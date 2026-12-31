@@ -9,16 +9,16 @@ pub fn replace_mill_with_wasm(
     rules: &mut plugins::PluginRules,
     wasm: &[u8],
     fuel: u64,
-    switch: u32,
+    rule: &str,
 ) {
     let wasm = wasm.to_owned();
+    let rule = rule.to_owned();
     rules.changes.push(plugins::PluginChange::Replace {
         id: String::from("701.17a"),
         apply: Box::new(move |app: &mut App| {
-            plugins::PluginRules::add_guest(
-                app,
-                plugins::WasmRule::from_wasm_for_rule("701.17a", &wasm, fuel, switch),
-            );
+            let mut guest = plugins::WasmRule::from_wasm_for_rule("701.17a", &wasm, fuel);
+            guest.rule.clone_from(&rule);
+            plugins::PluginRules::add_guest(app, guest);
             app.add_systems(
                 Update,
                 plugins::bevy_systems::mill_system::mill_system
@@ -46,7 +46,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut rules = PluginRules::default();
-        replace_mill_with_wasm(&mut rules, &[], 10, 0);
+        replace_mill_with_wasm(&mut rules, &[], 10, "701.17a");
         assert_eq!(rules.changes.len(), 1);
     }
 }

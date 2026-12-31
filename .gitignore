@@ -1,4 +1,5 @@
 target/
+*.wasm
 .local-run/
 .env
 ui_preview/

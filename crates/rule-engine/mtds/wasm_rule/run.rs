@@ -28,6 +28,7 @@ pub fn run(
 
 #[cfg(test)]
 mod tests {
+    use crate::testing;
     use bevy::prelude::Entity;
 
     use crate::players;
@@ -35,16 +36,20 @@ mod tests {
 
     use super::run;
 
-    const GUEST: &[u8] =
-        include_bytes!("../../tests/fixtures/wasm_mill_guest/mill_into_exile.wasm");
-
     #[test]
     fn test_usage() {
         let player = players::PlayerId(Entity::from_bits(3));
-        let mut wasm = WasmRule::from_wasm(GUEST, 1_000_000, 0);
+        let mut wasm = WasmRule::from_wasm(
+            &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+            1_000_000,
+        );
         let outcome = run(&mut wasm, &[(player, 2)]).unwrap();
         assert_eq!(outcome.actions.len(), 1);
-        let mut looping = WasmRule::from_wasm(GUEST, 10_000, 1);
+        let mut looping = WasmRule::from_wasm_for_rule(
+            "test/loop-forever",
+            &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+            10_000,
+        );
         assert!(run(&mut looping, &[(player, 2)]).is_err());
     }
 }

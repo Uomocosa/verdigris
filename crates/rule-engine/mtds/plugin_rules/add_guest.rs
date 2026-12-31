@@ -24,7 +24,7 @@ mod tests {
         let mut app = App::new();
         add_guest(
             &mut app,
-            plugins::WasmRule::from_wasm_for_rule("119.3", &[], 10, 0),
+            plugins::WasmRule::from_wasm_for_rule("119.3", &[], 10),
         );
         assert_eq!(
             app.world()

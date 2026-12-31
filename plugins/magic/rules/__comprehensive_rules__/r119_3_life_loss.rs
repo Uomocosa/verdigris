@@ -51,8 +51,6 @@ mod tests {
     use verdigris_rule_engine::turns;
     use verdigris_rule_engine::{BATTLEFIELD, HAND};
 
-    const WASM_LIFE: &[u8] = include_bytes!("../../rules-wasm/magic_rules.wasm");
-
     #[test]
     fn zero_life_gain_does_not_put_a_counter_on_pridemate() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
@@ -150,7 +148,11 @@ mod tests {
     #[test]
     fn sign_in_blood_loses_two_life_from_wasm() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
-            rules.replace_with_wasm("119.3", WASM_LIFE, 1_000_000);
+            rules.replace_with_wasm(
+                "119.3",
+                &wasm_guest_bytes("magic_rules_wasm").unwrap(),
+                1_000_000,
+            );
         }
         let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
             P1.hand([SIGN_IN_BLOOD]).mana_pool(mana![B, B]),

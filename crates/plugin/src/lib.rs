@@ -7,11 +7,21 @@ pub mod events;
 mod guest;
 #[path = "__traits__/mod.rs"]
 pub mod traits;
+mod wasm_rules;
+
+#[allow(clippy::same_length_and_capacity)]
+pub mod wit {
+    wit_bindgen::generate!({ inline: "
+        package verdigris:plugin;
+        world plugin { export answer: func(rule: string, call: list<u8>) -> result<list<u8>, string>; }
+    ", pub_export_macro: true, default_bindings_module: "verdigris_plugin::wit" });
+}
 
 #[path = "../mtds/mod.rs"]
 mod mtds;
 
 pub use apply_error::ApplyError;
+pub use basic::constants::CARDS_RULE;
 pub use basic::structs::{Call, GuestAnswer, GuestQuestion, PendingQuestion, Reply, Waiting};
 pub use events::Events;
 pub use guest::Guest;

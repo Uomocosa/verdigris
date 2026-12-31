@@ -10,27 +10,31 @@ pub fn load(wasm: &mut plugins::WasmCards) -> Result<Cards, String> {
             .cloned()
             .unwrap_or_else(|| String::from("wasm cards: no module loaded")));
     };
-    let input = postcard::to_allocvec(&wasm.switch)
-        .map_err(|error| format!("encoding the guest input: {error}"))?;
-    let bytes =
-        plugins::WasmGuest::call(module, wasm.fuel, &input, plugins::MAX_PLUGIN_CARD_BYTES)?;
+    let bytes = plugins::WasmGuest::call(
+        module,
+        wasm.fuel,
+        &wasm.rule,
+        &[],
+        plugins::MAX_PLUGIN_CARD_BYTES,
+    )?;
     wasm.decode_cards(&bytes)
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::testing;
     use magic_vocabulary::logic::CardRequest;
 
     use crate::plugins::WasmCards;
 
     use super::load;
 
-    const GUEST: &[u8] =
-        include_bytes!("../../../../plugins/examples/custom-cards/custom_cards.wasm");
-
     #[test]
     fn test_usage() {
-        let mut wasm = WasmCards::from_wasm(GUEST, 1_000_000, 0);
+        let mut wasm = WasmCards::from_wasm(
+            &testing::wasm_guest_bytes("wasm_cards_guest").unwrap(),
+            1_000_000,
+        );
         let handed = load(&mut wasm).unwrap();
         assert_eq!(handed.requests.len(), 3);
         let names: Vec<String> = handed
@@ -44,12 +48,16 @@ mod tests {
             })
             .collect();
         assert_eq!(names, ["Moss Librarian", "Quiet Lantern", "Lightning Bolt"]);
-        let mut looping = WasmCards::from_wasm(GUEST, 10_000, 1);
+        let mut looping = WasmCards::from_wasm(
+            &testing::wasm_guest_bytes("wasm_cards_guest").unwrap(),
+            10_000,
+        );
+        looping.rule = String::from("test/loop-forever");
         assert!(
             load(&mut looping).is_err(),
             "out of fuel is refused, not a panic"
         );
-        let mut broken = WasmCards::from_wasm(&[], 10, 0);
+        let mut broken = WasmCards::from_wasm(&[], 10);
         assert!(load(&mut broken).is_err(), "no module is refused");
     }
 }

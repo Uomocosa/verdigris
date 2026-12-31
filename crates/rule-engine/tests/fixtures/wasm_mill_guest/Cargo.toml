@@ -1,24 +1,19 @@
 [package]
 name = "wasm-mill-guest"
-version = "0.1.0"
-edition = "2021"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Test fixture guest: named rules for the engine's wasm tests"
 
-[workspace]
+[lints]
+workspace = true
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-bevy = { version = "=0.20.1", default-features = false }
-postcard = { version = "=1.2.0", default-features = false, features = ["alloc"] }
-serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
-magic-vocabulary = { path = "../../../../../plugins/magic/vocabulary" }
-verdigris-plugin = { path = "../../../../../crates/plugin" }
+bevy = { workspace = true, default-features = false }
 magic-engine = { path = "../../../../../plugins/magic/engine" }
-
-[profile.release]
-panic = "abort"
-strip = true
-opt-level = "z"
-lto = true
-codegen-units = 1
+magic-vocabulary = { path = "../../../../../plugins/magic/vocabulary" }
+postcard.workspace = true
+verdigris-plugin = { path = "../../../../../crates/plugin" }
