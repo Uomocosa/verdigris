@@ -5,6 +5,7 @@ mod messages;
 #[path = "../mtds/mod.rs"]
 mod mtds;
 mod snapshot;
+pub mod web;
 
 pub use constants::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
 pub use engine_host::EngineHost;
@@ -17,4 +18,14 @@ pub use messages::{
 pub use snapshot::{
     BoardSnapshot, CardSnapshot, CardVisibility, CounterSnapshot, PlayerSnapshot, StackSnapshot,
     StackTarget,
+};
+pub use web::{
+    Command, ConnState, CreatedGame, EventSender, FunnelStart, Game, GameEvent, GameEventKind,
+    GameThread, Lobby, LobbyInner, Outbox, PageResponse, Seat, Server, Tailscale, WebResponse,
+    WebSocketConnection,
+};
+
+#[cfg(test)]
+pub(crate) use web::{
+    make_game, receive_message, receive_view_message, send_client, start_test_server,
 };

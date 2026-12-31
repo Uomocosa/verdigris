@@ -1,0 +1,54 @@
+use crate::{GameEventKind, GameFormat, GameThread, Outbox};
+
+pub struct GameEvent {
+    pub code: String,
+    pub kind: GameEventKind,
+}
+
+pub struct Seat {
+    pub token: String,
+    pub deck: Option<String>,
+    pub outbox: Option<Outbox>,
+    pub has_asked_new_game: bool,
+}
+
+pub struct Game {
+    pub format: GameFormat,
+    pub seats: Vec<Seat>,
+    pub is_started: bool,
+    pub is_over: bool,
+    pub thread: GameThread,
+    pub empty_since_millis: Option<u64>,
+}
+
+#[derive(Default)]
+pub struct LobbyInner {
+    pub games: std::collections::HashMap<String, Game>,
+    pub version: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CreatedGame {
+    pub code: String,
+    pub seat: u32,
+    pub token: String,
+    pub is_started: bool,
+}
+
+pub struct PageResponse {
+    pub status: u16,
+    pub content_type: String,
+    pub etag: String,
+    pub body: Vec<u8>,
+    pub is_gzip_encoded: bool,
+}
+
+pub struct FunnelStart {
+    pub name: String,
+    pub child: std::process::Child,
+}
+
+pub struct ConnState {
+    pub code: Option<String>,
+    pub seat: u32,
+}

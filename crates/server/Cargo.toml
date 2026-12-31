@@ -8,9 +8,22 @@ description = "Match, per-seat views and messages shared by the board and the se
 [lints]
 workspace = true
 
+[[bin]]
+name = "verdigris-server"
+path = "src/main.rs"
+
 [dependencies]
 atomic-delegate-macros.workspace = true
 bevy.workspace = true
+derive_more = { workspace = true, features = ["deref"] }
 postcard.workspace = true
 serde = { workspace = true, features = ["derive"] }
 verdigris-rule-engine = { path = "../rule-engine", features = ["testing"] }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+axum = { version = "=0.8.9", features = ["ws"] }
+tokio = { version = "=1.54.1", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+futures.workspace = true
+tokio-tungstenite = "=0.29.0"

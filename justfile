@@ -165,6 +165,41 @@ ci: build check
 setup:
     prek install -t pre-commit -t pre-push -t commit-msg
 
+[group('dev')]
+[doc('Build the web page and start verdigris-server; prints the link to share.')]
+server:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    locked=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | grep '^version' | head -n 1 | cut -d'"' -f2)
+    if ! command -v wasm-bindgen >/dev/null 2>&1; then
+        echo "wasm-bindgen is missing. Install the version in Cargo.lock with: cargo install wasm-bindgen-cli --version $locked" >&2
+        exit 1
+    fi
+    installed=$(wasm-bindgen --version | awk '{print $2}')
+    if [[ "$installed" != "$locked" ]]; then
+        echo "wasm-bindgen $installed does not match Cargo.lock ($locked). Install it with: cargo install wasm-bindgen-cli --version $locked" >&2
+        exit 1
+    fi
+    page_dir="$CARGO_TARGET_DIR/release/page"
+    wasm_file="$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/verdigris_ui.wasm"
+    cargo build --release -p verdigris-ui --lib --target wasm32-unknown-unknown
+    mkdir -p "$page_dir"
+    wasm-bindgen --target web --remove-name-section --out-dir "$page_dir" "$wasm_file"
+    if ! cmp -s crates/server/assets/index.html "$page_dir/index.html"; then
+        cp crates/server/assets/index.html "$page_dir/index.html"
+    fi
+    for f in "$page_dir"/*; do
+        [[ "$f" == *.gz ]] && continue
+        [[ -f "$f" ]] || continue
+        [[ "$f" == *.d.ts ]] && continue
+        if [[ ! -f "$f.gz" || "$f" -nt "$f.gz" ]]; then
+            gzip -9 -c "$f" > "$f.gz.tmp"
+            mv "$f.gz.tmp" "$f.gz"
+        fi
+    done
+    cargo build --release -p verdigris-server
+    exec "$CARGO_TARGET_DIR/release/verdigris-server"
+
 [doc('commit-msg hook: a commit that changes a real lele.toml must carry a Lele-Config-Request: trailer (the user request it implements).')]
 lele-config-guard MSG_FILE:
     #!/usr/bin/env bash

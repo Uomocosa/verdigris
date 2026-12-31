@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>verdigris</title>
+<style>
+  * { margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #000; }
+  body { height: 100dvh; }
+  canvas { display: block; width: 100%; height: 100dvh; touch-action: none; outline: none; }
+  #loading {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #ddd; background: #000; font: 16px system-ui, sans-serif; text-align: center; padding: 1em;
+  }
+</style>
+</head>
+<body>
+<div id="loading">Loading…</div>
+<script type="module">
+  import init from "./verdigris_ui.js";
+  const el = document.getElementById("loading");
+  try {
+    const response = await fetch("./verdigris_ui_bg.wasm");
+    if (!response.ok) throw new Error("the board file is missing");
+    const total = Number(response.headers.get("Content-Length") || 0);
+    const reader = response.body.getReader();
+    const chunks = [];
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      const downloaded = (received / 1048576).toFixed(1) + " MB";
+      el.textContent = total > 0
+        ? "Loading… " + downloaded + " / " + (total / 1048576).toFixed(1) + " MB"
+        : "Loading… " + downloaded;
+    }
+    const all = new Uint8Array(received);
+    let at = 0;
+    for (const chunk of chunks) { all.set(chunk, at); at += chunk.length; }
+    await init({ module_or_path: all.buffer });
+    el.remove();
+  } catch (error) {
+    el.textContent = "verdigris needs WebAssembly and WebGPU or WebGL. Please use a current browser with hardware acceleration turned on.";
+  }
+</script>
+</body>
+</html>
