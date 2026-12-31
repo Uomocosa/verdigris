@@ -329,7 +329,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use crate::{BATTLEFIELD, HAND};
     use magic_vocabulary::prelude::SLIVER;
 
     #[test]
@@ -370,31 +370,8 @@ mod tests {
 
     #[test]
     fn jump_grants_flying_until_end_of_turn() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([JUMP]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![U]),
-            P2,
-        ]);
-        let [jump] = game.player(p1).cards_in(HAND).exactly::<1>(JUMP)?;
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([
-            p1.cast(jump).targeting(bears).pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        game.pass_priority()?;
-        game.app
-            .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
-                assert!(
-                    answers
-                        .characteristics(*bears, false)
-                        .keywords
-                        .iter()
-                        .any(|keyword| keyword.id == keywords::FLYING)
-                );
-            })
-            .unwrap();
-        assert!(game.moved(jump).to(GRAVEYARD).of(p1));
-        Ok(())
+        use crate::testing::jump_grants_flying_until_end_of_turn as battle;
+        battle::<MockGame>()
     }
 
     #[test]

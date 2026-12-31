@@ -113,6 +113,14 @@ workspace = true
 allow = "clippy::panic_in_result_fn"
 file = "src/lib.rs"
 reason = "test-only: #[test] fns return Result<(), testing::TestError> so lookups use `?`; clippy's allow-panic-in-tests does not exempt assert! in Result fns. Production code keeps the lint."
+[[rules.lint.no_allow_attributes.exempt]]
+allow = "clippy::panic_in_result_fn"
+file = "src/testing/mod.rs"
+reason = "browser-battles: src/testing/battles bodies are the old MockGame tests moved verbatim (asserts unchanged by the brief); they compile as library code for the ui crate, so cfg(test) would hide them. Only the battles module carries the allow."
+[[rules.lint.no_allow_attributes.exempt]]
+allow = "clippy::missing_panics_doc"
+file = "src/testing/mod.rs"
+reason = "browser-battles: the same battle bodies assert (that is their job) and are not public API docs; only the battles module carries the allow."
 
 # LELECORE012 · `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13…
 [rules.lint.clippy_config]

@@ -99,6 +99,7 @@ pub fn spawn_game(
         stack,
         exile,
         app,
+        recorded_actions: Vec::new(),
     };
     (game, entities)
 }

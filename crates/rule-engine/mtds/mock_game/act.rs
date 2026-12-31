@@ -10,6 +10,10 @@ pub fn act(
     action: actions::Action,
 ) -> testing::TestResult {
     let player = players::PlayerId(player.into());
+    game.recorded_actions.push(testing::RecordedAction {
+        player: *player,
+        action: action.clone(),
+    });
     game.app.world_mut().write_message(actions::PlayerAction { player, action }).ok_or_else(
         || testing::TestError::ActionNotSent(String::from("PlayerAction message was not recorded")),
     )?;

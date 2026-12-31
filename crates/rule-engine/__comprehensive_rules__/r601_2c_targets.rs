@@ -2870,24 +2870,8 @@ mod tests {
 
     #[test]
     fn red_elemental_blast_counters_a_blue_spell_in_its_first_mode() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([DIVINATION, RED_ELEMENTAL_BLAST]).mana_pool(mana![2, U, R]),
-            P2,
-        ]);
-        let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION)?;
-        let [blast] = game.player(p1).cards_in(HAND).exactly::<1>(RED_ELEMENTAL_BLAST)?;
-        game.play([p1.cast(divination)])?;
-        let [divination_on_stack] = game.stack().exactly::<1>(DIVINATION)?;
-        game.play([
-            p1.cast(blast).choose_modes(&[0]).targeting(divination_on_stack),
-            p1.pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        assert!(game.moved(divination).to(GRAVEYARD).of(p1));
-        assert!(game.moved(blast).to(GRAVEYARD).of(p1));
-        assert!(game.player(p1).cards_in(HAND).has_no(DIVINATION));
-        assert_eq!(game.stack().count(), 0);
-        Ok(())
+        use crate::testing::red_elemental_blast_counters_a_blue_spell_in_its_first_mode as battle;
+        battle::<MockGame>()
     }
 
     #[test]

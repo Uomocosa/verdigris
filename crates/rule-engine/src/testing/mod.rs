@@ -1,3 +1,6 @@
+#[allow(clippy::missing_panics_doc)]
+#[allow(clippy::panic_in_result_fn)]
+mod battles;
 mod cards;
 mod datalog_checks;
 mod fakes;
@@ -5,6 +8,10 @@ mod mock_game;
 pub mod prelude;
 mod wasm_guest_bytes;
 
+#[path = "__traits__/mod.rs"]
+pub mod traits;
+
+pub use battles::*;
 pub use cards::*;
 pub use datalog_checks::{
     ActivateCase, ActivateConditionRow, ConditionRow, EventKind, Sample, SnapshotA, SnapshotAPrime,
@@ -17,9 +24,9 @@ pub use fakes::{AbsoluteRule, RestrictedRule, TestRule, TestStep, UNTAPPED};
 pub use mock_game::{
     AutoPassUntil, Card, CardCheck, CardQuery, Cards, CardsError, CardsInZone, ExpectError,
     ExpectedTargets, GameBuilder, MockGame, MoveCheck, MoveDestination, P1, P2, P3, P4, P5, P6, P7,
-    P8, PlayError, PlayStep, PlayerSeat, PlayerSetup, PlayerView, Targets, TestAbility, TestCard,
-    TestError, TestPlayer, TestPlayerActions, TestResult, TestTrigger, TriggerQuery, ZoneCheck,
-    ZoneObject, ZoneOwner, pick,
+    P8, PlayError, PlayStep, PlayerSeat, PlayerSetup, PlayerView, RecordedAction, Targets,
+    TestAbility, TestCard, TestError, TestPlayer, TestPlayerActions, TestResult, TestTrigger,
+    TriggerQuery, ZoneCheck, ZoneObject, ZoneOwner, pick,
 };
 pub use wasm_guest_bytes::wasm_guest_bytes;
 

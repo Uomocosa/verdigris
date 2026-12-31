@@ -28,6 +28,42 @@ pub struct MockGame {
     pub(crate) stack: Entity,
     pub(crate) exile: Entity,
     pub(crate) app: App,
+    pub(crate) recorded_actions: Vec<testing::RecordedAction>,
+}
+
+#[rustfmt::skip]
+impl testing::traits::battle::Battle for MockGame {
+    fn new(players: [testing::PlayerSetup; 2]) -> (Self, [testing::TestPlayer; 2]) {
+        Self::new(players)
+    }
+
+    fn new_on_turn(
+        turn_number: u32,
+        step: turns::Step,
+        players: [testing::PlayerSetup; 2],
+    ) -> (Self, [testing::TestPlayer; 2]) {
+        Self::builder().turn(turn_number, step).players(players)
+    }
+
+    fn play(
+        &mut self,
+        steps: impl IntoIterator<Item = testing::TestPlayerActions>,
+    ) -> Result<(), testing::PlayError> {
+        Self::play(self, steps)
+    }
+
+    fn as_mock_game(&self) -> &MockGame {
+        self
+    }
+
+    fn as_mock_game_mut(&mut self) -> &mut MockGame {
+        self
+    }
+}
+
+#[rustfmt::skip]
+impl MockGame {
+    #[must_use] pub fn take_recorded_actions(&mut self) -> Vec<testing::RecordedAction> { std::mem::take(&mut self.recorded_actions) }
 }
 
 impl MockGame {
@@ -644,5 +680,26 @@ mod tests {
         assert!(game.player(p1).cards_in(HAND).has_no(LIGHTNING_BOLT));
         assert!(game.target_choice().is_none());
         assert!(game.last_rejection().is_none());
+    }
+
+    #[test]
+    fn take_recorded_actions_returns_what_act_and_play_recorded() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2]);
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([p1.cast(bolt).targeting(p2)])?;
+        game.pass_priority()?;
+        let recorded = game.take_recorded_actions();
+        assert_eq!(
+            recorded[0].action,
+            actions::Action::Cast {
+                spell: *bolt,
+                form: magic_vocabulary::terms::CastForm::Normal,
+            }
+        );
+        assert_eq!(recorded[1].action, actions::Action::Choose(vec![*p2]));
+        assert_eq!(recorded[2].action, actions::Action::PassPriority);
+        assert_eq!(game.take_recorded_actions(), Vec::new());
+        Ok(())
     }
 }

@@ -258,67 +258,20 @@ const fn announce_damage(assigned: damage::AssignedDamage) -> Attempt<events::De
 
 #[cfg(test)]
 mod tests {
-    use crate::GRAVEYARD;
     use crate::mana;
     use crate::testing::*;
     use crate::turns;
 
     #[test]
     fn blocked_creatures_deal_damage_to_each_other() -> TestResult {
-        use crate::BATTLEFIELD;
-
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([TYPHOID_RATS]),
-            P2.battlefield([GRIZZLY_BEARS]),
-        ]);
-        let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS)?;
-        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([rats]),
-        ])?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareBlockers),
-            p2.pass_to(turns::Step::DeclareBlockers),
-        ])?;
-        game.play([p1.pass_priority(), p2.declare_blockers([(bears, rats)])])?;
-        game.play([
-            p1.pass_to(turns::Step::CombatDamage),
-            p2.pass_to(turns::Step::CombatDamage),
-            p1.pass_priority(),
-            p2.pass_priority(),
-        ])?;
-
-        assert!(game.moved(rats).to(GRAVEYARD).of(p1));
-        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
-        Ok(())
+        use crate::testing::blocked_creatures_deal_damage_to_each_other as battle;
+        battle::<MockGame>()
     }
 
     #[test]
     fn unblocked_creature_deals_damage_to_the_defending_player() -> TestResult {
-        use crate::BATTLEFIELD;
-
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([GRIZZLY_BEARS]),
-            P2.battlefield([GRIZZLY_BEARS]),
-        ]);
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([bears]),
-        ])?;
-        game.play([
-            p1.pass_to(turns::Step::CombatDamage),
-            p2.pass_to(turns::Step::CombatDamage),
-            p1.pass_priority(),
-            p2.pass_priority(),
-        ])?;
-
-        assert_eq!(game.player(p2).life(), 18);
-        assert!(game.card(bears).is_in(BATTLEFIELD).of(p1));
-        Ok(())
+        use crate::testing::unblocked_creature_deals_damage_to_the_defending_player as battle;
+        battle::<MockGame>()
     }
 
     #[test]
@@ -355,39 +308,8 @@ mod tests {
 
     #[test]
     fn a_blocked_creature_divides_its_damage_among_its_blockers() -> TestResult {
-        use crate::BATTLEFIELD;
-        use crate::damage;
-
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([GRIZZLY_BEARS]),
-            P2.battlefield([DARKSTEEL_MYR, DARKSTEEL_MYR]),
-        ]);
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        let [myr_1, myr_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(DARKSTEEL_MYR)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([bears]),
-        ])?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareBlockers),
-            p2.pass_to(turns::Step::DeclareBlockers),
-        ])?;
-        game.play([
-            p1.pass_priority(),
-            p2.declare_blockers([(myr_1, bears), (myr_2, bears)]),
-        ])?;
-        game.play([
-            p1.pass_to(turns::Step::CombatDamage),
-            p2.pass_to(turns::Step::CombatDamage),
-        ])?;
-
-        game.play([p1.assign_combat_damage([(myr_1.into(), 1), (myr_2.into(), 1)])])?;
-        game.play([p1.pass_priority(), p2.pass_priority()])?;
-
-        assert_eq!(game.get::<damage::Damage>(myr_1), Some(damage::Damage(1)));
-        assert_eq!(game.get::<damage::Damage>(myr_2), Some(damage::Damage(1)));
-        Ok(())
+        use crate::testing::a_blocked_creature_divides_its_damage_among_its_blockers as battle;
+        battle::<MockGame>()
     }
 
     #[test]

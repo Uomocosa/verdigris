@@ -89,23 +89,8 @@ mod tests {
 
     #[test]
     fn essence_scatter_counters_a_creature_spell() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),
-            P2.hand([ESSENCE_SCATTER]).mana_pool(mana![1, U]),
-        ]);
-        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
-        let [scatter] = game.player(p2).cards_in(HAND).exactly::<1>(ESSENCE_SCATTER)?;
-
-        game.play([p1.cast(bears).pass_priority()])?;
-        let [bears_on_stack] = game.stack().exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([
-            p2.cast(scatter).targeting(bears_on_stack).pass_priority(),
-            p1.pass_priority(),
-        ])?;
-
-        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
-        assert!(game.moved(scatter).to(GRAVEYARD).of(p2));
-        Ok(())
+        use crate::testing::essence_scatter_counters_a_creature_spell as battle;
+        battle::<MockGame>()
     }
 
     #[test]
@@ -131,24 +116,8 @@ mod tests {
 
     #[test]
     fn negate_counters_a_noncreature_spell() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
-            P2.hand([NEGATE]).mana_pool(mana![1, U]),
-        ]);
-        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
-        let [negate] = game.player(p2).cards_in(HAND).exactly::<1>(NEGATE)?;
-
-        game.play([p1.cast(bolt).targeting(p2).pass_priority()])?;
-        let [bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT)?;
-        game.play([
-            p2.cast(negate).targeting(bolt_on_stack).pass_priority(),
-            p1.pass_priority(),
-        ])?;
-
-        assert_eq!(game.life(p2), 20);
-        assert!(game.moved(bolt).to(GRAVEYARD).of(p1));
-        assert!(game.moved(negate).to(GRAVEYARD).of(p2));
-        Ok(())
+        use crate::testing::negate_counters_a_noncreature_spell as battle;
+        battle::<MockGame>()
     }
 
     #[test]
