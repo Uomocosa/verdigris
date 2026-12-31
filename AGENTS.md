@@ -53,6 +53,7 @@ If a git hook fails on your own change, fix it; for any other cause, stop and re
 - One primary item per file, named after it; methods are `#[atomic_delegates]` shells with bodies in `mtds/`.
 - Tests live inline (`#[cfg(test)]`) and each non-trivial file ends with a `test_usage` test (except `__comprehensive_rules__/` files, whose tests are named for the behaviour they check, test-card fixtures, which have none, and keyword files under `src/keywords`, which have none).
 - Never add `#[allow(clippy::…)]` for pedantic/nursery without explicit user approval.
+- Never write `unsafe` or a C function (`extern "C"`, `#[no_mangle]`) without explicit user approval; libraries that use them inside are fine: see the gate in the `lele-rs` skill.
 - Every claim about existing code cites a `file:line` you actually read.
 - Load the `verdigris-style` skill before writing or reviewing Rust here; repo-specific style decisions live there.
 - Load the `verdigris-testing` skill before writing, moving, merging, deleting or reviewing a test here; it is the only home for test rules.
