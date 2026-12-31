@@ -85,6 +85,7 @@ pub fn add_step_started_systems(app: &mut App) {
                 plugins::bevy_systems::step_rule::step_rule(
                     r507_1_choose_defending_player,
                     "507.1",
+                    "507.1",
                     Step::BeginningOfCombat,
                 )
                 .in_set(Rule("507.1")),

@@ -26,6 +26,7 @@ pub fn add_state_based_systems(app: &mut App) {
             plugins::bevy_systems::game_rule::game_rule(
                 comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
                 "704.5f/zero-toughness",
+                "704.5f",
             )
             .in_set(Rule("704.5f")),
             comprehensive_rules::r704_5g_lethal_damage::r704_5g_lethal_damage.in_set(Rule("704.5g")),
@@ -36,11 +37,13 @@ pub fn add_state_based_systems(app: &mut App) {
             plugins::bevy_systems::game_rule::game_rule(
                 magic_rules::comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule,
                 "704.5j/legend-rule",
+                "704.5j",
             )
             .in_set(Rule("704.5j")),
             plugins::bevy_systems::game_rule::game_rule(
                 magic_rules::comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule,
                 "704.5k/world-rule",
+                "704.5k",
             )
             .in_set(Rule("704.5k")),
             comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal.in_set(Rule("704.5m")),
@@ -50,6 +53,7 @@ pub fn add_state_based_systems(app: &mut App) {
             plugins::bevy_systems::game_rule::game_rule(
                 comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
                 "704.5a/zero-life",
+                "704.5a",
             )
             .in_set(Rule("704.5a")),
             comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library.in_set(Rule("704.5b")),

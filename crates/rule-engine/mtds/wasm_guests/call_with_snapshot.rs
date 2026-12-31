@@ -14,11 +14,12 @@ pub fn call_with_snapshot(
             return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
         };
         let mut handle_for = |entity: bevy::prelude::Entity| guest.handle_for_entity(entity);
-        let mut game = snapshot.fill(&mut handle_for);
-        game.rule_id = Some(magic_vocabulary::terms::ChoiceId(
-            magic_vocabulary::datalog::Symbols::interned_name(id),
-        ));
-        game
+        snapshot.fill(
+            &mut handle_for,
+            magic_vocabulary::terms::ChoiceId(magic_vocabulary::datalog::Symbols::interned_name(
+                id,
+            )),
+        )
     };
     let carried = WasmGuests::call_game(guests, id, events, game);
     let (outcome, questions) = carried;

@@ -3,7 +3,11 @@ use verdigris_plugin::GuestAnswer;
 
 use crate::plugins;
 
-pub fn fill<F>(snapshot: &plugins::GameSnapshot, handle_for: &mut F) -> magic_engine::Game
+pub fn fill<F>(
+    snapshot: &plugins::GameSnapshot,
+    handle_for: &mut F,
+    rule_id: magic_vocabulary::terms::ChoiceId,
+) -> magic_engine::Game
 where
     F: FnMut(Entity) -> u32,
 {
@@ -69,7 +73,7 @@ where
         step,
         permanents,
         answers,
-        rule_id: None,
+        rule_id,
     }
 }
 
@@ -91,11 +95,19 @@ mod tests {
             .world_mut()
             .run_system_once(|snapshot: GameSnapshot| {
                 let mut next = 1_u32;
-                let filled = fill(&snapshot, &mut |_entity: Entity| {
-                    let handle = next;
-                    next = next.saturating_add(1);
-                    handle
-                });
+                let filled = fill(
+                    &snapshot,
+                    &mut |_entity: Entity| {
+                        let handle = next;
+                        next = next.saturating_add(1);
+                        handle
+                    },
+                    magic_vocabulary::terms::ChoiceId("test/fill"),
+                );
+                assert_eq!(
+                    filled.rule_id,
+                    magic_vocabulary::terms::ChoiceId("test/fill")
+                );
                 assert_eq!(filled.permanents.len(), 1);
                 assert_eq!(
                     filled.permanents.first().and_then(|live| live.names.first()),

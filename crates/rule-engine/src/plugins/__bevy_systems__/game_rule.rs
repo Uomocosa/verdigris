@@ -12,6 +12,7 @@ use crate::rules;
 pub fn game_rule<F, Out>(
     mut rule: F,
     cause: &'static str,
+    id: &'static str,
 ) -> impl FnMut(ParamSet<(GameSnapshot, Actor)>) + Send + 'static
 where
     F: FnMut(&magic_engine::Game) -> Out + Send + 'static,
@@ -32,8 +33,7 @@ where
             by_handle.insert(handle, entity);
             handle
         };
-        let mut game = sets.p0().fill(&mut handle_for);
-        game.rule_id = Some(magic_vocabulary::terms::ChoiceId(cause));
+        let game = sets.p0().fill(&mut handle_for, magic_vocabulary::terms::ChoiceId(id));
         let (outcome, questions) = rule(&game).into_outcome();
         let guest = WasmRule {
             id: String::from("native-game-rule"),

@@ -3,15 +3,20 @@ use atomic_delegate_macros::atomic_delegates;
 use crate::logic;
 use crate::terms;
 
-/// The player whose choice a rule is asking for (the `CONTROLLER` of the groups),
-/// together with the id of the choice being asked.
+/// Who a rule asks to choose cards.
 ///
-/// Which player that is rides on the groups themselves: each group's first card names
-/// its controller, so one word serves every player at once (704.5j). The id rides on
-/// the chooser word, so the question it builds carries its own choice id.
+/// The controller of each group, or one named player for every group. In the
+/// first case which player that is rides on the groups themselves: each
+/// group's first card names its controller, so one word serves every player
+/// at once (704.5j). A named player is the chooser whatever the groups hold:
+/// the milling player choosing among all the permanents is asked, not the
+/// controller of the first one. No choice id rides here: a question belongs
+/// to the rule that asks it, and the engine stamps that rule's id when it
+/// fills the game the rule runs on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Chooser {
-    pub id: terms::ChoiceId,
+pub enum Chooser {
+    Controller,
+    Player(terms::PlayerId),
 }
 
 #[atomic_delegates]

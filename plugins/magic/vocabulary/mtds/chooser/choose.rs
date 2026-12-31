@@ -2,7 +2,7 @@ use crate::logic;
 
 pub fn choose(chooser: logic::Chooser, count: u32, groups: &logic::Groups) -> logic::Question {
     logic::Question {
-        id: chooser.id,
+        chooser,
         count,
         groups: groups.groups.clone(),
     }
@@ -13,7 +13,7 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::logic::{Chooser, Groups};
-    use crate::terms::{Card, ChoiceId, Name, PlayerId};
+    use crate::terms::{Card, Name, PlayerId};
 
     use super::choose;
 
@@ -28,15 +28,14 @@ mod tests {
         let groups = Groups {
             groups: vec![vec![card]],
         };
-        let question = choose(
-            Chooser {
-                id: ChoiceId("test/choice"),
-            },
-            1,
-            &groups,
-        );
-        assert_eq!(question.id, ChoiceId("test/choice"));
+        let question = choose(Chooser::Controller, 1, &groups);
+        assert_eq!(question.chooser, Chooser::Controller);
         assert_eq!(question.count, 1);
         assert_eq!(question.groups, groups.groups);
+        let named = choose(Chooser::Player(PlayerId(Entity::from_bits(3))), 1, &groups);
+        assert_eq!(
+            named.chooser,
+            Chooser::Player(PlayerId(Entity::from_bits(3)))
+        );
     }
 }

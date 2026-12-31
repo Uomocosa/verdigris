@@ -89,11 +89,17 @@ pub fn mill_asking_rule(
 ) -> Result<Outcome, verdigris_plugin::Waiting> {
     let mut outcomes: Vec<Outcome> = Vec::new();
     for mill in events.resolve::<Mill>() {
-        use magic_vocabulary::logic::Choose as _;
-        let chosen = game.ask(mill.player.choose(1, magic_vocabulary::OPPONENT))?;
-        if let Some(chosen) = chosen {
-            outcomes.push(put(vec![*chosen]).into(EXILE.of(OWNER)));
+        let permanents = game.all(permanent());
+        if permanents.cards.is_empty() {
+            continue;
         }
+        let groups = magic_vocabulary::logic::Groups {
+            groups: vec![permanents.cards],
+        };
+        let chooser = magic_vocabulary::logic::Chooser::Player(mill.player);
+        let chosen = game.ask(&chooser.choose(1, &groups))?;
+        let chosen: Vec<Entity> = chosen.iter().map(|card| card.entity).collect();
+        outcomes.push(put(chosen).into(EXILE.of(OWNER)));
     }
     Ok(outcomes.into_iter().collect())
 }

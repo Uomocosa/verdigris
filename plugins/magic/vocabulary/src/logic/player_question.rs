@@ -1,14 +1,14 @@
 use crate::logic;
 use crate::terms;
 
-/// A choice one player makes among players (507.1: the attacking player chooses one
-/// of their opponents to become the defending player).
+/// A choice one player makes among players.
 ///
-/// `id` is the choice's own id when the question's word knows it; `None` means the
-/// calling rule's id, which the filled game carries and `Game::ask` stamps.
+/// 507.1: the attacking player chooses one of their opponents to become the
+/// defending player. No choice id rides here: a question belongs to the rule
+/// that asks it, and the engine stamps that rule's id when it fills the game
+/// the rule runs on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerQuestion {
-    pub id: Option<terms::ChoiceId>,
     pub chooser: Option<terms::PlayerId>,
     pub count: u32,
     pub pool: logic::Players,

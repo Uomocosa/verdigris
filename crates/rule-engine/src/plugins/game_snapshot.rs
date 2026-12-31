@@ -20,7 +20,11 @@ pub struct GameSnapshot<'w, 's> {
 
 #[atomic_delegates]
 impl GameSnapshot<'_, '_> {
-    pub fn fill<F>(&self, handle_for: &mut F) -> magic_engine::Game
+    pub fn fill<F>(
+        &self,
+        handle_for: &mut F,
+        rule_id: magic_vocabulary::terms::ChoiceId,
+    ) -> magic_engine::Game
     where
         F: FnMut(Entity) -> u32,
     {
@@ -70,7 +74,10 @@ mod tests {
                         handle
                     })
                 };
-                let game = snapshot.fill(&mut handle_for);
+                let game = snapshot.fill(
+                    &mut handle_for,
+                    magic_vocabulary::terms::ChoiceId("test/fill"),
+                );
                 assert_eq!(game.players.len(), 2);
                 assert_eq!(game.players.first().map(|player| player.life), Some(20));
                 let flying = game.all(creature() & with(flying().id));

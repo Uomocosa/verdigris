@@ -8,7 +8,7 @@ use magic_vocabulary::terms;
 use verdigris_plugin::GuestAnswer;
 use verdigris_plugin::Waiting;
 
-#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Game {
     pub players: Vec<PlayerSnapshot>,
     pub active_player: Option<u32>,
@@ -16,7 +16,21 @@ pub struct Game {
     pub step: Option<Step>,
     pub permanents: Vec<Permanent>,
     pub answers: Vec<GuestAnswer>,
-    pub rule_id: Option<terms::ChoiceId>,
+    pub rule_id: terms::ChoiceId,
+}
+
+impl Default for Game {
+    fn default() -> Self {
+        Self {
+            players: Vec::new(),
+            active_player: None,
+            priority_holder: None,
+            step: None,
+            permanents: Vec::new(),
+            answers: Vec::new(),
+            rule_id: terms::ChoiceId(""),
+        }
+    }
 }
 
 #[rustfmt::skip]
@@ -174,6 +188,7 @@ mod tests {
         };
         let snapshot = Game {
             permanents: vec![isamaru(10), isamaru(11)],
+            rule_id: magic_vocabulary::terms::ChoiceId("704.5j"),
             ..Game::default()
         };
         let run = |game: Game| {

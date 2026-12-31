@@ -45,10 +45,9 @@ pub const PLAYER: logic::Players = logic::Players::All;
 pub const ANY: logic::Players = logic::Players::All;
 
 /// The controller of the groups a rule asks about (704.5j):
-/// `CONTROLLER.choose(1, &copies)`.
-pub const CONTROLLER: logic::Chooser = logic::Chooser {
-    id: terms::ChoiceId("704.5j"),
-};
+/// `CONTROLLER.choose(1, &copies)`. Which rule is asking rides on the game
+/// the rule runs on, not on this word.
+pub const CONTROLLER: logic::Chooser = logic::Chooser::Controller;
 
 /// 701.26a: the tapped state, as a rule gives or takes it (`becomes(!TAPPED)`,
 /// 701.26b). `tapped()` stays the filter word; a state is not a filter.

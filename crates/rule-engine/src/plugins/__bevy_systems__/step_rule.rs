@@ -13,6 +13,7 @@ use crate::turns;
 pub fn step_rule<F, Out>(
     mut rule: F,
     cause: &'static str,
+    id: &'static str,
     step: magic_vocabulary::logic::Step,
 ) -> impl FnMut(ParamSet<(GameSnapshot, Actor)>, MessageReader<turns::StepStarted>) + Send + 'static
 where
@@ -53,8 +54,7 @@ where
             by_handle.insert(handle, entity);
             handle
         };
-        let mut game = sets.p0().fill(&mut handle_for);
-        game.rule_id = Some(magic_vocabulary::terms::ChoiceId(cause));
+        let game = sets.p0().fill(&mut handle_for, magic_vocabulary::terms::ChoiceId(id));
         let (outcome, questions) = rule(&game).into_outcome();
         bevy::log::trace!(target: "verdigris::step_rule", cause, actions = outcome.len(), questions = questions.len(), "step rule ran");
         let guest = WasmRule {

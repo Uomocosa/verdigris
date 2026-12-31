@@ -12,7 +12,6 @@ pub trait Choose {
 impl Choose for terms::PlayerId {
     fn choose(self, count: u32, pool: logic::Players) -> logic::PlayerQuestion {
         logic::PlayerQuestion {
-            id: None,
             chooser: Some(self),
             count,
             pool,
@@ -23,7 +22,6 @@ impl Choose for terms::PlayerId {
 impl Choose for Option<terms::PlayerId> {
     fn choose(self, count: u32, pool: logic::Players) -> logic::PlayerQuestion {
         logic::PlayerQuestion {
-            id: None,
             chooser: self,
             count,
             pool,
@@ -44,7 +42,6 @@ mod tests {
         assert_eq!(
             player.choose(1, Players::Opponents),
             PlayerQuestion {
-                id: None,
                 chooser: Some(player),
                 count: 1,
                 pool: Players::Opponents,
