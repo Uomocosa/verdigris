@@ -5,6 +5,7 @@ mod basic;
 pub(crate) mod battlefield;
 mod card_face;
 mod constants;
+mod embedded_files;
 pub(crate) mod full;
 mod pictures;
 mod shape;
@@ -20,6 +21,7 @@ pub use basic::credits::Credits;
 pub use basic::frame::Frame;
 pub use basic::text_line::TextLine;
 pub use card_face::CardFace;
+pub use embedded_files::EmbeddedFiles;
 pub use pictures::Pictures;
 pub use shape::Shape;
 

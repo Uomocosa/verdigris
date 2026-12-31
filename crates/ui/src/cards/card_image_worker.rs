@@ -18,6 +18,7 @@ mod worker_types {
 
     #[derive(Debug, Error)]
     pub enum ImageFetchError {
+        #[cfg(not(target_family = "wasm"))]
         #[error("image request failed")]
         Request {
             #[source]

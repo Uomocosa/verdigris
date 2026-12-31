@@ -1,9 +1,11 @@
+#[cfg(not(target_family = "wasm"))]
 use std::time::Duration;
 
 use serde_json::Value;
 
 use crate::cards;
 
+#[cfg(not(target_family = "wasm"))]
 pub fn set_symbol_svg(source: &cards::ScryfallImageSource, metadata: &Value) -> Option<String> {
     let set_code = metadata.get("set")?.as_str()?.to_owned();
     if let Ok(icons) = source.set_icons.lock()
@@ -36,6 +38,12 @@ pub fn set_symbol_svg(source: &cards::ScryfallImageSource, metadata: &Value) -> 
         icons.insert(set_code, icon.clone());
     }
     icon
+}
+
+#[cfg(target_family = "wasm")]
+pub fn set_symbol_svg(_source: &cards::ScryfallImageSource, _metadata: &Value) -> Option<String> {
+    let _ = _source;
+    None
 }
 
 #[cfg(test)]

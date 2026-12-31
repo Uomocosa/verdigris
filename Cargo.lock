@@ -7607,6 +7607,8 @@ dependencies = [
  "thiserror 2.0.21",
  "toml 0.8.23",
  "verdigris-rule-engine",
+ "wasm-bindgen",
+ "web-time",
 ]
 
 [[package]]

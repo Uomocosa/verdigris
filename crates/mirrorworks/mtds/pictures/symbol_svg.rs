@@ -1,4 +1,4 @@
-use crate::Pictures;
+use crate::{EmbeddedFiles, Pictures};
 
 pub fn symbol_svg(pictures: &Pictures, name: &str) -> Option<String> {
     let cleaned = name.trim_matches(|c| c == '{' || c == '}').replace('/', "_");
@@ -10,7 +10,7 @@ pub fn symbol_svg(pictures: &Pictures, name: &str) -> Option<String> {
         return None;
     }
     let path = pictures.mana_symbols_dir.join(format!("{cleaned}.svg"));
-    std::fs::read_to_string(path).ok()
+    EmbeddedFiles::text(&path)
 }
 
 // no test_usage necessary

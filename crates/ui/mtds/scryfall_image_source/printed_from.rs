@@ -2,6 +2,7 @@ use serde_json::Value;
 
 use crate::cards;
 
+#[cfg(not(target_family = "wasm"))]
 pub fn printed_from(metadata: &Value) -> cards::PrintedCard {
     let face = metadata.get("card_faces").and_then(|faces| faces.get(0));
     let text = |key: &str| {
@@ -28,6 +29,20 @@ pub fn printed_from(metadata: &Value) -> cards::PrintedCard {
             .and_then(|date| date.get(..4))
             .and_then(|year| year.parse().ok())
             .unwrap_or_default(),
+        set_symbol_svg: None,
+    }
+}
+
+#[cfg(target_family = "wasm")]
+pub fn printed_from(_metadata: &Value) -> cards::PrintedCard {
+    cards::PrintedCard {
+        oracle_text: String::new(),
+        flavor_text: None,
+        collector_number: String::new(),
+        set_code: String::new(),
+        rarity: String::new(),
+        artist: None,
+        year: 0,
         set_symbol_svg: None,
     }
 }

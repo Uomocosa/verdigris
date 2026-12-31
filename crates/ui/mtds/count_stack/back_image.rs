@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use gpui::RenderImage;
 use image::{Frame, imageops};
+use mirrorworks::EmbeddedFiles;
 use smallvec::smallvec;
 
 const CARD_BACK_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/card_back.jpg");
@@ -21,7 +22,7 @@ pub fn back_image(width_px: u32, height_px: u32) -> Option<Arc<RenderImage>> {
     {
         return Some(cached);
     }
-    let bytes = std::fs::read(CARD_BACK_PATH).ok()?;
+    let bytes = EmbeddedFiles::read(std::path::Path::new(CARD_BACK_PATH))?;
     let source = image::load_from_memory(&bytes).ok()?.to_rgba8();
     let mut picture =
         imageops::resize(&source, width_px, height_px, imageops::FilterType::Lanczos3);

@@ -1,5 +1,15 @@
 use gpui::{App, AppContext, Bounds, WindowBounds, WindowOptions, px, size};
+#[cfg(not(target_family = "wasm"))]
 use gpui_platform::application;
+#[cfg(target_family = "wasm")]
+use gpui_platform::single_threaded_web as application;
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen(start)]
+pub fn web_start() {
+    gpui_platform::web_init();
+    run();
+}
 
 mod board_view;
 mod cards;

@@ -17,7 +17,6 @@ futures.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
 image.workspace = true
-reqwest.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 smallvec.workspace = true
@@ -25,6 +24,16 @@ thiserror.workspace = true
 toml.workspace = true
 mirrorworks = { path = "../mirrorworks" }
 verdigris-rule-engine = { path = "../rule-engine", features = ["testing"] }
+web-time.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+reqwest.workspace = true
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+wasm-bindgen.workspace = true
+
+[lib]
+crate-type = ["rlib", "cdylib"]
 
 [dev-dependencies]
 lele-gpui-preview.workspace = true

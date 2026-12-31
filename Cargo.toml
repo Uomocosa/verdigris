@@ -32,7 +32,7 @@ derive_more = { version = "=2.1.1" }
 fontdb = "=0.24.0"
 futures = "=0.3.34"
 gpui = { git = "https://github.com/zed-industries/zed", rev = "9fa23a0cf0d173f29afc19998b029855ba298326" }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "9fa23a0cf0d173f29afc19998b029855ba298326", features = ["wayland", "x11"] }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "9fa23a0cf0d173f29afc19998b029855ba298326", default-features = false, features = ["wayland", "x11"] }
 image = { version = "=0.25.10", default-features = false, features = ["jpeg"] }
 postcard = { version = "=1.2.0", default-features = false, features = ["alloc"] }
 proc-macro2 = { version = "=1.0.107" }
@@ -49,6 +49,8 @@ thiserror = "=2.0.21"
 tiny-skia = "=0.12.0"
 toml = "=0.8.23"
 usvg = "=0.49.0"
+wasm-bindgen = "=0.2.130"
+web-time = "=1.1.0"
 winnow = { version = "=1.0.5" }
 frogmyr-macros = { path = "crates/frogmyr-macros" }
 mirrorworks = { path = "crates/mirrorworks" }

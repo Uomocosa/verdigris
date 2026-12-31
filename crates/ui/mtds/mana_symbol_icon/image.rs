@@ -3,8 +3,10 @@ use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::cards;
 use gpui::{DevicePixels, RenderImage, Size, SvgRenderer, SvgSize};
+use mirrorworks::EmbeddedFiles;
+
+use crate::cards;
 
 pub fn image(
     icon: &cards::ManaSymbolIcon,
@@ -31,7 +33,7 @@ pub fn image(
     if let Some(image) = cached {
         return Some(image);
     }
-    let bytes = std::fs::read(&path).ok()?;
+    let bytes = EmbeddedFiles::read(&path)?;
     let parsed = renderer.parse_svg(&bytes).ok()?;
     let device = i32::try_from(device_diameter).unwrap_or(i32::MAX);
     let frame = renderer

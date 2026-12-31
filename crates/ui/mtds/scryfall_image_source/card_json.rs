@@ -2,6 +2,7 @@ use serde_json::Value;
 
 use crate::cards::{ImageFetchError, ScryfallImageSource};
 
+#[cfg(not(target_family = "wasm"))]
 pub fn card_json(
     source: &ScryfallImageSource,
     url: &str,
@@ -30,6 +31,17 @@ pub fn card_json(
     }
     let body = response.text().map_err(|source| ImageFetchError::Request { source })?;
     serde_json::from_str(&body).map_err(|source| ImageFetchError::Json { source })
+}
+
+#[cfg(target_family = "wasm")]
+pub fn card_json(
+    _source: &ScryfallImageSource,
+    url: &str,
+    _exact: Option<&str>,
+) -> Result<Value, ImageFetchError> {
+    Err(ImageFetchError::MissingImages {
+        name: url.to_owned(),
+    })
 }
 
 // no test_usage necessary

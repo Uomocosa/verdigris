@@ -1,8 +1,12 @@
+#[cfg(not(target_family = "wasm"))]
 use std::collections::BTreeMap;
+#[cfg(not(target_family = "wasm"))]
 use std::sync::Mutex;
+#[cfg(not(target_family = "wasm"))]
 use std::time::Duration;
 
 use atomic_delegate_macros::atomic_delegates;
+#[cfg(not(target_family = "wasm"))]
 use reqwest::blocking::Client;
 use serde_json::Value;
 
@@ -10,21 +14,30 @@ use crate::cards;
 use crate::cards::traits::image_source::ImageSource;
 
 pub struct ScryfallImageSource {
+    #[cfg(not(target_family = "wasm"))]
     pub(crate) client: Client,
+    #[cfg(not(target_family = "wasm"))]
     pub(crate) user_agent: String,
+    #[cfg(not(target_family = "wasm"))]
     pub(crate) set_icons: Mutex<BTreeMap<String, Option<String>>>,
 }
 
 impl ScryfallImageSource {
     #[must_use]
     pub fn try_new() -> Option<Self> {
-        let client = Client::builder().timeout(Duration::from_secs(10)).build().ok()?;
-        let user_agent = format!("verdigris/{}", env!("CARGO_PKG_VERSION"));
-        Some(Self {
-            client,
-            user_agent,
-            set_icons: Mutex::new(BTreeMap::new()),
-        })
+        #[cfg(target_family = "wasm")]
+        let source = None;
+        #[cfg(not(target_family = "wasm"))]
+        let source = {
+            let client = Client::builder().timeout(Duration::from_secs(10)).build().ok()?;
+            let user_agent = format!("verdigris/{}", env!("CARGO_PKG_VERSION"));
+            Some(Self {
+                client,
+                user_agent,
+                set_icons: Mutex::new(BTreeMap::new()),
+            })
+        };
+        source
     }
 }
 

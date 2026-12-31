@@ -97,7 +97,7 @@ pub struct LifeMotion {
 #[derive(Clone, Debug, Default)]
 pub struct MotionClock {
     pub virtual_us: Option<u64>,
-    pub real_origin: Option<std::time::Instant>,
+    pub real_origin: Option<web_time::Instant>,
     pub motion_start_us: Option<u64>,
     pub motion_pending: bool,
     pub pulse_player: Option<Entity>,

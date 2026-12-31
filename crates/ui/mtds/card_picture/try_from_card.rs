@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use mirrorworks::{Pictures, Shape};
+use mirrorworks::{EmbeddedFiles, Pictures, Shape};
 
 use crate::cards::{self, CardImageCache, CardImageKind};
 use crate::{CardSnapshot, CardVisibility};
@@ -11,7 +11,7 @@ pub fn try_from_card(card: &CardSnapshot, cache: &CardImageCache) -> Option<card
     }
     let name = card.name().to_owned();
     let art_path = cache.path_for(&name, CardImageKind::ArtCrop);
-    if !art_path.exists() {
+    if !EmbeddedFiles::exists(&art_path) {
         cache.request(&name);
     }
     let printed = cache.printed(&name);

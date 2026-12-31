@@ -1,16 +1,16 @@
-use std::fs;
+use mirrorworks::EmbeddedFiles;
 
 use crate::cards;
 
 pub fn printed(cache: &cards::CardImageCache, name: &str) -> Option<cards::PrintedCard> {
     let snake_name = name.to_lowercase().replace(' ', "_");
     let committed = cache.committed_dir.join(format!("{snake_name}.printed.json"));
-    if committed.exists() {
-        let text = fs::read_to_string(&committed).ok()?;
+    if EmbeddedFiles::exists(&committed) {
+        let text = EmbeddedFiles::text(&committed)?;
         return serde_json::from_str(&text).ok();
     }
     let committed_art = cache.committed_dir.join(format!("{snake_name}__art_crop.jpg"));
-    if committed_art.exists() {
+    if EmbeddedFiles::exists(&committed_art) {
         return None;
     }
     let manifest = cache.manifest.read().ok()?;

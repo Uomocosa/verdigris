@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use gpui::RenderImage;
 use image::Frame;
+use mirrorworks::EmbeddedFiles;
 use smallvec::smallvec;
 
 pub fn table_image(path: &Path) -> Option<Arc<RenderImage>> {
@@ -15,7 +16,7 @@ pub fn table_image(path: &Path) -> Option<Arc<RenderImage>> {
     if let Some(cached) = TABLE_CACHE.with(|cache| cache.borrow().get(path).cloned()) {
         return Some(cached);
     }
-    let bytes = std::fs::read(path).ok()?;
+    let bytes = EmbeddedFiles::read(path)?;
     let mut picture = image::load_from_memory(&bytes).ok()?.to_rgba8();
     let (pixels, _) = picture.as_chunks_mut::<4>();
     for pixel in pixels {

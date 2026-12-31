@@ -107,7 +107,7 @@ impl BoardView {
     }
 
     pub fn now_us(&mut self) -> u64 {
-        let origin = self.clock.real_origin.get_or_insert_with(std::time::Instant::now);
+        let origin = self.clock.real_origin.get_or_insert_with(web_time::Instant::now);
         self.clock
             .virtual_us
             .unwrap_or_else(|| u64::try_from(origin.elapsed().as_micros()).unwrap_or(u64::MAX))

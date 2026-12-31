@@ -1,4 +1,4 @@
-use std::fs;
+use mirrorworks::EmbeddedFiles;
 
 use crate::CardSnapshot;
 
@@ -6,11 +6,13 @@ const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/
 
 pub fn rules_text(card: &CardSnapshot) -> Vec<String> {
     let snake_name = card.name().to_lowercase().replace(' ', "_");
-    fs::read_to_string(format!("{CARD_ASSET_DIR}{snake_name}.oracle.txt"))
-        .unwrap_or_default()
-        .lines()
-        .map(str::to_owned)
-        .collect()
+    EmbeddedFiles::text(std::path::Path::new(&format!(
+        "{CARD_ASSET_DIR}{snake_name}.oracle.txt"
+    )))
+    .unwrap_or_default()
+    .lines()
+    .map(str::to_owned)
+    .collect()
 }
 
 #[cfg(test)]

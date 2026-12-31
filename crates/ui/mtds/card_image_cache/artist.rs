@@ -1,9 +1,11 @@
+use mirrorworks::EmbeddedFiles;
+
 use crate::cards;
 
 pub fn artist(cache: &cards::CardImageCache, name: &str) -> Option<String> {
     let snake_name = name.to_lowercase().replace(' ', "_");
     let committed = cache.committed_dir.join(format!("{snake_name}__art_crop.jpg"));
-    if committed.exists() {
+    if EmbeddedFiles::exists(&committed) {
         return None;
     }
     let manifest = cache.manifest.read().ok()?;

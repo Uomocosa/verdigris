@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use mirrorworks::EmbeddedFiles;
+
 pub fn art_jpeg(path: &Path) -> Option<Arc<Vec<u8>>> {
     use std::cell::RefCell;
     use std::collections::HashMap;
@@ -12,7 +14,7 @@ pub fn art_jpeg(path: &Path) -> Option<Arc<Vec<u8>>> {
     if let Some(cached) = ART_CACHE.with(|cache| cache.borrow().get(path).cloned()) {
         return Some(cached);
     }
-    let bytes = Arc::new(std::fs::read(path).ok()?);
+    let bytes = Arc::new(EmbeddedFiles::read(path)?);
     ART_CACHE.with(|cache| {
         let _ = cache.borrow_mut().insert(path.to_path_buf(), Arc::clone(&bytes));
     });

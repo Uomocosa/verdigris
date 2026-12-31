@@ -1,8 +1,10 @@
+#[cfg(not(target_family = "wasm"))]
 use serde_json::Value;
 
 use crate::cards;
 use crate::cards::{FetchedCardImage, ImageFetchError};
 
+#[cfg(not(target_family = "wasm"))]
 pub fn fetch_printed(
     source: &cards::ScryfallImageSource,
     _name: &str,
@@ -23,6 +25,17 @@ pub fn fetch_printed(
         artist,
         printed: Some(printed),
         art_crop: Vec::new(),
+    })
+}
+
+#[cfg(target_family = "wasm")]
+pub fn fetch_printed(
+    _source: &cards::ScryfallImageSource,
+    name: &str,
+    _id: &str,
+) -> Result<FetchedCardImage, ImageFetchError> {
+    Err(ImageFetchError::MissingImages {
+        name: name.to_owned(),
     })
 }
 

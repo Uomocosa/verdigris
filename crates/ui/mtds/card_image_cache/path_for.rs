@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use mirrorworks::EmbeddedFiles;
+
 use crate::cards::{CardImageCache, CardImageKind};
 
 pub fn path_for(cache: &CardImageCache, name: &str, kind: CardImageKind) -> PathBuf {
@@ -8,7 +10,7 @@ pub fn path_for(cache: &CardImageCache, name: &str, kind: CardImageKind) -> Path
         CardImageKind::ArtCrop => format!("{snake_name}__art_crop.jpg"),
     };
     let committed = cache.committed_dir.join(file_name);
-    if committed.exists() {
+    if EmbeddedFiles::exists(&committed) {
         return committed;
     }
     if let Some(cache_dir) = &cache.cache_dir
