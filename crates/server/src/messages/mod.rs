@@ -4,6 +4,7 @@ mod card_view;
 mod game_format;
 mod mana_cost_symbol;
 mod mana_pool_view;
+mod message_bytes;
 mod open_question;
 mod player_view;
 mod stack_item_view;

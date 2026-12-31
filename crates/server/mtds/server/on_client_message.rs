@@ -86,6 +86,14 @@ pub fn on_client_message(
                 Err(text) => refused(text),
             }
         }
+        ClientMessage::LeaveGame => {
+            if let Some(code) = conn.code.clone()
+                && server.lobby.leave_waiting_game(&code, conn.seat, conn.connection_id)
+            {
+                conn.code = None;
+            }
+            Vec::new()
+        }
         ClientMessage::SetAutoPass { enabled } => server.forward_command(
             conn,
             Command::SetAutoPass {
@@ -151,6 +159,47 @@ mod tests {
             list.first(),
             Some(ServerMessage::WaitingGames { .. })
         ));
+    }
+
+    #[test]
+    fn leaving_abandons_the_waiting_game() {
+        let server = Server::from_parts(
+            "s".to_owned(),
+            PathBuf::from("page"),
+            PathBuf::from("cards"),
+        );
+        let (events, _event_receiver) = tokio::sync::mpsc::channel(4);
+        {
+            let mut slot = server.events.lock().expect("events slot");
+            *slot = Some(events);
+        }
+        let (outbox, _receiver) = tokio::sync::mpsc::channel(4);
+        let mut conn = ConnState {
+            code: None,
+            seat: 0,
+            connection_id: 1,
+        };
+        let replies = on_client_message(
+            &server,
+            &mut conn,
+            ClientMessage::CreateGame {
+                format: GameFormat::OneVsOne,
+                deck: None,
+            },
+            &outbox,
+        );
+        assert!(matches!(
+            replies.first(),
+            Some(ServerMessage::Joined { .. })
+        ));
+        assert_eq!(server.lobby.waiting_games().len(), 1);
+        let replies = on_client_message(&server, &mut conn, ClientMessage::LeaveGame, &outbox);
+        assert_eq!(replies, Vec::new());
+        assert_eq!(conn.code, None);
+        assert!(
+            server.lobby.waiting_games().is_empty(),
+            "the abandoned game is no longer joinable"
+        );
     }
 
     #[test]

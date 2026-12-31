@@ -11,6 +11,106 @@ pub fn web_start() {
     run();
 }
 
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_start(base: String, link_code: String, stored_seat: String, now_ms: f64) {
+    let stored: Option<StoredSeat> = serde_json::from_str(&stored_seat).ok();
+    let link_code = if link_code.is_empty() {
+        None
+    } else {
+        Some(link_code)
+    };
+    Session::with_global(|session| {
+        session.start(base, link_code, stored.as_ref(), now_ms as u64);
+    });
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_socket_opened(now_ms: f64) {
+    Session::with_global(|session| session.socket_opened(now_ms as u64));
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_socket_message(bytes: Vec<u8>, now_ms: f64) {
+    Session::with_global(|session| session.handle_bytes(&bytes, now_ms as u64));
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_socket_closed(now_ms: f64) {
+    Session::with_global(|session| session.socket_closed(now_ms as u64));
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_tick(now_ms: f64) {
+    Session::with_global(|session| session.tick(now_ms as u64));
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_poll() -> String {
+    Session::with_global(|session| session.ui_json())
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_take_outgoing() -> Vec<u8> {
+    Session::with_global(|session| match session.take_outgoing() {
+        Some(message) => message.to_bytes(),
+        None => Vec::new(),
+    })
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_choose_format(index: u32) {
+    let format = if index == 1 {
+        verdigris_server::GameFormat::CommanderOneVsOne
+    } else {
+        verdigris_server::GameFormat::OneVsOne
+    };
+    Session::with_global(|session| session.choose_format(format));
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_choose_deck(name: String) {
+    Session::with_global(|session| session.choose_deck(name));
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_create_game() {
+    Session::with_global(|session| session.create_game());
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_join_game(code: String) {
+    Session::with_global(|session| session.join_game(code));
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_back() {
+    Session::with_global(|session| session.back());
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_copy_link(now_ms: f64) {
+    Session::with_global(|session| session.copy_link(now_ms as u64));
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn online_copy_failed() {
+    Session::with_global(|session| session.copy_failed());
+}
+
 #[path = "__basic__/mod.rs"]
 mod basic;
 mod board_view;
@@ -20,6 +120,7 @@ mod layout;
 mod motion;
 #[path = "../mtds/mod.rs"]
 mod mtds;
+mod online;
 mod settings;
 #[cfg(test)]
 mod testing;
@@ -38,6 +139,7 @@ pub use motion::{
     LifeMotion, MotionClock, MotionLayer, PULSE_MIN_STRENGTH, PULSE_MS, PULSE_STEP_MS, PULSE_STEPS,
     PileMember, PlacedCard, SLIDE_MS, SlideMember, SlideMotion, TAP_MS, TapMotion, ZoneKind,
 };
+pub use online::{PageElement, Screen as OnlineScreen, Session, StoredSeat};
 pub use settings::Error as SettingsError;
 pub use settings::{DownloadMode, ImageSettings, Settings, SettingsLoad};
 pub use verdigris_server::EngineHost;
@@ -62,6 +164,9 @@ pub fn run() {
         cx.set_global(settings.clone());
         let cache = CardImageCache::from_environment(settings.images.download)
             .unwrap_or_else(CardImageCache::offline);
+        #[cfg(target_family = "wasm")]
+        let mut board_view = BoardView::online_board();
+        #[cfg(not(target_family = "wasm"))]
         let mut board_view = BoardView::local_game();
         let names: Vec<String> = board_view
             .view

@@ -1,6 +1,14 @@
 use crate::BoardView;
+use crate::Session;
 
 pub fn take_moves(view: &mut BoardView, moves: &[u32], amounts: &[u32]) -> Result<(), String> {
+    if view.is_online() {
+        let revision = view.view.revision;
+        Session::with_global(|session| {
+            session.queue_take(revision, moves, amounts);
+        });
+        return Ok(());
+    }
     match view.game.take(0, view.view.revision, moves, amounts) {
         Ok(()) => {
             view.pending_blocker = None;

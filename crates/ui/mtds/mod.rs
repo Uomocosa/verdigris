@@ -18,6 +18,7 @@ pub mod inspect_card;
 pub mod mana_symbol_icon;
 pub mod player_area;
 pub mod remote_image_source;
+pub mod session;
 pub mod settings;
 pub mod stack_card;
 pub mod tilt_source;

@@ -65,6 +65,8 @@ impl Lobby {
 
     pub fn remove_game(&self, code: &str) {}
 
+    pub fn leave_waiting_game(&self, code: &str, seat: u32, connection_id: u64) -> bool {}
+
     pub fn remove_idle_games(&self, now_millis: u64) {}
 
     pub fn stop_all_games(&self, text: &str) {}

@@ -28,7 +28,7 @@ pub use basic::constants::{
     PRIMARY_HOVER_TO, PRIMARY_TO, PRIORITY_GLOW, PRIORITY_RING, QUIET_FROM, QUIET_TO,
     SELECTED_GLOW, TAPPED_TILT_DEG, TEXT_BORDER, TEXT_BORDER_BUTTON, TEXT_LEGAL, TEXT_SUBDUED,
 };
-pub use basic::enums::{ClickPlace, MarkShape};
+pub use basic::enums::{ClickPlace, MarkShape, SourceKind};
 pub use basic::handlers::{
     CardClickResolver, CardClickTarget, ClickHandler, DamageResolver, DownloadModeHandler,
     HoverResolver, KeyDownHandler, MoveResolver, PressResolver, PressTarget, StackResolver,

@@ -237,6 +237,32 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn shutdown_tells_the_seats_the_game_closed() {
+        let (server, secret, address, handle) =
+            start_test_server!("verdigris-server-serve-test-shutdown-closed");
+        let (_code, _token, mut first, _second) = make_game!(address, format!("{secret}/socket"));
+        let _view = receive_view_message!(first).expect("the first view");
+        server.request_shutdown();
+        let mut saw_closed = false;
+        for _ in 0..20 {
+            match receive_message!(first) {
+                Some(ServerMessage::Closed { text }) => {
+                    assert!(text.contains("stopping"), "closed text: {text}");
+                    saw_closed = true;
+                    break;
+                }
+                Some(_) => {}
+                None => break,
+            }
+        }
+        assert!(
+            saw_closed,
+            "the seat receives Closed before the socket ends"
+        );
+        let _outcome = tokio::time::timeout(std::time::Duration::from_secs(10), handle).await;
+    }
+
+    #[tokio::test]
     async fn reconnect_keeps_the_seat_and_a_third_is_refused() {
         let (server, secret, address, handle) =
             start_test_server!("verdigris-server-serve-test-rejoin");

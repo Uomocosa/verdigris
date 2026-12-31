@@ -1,7 +1,12 @@
+use crate::Session;
 use crate::{BoardMotion, BoardView};
 use verdigris_server::{EngineHost, GameFormat, MagicMatch};
 
 pub fn new_game_from_source(view: &mut BoardView) {
+    if view.is_online() {
+        Session::with_global(Session::queue_new_game);
+        return;
+    }
     let seed = BoardView::clock_seed();
     view.game = MagicMatch::new(
         GameFormat::OneVsOne,

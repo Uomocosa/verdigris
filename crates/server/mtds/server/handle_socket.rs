@@ -21,6 +21,7 @@ pub async fn handle_socket(server: &Server, mut socket: WebSocketConnection) {
         connection_id,
     };
     let mut sent_waiting_version: Option<u64> = None;
+    let mut sent_closed_on_stop = false;
     let mut window: VecDeque<tokio::time::Instant> = VecDeque::new();
     'connection: loop {
         tokio::select! {
@@ -90,7 +91,9 @@ pub async fn handle_socket(server: &Server, mut socket: WebSocketConnection) {
                     }
                 }
                 if server.stopping.load(std::sync::atomic::Ordering::SeqCst) {
-                    break 'connection;
+                    if sent_closed_on_stop { break 'connection; }
+                    sent_closed_on_stop = true;
+                    server.lobby.stop_all_games("The server is stopping. Start a new game later.");
                 }
             }
         }

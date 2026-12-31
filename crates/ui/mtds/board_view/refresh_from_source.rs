@@ -3,6 +3,10 @@ use verdigris_rule_engine::turns;
 use crate::BoardView;
 
 pub fn refresh_from_source(view: &mut BoardView) {
+    if view.is_online() {
+        view.sync_from_online();
+        return;
+    }
     if view.drive_seat_one {
         for _ in 0..40 {
             let own_view = view.game.view(0);

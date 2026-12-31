@@ -35,6 +35,9 @@ pub struct BoardView {
     pub is_first_run_open: bool,
     pub first_run_download: settings::DownloadMode,
     pub drive_seat_one: bool,
+    pub source_kind: views::SourceKind,
+    pub online_toast_serial: u64,
+    pub online_view_revision: Option<u64>,
 }
 
 impl BoardView {
@@ -48,6 +51,16 @@ impl BoardView {
         );
         board.drive_seat_one = true;
         board.refresh_from_source();
+        board
+    }
+
+    #[must_use]
+    pub fn online_board() -> Self {
+        let mut board = Self::from(MagicMatch::from_engine_host(
+            EngineHost::new_two_player(),
+            0,
+        ));
+        board.source_kind = views::SourceKind::Online;
         board
     }
 }
@@ -80,6 +93,9 @@ impl From<MagicMatch> for BoardView {
             about_focus: None,
             is_first_run_open: false,
             drive_seat_one: false,
+            source_kind: views::SourceKind::Local,
+            online_toast_serial: 0,
+            online_view_revision: None,
             first_run_download: settings::DownloadMode::default(),
         };
         board.init_damage_amounts();
@@ -221,6 +237,8 @@ impl BoardView {
     }
     pub fn new_game(&mut self, cx: &mut Context<Self>) {}
     pub fn refresh_from_source(&mut self) {}
+    pub fn sync_from_online(&mut self) {}
+    pub fn publish_online_elements(&self, clickables: &[views::Clickable]) {}
     pub fn damage_left(&self) -> u32 {}
     pub fn damage_adjust(&mut self, number: u32, delta: i32) {}
     pub fn confirm_selection(&mut self) -> Result<(), String> {}
@@ -238,6 +256,7 @@ impl BoardView {
 #[rustfmt::skip]
 impl BoardView {
     pub fn concede_armed(&mut self) -> bool { self.concede_until_us.is_some_and(|deadline| self.now_us() <= deadline) }
+    #[must_use] pub fn is_online(&self) -> bool { self.source_kind == views::SourceKind::Online }
 }
 
 impl BoardView {
@@ -1823,6 +1842,60 @@ mod tests {
             board.view.players[0].battlefield.iter().any(|card| card.name() == land_name),
             "{land_name} is on the battlefield"
         );
+    }
+
+    #[test]
+    fn an_online_board_plays_a_land_through_the_connection() {
+        use verdigris_rule_engine::testing::{FOREST, MOUNTAIN, MockGame, P1, P2};
+        use verdigris_server::{ClientMessage, MagicMatch, ServerMessage};
+
+        use crate::Session;
+
+        Session::reset_global();
+        let (engine, players) = MockGame::new([P1.battlefield([FOREST]).hand([MOUNTAIN]), P2]);
+        let mut game = MagicMatch::from_engine_host(
+            EngineHost {
+                game: engine,
+                players,
+            },
+            0,
+        );
+        let view = game.view(0);
+        let revision = view.revision;
+        Session::with_global(|session| {
+            session.start("http://x.test/SECRET".to_owned(), None, None, 0);
+            session.socket_opened(0);
+            session.handle_server(
+                ServerMessage::Joined {
+                    code: "K7QF".to_owned(),
+                    seat: 0,
+                    token: "token-0".to_owned(),
+                },
+                0,
+            );
+            session.handle_server(ServerMessage::View(Box::new(view)), 10);
+            let _ = session.take_outgoing();
+        });
+        let mut board = BoardView::online_board();
+        board.sync_from_online();
+        assert_eq!(board.view.revision, revision);
+        board.click_by_name("Mountain").expect("playing the Mountain online");
+        let sent = Session::with_global(Session::take_outgoing);
+        assert!(
+            matches!(sent, Some(ClientMessage::TakeMoves { revision: queued, .. }) if queued == revision),
+            "the click queued a take for the server: {sent:?}"
+        );
+        Session::with_global(|session| {
+            session.handle_server(
+                ServerMessage::Refused {
+                    text: "Not your move.".to_owned(),
+                },
+                20,
+            );
+        });
+        board.sync_from_online();
+        assert_eq!(board.toast.as_deref(), Some("Not your move."));
+        Session::reset_global();
     }
 
     #[test]

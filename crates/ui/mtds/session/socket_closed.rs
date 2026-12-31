@@ -1,0 +1,17 @@
+use crate::Session;
+use crate::online;
+
+pub const fn socket_closed(session: &mut Session, now_ms: u64) {
+    session.now_ms = now_ms;
+    session.is_connected = false;
+    session.connect = online::Connect::No;
+    if session.code.is_some() && session.seat.is_some() {
+        let delay = Session::retry_delay_ms(session.retry_step);
+        session.retry_step = session.retry_step.saturating_add(1);
+        session.retry_at_ms = Some(now_ms.saturating_add(delay));
+    } else {
+        session.retry_at_ms = None;
+    }
+}
+
+// no test_usage necessary

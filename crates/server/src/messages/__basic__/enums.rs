@@ -27,6 +27,7 @@ pub enum ClientMessage {
     SetAutoPass {
         enabled: bool,
     },
+    LeaveGame,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

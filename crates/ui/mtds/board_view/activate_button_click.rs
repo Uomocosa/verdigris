@@ -1,3 +1,4 @@
+use crate::Session;
 use crate::views;
 use verdigris_server::MoveKind;
 
@@ -22,6 +23,14 @@ pub fn activate_button_click(view: &mut BoardView, clickable: &Clickable) -> Res
             .number_of_kind(&MoveKind::Pass)
             .map_or(Ok(()), |pass| view.take_moves(&[pass], &[])),
         "Pass until something happens" => {
+            if view.is_online() {
+                Session::with_global(|session| {
+                    session.queue_set_auto_pass(true);
+                });
+                return view
+                    .number_of_kind(&MoveKind::Pass)
+                    .map_or(Ok(()), |pass| view.take_moves(&[pass], &[]));
+            }
             view.game.set_auto_pass(0, true);
             view.refresh_from_source();
             if let Some(pass) = view

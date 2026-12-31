@@ -18,6 +18,7 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
         f32::from(window.viewport_size().height),
     );
     let layout = BoardLayout::from_viewport(width, height);
+    view.sync_from_online();
     view.last_layout.clone_from(&layout);
     let (hidden, life, pulse_elapsed, life_elapsed) = view.expire_motion(width, height);
     BoardView::begin_motion_if_pending(view);
@@ -31,6 +32,7 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
         armed,
         &view.damage_amounts,
     );
+    view.publish_online_elements(&clickables);
     let (opponent, active) = BoardView::scaled_areas(
         &annotated,
         &layout,
