@@ -46,7 +46,17 @@ pub const ANY: logic::Players = logic::Players::All;
 
 /// The controller of the groups a rule asks about (704.5j):
 /// `CONTROLLER.choose(1, &copies)`.
-pub const CONTROLLER: logic::Chooser = logic::Chooser;
+pub const CONTROLLER: logic::Chooser = logic::Chooser {
+    id: terms::ChoiceId("704.5j"),
+};
+
+/// 701.26a: the tapped state, as a rule gives or takes it (`becomes(!TAPPED)`,
+/// 701.26b). `tapped()` stays the filter word; a state is not a filter.
+pub const TAPPED: logic::State = logic::State::of::<terms::Tapped>();
+
+/// 508.5: the defending player state a rule gives (`becomes(DEFENDING_PLAYER_STATE)`,
+/// 507.1). Named apart from `DEFENDING_PLAYER`, which is the role a card refers to.
+pub const DEFENDING_PLAYER_STATE: logic::State = logic::State::of::<terms::DefendingPlayer>();
 
 pub const HAND: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Hand);
 pub const BATTLEFIELD: terms::BattlefieldName =

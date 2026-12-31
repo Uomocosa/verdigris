@@ -69,6 +69,7 @@ where
         step,
         permanents,
         answers,
+        rule_id: None,
     }
 }
 

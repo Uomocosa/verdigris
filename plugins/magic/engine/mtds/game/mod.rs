@@ -1,14 +1,8 @@
 mod all;
-mod ask;
-mod ask_one_of;
 mod each_player;
-mod opponents_of;
 mod player_of;
 mod players_in_apnap_order;
 pub use all::all;
-pub use ask::ask;
-pub use ask_one_of::ask_one_of;
 pub use each_player::each_player;
-pub use opponents_of::opponents_of;
 pub use player_of::player_of;
 pub use players_in_apnap_order::players_in_apnap_order;

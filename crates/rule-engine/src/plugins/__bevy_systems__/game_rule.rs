@@ -32,7 +32,8 @@ where
             by_handle.insert(handle, entity);
             handle
         };
-        let game = sets.p0().fill(&mut handle_for);
+        let mut game = sets.p0().fill(&mut handle_for);
+        game.rule_id = Some(magic_vocabulary::terms::ChoiceId(cause));
         let (outcome, questions) = rule(&game).into_outcome();
         let guest = WasmRule {
             id: String::from("native-game-rule"),

@@ -9,15 +9,15 @@ pub use crate::events::*;
 pub use crate::keywords::{CHAMPION, EXPLOIT};
 pub use crate::logic;
 pub use crate::logic::{
-    Ability, Action, Additional, All, ArgValue, BlockedBy, Blocking, CardDefinition, CardRequest,
-    Cards, CastPrototyped, Chooser, Comparison, ComponentIdentity, ComponentRef, Condition,
-    Controllers, Cost, Counters, Damage, Dealt, Definition, DefinitionRef, Designations, Effect,
-    EffectiveColors, EntityComponent, Event, EventArgs, EventPattern, EventRule, Filter, Forbidden,
-    ForbiddenEventRule, Gets, Groups, HookEvent, Hooked, Keyword, KeywordRuleChange, LandType,
-    LandsPlayedThisTurn, Limit, Mana, ManaFromSymbolError, ManaType, MayBeTurnedFaceUp,
-    ObjectsGroup, Outcome, Phase, Players, PlayersGroup, Put, PutArg, PutObjects, Question,
-    RatherThan, RestrictionId, Step, TokenDefinition, Top, TurnOrder, TypeLine, ValueRule, Would,
-    You,
+    Ability, Action, Additional, All, ArgValue, Becomes, BlockedBy, Blocking, CardDefinition,
+    CardRequest, Cards, CastPrototyped, Choose, Chooser, Comparison, ComponentIdentity,
+    ComponentRef, Condition, Controllers, Cost, Counters, Damage, Dealt, Definition, DefinitionRef,
+    Designations, Effect, EffectiveColors, EntityComponent, Event, EventArgs, EventPattern,
+    EventRule, Filter, Forbidden, ForbiddenEventRule, Gets, Groups, HookEvent, Hooked, Keyword,
+    KeywordRuleChange, LandType, LandsPlayedThisTurn, Limit, Mana, ManaFromSymbolError, ManaType,
+    MayBeTurnedFaceUp, ObjectsGroup, Outcome, Phase, PlayerQuestion, Players, PlayersGroup, Put,
+    PutArg, PutObjects, Question, RatherThan, RestrictionId, State, Step, TokenDefinition, Top,
+    TurnOrder, TypeLine, ValueRule, Would, You,
 };
 pub use crate::terms;
 pub use crate::terms::arg_ref::{

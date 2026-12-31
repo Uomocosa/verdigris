@@ -54,6 +54,7 @@ pub mod rather_than;
 pub mod restriction_id;
 pub mod rule_change;
 pub mod special_action;
+pub mod state;
 pub mod statement;
 pub mod subject;
 pub mod subtypes;

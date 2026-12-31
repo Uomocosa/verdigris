@@ -20,17 +20,9 @@ use verdigris_plugin::Waiting;
 /// Multiple Players Option,” rule 803, “Attack Left and Attack Right Options,” and rule 809,
 /// “Emperor Variant.”
 pub fn r507_1_choose_defending_player(game: &Game) -> Result<Outcome, Waiting> {
-    let Some(attacking_player) = game.active_player() else {
-        return Ok(Outcome::nothing());
-    };
-    let opponents = game.opponents_of(attacking_player.id);
-    if opponents.is_empty() {
-        return Ok(Outcome::nothing());
-    }
-    let chosen = game.ask_one_of(ChoiceId("507.1"), attacking_player.id, &opponents)?;
-    Ok(Outcome {
-        actions: vec![Action::becomes(chosen.0, DefendingPlayer::ID, true)],
-    })
+    let attacking_player = game.active_player().map(|player| player.id);
+    let chosen = game.ask(attacking_player.choose(1, OPPONENT))?;
+    Ok(chosen.becomes(DEFENDING_PLAYER_STATE))
 }
 
 #[cfg(test)]

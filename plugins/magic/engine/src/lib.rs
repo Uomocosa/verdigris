@@ -7,6 +7,8 @@ mod game;
 mod mtds;
 mod player;
 pub mod prelude;
+#[path = "__traits__/mod.rs"]
+pub mod traits;
 
 pub use basic::structs::{Permanent, PlayerSnapshot};
 pub use game::Game;

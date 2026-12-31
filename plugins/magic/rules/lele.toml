@@ -26,6 +26,9 @@ workspace = true
 # LELECORE005 · No private `fn` in `src/`: a helper is a `pub(crate)` method or associated fn of the type it…
 [rules.lint.helpers_are_methods]
 workspace = true
+[[rules.lint.helpers_are_methods.exempt]]
+path = "__comprehensive_rules__"
+reason = "119.3 puts its two private functions together in the rule file (lose_life, gain_life), as VRDG002 sanctions for a rule's own systems; there is no owner type to turn them into methods, and a helper type or a mtds body would break the one-system-per-rule-file convention."
 
 # LELECORE006 · Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with…
 [rules.lint.test_usage]

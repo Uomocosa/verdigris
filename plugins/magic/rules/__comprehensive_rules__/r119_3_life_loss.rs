@@ -27,17 +27,19 @@ use verdigris_plugin::Events;
 /// this way with their total, after the losses are lost; this rule only adjusts the totals.
 #[must_use]
 pub fn r119_3_life_loss(events: &Events) -> Outcome {
-    let lost: Outcome = events
-        .resolve::<LoseLife>()
-        .into_iter()
-        .map(|loss| loss.player.life().decrease(loss.amount))
-        .collect();
-    let gained: Outcome = events
-        .resolve::<GainLife>()
-        .into_iter()
-        .map(|gain| gain.player.life().increase(gain.amount))
-        .collect();
-    lost.plus(&gained)
+    events.once_per(lose_life).plus(&events.once_per(gain_life))
+}
+
+fn lose_life(loss: &LoseLife) -> Outcome {
+    let player = loss.player;
+    let amount = loss.amount;
+    player.life().decrease(amount)
+}
+
+fn gain_life(gain: &GainLife) -> Outcome {
+    let player = gain.player;
+    let amount = gain.amount;
+    player.life().increase(amount)
 }
 
 #[cfg(test)]

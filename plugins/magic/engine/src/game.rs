@@ -2,7 +2,8 @@ use atomic_delegate_macros::atomic_delegates;
 
 use crate::basic::structs::{Permanent, PlayerSnapshot};
 use crate::player::Player;
-use magic_vocabulary::logic::{All, Filter, Outcome, Question, Step};
+use crate::traits;
+use magic_vocabulary::logic::{All, Filter, Outcome, Step};
 use magic_vocabulary::terms;
 use verdigris_plugin::GuestAnswer;
 use verdigris_plugin::Waiting;
@@ -15,6 +16,7 @@ pub struct Game {
     pub step: Option<Step>,
     pub permanents: Vec<Permanent>,
     pub answers: Vec<GuestAnswer>,
+    pub rule_id: Option<terms::ChoiceId>,
 }
 
 #[rustfmt::skip]
@@ -33,9 +35,6 @@ impl Game {
     #[must_use]
     pub fn players_in_apnap_order(&self) -> Vec<terms::PlayerId> {}
 
-    #[must_use]
-    pub fn opponents_of(&self, player: terms::PlayerId) -> Vec<terms::PlayerId> {}
-
     pub fn each_player<F>(&self, each: F) -> Outcome
     where
         F: Fn(Player) -> Outcome,
@@ -44,16 +43,11 @@ impl Game {
 
     #[must_use]
     pub fn all(&self, filter: Filter) -> All {}
+}
 
-    pub fn ask(&self, question: &Question) -> Result<Vec<terms::Card>, Waiting> {}
-
-    pub fn ask_one_of(
-        &self,
-        id: terms::ChoiceId,
-        player: terms::PlayerId,
-        among: &[terms::PlayerId],
-    ) -> Result<terms::PlayerId, Waiting> {
-    }
+#[rustfmt::skip]
+impl Game {
+    pub fn ask<Q>(&self, question: Q) -> Result<Q::Answer, Waiting> where Q: traits::ask_question::AskQuestion { question.ask(self) }
 }
 
 impl Game {

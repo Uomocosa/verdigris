@@ -74,29 +74,13 @@ pub fn world_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin
 pub fn defending_player_rule(
     game: &magic_engine::Game,
 ) -> Result<Outcome, verdigris_plugin::Waiting> {
-    use magic_vocabulary::logic::{ComponentIdentity as _, Step};
+    use magic_vocabulary::logic::{Becomes as _, Choose as _, Step};
     if game.step != Some(Step::BeginningOfCombat) {
         return Ok(Outcome::nothing());
     }
-    let Some(active) = game.active_player() else {
-        return Ok(Outcome::nothing());
-    };
-    let opponents = game.opponents_of(active.id);
-    if opponents.len() < 2 {
-        return Ok(Outcome::nothing());
-    }
-    let chosen = game.ask_one_of(
-        magic_vocabulary::terms::ChoiceId("507.1"),
-        active.id,
-        &opponents,
-    )?;
-    Ok(Outcome {
-        actions: vec![magic_vocabulary::logic::Action::becomes(
-            chosen.0,
-            magic_vocabulary::terms::DefendingPlayer::ID,
-            true,
-        )],
-    })
+    let attacking_player = game.active_player().map(|player| player.id);
+    let chosen = game.ask(attacking_player.choose(1, magic_vocabulary::OPPONENT))?;
+    Ok(chosen.becomes(magic_vocabulary::DEFENDING_PLAYER_STATE))
 }
 
 pub fn mill_asking_rule(
@@ -105,22 +89,11 @@ pub fn mill_asking_rule(
 ) -> Result<Outcome, verdigris_plugin::Waiting> {
     let mut outcomes: Vec<Outcome> = Vec::new();
     for mill in events.resolve::<Mill>() {
-        let among: Vec<magic_vocabulary::terms::PlayerId> = game
-            .permanents
-            .iter()
-            .map(|permanent| {
-                magic_vocabulary::terms::PlayerId(Entity::from_bits(u64::from(permanent.handle)))
-            })
-            .collect();
-        if among.is_empty() {
-            continue;
+        use magic_vocabulary::logic::Choose as _;
+        let chosen = game.ask(mill.player.choose(1, magic_vocabulary::OPPONENT))?;
+        if let Some(chosen) = chosen {
+            outcomes.push(put(vec![*chosen]).into(EXILE.of(OWNER)));
         }
-        let chosen = game.ask_one_of(
-            magic_vocabulary::terms::ChoiceId("test/mill-choice"),
-            mill.player,
-            &among,
-        )?;
-        outcomes.push(put(vec![chosen.0]).into(EXILE.of(OWNER)));
     }
     Ok(outcomes.into_iter().collect())
 }
