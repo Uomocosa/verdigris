@@ -51,7 +51,7 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield.in_set(Rule("704.5d")),
             comprehensive_rules::r704_5e_copy_outside_stack::r704_5e_copy_outside_stack.in_set(Rule("704.5e")),
             plugins::bevy_systems::game_rule::game_rule(
-                comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
+                magic_rules::comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
                 "704.5a/zero-life",
                 "704.5a",
             )

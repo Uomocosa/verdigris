@@ -4,6 +4,7 @@ verdigris_plugin::wasm_rules! {
     "507.1" => magic_rules::comprehensive_rules::r507_1_choose_defending_player::r507_1_choose_defending_player,
     "701.17a" => magic_rules::comprehensive_rules::r701_17a_mill::r701_17a_mill,
     "701.26b" => magic_rules::comprehensive_rules::r701_26b_untap::r701_26b_untap,
+    "704.5a" => magic_rules::comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
     "704.5j" => magic_rules::comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule,
     "704.5k" => magic_rules::comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule,
 }

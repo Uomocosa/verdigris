@@ -1,16 +1,17 @@
-use magic_vocabulary::prelude::*;
+use magic_engine::prelude::*;
 
 /// 704.5a If a player has 0 or less life, that player loses the game.
-pub fn r704_5a_zero_life(game: &magic_engine::Game) -> Outcome {
+#[must_use]
+pub fn r704_5a_zero_life(game: &Game) -> Outcome {
     game.each_player(|player| player.lose_the_game().when(player.life() <= 0))
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::BATTLEFIELD;
-    use crate::HAND;
-    use crate::mana;
-    use crate::testing::*;
+    use verdigris_rule_engine::mana;
+    use verdigris_rule_engine::plugins;
+    use verdigris_rule_engine::testing::*;
+    use verdigris_rule_engine::{BATTLEFIELD, HAND};
 
     #[test]
     fn bolt_to_zero_life_loses_the_game() -> TestResult {
@@ -40,6 +41,32 @@ mod tests {
             p1.pass_priority(),
         ])?;
         assert!(game.has_lost(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn bolt_to_zero_life_loses_the_game_from_wasm() -> TestResult {
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.replace_with_wasm(
+                "704.5a",
+                &wasm_guest_bytes("magic_rules_wasm").unwrap(),
+                1_000_000,
+            );
+        }
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .plugins(&[wasm_plugin])
+            .players([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2.life(3)]);
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.plugin_error(),
+            None,
+            "704.5a must load as a WASM replacement"
+        );
+        assert!(game.has_lost(p2));
         Ok(())
     }
 }

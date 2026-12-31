@@ -1,6 +1,6 @@
 # Rules left to convert, in the order they were sorted
 
-Source: `report-rulesort.md` at commit `030fa20c`. Paths and line numbers below are that commit's; each file was checked against the current tree and still exists (grep the file name, do not trust the line number). The six rules already converted are left out: 119.3 life loss, 507.1 choosing the defending player, 701.17a mill, 701.26b untap, 704.5j the legend rule and 704.5k the world rule, all in `plugins/magic/rules/__comprehensive_rules__/`.
+Source: `report-rulesort.md` at commit `030fa20c`. Paths and line numbers below are that commit's; each file was checked against the current tree and still exists (grep the file name, do not trust the line number). The seven rules already converted are left out: 119.3 life loss, 507.1 choosing the defending player, 701.17a mill, 701.26b untap, 704.5a zero life, 704.5j the legend rule and 704.5k the world rule, all in `plugins/magic/rules/__comprehensive_rules__/`.
 
 Read this file only when picking the next rule to convert, or when a conversion is blocked on a missing word.
 
@@ -20,7 +20,6 @@ Most freeing first: **(1) action-performing Outcome words + (3) event exposure/D
 
 Already in the converted shape in the engine folder; moving them is the landing work in `SKILL.md`, not a rewrite. Their rows are the sort's, trimmed.
 
-- `r704_5a_zero_life.rs` — reads: `game.each_player`, `player.life()` Does: emits `player.lose_the_game().when(player.life() <= 0)`
 - `r704_5f_zero_toughness.rs` — reads: `game.all(creature() & toughness().is(at_most(0)))` Does: emits `put(...).into(GRAVEYARD.of(OWNER))`
 
 ## Needs something first

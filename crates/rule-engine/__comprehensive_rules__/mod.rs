@@ -146,7 +146,6 @@ pub mod r702_94a_miracle;
 pub mod r702_95a_soulbond;
 pub mod r702_95e_paired_creature_becomes_unpaired;
 pub mod r704_3_state_based_abilities;
-pub mod r704_5a_zero_life;
 pub mod r704_5b_empty_library;
 pub mod r704_5c_poison;
 pub mod r704_5d_token_outside_battlefield;

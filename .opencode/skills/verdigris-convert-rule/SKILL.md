@@ -29,7 +29,7 @@ the style first, then the steps, then exactly which files move.
 | a condition, a comparison | `plugins/magic/vocabulary/src/keywords/r702_100a_evolve.rs`, `r702_112a_renown.rs` |
 | "you may ... if you do" | `plugins/magic/vocabulary/src/keywords/r702_101a_extort.rs`, `r702_85a_cascade.rs` |
 | a "can't" | `plugins/magic/vocabulary/src/keywords/r702_9b_flying.rs`, `r702_111b_menace.rs` |
-| a rule that checks the game | `crates/rule-engine/__comprehensive_rules__/r704_5a_zero_life.rs`, `r704_5f_zero_toughness.rs` |
+| a rule that checks the game | `plugins/magic/rules/__comprehensive_rules__/r704_5a_zero_life.rs` |
 | a rule that asks | `plugins/magic/rules/__comprehensive_rules__/r704_5j_legend_rule.rs` |
 | a rule that carries out an event | `plugins/magic/rules/__comprehensive_rules__/r701_17a_mill.rs` |
 
@@ -62,7 +62,7 @@ body from memory or from a sketch.
    surface (`crates/plugin/src/__traits__/wasm_rule.rs`) takes a plain function of one of these
    shapes: one heard event by value (`Fn(E) -> Outcome`, `E` a `Heard` event), `Fn(&Game) -> R`,
    `Fn(&Events) -> R`, or `Fn(&Game, &Events) -> R`, where `R` is `Outcome` or
-   `Result<Outcome, Waiting>`. The six converted rules use exactly these: mill and untap take their
+   `Result<Outcome, Waiting>`. The seven converted rules use exactly these: mill and untap take their
    event by value, 119.3 takes `&Events` and puts its two private functions together with
    `once_per` (each private function takes `&LoseLife` / `&GainLife`), and the others take `&Game`.
    A `Did<…>`, `Attempt<…>` or `Vec<…>` parameter has no converted example yet: if a rule seems to
@@ -101,6 +101,7 @@ Cite these files; their signatures are the example, not a sketch to copy by hand
 | 507.1 defending player | `plugins/magic/rules/__comprehensive_rules__/r507_1_choose_defending_player.rs` | `&Game` | `Result<Outcome, Waiting>` |
 | 701.17a mill | `plugins/magic/rules/__comprehensive_rules__/r701_17a_mill.rs` | `Mill` | `Outcome` |
 | 701.26b untap | `plugins/magic/rules/__comprehensive_rules__/r701_26b_untap.rs` | `Untap` | `Outcome` |
+| 704.5a zero life | `plugins/magic/rules/__comprehensive_rules__/r704_5a_zero_life.rs` | `&Game` | `Outcome` |
 | 704.5j legend rule | `plugins/magic/rules/__comprehensive_rules__/r704_5j_legend_rule.rs` | `&Game` | `Result<Outcome, Waiting>` |
 | 704.5k world rule | `plugins/magic/rules/__comprehensive_rules__/r704_5k_world_rule.rs` | `&Game` | `Outcome` |
 
@@ -158,11 +159,15 @@ follow the same list once per rule.
 1. **Create the rule file** `plugins/magic/rules/__comprehensive_rules__/r<num>[_<letter>]_<slug>.rs`.
    Its doc comment quotes the CR text exactly (`scripts/check-quotes.py` checks it). It holds exactly
    one `pub fn` named after the file stem, returning `Outcome` or `Result<Outcome, Waiting>` as its
-   shape needs; private helpers of this rule may sit in the same file (119.3 has two). Imports are
+   shape needs; private helpers of this rule may sit in the same file (119.3 has two). An
+   `Outcome`-returning fn carries `#[must_use]`; a `Result<Outcome, Waiting>` one does not need
+   it. Imports are
    the engine prelude (`use magic_engine::prelude::*;`) plus `verdigris_plugin::Events` /
    `Waiting` when the shape needs them. Tests stay in the file under `#[cfg(test)]`, named for the
    behaviour they check, driven through `MockGame` (`verdigris-testing`): the old tests move with
-   the file, unchanged apart from imports.
+   the file, unchanged apart from imports — the old `crate::testing::*`, `crate::{BATTLEFIELD,
+   HAND}` and `crate::mana` become `verdigris_rule_engine::testing::*` and its siblings (the
+   crate is a dev-dependency of `magic-rules`), as in `r704_5k_world_rule.rs`.
 2. **Declare it** in `plugins/magic/rules/__comprehensive_rules__/mod.rs` (`pub mod r…;`, in the
    file's existing order).
 3. **Delete the old file** `crates/rule-engine/__comprehensive_rules__/r….rs` and its `pub mod` line
@@ -176,7 +181,7 @@ follow the same list once per rule.
    before the tests.
 5. **Register it natively in the engine**, where the old registration was: change the path to the
    `magic_rules::comprehensive_rules::…` fn and keep the same wrapper, schedule set and arguments
-   the old registration had. Which wrapper matches the shape is visible in the six that landed:
+   the old registration had. Which wrapper matches the shape is visible in the seven that landed:
    a per-event rule goes through `event_rule(...)` with its carry-out pipe (mill in
    `crates/rule-engine/mtds/rules_plugin/resolution_actions_pipeline.rs`, untap in
    `crates/rule-engine/src/plugins/__bevy_systems__/untap_system.rs`); an `&Events` life rule through
@@ -186,8 +191,10 @@ follow the same list once per rule.
    Do not invent a new registration site or a new wrapper for a conversion.
 6. **Test it from WASM**: the rule file keeps (or gains) a test that replaces the rule with the
    built guest — `MockGame::builder().plugins(&[wasm_plugin])` with `replace_with_wasm("<CR id>",
-   &wasm_guest_bytes("magic_rules_wasm").unwrap(), …)` — and asserts the same behaviour natively
-   tested (see the `…_from_wasm` test in each of the six files). A converted rule without this test
+   &wasm_guest_bytes("magic_rules_wasm").unwrap(), 1_000_000)` — repeats the smallest native
+   scenario, asserts `game.plugin_error()` is `None` naming the CR id (a guest that fails to load
+   must not pass as a native win), and asserts the same behaviour natively tested (see the
+   `…_from_wasm` test in each of the seven files). A converted rule without this test
    is not done, however well the native test reads.
 7. **Check and land** as `AGENTS.md` "How to iterate" and the worker rules say: `cargo fmt`, then
    `just lint` and `just clippy` until clean, `scripts/check-quotes.py` on the changed rules, and
