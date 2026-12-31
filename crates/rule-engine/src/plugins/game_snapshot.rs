@@ -1,10 +1,9 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::system::SystemParam;
-use bevy::prelude::{Entity, Query, With};
+use bevy::prelude::{Entity, Query};
 
 use crate::AnswerStore;
 use crate::StoredAnswer;
-use crate::cards;
 use crate::players;
 use crate::plugins;
 use crate::rules;
@@ -15,17 +14,7 @@ pub struct GameSnapshot<'w, 's> {
     pub players: players::Players<'w, 's>,
     pub rules: rules::Rules<'w, 's>,
     pub turn_state: Query<'w, 's, &'static turns::TurnState>,
-    pub permanents: Query<
-        'w,
-        's,
-        (
-            Entity,
-            &'static cards::Controller,
-            &'static cards::Owner,
-            Option<&'static cards::FaceDown>,
-        ),
-        With<cards::OnBattlefield>,
-    >,
+    pub permanents: plugins::BattlefieldPermanents<'w, 's>,
     pub answers: Query<'w, 's, &'static AnswerStore>,
 }
 

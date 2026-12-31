@@ -19,6 +19,7 @@ pub fn all(game: &Game, filter: Filter) -> All {
                 entity,
                 terms::Name { names },
                 terms::PlayerId(Entity::from_bits(u64::from(permanent.controller))),
+                permanent.world_since,
             ));
         }
     }
@@ -51,6 +52,7 @@ mod tests {
             keywords: Vec::new(),
             power: Some(2),
             toughness: Some(2),
+            world_since: None,
         };
         let bears = Permanent {
             handle: 11,
@@ -65,6 +67,7 @@ mod tests {
             keywords: Vec::new(),
             power: Some(2),
             toughness: Some(0),
+            world_since: None,
         };
         let game = Game {
             permanents: vec![legendary, bears],

@@ -37,6 +37,7 @@ mod tests {
                     names: vec![CardName::from(name)],
                 },
                 controller,
+                None,
             )
         };
         let cards = All {

@@ -234,6 +234,9 @@ pub const KINDRED: terms::CardType = terms::CardType::Kindred;
 /// 205.4a: a legendary supertype.
 pub const LEGENDARY: terms::Supertype = terms::Supertype::Legendary;
 
+/// 205.4f: the world supertype (704.5k, the world rule).
+pub const WORLD: terms::Supertype = terms::Supertype::World;
+
 pub const ADVISOR: terms::SubtypeId = terms::SubtypeId("205.3m/advisor");
 pub const ALLY: terms::SubtypeId = terms::SubtypeId("205.3m/ally");
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");

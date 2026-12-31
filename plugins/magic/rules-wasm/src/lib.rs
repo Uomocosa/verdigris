@@ -1,6 +1,7 @@
 use magic_engine::Game;
 use magic_vocabulary::events::Mill;
 use magic_vocabulary::logic::event::Event as _;
+use magic_vocabulary::terms::EventId;
 use verdigris_plugin::{Call, Guest};
 
 #[no_mangle]
@@ -17,7 +18,16 @@ pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
     let (_switch, call): (u32, Call<Game>) =
         postcard::from_bytes(input).unwrap_or((0, Call::default()));
     let call_bytes = postcard::to_allocvec(&call).unwrap_or_default();
-    let reply_bytes = if call.events.iter().any(|event| event.id == Mill::ID) {
+    let reply_bytes = if call.events.iter().any(|event| event.id == EventId("704.5j/legend-rule")) {
+        Guest::game::<Game, _>(
+            &call_bytes,
+            magic_rules::comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule,
+        )
+    } else if call.events.iter().any(|event| event.id == EventId("704.5k/world-rule")) {
+        Guest::game::<Game, _>(&call_bytes, |game: &Game| {
+            Ok(magic_rules::comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule(game))
+        })
+    } else if call.events.iter().any(|event| event.id == Mill::ID) {
         Guest::per_event::<Mill, Game, _>(
             &call_bytes,
             magic_rules::comprehensive_rules::r701_17a_mill::r701_17a_mill,

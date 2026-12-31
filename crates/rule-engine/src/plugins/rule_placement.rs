@@ -766,7 +766,7 @@ const PLACEMENTS: &[PlacementRow] = &[
     (
         "704.5k",
         RuleSchedule::StateBasedActions,
-        RuleCarry::Generic,
+        RuleCarry::StateBased("704.5k/world-rule"),
         &[("704.5k", RuleSchedule::StateBasedActions)],
     ),
     (
@@ -1175,7 +1175,7 @@ mod tests {
         );
         assert_eq!(
             RulePlacement::of("704.5k").unwrap().game_only_cause(),
-            Some("704.5k")
+            Some("704.5k/world-rule")
         );
         for refused in NOT_ONLY_A_GAME_CHECK {
             assert_eq!(

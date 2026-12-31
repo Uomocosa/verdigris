@@ -26,7 +26,7 @@ pub(crate) use basic::enums::{RuleCarry, RuleSchedule};
 pub use basic::structs::Seen;
 pub(crate) use basic::type_aliases::CarriedOutcome;
 pub use basic::type_aliases::Plugin;
-pub(crate) use basic::type_aliases::{LifeGains, LifeLosses};
+pub(crate) use basic::type_aliases::{BattlefieldPermanents, LifeGains, LifeLosses};
 pub use depth_guard::DepthGuard;
 pub use depth_limited_deserializer::{DepthLimitedDeserializer, MAX_DEPTH};
 pub use events::Events;

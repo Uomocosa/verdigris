@@ -30,7 +30,7 @@ where
     });
     let step = state.map(|state| state.turn.step);
     let mut permanents = Vec::new();
-    for (entity, controller, owner, face_down) in snapshot.permanents.iter() {
+    for (entity, controller, owner, face_down, world_since) in snapshot.permanents.iter() {
         let current = snapshot.rules.characteristics(entity, false);
         let names = if current.name.is_empty() {
             Vec::new()
@@ -50,6 +50,7 @@ where
             keywords: current.keywords.iter().map(|keyword| keyword.id).collect(),
             power: current.power_toughness.map(|pt| pt.power),
             toughness: current.power_toughness.map(|pt| pt.toughness),
+            world_since: world_since.map(|since| **since),
         });
     }
     let mut answers = Vec::new();

@@ -1,8 +1,9 @@
-use magic_vocabulary::prelude::*;
+use magic_engine::prelude::*;
 use verdigris_plugin::Waiting;
 
 /// 704.5j If two or more legendary permanents with the same name are controlled by the same
 /// player, that player chooses one of them, and the rest are put into their owners’ graveyards.
+///
 /// This is called the “legend rule.”
 ///
 /// # Notes
@@ -16,7 +17,7 @@ use verdigris_plugin::Waiting;
 /// its own even though B shares a name with A//B, the group’s second card. 201.2a says when
 /// two objects have the same name; it does not partition three or more into groups, so that
 /// case is left as this grouping gives it.
-pub fn r704_5j_legend_rule(game: &magic_engine::Game) -> Result<Outcome, Waiting> {
+pub fn r704_5j_legend_rule(game: &Game) -> Result<Outcome, Waiting> {
     let copies = game
         .all(permanent() & LEGENDARY)
         .group_by(|a, b| a.name() == b.name() && a.controller() == b.controller());
@@ -30,14 +31,13 @@ mod tests {
 
     use bevy::prelude::Entity;
 
-    use crate::BATTLEFIELD;
-    use crate::GRAVEYARD;
-    use crate::HAND;
-    use crate::LEGEND;
-    use crate::actions;
-    use crate::mana;
-    use crate::testing::*;
+    use verdigris_rule_engine::actions;
+    use verdigris_rule_engine::mana;
+    use verdigris_rule_engine::plugins;
+    use verdigris_rule_engine::testing::*;
+    use verdigris_rule_engine::{BATTLEFIELD, GRAVEYARD, HAND, LEGEND};
 
+    const WASM_LEGEND: &[u8] = include_bytes!("../../rules-wasm/magic_rules.wasm");
     #[test]
     fn legend_rule_keeps_the_chosen_permanent_and_buries_the_other() -> TestResult {
         let (mut game, [p1, ..]) = MockGame::new([
@@ -52,7 +52,7 @@ mod tests {
 
         assert!(game.card(isamaru_1).is_in(BATTLEFIELD).of(p1));
         assert!(game.moved(isamaru_2).to(GRAVEYARD).of(p1));
-        assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
+        assert!(game.pending_choice().is_none());
         Ok(())
     }
 
@@ -75,7 +75,7 @@ mod tests {
             if choice.id != LEGEND {
                 break;
             }
-            if choice.player == p1.id {
+            if *choice.player == Entity::from(p1) {
                 game.play([p1.keep_legendary(p1_keep)])?;
             } else {
                 game.play([p2.keep_legendary(p2_keep)])?;
@@ -86,7 +86,7 @@ mod tests {
         assert!(game.moved(p1_bury).to(GRAVEYARD).of(p1));
         assert!(game.card(p2_keep).is_in(BATTLEFIELD).of(p2));
         assert!(game.moved(p2_bury).to(GRAVEYARD).of(p2));
-        assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
+        assert!(game.pending_choice().is_none());
         Ok(())
     }
 
@@ -157,7 +157,7 @@ mod tests {
         let [rograkh_buried] =
             game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ROGRAKH_SON_OF_ROHGAHH)?;
         game.play([p1.arrange_graveyard([isamaru_buried, rograkh_buried])])?;
-        assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
+        assert!(game.pending_choice().is_none());
         Ok(())
     }
 
@@ -192,7 +192,7 @@ mod tests {
             game.player(p1).cards_in(GRAVEYARD).matching(ISAMARU_HOUND_OF_KONDA).len(),
             0
         );
-        assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
+        assert!(game.pending_choice().is_none());
         Ok(())
     }
 
@@ -212,6 +212,29 @@ mod tests {
         game.play([p1.pass_priority()])?;
         game.play([p1.keep_legendary(isamaru_1)])?;
 
+        assert!(game.card(isamaru_1).is_in(BATTLEFIELD).of(p1));
+        assert!(game.moved(isamaru_2).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn legend_rule_keeps_the_chosen_permanent_from_wasm() -> TestResult {
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.replace_with_wasm("704.5j", WASM_LEGEND, 1_000_000);
+        }
+        let (mut game, [p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.battlefield([ISAMARU_HOUND_OF_KONDA, ISAMARU_HOUND_OF_KONDA]),
+            P2,
+        ]);
+        let [isamaru_1, isamaru_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(ISAMARU_HOUND_OF_KONDA)?;
+        game.play([p1.pass_priority()])?;
+        game.play([p1.keep_legendary(isamaru_1)])?;
+        assert_eq!(
+            game.plugin_error(),
+            None,
+            "704.5j must load as a WASM replacement"
+        );
         assert!(game.card(isamaru_1).is_in(BATTLEFIELD).of(p1));
         assert!(game.moved(isamaru_2).to(GRAVEYARD).of(p1));
         Ok(())

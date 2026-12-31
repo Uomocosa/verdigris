@@ -22,6 +22,7 @@ mod tests {
             Entity::from_bits(1),
             Name::default(),
             PlayerId(Entity::from_bits(2)),
+            None,
         );
         let groups = Groups {
             groups: vec![vec![card]],

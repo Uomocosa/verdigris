@@ -75,6 +75,7 @@ mod tests {
             keywords: Vec::new(),
             power: Some(2),
             toughness: Some(2),
+            world_since: None,
         };
         let mut game = Game {
             permanents: vec![isamaru(10), isamaru(11)],

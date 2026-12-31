@@ -157,8 +157,6 @@ pub mod r704_5e_copy_outside_stack;
 pub mod r704_5f_zero_toughness;
 pub mod r704_5g_lethal_damage;
 pub mod r704_5h_deathtouch_damage;
-pub mod r704_5j_legend_rule;
-pub mod r704_5k_world_rule;
 pub mod r704_5m_aura_illegal;
 pub mod r704_5n_equipment_illegal;
 pub mod r704_5q_counter_cancellation;

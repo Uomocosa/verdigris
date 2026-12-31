@@ -9,15 +9,22 @@ pub struct Card {
     pub entity: Entity,
     name: terms::Name,
     controller: terms::PlayerId,
+    world_since: Option<u64>,
 }
 
 impl Card {
     #[must_use]
-    pub const fn new(entity: Entity, name: terms::Name, controller: terms::PlayerId) -> Self {
+    pub const fn new(
+        entity: Entity,
+        name: terms::Name,
+        controller: terms::PlayerId,
+        world_since: Option<u64>,
+    ) -> Self {
         Self {
             entity,
             name,
             controller,
+            world_since,
         }
     }
 }
@@ -32,6 +39,8 @@ impl Card {
     #[must_use] pub fn name(&self) -> terms::Name { self.name.clone() }
 
     #[must_use] pub const fn controller(&self) -> terms::PlayerId { self.controller }
+
+    #[must_use] pub const fn world_since(&self) -> Option<u64> { self.world_since }
 }
 
 #[cfg(test)]
@@ -48,10 +57,11 @@ mod tests {
         let bears = Name {
             names: vec![CardName::from("Grizzly Bears")],
         };
-        let card = Card::new(Entity::from_bits(1), bears.clone(), controller);
+        let card = Card::new(Entity::from_bits(1), bears.clone(), controller, Some(7));
         assert_eq!(card.controller(), controller);
+        assert_eq!(card.world_since(), Some(7));
         assert_eq!(card.name(), bears);
-        let renamed = Card::new(Entity::from_bits(1), Name::default(), controller);
+        let renamed = Card::new(Entity::from_bits(1), Name::default(), controller, None);
         assert_eq!(card, renamed, "a card is the same card at the same entity");
     }
 }

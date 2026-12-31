@@ -34,11 +34,15 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r122_3_remove_counters::r122_3_remove_counters()
                 .in_set(Rule("122.3")),
             plugins::bevy_systems::game_rule::game_rule(
-                comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule,
+                magic_rules::comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule,
                 "704.5j/legend-rule",
             )
             .in_set(Rule("704.5j")),
-            comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule.in_set(Rule("704.5k")),
+            plugins::bevy_systems::game_rule::game_rule(
+                magic_rules::comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule,
+                "704.5k/world-rule",
+            )
+            .in_set(Rule("704.5k")),
             comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal.in_set(Rule("704.5m")),
             comprehensive_rules::r704_5n_equipment_illegal::r704_5n_equipment_illegal.in_set(Rule("704.5n")),
             comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield.in_set(Rule("704.5d")),

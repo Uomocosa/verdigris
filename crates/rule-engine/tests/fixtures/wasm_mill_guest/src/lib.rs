@@ -193,7 +193,7 @@ pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
         _ if call.events.iter().any(|event| event.id == EventId("704.5a")) => {
             Guest::game::<magic_engine::Game, _>(&call_bytes, zero_life_rule)
         }
-        _ if call.events.iter().any(|event| event.id == EventId("704.5k")) => {
+        _ if call.events.iter().any(|event| event.id == EventId("704.5k") || event.id == EventId("704.5k/world-rule")) => {
             Guest::game::<magic_engine::Game, _>(&call_bytes, world_rule)
         }
         _ if call.events.iter().any(|event| event.id == EventId("507.1")) => {
