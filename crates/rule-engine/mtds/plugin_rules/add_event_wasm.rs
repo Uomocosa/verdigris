@@ -19,8 +19,9 @@ pub fn add_event_wasm<E>(
     plugins::PluginRules::add_to_schedule(
         app,
         schedule,
-        plugins::WasmGuests::system_for::<E>(guest)
-            .pipe(plugins::bevy_systems::carry_events::carry_events::<E, plugins::CarriedOutcome>),
+        plugins::WasmGuests::system_for::<E>(guest).pipe(
+            plugins::bevy_systems::carry_events::carry_events::<E, plugins::CarriedOutcome>(),
+        ),
         set,
     );
 }

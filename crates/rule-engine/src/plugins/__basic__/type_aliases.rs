@@ -1,3 +1,4 @@
+use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::plugins;
@@ -13,6 +14,12 @@ pub type LifeLosses<'w, 's> =
     bevy::prelude::MessageReader<'w, 's, Resolve<magic_vocabulary::events::LoseLife>>;
 pub type LifeGains<'w, 's> =
     bevy::prelude::MessageReader<'w, 's, Resolve<magic_vocabulary::events::GainLife>>;
+
+pub type ResolveReader<'w, 's, E> = bevy::prelude::MessageReader<'w, 's, Resolve<E>>;
+
+pub type DidWriter<'w, E> = bevy::prelude::MessageWriter<'w, Did<E>>;
+
+pub type TappedQuery<'w, 's> = bevy::prelude::Query<'w, 's, (), bevy::prelude::With<cards::Tapped>>;
 
 pub type BattlefieldPermanents<'w, 's> = bevy::prelude::Query<
     'w,

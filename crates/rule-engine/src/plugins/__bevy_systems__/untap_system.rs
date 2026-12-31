@@ -16,7 +16,7 @@ pub fn untap_system() -> ScheduleConfigs<ScheduleSystem> {
             r614_1a_r614_5_r616_1_replacement_effects::<events::Untap>,
         rules::bevy_systems::trace_resolve::trace_resolve::<events::Untap>,
         event_rule(magic_rules::comprehensive_rules::r701_26b_untap::r701_26b_untap)
-            .pipe(carry_untaps::<Outcome>)
+            .pipe(carry_untaps::<Outcome>())
             .in_set(Rule("701.26b")),
     )
         .chain()

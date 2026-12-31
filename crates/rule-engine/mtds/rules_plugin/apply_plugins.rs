@@ -856,7 +856,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a performed-event WASM rule that asks is not called again with the answer, so its outcome after the choice never happens; expected: the guest is re-called with the answer in the filled Game and its further outcome is carried (as game-only rules are at the state-based check and at a step start); fix: a performed carrier that keeps the moment's events while the guest's last_questions is non-empty and an answer to it is stored, then calls the guest again with them"]
     fn a_wasm_mill_rule_that_asks_is_called_again_with_the_answer() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
             rules.replace_mill_with_wasm(
@@ -877,14 +876,234 @@ mod tests {
             p1.cast(tome_scour).targeting(p2).pass_priority(),
             p2.pass_priority(),
         ])?;
-        game.play([p1.keep_legendary(bears)])?;
+        game.play([p2.choose([bears])])?;
         game.pass_priority()?;
         game.pass_priority()?;
         let errors = game.app.world().resource::<plugins::WasmGuests>().errors_for("701.17a");
         assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
         assert!(
-            game.card(bears).is_in(EXILE).of(p2),
+            game.moved(bears).to(EXILE).of(p2),
             "the chosen permanent is exiled"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_mill_rule_that_asks_twice_applies_once_after_both_answers() -> TestResult {
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.replace_mill_with_wasm(
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+                "test/mill-asking-twice",
+            );
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([GRIZZLY_BEARS, WALKING_CORPSE]).battlefield([
+                GRIZZLY_BEARS,
+                WALKING_CORPSE,
+                WATCHWOLF,
+            ]),
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [corpse] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(
+            game.card(bears).is_in(BATTLEFIELD).of(p2),
+            "nothing is exiled before the first answer"
+        );
+        game.play([p2.choose([bears])])?;
+        game.tick();
+        assert!(
+            game.card(bears).is_in(BATTLEFIELD).of(p2),
+            "the first answer alone applies nothing: the rule asks again"
+        );
+        game.play([p2.choose([corpse])])?;
+        for _ in 0..3 {
+            game.tick();
+        }
+        assert!(
+            game.moved(bears).to(EXILE).of(p2),
+            "the first pick is exiled"
+        );
+        assert!(
+            game.moved(corpse).to(EXILE).of(p2),
+            "the second pick is exiled"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_life_rule_that_asks_loses_life_only_after_the_answer() -> TestResult {
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.replace_with_wasm(
+                "119.3",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+            P2.battlefield([GRIZZLY_BEARS, WALKING_CORPSE]),
+        ]);
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.player(p2).life(),
+            20,
+            "no life is lost before the answer"
+        );
+        game.play([p2.choose([bears])])?;
+        game.tick();
+        assert_eq!(
+            game.player(p2).life(),
+            17,
+            "the loss happens after the answer"
+        );
+        assert!(
+            game.moved(bears).to(EXILE).of(p2),
+            "the chosen permanent is exiled"
+        );
+        let errors = game.app.world().resource::<plugins::WasmGuests>().errors_for("119.3");
+        assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
+        Ok(())
+    }
+
+    #[test]
+    fn an_added_wasm_untap_rule_that_asks_exiles_only_after_the_answer() -> TestResult {
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.add_with_wasm(
+                "untap",
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+            );
+        }
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .plugins(&[wasm_plugin])
+            .players([P1.battlefield_tapped([GRIZZLY_BEARS, WALKING_CORPSE]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        for _ in 0..30 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.pass_priority_all()?;
+        }
+        assert!(
+            game.pending_choice().is_some(),
+            "the untap rule asked at the untap step"
+        );
+        assert!(
+            game.card(bears).is_in(BATTLEFIELD).of(p1),
+            "nothing is exiled before the answer"
+        );
+        game.play([p1.choose([bears])])?;
+        for _ in 0..5 {
+            game.tick();
+        }
+        assert!(
+            game.moved(bears).to(EXILE).of(p1),
+            "the chosen permanent is exiled"
+        );
+        let errors = game.app.world().resource::<plugins::WasmGuests>().errors_for("added:untap");
+        assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
+        let _ = p2;
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_mill_rule_whose_answerer_leaves_does_not_stop_the_game() -> TestResult {
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.replace_mill_with_wasm(
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+                "test/mill-asking",
+            );
+        }
+        let (mut game, [p1, p2, p3]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([GRIZZLY_BEARS, WALKING_CORPSE])
+                .battlefield([GRIZZLY_BEARS, WALKING_CORPSE]),
+            P3,
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+            p3.pass_priority(),
+        ])?;
+        for _ in 0..10 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        assert!(
+            game.pending_choice().is_some(),
+            "the mill choice is pending"
+        );
+        game.play([p2.concede()])?;
+        for _ in 0..300 {
+            if game.turn().number > 1 {
+                break;
+            }
+            if game.priority().holder.is_some() {
+                game.pass_priority_all()?;
+            } else {
+                game.tick();
+            }
+        }
+        assert_eq!(
+            game.turn().number,
+            2,
+            "800.4a: the game goes on after the answering player leaves"
+        );
+        let _ = p3;
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a performed-event WASM rule that asks does not hold the resolving spell on the stack: 608.2n puts it into the graveyard while the guest's question is still pending, so instructions after the mill in the same spell also run before the answer; expected: the spell stays until the guest's outcome after the answer is carried (608.2c follows instructions in order, 608.2n is the final part, 608.2p after all steps); fix: hold the stack object in the resolution pipeline while a performed-event guest question it caused is unanswered, as r608_2d holds a held choose (native resolution change, outside this job)"]
+    fn a_wasm_mill_rule_that_asks_keeps_the_spell_on_the_stack_until_the_answer() -> TestResult {
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.replace_mill_with_wasm(
+                &testing::wasm_guest_bytes("wasm_mill_guest").unwrap(),
+                1_000_000,
+                "test/mill-asking",
+            );
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([GRIZZLY_BEARS, WALKING_CORPSE])
+                .battlefield([GRIZZLY_BEARS, WALKING_CORPSE]),
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "the mill choice is pending while the spell resolves"
+        );
+        assert_eq!(
+            game.stack().count(),
+            1,
+            "608.2n: the spell leaves the stack only as the final part of its resolution, after the answer"
+        );
+        game.play([p2.choose([bears])])?;
+        assert!(
+            game.moved(bears).to(EXILE).of(p2),
+            "the chosen permanent is exiled after the answer"
         );
         Ok(())
     }

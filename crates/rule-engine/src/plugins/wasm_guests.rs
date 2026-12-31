@@ -28,15 +28,23 @@ impl WasmGuests {
             + Sync
             + 'static,
     {
+        let mut held: Vec<magic_vocabulary::logic::EventById> = Vec::new();
+        let mut asked: Vec<plugins::PendingQuestion> = Vec::new();
         move |mut resolves: bevy::prelude::MessageReader<Resolve<E>>,
               snapshot: plugins::GameSnapshot,
               mut guests: bevy::ecs::system::ResMut<Self>| {
-            let events: Vec<magic_vocabulary::logic::EventById> =
+            let fresh: Vec<magic_vocabulary::logic::EventById> =
                 resolves.read().map(|resolve| plugins::WasmRule::by_id(&**resolve)).collect();
-            if events.is_empty() {
-                return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
-            }
-            Self::call_with_snapshot(&mut guests, &id, &events, &snapshot)
+            let had_fresh = !fresh.is_empty();
+            held.extend(fresh);
+            Self::call_held(
+                &mut guests,
+                &id,
+                &snapshot,
+                &mut held,
+                &mut asked,
+                had_fresh,
+            )
         }
     }
 
@@ -75,14 +83,7 @@ impl WasmGuests {
                 if waiting.is_empty() {
                     return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
                 }
-                let answers = snapshot.answers();
-                let answered = waiting.iter().any(|question| {
-                    answers.iter().any(|answer| {
-                        *question.player == *answer.player
-                            && answer.among.len() == question.among.len()
-                            && question.among.iter().all(|entity| answer.among.contains(entity))
-                    })
-                });
+                let answered = Self::answered_or_left(&waiting, &snapshot);
                 if !answered {
                     return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
                 }
@@ -103,17 +104,25 @@ impl WasmGuests {
         plugins::GameSnapshot,
         bevy::ecs::system::ResMut<Self>,
     ) -> plugins::CarriedOutcome {
+        let mut held: Vec<magic_vocabulary::logic::EventById> = Vec::new();
+        let mut asked: Vec<plugins::PendingQuestion> = Vec::new();
         move |mut losses: plugins::LifeLosses<'_, '_>,
               mut gains: plugins::LifeGains<'_, '_>,
               snapshot: plugins::GameSnapshot,
               mut guests: bevy::ecs::system::ResMut<Self>| {
-            let mut events: Vec<magic_vocabulary::logic::EventById> =
+            let mut fresh: Vec<magic_vocabulary::logic::EventById> =
                 losses.read().map(|resolve| plugins::WasmRule::by_id(&**resolve)).collect();
-            events.extend(gains.read().map(|resolve| plugins::WasmRule::by_id(&**resolve)));
-            if events.is_empty() {
-                return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
-            }
-            Self::call_with_snapshot(&mut guests, &id, &events, &snapshot)
+            fresh.extend(gains.read().map(|resolve| plugins::WasmRule::by_id(&**resolve)));
+            let had_fresh = !fresh.is_empty();
+            held.extend(fresh);
+            Self::call_held(
+                &mut guests,
+                &id,
+                &snapshot,
+                &mut held,
+                &mut asked,
+                had_fresh,
+            )
         }
     }
 }
@@ -126,6 +135,22 @@ impl WasmGuests {
 
 #[atomic_delegates]
 impl WasmGuests {
+    pub(crate) fn answered_or_left(
+        waiting: &[plugins::PendingQuestion],
+        snapshot: &plugins::GameSnapshot,
+    ) -> bool {
+    }
+
+    pub(crate) fn call_held(
+        guests: &mut Self,
+        id: &str,
+        snapshot: &plugins::GameSnapshot,
+        held: &mut Vec<magic_vocabulary::logic::EventById>,
+        asked: &mut Vec<plugins::PendingQuestion>,
+        had_fresh: bool,
+    ) -> plugins::CarriedOutcome {
+    }
+
     pub(crate) fn call_with_snapshot(
         guests: &mut Self,
         id: &str,

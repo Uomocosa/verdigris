@@ -33,14 +33,14 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             comprehensive_rules::r701_12d_exchange::r701_12d_exchange().in_set(Rule("701.12d")),
             comprehensive_rules::r121_1_r121_2_draw::r121_1_r121_2_draw.in_set(Rule("121.1")),
             plugins::bevy_systems::event_rule::event_rule(magic_rules::comprehensive_rules::r701_17a_mill::r701_17a_mill)
-                .pipe(plugins::bevy_systems::carry_events::carry_events::<events::Mill, magic_vocabulary::logic::Outcome>) .in_set(Rule("701.17a")),
+                .pipe(plugins::bevy_systems::carry_events::carry_events::<events::Mill, magic_vocabulary::logic::Outcome>()) .in_set(Rule("701.17a")),
             (
                 plugins::bevy_systems::life_rule::life_rule(
                     magic_rules::comprehensive_rules::r119_3_life_loss::r119_3_life_loss,
                 )
                 .pipe(plugins::bevy_systems::carry_life_changes::carry_life_changes::<
                     magic_vocabulary::logic::Outcome,
-                >)
+                >())
                 .in_set(Rule("119.3")),
                 plugins::bevy_systems::apply_followed_losses::apply_followed_losses,
             ),

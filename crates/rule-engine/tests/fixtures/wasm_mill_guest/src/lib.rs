@@ -1,10 +1,10 @@
 use bevy::prelude::Entity;
-use magic_vocabulary::events::{GainLife, LoseLife, Mill};
+use magic_vocabulary::events::{GainLife, LoseLife, Mill, Untap};
 use magic_vocabulary::logic::{Action, EventById, Outcome};
 use magic_vocabulary::prelude::{
     EXILE, GRAVEYARD, LEGENDARY, LIBRARY, OWNER, at_most, creature, permanent, put, top, toughness,
 };
-use magic_vocabulary::terms::{ComponentId, EventId, Subject, Zone};
+use magic_vocabulary::terms::{ComponentId, EventId, PlayerId, Subject, Zone};
 use verdigris_plugin::Events;
 
 #[must_use]
@@ -104,6 +104,96 @@ pub fn mill_asking_rule(
     Ok(outcomes.into_iter().collect())
 }
 
+pub fn mill_asking_twice_rule(
+    game: &magic_engine::Game,
+    events: &verdigris_plugin::Events,
+) -> Result<Outcome, verdigris_plugin::Waiting> {
+    let mut outcomes: Vec<Outcome> = Vec::new();
+    for mill in events.resolve::<Mill>() {
+        let permanents = game.all(permanent());
+        if permanents.cards.len() < 2 {
+            continue;
+        }
+        let chooser = magic_vocabulary::logic::Chooser::Player(mill.player);
+        let first_group = magic_vocabulary::logic::Groups {
+            groups: vec![permanents.cards.clone()],
+        };
+        let first = game.ask(&chooser.choose(1, &first_group))?;
+        let first_exiled: Vec<Entity> = first.iter().map(|card| card.entity).collect();
+        let rest: Vec<magic_vocabulary::terms::Card> = permanents
+            .cards
+            .iter()
+            .filter(|card| !first_exiled.contains(&card.entity))
+            .cloned()
+            .collect();
+        let rest_group = magic_vocabulary::logic::Groups { groups: vec![rest] };
+        let second = game.ask(&chooser.choose(1, &rest_group))?;
+        let mut exiled = first_exiled;
+        exiled.extend(second.iter().map(|card| card.entity));
+        outcomes.push(put(exiled).into(EXILE.of(OWNER)));
+    }
+    Ok(outcomes.into_iter().collect())
+}
+
+pub fn life_asking_rule(
+    game: &magic_engine::Game,
+    events: &verdigris_plugin::Events,
+) -> Result<Outcome, verdigris_plugin::Waiting> {
+    let mut outcomes: Vec<Outcome> = Vec::new();
+    for loss in events.resolve::<LoseLife>() {
+        outcomes.push(loss.player.life().decrease(loss.amount));
+        let permanents = game.all(permanent());
+        if permanents.cards.is_empty() {
+            continue;
+        }
+        let groups = magic_vocabulary::logic::Groups {
+            groups: vec![permanents.cards],
+        };
+        let chooser = magic_vocabulary::logic::Chooser::Player(loss.player);
+        let chosen = game.ask(&chooser.choose(1, &groups))?;
+        outcomes.push(
+            put(chosen.iter().map(|card| card.entity).collect::<Vec<Entity>>())
+                .into(EXILE.of(OWNER)),
+        );
+    }
+    for gain in events.resolve::<GainLife>() {
+        outcomes.push(gain.player.life().increase(gain.amount));
+    }
+    Ok(outcomes.into_iter().collect())
+}
+
+pub fn untap_asking_rule(
+    game: &magic_engine::Game,
+    events: &verdigris_plugin::Events,
+) -> Result<Outcome, verdigris_plugin::Waiting> {
+    let mut outcomes: Vec<Outcome> = Vec::new();
+    for untap in events.resolve::<Untap>() {
+        let Some(tapped) = game
+            .permanents
+            .iter()
+            .find(|permanent| u64::from(permanent.handle) == untap.permanent.to_bits())
+        else {
+            continue;
+        };
+        let permanents = game.all(permanent());
+        if permanents.cards.is_empty() {
+            continue;
+        }
+        let groups = magic_vocabulary::logic::Groups {
+            groups: vec![permanents.cards],
+        };
+        let chooser = magic_vocabulary::logic::Chooser::Player(PlayerId(Entity::from_bits(
+            u64::from(tapped.controller),
+        )));
+        let chosen = game.ask(&chooser.choose(1, &groups))?;
+        outcomes.push(
+            put(chosen.iter().map(|card| card.entity).collect::<Vec<Entity>>())
+                .into(EXILE.of(OWNER)),
+        );
+    }
+    Ok(outcomes.into_iter().collect())
+}
+
 #[must_use]
 pub fn loop_forever(_events: &Events) -> Outcome {
     loop {
@@ -179,7 +269,7 @@ pub fn bogus_state(_events: &Events) -> Outcome {
 verdigris_plugin::wasm_rules! {
     game: magic_engine::Game;
     "701.17a" => mill_into_exile,
-    "119.3" => lose_life_rule,
+    "119.3" => life_asking_rule,
     "added:life" => lose_life_rule,
     "704.5f" => zero_toughness,
     "704.5j" => legend_rule,
@@ -187,6 +277,9 @@ verdigris_plugin::wasm_rules! {
     "704.5k" => world_rule,
     "507.1" => defending_player_rule,
     "test/mill-asking" => mill_asking_rule,
+    "test/mill-asking-twice" => mill_asking_twice_rule,
+    "test/life-asking" => life_asking_rule,
+    "added:untap" => untap_asking_rule,
     "test/loop-forever" => loop_forever,
     "test/panic" => panics,
     "test/too-much-memory" => too_much_memory,

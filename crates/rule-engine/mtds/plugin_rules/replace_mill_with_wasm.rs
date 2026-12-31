@@ -21,16 +21,14 @@ pub fn replace_mill_with_wasm(
             plugins::PluginRules::add_guest(app, guest);
             app.add_systems(
                 Update,
-                plugins::bevy_systems::mill_system::mill_system
-                    .pipe(
-                        plugins::bevy_systems::carry_events::carry_events::<
-                            events::Mill,
-                            (
-                                magic_vocabulary::logic::Outcome,
-                                Vec<plugins::PendingQuestion>,
-                            ),
-                        >,
-                    )
+                plugins::bevy_systems::mill_system::mill_system()
+                    .pipe(plugins::bevy_systems::carry_events::carry_events::<
+                        events::Mill,
+                        (
+                            magic_vocabulary::logic::Outcome,
+                            Vec<plugins::PendingQuestion>,
+                        ),
+                    >())
                     .in_set(Rule("701.17a")),
             );
         }),

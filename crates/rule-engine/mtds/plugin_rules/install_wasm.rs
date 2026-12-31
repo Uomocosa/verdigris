@@ -40,7 +40,7 @@ pub fn install_wasm(
                 plugins::bevy_systems::carry_life_changes::carry_life_changes::<(
                     Outcome,
                     Vec<plugins::PendingQuestion>,
-                )>,
+                )>(),
             ),
             set,
         ),
@@ -61,8 +61,9 @@ pub fn install_wasm(
         "untap" => plugins::PluginRules::add_after_untap(
             app,
             schedule,
-            plugins::WasmGuests::system_for::<events::Untap>(guest)
-                .pipe(plugins::bevy_systems::carry_untaps::carry_untaps::<plugins::CarriedOutcome>),
+            plugins::WasmGuests::system_for::<events::Untap>(guest).pipe(
+                plugins::bevy_systems::carry_untaps::carry_untaps::<plugins::CarriedOutcome>(),
+            ),
             set,
         ),
         "sacrifice" => {

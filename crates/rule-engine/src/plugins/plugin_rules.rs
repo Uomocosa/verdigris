@@ -141,65 +141,76 @@ impl PluginRules {
             "life" => Self::add_to_schedule(
                 app,
                 schedule,
-                system.pipe(plugins::bevy_systems::carry_life_changes::carry_life_changes::<Out>),
+                system.pipe(plugins::bevy_systems::carry_life_changes::carry_life_changes::<Out>()),
                 set,
             ),
             "mill" => Self::add_to_schedule(
                 app,
                 schedule,
-                system.pipe(plugins::bevy_systems::carry_events::carry_events::<events::Mill, Out>),
+                system.pipe(plugins::bevy_systems::carry_events::carry_events::<
+                    events::Mill,
+                    Out,
+                >()),
                 set,
             ),
             "draw" => Self::add_to_schedule(
                 app,
                 schedule,
-                system.pipe(plugins::bevy_systems::carry_events::carry_events::<events::Draw, Out>),
+                system.pipe(plugins::bevy_systems::carry_events::carry_events::<
+                    events::Draw,
+                    Out,
+                >()),
                 set,
             ),
             "damage" => Self::add_to_schedule(
                 app,
                 schedule,
-                system.pipe(
-                    plugins::bevy_systems::carry_events::carry_events::<events::DealDamage, Out>,
-                ),
+                system.pipe(plugins::bevy_systems::carry_events::carry_events::<
+                    events::DealDamage,
+                    Out,
+                >()),
                 set,
             ),
             "move-to-zone" => Self::add_to_schedule(
                 app,
                 schedule,
-                system.pipe(
-                    plugins::bevy_systems::carry_events::carry_events::<events::MoveToZone, Out>,
-                ),
+                system.pipe(plugins::bevy_systems::carry_events::carry_events::<
+                    events::MoveToZone,
+                    Out,
+                >()),
                 set,
             ),
             "discard" => Self::add_to_schedule(
                 app,
                 schedule,
-                system.pipe(
-                    plugins::bevy_systems::carry_events::carry_events::<events::Discard, Out>,
-                ),
+                system.pipe(plugins::bevy_systems::carry_events::carry_events::<
+                    events::Discard,
+                    Out,
+                >()),
                 set,
             ),
             "destroy" => Self::add_to_schedule(
                 app,
                 schedule,
-                system.pipe(
-                    plugins::bevy_systems::carry_events::carry_events::<events::Destroy, Out>,
-                ),
+                system.pipe(plugins::bevy_systems::carry_events::carry_events::<
+                    events::Destroy,
+                    Out,
+                >()),
                 set,
             ),
             "untap" => Self::add_after_untap(
                 app,
                 schedule,
-                system.pipe(plugins::bevy_systems::carry_untaps::carry_untaps::<Out>),
+                system.pipe(plugins::bevy_systems::carry_untaps::carry_untaps::<Out>()),
                 set,
             ),
             "sacrifice" => Self::add_to_schedule(
                 app,
                 schedule,
-                system.pipe(
-                    plugins::bevy_systems::carry_events::carry_events::<events::Sacrifice, Out>,
-                ),
+                system.pipe(plugins::bevy_systems::carry_events::carry_events::<
+                    events::Sacrifice,
+                    Out,
+                >()),
                 set,
             ),
             _ => Self::add_to_schedule(
