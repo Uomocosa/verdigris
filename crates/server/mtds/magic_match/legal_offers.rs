@@ -1,0 +1,75 @@
+use verdigris_rule_engine::actions;
+use verdigris_rule_engine::rules;
+
+use crate::magic_match::{ChoiceOffer, PreparedMove};
+use crate::{BoardSnapshot, MagicMatch, MoveKind};
+
+pub fn legal_offers(
+    game: &MagicMatch,
+    board: &BoardSnapshot,
+    seat: u32,
+    legal: &actions::LegalActions,
+) -> (Vec<ChoiceOffer>, bool, bool) {
+    let mut offers: Vec<ChoiceOffer> = Vec::new();
+    let mut has_pass = false;
+    let mut has_concede = false;
+    for (action, legality) in &legal.actions {
+        if *legality != rules::Legality::Legal {
+            continue;
+        }
+        match action {
+            actions::Action::Play(card) => offers.push(ChoiceOffer {
+                prepared: PreparedMove::Action(action.clone()),
+                text: format!("Play {}", game.display_name(board, *card)),
+                card: Some(card.to_bits()),
+                kind: MoveKind::Play,
+            }),
+            actions::Action::Cast { spell, .. } => {
+                let payable = game
+                    .spell_cost(board, seat, *spell)
+                    .is_some_and(|cost| game.mana_plan(board, seat, &cost).is_ok());
+                if payable {
+                    offers.push(ChoiceOffer {
+                        prepared: PreparedMove::Action(action.clone()),
+                        text: format!("Cast {}", game.display_name(board, *spell)),
+                        card: Some(spell.to_bits()),
+                        kind: MoveKind::Cast,
+                    });
+                }
+            }
+            actions::Action::ActivateAbility { source, .. } => offers.push(ChoiceOffer {
+                prepared: PreparedMove::Action(action.clone()),
+                text: format!("Activate {}", game.display_name(board, *source)),
+                card: Some(source.to_bits()),
+                kind: MoveKind::Ability,
+            }),
+            actions::Action::PassPriority => has_pass = true,
+            actions::Action::Concede => has_concede = true,
+            _ => {}
+        }
+    }
+    (offers, has_pass, has_concede)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{GameFormat, MagicMatch};
+
+    use super::legal_offers;
+
+    #[test]
+    fn test_usage() {
+        let decks = vec!["Green-Red".to_owned(), "Blue-Black".to_owned()];
+        let mut game = MagicMatch::new(GameFormat::OneVsOne, &decks, 7).expect("a ready game");
+        let board = game.host.snapshot(0);
+        assert_eq!(
+            legal_offers(
+                &game,
+                &board,
+                0,
+                &verdigris_rule_engine::actions::LegalActions::default()
+            ),
+            (Vec::new(), false, false)
+        );
+    }
+}

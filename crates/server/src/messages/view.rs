@@ -103,5 +103,14 @@ mod tests {
         );
         assert_eq!(view.players[0].library.len(), 1);
         assert_eq!(view.players[1].library.len(), 1);
+        assert_eq!(view.stack, Vec::new());
+        assert_eq!(view.players[0].mana_pool, crate::ManaPoolView::default());
+        assert!(view.players[0].exile.is_empty() && view.players[0].command_zone.is_empty());
+        assert!(view.players.iter().all(|player| {
+            player
+                .hand
+                .iter()
+                .all(|card| card.attacking_seat.is_none() && card.blocking_id.is_none())
+        }));
     }
 }

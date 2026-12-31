@@ -5,11 +5,26 @@ use crate::OpenQuestion;
 pub fn from_choice(choice: &actions::Choice, card: Option<u64>) -> OpenQuestion {
     match choice {
         actions::Choice::Pick(pick) => OpenQuestion {
-            text: format!(
-                "Choose {} to {}",
-                OpenQuestion::count_words(pick.count),
-                *pick.id
-            ),
+            text: if *pick.id == *verdigris_rule_engine::ORDER_TRIGGERS {
+                "The demo can't show this choice yet: order of triggers".to_owned()
+            } else if *pick.id == *verdigris_rule_engine::CHOOSE_TARGETS {
+                "Choose a target".to_owned()
+            } else if *pick.id == *verdigris_rule_engine::GRAVEYARD_ORDER {
+                "Choose the order your cards go to your graveyard".to_owned()
+            } else if (*pick.id).contains("discard") {
+                format!(
+                    "Choose {} to discard",
+                    OpenQuestion::count_words(pick.count)
+                )
+            } else if *pick.id == *verdigris_rule_engine::MAY {
+                "You may choose".to_string()
+            } else {
+                format!(
+                    "Choose {} to {}",
+                    OpenQuestion::count_words(pick.count),
+                    (*pick.id).rsplit('/').next().unwrap_or(*pick.id).replace('-', " ")
+                )
+            },
             minimum: pick.count.min,
             maximum: pick.count.max,
             card: card.or_else(|| pick.source.map(bevy::prelude::Entity::to_bits)),
@@ -26,7 +41,7 @@ pub fn from_choice(choice: &actions::Choice, card: Option<u64>) -> OpenQuestion 
         actions::Choice::Replacement(replacement) => {
             let options = u32::try_from(replacement.options.len()).unwrap_or(u32::MAX);
             OpenQuestion {
-                text: "Choose a replacement effect".to_owned(),
+                text: "The demo can't show this choice yet: replacement effects".to_owned(),
                 minimum: 1,
                 maximum: options,
                 card,

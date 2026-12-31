@@ -1,4 +1,5 @@
+pub mod enums;
 pub mod structs;
 
-pub use structs::ManaOffer;
-pub use structs::OfferedMove;
+pub use enums::PreparedMove;
+pub use structs::{ChoiceOffer, ManaOffer, OfferedMove};

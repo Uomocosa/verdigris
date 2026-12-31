@@ -16,7 +16,23 @@ pub fn settle(game: &mut MagicMatch) {
             break;
         }
         let Some(priority) = board.priority_player else {
-            break;
+            let Some(active) =
+                board.players.iter().position(|player| player.id == board.active_player)
+            else {
+                break;
+            };
+            if !game.auto_pass.get(active).copied().unwrap_or(false) {
+                break;
+            }
+            let Some(active_player) = game.host.players.get(active).copied() else {
+                break;
+            };
+            if game.host.submit(active_player, actions::Action::PassPriority).is_some() {
+                break;
+            }
+            game.revision = game.revision.saturating_add(1);
+            game.offered = [Vec::new(), Vec::new()];
+            continue;
         };
         let Some(actor) = board.players.iter().position(|player| player.id == priority) else {
             break;

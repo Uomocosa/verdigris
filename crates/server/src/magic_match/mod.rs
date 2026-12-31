@@ -4,7 +4,6 @@ pub mod constants;
 mod magic_match;
 mod match_error;
 
-pub use basic::ManaOffer;
-pub use basic::OfferedMove;
+pub use basic::{ChoiceOffer, ManaOffer, OfferedMove, PreparedMove};
 pub use magic_match::MagicMatch;
 pub use match_error::MatchError;

@@ -9,6 +9,25 @@ pub fn view(game: &mut MagicMatch, seat: u32) -> View {
         *slot = offered;
     }
     let mut view = View::from_snapshot(&board, seat, game.revision, numbered);
+    if let (Some(question), Some(choice)) = (&mut view.question, &board.pending_choice) {
+        let source = match choice {
+            verdigris_rule_engine::actions::Choice::Pick(pick) => pick.source,
+            verdigris_rule_engine::actions::Choice::Modes(modes) => Some(modes.source),
+            verdigris_rule_engine::actions::Choice::Number(number) => Some(number.source),
+            verdigris_rule_engine::actions::Choice::CombatDamage(_)
+            | verdigris_rule_engine::actions::Choice::Replacement(_) => None,
+        };
+        if let Some(source) = source {
+            let name = game.display_name(&board, source);
+            if name != "card"
+                && (question.text == "Choose a target"
+                    || question.text == "Choose a number"
+                    || question.text.ends_with("modes"))
+            {
+                question.text = format!("{} for {name}", question.text);
+            }
+        }
+    }
     for (index, player) in view.players.iter_mut().enumerate() {
         if u32::try_from(index).unwrap_or(u32::MAX) == seat {
             continue;

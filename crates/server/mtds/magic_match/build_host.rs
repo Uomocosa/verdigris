@@ -9,8 +9,14 @@ pub fn build_host(
     deck_names: &[String],
     seed: u64,
 ) -> Result<(EngineHost, u32), MatchError> {
-    let mut per_seat: Vec<Vec<cards::CardDefinition>> = Vec::new();
+    let mut per_seat: Vec<(Vec<cards::CardDefinition>, Option<cards::CardDefinition>)> = Vec::new();
     for deck_name in deck_names {
+        if format == GameFormat::CommanderOneVsOne {
+            let seat_number = per_seat.len();
+            let (commander, library) = MagicMatch::commander_deck(deck_name, seed, seat_number)?;
+            per_seat.push((library, Some(commander)));
+            continue;
+        }
         let names: &[&str] = match (format, deck_name.as_str()) {
             (GameFormat::OneVsOne, "Green-Red") => magic_match::constants::GREEN_RED_DECK,
             (GameFormat::OneVsOne, "Blue-Black") => magic_match::constants::BLUE_BLACK_DECK,
@@ -33,7 +39,7 @@ pub fn build_host(
                 usize::try_from(MagicMatch::next_random(&mut state).rem_euclid(bound)).unwrap_or(0);
             deck.swap(index, other);
         }
-        per_seat.push(deck);
+        per_seat.push((deck, None));
     }
     let mut decks = per_seat.into_iter();
     let first_deck = decks.next().ok_or(MatchError::WrongNumberOfDecks)?;
@@ -47,12 +53,20 @@ pub fn build_host(
         let library: Vec<cards::CardDefinition> = cards.collect();
         (hand, library)
     };
-    let (first_hand, first_library) = deal(first_deck);
-    let (second_hand, second_library) = deal(second_deck);
+    let (mut first_deck, first_commander) = first_deck;
+    let (mut second_deck, second_commander) = second_deck;
+    let (first_hand, first_library) = deal(std::mem::take(&mut first_deck));
+    let (second_hand, second_library) = deal(std::mem::take(&mut second_deck));
     let mut starter_state = seed ^ 0xA076_1D64_78BD_642F;
     let starting_seat = u32::try_from(MagicMatch::next_random(&mut starter_state) % 2).unwrap_or(0);
-    let first = P1.hand(first_hand).library(first_library).life(format.starting_life());
-    let second = P2.hand(second_hand).library(second_library).life(format.starting_life());
+    let mut first = P1.hand(first_hand).library(first_library).life(format.starting_life());
+    if let Some(commander) = first_commander {
+        first = first.commanders([commander]);
+    }
+    let mut second = P2.hand(second_hand).library(second_library).life(format.starting_life());
+    if let Some(commander) = second_commander {
+        second = second.commanders([commander]);
+    }
     let (mut game, players): (MockGame, [_; 2]) = if starting_seat == 0 {
         MockGame::new([first, second])
     } else {
@@ -65,6 +79,7 @@ pub fn build_host(
 #[cfg(test)]
 mod tests {
     use crate::GameFormat;
+    use crate::MagicMatch;
 
     use super::build_host;
 
@@ -83,5 +98,15 @@ mod tests {
             ),
             Err(crate::MatchError::UnknownDeck)
         ));
+        let names = MagicMatch::commander_names();
+        let (commander_host, _) =
+            build_host(GameFormat::CommanderOneVsOne, &names, 7).expect("commander decks");
+        let mut commander_host = commander_host;
+        let board = commander_host.snapshot(0);
+        assert!(board.players.iter().all(|player| player.life == 40));
+        assert!(board.players.iter().all(|player| player.command_zone.len() == 1));
+        assert!(
+            board.players.iter().all(|player| player.hand.len() == 7 && player.library.len() == 92)
+        );
     }
 }

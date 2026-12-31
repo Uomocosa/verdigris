@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::magic_match::{ManaOffer, OfferedMove};
+use crate::magic_match::{ChoiceOffer, ManaOffer, OfferedMove};
 use crate::{BoardSnapshot, EngineHost, GameFormat, MatchError, NumberedMove, View};
 
 pub struct MagicMatch {
@@ -42,7 +42,7 @@ impl MagicMatch {
     pub fn ready_deck_names(format: GameFormat) -> Vec<String> {
         match format {
             GameFormat::OneVsOne => vec!["Green-Red".to_owned(), "Blue-Black".to_owned()],
-            GameFormat::CommanderOneVsOne => Vec::new(),
+            GameFormat::CommanderOneVsOne => Self::commander_names(),
         }
     }
 }
@@ -96,12 +96,157 @@ impl MagicMatch {
     ) -> String {
     }
 
+    pub(crate) fn choice_moves(
+        &mut self,
+        seat: u32,
+        board: &BoardSnapshot,
+    ) -> (Vec<NumberedMove>, Vec<OfferedMove>) {
+    }
+
+    pub(crate) fn tap_for_cast(
+        &mut self,
+        seat: u32,
+        spell: bevy::prelude::Entity,
+    ) -> Result<(), MatchError> {
+    }
+
+    pub(crate) fn color_identity(
+        definition: &verdigris_rule_engine::cards::CardDefinition,
+    ) -> Vec<verdigris_rule_engine::cards::Color> {
+    }
+
+    pub(crate) fn commander_pool(
+        identity: &[verdigris_rule_engine::cards::Color],
+        excluded: &str,
+    ) -> Vec<verdigris_rule_engine::cards::CardDefinition> {
+    }
+
+    pub(crate) fn commander_names() -> Vec<String> {}
+
+    pub(crate) fn commander_deck(
+        name: &str,
+        seed: u64,
+        seat: usize,
+    ) -> Result<
+        (
+            verdigris_rule_engine::cards::CardDefinition,
+            Vec<verdigris_rule_engine::cards::CardDefinition>,
+        ),
+        MatchError,
+    > {
+    }
+
+    pub(crate) fn pick_offers(
+        &self,
+        board: &BoardSnapshot,
+        pick: &verdigris_rule_engine::actions::PickChoice,
+        legal: &verdigris_rule_engine::actions::LegalActions,
+    ) -> Vec<ChoiceOffer> {
+    }
+
+    pub(crate) fn damage_offers(
+        &self,
+        board: &BoardSnapshot,
+        damage: &verdigris_rule_engine::actions::CombatDamageChoice,
+    ) -> Vec<ChoiceOffer> {
+    }
+
+    pub(crate) fn mode_offers(
+        &self,
+        board: &BoardSnapshot,
+        modes: &verdigris_rule_engine::actions::ModeChoice,
+        legal: &verdigris_rule_engine::actions::LegalActions,
+    ) -> Vec<ChoiceOffer> {
+    }
+
+    pub(crate) fn number_offers(
+        &self,
+        board: &BoardSnapshot,
+        number: &verdigris_rule_engine::actions::NumberChoice,
+        legal: &verdigris_rule_engine::actions::LegalActions,
+    ) -> Vec<ChoiceOffer> {
+    }
+
+    pub(crate) fn legal_offers(
+        &self,
+        board: &BoardSnapshot,
+        seat: u32,
+        legal: &verdigris_rule_engine::actions::LegalActions,
+    ) -> (Vec<ChoiceOffer>, bool, bool) {
+    }
+
+    pub(crate) fn combat_offers(
+        &self,
+        board: &BoardSnapshot,
+        legal: &verdigris_rule_engine::actions::LegalActions,
+    ) -> Vec<ChoiceOffer> {
+    }
+
+    pub(crate) fn thing_name(
+        &self,
+        board: &BoardSnapshot,
+        entity: bevy::prelude::Entity,
+    ) -> String {
+    }
+
+    pub(crate) fn perform_selected(
+        &mut self,
+        seat: u32,
+        amounts: &[u32],
+        selected: &[OfferedMove],
+    ) -> Result<(), MatchError> {
+    }
+
+    pub(crate) fn mana_plan(
+        &self,
+        board: &BoardSnapshot,
+        seat: u32,
+        cost: &[verdigris_rule_engine::cards::ManaSymbol],
+    ) -> Result<
+        Vec<(
+            bevy::prelude::Entity,
+            verdigris_rule_engine::cards::ManaType,
+        )>,
+        MatchError,
+    > {
+    }
+
+    pub(crate) fn refusal(&self, rejected: verdigris_rule_engine::actions::Rejected) -> MatchError {
+    }
+
+    pub(crate) fn choice_action(
+        &self,
+        kind: &str,
+        amounts: &[u32],
+        selected: &[OfferedMove],
+    ) -> Result<verdigris_rule_engine::actions::Action, MatchError> {
+    }
+
+    pub(crate) fn spell_cost(
+        &self,
+        board: &BoardSnapshot,
+        seat: u32,
+        spell: bevy::prelude::Entity,
+    ) -> Option<Vec<verdigris_rule_engine::cards::ManaSymbol>> {
+    }
+
+    pub(crate) fn commander_pool_from(
+        definitions: &[verdigris_rule_engine::cards::CardDefinition],
+        identity: &[verdigris_rule_engine::cards::Color],
+        excluded: &str,
+    ) -> Vec<verdigris_rule_engine::cards::CardDefinition> {
+    }
+
     pub(crate) const fn next_random(state: &mut u64) -> u64 {}
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::{GameFormat, MagicMatch, MoveKind};
+    use verdigris_rule_engine::actions;
+    use verdigris_rule_engine::turns;
+
+    use crate::magic_match::PreparedMove;
+    use crate::{GameFormat, MagicMatch, MoveKind, View};
 
     #[test]
     fn test_usage() {
@@ -155,6 +300,109 @@ mod tests {
             assert!(
                 after.revision > revision,
                 "a taken move raises the revision"
+            );
+        }
+    }
+
+    #[test]
+    fn a_seeded_random_player_reaches_the_end_or_the_turn_limit_in_each_format() {
+        let play_random = |format: GameFormat, decks: Vec<String>| -> (bool, bool, u32) {
+            let mut game = MagicMatch::new(format, &decks, 42).expect("a ready game");
+            let mut state = 99_u64;
+            let mut steps = 0_u32;
+            let subset = |numbers: Vec<u32>, minimum: u32, maximum: u32, state: &mut u64| {
+                let span = u64::from(maximum.saturating_sub(minimum)).saturating_add(1);
+                let wanted = minimum
+                    + u32::try_from(MagicMatch::next_random(state).rem_euclid(span)).unwrap_or(0);
+                let mut shuffled = numbers;
+                shuffled.sort_by_key(|_| MagicMatch::next_random(state));
+                shuffled
+                    .into_iter()
+                    .take(usize::try_from(wanted).unwrap_or(0))
+                    .collect::<Vec<u32>>()
+            };
+            let kind_numbers = |view: &View, kind: MoveKind| {
+                view.moves
+                    .iter()
+                    .filter(|candidate| candidate.kind == kind)
+                    .map(|candidate| candidate.number)
+                    .collect::<Vec<u32>>()
+            };
+            let mut stalled = false;
+            'outer: for _ in 0..12_u32 {
+                for seat in [0_u32, 1] {
+                    let view = game.view(seat);
+                    if view.is_game_over {
+                        break 'outer;
+                    }
+                    let real: Vec<u32> = view
+                        .moves
+                        .iter()
+                        .filter(|candidate| candidate.kind != MoveKind::Concede)
+                        .map(|candidate| candidate.number)
+                        .collect();
+                    if real.is_empty() {
+                        continue;
+                    }
+                    let pending = game.host.game.pending_choice();
+                    let range = match &pending {
+                        Some(actions::Choice::Pick(pick)) => Some((pick.count.min, pick.count.max)),
+                        Some(actions::Choice::Modes(modes)) => {
+                            Some((modes.count.min, modes.count.max))
+                        }
+                        _ => None,
+                    };
+                    let (numbers, amounts): (Vec<u32>, Vec<u32>) = if let Some(
+                        actions::Choice::CombatDamage(damage),
+                    ) = &pending
+                    {
+                        damage.needed.iter().filter_map(|required| game.offered[usize::try_from(seat).unwrap_or(0)].iter().find(|candidate| matches!(candidate.prepared, PreparedMove::Damage { source, .. } if source == required.source)).map(|found| (found.number, required.amount))).unzip()
+                    } else if matches!(&pending, Some(actions::Choice::Replacement(_)))
+                        || matches!(&pending, Some(actions::Choice::Pick(pick)) if *pick.id == *verdigris_rule_engine::ORDER_TRIGGERS)
+                    {
+                        stalled = true;
+                        break 'outer;
+                    } else if let Some((minimum, maximum)) = range {
+                        (subset(real, minimum, maximum, &mut state), Vec::new())
+                    } else if pending.is_none()
+                        && view.step == turns::Step::DeclareAttackers
+                        && view.priority_seat == Some(seat)
+                    {
+                        let attackers: Vec<u32> = kind_numbers(&view, MoveKind::Attacker);
+                        let count = u32::try_from(attackers.len()).unwrap_or(0);
+                        (subset(attackers, 0, count, &mut state), Vec::new())
+                    } else if pending.is_none()
+                        && view.step == turns::Step::DeclareBlockers
+                        && view.priority_seat == Some(seat)
+                    {
+                        let mut seen_blockers: Vec<bevy::prelude::Entity> = Vec::new();
+                        let mut first_per_blocker: Vec<u32> = Vec::new();
+                        for candidate in &game.offered[usize::try_from(seat).unwrap_or(0)] {
+                            if let PreparedMove::Blocker(assignment) = candidate.prepared
+                                && !seen_blockers.contains(&assignment.blocker)
+                            {
+                                seen_blockers.push(assignment.blocker);
+                                first_per_blocker.push(candidate.number);
+                            }
+                        }
+                        let count = u32::try_from(first_per_blocker.len()).unwrap_or(0);
+                        (subset(first_per_blocker, 0, count, &mut state), Vec::new())
+                    } else {
+                        (subset(real, 1, 1, &mut state), Vec::new())
+                    };
+                    game.take(seat, view.revision, &numbers, &amounts).unwrap_or_else(|error| panic!("{format:?} seat {seat} moves {numbers:?} amounts {amounts:?} refused: {error}; moves: {:?}", view.moves));
+                    steps = steps.saturating_add(1);
+                    break;
+                }
+            }
+            (game.view(0).is_game_over, stalled, steps)
+        };
+        for format in [GameFormat::OneVsOne, GameFormat::CommanderOneVsOne] {
+            let decks = MagicMatch::ready_deck_names(format);
+            let (ended, stalled, steps) = play_random(format, decks);
+            assert!(
+                ended || steps >= 12,
+                "{format:?} ended={ended} stalled={stalled} steps={steps}"
             );
         }
     }
