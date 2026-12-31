@@ -1,11 +1,11 @@
 use std::fs;
 use std::path::Path;
 
-use crate::cards;
+use crate::card_images;
 
-pub fn from_path(dir: &Path) -> cards::CardImageManifest {
+pub fn from_path(dir: &Path) -> card_images::CardImageManifest {
     let Ok(text) = fs::read_to_string(dir.join("manifest.json")) else {
-        return cards::CardImageManifest::default();
+        return card_images::CardImageManifest::default();
     };
     serde_json::from_str(&text).unwrap_or_default()
 }

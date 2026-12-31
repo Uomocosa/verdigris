@@ -1,9 +1,9 @@
-use crate::cards;
+use crate::card_images;
 
 pub fn record_printed(
-    manifest: &mut cards::CardImageManifest,
+    manifest: &mut card_images::CardImageManifest,
     name: &str,
-    printed: &cards::PrintedCard,
+    printed: &card_images::PrintedCard,
 ) {
     let Some(id) = manifest.names.get(name).cloned() else {
         return;
@@ -20,19 +20,19 @@ pub fn record_printed(
 
 #[cfg(test)]
 mod tests {
-    use crate::cards::{self, PrintedCard};
+    use crate::card_images::{self, PrintedCard};
 
     use super::record_printed;
 
     #[test]
     fn test_usage() {
-        let image = cards::FetchedCardImage {
+        let image = card_images::FetchedCardImage {
             id: "scryfall-id".to_owned(),
             artist: None,
             printed: None,
             art_crop: Vec::new(),
         };
-        let mut manifest = cards::CardImageManifest::default();
+        let mut manifest = card_images::CardImageManifest::default();
         manifest.record_fetch("Grizzly Bears", &image, 100);
         assert_eq!(manifest.printed_for("Grizzly Bears"), None);
         let printed = PrintedCard {

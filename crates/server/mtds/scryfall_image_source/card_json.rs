@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-use crate::cards::{ImageFetchError, ScryfallImageSource};
+use crate::card_images::{ImageFetchError, ScryfallImageSource};
 
 #[cfg(not(target_family = "wasm"))]
 pub fn card_json(
@@ -8,8 +8,8 @@ pub fn card_json(
     url: &str,
     exact: Option<&str>,
 ) -> Result<Value, ImageFetchError> {
-    let mut request = source
-        .client
+    let client = source.http_client().ok_or(ImageFetchError::Unavailable)?;
+    let mut request = client
         .get(url)
         .header("User-Agent", &source.user_agent)
         .header("Accept", "application/json");

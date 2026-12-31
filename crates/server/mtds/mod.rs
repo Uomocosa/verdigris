@@ -1,3 +1,5 @@
+pub mod card_image_downloader;
+pub mod card_image_manifest;
 pub mod card_snapshot;
 pub mod card_view;
 pub mod engine_host;
@@ -6,6 +8,7 @@ pub mod lobby;
 pub mod magic_match;
 pub mod open_question;
 pub mod player_view;
+pub mod scryfall_image_source;
 pub mod server;
 pub mod tailscale;
 pub mod view;

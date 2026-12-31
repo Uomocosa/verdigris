@@ -5,14 +5,14 @@ use std::path::Path;
 use atomic_delegate_macros::atomic_delegates;
 use serde::{Deserialize, Serialize};
 
-use crate::cards;
+use crate::card_images;
 
 mod manifest_types {
     use std::collections::BTreeMap;
 
     use serde::{Deserialize, Serialize};
 
-    use crate::cards::PrintedCard;
+    use crate::card_images::PrintedCard;
 
     #[derive(Debug, Default, Deserialize, Serialize)]
     pub struct ManifestEntry {
@@ -63,7 +63,7 @@ impl CardImageManifest {
     }
 
     #[must_use]
-    pub fn printed_for(&self, name: &str) -> Option<cards::PrintedCard> {
+    pub fn printed_for(&self, name: &str) -> Option<card_images::PrintedCard> {
         let id = self.names.get(name)?;
         self.entries.get(id)?.printed.clone()
     }
@@ -72,6 +72,8 @@ impl CardImageManifest {
 #[rustfmt::skip]
 impl CardImageManifest {
     #[must_use] pub fn has_printed(&self, name: &str) -> bool { self.printed_for(name).is_some() }
+    #[must_use] pub fn id_for(&self, name: &str) -> Option<String> { self.names.get(name).cloned() }
+    #[must_use] pub fn is_negative(&self, name: &str, now: u64) -> bool { self.negative_names.get(name).is_some_and(|until| *until > now) }
     pub fn record_not_found(&mut self, name: &str, now: u64) { self.negative_names.insert(name.to_owned(), now.saturating_add(86_400)); }
     pub fn record_failure(&mut self, name: &str, now: u64) { self.failed_names.insert(name.to_owned(), now.saturating_add(300)); }
 }
@@ -81,21 +83,21 @@ impl CardImageManifest {
     #[must_use]
     pub fn is_blocked(&self, name: &str, now: u64) -> bool {}
 
-    pub fn record_fetch(&mut self, name: &str, image: &cards::FetchedCardImage, now: u64) {}
+    pub fn record_fetch(&mut self, name: &str, image: &card_images::FetchedCardImage, now: u64) {}
 
-    pub fn record_printed(&mut self, name: &str, printed: &cards::PrintedCard) {}
+    pub fn record_printed(&mut self, name: &str, printed: &card_images::PrintedCard) {}
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::card_images;
 
     use super::CardImageManifest;
 
     #[test]
     fn test_usage() {
         let dir = tempfile::tempdir().unwrap();
-        let image = cards::FetchedCardImage {
+        let image = card_images::FetchedCardImage {
             id: "scryfall-id".to_owned(),
             artist: Some("D. J. Cleland-Hura".to_owned()),
             printed: None,

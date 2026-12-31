@@ -18,12 +18,16 @@ bevy.workspace = true
 derive_more = { workspace = true, features = ["deref"] }
 postcard.workspace = true
 serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+thiserror.workspace = true
 verdigris-rule-engine = { path = "../rule-engine", features = ["testing"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 axum = { version = "=0.8.9", features = ["ws"] }
+reqwest.workspace = true
 tokio = { version = "=1.54.1", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 futures.workspace = true
+tempfile.workspace = true
 tokio-tungstenite = "=0.29.0"

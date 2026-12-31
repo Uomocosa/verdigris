@@ -7,8 +7,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize};
 use atomic_delegate_macros::atomic_delegates;
 
 use crate::{
-    ClientMessage, Command, ConnState, CreatedGame, EventSender, FunnelStart, GameEvent, Lobby,
-    Outbox, PageResponse, ServerMessage, WebResponse, WebSocketConnection,
+    CardImageDownloader, ClientMessage, Command, ConnState, CreatedGame, EventSender, FunnelStart,
+    GameEvent, Lobby, Outbox, PageResponse, ServerMessage, WebResponse, WebSocketConnection,
 };
 
 #[derive(Clone)]
@@ -21,11 +21,20 @@ pub struct Server {
     pub(crate) stopping: std::sync::Arc<AtomicBool>,
     pub(crate) events: std::sync::Arc<Mutex<Option<EventSender>>>,
     pub(crate) next_connection_id: std::sync::Arc<AtomicU64>,
+    pub(crate) card_images: std::sync::Arc<CardImageDownloader>,
 }
 
 #[atomic_delegates]
 impl Server {
     pub fn from_parts(secret: String, page_dir: PathBuf, cards_dir: PathBuf) -> Self {}
+
+    pub fn from_parts_with_card_images(
+        secret: String,
+        page_dir: PathBuf,
+        cards_dir: PathBuf,
+        card_images: std::sync::Arc<CardImageDownloader>,
+    ) -> Self {
+    }
 }
 
 #[rustfmt::skip]
@@ -50,6 +59,14 @@ impl Server {
     }
 
     pub fn card_file(&self, name: &str) -> PageResponse {}
+
+    pub fn card_picture(&self, name: &str) -> PageResponse {}
+
+    pub fn printed_card(&self, name: &str) -> PageResponse {}
+
+    pub fn queue_card_images(&self, names: &[String]) {}
+
+    pub fn queue_cards_for_game(&self, code: &str) {}
 
     pub fn content_type_for(name: &str) -> String {}
 
@@ -92,6 +109,22 @@ impl Server {
         message: ClientMessage,
         outbox: &Outbox,
     ) -> Vec<ServerMessage> {
+    }
+}
+
+#[rustfmt::skip]
+impl Server {
+    #[must_use] pub(crate) fn is_known_card(name: &str) -> bool {
+        verdigris_rule_engine::testing::ALL_CARDS.iter().any(|candidate| *candidate.name == name)
+    }
+}
+
+impl Server {
+    #[must_use]
+    pub(crate) fn now_secs() -> u64 {
+        let now = std::time::SystemTime::now();
+        let since_epoch = now.duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+        since_epoch.as_secs()
     }
 }
 

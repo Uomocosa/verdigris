@@ -1,22 +1,21 @@
 use std::net::TcpListener;
 use std::process::ExitCode;
 
+#[cfg(not(target_family = "wasm"))]
+use crate::PageResponse;
 use crate::Server;
 
 #[cfg(not(target_family = "wasm"))]
 pub async fn serve_on(server: &Server, listener: TcpListener) -> ExitCode {
-    use std::sync::atomic::Ordering;
-
+    use crate::GameEvent;
+    use crate::web::constants::{EVENT_CAPACITY, MAX_CONNECTIONS, MAX_MESSAGE_BYTES};
     use axum::Router;
     use axum::extract::ws::WebSocketUpgrade;
     use axum::extract::{Path, State};
     use axum::http::{HeaderMap, StatusCode};
     use axum::response::IntoResponse;
     use axum::routing::get;
-
-    use crate::GameEvent;
-    use crate::web::constants::{EVENT_CAPACITY, MAX_CONNECTIONS, MAX_MESSAGE_BYTES};
-
+    use std::sync::atomic::Ordering;
     if listener.set_nonblocking(true).is_err() {
         eprintln!("verdigris-server: could not listen on the given socket");
         return ExitCode::FAILURE;
@@ -27,47 +26,37 @@ pub async fn serve_on(server: &Server, listener: TcpListener) -> ExitCode {
     };
     let (events_tx, mut events_rx) = tokio::sync::mpsc::channel::<GameEvent>(EVENT_CAPACITY);
     server.set_events_sender(Some(events_tx));
-    let dispatcher_server = server.clone();
+    let dispatcher = server.clone();
     tokio::spawn(async move {
         while let Some(event) = events_rx.recv().await {
-            dispatcher_server.handle_game_event(event);
+            dispatcher.handle_game_event(event);
         }
     });
     server.spawn_idle_cleanup();
-    let accept_headers = |headers: &HeaderMap| {
-        let does_accept_gzip = headers
+    let page = |shared: &Server, file: &str, headers: &HeaderMap| {
+        let gzip = headers
             .get("accept-encoding")
             .is_some_and(|value| value.to_str().unwrap_or_default().contains("gzip"));
-        let if_none_match =
-            headers.get("if-none-match").and_then(|value| value.to_str().ok()).map(str::to_owned);
-        (does_accept_gzip, if_none_match)
+        let etag = headers.get("if-none-match").and_then(|v| v.to_str().ok()).map(str::to_owned);
+        Server::respond_to(shared.page_file(file, gzip, etag.as_deref()))
     };
     let index_handler = move |State(shared): State<Server>, headers: HeaderMap| async move {
-        let (does_accept_gzip, if_none_match) = accept_headers(&headers);
-        Server::respond_to(shared.page_file(
-            "index.html",
-            does_accept_gzip,
-            if_none_match.as_deref(),
-        ))
-    };
-    let game_handler = move |State(shared): State<Server>,
-                             Path(_code): Path<String>,
-                             headers: HeaderMap| async move {
-        let (does_accept_gzip, if_none_match) = accept_headers(&headers);
-        Server::respond_to(shared.page_file(
-            "index.html",
-            does_accept_gzip,
-            if_none_match.as_deref(),
-        ))
+        page(&shared, "index.html", &headers)
     };
     let file_handler = move |State(shared): State<Server>,
                              Path(file): Path<String>,
                              headers: HeaderMap| async move {
-        let (does_accept_gzip, if_none_match) = accept_headers(&headers);
-        Server::respond_to(shared.page_file(&file, does_accept_gzip, if_none_match.as_deref()))
+        page(&shared, &file, &headers)
     };
-    let card_handler = |State(shared): State<Server>, Path(file): Path<String>| async move {
-        Server::respond_to(shared.card_file(&file))
+    let by_name = |pick: fn(&Server, &str) -> PageResponse| {
+        move |State(shared): State<Server>, Path(name): Path<String>| async move {
+            Server::respond_to(pick(&shared, &name))
+        }
+    };
+    let by_game_name = |pick: fn(&Server, &str) -> PageResponse| {
+        move |State(shared): State<Server>, Path((_code, name)): Path<(String, String)>| async move {
+            Server::respond_to(pick(&shared, &name))
+        }
     };
     let socket_handler = |upgrade: WebSocketUpgrade, State(shared): State<Server>| async move {
         if shared.connections.load(Ordering::SeqCst) >= MAX_CONNECTIONS {
@@ -80,12 +69,28 @@ pub async fn serve_on(server: &Server, listener: TcpListener) -> ExitCode {
         })
     };
     let secret = server.secret.clone();
+    let cards = format!("/{secret}/cards");
+    let by_card_name = format!("{cards}/by-name/{{name}}");
+    let game_by_name = format!("/{secret}/game/{{code}}/cards/by-name/{{name}}");
     let router = Router::new()
         .route(&format!("/{secret}"), get(index_handler))
         .route(&format!("/{secret}/"), get(index_handler))
-        .route(&format!("/{secret}/game/{{code}}"), get(game_handler))
+        .route(&format!("/{secret}/game/{{code}}"), get(index_handler))
         .route(&format!("/{secret}/socket"), get(socket_handler))
-        .route(&format!("/{secret}/cards/{{file}}"), get(card_handler))
+        .route(
+            &format!("{cards}/{{file}}"),
+            get(by_name(Server::card_file)),
+        )
+        .route(&by_card_name, get(by_name(Server::card_picture)))
+        .route(
+            &format!("{by_card_name}/printed"),
+            get(by_name(Server::printed_card)),
+        )
+        .route(&game_by_name, get(by_game_name(Server::card_picture)))
+        .route(
+            &format!("{game_by_name}/printed"),
+            get(by_game_name(Server::printed_card)),
+        )
         .route(&format!("/{secret}/{{file}}"), get(file_handler))
         .fallback(|| async { StatusCode::NOT_FOUND })
         .with_state(server.clone());
@@ -101,7 +106,6 @@ pub async fn serve_on(server: &Server, listener: TcpListener) -> ExitCode {
         }
     }
 }
-
 #[cfg(target_family = "wasm")]
 pub async fn serve_on(_server: &Server, _listener: TcpListener) -> ExitCode {
     ExitCode::FAILURE
@@ -393,6 +397,276 @@ mod tests {
             }
         }
         assert!(server.lobby.waiting_games().iter().all(|game| game.code != crashed_code));
+        server.request_shutdown();
+        let _outcome = tokio::time::timeout(std::time::Duration::from_secs(10), handle).await;
+    }
+    #[tokio::test]
+    async fn card_pictures_download_once_and_then_are_served() {
+        use std::sync::{Arc, Mutex};
+
+        use crate::card_images;
+        use crate::{CardImageDownloader, FetchedCardImage, PrintedCard};
+
+        fn bears_printed() -> PrintedCard {
+            PrintedCard {
+                oracle_text: String::new(),
+                flavor_text: None,
+                collector_number: "268".to_owned(),
+                set_code: "10e".to_owned(),
+                rarity: "common".to_owned(),
+                artist: Some("D. J. Cleland-Hura".to_owned()),
+                year: 2007,
+                set_symbol_svg: None,
+            }
+        }
+        let page_dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            page_dir.path().join("index.html"),
+            "<html>verdigris page</html>",
+        )
+        .expect("index");
+        let cards_dir = tempfile::tempdir().unwrap();
+        let downloads = Arc::new(Mutex::new(Vec::<String>::new()));
+        let recorded = Arc::clone(&downloads);
+        let source: Arc<dyn card_images::traits::image_source::ImageSource> =
+            Arc::new(move |name: &str| {
+                recorded.lock().unwrap().push(name.to_owned());
+                Ok(FetchedCardImage {
+                    id: "bears-id".to_owned(),
+                    artist: Some("D. J. Cleland-Hura".to_owned()),
+                    printed: Some(bears_printed()),
+                    art_crop: b"jpeg bytes".to_vec(),
+                })
+            });
+        let downloader = Arc::new(CardImageDownloader::new(
+            cards_dir.path().to_path_buf(),
+            source,
+            Arc::new(|_| {}),
+        ));
+        let secret = "testsecret1234567890abcd".to_owned();
+        let server = Server::from_parts_with_card_images(
+            secret.clone(),
+            page_dir.path().to_path_buf(),
+            cards_dir.path().to_path_buf(),
+            downloader,
+        );
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("binding");
+        let address = listener.local_addr().expect("the address");
+        let serving = server.clone();
+        let handle = tokio::spawn(async move { serving.serve_on(listener).await });
+        let fetch = |path: String| async move {
+            let mut stream = tokio::net::TcpStream::connect(address).await.expect("connecting");
+            let request =
+                format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+            stream.write_all(request.as_bytes()).await.expect("writing the request");
+            let mut response = String::new();
+            stream.read_to_string(&mut response).await.expect("reading the response");
+            response
+        };
+        let first = fetch(format!("/{secret}/cards/by-name/Grizzly%20Bears")).await;
+        assert!(first.starts_with("HTTP/1.1 202"), "missing card: {first}");
+        let mut picture_response = String::new();
+        for _attempt in 0..100 {
+            picture_response = fetch(format!("/{secret}/cards/by-name/Grizzly%20Bears")).await;
+            if picture_response.starts_with("HTTP/1.1 200") {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert!(
+            picture_response.starts_with("HTTP/1.1 200"),
+            "downloaded: {picture_response}"
+        );
+        assert!(picture_response.contains("jpeg bytes"));
+        let game_relative =
+            fetch(format!("/{secret}/game/TEST/cards/by-name/Grizzly%20Bears")).await;
+        assert!(
+            game_relative.starts_with("HTTP/1.1 200"),
+            "game route: {game_relative}"
+        );
+        let printed = fetch(format!("/{secret}/cards/by-name/Grizzly%20Bears/printed")).await;
+        assert!(
+            printed.starts_with("HTTP/1.1 200"),
+            "printed card: {printed}"
+        );
+        assert!(printed.contains("10e"));
+        assert_eq!(
+            downloads
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|name| name.as_str() == "Grizzly Bears")
+                .count(),
+            1
+        );
+        server.request_shutdown();
+        let _outcome = tokio::time::timeout(std::time::Duration::from_secs(10), handle).await;
+    }
+
+    #[tokio::test]
+    async fn a_desktop_written_card_file_is_served_without_a_download() {
+        use std::sync::{Arc, Mutex};
+
+        use crate::card_images;
+        use crate::{CardImageDownloader, CardImageManifest, FetchedCardImage, PrintedCard};
+
+        fn bears_printed() -> PrintedCard {
+            PrintedCard {
+                oracle_text: String::new(),
+                flavor_text: None,
+                collector_number: "268".to_owned(),
+                set_code: "10e".to_owned(),
+                rarity: "common".to_owned(),
+                artist: Some("D. J. Cleland-Hura".to_owned()),
+                year: 2007,
+                set_symbol_svg: None,
+            }
+        }
+        let page_dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            page_dir.path().join("index.html"),
+            "<html>verdigris page</html>",
+        )
+        .expect("index");
+        let cards_dir = tempfile::tempdir().unwrap();
+        let forest_dir = cards_dir.path().join("forest-id");
+        std::fs::create_dir_all(&forest_dir).expect("a forest image dir");
+        std::fs::write(forest_dir.join("art_crop.jpg"), b"forest jpeg").expect("forest art");
+        let mut saved = CardImageManifest::default();
+        saved.record_fetch(
+            "Forest",
+            &FetchedCardImage {
+                id: "forest-id".to_owned(),
+                artist: None,
+                printed: Some(bears_printed()),
+                art_crop: Vec::new(),
+            },
+            0,
+        );
+        saved.save(cards_dir.path());
+        let downloads = Arc::new(Mutex::new(Vec::<String>::new()));
+        let recorded = Arc::clone(&downloads);
+        let source: Arc<dyn card_images::traits::image_source::ImageSource> =
+            Arc::new(move |name: &str| {
+                recorded.lock().unwrap().push(name.to_owned());
+                Err(card_images::ImageFetchError::Unavailable)
+            });
+        let downloader = Arc::new(CardImageDownloader::new(
+            cards_dir.path().to_path_buf(),
+            source,
+            Arc::new(|_| {}),
+        ));
+        let secret = "testsecret1234567890abcd".to_owned();
+        let server = Server::from_parts_with_card_images(
+            secret.clone(),
+            page_dir.path().to_path_buf(),
+            cards_dir.path().to_path_buf(),
+            downloader,
+        );
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("binding");
+        let address = listener.local_addr().expect("the address");
+        let serving = server.clone();
+        let handle = tokio::spawn(async move { serving.serve_on(listener).await });
+        let fetch = |path: String| async move {
+            let mut stream = tokio::net::TcpStream::connect(address).await.expect("connecting");
+            let request =
+                format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+            stream.write_all(request.as_bytes()).await.expect("writing the request");
+            let mut response = String::new();
+            stream.read_to_string(&mut response).await.expect("reading the response");
+            response
+        };
+        let unknown = fetch(format!("/{secret}/cards/by-name/Not%20A%20Real%20Card")).await;
+        assert!(
+            unknown.starts_with("HTTP/1.1 404"),
+            "unknown card: {unknown}"
+        );
+        let desktop = fetch(format!("/{secret}/cards/by-name/Forest")).await;
+        assert!(
+            desktop.starts_with("HTTP/1.1 200"),
+            "desktop-written file: {desktop}"
+        );
+        assert!(desktop.contains("forest jpeg"));
+        let printed = fetch(format!("/{secret}/cards/by-name/Forest/printed")).await;
+        assert!(
+            printed.starts_with("HTTP/1.1 200"),
+            "printed card: {printed}"
+        );
+        assert!(printed.contains("10e"));
+        assert!(downloads.lock().unwrap().is_empty());
+        server.request_shutdown();
+        let _outcome = tokio::time::timeout(std::time::Duration::from_secs(10), handle).await;
+    }
+
+    #[tokio::test]
+    async fn a_failing_card_picture_stays_not_yet_without_crashing() {
+        use std::sync::{Arc, Mutex};
+
+        use crate::CardImageDownloader;
+        use crate::card_images;
+
+        let page_dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            page_dir.path().join("index.html"),
+            "<html>verdigris page</html>",
+        )
+        .expect("index");
+        let cards_dir = tempfile::tempdir().unwrap();
+        let downloads = Arc::new(Mutex::new(Vec::<String>::new()));
+        let recorded = Arc::clone(&downloads);
+        let source: Arc<dyn card_images::traits::image_source::ImageSource> =
+            Arc::new(move |name: &str| {
+                recorded.lock().unwrap().push(name.to_owned());
+                Err(card_images::ImageFetchError::Unavailable)
+            });
+        let downloader = Arc::new(CardImageDownloader::new(
+            cards_dir.path().to_path_buf(),
+            source,
+            Arc::new(|_| {}),
+        ));
+        let secret = "testsecret1234567890abcd".to_owned();
+        let server = Server::from_parts_with_card_images(
+            secret.clone(),
+            page_dir.path().to_path_buf(),
+            cards_dir.path().to_path_buf(),
+            Arc::clone(&downloader),
+        );
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("binding");
+        let address = listener.local_addr().expect("the address");
+        let serving = server.clone();
+        let handle = tokio::spawn(async move { serving.serve_on(listener).await });
+        let fetch = |path: String| async move {
+            let mut stream = tokio::net::TcpStream::connect(address).await.expect("connecting");
+            let request =
+                format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+            stream.write_all(request.as_bytes()).await.expect("writing the request");
+            let mut response = String::new();
+            stream.read_to_string(&mut response).await.expect("reading the response");
+            response
+        };
+        let failing = fetch(format!("/{secret}/cards/by-name/Lightning%20Bolt")).await;
+        assert!(
+            failing.starts_with("HTTP/1.1 202"),
+            "failing card: {failing}"
+        );
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while downloader.is_queued("Lightning Bolt") && std::time::Instant::now() < deadline {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        let failing_again = fetch(format!("/{secret}/cards/by-name/Lightning%20Bolt")).await;
+        assert!(
+            failing_again.starts_with("HTTP/1.1 202"),
+            "failed card again: {failing_again}"
+        );
+        assert_eq!(
+            downloads
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|name| name.as_str() == "Lightning Bolt")
+                .count(),
+            1
+        );
         server.request_shutdown();
         let _outcome = tokio::time::timeout(std::time::Duration::from_secs(10), handle).await;
     }

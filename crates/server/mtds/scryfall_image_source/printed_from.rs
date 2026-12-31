@@ -1,9 +1,9 @@
 use serde_json::Value;
 
-use crate::cards;
+use crate::card_images;
 
 #[cfg(not(target_family = "wasm"))]
-pub fn printed_from(metadata: &Value) -> cards::PrintedCard {
+pub fn printed_from(metadata: &Value) -> card_images::PrintedCard {
     let face = metadata.get("card_faces").and_then(|faces| faces.get(0));
     let text = |key: &str| {
         metadata
@@ -12,7 +12,7 @@ pub fn printed_from(metadata: &Value) -> cards::PrintedCard {
             .and_then(Value::as_str)
     };
     let flavor = text("flavor_text").filter(|flavor| !flavor.is_empty());
-    cards::PrintedCard {
+    card_images::PrintedCard {
         oracle_text: text("oracle_text").unwrap_or_default().to_owned(),
         flavor_text: flavor.map(str::to_owned),
         collector_number: metadata
@@ -34,8 +34,8 @@ pub fn printed_from(metadata: &Value) -> cards::PrintedCard {
 }
 
 #[cfg(target_family = "wasm")]
-pub fn printed_from(_metadata: &Value) -> cards::PrintedCard {
-    cards::PrintedCard {
+pub fn printed_from(_metadata: &Value) -> card_images::PrintedCard {
+    card_images::PrintedCard {
         oracle_text: String::new(),
         flavor_text: None,
         collector_number: String::new(),
@@ -51,7 +51,7 @@ pub fn printed_from(_metadata: &Value) -> cards::PrintedCard {
 mod tests {
     use serde_json::json;
 
-    use crate::cards;
+    use crate::card_images;
 
     use super::printed_from;
 
@@ -95,7 +95,7 @@ mod tests {
                 }
             ]
         });
-        let printed = cards::ScryfallImageSource::printed_from(&metadata);
+        let printed = card_images::ScryfallImageSource::printed_from(&metadata);
         assert_eq!(printed.oracle_text, "Front text.");
         assert_eq!(printed.flavor_text.as_deref(), Some("Front flavour."));
         assert_eq!(printed.artist.as_deref(), Some("Front Artist"));
@@ -110,7 +110,7 @@ mod tests {
             "rarity": "sparkly",
             "released_at": "2027-04-09"
         });
-        let printed = cards::ScryfallImageSource::printed_from(&metadata);
+        let printed = card_images::ScryfallImageSource::printed_from(&metadata);
         assert_eq!(printed.oracle_text, "");
         assert_eq!(printed.flavor_text, None);
         assert_eq!(printed.artist, None);

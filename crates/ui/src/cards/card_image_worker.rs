@@ -11,63 +11,20 @@ mod worker_types {
     use std::time::Duration;
 
     use futures::channel::mpsc::UnboundedSender;
-    use serde::{Deserialize, Serialize};
-    use thiserror::Error;
 
     use crate::cards;
-
-    #[derive(Debug, Error)]
-    pub enum ImageFetchError {
-        #[cfg(not(target_family = "wasm"))]
-        #[error("image request failed")]
-        Request {
-            #[source]
-            source: reqwest::Error,
-        },
-        #[error("image metadata was not valid JSON")]
-        Json {
-            #[source]
-            source: serde_json::Error,
-        },
-        #[error("Scryfall returned status {status}")]
-        Status {
-            status: u16,
-            retry_after_secs: Option<u64>,
-        },
-        #[error("no image URIs for {name}")]
-        MissingImages { name: String },
-    }
-
-    #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-    pub struct PrintedCard {
-        pub oracle_text: String,
-        pub flavor_text: Option<String>,
-        pub collector_number: String,
-        pub set_code: String,
-        #[serde(default)]
-        pub rarity: String,
-        pub artist: Option<String>,
-        pub year: u32,
-        pub set_symbol_svg: Option<String>,
-    }
-
-    pub struct FetchedCardImage {
-        pub id: String,
-        pub artist: Option<String>,
-        pub printed: Option<PrintedCard>,
-        pub art_crop: Vec<u8>,
-    }
 
     pub type ReadySenders = Arc<Mutex<Vec<UnboundedSender<cards::ImageReady>>>>;
 
     pub type Sleeper = Arc<dyn Fn(Duration) + Send + Sync>;
 }
 
-pub use worker_types::{FetchedCardImage, ImageFetchError, PrintedCard, ReadySenders, Sleeper};
+pub use verdigris_server::{FetchedCardImage, ImageFetchError, PrintedCard};
+pub use worker_types::{ReadySenders, Sleeper};
 
 pub struct CardImageWorker {
     pub(crate) cache_dir: PathBuf,
-    pub(crate) source: Arc<dyn cards::traits::image_source::ImageSource>,
+    pub(crate) source: Arc<dyn verdigris_server::card_images::traits::image_source::ImageSource>,
     pub(crate) requests: UnboundedReceiver<cards::CardImageRequest>,
     pub(crate) ready: ReadySenders,
     pub(crate) sleep: Sleeper,
@@ -76,7 +33,7 @@ pub struct CardImageWorker {
 impl CardImageWorker {
     pub fn new(
         cache_dir: PathBuf,
-        source: Arc<dyn cards::traits::image_source::ImageSource>,
+        source: Arc<dyn verdigris_server::card_images::traits::image_source::ImageSource>,
         requests: UnboundedReceiver<cards::CardImageRequest>,
         ready: ReadySenders,
         sleep: Sleeper,
@@ -103,7 +60,7 @@ mod tests {
     use futures::channel::mpsc::unbounded;
 
     use crate::cards;
-    use crate::cards::traits::image_source::ImageSource;
+    use verdigris_server::card_images::traits::image_source::ImageSource;
 
     #[test]
     fn test_usage() {

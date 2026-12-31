@@ -4,8 +4,8 @@ use std::sync::{Arc, Mutex, RwLock};
 use futures::channel::mpsc::unbounded;
 
 use crate::cards;
-use crate::cards::traits::image_source::ImageSource;
 use crate::settings;
+use verdigris_server::card_images::traits::image_source::ImageSource;
 
 pub fn from_worker_parts(
     download: settings::DownloadMode,
@@ -37,8 +37,8 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use crate::cards::FetchedCardImage;
-    use crate::cards::traits::image_source::ImageSource;
     use crate::settings::DownloadMode;
+    use verdigris_server::card_images::traits::image_source::ImageSource;
 
     use super::from_worker_parts;
 

@@ -20,7 +20,7 @@ pub fn try_from_card(card: &CardView, cache: &CardImageCache) -> Option<cards::C
         |data| data.oracle_text.lines().map(str::to_owned).collect(),
     );
     let pictures = Pictures {
-        art_jpeg: cards::CardPicture::art_jpeg(&art_path),
+        art_jpeg: cards::CardPicture::art_jpeg(&art_path).or_else(|| cache.art_bytes(&name)),
         set_symbol_svg: printed.as_ref().and_then(|data| data.set_symbol_svg.clone()),
         mana_symbols_dir: PathBuf::from(cards::SYMBOL_ASSET_DIR),
     };

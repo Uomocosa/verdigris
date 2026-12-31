@@ -22,7 +22,10 @@ pub fn on_client_message(
             };
             match server.lobby.create_game(format, deck, outbox.clone(), conn.connection_id, events)
             {
-                Ok(created) => server.joined_reply(conn, created),
+                Ok(created) => {
+                    server.queue_cards_for_game(&created.code);
+                    server.joined_reply(conn, created)
+                }
                 Err(text) => refused(text),
             }
         }
@@ -33,7 +36,10 @@ pub fn on_client_message(
                 );
             }
             match server.lobby.join_game(&code, deck, outbox.clone(), conn.connection_id) {
-                Ok(created) => server.joined_reply(conn, created),
+                Ok(created) => {
+                    server.queue_cards_for_game(&created.code);
+                    server.joined_reply(conn, created)
+                }
                 Err(text) => refused(text),
             }
         }

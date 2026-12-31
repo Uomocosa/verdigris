@@ -29,8 +29,8 @@ pub use basic::constants::{LIST_LINE_HEIGHT, PORTRAIT_LIST_LINE_HEIGHT};
 pub use board_view::BoardView;
 pub use cards::{
     CardImageCache, CardImageKind, CardImageManifest, CardImageRequest, CardImageWorker,
-    FetchedCardImage, ImageFetchError, ImageReady, PrintedCard, STACK_CARD_WIDTH,
-    ScryfallImageSource, StackCard, TiltedImage,
+    FetchedCardImage, ImageFetchError, ImageReady, PrintedCard, RemoteImageSource,
+    STACK_CARD_WIDTH, ScryfallImageSource, StackCard, TiltedImage,
 };
 pub use layout::{BoardLayout, Corner, FieldRow, FieldSlot, Orientation};
 pub use motion::{

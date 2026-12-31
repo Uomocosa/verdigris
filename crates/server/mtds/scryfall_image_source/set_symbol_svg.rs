@@ -3,10 +3,13 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use crate::cards;
+use crate::card_images;
 
 #[cfg(not(target_family = "wasm"))]
-pub fn set_symbol_svg(source: &cards::ScryfallImageSource, metadata: &Value) -> Option<String> {
+pub fn set_symbol_svg(
+    source: &card_images::ScryfallImageSource,
+    metadata: &Value,
+) -> Option<String> {
     let set_code = metadata.get("set")?.as_str()?.to_owned();
     if let Ok(icons) = source.set_icons.lock()
         && let Some(icon) = icons.get(&set_code)
@@ -15,7 +18,7 @@ pub fn set_symbol_svg(source: &cards::ScryfallImageSource, metadata: &Value) -> 
     }
     let get = |url: &str, accept: &str| {
         let response = source
-            .client
+            .http_client()?
             .get(url)
             .header("User-Agent", &source.user_agent)
             .header("Accept", accept)
@@ -41,7 +44,10 @@ pub fn set_symbol_svg(source: &cards::ScryfallImageSource, metadata: &Value) -> 
 }
 
 #[cfg(target_family = "wasm")]
-pub fn set_symbol_svg(_source: &cards::ScryfallImageSource, _metadata: &Value) -> Option<String> {
+pub fn set_symbol_svg(
+    _source: &card_images::ScryfallImageSource,
+    _metadata: &Value,
+) -> Option<String> {
     let _ = _source;
     None
 }
@@ -53,13 +59,13 @@ mod tests {
 
     use serde_json::json;
 
-    use crate::cards;
+    use crate::card_images;
 
     use super::set_symbol_svg;
 
     #[test]
     fn test_usage() {
-        let mut source = cards::ScryfallImageSource::try_new().unwrap();
+        let mut source = card_images::ScryfallImageSource::try_new().unwrap();
         source.set_icons = Mutex::new(BTreeMap::from([(
             "10e".to_owned(),
             Some("<svg>cached</svg>".to_owned()),
@@ -74,7 +80,7 @@ mod tests {
         let without_icon_uri = json!({ "set": "zzz" });
         assert_eq!(set_symbol_svg(&source, &without_icon_uri), None);
         assert_eq!(
-            cards::ScryfallImageSource::set_symbol_svg(&source, &metadata).as_deref(),
+            card_images::ScryfallImageSource::set_symbol_svg(&source, &metadata).as_deref(),
             Some("<svg>cached</svg>")
         );
     }

@@ -1,23 +1,12 @@
-use std::fs;
-use std::path::Path;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
-
 use futures::StreamExt as _;
 
-use crate::cards;
+use verdigris_server::CardImageDownloader;
 
-const REQUEST_SPACING_MS: u64 = 500;
-const MAX_RETRY_AFTER_SECS: u64 = 60;
+use crate::cards;
 
 pub fn start(mut worker: cards::CardImageWorker) {
     let _ = std::thread::Builder::new().name("verdigris-card-images".to_owned()).spawn(move || {
         let mut manifest = cards::CardImageManifest::from(worker.cache_dir.as_path());
-        let write_image = |dir: &Path, file_name: &str, bytes: &[u8]| -> std::io::Result<()> {
-            fs::create_dir_all(dir)?;
-            let temp = dir.join(format!("{file_name}.tmp"));
-            fs::write(&temp, bytes)?;
-            fs::rename(temp, dir.join(file_name))
-        };
         let notify = |name: &str| {
             if let Ok(senders) = worker.ready.lock() {
                 for sender in senders.iter() {
@@ -30,73 +19,15 @@ pub fn start(mut worker: cards::CardImageWorker) {
         };
         while let Some(request) = futures::executor::block_on(worker.requests.next()) {
             let name = request.as_str().to_owned();
-            let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
-            if manifest.is_blocked(&name, now) {
-                continue;
-            }
-            let known_id = manifest.names.get(name.as_str()).cloned();
-            let printed_only = known_id.is_some() && !manifest.has_printed(&name);
-            for attempt in 0..2 {
-                (worker.sleep)(Duration::from_millis(REQUEST_SPACING_MS));
-                let fetched = if printed_only {
-                    worker.source.fetch_printed(&name, known_id.as_deref().unwrap_or_default())
-                } else {
-                    worker.source.fetch(&name)
-                };
-                match fetched {
-                    Ok(image) if printed_only => {
-                        if Some(image.id.as_str()) == known_id.as_deref()
-                            && let Some(printed) = &image.printed
-                        {
-                            manifest.record_printed(&name, printed);
-                            manifest.save(&worker.cache_dir);
-                            notify(&name);
-                        }
-                        break;
-                    }
-                    Ok(image) => {
-                        let dir = worker.cache_dir.join(&image.id);
-                        let art_crop = write_image(&dir, "art_crop.jpg", &image.art_crop);
-                        let now = SystemTime::now()
-                            .duration_since(UNIX_EPOCH)
-                            .unwrap_or_default()
-                            .as_secs();
-                        if art_crop.is_ok() {
-                            manifest.record_fetch(&name, &image, now);
-                            manifest.save(&worker.cache_dir);
-                            notify(&name);
-                        } else {
-                            manifest.record_failure(&name, now);
-                            manifest.save(&worker.cache_dir);
-                        }
-                        break;
-                    }
-                    Err(cards::ImageFetchError::Status { status: 404, .. }) => {
-                        let now = SystemTime::now()
-                            .duration_since(UNIX_EPOCH)
-                            .unwrap_or_default()
-                            .as_secs();
-                        manifest.record_not_found(&name, now);
-                        manifest.save(&worker.cache_dir);
-                        break;
-                    }
-                    Err(cards::ImageFetchError::Status {
-                        status: 429,
-                        retry_after_secs,
-                    }) => {
-                        let secs = retry_after_secs.unwrap_or(1).min(MAX_RETRY_AFTER_SECS);
-                        (worker.sleep)(Duration::from_secs(secs));
-                        if attempt == 1 {
-                            manifest.record_failure(&name, now);
-                            manifest.save(&worker.cache_dir);
-                        }
-                    }
-                    Err(_) => {
-                        manifest.record_failure(&name, now);
-                        manifest.save(&worker.cache_dir);
-                        break;
-                    }
-                }
+            let outcome = CardImageDownloader::download_card(
+                worker.cache_dir.as_path(),
+                &*worker.source,
+                &worker.sleep,
+                &mut manifest,
+                &name,
+            );
+            if outcome == verdigris_server::CardDownloadOutcome::Ready {
+                notify(&name);
             }
         }
     });
@@ -112,7 +43,7 @@ mod tests {
     use futures::channel::mpsc::unbounded;
 
     use crate::cards;
-    use crate::cards::traits::image_source::ImageSource;
+    use verdigris_server::card_images::traits::image_source::ImageSource;
 
     use super::start;
 

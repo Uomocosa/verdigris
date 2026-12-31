@@ -1,3 +1,4 @@
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
 
@@ -33,6 +34,7 @@ pub struct CardImageCache {
     pub(crate) committed_dir: PathBuf,
     pub(crate) cache_dir: Option<PathBuf>,
     pub(crate) manifest: Arc<RwLock<cards::CardImageManifest>>,
+    pub(crate) memory_art: Arc<RwLock<BTreeMap<String, Arc<Vec<u8>>>>>,
     pub(crate) requests: Option<UnboundedSender<CardImageRequest>>,
     pub(crate) ready: Arc<Mutex<Vec<UnboundedSender<ImageReady>>>>,
     pub(crate) download: settings::DownloadMode,
@@ -51,6 +53,7 @@ impl CardImageCache {
             committed_dir: PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards")),
             cache_dir: None,
             manifest: Arc::new(RwLock::new(cards::CardImageManifest::default())),
+            memory_art: Arc::new(RwLock::new(BTreeMap::new())),
             requests: None,
             ready: Arc::new(Mutex::new(Vec::new())),
             download: settings::DownloadMode::default(),
@@ -67,7 +70,7 @@ impl CardImageCache {
     pub fn from_worker_parts(
         download: settings::DownloadMode,
         cache_dir: &Path,
-        source: Arc<dyn cards::traits::image_source::ImageSource>,
+        source: Arc<dyn verdigris_server::card_images::traits::image_source::ImageSource>,
     ) -> Self {
     }
 }
@@ -92,6 +95,31 @@ impl CardImageCache {
     pub fn printed(&self, name: &str) -> Option<cards::PrintedCard> {}
 
     pub fn apply_ready(&self, ready: ImageReady) {}
+
+    pub fn store_memory(&self, name: &str, art: Arc<Vec<u8>>, printed: Option<cards::PrintedCard>) {
+    }
+
+    #[must_use]
+    pub fn art_bytes(&self, name: &str) -> Option<Arc<Vec<u8>>> {}
+
+    pub async fn run_browser_requests(
+        &self,
+        receiver: UnboundedReceiver<CardImageRequest>,
+        client: Arc<dyn gpui::http_client::HttpClient>,
+        background: gpui::BackgroundExecutor,
+    ) {
+    }
+
+    pub async fn fetch_memory_card(
+        cache: Self,
+        client: &Arc<dyn gpui::http_client::HttpClient>,
+        source: cards::RemoteImageSource,
+        name: String,
+        pending: Arc<Mutex<BTreeSet<String>>>,
+        finished: Arc<Mutex<BTreeSet<String>>>,
+        background: gpui::BackgroundExecutor,
+    ) {
+    }
 
     pub fn clear(&self) {}
 }

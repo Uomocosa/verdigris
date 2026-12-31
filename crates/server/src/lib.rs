@@ -1,3 +1,4 @@
+pub mod card_images;
 mod constants;
 mod engine_host;
 mod magic_match;
@@ -7,6 +8,10 @@ mod mtds;
 mod snapshot;
 pub mod web;
 
+pub use card_images::{
+    CardDownloadOutcome, CardImageDownloader, CardImageManifest, FetchedCardImage, ImageFetchError,
+    ManifestEntry, PrintedCard, ScryfallImageSource, Sleeper,
+};
 pub use constants::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
 pub use engine_host::EngineHost;
 pub use magic_match::MagicMatch;

@@ -2,7 +2,6 @@
 mod basic;
 mod battlefield_card;
 mod card_image_cache;
-mod card_image_manifest;
 mod card_image_worker;
 mod card_picture;
 mod constants;
@@ -10,17 +9,14 @@ mod cost_plate;
 mod hand_card;
 mod inspect_card;
 mod mana_symbol_icon;
-mod scryfall_image_source;
+mod remote_image_source;
 mod stack_card;
 mod tilt_source;
 mod tilted_image;
-#[path = "__traits__/mod.rs"]
-pub mod traits;
 
 pub use basic::enums::TiltSourceKey;
 pub use battlefield_card::BattlefieldCard;
 pub use card_image_cache::{CardImageCache, CardImageKind, CardImageRequest, ImageReady};
-pub use card_image_manifest::{CardImageManifest, ManifestEntry};
 pub use card_image_worker::{CardImageWorker, FetchedCardImage, ImageFetchError, PrintedCard};
 pub use card_picture::CardPicture;
 pub use constants::{
@@ -32,8 +28,9 @@ pub use cost_plate::CostPlate;
 pub use hand_card::HandCard;
 pub use inspect_card::InspectCard;
 pub use mana_symbol_icon::ManaSymbolIcon;
-pub use scryfall_image_source::ScryfallImageSource;
+pub use remote_image_source::RemoteImageSource;
 pub use stack_card::StackCard;
 pub use tilt_source::TiltSource;
 pub use tilted_image::RotatedFrameKey;
 pub use tilted_image::TiltedImage;
+pub use verdigris_server::{CardImageManifest, ScryfallImageSource};

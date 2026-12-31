@@ -1,12 +1,12 @@
 #[cfg(not(target_family = "wasm"))]
 use serde_json::Value;
 
-use crate::cards;
-use crate::cards::{FetchedCardImage, ImageFetchError};
+use crate::card_images;
+use crate::card_images::{FetchedCardImage, ImageFetchError};
 
 #[cfg(not(target_family = "wasm"))]
 pub fn fetch(
-    source: &cards::ScryfallImageSource,
+    source: &card_images::ScryfallImageSource,
     name: &str,
 ) -> Result<FetchedCardImage, ImageFetchError> {
     let metadata = source.card_json("https://api.scryfall.com/cards/named", Some(name))?;
@@ -27,12 +27,12 @@ pub fn fetch(
         .or_else(|| face.and_then(|card_face| card_face.get("artist")))
         .and_then(Value::as_str)
         .map(str::to_owned);
-    let mut printed = cards::ScryfallImageSource::printed_from(&metadata);
+    let mut printed = card_images::ScryfallImageSource::printed_from(&metadata);
     printed.set_symbol_svg = source.set_symbol_svg(&metadata);
 
     let download = |url: &str, accept: &str| -> Result<Vec<u8>, ImageFetchError> {
-        let response = source
-            .client
+        let client = source.http_client().ok_or(ImageFetchError::Unavailable)?;
+        let response = client
             .get(url)
             .header("User-Agent", &source.user_agent)
             .header("Accept", accept)
@@ -64,7 +64,7 @@ pub fn fetch(
 
 #[cfg(target_family = "wasm")]
 pub fn fetch(
-    _source: &cards::ScryfallImageSource,
+    _source: &card_images::ScryfallImageSource,
     name: &str,
 ) -> Result<FetchedCardImage, ImageFetchError> {
     Err(ImageFetchError::MissingImages {
