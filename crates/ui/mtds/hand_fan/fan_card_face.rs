@@ -5,7 +5,7 @@ use gpui::{
 };
 use mirrorworks::Shape;
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::CardVisibility;
 use crate::cards::{self, CardImageCache};
 use crate::views;
@@ -13,7 +13,7 @@ use crate::views;
 const FAN_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
 
 pub fn fan_card_face(
-    card: &CardSnapshot,
+    card: &CardView,
     slot: f32,
     spawn_from: f32,
     visible: usize,
@@ -53,7 +53,7 @@ pub fn fan_card_face(
     };
     let width = card_height_design * views::CARD_ASPECT * scale;
     let height = card_height_design * scale;
-    let bits = card.entity.to_bits();
+    let bits = card.id;
     let tilt = if is_hovered {
         0.0
     } else {
@@ -61,7 +61,7 @@ pub fn fan_card_face(
     };
     let tilt_from = views::HandFan::tilt_at(spawn_from, visible);
     let shadows = cards::CardPicture::actionable_shadows(card, width);
-    let cost_symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost());
+    let cost_symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost().to_vec());
     let face = div().with_spring(
         ("hand-fan-tilt", bits),
         SpringAnimation::new(FAN_SPRING).to(tilt).from(tilt_from),

@@ -39,15 +39,40 @@ pub fn lost_all_abilities(card: &CardSnapshot) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use verdigris_rule_engine::testing::GRIZZLY_BEARS;
+    use bevy::prelude::Entity;
+    use verdigris_rule_engine::BATTLEFIELD;
+    use verdigris_rule_engine::testing::{
+        GRAVITY_SPHERE, GRIZZLY_BEARS, MockGame, P1, P2, WIND_DRAKE,
+    };
 
-    use crate::testing::PreviewCard;
+    use crate::{CardSnapshot, CardVisibility};
 
     use super::lost_all_abilities;
 
     #[test]
     fn test_usage() {
-        let card = PreviewCard::new((GRIZZLY_BEARS.definition)()).build();
+        let card = CardSnapshot::from_engine(
+            Entity::PLACEHOLDER,
+            Some((GRIZZLY_BEARS.definition)()),
+            None,
+            None,
+            None,
+            None,
+            CardVisibility::Front,
+            false,
+            false,
+        );
         assert!(!lost_all_abilities(&card));
+
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.battlefield([WIND_DRAKE, GRAVITY_SPHERE]), P2]);
+        let [_drake] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).expect("drake");
+        game.play([p1.pass_priority()]).expect("static applies");
+        let drake = CardSnapshot::from_zone(&mut game, p1, BATTLEFIELD, p1)
+            .into_iter()
+            .find(|card| card.name() == "Wind Drake")
+            .expect("snapshot on the battlefield");
+        assert!(lost_all_abilities(&drake), "flying was its only ability");
     }
 }

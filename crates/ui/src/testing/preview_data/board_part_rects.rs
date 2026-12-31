@@ -1,10 +1,10 @@
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::layout::{self, BoardLayout, FieldSlot, Rect};
 
 #[must_use]
 pub fn board_part_rects(
     layout: &BoardLayout,
-    battlefield: &[CardSnapshot],
+    battlefield: &[CardView],
     is_opponent: bool,
 ) -> Vec<Rect> {
     let mut placed: Vec<Rect> = Vec::new();
@@ -89,6 +89,7 @@ pub fn board_part_rects(
 #[cfg(test)]
 mod tests {
     use super::board_part_rects;
+    use crate::View;
     use crate::layout::BoardLayout;
     use crate::testing::{PreviewBoardState, engine_for_preview};
 
@@ -96,7 +97,7 @@ mod tests {
     fn test_usage() {
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let mine = board.players.first().expect("two players");
         let rects = board_part_rects(&layout, &mine.battlefield, false);
         assert_eq!(rects.len(), 17);

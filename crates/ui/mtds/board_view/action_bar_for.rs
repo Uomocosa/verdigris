@@ -9,8 +9,8 @@ pub fn action_bar_for(
     on_next: ClickHandler,
     on_attack: ClickHandler,
 ) -> views::ActionBar {
-    let game_over = view.snapshot.is_game_over;
-    let can_attack = !game_over && BoardView::attack_action(&view.snapshot).is_some();
+    let game_over = view.view.is_game_over;
+    let can_attack = !game_over && BoardView::attack_action(&view.view).is_some();
     views::ActionBar {
         can_attack,
         on_pass: if game_over { None } else { Some(on_pass) },

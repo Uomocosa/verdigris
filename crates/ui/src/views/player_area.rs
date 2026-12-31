@@ -1,24 +1,23 @@
 use atomic_delegate_macros::atomic_delegates;
-use bevy::prelude::Entity;
 use gpui::{App, IntoElement, ParentElement, RenderOnce, Window};
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::LifeMotion;
 use crate::layout;
 use crate::views;
 
 #[derive(IntoElement)]
 pub struct PlayerArea {
-    pub player: Entity,
+    pub player: u32,
     pub life: i32,
     pub library_count: usize,
     pub graveyard_count: usize,
-    pub graveyard_top: Option<CardSnapshot>,
-    pub battlefield: Vec<CardSnapshot>,
-    pub hand: Vec<CardSnapshot>,
+    pub graveyard_top: Option<CardView>,
+    pub battlefield: Vec<CardView>,
+    pub hand: Vec<CardView>,
     pub is_opponent: bool,
     pub has_priority: bool,
-    pub hidden: Vec<Entity>,
+    pub hidden: Vec<u64>,
     pub life_motion: Option<LifeMotion>,
     pub life_elapsed_ms: u32,
     pub pulse_elapsed_ms: u32,
@@ -89,7 +88,7 @@ impl PlayerArea {
 
     pub(crate) fn field_group_tile(
         area: &PlayerArea,
-        top: &CardSnapshot,
+        top: &CardView,
         count: usize,
         tile_width: f32,
         tile_height: f32,
@@ -100,7 +99,7 @@ impl PlayerArea {
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::Entity;
+    use crate::View;
     use gpui::{App, IntoElement as _};
     use lele_preview_core::scene::Kind;
 
@@ -126,10 +125,10 @@ mod tests {
         .map(|(state, label)| PreviewElement {
             label: label.to_owned(),
             build: Box::new(move |_cx: &mut App| {
-                let snapshot = testing::player_snapshot_for_preview(state);
+                let snapshot = testing::player_view_for_preview(state);
                 let area = match state {
                     PlayerAreaPreviewState::OpeningSeat => PlayerArea {
-                        player: snapshot.id,
+                        player: snapshot.seat,
                         life: snapshot.life,
                         library_count: snapshot.library.len(),
                         graveyard_count: snapshot.graveyard.len(),
@@ -147,7 +146,7 @@ mod tests {
                         layout: layout::BoardLayout::from_viewport(1280.0, 800.0),
                     },
                     PlayerAreaPreviewState::DamagedSeatWithTappedCreature => PlayerArea {
-                        player: snapshot.id,
+                        player: snapshot.seat,
                         life: snapshot.life,
                         library_count: snapshot.library.len(),
                         graveyard_count: snapshot.graveyard.len(),
@@ -182,12 +181,12 @@ mod tests {
             label: "priority pulse and counting life".to_owned(),
             build: Box::new(move |_cx: &mut App| {
                 let snapshot =
-                    testing::player_snapshot_for_preview(PlayerAreaPreviewState::OpeningSeat);
+                    testing::player_view_for_preview(PlayerAreaPreviewState::OpeningSeat);
                 let mut area = testing::player_area_for_preview(&snapshot);
                 area.has_priority = true;
                 let live_ms = testing::PreviewMotion::live_elapsed_ms();
                 area.life_motion = Some(LifeMotion {
-                    player: snapshot.id,
+                    player: snapshot.seat,
                     from: 17,
                     to: 20,
                     delay_ms: 0,
@@ -216,10 +215,13 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = EngineHost::new_two_player();
-        let [player, _] = host.players;
-        let snapshot = host.snapshot(0).players.first().expect("two players").clone();
+        let snapshot = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new())
+            .players
+            .into_iter()
+            .next()
+            .expect("two players");
         let mut view = PlayerArea {
-            player: Entity::from(player),
+            player: 0,
             life: snapshot.life,
             library_count: snapshot.library.len(),
             graveyard_count: snapshot.graveyard.len(),

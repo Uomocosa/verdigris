@@ -1,10 +1,10 @@
 use crate::layout;
-use crate::{BoardSnapshot, BoardView, CardSnapshot};
+use crate::{BoardView, CardView, View};
 
 pub fn hovered_centre(
-    board: &BoardSnapshot,
+    board: &View,
     layout: &layout::BoardLayout,
-    card: &CardSnapshot,
+    card: &CardView,
 ) -> layout::Point {
     let rect = BoardView::hovered_rect(board, layout, card);
     layout::Point {
@@ -15,6 +15,7 @@ pub fn hovered_centre(
 
 #[cfg(test)]
 mod tests {
+    use crate::View;
     use crate::layout;
     use crate::testing;
 
@@ -23,7 +24,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let own = board.players.first().expect("two players");
         let creature = own

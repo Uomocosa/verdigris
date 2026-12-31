@@ -40,7 +40,7 @@ pub use settings::{DownloadMode, ImageSettings, Settings, SettingsLoad};
 pub use verdigris_server::EngineHost;
 pub use verdigris_server::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
 pub use verdigris_server::{
-    BoardSnapshot, CardSnapshot, CardVisibility, CounterSnapshot, PlayerSnapshot,
+    CardView, CardVisibility, CounterSnapshot, ManaCostSymbol, PlayerView, View,
 };
 
 pub fn run() {
@@ -59,7 +59,7 @@ pub fn run() {
         let cache = CardImageCache::from_environment(settings.images.download)
             .unwrap_or_else(CardImageCache::offline);
         let mut engine = EngineHost::new_two_player();
-        let board = engine.snapshot(0);
+        let board = View::from_snapshot(&engine.snapshot(0), 0, 0, Vec::new());
         let names: Vec<String> = board
             .players
             .iter()

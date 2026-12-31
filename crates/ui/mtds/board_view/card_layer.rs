@@ -2,7 +2,7 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled, SvgRenderer, div, px,
 use mirrorworks::Shape;
 
 use crate::BoardView;
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::CardVisibility;
 use crate::ZoneKind;
 use crate::cards;
@@ -10,7 +10,7 @@ use crate::layout;
 use crate::views;
 
 pub fn card_layer(
-    card: &CardSnapshot,
+    card: &CardView,
     zone: ZoneKind,
     rect: layout::Rect,
     angle_degrees: f32,
@@ -94,7 +94,7 @@ pub fn card_layer(
                 height: rect.height,
             });
         }
-        let symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost());
+        let symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost().to_vec());
         if !symbols.is_empty() {
             layer = layer.child(
                 cards::CostPlate {

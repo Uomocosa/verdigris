@@ -1,20 +1,16 @@
 use mirrorworks::{Change, TextLine};
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::cards;
 
-pub fn rules_lines(card: &CardSnapshot, printed_lines: &[String]) -> Vec<TextLine> {
-    let lost = card.lost_keywords();
-    let lost_all = cards::CardPicture::lost_all_abilities(card);
-    let printed_keywords: Vec<_> = card
-        .definition
-        .as_ref()
-        .map_or_else(Vec::new, |definition| definition.keywords().collect());
-    let known: Vec<String> = printed_keywords
-        .into_iter()
-        .chain(card.keywords_now())
-        .chain(lost.iter().cloned())
-        .map(|keyword| cards::CardPicture::keyword_words(&keyword))
+pub fn rules_lines(card: &CardView, printed_lines: &[String]) -> Vec<TextLine> {
+    let lost = &card.lost_keywords;
+    let lost_all = card.lost_all_abilities();
+    let current_or_lost_keywords: Vec<String> = card
+        .keywords
+        .iter()
+        .chain(lost.iter())
+        .map(|keyword| cards::CardPicture::keyword_words(keyword))
         .collect();
     let mut lines: Vec<TextLine> = Vec::new();
     let mut lost_shown: Vec<String> = Vec::new();
@@ -28,7 +24,7 @@ pub fn rules_lines(card: &CardSnapshot, printed_lines: &[String]) -> Vec<TextLin
                 words: raw.to_owned(),
                 change: Change::Lost,
             });
-            for keyword in &lost {
+            for keyword in lost {
                 let words = cards::CardPicture::keyword_words(keyword);
                 if raw.to_lowercase().contains(&words) {
                     lost_shown.push(words);
@@ -39,7 +35,7 @@ pub fn rules_lines(card: &CardSnapshot, printed_lines: &[String]) -> Vec<TextLin
         let segments: Vec<&str> = raw.split(", ").collect();
         let is_keyword_list = segments.iter().all(|segment| {
             let (words, _) = cards::CardPicture::split_reminder(segment);
-            known.iter().any(|name| name == &words.to_lowercase())
+            current_or_lost_keywords.iter().any(|name| name == &words.to_lowercase())
         });
         if is_keyword_list && segments.len() > 1 {
             for segment in &segments {
@@ -80,7 +76,7 @@ pub fn rules_lines(card: &CardSnapshot, printed_lines: &[String]) -> Vec<TextLin
             });
         }
     }
-    for keyword in &lost {
+    for keyword in lost {
         let words = cards::CardPicture::keyword_words(keyword);
         if !lost_shown.contains(&words) {
             lines.push(TextLine {
@@ -90,8 +86,8 @@ pub fn rules_lines(card: &CardSnapshot, printed_lines: &[String]) -> Vec<TextLin
         }
     }
     let mut gained_seen: Vec<String> = Vec::new();
-    for keyword in card.gained_keywords() {
-        let words = cards::CardPicture::keyword_words(&keyword);
+    for keyword in &card.gained_keywords {
+        let words = cards::CardPicture::keyword_words(keyword);
         if !gained_seen.contains(&words) {
             gained_seen.push(words.clone());
             lines.push(TextLine {
@@ -120,7 +116,7 @@ mod tests {
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].change, Change::Printed);
         assert_eq!(
-            CardPicture::keyword_words(&verdigris_rule_engine::keywords::flying()),
+            CardPicture::keyword_words(&verdigris_rule_engine::keywords::flying().id),
             "flying"
         );
     }

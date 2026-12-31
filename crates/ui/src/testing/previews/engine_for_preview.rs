@@ -3,7 +3,7 @@ use verdigris_rule_engine::HAND;
 use verdigris_rule_engine::testing::{FOREST, GRIZZLY_BEARS, MockGame, P1, P2};
 use verdigris_rule_engine::turns;
 
-use crate::{BoardView, EngineHost, testing};
+use crate::{BoardView, EngineHost, View, testing};
 
 #[must_use]
 pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
@@ -62,7 +62,9 @@ pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
                 host.pass_all();
             }
             let board = host.snapshot(0);
-            if let Some(action) = BoardView::attack_action(&board) {
+            if let Some(action) =
+                BoardView::attack_action(&View::from_snapshot(&board, 0, 0, Vec::new()))
+            {
                 let _ = host.submit(attacker, action);
             }
             for _ in 0..60 {
@@ -99,6 +101,7 @@ pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
 mod tests {
     use verdigris_rule_engine::turns;
 
+    use crate::View;
     use crate::testing::PreviewBoardState;
     use crate::testing::engine_for_preview;
 
@@ -120,7 +123,10 @@ mod tests {
 
         let mut host = engine_for_preview(PreviewBoardState::CanAttack);
         let board = host.snapshot(0);
-        assert!(crate::BoardView::attack_action(&board).is_some());
+        assert!(
+            crate::BoardView::attack_action(&View::from_snapshot(&board, 0, 0, Vec::new()))
+                .is_some()
+        );
 
         let mut host = engine_for_preview(PreviewBoardState::GroupedLands);
         let mine = host.snapshot(0).players.into_iter().next().expect("two players");
@@ -155,7 +161,9 @@ mod tests {
             !bears.is_playable(),
             "a noninstant spell does not glow in combat"
         );
-        assert!(board.players[0].battlefield.iter().any(crate::CardSnapshot::is_playable));
+        assert!(
+            board.players[0].battlefield.iter().any(verdigris_server::CardSnapshot::is_playable)
+        );
         let murder = board.players[0]
             .hand
             .iter()
@@ -175,7 +183,7 @@ mod tests {
                 .expect("two players")
                 .battlefield
                 .iter()
-                .any(crate::CardSnapshot::is_tapped)
+                .any(verdigris_server::CardSnapshot::is_tapped)
         );
     }
 }

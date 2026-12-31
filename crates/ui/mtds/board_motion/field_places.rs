@@ -1,12 +1,12 @@
 use crate::BoardMotion;
-use crate::BoardSnapshot;
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::PlacedCard;
+use crate::View;
 use crate::ZoneKind;
 use crate::layout;
 
 #[must_use]
-pub fn field_places(board: &BoardSnapshot, layout: &layout::BoardLayout) -> Vec<PlacedCard> {
+pub fn field_places(board: &View, layout: &layout::BoardLayout) -> Vec<PlacedCard> {
     let mut placed: Vec<PlacedCard> = Vec::new();
     for (seat, player) in board.players.iter().enumerate() {
         let is_opponent = seat == 1;
@@ -21,7 +21,7 @@ pub fn field_places(board: &BoardSnapshot, layout: &layout::BoardLayout) -> Vec<
             let centre_y =
                 (row_height * layout.scale).mul_add(0.5, layout.row_top_y(row, is_opponent));
             let mut cursor = first_left;
-            let mut unassigned: Vec<&CardSnapshot> = player.battlefield.iter().collect();
+            let mut unassigned: Vec<&CardView> = player.battlefield.iter().collect();
             for slot in &slots {
                 let (top, count) = match slot {
                     layout::FieldSlot::Single(card) => (card, 1),
@@ -36,12 +36,19 @@ pub fn field_places(board: &BoardSnapshot, layout: &layout::BoardLayout) -> Vec<
                     cursor,
                     centre_y,
                 );
-                let same_pile = |card: &CardSnapshot| {
+                let same_pile = |card: &CardView| {
                     card.name() == top.name()
                         && card.is_tapped() == top.is_tapped()
                         && card.counters == top.counters
-                        && card.current_power_toughness == top.current_power_toughness
-                        && card.current_characteristics == top.current_characteristics
+                        && card.power_toughness == top.power_toughness
+                        && card.printed_power_toughness == top.printed_power_toughness
+                        && card.current_type_line == top.current_type_line
+                        && card.colors == top.colors
+                        && card.keywords == top.keywords
+                        && card.gained_keywords == top.gained_keywords
+                        && card.lost_keywords == top.lost_keywords
+                        && card.mana_cost == top.mana_cost
+                        && card.cost_now == top.cost_now
                 };
                 let slot_id = 10_000u64
                     .saturating_add(u64::try_from(seat).unwrap_or(u64::MAX).saturating_mul(1000))
@@ -49,7 +56,7 @@ pub fn field_places(board: &BoardSnapshot, layout: &layout::BoardLayout) -> Vec<
                 slot_counter = slot_counter.saturating_add(1);
                 for (slot_index, rect) in rects.iter().copied().enumerate() {
                     let member = if slot_index == 0 {
-                        unassigned.iter().position(|card| card.entity == top.entity).map_or_else(
+                        unassigned.iter().position(|card| card.id == top.id).map_or_else(
                             || top.clone(),
                             |position| unassigned.remove(position).clone(),
                         )
@@ -84,6 +91,7 @@ pub fn field_places(board: &BoardSnapshot, layout: &layout::BoardLayout) -> Vec<
 
 #[cfg(test)]
 mod tests {
+    use crate::View;
     use crate::layout;
     use crate::testing::{PreviewBoardState, engine_for_preview};
 
@@ -92,7 +100,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let placed = field_places(&board, &layout);
         assert_eq!(placed.len(), 21);

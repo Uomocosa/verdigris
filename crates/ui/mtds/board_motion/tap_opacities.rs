@@ -30,8 +30,7 @@ mod tests {
     #[test]
     fn test_usage() {
         fn tap(grey_from: f32, grey_to: f32) -> TapMotion {
-            let card =
-                testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+            let card = testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
             TapMotion {
                 from_card: card.clone(),
                 to_card: card,

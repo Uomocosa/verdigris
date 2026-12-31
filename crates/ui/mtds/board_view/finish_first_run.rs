@@ -24,7 +24,7 @@ pub fn finish_first_run(
         cache.download = mode;
         if mode == settings::DownloadMode::DecksNow {
             let names: Vec<String> = view
-                .snapshot
+                .view
                 .players
                 .iter()
                 .flat_map(|seat| seat.library.iter().chain(seat.hand.iter()))

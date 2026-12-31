@@ -1,10 +1,9 @@
 use atomic_delegate_macros::atomic_delegates;
-use bevy::prelude::Entity;
 
 use crate::layout;
 use crate::{
-    BoardSnapshot, CardSnapshot, FlightMotion, LifeMotion, MotionLayer, PileMember, PlacedCard,
-    SlideMember, SlideMotion, TapMotion,
+    CardView, FlightMotion, LifeMotion, MotionLayer, PileMember, PlacedCard, SlideMember,
+    SlideMotion, TapMotion, View,
 };
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -18,11 +17,7 @@ pub struct BoardMotion {
 
 impl BoardMotion {
     #[must_use]
-    pub fn from_snapshots(
-        old: &BoardSnapshot,
-        new: &BoardSnapshot,
-        layout: &layout::BoardLayout,
-    ) -> Self {
+    pub fn from_snapshots(old: &View, new: &View, layout: &layout::BoardLayout) -> Self {
         let places = Self::placements(old, layout);
         Self::from_places(&places, old, new, layout)
     }
@@ -33,8 +28,8 @@ impl BoardMotion {
     #[must_use]
     pub fn from_places(
         old_places: &[PlacedCard],
-        old: &BoardSnapshot,
-        new: &BoardSnapshot,
+        old: &View,
+        new: &View,
         layout: &layout::BoardLayout,
     ) -> Self {
     }
@@ -46,8 +41,8 @@ impl BoardMotion {
     pub fn retarget(
         &self,
         old_places: &[PlacedCard],
-        old: &BoardSnapshot,
-        new: &BoardSnapshot,
+        old: &View,
+        new: &View,
         layout: &layout::BoardLayout,
         elapsed_ms: u32,
     ) -> Self {
@@ -57,7 +52,7 @@ impl BoardMotion {
     pub fn continued(
         &self,
         fresh: BoardMotion,
-        new: &BoardSnapshot,
+        new: &View,
         layout: &layout::BoardLayout,
         elapsed_ms: u32,
     ) -> Self {
@@ -66,22 +61,16 @@ impl BoardMotion {
     #[must_use]
     pub fn is_empty(&self) -> bool {}
 
-    pub fn carry_over(
-        &self,
-        result: &mut BoardMotion,
-        new: &BoardSnapshot,
-        layout: &layout::BoardLayout,
-    ) {
-    }
+    pub fn carry_over(&self, result: &mut BoardMotion, new: &View, layout: &layout::BoardLayout) {}
 
     #[must_use]
     pub fn total_ms(&self) -> u32 {}
 
     #[must_use]
-    pub fn hidden_entities(&self) -> Vec<Entity> {}
+    pub fn hidden_entities(&self) -> Vec<u64> {}
 
     #[must_use]
-    pub fn hidden_for(&self, seat: usize) -> Vec<Entity> {}
+    pub fn hidden_for(&self, seat: usize) -> Vec<u64> {}
 
     #[must_use]
     pub fn flight_angle_at(flight: &FlightMotion, elapsed_ms: u32) -> f32 {}
@@ -129,18 +118,18 @@ impl BoardMotion {
     pub fn ease_in_out(t: f32) -> f32 {}
 
     #[must_use]
-    pub fn placements(board: &BoardSnapshot, layout: &layout::BoardLayout) -> Vec<PlacedCard> {}
+    pub fn placements(board: &View, layout: &layout::BoardLayout) -> Vec<PlacedCard> {}
 }
 
 #[rustfmt::skip]
 impl BoardMotion {
-    #[must_use] pub fn life_for(&self, player: Entity) -> Option<LifeMotion> { self.life.iter().find(|motion| motion.player == player).copied() }
+    #[must_use] pub fn life_for(&self, player: u32) -> Option<LifeMotion> { self.life.iter().find(|motion| motion.player == player).copied() }
 }
 
 #[atomic_delegates]
 impl BoardMotion {
     #[must_use]
-    pub(crate) fn covered_origins(flights: &[FlightMotion], taps: &[TapMotion]) -> Vec<Entity> {}
+    pub(crate) fn covered_origins(flights: &[FlightMotion], taps: &[TapMotion]) -> Vec<u64> {}
 
     #[must_use]
     pub(crate) fn pile_badge_count(before: usize, after: usize, landed: bool) -> usize {}
@@ -154,14 +143,14 @@ impl BoardMotion {
     }
 
     #[must_use]
-    pub(crate) fn pile_top_count(board: &BoardSnapshot, place: &PlacedCard) -> usize {}
+    pub(crate) fn pile_top_count(board: &View, place: &PlacedCard) -> usize {}
 
     #[must_use]
     pub(crate) fn flight_for(
         old_place: &PlacedCard,
         place: &PlacedCard,
-        old: &BoardSnapshot,
-        new: &BoardSnapshot,
+        old: &View,
+        new: &View,
         new_places: &[PlacedCard],
         old_places: &[PlacedCard],
     ) -> FlightMotion {
@@ -185,16 +174,12 @@ impl BoardMotion {
     }
 
     #[must_use]
-    pub(crate) fn field_places(
-        board: &BoardSnapshot,
-        layout: &layout::BoardLayout,
-    ) -> Vec<PlacedCard> {
-    }
+    pub(crate) fn field_places(board: &View, layout: &layout::BoardLayout) -> Vec<PlacedCard> {}
 
     #[must_use]
     pub(crate) fn slot_rects(
         layout: &layout::BoardLayout,
-        top: &CardSnapshot,
+        top: &CardView,
         count: usize,
         card_width: f32,
         card_height: f32,
@@ -217,10 +202,10 @@ mod tests {
     fn test_usage() {
         let view = BoardView::from(EngineHost::new_two_player());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        let motion = BoardMotion::from_snapshots(&view.snapshot, &view.snapshot, &layout);
+        let motion = BoardMotion::from_snapshots(&view.view, &view.view, &layout);
         assert_eq!(motion.flights.len(), 0);
         assert_eq!(motion.total_ms(), 0);
         assert_eq!(BoardMotion::default().generation, 0);
-        assert_eq!(motion.life_for(view.snapshot.players[0].id), None);
+        assert_eq!(motion.life_for(view.view.players[0].seat), None);
     }
 }

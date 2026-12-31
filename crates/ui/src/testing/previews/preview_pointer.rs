@@ -4,7 +4,7 @@ use gpui::{App, Modifiers, MouseMoveEvent, Pixels, PlatformInput, Point, Window,
 
 use crate::layout;
 use crate::views;
-use crate::{BoardView, testing};
+use crate::{BoardView, View, testing};
 
 thread_local! {
     static FRAME: Cell<usize> = const { Cell::new(0) };
@@ -158,11 +158,14 @@ impl PreviewPointer {
         }
     }
 
+    pub(crate) fn busy_board(width: f32, height: f32) -> (View, layout::BoardLayout) {
+        let mut engine = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
+        let board = View::from_snapshot(&engine.snapshot(0), 0, 0, Vec::new());
+        (board, layout::BoardLayout::from_viewport(width, height))
+    }
+
     pub(crate) fn board_opponent_creature_point() -> Point<Pixels> {
-        let (board, layout) = (
-            testing::engine_for_preview(testing::PreviewBoardState::BusyBoard).snapshot(0),
-            layout::BoardLayout::from_viewport(800.0, 1280.0),
-        );
+        let (board, layout) = Self::busy_board(800.0, 1280.0);
         let centre = BoardView::hovered_centre(
             &board,
             &layout,
@@ -188,10 +191,7 @@ impl PreviewPointer {
     }
 
     pub(crate) fn board_landscape_creature_point() -> Point<Pixels> {
-        let (board, layout) = (
-            testing::engine_for_preview(testing::PreviewBoardState::BusyBoard).snapshot(0),
-            layout::BoardLayout::from_viewport(1280.0, 800.0),
-        );
+        let (board, layout) = Self::busy_board(1280.0, 800.0);
         let centre = BoardView::hovered_centre(
             &board,
             &layout,

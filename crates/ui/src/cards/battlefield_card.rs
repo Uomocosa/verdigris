@@ -2,13 +2,13 @@ use atomic_delegate_macros::atomic_delegates;
 use gpui::{App, IntoElement, RenderOnce, Window};
 use mirrorworks::Shape;
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::cards;
 use crate::views;
 
 #[derive(IntoElement)]
 pub struct BattlefieldCard {
-    pub card: CardSnapshot,
+    pub card: CardView,
     pub width: f32,
     pub height: f32,
     pub(crate) on_click: Option<views::ClickHandler>,
@@ -23,7 +23,7 @@ impl RenderOnce for BattlefieldCard {
 impl BattlefieldCard {
     #[must_use]
     pub fn visual(
-        card: &CardSnapshot,
+        card: &CardView,
         width: f32,
         height: f32,
         picture_width: f32,
@@ -34,7 +34,7 @@ impl BattlefieldCard {
     }
     #[must_use]
     pub fn face_visual(
-        card: &CardSnapshot,
+        card: &CardView,
         width: f32,
         height: f32,
         picture_width: f32,
@@ -45,7 +45,7 @@ impl BattlefieldCard {
     }
     #[must_use]
     pub fn shadow_visual(
-        card: &CardSnapshot,
+        card: &CardView,
         width: f32,
         height: f32,
         picture_width: f32,
@@ -84,7 +84,7 @@ mod tests {
     use crate::layout;
     use crate::testing;
     use crate::testing::{
-        CardPreviewState, PreviewCard, PreviewCardTap, PreviewElement, card_snapshot_for_preview,
+        CardPreviewState, PreviewCard, PreviewCardTap, PreviewElement, card_view_for_preview,
     };
     use crate::views;
 
@@ -93,7 +93,7 @@ mod tests {
         let config = testing::preview_config(1200, 760);
         let width = layout::FIELD_CARD_WIDTH;
         let height = BattlefieldCard::height_for(width);
-        let bears = card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
+        let bears = card_view_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let buffed = PreviewCard::new((GRIZZLY_BEARS.definition)())
             .with_counter(PLUS_ONE_PLUS_ONE, 2)
             .with_current_power_toughness(4, 4)
@@ -103,7 +103,7 @@ mod tests {
             ("Grizzly Bears buffed with counter", buffed),
             (
                 "tapped Grizzly Bears",
-                card_snapshot_for_preview(CardPreviewState::TappedGrizzlyBears),
+                card_view_for_preview(CardPreviewState::TappedGrizzlyBears),
             ),
             (
                 "tapped Grizzly Bears buffed with counter",
@@ -206,7 +206,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
+        let card = card_view_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let width = layout::FIELD_CARD_WIDTH;
         let height = BattlefieldCard::height_for(width);
         let view = BattlefieldCard {

@@ -30,13 +30,13 @@ pub fn slot_design_width(
 mod tests {
     use super::slot_design_width;
     use crate::layout::{BoardLayout, FieldRow, FieldSlot};
-    use crate::testing::{CardPreviewState, PreviewCard, card_snapshot_for_preview};
+    use crate::testing::{CardPreviewState, PreviewCard, card_view_for_preview};
     use verdigris_rule_engine::testing::FOREST;
 
     #[test]
     fn test_usage() {
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
-        let forest = card_snapshot_for_preview(CardPreviewState::UntappedForest);
+        let forest = card_view_for_preview(CardPreviewState::UntappedForest);
         let single = FieldSlot::Single(forest.clone());
         assert_eq!(slot_design_width(&layout, FieldRow::Lands, &single), 161.0);
         let pile = FieldSlot::Group {

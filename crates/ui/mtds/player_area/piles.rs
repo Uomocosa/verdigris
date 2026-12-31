@@ -26,7 +26,7 @@ pub fn piles(area: &PlayerArea) -> gpui::AnyElement {
         hidden_top: false,
     };
     let graveyard_hidden =
-        area.graveyard_top.as_ref().is_some_and(|top| area.hidden.contains(&top.entity));
+        area.graveyard_top.as_ref().is_some_and(|top| area.hidden.contains(&top.id));
     let graveyard = CountStack {
         label: "Graveyard".to_owned(),
         count: area.graveyard_count,
@@ -63,7 +63,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let snapshot =
-            testing::player_snapshot_for_preview(testing::PlayerAreaPreviewState::OpeningSeat);
+            testing::player_view_for_preview(testing::PlayerAreaPreviewState::OpeningSeat);
         let area = testing::player_area_for_preview(&snapshot);
         piles(&area);
         assert_eq!(area.library_count, snapshot.library.len());

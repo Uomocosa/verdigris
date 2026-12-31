@@ -29,11 +29,9 @@ pub fn fan_strip(
         return strip.into_any_element();
     }
     let mut positioned: Vec<_> = shown.iter().enumerate().collect();
-    positioned.sort_by_key(|(_, card)| view.hovered == Some(card.entity));
-    let hovered_slot = positioned
-        .iter()
-        .find(|(_, card)| view.hovered == Some(card.entity))
-        .map(|(slot, _)| *slot);
+    positioned.sort_by_key(|(_, card)| view.hovered == Some(card.id));
+    let hovered_slot =
+        positioned.iter().find(|(_, card)| view.hovered == Some(card.id)).map(|(slot, _)| *slot);
     strip
         .children(positioned.into_iter().map(|(fan_index, &card)| {
             let on_click = view.on_card_click.as_ref().map(|resolver| {

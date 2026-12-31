@@ -1,6 +1,6 @@
 use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, Styled, div, px, rgb, rgba};
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::CardVisibility;
 use crate::cards;
 use crate::constants;
@@ -9,7 +9,7 @@ use crate::views::{BADGE_BACKGROUND, CREAM_TEXT, PlayerArea, TAPPED_TILT_DEG};
 
 pub fn field_group_tile(
     area: &PlayerArea,
-    top: &CardSnapshot,
+    top: &CardView,
     count: usize,
     tile_width: f32,
     tile_height: f32,
@@ -84,8 +84,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let top = testing::card_snapshot_for_preview(CardPreviewState::UntappedForest);
-        let area = testing::player_area_for_preview(&testing::player_snapshot_for_preview(
+        let top = testing::card_view_for_preview(CardPreviewState::UntappedForest);
+        let area = testing::player_area_for_preview(&testing::player_view_for_preview(
             testing::PlayerAreaPreviewState::OpeningSeat,
         ));
         let _tile = field_group_tile(

@@ -20,7 +20,7 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(BoardMotion::total_ms(&BoardMotion::default()), 0);
-        let card = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let card = testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let rect = layout::Rect {
             x: 0.0,
             y: 0.0,

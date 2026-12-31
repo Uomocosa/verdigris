@@ -17,7 +17,7 @@ pub fn render_once_render(
     let height = cards::HandCard::height_for(width);
     let card = view.card;
     let mut tile = div()
-        .id(card.entity.to_bits())
+        .id(card.id)
         .relative()
         .w(px(width))
         .h(px(height))

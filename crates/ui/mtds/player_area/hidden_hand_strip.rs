@@ -60,7 +60,7 @@ pub fn hidden_hand_strip(area: &PlayerArea, scale_factor: f32) -> AnyElement {
                     .into_any_element(),
                 CardVisibility::Hidden => div().into_any_element(),
             };
-            if area.hidden.contains(&card.entity) {
+            if area.hidden.contains(&card.id) {
                 div()
                     .absolute()
                     .left(px(left))

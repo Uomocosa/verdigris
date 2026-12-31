@@ -115,7 +115,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let card = testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let flight = FlightMotion {
             from_card: card.clone(),
             to_card: card,
@@ -184,8 +184,7 @@ mod tests {
             }
         }
 
-        let card =
-            testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
+        let card = testing::card_view_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
         let rect = |x: f32, y: f32, width: f32, height: f32| layout::Rect {
             x,
             y,

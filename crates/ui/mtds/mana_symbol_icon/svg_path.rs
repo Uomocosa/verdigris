@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use verdigris_rule_engine::cards::ManaSymbol;
+use crate::ManaCostSymbol;
 
 use crate::cards;
 
@@ -13,18 +13,18 @@ const SYMBOL_FILES: &[&str] = &[
     "U_R_P", "W", "W_B", "W_B_P", "W_P", "W_U", "W_U_P", "X", "Y", "Z", "½", "∞",
 ];
 
-pub fn svg_path(symbol: ManaSymbol) -> Option<PathBuf> {
+pub fn svg_path(symbol: ManaCostSymbol) -> Option<PathBuf> {
     let stem = match symbol {
-        ManaSymbol::White => "W".to_owned(),
-        ManaSymbol::Blue => "U".to_owned(),
-        ManaSymbol::Black => "B".to_owned(),
-        ManaSymbol::Red => "R".to_owned(),
-        ManaSymbol::Green => "G".to_owned(),
-        ManaSymbol::Colorless => "C".to_owned(),
-        ManaSymbol::Generic(amount) => amount.to_string(),
-        ManaSymbol::Variable(name) => format!("{name:?}"),
-        ManaSymbol::Snow => "S".to_owned(),
-        ManaSymbol::Hybrid(first, second) => {
+        ManaCostSymbol::White => "W".to_owned(),
+        ManaCostSymbol::Blue => "U".to_owned(),
+        ManaCostSymbol::Black => "B".to_owned(),
+        ManaCostSymbol::Red => "R".to_owned(),
+        ManaCostSymbol::Green => "G".to_owned(),
+        ManaCostSymbol::Colorless => "C".to_owned(),
+        ManaCostSymbol::Generic(amount) => amount.to_string(),
+        ManaCostSymbol::Variable(name) => name,
+        ManaCostSymbol::Snow => "S".to_owned(),
+        ManaCostSymbol::Hybrid(first, second) => {
             let pair = [first, second].map(cards::ManaSymbolIcon::color_code);
             [
                 format!("{}_{}", pair[0], pair[1]),
@@ -33,16 +33,16 @@ pub fn svg_path(symbol: ManaSymbol) -> Option<PathBuf> {
             .into_iter()
             .find(|stem| SYMBOL_FILES.contains(&stem.as_str()))?
         }
-        ManaSymbol::TwoHybrid(color) => {
+        ManaCostSymbol::TwoHybrid(color) => {
             format!("2_{}", cards::ManaSymbolIcon::color_code(color))
         }
-        ManaSymbol::ColorlessHybrid(color) => {
+        ManaCostSymbol::ColorlessHybrid(color) => {
             format!("C_{}", cards::ManaSymbolIcon::color_code(color))
         }
-        ManaSymbol::Phyrexian(color) => {
+        ManaCostSymbol::Phyrexian(color) => {
             format!("{}_P", cards::ManaSymbolIcon::color_code(color))
         }
-        ManaSymbol::PhyrexianHybrid(first, second) => {
+        ManaCostSymbol::PhyrexianHybrid(first, second) => {
             let pair = [first, second].map(cards::ManaSymbolIcon::color_code);
             [
                 format!("{}_{}_P", pair[0], pair[1]),
@@ -51,11 +51,11 @@ pub fn svg_path(symbol: ManaSymbol) -> Option<PathBuf> {
             .into_iter()
             .find(|stem| SYMBOL_FILES.contains(&stem.as_str()))?
         }
-        ManaSymbol::Half(Some(color)) => {
+        ManaCostSymbol::Half(Some(color)) => {
             format!("H{}", cards::ManaSymbolIcon::color_code(color))
         }
-        ManaSymbol::Half(None) => "½".to_owned(),
-        ManaSymbol::Infinity => "∞".to_owned(),
+        ManaCostSymbol::Half(None) => "½".to_owned(),
+        ManaCostSymbol::Infinity => "∞".to_owned(),
     };
     SYMBOL_FILES
         .contains(&stem.as_str())
@@ -67,7 +67,9 @@ mod tests {
     use std::path::PathBuf;
 
     use rstest::rstest;
-    use verdigris_rule_engine::cards::{Color, Mana, ManaSymbol};
+    use verdigris_rule_engine::cards::{Color, Mana};
+
+    use crate::ManaCostSymbol;
 
     use crate::cards;
 
@@ -76,35 +78,35 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            svg_path(ManaSymbol::White),
+            svg_path(ManaCostSymbol::White),
             Some(PathBuf::from(format!("{}W.svg", cards::SYMBOL_ASSET_DIR)))
         );
     }
 
     #[rstest]
-    #[case(ManaSymbol::White, "W")]
-    #[case(ManaSymbol::Blue, "U")]
-    #[case(ManaSymbol::Black, "B")]
-    #[case(ManaSymbol::Red, "R")]
-    #[case(ManaSymbol::Green, "G")]
-    #[case(ManaSymbol::Colorless, "C")]
-    #[case(ManaSymbol::Generic(0), "0")]
-    #[case(ManaSymbol::Generic(20), "20")]
-    #[case(ManaSymbol::Generic(100), "100")]
-    #[case(ManaSymbol::Generic(1_000_000), "1000000")]
-    #[case(ManaSymbol::Snow, "S")]
-    #[case(ManaSymbol::Hybrid(Color::White, Color::Blue), "W_U")]
-    #[case(ManaSymbol::Hybrid(Color::Black, Color::Red), "B_R")]
-    #[case(ManaSymbol::TwoHybrid(Color::Green), "2_G")]
-    #[case(ManaSymbol::ColorlessHybrid(Color::White), "C_W")]
-    #[case(ManaSymbol::Phyrexian(Color::Green), "G_P")]
-    #[case(ManaSymbol::PhyrexianHybrid(Color::White, Color::Blue), "W_U_P")]
-    #[case(ManaSymbol::Half(Some(Color::White)), "HW")]
-    #[case(ManaSymbol::Half(Some(Color::Red)), "HR")]
-    #[case(ManaSymbol::Half(None), "½")]
-    #[case(ManaSymbol::Infinity, "∞")]
+    #[case(ManaCostSymbol::White, "W")]
+    #[case(ManaCostSymbol::Blue, "U")]
+    #[case(ManaCostSymbol::Black, "B")]
+    #[case(ManaCostSymbol::Red, "R")]
+    #[case(ManaCostSymbol::Green, "G")]
+    #[case(ManaCostSymbol::Colorless, "C")]
+    #[case(ManaCostSymbol::Generic(0), "0")]
+    #[case(ManaCostSymbol::Generic(20), "20")]
+    #[case(ManaCostSymbol::Generic(100), "100")]
+    #[case(ManaCostSymbol::Generic(1_000_000), "1000000")]
+    #[case(ManaCostSymbol::Snow, "S")]
+    #[case(ManaCostSymbol::Hybrid(Color::White, Color::Blue), "W_U")]
+    #[case(ManaCostSymbol::Hybrid(Color::Black, Color::Red), "B_R")]
+    #[case(ManaCostSymbol::TwoHybrid(Color::Green), "2_G")]
+    #[case(ManaCostSymbol::ColorlessHybrid(Color::White), "C_W")]
+    #[case(ManaCostSymbol::Phyrexian(Color::Green), "G_P")]
+    #[case(ManaCostSymbol::PhyrexianHybrid(Color::White, Color::Blue), "W_U_P")]
+    #[case(ManaCostSymbol::Half(Some(Color::White)), "HW")]
+    #[case(ManaCostSymbol::Half(Some(Color::Red)), "HR")]
+    #[case(ManaCostSymbol::Half(None), "½")]
+    #[case(ManaCostSymbol::Infinity, "∞")]
     fn every_symbol_with_a_committed_file_maps_to_it(
-        #[case] symbol: ManaSymbol,
+        #[case] symbol: ManaCostSymbol,
         #[case] stem: &str,
     ) {
         assert_eq!(
@@ -124,7 +126,7 @@ mod tests {
             .try_into()
             .expect("one variable symbol");
         assert_eq!(
-            svg_path(symbol),
+            svg_path(ManaCostSymbol::from(symbol)),
             Some(PathBuf::from(format!("{}X.svg", cards::SYMBOL_ASSET_DIR)))
         );
     }
@@ -132,20 +134,20 @@ mod tests {
     #[test]
     fn hybrid_pairs_resolve_in_either_order() {
         assert_eq!(
-            svg_path(ManaSymbol::Hybrid(Color::Blue, Color::White)),
-            svg_path(ManaSymbol::Hybrid(Color::White, Color::Blue))
+            svg_path(ManaCostSymbol::Hybrid(Color::Blue, Color::White)),
+            svg_path(ManaCostSymbol::Hybrid(Color::White, Color::Blue))
         );
         assert_eq!(
-            svg_path(ManaSymbol::PhyrexianHybrid(Color::Red, Color::Black)),
-            svg_path(ManaSymbol::PhyrexianHybrid(Color::Black, Color::Red))
+            svg_path(ManaCostSymbol::PhyrexianHybrid(Color::Red, Color::Black)),
+            svg_path(ManaCostSymbol::PhyrexianHybrid(Color::Black, Color::Red))
         );
     }
 
     #[test]
     fn uncommitted_symbols_have_no_path() {
-        assert_eq!(svg_path(ManaSymbol::Generic(21)), None);
-        assert_eq!(svg_path(ManaSymbol::Half(Some(Color::Blue))), None);
-        assert_eq!(svg_path(ManaSymbol::Half(Some(Color::Black))), None);
-        assert_eq!(svg_path(ManaSymbol::Half(Some(Color::Green))), None);
+        assert_eq!(svg_path(ManaCostSymbol::Generic(21)), None);
+        assert_eq!(svg_path(ManaCostSymbol::Half(Some(Color::Blue))), None);
+        assert_eq!(svg_path(ManaCostSymbol::Half(Some(Color::Black))), None);
+        assert_eq!(svg_path(ManaCostSymbol::Half(Some(Color::Green))), None);
     }
 }

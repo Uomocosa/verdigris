@@ -14,7 +14,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let view = board_view_for_preview(PreviewBoardState::Opening);
-        assert_eq!(view.snapshot.turn_number, 1);
-        assert_eq!(view.snapshot.players.len(), 2);
+        assert_eq!(view.view.turn_number, 1);
+        assert_eq!(view.view.players.len(), 2);
     }
 }

@@ -1,13 +1,11 @@
-use bevy::prelude::Entity;
-
 use crate::layout;
 use crate::testing;
 use crate::views;
 
 #[must_use]
 pub fn hand_fan_for_preview(count: usize) -> views::HandFan {
-    let forest = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
-    let bears = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
+    let forest = testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
+    let bears = testing::card_view_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
     let templates = [forest, bears];
     let cards = templates
         .into_iter()
@@ -15,14 +13,13 @@ pub fn hand_fan_for_preview(count: usize) -> views::HandFan {
         .take(count)
         .enumerate()
         .map(|(index, mut card)| {
-            card.entity =
-                Entity::from_bits(u64::try_from(index.saturating_add(1)).unwrap_or(u64::MAX));
+            card.id = u64::try_from(index.saturating_add(1)).unwrap_or(u64::MAX);
             card
         })
         .collect();
     views::HandFan {
         cards,
-        player: Entity::PLACEHOLDER,
+        player: 0,
         on_card_click: None,
         on_hover: None,
         hovered: None,

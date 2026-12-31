@@ -1,10 +1,10 @@
+use crate::ManaCostSymbol;
 use atomic_delegate_macros::atomic_delegates;
 use gpui::{AnyElement, SvgRenderer};
-use verdigris_rule_engine::cards::ManaSymbol;
 
 pub struct CostPlate {
     pub width: f32,
-    pub mana_symbols: Vec<ManaSymbol>,
+    pub mana_symbols: Vec<ManaCostSymbol>,
 }
 
 #[atomic_delegates]
@@ -15,7 +15,7 @@ impl CostPlate {
 
 #[cfg(test)]
 mod tests {
-    use verdigris_rule_engine::cards::ManaSymbol;
+    use crate::ManaCostSymbol;
 
     use super::CostPlate;
 
@@ -23,7 +23,7 @@ mod tests {
     fn test_usage() {
         let plate = CostPlate {
             width: 190.0,
-            mana_symbols: vec![ManaSymbol::Generic(1), ManaSymbol::Green],
+            mana_symbols: vec![ManaCostSymbol::Generic(1), ManaCostSymbol::Green],
         };
         assert_eq!(plate.width, 190.0);
         assert_eq!(plate.mana_symbols.len(), 2);

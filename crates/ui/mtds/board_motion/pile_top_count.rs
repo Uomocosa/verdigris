@@ -1,9 +1,9 @@
-use crate::BoardSnapshot;
 use crate::PlacedCard;
+use crate::View;
 use crate::ZoneKind;
 
 #[must_use]
-pub fn pile_top_count(board: &BoardSnapshot, place: &PlacedCard) -> usize {
+pub fn pile_top_count(board: &View, place: &PlacedCard) -> usize {
     let Some(player) = board.players.get(place.seat) else {
         return 0;
     };
@@ -12,7 +12,7 @@ pub fn pile_top_count(board: &BoardSnapshot, place: &PlacedCard) -> usize {
         ZoneKind::Graveyard => &player.graveyard,
         _ => return 0,
     };
-    if cards.last().is_some_and(|card| card.origin_entity == place.card.origin_entity) {
+    if cards.last().is_some_and(|card| card.origin_id == place.card.origin_id) {
         cards.len()
     } else {
         0
@@ -22,6 +22,7 @@ pub fn pile_top_count(board: &BoardSnapshot, place: &PlacedCard) -> usize {
 #[cfg(test)]
 mod tests {
     use crate::BoardMotion;
+    use crate::View;
     use crate::ZoneKind;
     use crate::layout;
     use crate::testing::{PreviewBoardState, engine_for_preview};
@@ -31,7 +32,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let places = BoardMotion::placements(&board, &layout);
         let library =

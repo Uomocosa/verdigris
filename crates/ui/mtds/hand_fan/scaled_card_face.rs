@@ -3,14 +3,14 @@ use gpui::{
     StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::CardVisibility;
 use crate::cards;
 use crate::constants;
 use crate::views;
 
 pub fn scaled_card_face(
-    card: &CardSnapshot,
+    card: &CardView,
     scale: f32,
     card_height_design: f32,
     on_click: Option<views::ClickHandler>,
@@ -20,7 +20,7 @@ pub fn scaled_card_face(
     let width = card_height_design * views::CARD_ASPECT * scale;
     let mut stack = div().relative().w(px(width)).h(px(card_height_design * scale));
     if card.visibility == CardVisibility::Front {
-        let symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost());
+        let symbols = card.cost_now.clone().unwrap_or_else(|| card.mana_cost().to_vec());
         stack = stack.child(
             cards::HandCard {
                 card: card.clone(),
@@ -40,7 +40,7 @@ pub fn scaled_card_face(
         }
     } else {
         let back = div()
-            .id(("fan-card-back", card.entity.to_bits()))
+            .id(("fan-card-back", card.id))
             .w(px(width))
             .h(px(card_height_design * scale))
             .rounded(px(width * constants::CARD_CORNER_RATIO))

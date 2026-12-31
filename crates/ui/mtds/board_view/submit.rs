@@ -1,7 +1,7 @@
 use verdigris_rule_engine::actions;
 use verdigris_rule_engine::testing;
 
-use crate::BoardView;
+use crate::{BoardView, View};
 
 #[must_use]
 pub fn submit(
@@ -10,9 +10,10 @@ pub fn submit(
     action: actions::Action,
 ) -> Option<actions::Rejected> {
     let rejected = view.engine.submit(player, action);
-    let next = view.engine.snapshot(0);
+    let board = view.engine.snapshot(0);
+    let next = View::from_snapshot(&board, 0, 0, Vec::new());
     view.advance_motion(&next);
-    view.snapshot = next;
+    view.view = next;
     rejected
 }
 

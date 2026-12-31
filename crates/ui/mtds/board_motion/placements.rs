@@ -1,13 +1,13 @@
 use crate::BoardMotion;
 
-use crate::BoardSnapshot;
 use crate::CardVisibility;
+use crate::View;
 use crate::layout;
 use crate::views;
 use crate::{PlacedCard, ZoneKind};
 
 #[must_use]
-pub fn placements(board: &BoardSnapshot, layout: &layout::BoardLayout) -> Vec<PlacedCard> {
+pub fn placements(board: &View, layout: &layout::BoardLayout) -> Vec<PlacedCard> {
     let mut placed = Vec::new();
     for (seat, player) in board.players.iter().enumerate() {
         let is_opponent = seat == 1;
@@ -76,6 +76,7 @@ pub fn placements(board: &BoardSnapshot, layout: &layout::BoardLayout) -> Vec<Pl
 
 #[cfg(test)]
 mod tests {
+    use crate::View;
     use crate::ZoneKind;
     use crate::layout;
     use crate::testing;
@@ -86,7 +87,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let placed = BoardMotion::placements(&board, &layout);
         let hand = placed

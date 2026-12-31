@@ -19,7 +19,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let card = testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let slide = SlideMotion {
             card,
             zone: ZoneKind::Battlefield,

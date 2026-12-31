@@ -4,11 +4,10 @@ use std::sync::Arc;
 use atomic_delegate_macros::atomic_delegates;
 use gpui::BoxShadow;
 use mirrorworks::{Badge, CardFace, Credits, Frame, Pictures, Shape, TextLine};
-use verdigris_rule_engine::cards::{self, ManaSymbol};
-use verdigris_rule_engine::keywords::Keyword;
+use verdigris_rule_engine::cards;
 
-use crate::CardSnapshot;
 use crate::cards::{CardImageCache, PrintedCard, TiltSource};
+use crate::{CardView, ManaCostSymbol};
 
 pub struct CardPicture {
     pub battlefield_face: CardFace,
@@ -19,7 +18,7 @@ pub struct CardPicture {
 #[atomic_delegates]
 impl CardPicture {
     #[must_use]
-    pub fn try_from_card(card: &CardSnapshot, cache: &CardImageCache) -> Option<Self> {}
+    pub fn try_from_card(card: &CardView, cache: &CardImageCache) -> Option<Self> {}
 }
 
 #[atomic_delegates]
@@ -28,7 +27,7 @@ impl CardPicture {
     pub fn picture(&self, shape: Shape, width_px: u32) -> Option<TiltSource> {}
 
     #[must_use]
-    pub fn actionable_shadows(card: &CardSnapshot, width: f32) -> Vec<BoxShadow> {}
+    pub fn actionable_shadows(card: &CardView, width: f32) -> Vec<BoxShadow> {}
 }
 
 impl CardPicture {
@@ -47,26 +46,28 @@ impl CardPicture {
     pub fn picture_key(&self, shape: Shape, width_px: u32) -> u64 { self.face(shape).picture_key(shape, width_px, &self.pictures) }
 }
 
+#[rustfmt::skip]
+impl CardPicture {
+    #[must_use] pub(crate) fn keyword_words(keyword_id: &str) -> String { keyword_id.rsplit('/').next().unwrap_or(keyword_id).replace('-', " ") }
+}
+
 #[atomic_delegates]
 impl CardPicture {
     #[must_use]
-    pub(crate) fn lost_all_abilities(card: &CardSnapshot) -> bool {}
+    pub(crate) fn rules_text(card: &CardView) -> Vec<String> {}
 
     #[must_use]
-    pub(crate) fn rules_text(card: &CardSnapshot) -> Vec<String> {}
-
-    #[must_use]
-    pub(crate) fn rules_lines(card: &CardSnapshot, printed_lines: &[String]) -> Vec<TextLine> {}
+    pub(crate) fn rules_lines(card: &CardView, printed_lines: &[String]) -> Vec<TextLine> {}
 
     #[must_use]
     pub(crate) fn art_jpeg(path: &Path) -> Option<Arc<Vec<u8>>> {}
 
     #[must_use]
-    pub(crate) fn symbol_name(symbol: ManaSymbol) -> String {}
+    pub(crate) fn symbol_name(symbol: ManaCostSymbol) -> String {}
 
     #[must_use]
     pub(crate) fn face_for(
-        card: &CardSnapshot,
+        card: &CardView,
         shape: Shape,
         printed: Option<&PrintedCard>,
         printed_lines: &[String],
@@ -76,40 +77,25 @@ impl CardPicture {
 
 impl CardPicture {
     #[must_use]
-    pub(crate) fn frame_for(card: &CardSnapshot, shape: Shape) -> Frame {
+    pub(crate) fn frame_for(card: &CardView, shape: Shape) -> Frame {
         if shape == Shape::Battlefield && card.is_land() {
-            let subtypes: Vec<cards::SubtypeId> =
-                card.current_characteristics.as_ref().map_or_else(
-                    || {
-                        card.definition.as_ref().map_or_else(Vec::new, |definition| {
-                            definition.type_line.subtypes.clone()
-                        })
-                    },
-                    |current| current.subtypes.listed.clone(),
-                );
+            let subtypes = card.current_type_line().split('\u{2014}').nth(1).unwrap_or("");
             let basics: Vec<Frame> = subtypes
-                .iter()
-                .filter_map(|subtype| {
-                    if *subtype == cards::PLAINS {
-                        Some(Frame::White)
-                    } else if *subtype == cards::ISLAND {
-                        Some(Frame::Blue)
-                    } else if *subtype == cards::SWAMP {
-                        Some(Frame::Black)
-                    } else if *subtype == cards::MOUNTAIN {
-                        Some(Frame::Red)
-                    } else if *subtype == cards::FOREST {
-                        Some(Frame::Green)
-                    } else {
-                        None
-                    }
+                .split_whitespace()
+                .filter_map(|subtype| match subtype {
+                    "Plains" => Some(Frame::White),
+                    "Island" => Some(Frame::Blue),
+                    "Swamp" => Some(Frame::Black),
+                    "Mountain" => Some(Frame::Red),
+                    "Forest" => Some(Frame::Green),
+                    _ => None,
                 })
                 .collect();
             if let [only] = basics.as_slice() {
                 return *only;
             }
         }
-        match card.colors().as_slice() {
+        match card.colors.as_slice() {
             [] => {
                 if card.is_land() {
                     Frame::Land
@@ -127,12 +113,6 @@ impl CardPicture {
     }
 
     #[must_use]
-    pub(crate) fn keyword_words(keyword: &Keyword) -> String {
-        let id: &str = &keyword.id;
-        id.rsplit('/').next().unwrap_or(id).replace('-', " ")
-    }
-
-    #[must_use]
     pub(crate) fn capitalised(words: &str) -> String {
         let mut chars = words.chars();
         chars.next().map_or_else(String::new, |first| {
@@ -141,8 +121,8 @@ impl CardPicture {
     }
 
     #[must_use]
-    pub(crate) fn badge_for(keyword: &Keyword) -> Option<Badge> {
-        match Self::keyword_words(keyword).as_str() {
+    pub(crate) fn badge_for(keyword_id: &str) -> Option<Badge> {
+        match Self::keyword_words(keyword_id).as_str() {
             "flying" => Some(Badge::Flying),
             "first strike" => Some(Badge::FirstStrike),
             "double strike" => Some(Badge::DoubleStrike),
@@ -187,12 +167,13 @@ impl CardPicture {
 
 #[cfg(test)]
 mod tests {
+    use crate::View;
     use std::sync::Arc;
 
     use mirrorworks::{Badge, Change, Frame, Shape};
     use verdigris_rule_engine::testing::{GRIZZLY_BEARS, WIND_DRAKE};
 
-    use crate::CardSnapshot;
+    use crate::CardView;
     use crate::CardVisibility;
     use crate::cards::{CardImageCache, TiltSource, TiltedImage};
     use crate::layout;
@@ -293,10 +274,16 @@ mod tests {
             p2.pass_priority(),
         ])
         .expect("both spells resolve");
-        let card = CardSnapshot::from_zone(&mut game, p1, verdigris_rule_engine::BATTLEFIELD, p1)
-            .into_iter()
-            .find(|card| card.name() == "Grizzly Bears")
-            .expect("snapshot on the battlefield");
+        let snapshot_card = verdigris_server::CardSnapshot::from_zone(
+            &mut game,
+            p1,
+            verdigris_rule_engine::BATTLEFIELD,
+            p1,
+        )
+        .into_iter()
+        .find(|card| card.name() == "Grizzly Bears")
+        .expect("snapshot on the battlefield");
+        let card = CardView::from(&snapshot_card);
         let picture = CardPicture::try_from_card(&card, &CardImageCache::offline()).expect("bears");
         let face = picture.face(Shape::Full);
         assert!(
@@ -325,35 +312,25 @@ mod tests {
             .exactly::<1>(WIND_DRAKE)
             .expect("drake");
         game.play([p1.pass_priority()]).expect("static applies");
-        let card = CardSnapshot::from_zone(&mut game, p1, verdigris_rule_engine::BATTLEFIELD, p1)
-            .into_iter()
-            .find(|card| card.name() == "Wind Drake")
-            .expect("snapshot on the battlefield");
-        assert!(
-            CardPicture::lost_all_abilities(&card),
-            "flying was its only ability"
-        );
+        let snapshot_card = verdigris_server::CardSnapshot::from_zone(
+            &mut game,
+            p1,
+            verdigris_rule_engine::BATTLEFIELD,
+            p1,
+        )
+        .into_iter()
+        .find(|card| card.name() == "Wind Drake")
+        .expect("snapshot on the battlefield");
+        let card = CardView::from(&snapshot_card);
+        assert!(card.lost_all_abilities(), "flying was its only ability");
         let picture = CardPicture::try_from_card(&card, &CardImageCache::offline()).expect("drake");
         let lines = picture.face(Shape::Full).rules_text;
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].words, "Flying");
         assert_eq!(lines[0].change, Change::Lost);
-        let mut only_flying_lost = verdigris_rule_engine::cards::Characteristics::from_printed(
-            card.definition.as_ref().expect("a face-up battlefield card"),
-            true,
-        );
-        only_flying_lost.keywords = vec![verdigris_rule_engine::keywords::vigilance()];
-        let partial = CardSnapshot::from_engine(
-            card.entity,
-            card.definition.clone(),
-            card.current_power_toughness,
-            Some(Box::new(only_flying_lost)),
-            None,
-            Some(&card.counters),
-            CardVisibility::Front,
-            false,
-            false,
-        );
+        let mut partial = card;
+        partial.keywords = vec![(*verdigris_rule_engine::keywords::vigilance().id).to_owned()];
+        partial.flags &= !CardView::LOST_ALL_ABILITIES;
         let split = CardPicture::rules_lines(&partial, &["Flying, vigilance".to_owned()]);
         assert_eq!(split[0].change, Change::Lost);
         assert_eq!(split[1].words, "vigilance");
@@ -387,10 +364,16 @@ mod tests {
             p2.pass_priority(),
         ])
         .expect("treason resolves, gravity sphere applies");
-        let card = CardSnapshot::from_zone(&mut game, p1, verdigris_rule_engine::BATTLEFIELD, p1)
-            .into_iter()
-            .find(|card| card.name() == "Wind Drake")
-            .expect("snapshot on the battlefield");
+        let snapshot_card = verdigris_server::CardSnapshot::from_zone(
+            &mut game,
+            p1,
+            verdigris_rule_engine::BATTLEFIELD,
+            p1,
+        )
+        .into_iter()
+        .find(|card| card.name() == "Wind Drake")
+        .expect("snapshot on the battlefield");
+        let card = CardView::from(&snapshot_card);
         let picture = CardPicture::try_from_card(&card, &CardImageCache::offline()).expect("drake");
         let lines = picture.face(Shape::Full).rules_text;
         assert!(
@@ -406,7 +389,6 @@ mod tests {
     #[test]
     fn lowered_cost_stays_printed_on_the_face_and_lowers_now() {
         use verdigris_rule_engine::HAND;
-        use verdigris_rule_engine::cards;
         use verdigris_rule_engine::testing::{
             LIGHTNING_BOLT, MockGame, P1, P2, THALIA_GUARDIAN_OF_THRABEN,
         };
@@ -422,15 +404,19 @@ mod tests {
             .expect("thalia");
         let [_bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT).expect("bolt");
         game.play([p1.pass_priority()]).expect("static applies");
-        let card = CardSnapshot::from_zone(&mut game, p1, HAND, p1)
+        let snapshot_card = verdigris_server::CardSnapshot::from_zone(&mut game, p1, HAND, p1)
             .into_iter()
             .find(|card| card.name() == "Lightning Bolt")
             .expect("bolt snapshot");
+        let card = CardView::from(&snapshot_card);
         let picture = CardPicture::try_from_card(&card, &CardImageCache::offline()).expect("bolt");
         assert_eq!(picture.face(Shape::Full).mana_cost, vec!["R".to_owned()]);
         assert_eq!(
             card.cost_now,
-            Some(vec![cards::ManaSymbol::Generic(1), cards::ManaSymbol::Red])
+            Some(vec![
+                crate::ManaCostSymbol::Generic(1),
+                crate::ManaCostSymbol::Red
+            ])
         );
     }
 
@@ -452,34 +438,11 @@ mod tests {
 
     #[test]
     fn face_down_card_gives_no_face() {
-        use bevy::prelude::Entity;
-
-        use crate::CardSnapshot;
-
-        let card = CardSnapshot::from_engine(
-            Entity::PLACEHOLDER,
-            Some((GRIZZLY_BEARS.definition)()),
-            None,
-            None,
-            None,
-            None,
-            CardVisibility::Back,
-            false,
-            false,
-        );
+        let mut card = PreviewCard::new((GRIZZLY_BEARS.definition)()).build();
+        card.visibility = CardVisibility::Back;
         assert!(CardPicture::try_from_card(&card, &CardImageCache::offline()).is_none());
-        let hidden = CardSnapshot::from_engine(
-            Entity::PLACEHOLDER,
-            Some((GRIZZLY_BEARS.definition)()),
-            None,
-            None,
-            None,
-            None,
-            CardVisibility::Hidden,
-            false,
-            false,
-        );
-        assert!(CardPicture::try_from_card(&hidden, &CardImageCache::offline()).is_none());
+        card.visibility = CardVisibility::Hidden;
+        assert!(CardPicture::try_from_card(&card, &CardImageCache::offline()).is_none());
     }
 
     #[test]
@@ -510,10 +473,16 @@ mod tests {
             p2.pass_priority(),
         ])
         .expect("awakening resolves");
-        let card = CardSnapshot::from_zone(&mut game, p1, verdigris_rule_engine::BATTLEFIELD, p1)
-            .into_iter()
-            .find(|card| card.name() == "Forest")
-            .expect("snapshot on the battlefield");
+        let snapshot_card = verdigris_server::CardSnapshot::from_zone(
+            &mut game,
+            p1,
+            verdigris_rule_engine::BATTLEFIELD,
+            p1,
+        )
+        .into_iter()
+        .find(|card| card.name() == "Forest")
+        .expect("snapshot on the battlefield");
+        let card = CardView::from(&snapshot_card);
         assert!(card.is_creature());
         let picture =
             CardPicture::try_from_card(&card, &CardImageCache::offline()).expect("forest");
@@ -572,7 +541,7 @@ mod tests {
         );
         let cache = CardImageCache::offline();
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let mut keys = std::collections::HashSet::new();
         let draw_board = |keys: &mut std::collections::HashSet<u64>| {
             for player in &board.players {

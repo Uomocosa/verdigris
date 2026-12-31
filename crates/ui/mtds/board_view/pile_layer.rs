@@ -1,7 +1,7 @@
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px};
 use mirrorworks::Shape;
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::CardVisibility;
 use crate::ZoneKind;
 use crate::cards;
@@ -10,7 +10,7 @@ use crate::layout;
 use crate::views::{self, CountStack, HandFan};
 
 pub fn pile_layer(
-    card: &CardSnapshot,
+    card: &CardView,
     zone: ZoneKind,
     rect: layout::Rect,
     pile_count: usize,
@@ -115,8 +115,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card =
-            testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
+        let card = testing::card_view_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
         let cache = CardImageCache::offline();
         pile_layer(
             &card,

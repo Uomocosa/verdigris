@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use bevy::prelude::Entity;
 use gpui::{
     ClickEvent, Context, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Styled,
     Window, div, rgb,
@@ -22,7 +21,7 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
         },
     ));
     let hovered: HoverResolver = Rc::new(cx.listener(
-        |view: &mut BoardView, entity: &Option<Entity>, _window, cx| {
+        |view: &mut BoardView, entity: &Option<u64>, _window, cx| {
             view.hovered = *entity;
             cx.notify();
         },
@@ -51,7 +50,7 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
     let (hidden, life, pulse_elapsed, life_elapsed) = view.expire_motion(width, height);
     BoardView::begin_motion_if_pending(view);
     let (opponent, active) = BoardView::scaled_areas(
-        &view.snapshot,
+        &view.view,
         &layout,
         &resolver,
         &hovered,
@@ -74,7 +73,7 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
         .child(div().absolute().inset_0().child(opponent))
         .child(div().absolute().inset_0().child(active))
         .children(BoardView::phase_bar(
-            &view.snapshot,
+            &view.view,
             view.toast.clone(),
             action_bar,
             &layout,
@@ -91,16 +90,12 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
     root = root.child(BoardView::info_button(about.toggle.clone(), &layout));
     root = root.child(BoardView::new_game_button(on_new, &layout));
     if let Some(inspected) = view.hovered_card() {
-        root = root.child(BoardView::inspect_overlay(
-            &inspected,
-            &layout,
-            &view.snapshot,
-        ));
+        root = root.child(BoardView::inspect_overlay(&inspected, &layout, &view.view));
     }
     if let Some(motion_child) = BoardView::motion_part(view, window, cx) {
         root = root.child(motion_child);
     }
-    if let Some(overlay) = BoardView::win_overlay(&view.snapshot) {
+    if let Some(overlay) = BoardView::win_overlay(&view.view) {
         root = root.child(overlay);
     }
     if let Some(overlay) = view.about_overlay(cx, &about) {

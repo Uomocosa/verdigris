@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use bevy::prelude::Entity;
 use gpui::{
     AnyElement, App, ClickEvent, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled, Window, div, px, rgb,
@@ -12,7 +11,7 @@ use crate::views::{
     CARD_BORDER, CardClickTarget, ClickHandler, CountStack, FIELD_BORDER, FIELD_TILE_HEIGHT,
     FIELD_TILE_RADIUS, PlayerArea,
 };
-use crate::{CardSnapshot, CardVisibility, FieldSlot};
+use crate::{CardView, CardVisibility, FieldSlot};
 
 pub fn field_slot(
     area: &PlayerArea,
@@ -21,7 +20,7 @@ pub fn field_slot(
     tile_height: f32,
     scale_factor: f32,
 ) -> AnyElement {
-    let click_for = |card: &CardSnapshot| {
+    let click_for = |card: &CardView| {
         let resolver = area.on_card_click.as_ref()?;
         let target = CardClickTarget {
             card: card.clone(),
@@ -35,7 +34,7 @@ pub fn field_slot(
             });
         Some(handler)
     };
-    let face_for = |card: &CardSnapshot, clickable: bool| {
+    let face_for = |card: &CardView, clickable: bool| {
         if card.visibility == CardVisibility::Back {
             let radius = FIELD_TILE_RADIUS * tile_height / FIELD_TILE_HEIGHT;
             div()
@@ -63,7 +62,7 @@ pub fn field_slot(
         }
     };
     let top_entity = match slot {
-        FieldSlot::Single(card) | FieldSlot::Group { top: card, .. } => card.entity,
+        FieldSlot::Single(card) | FieldSlot::Group { top: card, .. } => card.id,
     };
     let hover = area.on_hover.clone();
     let tile = match slot {
@@ -75,11 +74,9 @@ pub fn field_slot(
             let mut faces = vec![face_for(top, true)];
             for index in 1..*count {
                 let mut behind = top.clone();
-                behind.entity = Entity::from_bits(
-                    top.entity.to_bits().wrapping_add(
-                        0x9e37_79b9_7f4a_7c15_u64
-                            .wrapping_mul(u64::try_from(index).unwrap_or(u64::MAX)),
-                    ),
+                behind.id = top.id.wrapping_add(
+                    0x9e37_79b9_7f4a_7c15_u64
+                        .wrapping_mul(u64::try_from(index).unwrap_or(u64::MAX)),
                 );
                 faces.push(face_for(&behind, false));
             }
@@ -96,7 +93,7 @@ pub fn field_slot(
         .flex()
         .flex_row()
         .justify_center()
-        .id(("field-slot", top_entity.to_bits()))
+        .id(("field-slot", top_entity))
         .on_hover(
             move |is_hovered: &bool, window: &mut Window, cx: &mut App| {
                 if let Some(report) = hover.as_ref() {
@@ -121,14 +118,14 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let forest = testing::card_snapshot_for_preview(CardPreviewState::UntappedForest);
+        let forest = testing::card_view_for_preview(CardPreviewState::UntappedForest);
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let shown = layout.rows(&[forest.clone(), forest]);
         let (row, slots) = shown.first().expect("a lands row");
         assert_eq!(*row, crate::layout::FieldRow::Lands);
         let slot = slots.first().expect("a group slot");
         assert!(matches!(slot, FieldSlot::Group { count: 2, .. }));
-        let area = testing::player_area_for_preview(&testing::player_snapshot_for_preview(
+        let area = testing::player_area_for_preview(&testing::player_view_for_preview(
             testing::PlayerAreaPreviewState::OpeningSeat,
         ));
         field_slot(

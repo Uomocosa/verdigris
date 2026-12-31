@@ -1,9 +1,9 @@
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::cards;
 
 #[must_use]
 pub fn battlefield_card_for_preview(
-    card: &CardSnapshot,
+    card: &CardView,
     width: f32,
     height: f32,
 ) -> cards::BattlefieldCard {
@@ -25,7 +25,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = testing::card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
+        let card = testing::card_view_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let view = battlefield_card_for_preview(
             &card,
             layout::FIELD_CARD_WIDTH,

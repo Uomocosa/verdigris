@@ -81,10 +81,7 @@ impl CardSnapshot {
     pub fn counter_labels(&self) -> Vec<CounterSnapshot> {}
 
     #[must_use]
-    pub fn is_buffed(&self) -> bool {}
-
-    #[must_use]
-    pub fn is_weakened(&self) -> bool {}
+    pub fn lost_all_abilities(&self) -> bool {}
 
     #[must_use]
     pub fn is_land(&self) -> bool {}

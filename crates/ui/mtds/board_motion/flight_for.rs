@@ -1,15 +1,15 @@
 use crate::BoardMotion;
-use crate::BoardSnapshot;
 use crate::FLIGHT_MS;
 use crate::FlightMotion;
 use crate::PlacedCard;
+use crate::View;
 
 #[must_use]
 pub fn flight_for(
     old_place: &PlacedCard,
     place: &PlacedCard,
-    old: &BoardSnapshot,
-    new: &BoardSnapshot,
+    old: &View,
+    new: &View,
     new_places: &[PlacedCard],
     old_places: &[PlacedCard],
 ) -> FlightMotion {
@@ -37,6 +37,7 @@ pub fn flight_for(
 #[cfg(test)]
 mod tests {
     use crate::BoardMotion;
+    use crate::View;
     use crate::layout;
     use crate::testing::{PreviewBoardState, engine_for_preview};
 
@@ -45,7 +46,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let places = BoardMotion::placements(&board, &layout);
         let place = places.first().expect("a place");

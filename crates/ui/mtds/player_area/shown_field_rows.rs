@@ -39,7 +39,7 @@ mod tests {
     fn test_usage() {
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let snapshot =
-            testing::player_snapshot_for_preview(testing::PlayerAreaPreviewState::OpeningSeat);
+            testing::player_view_for_preview(testing::PlayerAreaPreviewState::OpeningSeat);
         let area = testing::player_area_for_preview(&snapshot);
         assert_eq!(
             shown_field_rows(&area, &layout),
@@ -50,7 +50,7 @@ mod tests {
     #[test]
     fn hidden_cards_leave_no_rows() {
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        let snapshot = testing::player_snapshot_for_preview(
+        let snapshot = testing::player_view_for_preview(
             testing::PlayerAreaPreviewState::DamagedSeatWithTappedCreature,
         );
         let area = testing::player_area_for_preview(&snapshot);

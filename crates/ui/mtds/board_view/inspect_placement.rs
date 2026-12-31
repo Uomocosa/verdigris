@@ -1,12 +1,12 @@
 use crate::cards;
 use crate::constants;
 use crate::layout;
-use crate::{BoardSnapshot, BoardView, CardSnapshot};
+use crate::{BoardView, CardView, View};
 
 pub fn inspect_placement(
-    card: &CardSnapshot,
+    card: &CardView,
     layout: &layout::BoardLayout,
-    board: &BoardSnapshot,
+    board: &View,
 ) -> Option<layout::Rect> {
     match layout.orientation {
         layout::Orientation::Landscape => {
@@ -23,7 +23,7 @@ pub fn inspect_placement(
             let in_hand = board
                 .players
                 .iter()
-                .any(|player| player.hand.iter().any(|held| held.entity == card.entity));
+                .any(|player| player.hand.iter().any(|held| held.id == card.id));
             if in_hand {
                 return None;
             }
@@ -78,6 +78,7 @@ pub fn inspect_placement(
 
 #[cfg(test)]
 mod tests {
+    use crate::View;
     use crate::cards;
     use crate::constants;
     use crate::layout;
@@ -89,17 +90,17 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = testing::card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
+        let card = testing::card_view_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let view = BoardView::from(EngineHost::new_two_player());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        let placement = inspect_placement(&card, &layout, &view.snapshot).expect("a placement");
+        let placement = inspect_placement(&card, &layout, &view.view).expect("a placement");
         assert_eq!(placement.width, cards::INSPECT_CARD_WIDTH);
     }
 
     #[test]
     fn portrait_hand_card_gets_no_enlarged_card() {
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let held =
             board.players.first().expect("two players").hand.first().expect("a hand card").clone();
@@ -109,7 +110,7 @@ mod tests {
     #[test]
     fn landscape_hand_card_keeps_its_enlarged_card() {
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let held =
             board.players.first().expect("two players").hand.first().expect("a hand card").clone();
@@ -130,7 +131,7 @@ mod tests {
                 && b.y < a.y + a.height
         };
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let own = board.players.first().expect("two players");
         let creature = own
@@ -168,7 +169,7 @@ mod tests {
                 && b.y < a.y + a.height
         };
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let opponent = board.players.get(1).expect("two players");
         let creature = opponent
@@ -203,7 +204,7 @@ mod tests {
                 && b.y < a.y + a.height
         };
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let mut board = host.snapshot(0);
+        let mut board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let creature = board
             .players
@@ -216,7 +217,7 @@ mod tests {
             .clone();
         for (side, player) in board.players.iter_mut().enumerate() {
             if side == 0 {
-                player.battlefield.retain(|card| card.entity == creature.entity);
+                player.battlefield.retain(|card| card.id == creature.id);
             } else {
                 player.battlefield.clear();
             }
@@ -243,7 +244,7 @@ mod tests {
                 && b.y < a.y + a.height
         };
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let mut board = host.snapshot(0);
+        let mut board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let creature = board
             .players
@@ -256,7 +257,7 @@ mod tests {
             .clone();
         for (side, player) in board.players.iter_mut().enumerate() {
             if side == 1 {
-                player.battlefield.retain(|card| card.entity == creature.entity);
+                player.battlefield.retain(|card| card.id == creature.id);
             } else {
                 player.battlefield.clear();
             }

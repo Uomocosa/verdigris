@@ -30,6 +30,7 @@ pub fn grouped_slide(group: &[(PlacedCard, PlacedCard)]) -> Option<SlideMotion> 
 #[cfg(test)]
 mod tests {
     use crate::BoardMotion;
+    use crate::View;
     use crate::ZoneKind;
     use crate::layout;
     use crate::testing::{PreviewBoardState, engine_for_preview};
@@ -39,7 +40,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let places = BoardMotion::placements(&board, &layout);
         let field: Vec<_> = places

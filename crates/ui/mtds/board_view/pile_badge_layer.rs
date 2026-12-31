@@ -61,7 +61,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let card = testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let rect = layout::Rect {
             x: 20.0,
             y: 20.0,

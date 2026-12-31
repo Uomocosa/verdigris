@@ -23,14 +23,12 @@ pub fn life_at(motion: &LifeMotion, elapsed_ms: u32) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use crate::testing;
     use crate::{BoardMotion, LifeMotion};
 
     #[test]
     fn test_usage() {
         let motion = LifeMotion {
-            player: testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest)
-                .entity,
+            player: 0,
             from: 20,
             to: 17,
             delay_ms: 0,

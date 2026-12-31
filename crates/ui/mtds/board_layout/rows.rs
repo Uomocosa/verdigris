@@ -1,25 +1,32 @@
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::layout;
 
 const MAX_LAND_PILE: usize = 5;
 
 pub fn rows(
     layout: &layout::BoardLayout,
-    battlefield: &[CardSnapshot],
+    battlefield: &[CardView],
 ) -> Vec<(layout::FieldRow, Vec<layout::FieldSlot>)> {
-    let same_land_pile = |top: &CardSnapshot, card: &CardSnapshot| {
+    let same_land_pile = |top: &CardView, card: &CardView| {
         top.name() == card.name()
             && top.is_tapped() == card.is_tapped()
             && top.counters == card.counters
-            && top.current_power_toughness == card.current_power_toughness
-            && top.current_characteristics == card.current_characteristics
+            && top.power_toughness == card.power_toughness
+            && top.printed_power_toughness == card.printed_power_toughness
+            && top.current_type_line == card.current_type_line
+            && top.colors == card.colors
+            && top.keywords == card.keywords
+            && top.gained_keywords == card.gained_keywords
+            && top.lost_keywords == card.lost_keywords
+            && top.mana_cost == card.mana_cost
+            && top.cost_now == card.cost_now
     };
-    let lands_rank = |card: &CardSnapshot| match (card.is_land(), card.is_tapped()) {
+    let lands_rank = |card: &CardView| match (card.is_land(), card.is_tapped()) {
         (false, _) => 2,
         (true, true) => 1,
         (true, false) => 0,
     };
-    let mut slots_by_row: Vec<(layout::FieldRow, Vec<(CardSnapshot, usize)>)> =
+    let mut slots_by_row: Vec<(layout::FieldRow, Vec<(CardView, usize)>)> =
         layout.row_order_mine.iter().map(|row| (*row, Vec::new())).collect();
 
     for card in battlefield {
@@ -82,7 +89,7 @@ mod tests {
     use verdigris_rule_engine::cards;
     use verdigris_rule_engine::testing::{BONESPLITTER, FOREST, THE_MIND_STONE};
 
-    use crate::CardSnapshot;
+    use crate::CardView;
     use crate::CardVisibility;
     use crate::layout;
     use crate::testing;
@@ -92,11 +99,9 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let forest =
-            || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let forest = || testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        let bears =
-            testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
+        let bears = testing::card_view_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
 
         let rows = rows(&layout, &[forest(), bears]);
 
@@ -117,10 +122,9 @@ mod tests {
 
     #[test]
     fn identical_untapped_lands_form_one_group() {
-        let forest =
-            || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let forest = || testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        let battlefield: Vec<CardSnapshot> = (0..5).map(|_| forest()).collect();
+        let battlefield: Vec<CardView> = (0..5).map(|_| forest()).collect();
 
         let rows = super::rows(&layout, &battlefield);
 
@@ -138,11 +142,10 @@ mod tests {
 
     #[test]
     fn lands_pile_in_groups_of_at_most_five() {
-        let forest =
-            || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let forest = || testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         for (total, expected) in [(6, vec![5, 1]), (11, vec![5, 5, 1])] {
-            let battlefield: Vec<CardSnapshot> = (0..total).map(|_| forest()).collect();
+            let battlefield: Vec<CardView> = (0..total).map(|_| forest()).collect();
             let rows = super::rows(&layout, &battlefield);
             let (_, slots) = rows.first().expect("lands row");
             let counts: Vec<usize> = slots
@@ -158,13 +161,11 @@ mod tests {
 
     #[test]
     fn a_land_with_a_counter_stands_alone() {
-        let forest =
-            || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let forest = || testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let plain = forest();
-        let countered = PreviewCard::new(plain.definition.clone().expect("a face-up forest"))
-            .with_counter(PLUS_ONE_PLUS_ONE, 1)
-            .build();
+        let countered =
+            PreviewCard::new((FOREST.definition)()).with_counter(PLUS_ONE_PLUS_ONE, 1).build();
         let battlefield = vec![plain.clone(), plain, countered.clone(), countered.clone()];
 
         let rows = super::rows(&layout, &battlefield);
@@ -191,12 +192,10 @@ mod tests {
 
     #[test]
     fn tapped_lands_stay_separate_from_untapped_groups() {
-        let forest =
-            || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let forest = || testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        let tapped =
-            PreviewCard::new(forest().definition.expect("a face-up forest")).tapped().build();
-        let battlefield: Vec<CardSnapshot> =
+        let tapped = PreviewCard::new((FOREST.definition)()).tapped().build();
+        let battlefield: Vec<CardView> =
             (0..4).map(|_| forest()).chain(std::iter::once(tapped)).collect();
 
         let rows = super::rows(&layout, &battlefield);
@@ -209,19 +208,14 @@ mod tests {
                     top: forest(),
                     count: 4
                 },
-                layout::FieldSlot::Single(
-                    PreviewCard::new(forest().definition.expect("a face-up forest"))
-                        .tapped()
-                        .build()
-                ),
+                layout::FieldSlot::Single(PreviewCard::new((FOREST.definition)()).tapped().build()),
             ]
         );
     }
 
     #[test]
     fn mana_artifacts_stand_with_the_lands_and_other_artifacts_right() {
-        let forest =
-            || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let forest = || testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let stone = PreviewCard::new((THE_MIND_STONE.definition)()).build();
         let bonesplitter = PreviewCard::new((BONESPLITTER.definition)()).build();
@@ -244,8 +238,7 @@ mod tests {
 
     #[test]
     fn portrait_mana_artifacts_stand_first_in_the_right_group() {
-        let forest =
-            || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let forest = || testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let stone = PreviewCard::new((THE_MIND_STONE.definition)()).build();
         let bonesplitter = PreviewCard::new((BONESPLITTER.definition)()).build();
@@ -276,7 +269,7 @@ mod tests {
             power: 0,
             toughness: 0,
         });
-        let land_creature = CardSnapshot::from_engine(
+        let snapshot_card = verdigris_server::CardSnapshot::from_engine(
             bevy::prelude::Entity::PLACEHOLDER,
             Some(definition),
             characteristics.power_toughness,
@@ -287,6 +280,7 @@ mod tests {
             false,
             false,
         );
+        let land_creature = CardView::from(&snapshot_card);
         assert!(land_creature.is_creature() && land_creature.is_land());
 
         let rows = rows(&layout, &[land_creature]);
@@ -297,11 +291,9 @@ mod tests {
 
     #[test]
     fn portrait_other_cards_stand_in_the_right_group() {
-        let forest =
-            || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let forest = || testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
-        let bears =
-            testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
+        let bears = testing::card_view_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
         let bolt = cards::instant(
             "Lightning Bolt",
             cards::Mana::default().plus(cards::ManaSymbol::Red).expect("red mana cost"),
@@ -323,8 +315,7 @@ mod tests {
     #[test]
     fn identical_non_lands_never_group() {
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        let bears =
-            testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
+        let bears = testing::card_view_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
 
         let rows = rows(&layout, &[bears.clone(), bears.clone()]);
 
@@ -340,11 +331,10 @@ mod tests {
 
     #[test]
     fn grouping_can_be_disabled() {
-        let forest =
-            || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let forest = || testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let mut layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         layout.group_identical_lands = false;
-        let battlefield: Vec<CardSnapshot> = (0..5).map(|_| forest()).collect();
+        let battlefield: Vec<CardView> = (0..5).map(|_| forest()).collect();
 
         let rows = super::rows(&layout, &battlefield);
 

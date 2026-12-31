@@ -1,16 +1,14 @@
-use bevy::prelude::Entity;
-
 use crate::{BoardLayout, BoardView, LifeMotion};
 
 pub fn expire_motion(
     view: &mut BoardView,
     width: f32,
     height: f32,
-) -> ([Vec<Entity>; 2], [Option<LifeMotion>; 2], u32, u32) {
+) -> ([Vec<u64>; 2], [Option<LifeMotion>; 2], u32, u32) {
     let layout = BoardLayout::from_viewport(width, height);
     view.last_layout = layout;
     let now = view.now_us();
-    let priority = view.snapshot.priority_player;
+    let priority = view.view.priority_seat;
     if view.clock.pulse_player != priority {
         view.clock.pulse_player = priority;
         view.clock.pulse_start_us = now;
@@ -30,10 +28,7 @@ pub fn expire_motion(
     }
     let life_elapsed = view.motion_elapsed_ms();
     let hidden = [view.motion.hidden_for(0), view.motion.hidden_for(1)];
-    let life = [
-        view.motion.life_for(view.snapshot.players[0].id),
-        view.motion.life_for(view.snapshot.players[1].id),
-    ];
+    let life = [view.motion.life_for(0), view.motion.life_for(1)];
     (hidden, life, pulse_elapsed, life_elapsed)
 }
 

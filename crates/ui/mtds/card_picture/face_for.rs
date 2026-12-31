@@ -1,10 +1,10 @@
 use mirrorworks::{Badge, CardFace, Change, Counter, Shape, TextLine};
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::cards::{self, PrintedCard};
 
 pub fn face_for(
-    card: &CardSnapshot,
+    card: &CardView,
     shape: Shape,
     printed: Option<&PrintedCard>,
     printed_lines: &[String],
@@ -17,7 +17,7 @@ pub fn face_for(
         Change::Gained
     };
     let power_toughness = if card.is_creature() {
-        card.power_toughness().map(|pt| TextLine {
+        card.power_toughness.map(|pt| TextLine {
             words: format!("{}/{}", pt.power, pt.toughness),
             change: if card.is_buffed() {
                 Change::Raised
@@ -32,8 +32,8 @@ pub fn face_for(
     };
     let mut badges: Vec<Badge> = Vec::new();
     if battlefield {
-        for keyword in card.keywords_now() {
-            if let Some(badge) = cards::CardPicture::badge_for(&keyword)
+        for keyword in &card.keywords {
+            if let Some(badge) = cards::CardPicture::badge_for(keyword)
                 && !badges.contains(&badge)
             {
                 badges.push(badge);
@@ -46,10 +46,10 @@ pub fn face_for(
         mana_cost: card
             .mana_cost()
             .iter()
-            .map(|symbol| cards::CardPicture::symbol_name(*symbol))
+            .map(|symbol| cards::CardPicture::symbol_name(symbol.clone()))
             .collect(),
         type_line: TextLine {
-            words: type_line_words,
+            words: type_line_words.to_owned(),
             change: type_change,
         },
         rules_text: cards::CardPicture::rules_lines(card, printed_lines),
@@ -57,7 +57,7 @@ pub fn face_for(
         power_toughness,
         badges,
         counters: card
-            .counter_labels()
+            .counters
             .iter()
             .map(|counter| Counter {
                 label: counter.label.clone(),

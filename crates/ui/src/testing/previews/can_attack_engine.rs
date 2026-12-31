@@ -30,6 +30,8 @@ mod tests {
     fn test_usage() {
         let mut host = can_attack_engine();
         let board = host.snapshot(0);
-        assert!(board.players[0].battlefield.iter().any(crate::CardSnapshot::is_playable));
+        assert!(
+            board.players[0].battlefield.iter().any(verdigris_server::CardSnapshot::is_playable)
+        );
     }
 }

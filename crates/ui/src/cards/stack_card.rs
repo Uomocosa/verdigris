@@ -1,11 +1,11 @@
 use atomic_delegate_macros::atomic_delegates;
 use gpui::{App, IntoElement, RenderOnce, Window};
 
-use crate::CardSnapshot;
+use crate::CardView;
 
 #[derive(IntoElement)]
 pub struct StackCard {
-    pub card: CardSnapshot,
+    pub card: CardView,
     pub width: f32,
 }
 
@@ -21,7 +21,7 @@ mod tests {
     use verdigris_rule_engine::testing::FOREST;
 
     use crate::cards;
-    use crate::testing::card_snapshot_for_preview;
+    use crate::testing::card_view_for_preview;
     use crate::testing::{self, CardPreviewState, PreviewCard, PreviewElement};
 
     use super::StackCard;
@@ -33,7 +33,7 @@ mod tests {
             label: "Grizzly Bears".to_owned(),
             build: Box::new(|_cx: &mut App| {
                 StackCard {
-                    card: card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears),
+                    card: card_view_for_preview(CardPreviewState::UntappedGrizzlyBears),
                     width: cards::STACK_CARD_WIDTH,
                 }
                 .into_any_element()
@@ -58,7 +58,7 @@ mod tests {
                     GRIZZLY_BEARS as BOLT_TARGET, LIGHTNING_BOLT, MockGame, P1, P2,
                 };
 
-                use crate::CardSnapshot;
+                use crate::CardView;
 
                 cx.set_global(cards::CardImageCache::offline());
                 let (mut game, [p1, p2]) = MockGame::new([
@@ -79,10 +79,12 @@ mod tests {
                     .expect("bolt in hand");
                 let _ = p2;
                 let _ = game.play([p1.cast(bolt).targeting(bears)]);
-                let card = CardSnapshot::from_zone(&mut game, p1, STACK, p1)
-                    .into_iter()
-                    .find(|card| card.name() == "Lightning Bolt")
-                    .expect("bolt on the stack");
+                let snapshot_card =
+                    verdigris_server::CardSnapshot::from_zone(&mut game, p1, STACK, p1)
+                        .into_iter()
+                        .find(|card| card.name() == "Lightning Bolt")
+                        .expect("bolt on the stack");
+                let card = CardView::from(&snapshot_card);
                 StackCard {
                     card,
                     width: cards::STACK_CARD_WIDTH,
@@ -97,7 +99,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
+        let card = card_view_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let view = StackCard {
             card,
             width: cards::STACK_CARD_WIDTH,

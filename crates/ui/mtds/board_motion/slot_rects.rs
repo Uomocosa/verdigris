@@ -1,9 +1,9 @@
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::layout;
 
 pub fn slot_rects(
     layout: &layout::BoardLayout,
-    top: &CardSnapshot,
+    top: &CardView,
     count: usize,
     card_width: f32,
     card_height: f32,

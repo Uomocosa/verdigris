@@ -1,12 +1,10 @@
-use bevy::prelude::Entity;
-
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::ZoneKind;
 use crate::layout;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlacedCard {
-    pub card: CardSnapshot,
+    pub card: CardView,
     pub seat: usize,
     pub zone: ZoneKind,
     pub rect: layout::Rect,
@@ -19,8 +17,8 @@ pub struct PlacedCard {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct FlightMotion {
-    pub from_card: CardSnapshot,
-    pub to_card: CardSnapshot,
+    pub from_card: CardView,
+    pub to_card: CardView,
     pub from_zone: ZoneKind,
     pub from_seat: usize,
     pub to_zone: ZoneKind,
@@ -40,7 +38,7 @@ pub struct FlightMotion {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PileMember {
-    pub card: CardSnapshot,
+    pub card: CardView,
     pub from_rect: layout::Rect,
     pub to_rect: layout::Rect,
     pub angle_degrees: f32,
@@ -49,15 +47,15 @@ pub struct PileMember {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SlideMember {
-    pub card: CardSnapshot,
+    pub card: CardView,
     pub from_rect: layout::Rect,
     pub to_rect: layout::Rect,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TapMotion {
-    pub from_card: CardSnapshot,
-    pub to_card: CardSnapshot,
+    pub from_card: CardView,
+    pub to_card: CardView,
     pub seat: usize,
     pub from_rect: layout::Rect,
     pub to_rect: layout::Rect,
@@ -74,7 +72,7 @@ pub struct TapMotion {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SlideMotion {
-    pub card: CardSnapshot,
+    pub card: CardView,
     pub zone: ZoneKind,
     pub seat: usize,
     pub from_rect: layout::Rect,
@@ -88,7 +86,7 @@ pub struct SlideMotion {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LifeMotion {
-    pub player: Entity,
+    pub player: u32,
     pub from: i32,
     pub to: i32,
     pub delay_ms: u32,
@@ -100,7 +98,7 @@ pub struct MotionClock {
     pub real_origin: Option<web_time::Instant>,
     pub motion_start_us: Option<u64>,
     pub motion_pending: bool,
-    pub pulse_player: Option<Entity>,
+    pub pulse_player: Option<u32>,
     pub pulse_start_us: u64,
     pub pulse_timer_running: bool,
 }

@@ -17,7 +17,7 @@ pub fn start_pulse_timer(view: &mut BoardView, cx: &Context<BoardView>) {
             let still = cx.update(|app: &mut App| {
                 this.update(app, |view, view_cx| {
                     let still =
-                        view.snapshot.priority_player.is_some() && view.clock.virtual_us.is_none();
+                        view.view.priority_seat.is_some() && view.clock.virtual_us.is_none();
                     if still {
                         view_cx.notify();
                     } else {

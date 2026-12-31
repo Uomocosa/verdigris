@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 use verdigris_rule_engine::cards;
 use verdigris_rule_engine::counters;
 
-use crate::{CardSnapshot, CardVisibility};
+use crate::{CardView, CardVisibility};
 
 pub struct PreviewCard {
     entity: Option<Entity>,
@@ -65,23 +65,25 @@ impl PreviewCard {
     }
 
     #[must_use]
-    pub fn build(self) -> CardSnapshot {
-        let (entity, mut card) = (
+    pub fn build(self) -> CardView {
+        let snapshot = self.snapshot_card();
+        CardView::from(&snapshot)
+    }
+
+    pub(crate) fn snapshot_card(self) -> verdigris_server::CardSnapshot {
+        let mut snapshot = verdigris_server::CardSnapshot::from_engine(
             self.entity.unwrap_or(Entity::PLACEHOLDER),
-            CardSnapshot::from_engine(
-                self.entity.unwrap_or(Entity::PLACEHOLDER),
-                Some(self.definition),
-                self.current_power_toughness,
-                None,
-                None,
-                Some(&self.counters),
-                CardVisibility::Front,
-                self.tapped,
-                self.playable,
-            ),
+            Some(self.definition),
+            self.current_power_toughness,
+            None,
+            None,
+            Some(&self.counters),
+            CardVisibility::Front,
+            self.tapped,
+            self.playable,
         );
-        card.origin_entity = self.origin.unwrap_or(entity);
-        card
+        snapshot.origin_entity = self.origin.unwrap_or(snapshot.entity);
+        snapshot
     }
 }
 
@@ -104,6 +106,6 @@ mod tests {
         assert!(card.is_buffed());
         assert!(card.is_playable());
         assert!(card.is_tapped());
-        assert_eq!(card.counter_labels()[0].label, "+1/+1");
+        assert_eq!(card.counters[0].label, "+1/+1");
     }
 }

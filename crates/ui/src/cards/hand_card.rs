@@ -2,12 +2,12 @@ use atomic_delegate_macros::atomic_delegates;
 use gpui::{App, IntoElement, RenderOnce, Window};
 use mirrorworks::Shape;
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::views;
 
 #[derive(IntoElement)]
 pub struct HandCard {
-    pub card: CardSnapshot,
+    pub card: CardView,
     pub width: f32,
     pub(crate) on_click: Option<views::ClickHandler>,
 }

@@ -1,7 +1,6 @@
 mod actionable_shadows;
 mod art_jpeg;
 mod face_for;
-mod lost_all_abilities;
 mod picture;
 mod rules_lines;
 mod rules_text;
@@ -10,7 +9,6 @@ mod try_from_card;
 pub use actionable_shadows::actionable_shadows;
 pub use art_jpeg::art_jpeg;
 pub use face_for::face_for;
-pub use lost_all_abilities::lost_all_abilities;
 pub use picture::picture;
 pub use rules_lines::rules_lines;
 pub use rules_text::rules_text;

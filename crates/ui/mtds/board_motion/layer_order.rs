@@ -33,8 +33,7 @@ mod tests {
     #[test]
     fn test_usage() {
         fn flight(delay_ms: u32) -> FlightMotion {
-            let card =
-                testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+            let card = testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
             FlightMotion {
                 from_card: card.clone(),
                 to_card: card,
@@ -65,7 +64,7 @@ mod tests {
                 duration_ms: 240,
             }
         }
-        let card = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let card = testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let rect = layout::Rect {
             x: 0.0,
             y: 0.0,

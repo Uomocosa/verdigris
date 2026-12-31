@@ -1,19 +1,18 @@
 use atomic_delegate_macros::atomic_delegates;
-use bevy::prelude::Entity;
 use gpui::{AnyElement, Context, IntoElement, Render, SvgRenderer, Window};
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::cards;
 use crate::views;
 
 pub struct HandFan {
-    pub cards: Vec<CardSnapshot>,
-    pub player: Entity,
+    pub cards: Vec<CardView>,
+    pub player: u32,
     pub on_card_click: Option<views::CardClickResolver>,
-    pub hovered: Option<Entity>,
+    pub hovered: Option<u64>,
     pub on_hover: Option<views::HoverResolver>,
-    pub entering: Vec<Entity>,
-    pub hidden: Vec<Entity>,
+    pub entering: Vec<u64>,
+    pub hidden: Vec<u64>,
     pub scale: f32,
     pub card_height_design: f32,
     pub hover_scale: f32,
@@ -39,11 +38,11 @@ impl HandFan {
 }
 
 impl HandFan {
-    pub fn retarget(&mut self, cards: Vec<CardSnapshot>) {
+    pub fn retarget(&mut self, cards: Vec<CardView>) {
         self.entering = cards
             .iter()
-            .filter(|card| !self.cards.iter().any(|old| old.entity == card.entity))
-            .map(|card| card.entity)
+            .filter(|card| !self.cards.iter().any(|old| old.id == card.id))
+            .map(|card| card.id)
             .collect();
         self.cards = cards;
     }
@@ -56,7 +55,7 @@ impl HandFan {
     pub(crate) fn tilt_at(slot: f32, visible: usize) -> f32 {}
 
     pub(crate) fn fan_card_face(
-        card: &CardSnapshot,
+        card: &CardView,
         slot: f32,
         spawn_from: f32,
         visible: usize,
@@ -72,7 +71,7 @@ impl HandFan {
     pub(crate) fn spread_for(fan_index: usize, hovered_slot: Option<usize>, scale: f32) -> f32 {}
 
     pub(crate) fn scaled_card_face(
-        card: &CardSnapshot,
+        card: &CardView,
         scale: f32,
         card_height_design: f32,
         on_click: Option<views::ClickHandler>,
@@ -84,7 +83,7 @@ impl HandFan {
     pub(crate) fn fan_card(
         &self,
         cx: &Context<Self>,
-        card: &CardSnapshot,
+        card: &CardView,
         fan_index: usize,
         visible: usize,
         hovered_slot: Option<usize>,
@@ -104,7 +103,7 @@ impl HandFan {
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::Entity;
+    use crate::View;
     use gpui::{App, AppContext as _, IntoElement as _};
     use lele_gpui_preview::scene::{GpuiScene, GpuiState, GpuiTimeline};
     use lele_preview_core::scene::Kind;
@@ -127,7 +126,7 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let fan = cx.new(|_| HandFan {
                     cards: small.clone(),
-                    player: Entity::PLACEHOLDER,
+                    player: 0,
                     on_card_click: None,
                     on_hover: None,
                     hovered: None,
@@ -147,7 +146,7 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let fan = cx.new(|_| HandFan {
                     cards: large.clone(),
-                    player: Entity::PLACEHOLDER,
+                    player: 0,
                     on_card_click: None,
                     on_hover: None,
                     hovered: None,
@@ -166,7 +165,7 @@ mod tests {
             label: "one card hovered".to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut fan = testing::hand_fan_for_preview(7);
-                fan.hovered = fan.cards.get(3).map(|card| card.entity);
+                fan.hovered = fan.cards.get(3).map(|card| card.id);
                 let view: gpui::AnyView = cx.new(|_| fan).into();
                 view.into_any_element()
             }),
@@ -210,11 +209,15 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = EngineHost::new_two_player();
-        let [player, _] = host.players;
-        let cards = host.snapshot(0).players.first().expect("two players").hand.clone();
+        let cards = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new())
+            .players
+            .into_iter()
+            .next()
+            .expect("two players")
+            .hand;
         let fan = HandFan {
             cards,
-            player: Entity::from(player),
+            player: 0,
             on_card_click: None,
             on_hover: None,
             hovered: None,
@@ -281,7 +284,7 @@ mod tests {
         assert_eq!(fan.entering.len(), 1);
         assert_eq!(
             fan.entering.first(),
-            fan.cards.last().map(|card| card.entity).as_ref()
+            fan.cards.last().map(|card| card.id).as_ref()
         );
         let same = fan.cards.clone();
         fan.retarget(same);

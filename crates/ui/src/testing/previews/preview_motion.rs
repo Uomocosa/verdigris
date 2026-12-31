@@ -4,7 +4,8 @@ use gpui::{App, Context, WeakEntity, Window};
 use verdigris_rule_engine::zones;
 
 use crate::testing;
-use crate::{BoardView, CardSnapshot};
+use crate::views;
+use crate::{BoardView, CardView};
 
 thread_local! {
     static LIVE_FRAME: Cell<usize> = const { Cell::new(0) };
@@ -200,15 +201,17 @@ impl PreviewMotion {
             .into_iter()
             .find(|card| card.name() == name && !card.is_tapped());
         if let Some(card) = found {
-            let player_id = view.snapshot.players[seat].id;
-            if let Some((player, action)) = view.engine.action_for_click(player_id, &card, zone) {
-                view.apply(player, action, cx);
-            }
+            let target = views::CardClickTarget {
+                card,
+                player: u32::try_from(seat).unwrap_or(u32::MAX),
+                zone,
+            };
+            view.click_card(&target, cx);
         }
     }
 
-    pub(crate) fn cards(view: &BoardView, seat: usize, zone: zones::ZoneName) -> Vec<CardSnapshot> {
-        let player = &view.snapshot.players[seat];
+    pub(crate) fn cards(view: &BoardView, seat: usize, zone: zones::ZoneName) -> Vec<CardView> {
+        let player = &view.view.players[seat];
         match zone {
             zones::ZoneName::Hand => player.hand.clone(),
             zones::ZoneName::Battlefield => player.battlefield.clone(),

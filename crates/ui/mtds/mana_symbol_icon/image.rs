@@ -18,7 +18,7 @@ pub fn image(
         static SYMBOL_CACHE: RefCell<(SymbolFrames, VecDeque<(PathBuf, u32)>)> =
             RefCell::new((HashMap::new(), VecDeque::new()));
     }
-    let path = cards::ManaSymbolIcon::svg_path(icon.symbol)?;
+    let path = cards::ManaSymbolIcon::svg_path(icon.symbol.clone())?;
     let device_diameter = cards::TiltedImage::whole_number(icon.diameter * scale_factor).max(1);
     let key = (path.clone(), device_diameter);
     let cached = SYMBOL_CACHE.with(|cache| {
@@ -60,9 +60,9 @@ pub fn image(
 mod tests {
     use std::sync::Arc;
 
+    use crate::ManaCostSymbol;
     use crate::cards;
     use gpui::SvgRenderer;
-    use verdigris_rule_engine::cards::ManaSymbol;
 
     use super::image;
 
@@ -70,7 +70,7 @@ mod tests {
     fn test_usage() {
         let renderer = SvgRenderer::new(Arc::new(()));
         let icon = cards::ManaSymbolIcon {
-            symbol: ManaSymbol::Green,
+            symbol: ManaCostSymbol::Green,
             diameter: 15.0,
         };
         let frame = image(&icon, &renderer, 2.0).expect("green symbol at thirty device pixels");

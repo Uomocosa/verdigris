@@ -3,9 +3,9 @@ mod previews;
 
 pub use preview_data::{
     PreviewCard, action_bar_for_preview, animated_battlefield_card_for_preview,
-    battlefield_card_for_preview, board_part_rects, board_view_for_preview,
-    card_snapshot_for_preview, count_stack_for_preview, hand_fan_for_preview,
-    player_area_for_preview, player_snapshot_for_preview,
+    battlefield_card_for_preview, board_part_rects, board_view_for_preview, card_view_for_preview,
+    count_stack_for_preview, hand_fan_for_preview, player_area_for_preview,
+    player_view_for_preview,
 };
 pub use previews::{
     ActionBarPreviewState, CardPreviewState, MotionKind, PlayerAreaPreviewState, PreviewBoardState,

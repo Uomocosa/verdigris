@@ -47,20 +47,19 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
         let fan_layout = layout.clone();
         let resolver = on_card_click.clone();
         let hover = on_hover.clone();
-        let hand_fan =
-            window.use_keyed_state(("hand-fan", player.to_bits()), cx, move |_, _| HandFan {
-                cards: Vec::new(),
-                player,
-                on_card_click: resolver,
-                hovered: None,
-                on_hover: hover,
-                entering: Vec::new(),
-                hidden: Vec::new(),
-                scale: fan_layout.scale,
-                card_height_design: fan_layout.hand_card_height_design,
-                hover_scale: fan_layout.hand_hover_scale,
-                hover_lift_design: fan_layout.hand_hover_lift_design,
-            });
+        let hand_fan = window.use_keyed_state(("hand-fan", player), cx, move |_, _| HandFan {
+            cards: Vec::new(),
+            player,
+            on_card_click: resolver,
+            hovered: None,
+            on_hover: hover,
+            entering: Vec::new(),
+            hidden: Vec::new(),
+            scale: fan_layout.scale,
+            card_height_design: fan_layout.hand_card_height_design,
+            hover_scale: fan_layout.hand_hover_scale,
+            hover_lift_design: fan_layout.hand_hover_lift_design,
+        });
         hand_fan.update(cx, |fan, cx| {
             fan.player = player;
             fan.on_card_click = on_card_click;

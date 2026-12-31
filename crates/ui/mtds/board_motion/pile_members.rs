@@ -16,13 +16,13 @@ pub fn pile_members(
         .filter(|place| {
             place.zone == ZoneKind::Battlefield
                 && place.slot_id == subject.slot_id
-                && place.card.origin_entity != subject.card.origin_entity
+                && place.card.origin_id != subject.card.origin_id
         })
         .map(|place| PileMember {
             card: place.card.clone(),
             from_rect: old_places
                 .iter()
-                .find(|old| old.card.origin_entity == place.card.origin_entity)
+                .find(|old| old.card.origin_id == place.card.origin_id)
                 .map_or(place.rect, |old| old.rect),
             to_rect: place.rect,
             angle_degrees: place.angle_degrees,
@@ -33,6 +33,7 @@ pub fn pile_members(
 
 #[cfg(test)]
 mod tests {
+    use crate::View;
     use crate::ZoneKind;
     use crate::layout;
     use crate::testing::{PreviewBoardState, engine_for_preview};
@@ -44,7 +45,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let places = BoardMotion::placements(&board, &layout);
         let subject = places

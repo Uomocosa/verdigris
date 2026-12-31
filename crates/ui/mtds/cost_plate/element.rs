@@ -13,7 +13,7 @@ pub fn element(plate: &cards::CostPlate, renderer: &SvgRenderer, scale_factor: f
         .iter()
         .map(|symbol| {
             cards::ManaSymbolIcon {
-                symbol: *symbol,
+                symbol: symbol.clone(),
                 diameter: icon_diameter,
             }
             .element(renderer, scale_factor)

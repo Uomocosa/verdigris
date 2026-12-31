@@ -1,7 +1,7 @@
 use gpui::{FontWeight, IntoElement, ParentElement, Styled, div, px, rgb};
 
-use crate::BoardSnapshot;
 use crate::BoardView;
+use crate::View;
 use crate::constants;
 use crate::layout;
 use crate::views::{self, ActionBar, CREAM_TEXT};
@@ -9,7 +9,7 @@ use crate::views::{self, ActionBar, CREAM_TEXT};
 const MARKS_PADDING_X: f32 = 22.0;
 
 pub fn phase_bar(
-    board: &BoardSnapshot,
+    board: &View,
     toast: Option<String>,
     action_bar: views::ActionBar,
     layout: &layout::BoardLayout,

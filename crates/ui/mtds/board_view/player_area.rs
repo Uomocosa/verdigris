@@ -1,24 +1,22 @@
-use bevy::prelude::Entity;
-
 use crate::BoardLayout;
 use crate::LifeMotion;
 use crate::views;
-use crate::{BoardSnapshot, PlayerSnapshot};
+use crate::{PlayerView, View};
 
 pub fn player_area(
-    board: &BoardSnapshot,
-    player: &PlayerSnapshot,
+    board: &View,
+    player: &PlayerView,
     on_card_click: views::CardClickResolver,
     on_hover: views::HoverResolver,
     layout: &BoardLayout,
     is_opponent: bool,
-    hidden: Vec<Entity>,
+    hidden: Vec<u64>,
     life_motion: Option<LifeMotion>,
     life_elapsed_ms: u32,
     pulse_elapsed_ms: u32,
 ) -> views::PlayerArea {
     views::PlayerArea {
-        player: player.id,
+        player: player.seat,
         life: player.life,
         library_count: player.library.len(),
         graveyard_count: player.graveyard.len(),
@@ -26,7 +24,7 @@ pub fn player_area(
         battlefield: player.battlefield.clone(),
         hand: player.hand.clone(),
         is_opponent,
-        has_priority: board.priority_player == Some(player.id),
+        has_priority: board.priority_seat == Some(player.seat),
         hidden,
         life_motion,
         life_elapsed_ms,
@@ -50,12 +48,12 @@ mod tests {
     #[test]
     fn test_usage() {
         let view = BoardView::from(EngineHost::new_two_player());
-        let player = view.snapshot.players.first().expect("two players");
+        let player = view.view.players.first().expect("two players");
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let no_click: views::CardClickResolver = Rc::new(|_, _, _| {});
         let no_hover: views::HoverResolver = Rc::new(|_, _, _| {});
         let area = player_area(
-            &view.snapshot,
+            &view.view,
             player,
             no_click,
             no_hover,
@@ -83,8 +81,8 @@ mod tests {
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let no_click: views::CardClickResolver = Rc::new(|_, _, _| {});
         let no_hover: views::HoverResolver = Rc::new(|_, _, _| {});
-        let mut board = view.snapshot;
-        board.priority_player = None;
+        let mut board = view.view;
+        board.priority_seat = None;
         for (seat, expected) in [(0, false), (1, false)] {
             let player = &board.players[seat];
             let area = player_area(
@@ -101,7 +99,7 @@ mod tests {
             );
             assert_eq!(area.has_priority, expected, "nobody has priority");
         }
-        board.priority_player = Some(board.players[0].id);
+        board.priority_seat = Some(board.players[0].seat);
         let mine = player_area(
             &board,
             &board.players[0],
@@ -115,7 +113,7 @@ mod tests {
             0,
         );
         assert!(mine.has_priority);
-        board.priority_player = Some(board.players[1].id);
+        board.priority_seat = Some(board.players[1].seat);
         let opponent = player_area(
             &board,
             &board.players[1],

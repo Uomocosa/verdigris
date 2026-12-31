@@ -78,7 +78,10 @@ mod tests {
         assert_eq!(mine.hand.len(), 7);
         let bears =
             mine.battlefield.iter().find(|card| card.name() == "Grizzly Bears").expect("bears");
-        assert!(bears.is_buffed(), "raised by Giant Growth");
+        assert!(
+            crate::CardView::from(bears).is_buffed(),
+            "raised by Giant Growth"
+        );
         let opponent = board.players.get(1).expect("opponent");
         assert_eq!(opponent.battlefield.len(), 10);
         assert_eq!(opponent.hand.len(), 5);

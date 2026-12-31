@@ -1,5 +1,4 @@
 use atomic_delegate_macros::atomic_delegates;
-use bevy::prelude::Entity;
 use gpui::{AnyElement, Context, FocusHandle, IntoElement, ParentElement, Render, Styled, Window};
 use verdigris_rule_engine::actions;
 use verdigris_rule_engine::testing;
@@ -9,21 +8,21 @@ use crate::cards;
 use crate::layout;
 use crate::views::{self, CardClickResolver, CardClickTarget};
 use crate::{
-    BoardLayout, BoardMotion, BoardSnapshot, CardSnapshot, EngineHost, FlightMotion, LifeMotion,
-    MotionClock, PileMember, PlacedCard, PlayerSnapshot, SlideMotion, TapMotion, ZoneKind,
-    constants, settings,
+    BoardLayout, BoardMotion, CardView, EngineHost, FlightMotion, LifeMotion, MotionClock,
+    PileMember, PlacedCard, PlayerView, SlideMotion, TapMotion, View, ZoneKind, constants,
+    settings,
 };
 
 pub struct BoardView {
     pub engine: EngineHost,
-    pub snapshot: BoardSnapshot,
+    pub view: View,
     pub motion: BoardMotion,
     pub clock: MotionClock,
     pub motion_layout: BoardLayout,
     pub last_layout: BoardLayout,
     pub last_places: Vec<PlacedCard>,
     pub toast: Option<String>,
-    pub hovered: Option<Entity>,
+    pub hovered: Option<u64>,
     pub is_about_open: bool,
     pub about_focus: Option<FocusHandle>,
     pub is_first_run_open: bool,
@@ -32,12 +31,13 @@ pub struct BoardView {
 
 impl From<EngineHost> for BoardView {
     fn from(mut engine: EngineHost) -> Self {
-        let snapshot = engine.snapshot(0);
+        let board = engine.snapshot(0);
+        let view = View::from_snapshot(&board, 0, 0, Vec::new());
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
-        let last_places = BoardMotion::placements(&snapshot, &layout);
+        let last_places = BoardMotion::placements(&view, &layout);
         Self {
             engine,
-            snapshot,
+            view,
             motion: BoardMotion::default(),
             clock: MotionClock::default(),
             motion_layout: layout.clone(),
@@ -69,15 +69,6 @@ impl BoardView {
         self.refresh(rejected, cx);
     }
 
-    pub fn click_card(&mut self, target: &CardClickTarget, cx: &mut Context<Self>) {
-        let Some((player, action)) =
-            self.engine.action_for_click(target.player, &target.card, target.zone)
-        else {
-            return;
-        };
-        self.apply(player, action, cx);
-    }
-
     pub fn pass_priority(&mut self, cx: &mut Context<Self>) {
         let Some(player) = self.engine.acting_player() else {
             return;
@@ -94,7 +85,7 @@ impl BoardView {
         let Some(player) = self.engine.acting_player() else {
             return;
         };
-        let Some(action) = Self::attack_action(&self.snapshot) else {
+        let Some(action) = Self::attack_action(&self.view) else {
             return;
         };
         self.apply(player, action, cx);
@@ -150,6 +141,7 @@ impl BoardView {
 #[atomic_delegates]
 impl BoardView {
     pub fn start_card_image_refresh(&mut self, cx: &Context<Self>) {}
+    pub fn click_card(&mut self, target: &CardClickTarget, cx: &mut Context<Self>) {}
     #[must_use]
     pub fn submit(
         &mut self,
@@ -158,12 +150,12 @@ impl BoardView {
     ) -> Option<actions::Rejected> {
     }
     pub fn new_game(&mut self, cx: &mut Context<Self>) {}
-    pub fn advance_motion(&mut self, next: &BoardSnapshot) {}
+    pub fn advance_motion(&mut self, next: &View) {}
 }
 
 impl BoardView {
     #[must_use]
-    pub(crate) fn inspect_panel(card: &CardSnapshot, layout: &BoardLayout) -> AnyElement {
+    pub(crate) fn inspect_panel(card: &CardView, layout: &BoardLayout) -> AnyElement {
         let mut view = cards::InspectCard::from(card);
         if layout.orientation == layout::Orientation::Portrait {
             view.width = constants::PORTRAIT_INSPECT_CARD_WIDTH * layout.scale;
@@ -175,53 +167,53 @@ impl BoardView {
 #[atomic_delegates]
 impl BoardView {
     pub(crate) fn refresh(&mut self, rejected: Option<actions::Rejected>, cx: &mut Context<Self>) {}
-    pub(crate) fn attack_action(board: &BoardSnapshot) -> Option<actions::Action> {}
-    pub(crate) fn choice_label(board: &BoardSnapshot) -> Option<String> {}
-    pub(crate) fn label_for(board: &BoardSnapshot, entity: Entity) -> String {}
-    pub(crate) fn hovered_card(&self) -> Option<CardSnapshot> {}
+    pub(crate) fn attack_action(board: &View) -> Option<actions::Action> {}
+    pub(crate) fn choice_label(board: &View) -> Option<String> {}
+    pub(crate) fn label_for(board: &View, seat: u32) -> String {}
+    pub(crate) fn hovered_card(&self) -> Option<CardView> {}
     pub(crate) fn hovered_centre(
-        board: &BoardSnapshot,
+        board: &View,
         layout: &BoardLayout,
-        card: &CardSnapshot,
+        card: &CardView,
     ) -> layout::Point {
     }
     pub(crate) fn hovered_rect(
-        board: &BoardSnapshot,
+        board: &View,
         layout: &BoardLayout,
-        card: &CardSnapshot,
+        card: &CardView,
     ) -> layout::Rect {
     }
     pub(crate) fn inspect_placement(
-        card: &CardSnapshot,
+        card: &CardView,
         layout: &BoardLayout,
-        board: &BoardSnapshot,
+        board: &View,
     ) -> Option<layout::Rect> {
     }
     pub(crate) fn inspect_overlay(
-        card: &CardSnapshot,
+        card: &CardView,
         layout: &BoardLayout,
-        board: &BoardSnapshot,
+        board: &View,
     ) -> gpui::AnyElement {
     }
     pub(crate) fn scaled_areas(
-        board: &BoardSnapshot,
+        board: &View,
         layout: &BoardLayout,
         on_card_click: &views::CardClickResolver,
         on_hover: &views::HoverResolver,
-        hidden: &[Vec<Entity>],
+        hidden: &[Vec<u64>],
         life: &[Option<LifeMotion>],
         life_elapsed_ms: u32,
         pulse_elapsed_ms: u32,
     ) -> (views::PlayerArea, views::PlayerArea) {
     }
     pub(crate) fn player_area(
-        board: &BoardSnapshot,
-        player: &PlayerSnapshot,
+        board: &View,
+        player: &PlayerView,
         on_card_click: CardClickResolver,
         on_hover: views::HoverResolver,
         layout: &BoardLayout,
         is_opponent: bool,
-        hidden: Vec<Entity>,
+        hidden: Vec<u64>,
         life_motion: Option<LifeMotion>,
         life_elapsed_ms: u32,
         pulse_elapsed_ms: u32,
@@ -248,10 +240,10 @@ impl BoardView {
         &mut self,
         width: f32,
         height: f32,
-    ) -> ([Vec<Entity>; 2], [Option<LifeMotion>; 2], u32, u32) {
+    ) -> ([Vec<u64>; 2], [Option<LifeMotion>; 2], u32, u32) {
     }
     pub(crate) fn card_layer(
-        card: &CardSnapshot,
+        card: &CardView,
         zone: ZoneKind,
         rect: layout::Rect,
         angle_degrees: f32,
@@ -263,7 +255,7 @@ impl BoardView {
     ) -> gpui::AnyElement {
     }
     pub(crate) fn pile_layer(
-        card: &CardSnapshot,
+        card: &CardView,
         zone: ZoneKind,
         rect: layout::Rect,
         pile_count: usize,
@@ -333,7 +325,7 @@ impl BoardView {
     pub(crate) fn start_pulse_timer(&mut self, cx: &Context<Self>) {}
     pub(crate) fn begin_motion_if_pending(&mut self) {}
     pub(crate) fn phase_bar(
-        board: &BoardSnapshot,
+        board: &View,
         toast: Option<String>,
         action_bar: views::ActionBar,
         layout: &BoardLayout,
@@ -361,7 +353,7 @@ impl BoardView {
 
     pub(crate) fn phase_mark(index: usize, lit: bool, scale: f32) -> gpui::AnyElement {}
 
-    pub(crate) fn win_overlay(board: &BoardSnapshot) -> Option<gpui::AnyElement> {}
+    pub(crate) fn win_overlay(board: &View) -> Option<gpui::AnyElement> {}
     pub(crate) fn about_handlers(cx: &Context<Self>) -> views::AboutHandlers {}
     pub(crate) fn info_button(on_click: views::ClickHandler, layout: &BoardLayout) -> AnyElement {}
     pub(crate) fn new_game_button(
@@ -449,7 +441,7 @@ mod tests {
     use crate::testing::{PreviewBoardState, PreviewElement};
     use crate::views;
     use crate::{
-        BoardLayout, BoardMotion, BoardView, CardSnapshot, EngineHost, MotionClock, settings,
+        BoardLayout, BoardMotion, BoardView, CardView, EngineHost, MotionClock, View, settings,
     };
 
     #[test]
@@ -470,10 +462,11 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(state);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open: false,
@@ -495,17 +488,18 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::GroupedLands);
                 let snapshot = engine.snapshot(0);
-                let hovered = snapshot
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let hovered = view
                     .players
                     .first()
                     .and_then(|player| {
                         player.battlefield.iter().find(|card| card.name() == "Grizzly Bears")
                     })
-                    .map(|card| card.entity);
+                    .map(|card| card.id);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered,
                         is_about_open: false,
@@ -542,10 +536,11 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(state);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open: false,
@@ -600,10 +595,11 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open: false,
@@ -637,10 +633,11 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(state);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open: false,
@@ -664,10 +661,11 @@ mod tests {
                 let [player, _] = engine.players;
                 let _ = engine.submit(player, verdigris_rule_engine::actions::Action::PassPriority);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open: false,
@@ -689,10 +687,11 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::PendingDiscard);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: Some("That spell needs black mana.".to_owned()),
                         hovered: None,
                         is_about_open: false,
@@ -722,10 +721,11 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::PlayableBoard);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open: false,
@@ -754,10 +754,11 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open: false,
@@ -796,10 +797,11 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(state);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open: false,
@@ -821,17 +823,18 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::GroupedLands);
                 let snapshot = engine.snapshot(0);
-                let hovered = snapshot
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
+                let hovered = view
                     .players
                     .first()
                     .and_then(|player| {
                         player.battlefield.iter().find(|card| card.name() == "Grizzly Bears")
                     })
-                    .map(|card| card.entity);
+                    .map(|card| card.id);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered,
                         is_about_open: false,
@@ -866,10 +869,11 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(state);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open: false,
@@ -899,10 +903,11 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open: false,
@@ -931,10 +936,11 @@ mod tests {
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open: false,
@@ -1347,8 +1353,9 @@ mod tests {
         let host = testing::engine_for_preview(PreviewBoardState::BusyBoard);
         let mut view = BoardView::from(host);
         view.use_virtual_clock();
-        let mut next = view.snapshot.clone();
-        let tapped = next.players[0].battlefield[0].clone().with_tapped(true);
+        let mut next = view.view.clone();
+        let mut tapped = next.players[0].battlefield[0].clone();
+        tapped.flags |= CardView::IS_TAPPED;
         next.players[0].battlefield[0] = tapped;
         view.advance_motion(&next);
         assert!(
@@ -1404,19 +1411,21 @@ mod tests {
         let cache = CardImageCache::offline();
         let renderer = SvgRenderer::new(Arc::new(()));
         let mut host = testing::motion_destroy_engine();
-        let before = host.snapshot(0);
+        let before = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let players = host.players;
-        let entity_named = |cards: &[CardSnapshot], name: &str| {
-            cards.iter().find(|c| c.name() == name).expect(name).entity
+        let entity_named = |cards: &[CardView], name: &str| {
+            cards.iter().find(|c| c.name() == name).expect(name).id
         };
         let murder = entity_named(&before.players[0].hand, "Murder");
         let spider = entity_named(&before.players[1].battlefield, "Giant Spider");
         let _ = host.game.play([
-            players[0].cast(murder).targeting(spider),
+            players[0]
+                .cast(bevy::prelude::Entity::from_bits(murder))
+                .targeting(bevy::prelude::Entity::from_bits(spider)),
             players[0].pass_priority(),
             players[1].pass_priority(),
         ]);
-        let after = host.snapshot(0);
+        let after = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let flight_motion = BoardMotion::from_places(
             &BoardMotion::placements(&before, &layout),
             &before,
@@ -1435,15 +1444,17 @@ mod tests {
             .action_for_click(tap_before.players[0].id, &forest, BATTLEFIELD)
             .expect("tap for mana");
         let _ = tap_host.submit(player, action);
-        let tap_after = tap_host.snapshot(0);
+        let tap_before_view = View::from_snapshot(&tap_before, 0, 0, Vec::new());
+        let tap_after_view = View::from_snapshot(&tap_host.snapshot(0), 0, 0, Vec::new());
         let tap_motion = BoardMotion::from_places(
-            &BoardMotion::placements(&tap_before, &layout),
-            &tap_before,
-            &tap_after,
+            &BoardMotion::placements(&tap_before_view, &layout),
+            &tap_before_view,
+            &tap_after_view,
             &layout,
         );
-        let tap_card = tap_motion.taps.first().expect("a tap motion").to_card.clone();
-        let plain_source = CardPicture::try_from_card(&tap_card.with_tapped(false), &cache)
+        let mut untapped = tap_motion.taps.first().expect("a tap motion").to_card.clone();
+        untapped.flags &= !CardView::IS_TAPPED;
+        let plain_source = CardPicture::try_from_card(&untapped, &cache)
             .and_then(|picture| picture.picture(Shape::Battlefield, 220))
             .expect("plain picture");
         let shadow = TiltedImage::shadow_source(&plain_source, 110.0, false).expect("shadow");
@@ -1457,7 +1468,7 @@ mod tests {
             let _ =
                 BoardView::motion_overlay(&tap_motion, elapsed, &layout, 1.0, &cache, &renderer);
         }
-        let mut area = testing::player_area_for_preview(&tap_after.players[0]);
+        let mut area = testing::player_area_for_preview(&tap_after_view.players[0]);
         area.has_priority = true;
         area.pulse_elapsed_ms = 800;
         for run in 1..=2 {
@@ -1475,18 +1486,15 @@ mod tests {
                     let _ = TiltedImage::rotated(&shadow, degrees, 320, 260);
                 }
             });
-            measure("pulse", run, || {
-                let _ = views::PlayerArea::avatar(&area);
-            });
         }
     }
 
     #[test]
     fn test_usage() {
         let view = BoardView::from(EngineHost::new_two_player());
-        assert_eq!(view.snapshot.turn_number, 1);
-        assert_eq!(view.snapshot.players.len(), 2);
-        assert!(view.snapshot.players.iter().all(|player| player.life == 20));
+        assert_eq!(view.view.turn_number, 1);
+        assert_eq!(view.view.players.len(), 2);
+        assert!(view.view.players.iter().all(|player| player.life == 20));
         assert_eq!(view.toast, None);
         assert!(!view.is_about_open);
         assert!(view.about_focus.is_none());

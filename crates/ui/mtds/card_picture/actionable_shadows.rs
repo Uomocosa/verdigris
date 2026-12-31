@@ -1,11 +1,11 @@
 use gpui::{BoxShadow, px, rgba};
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::views::{
     CARD_GLOW_BLUR, CARD_GLOW_SPREAD, CARD_SHADOW_FAR, CARD_SHADOW_NEAR, PLAYABLE_GLOW,
 };
 
-pub fn actionable_shadows(card: &CardSnapshot, width: f32) -> Vec<BoxShadow> {
+pub fn actionable_shadows(card: &CardView, width: f32) -> Vec<BoxShadow> {
     let unit = width / 140.0;
     let mut shadows = vec![
         BoxShadow::new(px(0.0), px(unit), rgba(CARD_SHADOW_NEAR).into())

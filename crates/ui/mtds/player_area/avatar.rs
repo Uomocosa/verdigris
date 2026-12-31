@@ -110,7 +110,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let snapshot =
-            testing::player_snapshot_for_preview(testing::PlayerAreaPreviewState::OpeningSeat);
+            testing::player_view_for_preview(testing::PlayerAreaPreviewState::OpeningSeat);
         let area = testing::player_area_for_preview(&snapshot);
         avatar(&area);
         assert_eq!(area.life, 20);

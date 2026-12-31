@@ -1,6 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::layout;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -105,7 +105,7 @@ impl BoardLayout {
     #[must_use]
     pub fn rows(
         &self,
-        battlefield: &[CardSnapshot],
+        battlefield: &[CardView],
     ) -> Vec<(layout::FieldRow, Vec<layout::FieldSlot>)> {
     }
 }
@@ -113,6 +113,7 @@ impl BoardLayout {
 #[cfg(test)]
 mod tests {
     use super::BoardLayout;
+    use crate::View;
     use crate::layout;
     use crate::layout::Rect;
     use crate::testing;
@@ -168,7 +169,7 @@ mod tests {
                 testing::PreviewBoardState::BusyBoardMany,
             ] {
                 let mut host = testing::engine_for_preview(state);
-                let board = host.snapshot(0);
+                let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
                 for (side, player) in board.players.iter().enumerate() {
                     let is_opponent = side == 1;
                     let placed =

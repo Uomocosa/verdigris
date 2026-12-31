@@ -2,10 +2,10 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px, rgb, rgba};
 
 use crate::constants::{TEXT, WIN_OVERLAY, WIN_TEXT};
 use crate::views::{GOLD_RIM, PLATE_BACKGROUND};
-use crate::{BoardSnapshot, BoardView};
+use crate::{BoardView, View};
 
-pub fn win_overlay(board: &BoardSnapshot) -> Option<AnyElement> {
-    let winner = board.winner?;
+pub fn win_overlay(board: &View) -> Option<AnyElement> {
+    let winner = board.winner_seat?;
     Some(
         div()
             .absolute()
@@ -49,6 +49,6 @@ mod tests {
     #[test]
     fn test_usage() {
         let view = BoardView::from(EngineHost::new_two_player());
-        assert!(win_overlay(&view.snapshot).is_none());
+        assert!(win_overlay(&view.view).is_none());
     }
 }

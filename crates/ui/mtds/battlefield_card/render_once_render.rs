@@ -20,7 +20,7 @@ pub fn render_once_render(
     let card = view.card;
     let corner = cards::BattlefieldCard::corner_radius(width);
     let scale_factor = window.scale_factor();
-    let mut tile = div().id(card.entity.to_bits()).relative().rounded(px(corner));
+    let mut tile = div().id(card.id).relative().rounded(px(corner));
     if let Some(handler) = view.on_click {
         tile = tile.on_click(
             move |event: &ClickEvent, window: &mut Window, app: &mut App| {
@@ -30,7 +30,7 @@ pub fn render_once_render(
     }
     let tap_target = f32::from(card.is_tapped());
     tile.with_spring(
-        format!("card-tap-{}", card.entity.to_bits()),
+        format!("card-tap-{}", card.id),
         SpringAnimation::new(TAP_SPRING).to(tap_target).from(tap_target),
         move |tile, tap_progress| {
             let angle = views::TAPPED_TILT_DEG * tap_progress;

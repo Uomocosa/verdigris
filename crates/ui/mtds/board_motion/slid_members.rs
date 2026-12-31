@@ -8,13 +8,13 @@ pub fn slid_members(state: &BoardMotion, slide: &SlideMotion, elapsed_ms: u32) -
         .members
         .iter()
         .map(|member| {
-            let origin = member.card.origin_entity;
+            let origin = member.card.origin_id;
             let from_rect = state
                 .slides
                 .iter()
-                .find(|old| old.members.iter().any(|seen| seen.card.origin_entity == origin))
+                .find(|old| old.members.iter().any(|seen| seen.card.origin_id == origin))
                 .and_then(|old_slide| {
-                    old_slide.members.iter().find(|seen| seen.card.origin_entity == origin).map(
+                    old_slide.members.iter().find(|seen| seen.card.origin_id == origin).map(
                         |old_member| {
                             let t = BoardMotion::local_t(
                                 elapsed_ms,
@@ -33,14 +33,14 @@ pub fn slid_members(state: &BoardMotion, slide: &SlideMotion, elapsed_ms: u32) -
                     state
                         .flights
                         .iter()
-                        .find(|old_flight| old_flight.to_card.origin_entity == origin)
+                        .find(|old_flight| old_flight.to_card.origin_id == origin)
                         .map(|current| BoardMotion::flight_rect_at(current, elapsed_ms))
                 })
                 .or_else(|| {
                     state
                         .taps
                         .iter()
-                        .find(|old_tap| old_tap.to_card.origin_entity == origin)
+                        .find(|old_tap| old_tap.to_card.origin_id == origin)
                         .map(|current| BoardMotion::tap_rect_at(current, elapsed_ms))
                 })
                 .unwrap_or(member.from_rect);
@@ -62,7 +62,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let card = testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let rect = layout::Rect {
             x: 0.0,
             y: 0.0,

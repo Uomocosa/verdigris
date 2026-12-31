@@ -1,12 +1,12 @@
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px};
 use mirrorworks::Shape;
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::cards::{self, CardImageCache};
 
 #[must_use]
 pub fn face_visual(
-    card: &CardSnapshot,
+    card: &CardView,
     width: f32,
     height: f32,
     picture_width: f32,
@@ -48,8 +48,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card =
-            testing::card_snapshot_for_preview(testing::CardPreviewState::TappedGrizzlyBears);
+        let card = testing::card_view_for_preview(testing::CardPreviewState::TappedGrizzlyBears);
         let cache = CardImageCache::offline();
         let _ = face_visual(&card, 110.0, 86.0, 110.0, 12.0, &cache, 1.0);
         assert!(card.is_tapped());

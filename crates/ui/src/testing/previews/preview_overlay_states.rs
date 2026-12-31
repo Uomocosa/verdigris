@@ -2,7 +2,7 @@ use gpui::{App, AppContext as _, IntoElement as _};
 
 use crate::settings;
 use crate::testing::{PreviewBoardState, PreviewElement, engine_for_preview};
-use crate::{BoardLayout, BoardMotion, BoardView, CardImageCache, MotionClock};
+use crate::{BoardLayout, BoardMotion, BoardView, CardImageCache, MotionClock, View};
 
 #[must_use]
 pub fn preview_overlay_states() -> Vec<PreviewElement> {
@@ -47,10 +47,11 @@ pub fn preview_overlay_states() -> Vec<PreviewElement> {
                 cx.set_global(CardImageCache::offline());
                 let mut engine = engine_for_preview(state);
                 let snapshot = engine.snapshot(0);
+                let view = View::from_snapshot(&snapshot, 0, 0, Vec::new());
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
-                        snapshot,
+                        view,
                         toast: None,
                         hovered: None,
                         is_about_open,

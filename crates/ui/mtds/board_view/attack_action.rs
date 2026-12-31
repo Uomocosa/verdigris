@@ -2,20 +2,19 @@ use bevy::prelude::Entity;
 use verdigris_rule_engine::actions;
 use verdigris_rule_engine::turns;
 
-use crate::BoardSnapshot;
+use crate::View;
 
-pub fn attack_action(board: &BoardSnapshot) -> Option<actions::Action> {
-    if board.step != turns::Step::DeclareAttackers
-        || board.priority_player != Some(board.active_player)
+pub fn attack_action(board: &View) -> Option<actions::Action> {
+    if board.step != turns::Step::DeclareAttackers || board.priority_seat != Some(board.active_seat)
     {
         return None;
     }
-    let active = board.players.iter().find(|player| player.id == board.active_player)?;
+    let active = board.players.iter().find(|player| player.seat == board.active_seat)?;
     let attackers: Vec<Entity> = active
         .battlefield
         .iter()
-        .filter(|card| !card.is_tapped() && card.power_toughness().is_some())
-        .map(|card| card.entity)
+        .filter(|card| !card.is_tapped() && card.power_toughness.is_some())
+        .map(|card| Entity::from_bits(card.id))
         .collect();
     if attackers.is_empty() {
         return None;
@@ -25,6 +24,7 @@ pub fn attack_action(board: &BoardSnapshot) -> Option<actions::Action> {
 
 #[cfg(test)]
 mod tests {
+    use bevy::prelude::Entity;
     use verdigris_rule_engine::actions;
     use verdigris_rule_engine::turns;
 
@@ -35,23 +35,25 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut view = BoardView::from(EngineHost::new_two_player());
-        let active = view.snapshot.active_player;
+        let active = view.view.active_seat;
         let bears = view
-            .snapshot
+            .view
             .players
             .first()
             .and_then(|player| player.hand.iter().find(|card| card.name() == "Grizzly Bears"))
             .expect("Grizzly Bears")
             .clone();
-        view.snapshot.step = turns::Step::DeclareAttackers;
-        view.snapshot.priority_player = Some(active);
-        view.snapshot.players[0].battlefield.push(bears.clone());
+        view.view.step = turns::Step::DeclareAttackers;
+        view.view.priority_seat = Some(active);
+        view.view.players[0].battlefield.push(bears.clone());
 
         assert_eq!(
-            attack_action(&view.snapshot),
-            Some(actions::Action::DeclareAttackers(vec![bears.entity]))
+            attack_action(&view.view),
+            Some(actions::Action::DeclareAttackers(vec![Entity::from_bits(
+                bears.id
+            )]))
         );
-        view.snapshot.step = turns::Step::PrecombatMain;
-        assert_eq!(attack_action(&view.snapshot), None);
+        view.view.step = turns::Step::PrecombatMain;
+        assert_eq!(attack_action(&view.view), None);
     }
 }

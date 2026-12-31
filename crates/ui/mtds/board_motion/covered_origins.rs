@@ -1,22 +1,20 @@
-use bevy::prelude::Entity;
-
 use crate::FlightMotion;
 use crate::TapMotion;
 
 #[must_use]
-pub fn covered_origins(flights: &[FlightMotion], taps: &[TapMotion]) -> Vec<Entity> {
-    let mut covered: Vec<Entity> = flights
+pub fn covered_origins(flights: &[FlightMotion], taps: &[TapMotion]) -> Vec<u64> {
+    let mut covered: Vec<u64> = flights
         .iter()
-        .map(|flight| flight.to_card.origin_entity)
-        .chain(taps.iter().map(|tap| tap.to_card.origin_entity))
+        .map(|flight| flight.to_card.origin_id)
+        .chain(taps.iter().map(|tap| tap.to_card.origin_id))
         .collect();
     covered.extend(
         flights
             .iter()
-            .flat_map(|flight| flight.to_members.iter().map(|member| member.card.origin_entity))
+            .flat_map(|flight| flight.to_members.iter().map(|member| member.card.origin_id))
             .chain(
                 taps.iter()
-                    .flat_map(|tap| tap.to_members.iter().map(|member| member.card.origin_entity)),
+                    .flat_map(|tap| tap.to_members.iter().map(|member| member.card.origin_id)),
             ),
     );
     covered
@@ -33,7 +31,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
+        let card = testing::card_view_for_preview(testing::CardPreviewState::UntappedForest);
         let rect = layout::Rect {
             x: 0.0,
             y: 0.0,

@@ -3,11 +3,11 @@ mod animated_battlefield_card_for_preview;
 mod battlefield_card_for_preview;
 mod board_part_rects;
 mod board_view_for_preview;
-mod card_snapshot_for_preview;
+mod card_view_for_preview;
 mod count_stack_for_preview;
 mod hand_fan_for_preview;
 mod player_area_for_preview;
-mod player_snapshot_for_preview;
+mod player_view_for_preview;
 mod preview_card;
 
 pub use action_bar_for_preview::action_bar_for_preview;
@@ -15,9 +15,9 @@ pub use animated_battlefield_card_for_preview::animated_battlefield_card_for_pre
 pub use battlefield_card_for_preview::battlefield_card_for_preview;
 pub use board_part_rects::board_part_rects;
 pub use board_view_for_preview::board_view_for_preview;
-pub use card_snapshot_for_preview::card_snapshot_for_preview;
+pub use card_view_for_preview::card_view_for_preview;
 pub use count_stack_for_preview::count_stack_for_preview;
 pub use hand_fan_for_preview::hand_fan_for_preview;
 pub use player_area_for_preview::player_area_for_preview;
-pub use player_snapshot_for_preview::player_snapshot_for_preview;
+pub use player_view_for_preview::player_view_for_preview;
 pub use preview_card::PreviewCard;

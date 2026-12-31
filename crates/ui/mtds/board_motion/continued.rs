@@ -1,11 +1,11 @@
 use crate::BoardMotion;
-use crate::BoardSnapshot;
+use crate::View;
 use crate::layout;
 
 pub fn continued(
     state: &BoardMotion,
     fresh: BoardMotion,
-    new: &BoardSnapshot,
+    new: &View,
     layout: &layout::BoardLayout,
     elapsed_ms: u32,
 ) -> BoardMotion {
@@ -18,7 +18,7 @@ pub fn continued(
         if let Some(current) = state
             .flights
             .iter()
-            .find(|old_flight| old_flight.to_card.origin_entity == flight.to_card.origin_entity)
+            .find(|old_flight| old_flight.to_card.origin_id == flight.to_card.origin_id)
         {
             flight.from_rect = BoardMotion::flight_rect_at(current, elapsed_ms);
             flight.from_card = current.to_card.clone();
@@ -27,23 +27,19 @@ pub fn continued(
         } else if let Some(current) = state
             .slides
             .iter()
-            .find(|old_slide| old_slide.card.origin_entity == flight.to_card.origin_entity)
+            .find(|old_slide| old_slide.card.origin_id == flight.to_card.origin_id)
         {
             flight.from_rect = BoardMotion::slide_rect_at(current, elapsed_ms);
-        } else if let Some(current) = state
-            .taps
-            .iter()
-            .find(|old_tap| old_tap.to_card.origin_entity == flight.to_card.origin_entity)
+        } else if let Some(current) =
+            state.taps.iter().find(|old_tap| old_tap.to_card.origin_id == flight.to_card.origin_id)
         {
             flight.from_rect = BoardMotion::tap_rect_at(current, elapsed_ms);
         }
     }
     for tap in &mut taps {
         tap.delay_ms = tap.delay_ms.saturating_add(elapsed_ms);
-        if let Some(current) = state
-            .taps
-            .iter()
-            .find(|old_tap| old_tap.to_card.origin_entity == tap.to_card.origin_entity)
+        if let Some(current) =
+            state.taps.iter().find(|old_tap| old_tap.to_card.origin_id == tap.to_card.origin_id)
         {
             tap.from_rect = BoardMotion::tap_rect_at(current, elapsed_ms);
             tap.angle_from = BoardMotion::angle_at(current, elapsed_ms);
@@ -51,13 +47,11 @@ pub fn continued(
         } else if let Some(current) = state
             .flights
             .iter()
-            .find(|old_flight| old_flight.to_card.origin_entity == tap.to_card.origin_entity)
+            .find(|old_flight| old_flight.to_card.origin_id == tap.to_card.origin_id)
         {
             tap.from_rect = BoardMotion::flight_rect_at(current, elapsed_ms);
-        } else if let Some(current) = state
-            .slides
-            .iter()
-            .find(|old_slide| old_slide.card.origin_entity == tap.to_card.origin_entity)
+        } else if let Some(current) =
+            state.slides.iter().find(|old_slide| old_slide.card.origin_id == tap.to_card.origin_id)
         {
             tap.from_rect = BoardMotion::slide_rect_at(current, elapsed_ms);
         }
@@ -67,19 +61,15 @@ pub fn continued(
         if let Some(current) = state
             .flights
             .iter()
-            .find(|old_flight| old_flight.to_card.origin_entity == slide.card.origin_entity)
+            .find(|old_flight| old_flight.to_card.origin_id == slide.card.origin_id)
         {
             slide.from_rect = BoardMotion::flight_rect_at(current, elapsed_ms);
-        } else if let Some(current) = state
-            .slides
-            .iter()
-            .find(|old_slide| old_slide.card.origin_entity == slide.card.origin_entity)
+        } else if let Some(current) =
+            state.slides.iter().find(|old_slide| old_slide.card.origin_id == slide.card.origin_id)
         {
             slide.from_rect = BoardMotion::slide_rect_at(current, elapsed_ms);
-        } else if let Some(current) = state
-            .taps
-            .iter()
-            .find(|old_tap| old_tap.to_card.origin_entity == slide.card.origin_entity)
+        } else if let Some(current) =
+            state.taps.iter().find(|old_tap| old_tap.to_card.origin_id == slide.card.origin_id)
         {
             slide.from_rect = BoardMotion::tap_rect_at(current, elapsed_ms);
         }

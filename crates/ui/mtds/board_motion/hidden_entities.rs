@@ -1,15 +1,12 @@
-use bevy::prelude::Entity;
-
 use crate::BoardMotion;
 
 #[must_use]
-pub fn hidden_entities(state: &BoardMotion) -> Vec<Entity> {
-    let mut hidden: Vec<Entity> =
-        state.flights.iter().map(|flight| flight.to_card.entity).collect();
-    hidden.extend(state.taps.iter().map(|tap| tap.to_card.entity));
+pub fn hidden_entities(state: &BoardMotion) -> Vec<u64> {
+    let mut hidden: Vec<u64> = state.flights.iter().map(|flight| flight.to_card.id).collect();
+    hidden.extend(state.taps.iter().map(|tap| tap.to_card.id));
     for slide in &state.slides {
-        hidden.push(slide.card.entity);
-        hidden.extend(slide.members.iter().map(|member| member.card.entity));
+        hidden.push(slide.card.id);
+        hidden.extend(slide.members.iter().map(|member| member.card.id));
     }
     hidden
 }

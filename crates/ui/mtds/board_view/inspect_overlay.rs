@@ -1,13 +1,9 @@
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px};
 
 use crate::layout;
-use crate::{BoardSnapshot, BoardView, CardSnapshot};
+use crate::{BoardView, CardView, View};
 
-pub fn inspect_overlay(
-    card: &CardSnapshot,
-    layout: &layout::BoardLayout,
-    board: &BoardSnapshot,
-) -> AnyElement {
+pub fn inspect_overlay(card: &CardView, layout: &layout::BoardLayout, board: &View) -> AnyElement {
     let Some(placement) = BoardView::inspect_placement(card, layout, board) else {
         return div().into_any_element();
     };
@@ -21,6 +17,7 @@ pub fn inspect_overlay(
 
 #[cfg(test)]
 mod tests {
+    use crate::View;
     use crate::cards;
     use crate::constants;
     use crate::layout;
@@ -32,17 +29,17 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = testing::card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
+        let card = testing::card_view_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let view = BoardView::from(EngineHost::new_two_player());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        inspect_overlay(&card, &layout, &view.snapshot);
+        inspect_overlay(&card, &layout, &view.view);
         assert_eq!(card.name(), "Grizzly Bears");
     }
 
     #[test]
     fn portrait_overlay_sits_away_from_the_hovered_card_in_the_middle() {
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let own = board.players.first().expect("two players");
         let creature = own

@@ -1,4 +1,4 @@
-use crate::BoardSnapshot;
+use crate::View;
 use crate::layout;
 use crate::{BoardMotion, PlacedCard};
 
@@ -6,8 +6,8 @@ use crate::{BoardMotion, PlacedCard};
 pub fn retarget(
     state: &BoardMotion,
     old_places: &[PlacedCard],
-    old: &BoardSnapshot,
-    new: &BoardSnapshot,
+    old: &View,
+    new: &View,
     layout: &layout::BoardLayout,
     elapsed_ms: u32,
 ) -> BoardMotion {
@@ -17,6 +17,7 @@ pub fn retarget(
 
 #[cfg(test)]
 mod tests {
+    use crate::View;
     use verdigris_rule_engine::mana;
     use verdigris_rule_engine::testing::{FOREST, GRIZZLY_BEARS, MURDER, MockGame, P1, P2};
     use verdigris_rule_engine::{BATTLEFIELD, HAND};
@@ -38,11 +39,11 @@ mod tests {
             players: [p1, p2],
         };
         host.game.tick();
-        let before = host.snapshot(0);
+        let before = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let [bears] =
             host.game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS).expect("bears in hand");
         let _ = host.game.play([p1.cast(bears), p1.pass_priority(), p2.pass_priority()]);
-        let played = host.snapshot(0);
+        let played = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let [murder] =
             host.game.player(p1).cards_in(HAND).exactly::<1>(MURDER).expect("murder in hand");
         let [target] = host
@@ -56,7 +57,7 @@ mod tests {
             p1.pass_priority(),
             p2.pass_priority(),
         ]);
-        let destroyed = host.snapshot(0);
+        let destroyed = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let first = BoardMotion::from_places(
             &BoardMotion::placements(&before, &layout),
@@ -92,16 +93,10 @@ mod tests {
     fn a_second_life_change_continues_from_the_shown_number() {
         use crate::LifeMotion;
 
-        let player = {
-            use verdigris_rule_engine::testing::GRIZZLY_BEARS;
-
-            use crate::testing::PreviewCard;
-
-            PreviewCard::new((GRIZZLY_BEARS.definition)()).build().entity
-        };
+        let player: u32 = 0;
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let mut host = EngineHost::new_two_player();
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let state = BoardMotion {
             life: vec![LifeMotion {
                 player,

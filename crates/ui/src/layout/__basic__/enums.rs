@@ -1,4 +1,4 @@
-use crate::CardSnapshot;
+use crate::CardView;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Orientation {
@@ -37,6 +37,6 @@ pub enum VerticalAnchor {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FieldSlot {
-    Single(CardSnapshot),
-    Group { top: CardSnapshot, count: usize },
+    Single(CardView),
+    Group { top: CardView, count: usize },
 }

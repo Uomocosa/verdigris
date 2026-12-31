@@ -84,7 +84,7 @@ mod tests {
     fn test_usage() {
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let snapshot =
-            testing::player_snapshot_for_preview(testing::PlayerAreaPreviewState::OpeningSeat);
+            testing::player_view_for_preview(testing::PlayerAreaPreviewState::OpeningSeat);
         let area = testing::player_area_for_preview(&snapshot);
         assert_eq!(battlefield_rows(&area, &layout, 1.0).len(), 0);
     }
@@ -92,7 +92,7 @@ mod tests {
     #[test]
     fn empty_rows_take_no_space() {
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        let snapshot = testing::player_snapshot_for_preview(
+        let snapshot = testing::player_view_for_preview(
             testing::PlayerAreaPreviewState::DamagedSeatWithTappedCreature,
         );
         let area = testing::player_area_for_preview(&snapshot);
@@ -102,7 +102,7 @@ mod tests {
     #[test]
     fn opponent_rows_mirror_without_dropping() {
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        let snapshot = testing::player_snapshot_for_preview(
+        let snapshot = testing::player_view_for_preview(
             testing::PlayerAreaPreviewState::DamagedSeatWithTappedCreature,
         );
         let area = testing::player_area_for_preview(&snapshot);

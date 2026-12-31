@@ -8,7 +8,7 @@ pub fn motion_part(
     window: &Window,
     cx: &Context<BoardView>,
 ) -> Option<AnyElement> {
-    if view.snapshot.priority_player.is_some() && !cx.reduce_motion() {
+    if view.view.priority_seat.is_some() && !cx.reduce_motion() {
         BoardView::start_pulse_timer(view, cx);
     }
     if view.motion.is_empty() {

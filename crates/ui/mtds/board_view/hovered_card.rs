@@ -1,15 +1,15 @@
 use crate::CardVisibility;
-use crate::{BoardView, CardSnapshot};
+use crate::{BoardView, CardView};
 
-pub fn hovered_card(view: &BoardView) -> Option<CardSnapshot> {
+pub fn hovered_card(view: &BoardView) -> Option<CardView> {
     let hovered = view.hovered?;
-    view.snapshot
+    view.view
         .players
         .iter()
         .flat_map(|player| {
             player.hand.iter().chain(player.battlefield.iter()).chain(player.graveyard.iter())
         })
-        .find(|card| card.entity == hovered)
+        .find(|card| card.id == hovered)
         .filter(|card| card.visibility == CardVisibility::Front)
         .cloned()
 }
@@ -33,14 +33,14 @@ mod tests {
 
         let view = BoardView::from(EngineHost::new_two_player());
         let card = view
-            .snapshot
+            .view
             .players
             .first()
             .and_then(|player| player.hand.first())
             .expect("a card in the opening hand")
             .clone();
         let view = BoardView {
-            hovered: Some(card.entity),
+            hovered: Some(card.id),
             ..testing::board_view_for_preview(testing::PreviewBoardState::Opening)
         };
         assert_eq!(hovered_card(&view), Some(card));

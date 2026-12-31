@@ -3,9 +3,9 @@ use std::path::PathBuf;
 use mirrorworks::{EmbeddedFiles, Pictures, Shape};
 
 use crate::cards::{self, CardImageCache, CardImageKind};
-use crate::{CardSnapshot, CardVisibility};
+use crate::{CardView, CardVisibility};
 
-pub fn try_from_card(card: &CardSnapshot, cache: &CardImageCache) -> Option<cards::CardPicture> {
+pub fn try_from_card(card: &CardView, cache: &CardImageCache) -> Option<cards::CardPicture> {
     if card.visibility != CardVisibility::Front {
         return None;
     }

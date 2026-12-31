@@ -3,7 +3,7 @@ use gpui::{
     SpringAnimation, SpringConfig, StatefulInteractiveElement as _, Styled, div, px,
 };
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::cards;
 use crate::views;
 
@@ -12,7 +12,7 @@ const FAN_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
 pub fn fan_card(
     view: &views::HandFan,
     cx: &Context<views::HandFan>,
-    card: &CardSnapshot,
+    card: &CardView,
     fan_index: usize,
     visible: usize,
     hovered_slot: Option<usize>,
@@ -26,20 +26,20 @@ pub fn fan_card(
     let card_height_design = view.card_height_design;
     let fan_origin = 0.0;
     let spawn = views::HandFan::scalar_count(visible);
-    let bits = card.entity.to_bits();
+    let bits = card.id;
     let slot = views::HandFan::scalar_count(fan_index);
-    let is_hovered = view.hovered == Some(card.entity);
+    let is_hovered = view.hovered == Some(card.id);
     let rise = views::HandFan::rise_at(slot, visible, view.scale);
     let lift = f32::from(is_hovered) * view.hover_lift_design.mul_add(view.scale, rise);
     let scale = f32::from(is_hovered).mul_add(view.hover_scale - 1.0, 1.0);
     let spread = views::HandFan::spread_for(fan_index, hovered_slot, view.scale);
-    let entering = view.entering.contains(&card.entity);
+    let entering = view.entering.contains(&card.id);
     let fade_from = f32::from(!entering);
     let spawn_from = if entering { spawn } else { slot };
-    let entity = card.entity;
+    let entity = card.id;
     let report = view.on_hover.clone();
     let scale_card = card.clone();
-    let is_hidden = view.hidden.contains(&card.entity);
+    let is_hidden = view.hidden.contains(&card.id);
     let images = cx
         .try_global::<cards::CardImageCache>()
         .cloned()

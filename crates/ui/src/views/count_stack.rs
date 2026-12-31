@@ -6,7 +6,7 @@ use gpui::{
     Window, div, img, px, rgb,
 };
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::cards;
 use crate::views;
 
@@ -14,7 +14,7 @@ use crate::views;
 pub struct CountStack {
     pub label: String,
     pub count: usize,
-    pub top: Option<CardSnapshot>,
+    pub top: Option<CardView>,
     pub card_height: f32,
     pub on_hover: Option<views::HoverResolver>,
     pub hidden_top: bool,
@@ -31,7 +31,7 @@ impl CountStack {
 
     pub(crate) fn top_card_pile(
         &self,
-        card: &CardSnapshot,
+        card: &CardView,
         card_width: f32,
         corner_radius: f32,
         pad: f32,
@@ -103,9 +103,8 @@ mod tests {
         let graveyard = PreviewElement {
             label: "Graveyard with top card".to_owned(),
             build: Box::new(|_cx: &mut App| {
-                let top = testing::card_snapshot_for_preview(
-                    testing::CardPreviewState::UntappedGrizzlyBears,
-                );
+                let top =
+                    testing::card_view_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
                 CountStack {
                     label: "Graveyard".to_owned(),
                     count: 3,

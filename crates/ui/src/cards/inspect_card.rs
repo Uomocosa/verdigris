@@ -1,17 +1,17 @@
 use atomic_delegate_macros::atomic_delegates;
 use gpui::{App, IntoElement, RenderOnce, Window};
 
-use crate::CardSnapshot;
+use crate::CardView;
 use crate::cards;
 
 #[derive(IntoElement)]
 pub struct InspectCard {
-    pub card: CardSnapshot,
+    pub card: CardView,
     pub width: f32,
 }
 
-impl From<&CardSnapshot> for InspectCard {
-    fn from(card: &CardSnapshot) -> Self {
+impl From<&CardView> for InspectCard {
+    fn from(card: &CardView) -> Self {
         Self {
             card: card.clone(),
             width: cards::INSPECT_CARD_WIDTH,
@@ -33,7 +33,7 @@ mod tests {
     use verdigris_rule_engine::testing::LLANOWAR_ELVES;
 
     use crate::cards;
-    use crate::testing::card_snapshot_for_preview;
+    use crate::testing::card_view_for_preview;
     use crate::testing::{self, CardPreviewState, PreviewCard, PreviewElement};
 
     use super::InspectCard;
@@ -97,7 +97,7 @@ mod tests {
                     ACT_OF_TREASON, GRAVITY_SPHERE, MockGame, P1, P2, WIND_DRAKE,
                 };
 
-                use crate::CardSnapshot;
+                use crate::CardView;
 
                 cx.set_global(cards::CardImageCache::offline());
                 let (mut game, [p1, p2]) = MockGame::new([
@@ -121,10 +121,12 @@ mod tests {
                     p1.pass_priority(),
                     p2.pass_priority(),
                 ]);
-                let card = CardSnapshot::from_zone(&mut game, p1, BATTLEFIELD, p1)
-                    .into_iter()
-                    .find(|card| card.name() == "Wind Drake")
-                    .expect("wind drake");
+                let snapshot_card =
+                    verdigris_server::CardSnapshot::from_zone(&mut game, p1, BATTLEFIELD, p1)
+                        .into_iter()
+                        .find(|card| card.name() == "Wind Drake")
+                        .expect("wind drake");
+                let card = CardView::from(&snapshot_card);
                 InspectCard {
                     card,
                     width: cards::INSPECT_CARD_WIDTH,
@@ -142,7 +144,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
+        let card = card_view_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let view = InspectCard {
             card,
             width: cards::INSPECT_CARD_WIDTH,

@@ -1,13 +1,9 @@
 use crate::cards;
 use crate::layout;
 use crate::views;
-use crate::{BoardSnapshot, CardSnapshot};
+use crate::{CardView, View};
 
-pub fn hovered_rect(
-    board: &BoardSnapshot,
-    layout: &layout::BoardLayout,
-    card: &CardSnapshot,
-) -> layout::Rect {
+pub fn hovered_rect(board: &View, layout: &layout::BoardLayout, card: &CardView) -> layout::Rect {
     for (side, player) in board.players.iter().enumerate() {
         let is_opponent = side == 1;
         for (row, slots) in layout.rows(&player.battlefield) {
@@ -57,7 +53,7 @@ pub fn hovered_rect(
                         f32::mul_add(extra_y, unit, base_height),
                     )
                 };
-                if top.entity == card.entity {
+                if top.id == card.id {
                     return layout::Rect {
                         x: cursor,
                         y: box_height.mul_add(-0.5, centre_y),
@@ -68,17 +64,17 @@ pub fn hovered_rect(
                 cursor += box_width + gap;
             }
         }
-        if let Some(index) = player.hand.iter().position(|hand| hand.entity == card.entity) {
+        if let Some(index) = player.hand.iter().position(|hand| hand.id == card.id) {
             return if is_opponent {
                 layout.opponent_hand_card_rect(index, player.hand.len())
             } else {
                 layout.hand_card_rect(index, player.hand.len())
             };
         }
-        if player.library.iter().any(|pile| pile.entity == card.entity)
-            || player.graveyard.iter().any(|pile| pile.entity == card.entity)
+        if player.library.iter().any(|pile| pile.id == card.id)
+            || player.graveyard.iter().any(|pile| pile.id == card.id)
         {
-            let graveyard = player.graveyard.iter().any(|pile| pile.entity == card.entity);
+            let graveyard = player.graveyard.iter().any(|pile| pile.id == card.id);
             return layout.pile_rect(is_opponent, graveyard);
         }
     }
@@ -93,6 +89,7 @@ pub fn hovered_rect(
 #[cfg(test)]
 mod tests {
     use crate::BoardView;
+    use crate::View;
     use crate::layout;
     use crate::testing;
 
@@ -101,7 +98,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot(0);
+        let board = View::from_snapshot(&host.snapshot(0), 0, 0, Vec::new());
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let own = board.players.first().expect("two players");
         let creature = own
