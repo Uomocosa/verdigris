@@ -2,10 +2,11 @@ use atomic_delegate_macros::atomic_delegates;
 use serde::{Deserialize, Serialize};
 use verdigris_rule_engine::turns;
 
-use crate::{BoardSnapshot, NumberedMove, OpenQuestion, PlayerView};
+use crate::{BoardSnapshot, NumberedMove, OpenQuestion, PlayerView, StackItemView};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct View {
+    pub revision: u64,
     pub turn_number: u32,
     pub step: turns::Step,
     pub active_seat: u32,
@@ -14,6 +15,7 @@ pub struct View {
     pub question: Option<OpenQuestion>,
     pub winner_seat: Option<u32>,
     pub is_game_over: bool,
+    pub stack: Vec<StackItemView>,
     pub moves: Vec<NumberedMove>,
 }
 
@@ -23,6 +25,7 @@ impl View {
     pub fn from_snapshot(
         board: &BoardSnapshot,
         viewer_seat: u32,
+        revision: u64,
         numbered: Vec<NumberedMove>,
     ) -> Self {
     }
@@ -38,7 +41,7 @@ mod tests {
     fn test_usage() {
         let mut host = EngineHost::new_two_player();
         let board = host.snapshot(0);
-        let view = View::from_snapshot(&board, 0, Vec::new());
+        let view = View::from_snapshot(&board, 0, 0, Vec::new());
         assert_eq!(view.players.len(), 2);
         assert_eq!(view.players[0].hand.len(), 7);
         assert_eq!(view.turn_number, 1);
@@ -50,7 +53,7 @@ mod tests {
     fn both_message_directions_round_trip_through_postcard() {
         let client = ClientMessage::CreateGame {
             format: GameFormat::CommanderOneVsOne,
-            deck: vec!["Forest".to_owned(), "Grizzly Bears".to_owned()],
+            deck: Some("Green-Red".to_owned()),
         };
         let bytes = postcard::to_allocvec(&client).expect("a client message serializes");
         let back: ClientMessage =
@@ -59,7 +62,7 @@ mod tests {
 
         let mut host = EngineHost::new_two_player();
         let board = host.snapshot(0);
-        let server = ServerMessage::View(Box::new(View::from_snapshot(&board, 0, Vec::new())));
+        let server = ServerMessage::View(Box::new(View::from_snapshot(&board, 0, 0, Vec::new())));
         let bytes = postcard::to_allocvec(&server).expect("a server message serializes");
         let back: ServerMessage =
             postcard::from_bytes(&bytes).expect("a server message round-trips");
@@ -84,7 +87,7 @@ mod tests {
         ]);
         let mut host = EngineHost { game, players };
         let board = host.snapshot(1);
-        let view = View::from_snapshot(&board, 1, Vec::new());
+        let view = View::from_snapshot(&board, 1, 0, Vec::new());
         let bytes = postcard::to_allocvec(&view).expect("the view serializes");
         let text = String::from_utf8_lossy(&bytes);
         for hidden in ["Lightning Bolt", "Mountain", "Swamp"] {

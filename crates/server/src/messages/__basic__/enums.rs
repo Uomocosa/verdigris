@@ -7,10 +7,11 @@ pub enum ClientMessage {
     ListGames,
     CreateGame {
         format: GameFormat,
-        deck: Vec<String>,
+        deck: Option<String>,
     },
     JoinGame {
         code: String,
+        deck: Option<String>,
     },
     Rejoin {
         code: String,
@@ -18,6 +19,7 @@ pub enum ClientMessage {
         token: String,
     },
     TakeMoves {
+        revision: u64,
         moves: Vec<u32>,
         amounts: Vec<u32>,
     },
@@ -45,6 +47,12 @@ pub enum ServerMessage {
     Closed {
         text: String,
     },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum StackTargetView {
+    Card(u64),
+    Player(u32),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

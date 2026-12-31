@@ -1,15 +1,18 @@
 use atomic_delegate_macros::atomic_delegates;
 use serde::{Deserialize, Serialize};
 
-use crate::{CardView, PlayerSnapshot};
+use crate::{CardView, ManaPoolView, PlayerSnapshot};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlayerView {
     pub seat: u32,
     pub life: i32,
+    pub mana_pool: ManaPoolView,
     pub hand: Vec<CardView>,
     pub library: Vec<CardView>,
     pub graveyard: Vec<CardView>,
+    pub exile: Vec<CardView>,
+    pub command_zone: Vec<CardView>,
     pub battlefield: Vec<CardView>,
 }
 

@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
+use verdigris_rule_engine::cards;
 use verdigris_rule_engine::turns;
-use verdigris_rule_engine::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
+use verdigris_rule_engine::{BATTLEFIELD, COMMAND_ZONE, EXILE, GRAVEYARD, HAND, LIBRARY};
 
 use crate::{BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot};
 
@@ -12,9 +13,12 @@ pub fn snapshot(host: &mut EngineHost, viewer_seat: usize) -> BoardSnapshot {
     let mut players: [PlayerSnapshot; 2] = seats.map(|player| PlayerSnapshot {
         id: player.into(),
         life: host.game.life(player),
+        mana_pool: host.game.mana_pool(player),
         hand: CardSnapshot::from_zone(&mut host.game, player, HAND, viewer),
         library: CardSnapshot::from_zone(&mut host.game, player, LIBRARY, viewer),
         graveyard: CardSnapshot::from_zone(&mut host.game, player, GRAVEYARD, viewer),
+        exile: CardSnapshot::from_zone(&mut host.game, player, EXILE, viewer),
+        command_zone: CardSnapshot::from_zone(&mut host.game, player, COMMAND_ZONE, viewer),
         battlefield: CardSnapshot::from_zone(&mut host.game, player, BATTLEFIELD, viewer),
     });
     let can_attack = turn.step == turns::Step::DeclareAttackers
@@ -74,13 +78,22 @@ pub fn snapshot(host: &mut EngineHost, viewer_seat: usize) -> BoardSnapshot {
                 is_playable,
             );
             card.origin_entity = origin;
+            card.attacking_seat =
+                host.game.get::<cards::Attacking>(card.entity).and_then(|attack| {
+                    seats
+                        .iter()
+                        .position(|seat| Entity::from(*seat) == **attack)
+                        .map(|seat| u32::try_from(seat).unwrap_or(u32::MAX))
+                });
+            card.blocking_id = host
+                .game
+                .get::<cards::Blocking>(card.entity)
+                .and_then(|blocking| blocking.attackers().first().copied())
+                .map(Entity::to_bits);
         }
     }
-    let winner = seats.iter().copied().find(|player| host.game.has_won(*player)).or_else(|| {
-        let mut losers = seats.iter().copied().filter(|player| host.game.has_lost(*player));
-        let first = losers.next()?;
-        losers.next().is_none().then(|| seats.iter().copied().find(|player| *player != first))?
-    });
+    let stack = host.stack_snapshot(seats);
+    let winner = host.winner(seats);
     BoardSnapshot {
         turn_number: turn.number,
         step: turn.step,
@@ -90,6 +103,7 @@ pub fn snapshot(host: &mut EngineHost, viewer_seat: usize) -> BoardSnapshot {
         pending_choice: host.game.pending_choice(),
         winner: winner.map(Entity::from),
         is_game_over: winner.is_some(),
+        stack,
     }
 }
 

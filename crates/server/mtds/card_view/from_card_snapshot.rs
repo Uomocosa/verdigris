@@ -17,6 +17,8 @@ pub fn from_card_snapshot(card: &CardSnapshot) -> CardView {
             counters: Vec::new(),
             is_tapped: false,
             is_playable: false,
+            attacking_seat: None,
+            blocking_id: None,
         };
     }
     CardView {
@@ -37,6 +39,8 @@ pub fn from_card_snapshot(card: &CardSnapshot) -> CardView {
         counters: card.counter_labels(),
         is_tapped: card.is_tapped(),
         is_playable: card.is_playable(),
+        attacking_seat: card.attacking_seat,
+        blocking_id: card.blocking_id,
     }
 }
 

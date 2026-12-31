@@ -1,9 +1,14 @@
 use bevy::prelude::Entity;
 use verdigris_rule_engine::actions;
 
-use crate::{BoardSnapshot, NumberedMove, OpenQuestion, PlayerView, View};
+use crate::{BoardSnapshot, NumberedMove, OpenQuestion, PlayerView, StackItemView, View};
 
-pub fn from_snapshot(board: &BoardSnapshot, viewer_seat: u32, numbered: Vec<NumberedMove>) -> View {
+pub fn from_snapshot(
+    board: &BoardSnapshot,
+    viewer_seat: u32,
+    revision: u64,
+    numbered: Vec<NumberedMove>,
+) -> View {
     let seat_of = |player: Entity| {
         board
             .players
@@ -43,6 +48,7 @@ pub fn from_snapshot(board: &BoardSnapshot, viewer_seat: u32, numbered: Vec<Numb
         Some(OpenQuestion::from_choice(choice, card))
     });
     View {
+        revision,
         turn_number: board.turn_number,
         step: board.step,
         active_seat: seat_of(board.active_player).unwrap_or(0),
@@ -58,6 +64,7 @@ pub fn from_snapshot(board: &BoardSnapshot, viewer_seat: u32, numbered: Vec<Numb
         question,
         winner_seat: board.winner.and_then(seat_of),
         is_game_over: board.is_game_over,
+        stack: board.stack.iter().map(StackItemView::from).collect(),
         moves: numbered,
     }
 }
@@ -72,7 +79,7 @@ mod tests {
     fn test_usage() {
         let mut host = EngineHost::new_two_player();
         let board = host.snapshot(1);
-        let view = from_snapshot(&board, 1, Vec::new());
+        let view = from_snapshot(&board, 1, 0, Vec::new());
         assert_eq!(view.players.len(), 2);
         assert!(view.players[1].hand.iter().all(|card| card.name.is_some()));
         assert!(view.players[0].hand.iter().all(|card| card.name.is_none()));

@@ -18,6 +18,8 @@ pub struct CardSnapshot {
     pub cost_now: Option<Vec<cards::ManaSymbol>>,
     pub counters: counters::Counters,
     pub visibility: CardVisibility,
+    pub attacking_seat: Option<u32>,
+    pub blocking_id: Option<u64>,
     tapped: bool,
     playable: bool,
 }
@@ -45,6 +47,8 @@ impl CardSnapshot {
             cost_now,
             counters: held_counters,
             visibility,
+            attacking_seat: None,
+            blocking_id: None,
             tapped,
             playable,
         }

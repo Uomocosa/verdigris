@@ -5,7 +5,7 @@ use verdigris_rule_engine::cards;
 use verdigris_rule_engine::testing;
 use verdigris_rule_engine::zones;
 
-use crate::{BoardSnapshot, CardSnapshot};
+use crate::{BoardSnapshot, CardSnapshot, StackSnapshot};
 
 pub struct EngineHost {
     pub game: testing::MockGame,
@@ -67,6 +67,11 @@ impl EngineHost {
 
 #[atomic_delegates]
 impl EngineHost {
+    pub(crate) fn stack_snapshot(&mut self, seats: [testing::TestPlayer; 2]) -> Vec<StackSnapshot> {
+    }
+
+    pub(crate) fn winner(&self, seats: [testing::TestPlayer; 2]) -> Option<testing::TestPlayer> {}
+
     #[must_use]
     pub(crate) fn available_mana(
         host: &EngineHost,

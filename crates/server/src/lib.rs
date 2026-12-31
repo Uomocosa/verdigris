@@ -1,5 +1,6 @@
 mod constants;
 mod engine_host;
+mod magic_match;
 mod messages;
 #[path = "../mtds/mod.rs"]
 mod mtds;
@@ -7,8 +8,13 @@ mod snapshot;
 
 pub use constants::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
 pub use engine_host::EngineHost;
+pub use magic_match::MagicMatch;
+pub use magic_match::MatchError;
 pub use messages::{
-    CardView, ClientMessage, GameFormat, ManaCostSymbol, MoveKind, NumberedMove, OpenQuestion,
-    PlayerView, ServerMessage, View, WaitingGame,
+    CardView, ClientMessage, GameFormat, ManaCostSymbol, ManaPoolView, MoveKind, NumberedMove,
+    OpenQuestion, PlayerView, ServerMessage, StackItemView, StackTargetView, View, WaitingGame,
 };
-pub use snapshot::{BoardSnapshot, CardSnapshot, CardVisibility, CounterSnapshot, PlayerSnapshot};
+pub use snapshot::{
+    BoardSnapshot, CardSnapshot, CardVisibility, CounterSnapshot, PlayerSnapshot, StackSnapshot,
+    StackTarget,
+};

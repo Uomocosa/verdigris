@@ -20,6 +20,8 @@ pub struct CardView {
     pub counters: Vec<CounterSnapshot>,
     pub is_tapped: bool,
     pub is_playable: bool,
+    pub attacking_seat: Option<u32>,
+    pub blocking_id: Option<u64>,
 }
 
 #[atomic_delegates]

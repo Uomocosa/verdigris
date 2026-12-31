@@ -39,17 +39,23 @@ pub fn from_zone(
         }
         current
     };
+    let owner_entity: Entity = owner.into();
+    let shared_zone = zone == zones::ZoneName::Exile;
     let mut snapshots: Vec<CardSnapshot> = game.with_query::<(
         Entity,
         &cards::CardDefinition,
         &zones::InZone,
         Has<cards::Tapped>,
         Option<&counters::Counters>,
+        Option<&cards::Owner>,
     ), _>(|found| {
         found
             .iter()
-            .filter(|(_, _, in_zone, _, _)| Some(***in_zone) == zone_entity)
-            .map(|(entity, definition, _, tapped, held)| {
+            .filter(|(_, _, in_zone, _, _, card_owner)| {
+                Some(***in_zone) == zone_entity
+                    && (!shared_zone || card_owner.is_none_or(|owned| ***owned == owner_entity))
+            })
+            .map(|(entity, definition, _, tapped, held, _)| {
                 let shown = visibility == CardVisibility::Front;
                 CardSnapshot::from_engine(
                     entity,

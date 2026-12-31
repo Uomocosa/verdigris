@@ -1,12 +1,15 @@
-use crate::{CardView, PlayerSnapshot, PlayerView};
+use crate::{CardView, ManaPoolView, PlayerSnapshot, PlayerView};
 
 pub fn from_snapshot(seat: u32, player: &PlayerSnapshot) -> PlayerView {
     PlayerView {
         seat,
         life: player.life,
+        mana_pool: ManaPoolView::from(player.mana_pool),
         hand: player.hand.iter().map(CardView::from).collect(),
         library: player.library.iter().map(CardView::from).collect(),
         graveyard: player.graveyard.iter().map(CardView::from).collect(),
+        exile: player.exile.iter().map(CardView::from).collect(),
+        command_zone: player.command_zone.iter().map(CardView::from).collect(),
         battlefield: player.battlefield.iter().map(CardView::from).collect(),
     }
 }
