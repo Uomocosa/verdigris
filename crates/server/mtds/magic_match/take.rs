@@ -38,7 +38,7 @@ pub fn take(
     game.perform_selected(seat, amounts, &selected)?;
     game.revision = game.revision.saturating_add(1);
     game.offered = [Vec::new(), Vec::new()];
-    game.settle();
+    game.settle(Some(seat));
     Ok(())
 }
 
@@ -229,7 +229,7 @@ mod tests {
         advance(&mut game, &|view: &View| {
             view.step == Step::DeclareAttackers && view.priority_seat == Some(0)
         });
-        take_text(&mut game, 0, "Attack with Colossal Dreadmaw");
+        take_text(&mut game, 0, "Attack");
         advance(&mut game, &|view: &View| {
             view.step == Step::DeclareBlockers && view.priority_seat == Some(1)
         });
@@ -297,9 +297,99 @@ mod tests {
         advance(&mut game, &|view: &View| {
             view.step == turns::Step::DeclareAttackers && view.priority_seat == Some(0)
         });
-        take_text(&mut game, 0, "Attack with Colossal Dreadmaw");
+        take_text(&mut game, 0, "Attack");
         advance(&mut game, &|view: &View| view.is_game_over);
         let view = game.view(0);
         assert!(view.is_game_over && view.winner_seat == Some(0));
+    }
+    #[test]
+    #[ignore = "known bug: two blocked trample attackers cannot both assign excess damage to the defending player (MagicMatch choice_action refuses the duplicate target, and the engine assigned_damage seen.insert refuses it too); expected: CR 702.19b \"any excess damage is assigned as its controller chooses among those blocking creatures and the player, planeswalker, or battle the creature is attacking\" and CR 510.1c on assigning each creature's combat damage; fix: sum assignments per (source, target) in the engine and merge duplicate targets in choice_action"]
+    fn two_blocked_trample_attackers_can_both_assign_excess_to_the_defending_player() {
+        use crate::magic_match::{OfferedMove, PreparedMove};
+        use crate::{EngineHost, GameFormat, MagicMatch};
+        use verdigris_rule_engine::BATTLEFIELD;
+        use verdigris_rule_engine::testing::{COLOSSAL_DREADMAW, GIANT_SPIDER, MockGame, P1, P2};
+        use verdigris_rule_engine::turns;
+        let (mut engine, players) = MockGame::new([
+            P1.battlefield([COLOSSAL_DREADMAW, COLOSSAL_DREADMAW]),
+            P2.battlefield([GIANT_SPIDER, GIANT_SPIDER]),
+        ]);
+        let [p1, p2] = players;
+        let [first, second] = engine
+            .player(p1)
+            .cards_in(BATTLEFIELD)
+            .exactly::<2>(COLOSSAL_DREADMAW)
+            .expect("two Dreadmaws");
+        let [spider_one, spider_two] = engine
+            .player(p2)
+            .cards_in(BATTLEFIELD)
+            .exactly::<2>(GIANT_SPIDER)
+            .expect("two Spiders");
+        let _ = engine.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([first, second]),
+        ]);
+        let _ = engine.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+            p1.pass_priority(),
+            p2.declare_blockers([(spider_one, first), (spider_two, second)]),
+        ]);
+        let _ = engine.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+        ]);
+        let decks = vec!["Green-Red".to_owned(), "Blue-Black".to_owned()];
+        let mut game = MagicMatch::new(GameFormat::OneVsOne, &decks, 7).expect("a ready game");
+        let both_to_the_player = |number: u32, source: bevy::prelude::Entity| OfferedMove {
+            number,
+            seat: 0,
+            prepared: PreparedMove::Damage {
+                source,
+                target: p2.into(),
+            },
+            kind: MoveKind::Damage,
+        };
+        let selected = vec![
+            both_to_the_player(0, first.into()),
+            both_to_the_player(1, second.into()),
+        ];
+        assert!(
+            game.choice_action("damage", &[2, 2], &selected).is_ok(),
+            "MagicMatch accepts both excesses to the defending player"
+        );
+        let engine_result = engine.play([p1.assign_combat_damage([
+            (spider_one.into(), 4),
+            (p2.into(), 2),
+            (spider_two.into(), 4),
+            (p2.into(), 2),
+        ])]);
+        assert!(
+            engine_result.is_ok(),
+            "the engine accepts both excesses to the defending player: {engine_result:?}"
+        );
+        game.host = EngineHost {
+            game: engine,
+            players,
+        };
+        game.auto_pass = [false, false];
+        let view = game.view(0);
+        let (mut numbers, mut amounts): (Vec<u32>, Vec<u32>) = (Vec::new(), Vec::new());
+        for candidate in &view.moves {
+            if candidate.kind == MoveKind::Damage && candidate.damage_receiver_card.is_some() {
+                numbers.push(candidate.number);
+                amounts.push(4);
+            }
+        }
+        for candidate in &view.moves {
+            if candidate.kind == MoveKind::Damage && candidate.damage_receiver_player == Some(1) {
+                numbers.push(candidate.number);
+                amounts.push(2);
+            }
+        }
+        assert_eq!(numbers.len(), 4, "blockers and players: {:?}", view.moves);
+        game.take(0, view.revision, &numbers, &amounts)
+            .expect("both trample attackers assign excess to the defending player");
     }
 }

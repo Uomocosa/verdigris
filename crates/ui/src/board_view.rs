@@ -34,6 +34,7 @@ pub struct BoardView {
     pub about_focus: Option<FocusHandle>,
     pub is_first_run_open: bool,
     pub first_run_download: settings::DownloadMode,
+    pub drive_seat_one: bool,
 }
 
 impl BoardView {
@@ -41,10 +42,13 @@ impl BoardView {
     pub fn local_game() -> Self {
         let seed = Self::clock_seed();
         let decks = MagicMatch::ready_deck_names(GameFormat::OneVsOne);
-        Self::from(
+        let mut board = Self::from(
             MagicMatch::new(GameFormat::OneVsOne, &decks, seed)
                 .unwrap_or_else(|_| MagicMatch::from_engine_host(EngineHost::new_two_player(), 0)),
-        )
+        );
+        board.drive_seat_one = true;
+        board.refresh_from_source();
+        board
     }
 }
 
@@ -75,6 +79,7 @@ impl From<MagicMatch> for BoardView {
             is_about_open: false,
             about_focus: None,
             is_first_run_open: false,
+            drive_seat_one: false,
             first_run_download: settings::DownloadMode::default(),
         };
         board.init_damage_amounts();
@@ -107,25 +112,6 @@ impl BoardView {
 }
 
 impl BoardView {
-    pub fn init_damage_amounts(&mut self) {
-        let mut sources: Vec<u64> = Vec::new();
-        for candidate in &self.view.moves {
-            if candidate.kind != MoveKind::Damage {
-                continue;
-            }
-            if self.damage_amounts.iter().any(|(number, _)| *number == candidate.number) {
-                continue;
-            }
-            let source = candidate.damage_source.unwrap_or(0);
-            if sources.contains(&source) {
-                self.damage_amounts.push((candidate.number, 0));
-            } else {
-                sources.push(source);
-                self.damage_amounts.push((candidate.number, candidate.damage_total.unwrap_or(0)));
-            }
-        }
-    }
-
     pub fn pass_priority(&mut self, cx: &mut Context<Self>) {
         if let Some(pass) = self
             .view
@@ -245,6 +231,7 @@ impl BoardView {
     pub fn take_moves(&mut self, moves: &[u32], amounts: &[u32]) -> Result<(), String> {}
     pub fn press_card(&mut self, target: &views::PressTarget) {}
     pub fn damage_amount(&self, number: u32) -> u32 {}
+    pub fn init_damage_amounts(&mut self) {}
     pub fn advance_motion(&mut self, next: &View) {}
 }
 
@@ -619,6 +606,7 @@ impl BoardView {
     pub(crate) fn damage_stepper_rect(
         layout: &BoardLayout,
         receiver: layout::Rect,
+        is_player: bool,
     ) -> layout::Rect {
     }
     pub(crate) fn activate_move_number(&mut self, number: u32) -> Result<(), String> {}
@@ -653,6 +641,15 @@ impl BoardView {
     }
     pub(crate) fn art_colours(name: &str) -> (u32, u32) {}
     pub(crate) fn panel_contains(group: &[&views::Clickable], line: &views::Clickable) -> bool {}
+    pub(crate) fn list_title(board: &View, first: &views::Clickable) -> Option<String> {}
+    pub(crate) fn list_panel(
+        board: &View,
+        layout: &BoardLayout,
+        group: &[&views::Clickable],
+        selected_moves: &[u32],
+        on_line: &views::MoveResolver,
+    ) -> AnyElement {
+    }
     pub(crate) fn card_handlers(
         cx: &Context<BoardView>,
     ) -> (
@@ -1751,13 +1748,14 @@ mod tests {
     fn board_view_moves_portrait_png_preview() {
         type Builder = fn() -> BoardView;
         let config = testing::preview_config(390, 844);
-        let builders: [(Builder, &str); 6] = [
+        let builders: [(Builder, &str); 7] = [
             (testing::target_question_board, "target question"),
             (testing::stack_board, "stack with two items"),
             (testing::blockers_board, "blockers with lines"),
             (testing::damage_board, "divided damage"),
             (testing::card_list_board, "list on a card"),
             (testing::mode_list_board, "mode list"),
+            (testing::attackers_board, "two attackers marked"),
         ];
         let elements: Vec<PreviewElement> = builders
             .into_iter()
@@ -1771,6 +1769,82 @@ mod tests {
             .collect();
         let scene = testing::preview_scene("board_view_moves_portrait", Kind::App, elements);
         scene.run(&config).expect("board moves portrait PNG previews");
+    }
+
+    #[test]
+    fn when_seat_1_begins_seat_0_gets_a_turn_and_plays_a_land_by_clicking() {
+        use verdigris_server::{GameFormat, MagicMatch, MoveKind};
+
+        let decks = MagicMatch::ready_deck_names(GameFormat::OneVsOne);
+        let mut found: Option<(BoardView, String)> = None;
+        for seed in 0..60_u64 {
+            let mut board = BoardView::from(
+                MagicMatch::new(GameFormat::OneVsOne, &decks, seed).expect("a ready game"),
+            );
+            board.drive_seat_one = true;
+            board.refresh_from_source();
+            for _ in 0..10 {
+                if board.view.turn_number == 2
+                    && board.view.moves.iter().any(|candidate| candidate.kind == MoveKind::Play)
+                {
+                    break;
+                }
+                if board.click_by_name("Pass").is_err() {
+                    break;
+                }
+            }
+            if board.view.turn_number != 2 {
+                continue;
+            }
+            let Some(play) =
+                board.view.moves.iter().find(|candidate| candidate.kind == MoveKind::Play)
+            else {
+                continue;
+            };
+            let card_id = play.card.expect("a land move names its card");
+            let land_name = board.view.players[0]
+                .hand
+                .iter()
+                .find(|card| card.id == card_id)
+                .map_or_else(String::new, |card| card.name().to_owned());
+            if land_name.is_empty() {
+                continue;
+            }
+            found = Some((board, land_name));
+            break;
+        }
+        let (mut board, land_name) =
+            found.expect("a seed where seat 1 begins and seat 0 holds a land");
+        assert_eq!(board.view.turn_number, 2, "seat 1 took the first turn");
+        assert_eq!(
+            board.view.priority_seat,
+            Some(0),
+            "seat 0 to act, not stuck on seat 1"
+        );
+        board.click_by_name(&land_name).expect("playing the land by clicking it");
+        assert!(
+            board.view.players[0].battlefield.iter().any(|card| card.name() == land_name),
+            "{land_name} is on the battlefield"
+        );
+    }
+
+    #[test]
+    fn the_portrait_stack_sits_below_concede_and_the_middle_list_fits_the_screen() {
+        let layout = BoardLayout::from_viewport(390.0, 844.0);
+        let concede = BoardView::concede_rect(&layout);
+        let stack = BoardView::stack_item_rect(&layout, 0);
+        assert_eq!(stack.x, 16.0 * layout.scale, "the stack hugs the left edge");
+        assert_eq!(
+            stack.y,
+            12.0f32.mul_add(layout.scale, concede.y + concede.height)
+        );
+        let line = BoardView::middle_list_line_rect(&layout, 0, 2);
+        assert_eq!(
+            line.width,
+            390.0 - 32.0,
+            "the middle list is the screen minus 32"
+        );
+        assert_eq!(line.x, 16.0, "centred with the same margin on both sides");
     }
 
     #[test]
@@ -1891,7 +1965,7 @@ mod tests {
         let attack = theirs
             .moves
             .iter()
-            .find(|candidate| candidate.text.contains("Attack with Colossal Dreadmaw"))
+            .find(|candidate| candidate.text == "Attack")
             .expect("the Dreadmaw can attack")
             .number;
         board.game.take(1, theirs.revision, &[attack], &[]).expect("the opponent attacks");
@@ -2010,8 +2084,12 @@ mod tests {
             board.view.moves,
             board.toast
         );
-        board.click_by_name("Choose mode 1 for Barbed Lightning").expect("marking the first mode");
-        board.click_by_name("Choose mode 2 for Barbed Lightning").expect("marking the second mode");
+        board
+            .click_by_name("Barbed Lightning deals 3 damage to target creature")
+            .expect("marking the first mode");
+        board
+            .click_by_name("Barbed Lightning deals 3 damage to target player or planeswalker")
+            .expect("marking the second mode");
         assert_eq!(board.selected_moves.len(), 2, "both modes are marked");
         board.click_by_name("Done").expect("confirming the modes");
         board.click_by_name("Grizzly Bears").expect("choosing the creature for the first mode");
@@ -2243,11 +2321,9 @@ mod tests {
             armed,
             &board.damage_amounts,
         );
-        assert!(items.iter().any(|item| item.name == "Tap Llanowar Elves for green"));
-        assert!(items.iter().any(|item| item.name == "Attack with Llanowar Elves"));
-        board
-            .click_by_name("Tap Llanowar Elves for green")
-            .expect("tapping the Elves from the list");
+        assert!(items.iter().any(|item| item.name == "Tap for green"));
+        assert!(items.iter().any(|item| item.name == "Attack"));
+        board.click_by_name("Tap for green").expect("tapping the Elves from the list");
         assert_eq!(board.view.players[0].mana_pool.green, 1);
     }
 

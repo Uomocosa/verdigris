@@ -16,7 +16,7 @@ pub fn combat_offers(
             if *legality == rules::Legality::Legal {
                 offers.push(ChoiceOffer {
                     prepared: PreparedMove::Attacker(*attacker),
-                    text: format!("Attack with {}", game.display_name(board, *attacker)),
+                    text: "Attack".to_owned(),
                     card: Some(attacker.to_bits()),
                     kind: MoveKind::Attacker,
                     target_player: None,

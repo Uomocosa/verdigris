@@ -3,6 +3,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, ClickEvent, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px, rgb,
+    rgba,
 };
 
 use crate::constants;
@@ -72,9 +73,9 @@ pub fn damage_overlay(
                 .w(px(width))
                 .h(px(stepper.height))
                 .rounded(px(18.0 * scale))
-                .bg(rgb(0x1418_1cf2))
+                .bg(rgba(views::PANEL_BACKGROUND))
                 .border(px(1.5 * scale))
-                .border_color(rgb(views::SELECTED_GLOW))
+                .border_color(rgba(views::SELECTED_GLOW))
                 .flex()
                 .flex_row()
                 .items_center()

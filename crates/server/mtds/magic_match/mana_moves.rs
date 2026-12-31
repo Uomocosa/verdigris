@@ -51,7 +51,7 @@ pub fn mana_moves(
                     source: card.entity,
                     produces: mana,
                 },
-                text: format!("Tap {} for {color_name}", card.name()),
+                text: format!("Tap for {color_name}"),
                 card: card.entity.to_bits(),
             });
         }

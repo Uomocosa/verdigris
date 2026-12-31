@@ -22,9 +22,15 @@ pub fn mode_offers(
         let Some(mode) = picked.first().copied() else {
             continue;
         };
+        let definition =
+            game.host.game.get::<verdigris_rule_engine::cards::CardDefinition>(modes.source);
+        let text = definition
+            .as_ref()
+            .and_then(|definition| MagicMatch::mode_text(definition, &source_name, mode))
+            .unwrap_or_else(|| format!("Choose mode {} for {source_name}", mode.saturating_add(1)));
         offers.push(ChoiceOffer {
             prepared: PreparedMove::Mode(mode),
-            text: format!("Choose mode {} for {source_name}", mode.saturating_add(1)),
+            text,
             card: Some(modes.source.to_bits()),
             kind: MoveKind::Mode,
             target_player: None,

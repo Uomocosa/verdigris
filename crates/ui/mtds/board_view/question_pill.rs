@@ -1,4 +1,4 @@
-use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, Styled, div, px, rgb};
+use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, Styled, div, px, rgb, rgba};
 
 use crate::constants;
 use crate::layout;
@@ -51,7 +51,7 @@ pub fn question_pill(
             .child(
                 div()
                     .rounded(px(20.0 * scale))
-                    .bg(rgb(0x1418_1cf2))
+                    .bg(rgba(views::PANEL_BACKGROUND))
                     .border(px(1.5 * scale))
                     .border_color(rgb(constants::BRASS))
                     .px(px(20.0 * scale))
@@ -78,7 +78,7 @@ pub fn question_pill(
                             .font_family("Inter")
                             .font_weight(FontWeight::NORMAL)
                             .text_size(px(12.0 * scale))
-                            .text_color(rgb(views::TEXT_SUBDUED))
+                            .text_color(rgba(views::TEXT_SUBDUED))
                             .child(suffix),
                     ),
             )

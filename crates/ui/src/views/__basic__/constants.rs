@@ -51,6 +51,13 @@ pub const TAPPED_TILT_DEG: f32 = 12.0;
 /// Dark rounded plate shared by life, phase and count badges (RRGGBBAA, 85%).
 pub const PLATE_BACKGROUND: u32 = 0x1418_1cd9;
 
+/// Background of a raised panel: question pill, lists, stack items and damage steppers (RRGGBBAA,
+/// 95%).
+pub const PANEL_BACKGROUND: u32 = 0x1418_1cf2;
+
+/// Background of an unmarked list line (RRGGBBAA, 20%).
+pub const LIST_LINE_BACKGROUND: u32 = 0x0b0d_1033;
+
 /// Thin gold rim around a plate (RRGGBBAA, 60%).
 pub const GOLD_RIM: u32 = 0xc9a2_4a99;
 

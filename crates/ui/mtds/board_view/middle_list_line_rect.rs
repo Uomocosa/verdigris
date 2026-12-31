@@ -14,7 +14,10 @@ pub fn middle_list_line_rect(layout: &BoardLayout, index: usize, count: usize) -
             layout::PORTRAIT_DESIGN_HEIGHT * 0.38,
         ),
     };
-    let width = width_design * layout.scale;
+    let width = match layout.orientation {
+        layout::Orientation::Landscape => width_design * layout.scale,
+        layout::Orientation::Portrait => (layout.viewport_width - 32.0).max(0.0),
+    };
     let line = BoardView::list_line_height(layout);
     let total = line * f32::from(u16::try_from(count).unwrap_or(u16::MAX));
     let centre = layout.point(
@@ -23,8 +26,12 @@ pub fn middle_list_line_rect(layout: &BoardLayout, index: usize, count: usize) -
         layout::HorizontalAnchor::Centre,
         layout::VerticalAnchor::Centre,
     );
+    let x = match layout.orientation {
+        layout::Orientation::Landscape => width.mul_add(-0.5, centre.x),
+        layout::Orientation::Portrait => (layout.viewport_width - width) * 0.5,
+    };
     layout::Rect {
-        x: width.mul_add(-0.5, centre.x),
+        x,
         y: line.mul_add(
             f32::from(u16::try_from(index).unwrap_or(u16::MAX)),
             total.mul_add(-0.5, centre.y),

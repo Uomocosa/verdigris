@@ -24,3 +24,31 @@
 - The board source interface for `board-online`: `BoardView::from(MagicMatch)` / `BoardView::local_game()`, `take_moves`, `refresh_from_source`, `click_by_name` (tests), and the clickable list. Replace the local `MagicMatch` field with the connection behind the same three operations (view by revision, take numbers+amounts, refresh without blocking).
 - `MagicMatch::from_engine_host` ticks the game once; a prepared position that needs no tick should not be wrapped twice.
 - Known limits recorded in the report: order-of-triggers/replacement questions still offer only Concede (server-side, unchanged); the own command zone sits above the library instead of one card left of it (off-board at x=32); portrait quiet buttons are 82 design px tall (40px at 390 wide).
+
+## 2026-12-31 (board-moves round 2: colours, glow, stuck local game, texts, steppers, phone)
+
+### Agreed with the user
+
+- Round 2 fixes from the orchestrator's look at the pictures: blue panels from `rgb()` on RRGGBBAA colours, orange glow on unpickable creatures, local game stuck when seat 1 begins, mode list showing "Choose mode 1", damage steppers covering each other, combat cards overlapping at 1280x800, phone stack/list/pass-until sizes, and the two-trample-attackers known bug recorded as an ignored test (CR 702.19b, 510.1c), not fixed.
+
+### Changed
+
+- Colours: every `rgb()` on an 8-digit RRGGBBAA value is now `rgba()` with a named constant (`PANEL_BACKGROUND`, `LIST_LINE_BACKGROUND` added; `BADGE_BACKGROUND`, `GOLD_RIM`, `GOLD_WASH`, `TEXT_BORDER`, `TEXT_SUBDUED`, `SELECTED_GLOW` reused), including the older `battlefield_card.rs` badge.
+- Glow: the orange-everywhere cause was the rotated-image cache — `shadow_source` gave every glow variant the same picture key, so the first glow rendered for a card picture stuck to all later ones. The glow colour is now part of the key (`crates/ui/mtds/tilted_image/shadow_source.rs:26`); flags already followed the brief (orange = candidate/marked, blue = playable) and now have a two-state test.
+- Local game: `settle` takes the viewing seat; the first-main guard no longer stops at the other seat's first main, and `BoardView`'s local source (`drive_seat_one`, set by `local_game`/`new_game_from_source`) plays seat 1's passes and no-declaration passes in `refresh_from_source` until seat 0 can act, for either starting player.
+- Texts: mode moves now carry the printed mode text rendered from the card definition (`mode_text`/`mode_filter_words` in the server; damage modes render, others fall back to "Choose mode N for X"); the target question names its source via `thing_name` ("Choose a target for Lightning Bolt"); card-menu lines read "Tap for green"/"Attack" with the card's name as the list title (Alegreya 19, cream).
+- Damage steppers: centred on the card, or 10 design px right of the portrait for a player; the starting amount goes to the leftmost receiver on screen (`init_damage_amounts`, now delegated).
+- Landscape attacker/blocker lift is 10 design px (`LANDSCAPE_ATTACKER_LIFT`), portrait stays 24.
+- Phone: stack at the left edge 12 design px under Concede, middle list width = screen minus 32 centred, quiet-button text at least 12 real px (wraps to two lines).
+- Known bug recorded: `two_blocked_trample_attackers_can_both_assign_excess_to_the_defending_player` in `crates/server/mtds/magic_match/take.rs`, ignored with the CR 702.19b/510.1c quotes; seen failing first at `choice_action` (and at the engine's `assigned_damage`).
+
+### Touched outside the home area
+
+- `crates/server` settle signature (`settle(viewer)`) and its call sites; `view.rs` question source naming; `mana_moves`/`combat_offers` texts (tests updated to the new words, per the brief).
+- New `BoardView.drive_seat_one` flag (local games only) and the dummy-driving loop in `refresh_from_source`.
+
+### Heads-up for other branches
+
+- `MagicMatch::settle` is viewer-aware: `view(seat)` passes `Some(seat)`, so a view for one seat can advance the other seat's auto-passes (but never its declarations — settle still breaks at DeclareAttackers/DeclareBlockers). Equal-revision views hold unless the other seat auto-passes.
+- Move texts changed: mana moves read "Tap for green", attacker moves read "Attack" (find attackers by kind/card, not by text); mode moves read the printed text for damage modes. Play/Cast/Activate texts still name the card (reverted shortening: "Cast" matched the wrong card in tests).
+- The trample known bug needs an engine-side decision (sum per source+target in `assigned_damage`, merge duplicate targets in `choice_action`) before the ignored test can be re-enabled.

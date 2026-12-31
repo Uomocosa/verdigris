@@ -57,8 +57,12 @@ pub fn battlefield_rects(
                 )
             };
             let centre_x = box_width.mul_add(0.5, cursor);
+            let lift_amount = match layout.orientation {
+                layout::Orientation::Landscape => layout::LANDSCAPE_ATTACKER_LIFT,
+                layout::Orientation::Portrait => layout::ATTACKER_LIFT,
+            };
             let lift = if lifted.contains(&top.id) {
-                layout::ATTACKER_LIFT * layout.scale * if is_opponent { 1.0 } else { -1.0 }
+                lift_amount * layout.scale * if is_opponent { 1.0 } else { -1.0 }
             } else {
                 0.0
             };

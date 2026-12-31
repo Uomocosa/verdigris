@@ -3,6 +3,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, ClickEvent, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient, px, rgb,
+    rgba,
 };
 
 use crate::views;
@@ -33,7 +34,7 @@ pub fn stack_item_element(
     let border = if is_top {
         views::SELECTED_GLOW
     } else {
-        0xc9a2_4a99
+        views::GOLD_RIM
     };
     let stack_id = item.id;
     let resolver = Rc::clone(on_stack_click);
@@ -51,9 +52,9 @@ pub fn stack_item_element(
         .w(px(rect.width))
         .h(px(rect.height))
         .rounded(px(9.0 * scale))
-        .bg(rgb(0x1418_1cf2))
+        .bg(rgba(views::PANEL_BACKGROUND))
         .border(px(if is_top { 2.0 } else { 1.5 } * scale))
-        .border_color(rgb(border))
+        .border_color(rgba(border))
         .shadow(vec![
             gpui::BoxShadow::new(
                 px(0.0),
@@ -104,7 +105,7 @@ pub fn stack_item_element(
                         .font_family("Inter")
                         .font_weight(FontWeight::MEDIUM)
                         .text_size(px(11.0 * scale))
-                        .text_color(rgb(views::TEXT_SUBDUED))
+                        .text_color(rgba(views::TEXT_SUBDUED))
                         .child(sub),
                 ),
         )

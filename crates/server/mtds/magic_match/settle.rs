@@ -3,7 +3,7 @@ use verdigris_rule_engine::turns;
 
 use crate::{MagicMatch, MoveKind};
 
-pub fn settle(game: &mut MagicMatch) {
+pub fn settle(game: &mut MagicMatch, viewer: Option<u32>) {
     for _ in 0..200 {
         let board = game.host.snapshot(0);
         if board.is_game_over || board.pending_choice.is_some() {
@@ -48,6 +48,7 @@ pub fn settle(game: &mut MagicMatch) {
             && stack_empty
             && board.step == turns::Step::PrecombatMain
             && board.active_player == priority
+            && viewer.is_none_or(|viewer_seat| viewer_seat == actor_seat)
         {
             break;
         }
@@ -83,7 +84,7 @@ mod tests {
     fn test_usage() {
         let decks = vec!["Green-Red".to_owned(), "Blue-Black".to_owned()];
         let mut game = MagicMatch::new(GameFormat::OneVsOne, &decks, 7).expect("a ready game");
-        settle(&mut game);
+        settle(&mut game, None);
         let seat = game.starting_seat;
         let view = game.view(seat);
         assert!(view.moves.iter().any(|candidate| candidate.kind == MoveKind::Pass));

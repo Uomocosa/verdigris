@@ -1,3 +1,4 @@
+mod attackers_board;
 #[path = "__basic__/mod.rs"]
 mod basic;
 mod blockers_board;
@@ -28,6 +29,7 @@ mod preview_scene_with_timeline;
 mod stack_board;
 mod target_question_board;
 
+pub use attackers_board::attackers_board;
 pub use basic::{
     ActionBarPreviewState, CardPreviewState, PlayerAreaPreviewState, PreviewBoardState,
     PreviewElement, PreviewScene,

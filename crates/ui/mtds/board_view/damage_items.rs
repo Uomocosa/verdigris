@@ -12,7 +12,11 @@ pub fn damage_items(board: &View, layout: &BoardLayout, items: &[Clickable]) -> 
             continue;
         };
         let receiver_name = BoardView::damage_receiver_name(board, candidate);
-        let stepper = BoardView::damage_stepper_rect(layout, receiver_rect);
+        let stepper = BoardView::damage_stepper_rect(
+            layout,
+            receiver_rect,
+            candidate.damage_receiver_player.is_some(),
+        );
         let button_w = layout::DAMAGE_STEPPER_HEIGHT * layout.scale;
         lines.push(Clickable {
             name: format!("{receiver_name} minus"),

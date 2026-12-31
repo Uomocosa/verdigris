@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, SvgRenderer, div, px, rgb};
+use gpui::{AnyElement, IntoElement, ParentElement, Styled, SvgRenderer, div, px, rgb, rgba};
 use verdigris_server::{ManaCostSymbol, PlayerView};
 
 use crate::cards;
 use crate::constants;
+use crate::views;
 use crate::{BoardLayout, CardView};
 
 pub fn mana_pill(player: &PlayerView, layout: &BoardLayout) -> Option<AnyElement> {
@@ -32,7 +33,7 @@ pub fn mana_pill(player: &PlayerView, layout: &BoardLayout) -> Option<AnyElement
         .left(px(12.0f32.mul_add(scale, avatar.x + avatar.width)))
         .top(px(28.0f32.mul_add(-scale, avatar.y + avatar.height)))
         .rounded(px(14.0 * scale))
-        .bg(rgb(0x1417_1ce8))
+        .bg(rgba(views::BADGE_BACKGROUND))
         .border(px(1.0 * scale))
         .border_color(rgb(constants::BRASS))
         .px(px(8.0 * scale))

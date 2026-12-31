@@ -8,7 +8,7 @@ pub fn set_auto_pass(game: &mut MagicMatch, seat: u32, enabled: bool) {
         *flag = enabled;
     }
     if enabled {
-        game.settle();
+        game.settle(Some(seat));
     }
 }
 

@@ -9,6 +9,7 @@ pub fn new_game_from_source(view: &mut BoardView) {
         seed,
     )
     .unwrap_or_else(|_| MagicMatch::from_engine_host(EngineHost::new_two_player(), 0));
+    view.drive_seat_one = true;
     view.clear_motion();
     view.selected_moves.clear();
     view.damage_amounts.clear();

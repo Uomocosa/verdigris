@@ -64,7 +64,11 @@ pub fn battlefield_rows(
                 };
                 let slot_centre_y = if lifted {
                     let direction = if area.is_opponent { 1.0 } else { -1.0 };
-                    (layout::ATTACKER_LIFT * layout.scale).mul_add(direction, centre_y)
+                    let lift_amount = match layout.orientation {
+                        layout::Orientation::Landscape => layout::LANDSCAPE_ATTACKER_LIFT,
+                        layout::Orientation::Portrait => layout::ATTACKER_LIFT,
+                    };
+                    (lift_amount * layout.scale).mul_add(direction, centre_y)
                 } else {
                     centre_y
                 };

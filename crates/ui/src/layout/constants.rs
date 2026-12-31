@@ -424,11 +424,15 @@ pub const DAMAGE_STEPPER_WIDTH: f32 = 104.0;
 /// Design height of one damage stepper pill.
 pub const DAMAGE_STEPPER_HEIGHT: f32 = 36.0;
 
-/// Design gap between a receiver and its damage stepper pill.
-pub const DAMAGE_STEPPER_GAP: f32 = 8.0;
+/// Design gap between a portrait and its damage stepper pill (to its right).
+pub const DAMAGE_STEPPER_PLAYER_GAP: f32 = 10.0;
 
 /// Distance in design pixels that an attacker or blocker stands toward the middle.
 pub const ATTACKER_LIFT: f32 = 24.0;
+
+/// Attacker lift in landscape: smaller, so a fighting card covers no card of the other side that is
+/// not in the fight.
+pub const LANDSCAPE_ATTACKER_LIFT: f32 = 10.0;
 
 /// Design height of the portrait quiet buttons: at a 390-wide window at least 40 px tall.
 pub const PORTRAIT_QUIET_BUTTON_HEIGHT: f32 = 82.0;

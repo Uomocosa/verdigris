@@ -21,7 +21,9 @@ pub fn shadow_source(
     }
     let shadow_image = cards::TiltedImage::shadow_canvas(image, glow)?;
     let shadow = cards::TiltSource::Picture {
-        key: key.wrapping_add(0x5eed_0000),
+        key: key
+            .wrapping_add(0x5eed_0000)
+            .wrapping_add(u64::from(glow).wrapping_mul(0x9e37_79b9_7f4a_7c15)),
         image: shadow_image,
     };
     SHADOW_CACHE.with(|cache| {
@@ -41,6 +43,7 @@ mod tests {
 
     use crate::cards::{CardImageCache, CardPicture, TiltSource, TiltedImage};
     use crate::testing::PreviewCard;
+    use crate::views::{PLAYABLE_GLOW, SELECTED_GLOW};
 
     use super::shadow_source;
 
@@ -53,6 +56,15 @@ mod tests {
         let shadow = shadow_source(&source, 140.0, 0).expect("shadow picture");
         let TiltSource::Picture { image, .. } = &shadow;
         assert!(image.width() > 140, "shadow canvas wider than the card");
+        let orange = shadow_source(&source, 140.0, SELECTED_GLOW).expect("orange shadow");
+        let cyan = shadow_source(&source, 140.0, PLAYABLE_GLOW).expect("cyan shadow");
+        assert_ne!(
+            shadow.key(),
+            orange.key(),
+            "a glow colour is part of the shadow picture"
+        );
+        assert_ne!(shadow.key(), cyan.key());
+        assert_ne!(orange.key(), cyan.key());
     }
 
     #[test]

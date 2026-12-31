@@ -34,7 +34,7 @@ impl MagicMatch {
             hidden_ids: std::collections::BTreeMap::new(),
             hidden_rng: seed ^ 0xE703_7ED1_A0B4_28DB,
         };
-        game.settle();
+        game.settle(None);
         Ok(game)
     }
 
@@ -105,6 +105,18 @@ impl MagicMatch {
     ) {
     }
 
+    pub(crate) fn mode_text(
+        definition: &verdigris_rule_engine::cards::CardDefinition,
+        source_name: &str,
+        mode: usize,
+    ) -> Option<String> {
+    }
+
+    pub(crate) fn mode_filter_words(
+        condition: &verdigris_rule_engine::prelude::Condition,
+    ) -> Option<String> {
+    }
+
     pub(crate) fn build_host(
         format: GameFormat,
         deck_names: &[String],
@@ -112,7 +124,7 @@ impl MagicMatch {
     ) -> Result<(EngineHost, u32), MatchError> {
     }
 
-    pub(crate) fn settle(&mut self) {}
+    pub(crate) fn settle(&mut self, viewer: Option<u32>) {}
 
     pub(crate) fn offered_moves(
         &mut self,

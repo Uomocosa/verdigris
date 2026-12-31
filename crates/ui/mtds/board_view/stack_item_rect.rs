@@ -1,5 +1,5 @@
-use crate::BoardLayout;
 use crate::layout;
+use crate::{BoardLayout, BoardView};
 
 #[must_use]
 pub fn stack_item_rect(layout: &BoardLayout, index: usize) -> layout::Rect {
@@ -20,10 +20,17 @@ pub fn stack_item_rect(layout: &BoardLayout, index: usize) -> layout::Rect {
         layout::Orientation::Portrait => layout::HorizontalAnchor::Left,
     };
     let point = layout.point(design_x, design_y, horizontal, layout::VerticalAnchor::Top);
+    let top = match layout.orientation {
+        layout::Orientation::Landscape => point.y,
+        layout::Orientation::Portrait => {
+            let concede = BoardView::concede_rect(layout);
+            12.0_f32.mul_add(layout.scale, concede.y + concede.height)
+        }
+    };
     let step = (layout::STACK_ITEM_HEIGHT + layout::STACK_ITEM_GAP) * layout.scale;
     layout::Rect {
         x: point.x,
-        y: step.mul_add(f32::from(u16::try_from(index).unwrap_or(u16::MAX)), point.y),
+        y: step.mul_add(f32::from(u16::try_from(index).unwrap_or(u16::MAX)), top),
         width: width_design * layout.scale,
         height: layout::STACK_ITEM_HEIGHT * layout.scale,
     }

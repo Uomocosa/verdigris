@@ -18,10 +18,16 @@ pub fn blockers_board() -> BoardView {
             && view.active_seat == 1
     });
     let theirs = board.game.view(1);
+    let dreadmaw = theirs.players[1]
+        .battlefield
+        .iter()
+        .find(|card| card.name() == "Colossal Dreadmaw")
+        .expect("the Dreadmaw")
+        .id;
     let attack = theirs
         .moves
         .iter()
-        .find(|candidate| candidate.text.contains("Attack with Colossal Dreadmaw"))
+        .find(|candidate| candidate.card == Some(dreadmaw))
         .expect("the Dreadmaw can attack")
         .number;
     board.game.take(1, theirs.revision, &[attack], &[]).expect("the opponent attacks");

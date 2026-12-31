@@ -2,7 +2,7 @@ use crate::{MagicMatch, View};
 
 pub fn view(game: &mut MagicMatch, seat: u32) -> View {
     let seat = seat.min(1);
-    game.settle();
+    game.settle(Some(seat));
     let board = game.host.snapshot(usize::try_from(seat).unwrap_or(0));
     let (numbered, offered) = game.offered_moves(seat, &board);
     if let Some(slot) = game.offered.get_mut(usize::try_from(seat).unwrap_or(0)) {
@@ -18,7 +18,7 @@ pub fn view(game: &mut MagicMatch, seat: u32) -> View {
             | verdigris_rule_engine::actions::Choice::Replacement(_) => None,
         };
         if let Some(source) = source {
-            let name = game.display_name(&board, source);
+            let name = game.thing_name(&board, source);
             if name != "card"
                 && (question.text == "Choose a target"
                     || question.text == "Choose a number"
