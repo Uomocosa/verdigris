@@ -64,7 +64,7 @@ pub fn apply_plugins(
                 let Some(placement) = plugins::RulePlacement::of(&id) else {
                     return Err(plugins::ApplyError::UnknownRule(id));
                 };
-                if placement.performed().is_none() && placement.state_based().is_none() {
+                if placement.performed().is_none() && placement.game_only_cause().is_none() {
                     return Err(plugins::ApplyError::NotReplaceable(id));
                 }
                 remove_rule(app, placement)?;
@@ -723,6 +723,111 @@ mod tests {
         assert!(game.card(first).is_in(BATTLEFIELD).of(p1));
         assert!(game.moved(second).to(GRAVEYARD).of(p1));
         assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_zero_life_rule_loses_the_game_at_zero_life() -> TestResult {
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.replace_with_wasm("704.5a", WASM_MILL, 1_000_000);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .plugins(&[wasm_plugin])
+            .players([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2.life(3)]);
+        assert_eq!(
+            game.plugin_error, None,
+            "704.5a must load as a WASM replacement"
+        );
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let errors = game.app.world().resource::<plugins::WasmGuests>().errors_for("704.5a");
+        assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
+        assert!(game.has_lost(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_world_rule_buries_both_world_permanents() -> TestResult {
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.replace_with_wasm("704.5k", WASM_MILL, 1_000_000);
+        }
+        let (mut game, [p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.battlefield([CONCORDANT_CROSSROADS, CONCORDANT_CROSSROADS]),
+            P2,
+        ]);
+        assert_eq!(
+            game.plugin_error, None,
+            "704.5k must load as a WASM replacement"
+        );
+        let [first, second] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(CONCORDANT_CROSSROADS)?;
+        game.play([p1.pass_priority()])?;
+        let errors = game.app.world().resource::<plugins::WasmGuests>().errors_for("704.5k");
+        assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
+        assert!(game.moved(first).to(GRAVEYARD).of(p1));
+        assert!(game.moved(second).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_defending_player_rule_asks_at_beginning_of_combat() -> TestResult {
+        use crate::players;
+        use crate::turns;
+
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.replace_with_wasm("507.1", WASM_MILL, 1_000_000);
+        }
+        let (mut game, [p1, p2, p3]) = MockGame::builder()
+            .plugins(&[wasm_plugin])
+            .turn(2, turns::Step::PrecombatMain)
+            .players([P1, P2.active(), P3]);
+        assert_eq!(
+            game.plugin_error, None,
+            "507.1 must load as a WASM replacement"
+        );
+        game.play([
+            p2.pass_to(turns::Step::BeginningOfCombat),
+            p1.pass_to(turns::Step::BeginningOfCombat),
+            p3.pass_to(turns::Step::BeginningOfCombat),
+        ])?;
+        game.play([p2.choose_defending_player(p3)])?;
+        game.play([p2.pass_priority(), p3.pass_priority(), p1.pass_priority()])?;
+        let errors = game.app.world().resource::<plugins::WasmGuests>().errors_for("507.1");
+        assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
+        assert!(game.has::<players::DefendingPlayer>(p3));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a performed-event WASM rule that asks is not called again with the answer, so its outcome after the choice never happens; expected: the guest is re-called with the answer in the filled Game and its further outcome is carried (as game-only rules are at the state-based check and at a step start); fix: a performed carrier that keeps the moment's events while the guest's last_questions is non-empty and an answer to it is stored, then calls the guest again with them"]
+    fn a_wasm_mill_rule_that_asks_is_called_again_with_the_answer() -> TestResult {
+        fn wasm_plugin(rules: &mut plugins::PluginRules) {
+            rules.replace_mill_with_wasm(WASM_MILL, 1_000_000, 9);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.hand([TOME_SCOUR]).mana_pool(mana![U]),
+            P2.library([GRIZZLY_BEARS, WALKING_CORPSE])
+                .battlefield([GRIZZLY_BEARS, WALKING_CORPSE]),
+        ]);
+        let [tome_scour] = game.player(p1).cards_in(HAND).exactly::<1>(TOME_SCOUR)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [_corpse] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE)?;
+        game.play([
+            p1.cast(tome_scour).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([p1.keep_legendary(bears)])?;
+        game.pass_priority()?;
+        game.pass_priority()?;
+        let errors = game.app.world().resource::<plugins::WasmGuests>().errors_for("701.17a");
+        assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
+        assert!(
+            game.card(bears).is_in(EXILE).of(p2),
+            "the chosen permanent is exiled"
+        );
         Ok(())
     }
 

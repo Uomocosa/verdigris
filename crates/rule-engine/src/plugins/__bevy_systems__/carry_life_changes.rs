@@ -18,6 +18,7 @@ pub fn carry_life_changes<Out: IntoOutcome>(
     let gained: Vec<events::GainLife> = gains.read().map(|gain| **gain).collect();
     let (outcome, questions) = out.into_outcome();
     for question in &questions {
+        bevy::log::trace!(target: "verdigris::plugin", player = ?question.player, "performed-event wasm life rule asked a question; the guest is not called again with the answer (known bug: a_wasm_mill_rule_that_asks_is_called_again_with_the_answer)");
         actor.ask(question);
     }
     actor.execute(&outcome, events::LoseLife::ID);

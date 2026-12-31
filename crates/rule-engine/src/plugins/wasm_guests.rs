@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use crate::Resolve;
 use crate::plugins;
+use crate::turns;
 
 #[derive(Resource, Default, Deref, DerefMut)]
 pub struct WasmGuests {
@@ -45,6 +46,47 @@ impl WasmGuests {
     ) -> impl FnMut(plugins::GameSnapshot, bevy::ecs::system::ResMut<Self>) -> plugins::CarriedOutcome
     {
         move |snapshot: plugins::GameSnapshot, mut guests: bevy::ecs::system::ResMut<Self>| {
+            let events = vec![magic_vocabulary::logic::EventById {
+                id: moment,
+                args: Vec::new(),
+            }];
+            Self::call_with_snapshot(&mut guests, &id, &events, &snapshot)
+        }
+    }
+
+    pub(crate) fn step_system_for(
+        id: String,
+        moment: magic_vocabulary::terms::EventId,
+        step: magic_vocabulary::logic::Step,
+    ) -> impl FnMut(
+        bevy::prelude::MessageReader<turns::StepStarted>,
+        plugins::GameSnapshot,
+        bevy::ecs::system::ResMut<Self>,
+    ) -> plugins::CarriedOutcome {
+        move |mut started: bevy::prelude::MessageReader<turns::StepStarted>,
+              snapshot: plugins::GameSnapshot,
+              mut guests: bevy::ecs::system::ResMut<Self>| {
+            let began = started.read().any(|started| **started == step);
+            if !began {
+                let waiting: Vec<plugins::PendingQuestion> = guests
+                    .guests
+                    .get(&id)
+                    .map_or_else(Vec::new, |guest| guest.last_questions.clone());
+                if waiting.is_empty() {
+                    return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
+                }
+                let answers = snapshot.answers();
+                let answered = waiting.iter().any(|question| {
+                    answers.iter().any(|answer| {
+                        *question.player == *answer.player
+                            && answer.among.len() == question.among.len()
+                            && question.among.iter().all(|entity| answer.among.contains(entity))
+                    })
+                });
+                if !answered {
+                    return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
+                }
+            }
             let events = vec![magic_vocabulary::logic::EventById {
                 id: moment,
                 args: Vec::new(),

@@ -77,6 +77,16 @@ impl PluginRules {
         cause: &'static str,
     ) {
     }
+
+    pub(crate) fn install_step_wasm(
+        app: &mut App,
+        schedule: plugins::RuleSchedule,
+        set: &'static str,
+        guest_id: &str,
+        cause: &'static str,
+        step: magic_vocabulary::logic::Step,
+    ) {
+    }
 }
 
 impl PluginRules {

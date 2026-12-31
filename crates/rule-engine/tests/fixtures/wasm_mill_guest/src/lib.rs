@@ -47,6 +47,78 @@ pub fn legend_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugi
     Ok(put(copies.except(&kept)).into(GRAVEYARD.of(OWNER)))
 }
 
+pub fn zero_life_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin::Waiting> {
+    Ok(game.each_player(|player| player.lose_the_game().when(player.life() <= 0)))
+}
+
+/// The filled snapshot carries no entered-the-battlefield time, so this guest buries every
+/// world permanent when there are two or more: right for the tie case the test uses, and a
+/// named approximation until the snapshot carries the time (see report-onegame.md).
+pub fn world_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin::Waiting> {
+    let worlds: Vec<Entity> = game
+        .permanents
+        .iter()
+        .filter(|permanent| {
+            permanent
+                .supertypes
+                .contains(&magic_vocabulary::terms::Supertype::World)
+        })
+        .map(|permanent| Entity::from_bits(u64::from(permanent.handle)))
+        .collect();
+    if worlds.len() < 2 {
+        return Ok(Outcome::nothing());
+    }
+    Ok(put(worlds).into(GRAVEYARD.of(OWNER)))
+}
+
+pub fn defending_player_rule(
+    game: &magic_engine::Game,
+) -> Result<Outcome, verdigris_plugin::Waiting> {
+    use magic_vocabulary::logic::{ComponentIdentity as _, Step};
+    if game.step != Some(Step::BeginningOfCombat) {
+        return Ok(Outcome::nothing());
+    }
+    let Some(active) = game.active_player() else {
+        return Ok(Outcome::nothing());
+    };
+    let opponents = game.opponents_of(active.id);
+    if opponents.len() < 2 {
+        return Ok(Outcome::nothing());
+    }
+    let chosen = game.ask_one_of(active.id, &opponents)?;
+    Ok(Outcome {
+        actions: vec![magic_vocabulary::logic::Action::becomes(
+            chosen.0,
+            magic_vocabulary::terms::DefendingPlayer::ID,
+            true,
+        )],
+    })
+}
+
+/// Switch 9: a performed-event guest that asks (the known-bug test): exile the permanent
+/// the milling player chooses among the permanents in the game.
+pub fn mill_asking_rule(
+    game: &magic_engine::Game,
+    events: &verdigris_plugin::Events,
+) -> Result<Outcome, verdigris_plugin::Waiting> {
+    let mut outcomes: Vec<Outcome> = Vec::new();
+    for mill in events.resolve::<Mill>() {
+        let among: Vec<magic_vocabulary::terms::PlayerId> = game
+            .permanents
+            .iter()
+            .map(|permanent| {
+                magic_vocabulary::terms::PlayerId(Entity::from_bits(u64::from(permanent.handle)))
+            })
+            .collect();
+        if among.is_empty() {
+            continue;
+        }
+        let chosen = game.ask_one_of(mill.player, &among)?;
+        outcomes.push(put(vec![chosen.0]).into(EXILE.of(OWNER)));
+    }
+    Ok(outcomes.into_iter().collect())
+}
+
 pub fn gain_life_rule(gain: GainLife) -> Outcome {
     let GainLife { player, amount } = gain;
     player.life().increase(amount)
@@ -118,6 +190,16 @@ pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
         _ if call.events.iter().any(|event| event.id == EventId("704.5j/legend-rule")) => {
             Guest::game::<magic_engine::Game, _>(&call_bytes, legend_rule)
         }
+        _ if call.events.iter().any(|event| event.id == EventId("704.5a")) => {
+            Guest::game::<magic_engine::Game, _>(&call_bytes, zero_life_rule)
+        }
+        _ if call.events.iter().any(|event| event.id == EventId("704.5k")) => {
+            Guest::game::<magic_engine::Game, _>(&call_bytes, world_rule)
+        }
+        _ if call.events.iter().any(|event| event.id == EventId("507.1")) => {
+            Guest::game::<magic_engine::Game, _>(&call_bytes, defending_player_rule)
+        }
+        _ if switch == 9 => Guest::game_and_events::<magic_engine::Game, _>(&call_bytes, mill_asking_rule),
         _ if call.events.iter().any(|event| event.id == Mill::ID) => {
             Guest::per_event::<Mill, magic_engine::Game, _>(&call_bytes, mill_into_exile)
         }

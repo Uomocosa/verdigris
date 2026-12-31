@@ -6,9 +6,12 @@ pub enum RuleSchedule {
     TriggerStack,
 }
 
+use magic_vocabulary::logic::Step;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuleCarry {
     Performed(&'static str),
     StateBased(&'static str),
+    AtStepStart(&'static str, Step),
     Generic,
 }

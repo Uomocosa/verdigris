@@ -26,7 +26,18 @@ pub fn replace_with_wasm(rules: &mut plugins::PluginRules, id: &str, wasm: &[u8]
                 plugins::RuleCarry::StateBased(cause) => {
                     plugins::PluginRules::install_game_wasm(app, schedule, set, &owned_id, cause);
                 }
-                plugins::RuleCarry::Generic => {}
+                plugins::RuleCarry::AtStepStart(cause, step) => {
+                    plugins::PluginRules::install_step_wasm(
+                        app, schedule, set, &owned_id, cause, step,
+                    );
+                }
+                plugins::RuleCarry::Generic => {
+                    if let Some(cause) = placement.game_only_cause() {
+                        plugins::PluginRules::install_game_wasm(
+                            app, schedule, set, &owned_id, cause,
+                        );
+                    }
+                }
             }
         }),
     });

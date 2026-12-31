@@ -34,7 +34,8 @@ where
                         set,
                     );
                 }
-                plugins::RuleCarry::StateBased(cause) => {
+                plugins::RuleCarry::StateBased(cause)
+                | plugins::RuleCarry::AtStepStart(cause, _) => {
                     let carried =
                         system.pipe(move |In(out): In<Out>, mut actor: plugins::Actor| {
                             actor.carry_outcome(out.into_outcome(), rules::EventId(cause));

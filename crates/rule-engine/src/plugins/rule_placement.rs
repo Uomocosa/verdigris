@@ -1,4 +1,8 @@
+use magic_vocabulary::logic::Step;
+
 use crate::plugins::{RuleCarry, RuleSchedule};
+
+const NOT_ONLY_A_GAME_CHECK: &[&str] = &["122.3", "704.3", "704.5u", "903.10a"];
 
 type PlacementRow = (
     &'static str,
@@ -475,7 +479,7 @@ const PLACEMENTS: &[PlacementRow] = &[
     (
         "507.1",
         RuleSchedule::Update,
-        RuleCarry::Generic,
+        RuleCarry::AtStepStart("507.1", Step::BeginningOfCombat),
         &[("507.1", RuleSchedule::Update)],
     ),
     (
@@ -1120,13 +1124,19 @@ impl RulePlacement {
     pub const fn performed(&self) -> Option<&'static str> {
         match self.carry {
             RuleCarry::Performed(event) => Some(event),
-            RuleCarry::StateBased(_) | RuleCarry::Generic => None,
+            RuleCarry::StateBased(_) | RuleCarry::AtStepStart(_, _) | RuleCarry::Generic => None,
         }
     }
 
-    pub const fn state_based(&self) -> Option<&'static str> {
+    pub fn game_only_cause(&self) -> Option<&'static str> {
         match self.carry {
-            RuleCarry::StateBased(cause) => Some(cause),
+            RuleCarry::StateBased(cause) | RuleCarry::AtStepStart(cause, _) => Some(cause),
+            RuleCarry::Generic
+                if self.schedule == RuleSchedule::StateBasedActions
+                    && !NOT_ONLY_A_GAME_CHECK.contains(&self.id) =>
+            {
+                Some(self.id)
+            }
             RuleCarry::Performed(_) | RuleCarry::Generic => None,
         }
     }
@@ -1135,6 +1145,8 @@ impl RulePlacement {
 #[cfg(test)]
 mod tests {
     use crate::plugins::{RuleCarry, RulePlacement, RuleSchedule};
+
+    use super::NOT_ONLY_A_GAME_CHECK;
 
     #[test]
     fn test_usage() {
@@ -1152,6 +1164,33 @@ mod tests {
         let lethal_damage = RulePlacement::of("704.5g").unwrap();
         assert_eq!(lethal_damage.schedule, RuleSchedule::StateBasedActions);
         assert_eq!(lethal_damage.carry, RuleCarry::Generic);
+        assert_eq!(
+            lethal_damage.game_only_cause(),
+            Some("704.5g"),
+            "a rule placed in the state-based schedule runs from WASM at the check"
+        );
+        assert_eq!(
+            RulePlacement::of("704.5a").unwrap().game_only_cause(),
+            Some("704.5a")
+        );
+        assert_eq!(
+            RulePlacement::of("704.5k").unwrap().game_only_cause(),
+            Some("704.5k")
+        );
+        for refused in NOT_ONLY_A_GAME_CHECK {
+            assert_eq!(
+                RulePlacement::of(refused).unwrap().game_only_cause(),
+                None,
+                "{refused} is not one check of the game"
+            );
+        }
+        assert_eq!(RulePlacement::of("119.5").unwrap().game_only_cause(), None);
+        let defending = RulePlacement::of("507.1").unwrap();
+        assert_eq!(defending.game_only_cause(), Some("507.1"));
+        assert_eq!(
+            defending.carry,
+            RuleCarry::AtStepStart("507.1", magic_vocabulary::logic::Step::BeginningOfCombat)
+        );
         assert_eq!(
             RulePlacement::of("500.1").map(|placement| placement.schedule),
             Some(RuleSchedule::Update)
