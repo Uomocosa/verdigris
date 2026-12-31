@@ -13,6 +13,7 @@ pub fn from_wasm_for_rule(id: &str, wasm: &[u8], fuel: u64, switch: u32) -> sdk:
         player_by_handle: HashMap::new(),
         next_handle: 1,
         name_budget_left: 1_024,
+        last_questions: Vec::new(),
         errors,
     }
 }

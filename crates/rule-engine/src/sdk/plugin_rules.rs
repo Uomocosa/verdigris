@@ -53,6 +53,15 @@ impl PluginRules {
         event: &str,
     ) {
     }
+
+    pub(crate) fn install_game_wasm(
+        app: &mut App,
+        schedule: sdk::RuleSchedule,
+        set: &'static str,
+        guest_id: &str,
+        cause: &'static str,
+    ) {
+    }
 }
 
 impl PluginRules {

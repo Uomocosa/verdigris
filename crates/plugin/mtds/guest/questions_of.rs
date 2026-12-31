@@ -5,14 +5,19 @@ pub fn questions_of(waiting: &Waiting) -> Vec<GuestQuestion> {
     waiting
         .questions
         .iter()
-        .map(|pending| GuestQuestion {
-            player: u32::try_from(pending.player.to_bits()).unwrap_or_default(),
-            count: pending.count,
-            among: pending
+        .filter_map(|pending| {
+            let player = u32::try_from(pending.player.to_bits()).ok()?;
+            let among = pending
                 .among
                 .iter()
-                .map(|entity| u32::try_from(entity.to_bits()).unwrap_or_default())
-                .collect(),
+                .map(|entity| u32::try_from(entity.to_bits()))
+                .collect::<Result<Vec<u32>, _>>()
+                .ok()?;
+            Some(GuestQuestion {
+                player,
+                count: pending.count,
+                among,
+            })
         })
         .collect()
 }

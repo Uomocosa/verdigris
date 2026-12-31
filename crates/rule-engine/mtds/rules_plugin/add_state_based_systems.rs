@@ -1,12 +1,10 @@
-use bevy::ecs::system::IntoSystem;
-use bevy::prelude::{App, In, IntoScheduleConfigs, Update};
+use bevy::prelude::{App, IntoScheduleConfigs, Update};
 
 use crate::Rule;
 use crate::RuleSet;
 use crate::StateBasedActions;
 use crate::TriggerStack;
 use crate::comprehensive_rules;
-use crate::rules;
 use crate::sdk;
 
 pub fn add_state_based_systems(app: &mut App) {
@@ -25,32 +23,31 @@ pub fn add_state_based_systems(app: &mut App) {
         StateBasedActions,
         (
             sdk::bevy_systems::ingest_answered::ingest_answered,
-            comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness
-                .pipe(move |In(outcome): In<magic_vocabulary::logic::Outcome>, mut actor: sdk::Actor| {
-                    actor.carry_outcome((outcome, Vec::new()), rules::EventId("704.5f/zero-toughness"));
-                })
-                .in_set(Rule("704.5f")),
+            sdk::bevy_systems::game_rule::game_rule(
+                comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
+                "704.5f/zero-toughness",
+            )
+            .in_set(Rule("704.5f")),
             comprehensive_rules::r704_5g_lethal_damage::r704_5g_lethal_damage.in_set(Rule("704.5g")),
             comprehensive_rules::r704_5h_deathtouch_damage::r704_5h_deathtouch_damage.in_set(Rule("704.5h")),
             comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation.in_set(Rule("704.5q")),
             comprehensive_rules::r122_3_remove_counters::r122_3_remove_counters()
                 .in_set(Rule("122.3")),
-            comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule
-                .pipe(move |In(outcome): In<Result<magic_vocabulary::logic::Outcome, sdk::Waiting>>, mut actor: sdk::Actor| {
-                    actor.carry_outcome(
-                        sdk::traits::into_outcome::IntoOutcome::into_outcome(outcome),
-                        rules::EventId("704.5j/legend-rule"),
-                    );
-                })
-                .in_set(Rule("704.5j")),
+            sdk::bevy_systems::game_rule::game_rule(
+                comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule,
+                "704.5j/legend-rule",
+            )
+            .in_set(Rule("704.5j")),
             comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule.in_set(Rule("704.5k")),
             comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal.in_set(Rule("704.5m")),
             comprehensive_rules::r704_5n_equipment_illegal::r704_5n_equipment_illegal.in_set(Rule("704.5n")),
             comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield.in_set(Rule("704.5d")),
             comprehensive_rules::r704_5e_copy_outside_stack::r704_5e_copy_outside_stack.in_set(Rule("704.5e")),
-            comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life
-                .pipe(sdk::bevy_systems::carry_state_based::carry_state_based::<magic_vocabulary::logic::Outcome>)
-                .in_set(Rule("704.5a")),
+            sdk::bevy_systems::game_rule::game_rule(
+                comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
+                "704.5a/zero-life",
+            )
+            .in_set(Rule("704.5a")),
             comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library.in_set(Rule("704.5b")),
             comprehensive_rules::r704_5c_poison::r704_5c_poison.in_set(Rule("704.5c")),
             comprehensive_rules::r704_3_state_based_abilities::r704_3_state_based_abilities.in_set(Rule("704.3")),

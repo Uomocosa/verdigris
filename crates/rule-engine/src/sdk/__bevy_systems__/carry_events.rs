@@ -12,7 +12,10 @@ pub fn carry_events<E: Event + Clone, Out: IntoOutcome>(
     mut actor: Actor,
 ) {
     let originals: Vec<E> = resolves.read().map(|resolve| (**resolve).clone()).collect();
-    let (outcome, _questions) = out.into_outcome();
+    let (outcome, questions) = out.into_outcome();
+    for question in &questions {
+        actor.ask(question);
+    }
     actor.execute(&outcome, E::ID);
     for original in originals {
         did.write(Did(original));

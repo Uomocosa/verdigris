@@ -12,9 +12,6 @@ pub fn replace_with_wasm(rules: &mut sdk::PluginRules, id: &str, wasm: &[u8], fu
             let Some(placement) = placement else {
                 return;
             };
-            let Some(event) = placement.performed() else {
-                return;
-            };
             let Some((set, schedule)) = placement.places.first().copied() else {
                 return;
             };
@@ -22,7 +19,15 @@ pub fn replace_with_wasm(rules: &mut sdk::PluginRules, id: &str, wasm: &[u8], fu
                 app,
                 sdk::WasmRule::from_wasm_for_rule(&owned_id, &wasm, fuel, 0),
             );
-            sdk::PluginRules::install_wasm(app, schedule, Some(set), &owned_id, event);
+            match placement.carry {
+                sdk::RuleCarry::Performed(event) => {
+                    sdk::PluginRules::install_wasm(app, schedule, Some(set), &owned_id, event);
+                }
+                sdk::RuleCarry::StateBased(cause) => {
+                    sdk::PluginRules::install_game_wasm(app, schedule, set, &owned_id, cause);
+                }
+                sdk::RuleCarry::Generic => {}
+            }
         }),
     });
 }

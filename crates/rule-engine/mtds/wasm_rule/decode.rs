@@ -1,7 +1,4 @@
 use magic_vocabulary::datalog::Symbols;
-use magic_vocabulary::logic::event::Event as _;
-use magic_vocabulary::logic::{Action, ArgValue, Outcome, PutObjects};
-use magic_vocabulary::terms;
 use serde::Deserialize;
 
 use crate::sdk;
@@ -26,84 +23,9 @@ pub fn decode(wasm: &mut sdk::WasmRule, bytes: &[u8]) -> Result<sdk::CarriedOutc
     wasm.name_budget_left = left;
     let (outcome, guest_questions) = read?;
     wasm.validate(&outcome)?;
-    let mut actions = Vec::new();
-    for action in outcome.actions {
-        actions.push(match action {
-            Action::Put { objects, zone } => Action::Put {
-                objects: match objects {
-                    PutObjects::Cards(cards) => {
-                        let mut translated = Vec::new();
-                        for card in cards {
-                            translated.push(wasm.translate_entity(card)?);
-                        }
-                        PutObjects::Cards(translated)
-                    }
-                    PutObjects::TopOf { zone, count } => PutObjects::TopOf {
-                        zone: wasm.translate_zone(zone)?,
-                        count,
-                    },
-                },
-                zone: wasm.translate_zone(zone)?,
-            },
-            Action::Event { event } => {
-                if !matches!(
-                    event.id,
-                    magic_vocabulary::events::LoseGame::ID
-                        | magic_vocabulary::events::LoseLife::ID
-                        | magic_vocabulary::events::GainLife::ID
-                        | magic_vocabulary::events::WinGame::ID
-                ) {
-                    return Err(format!(
-                        "{} wasm rule: the guest named unknown event {:?}: refused",
-                        wasm.id, event.id
-                    ));
-                }
-                let mut args = Vec::new();
-                for (id, value) in event.args {
-                    let value = match value {
-                        ArgValue::Player(player) => {
-                            ArgValue::Player(wasm.translate_player(player)?)
-                        }
-                        ArgValue::Entity(entity) => {
-                            ArgValue::Entity(wasm.translate_entity(entity)?)
-                        }
-                        ArgValue::Entities(entities) => {
-                            let mut translated = Vec::new();
-                            for entity in entities {
-                                translated.push(wasm.translate_entity(entity)?);
-                            }
-                            ArgValue::Entities(translated)
-                        }
-                        other => other,
-                    };
-                    args.push((id, value));
-                }
-                Action::Event {
-                    event: magic_vocabulary::logic::EventById { id: event.id, args },
-                }
-            }
-            Action::ChangeNumber {
-                subject,
-                number,
-                delta,
-            } => Action::ChangeNumber {
-                subject: *wasm.translate_player(terms::PlayerId(subject))?,
-                number,
-                delta,
-            },
-            Action::Becomes {
-                subject,
-                state,
-                held,
-            } => Action::Becomes {
-                subject: *wasm.translate_player(terms::PlayerId(subject))?,
-                state,
-                held,
-            },
-        });
-    }
+    let outcome = wasm.translate_outcome(&outcome)?;
     let questions = wasm.translate_questions(guest_questions)?;
-    Ok((Outcome { actions }, questions))
+    Ok((outcome, questions))
 }
 
 #[cfg(test)]

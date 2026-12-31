@@ -9,6 +9,7 @@ use crate::sdk;
 #[must_use]
 pub fn mill_system(
     mut mills: MessageReader<Resolve<events::Mill>>,
+    snapshot: sdk::GameSnapshot,
     mut guests: ResMut<sdk::WasmGuests>,
 ) -> sdk::CarriedOutcome {
     let collected: Vec<magic_vocabulary::logic::EventById> =
@@ -16,5 +17,5 @@ pub fn mill_system(
     if collected.is_empty() {
         return (Outcome::nothing(), Vec::new());
     }
-    sdk::WasmGuests::call_events(&mut guests, "701.17a", &collected)
+    sdk::WasmGuests::call_with_snapshot(&mut guests, "701.17a", &collected, &snapshot)
 }

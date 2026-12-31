@@ -4,10 +4,9 @@ use crate::game::Game;
 use magic_vocabulary::terms;
 
 pub fn opponents_of(game: &Game, player: terms::PlayerId) -> Vec<terms::PlayerId> {
-    let handle = u32::try_from(player.to_bits()).unwrap_or_default();
     game.players
         .iter()
-        .filter(|snapshot| snapshot.handle != handle)
+        .filter(|snapshot| u64::from(snapshot.handle) != player.to_bits())
         .map(|snapshot| terms::PlayerId(Entity::from_bits(u64::from(snapshot.handle))))
         .collect()
 }

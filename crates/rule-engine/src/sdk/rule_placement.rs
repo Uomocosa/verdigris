@@ -1123,6 +1123,13 @@ impl RulePlacement {
             RuleCarry::StateBased(_) | RuleCarry::Generic => None,
         }
     }
+
+    pub const fn state_based(&self) -> Option<&'static str> {
+        match self.carry {
+            RuleCarry::StateBased(cause) => Some(cause),
+            RuleCarry::Performed(_) | RuleCarry::Generic => None,
+        }
+    }
 }
 
 #[cfg(test)]

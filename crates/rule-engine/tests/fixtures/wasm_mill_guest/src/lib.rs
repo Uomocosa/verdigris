@@ -16,7 +16,7 @@ use bevy::prelude::Entity;
 use magic_vocabulary::events::{GainLife, LoseLife, Mill};
 use magic_vocabulary::logic::event::Event as _;
 use magic_vocabulary::logic::{Action, EventById, Outcome};
-use magic_vocabulary::prelude::{EXILE, LIBRARY, put, top};
+use magic_vocabulary::prelude::{EXILE, GRAVEYARD, LEGENDARY, LIBRARY, OWNER, at_most, creature, permanent, put, top, toughness};
 use magic_vocabulary::terms::{ComponentId, EventId, Subject, Zone};
 use verdigris_plugin::{Call, Guest, Reply};
 
@@ -33,6 +33,18 @@ pub fn lose_life_rule(loss: LoseLife) -> Outcome {
     } = loss;
     drop(then);
     player.life().decrease(amount)
+}
+
+pub fn zero_toughness(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin::Waiting> {
+    Ok(put(game.all(creature() & toughness().is(at_most(0)))).into(GRAVEYARD.of(OWNER)))
+}
+
+pub fn legend_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin::Waiting> {
+    let copies = game
+        .all(permanent() & LEGENDARY)
+        .group_by(|a, b| a.name() == b.name() && a.controller() == b.controller());
+    let kept = game.ask(&magic_vocabulary::CONTROLLER.choose(1, &copies))?;
+    Ok(put(copies.except(&kept)).into(GRAVEYARD.of(OWNER)))
 }
 
 pub fn gain_life_rule(gain: GainLife) -> Outcome {
@@ -100,6 +112,12 @@ pub extern "C" fn verdigris_run(ptr: u32, len: u32) -> u64 {
             questions: Vec::new(),
         })
         .unwrap_or_default(),
+        _ if call.events.iter().any(|event| event.id == EventId("704.5f/zero-toughness")) => {
+            Guest::game::<magic_engine::Game, _>(&call_bytes, zero_toughness)
+        }
+        _ if call.events.iter().any(|event| event.id == EventId("704.5j/legend-rule")) => {
+            Guest::game::<magic_engine::Game, _>(&call_bytes, legend_rule)
+        }
         _ if call.events.iter().any(|event| event.id == Mill::ID) => {
             Guest::per_event::<Mill, magic_engine::Game, _>(&call_bytes, mill_into_exile)
         }

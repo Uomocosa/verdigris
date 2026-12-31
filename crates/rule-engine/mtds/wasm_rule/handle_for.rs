@@ -27,5 +27,13 @@ mod tests {
         let mut wasm = WasmRule::from_wasm(&[], 10, 0);
         assert_eq!(handle_for(&mut wasm, player), 1);
         assert_eq!(handle_for(&mut wasm, player), 1);
+        let wide = players::PlayerId(Entity::from_bits((1_u64 << 40) | 9));
+        let wide_handle = handle_for(&mut wasm, wide);
+        assert_eq!(
+            wide_handle, 2,
+            "a handle is issued, never the entity bits truncated"
+        );
+        assert_eq!(wasm.player_by_handle.get(&wide_handle), Some(&wide));
+        assert_eq!(wasm.player_by_handle.get(&1), Some(&player));
     }
 }

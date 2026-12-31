@@ -16,6 +16,7 @@ pub struct WasmRule {
     pub(crate) player_by_handle: HashMap<u32, players::PlayerId>,
     pub(crate) next_handle: u32,
     pub(crate) name_budget_left: usize,
+    pub(crate) last_questions: Vec<sdk::PendingQuestion>,
     pub errors: Vec<String>,
 }
 
@@ -36,11 +37,20 @@ impl WasmRule {
     pub fn run(&mut self, mills: &[(players::PlayerId, u32)]) -> Result<Outcome, String> {}
 
     pub fn run_events(&mut self, events: &[EventById]) -> Result<sdk::CarriedOutcome, String> {}
+
+    pub fn run_events_game(
+        &mut self,
+        events: &[EventById],
+        game: magic_engine::Game,
+    ) -> Result<sdk::CarriedOutcome, String> {
+    }
 }
 
 #[atomic_delegates]
 impl WasmRule {
     pub(crate) fn decode(&mut self, bytes: &[u8]) -> Result<sdk::CarriedOutcome, String> {}
+
+    pub(crate) fn translate_outcome(&self, outcome: &Outcome) -> Result<Outcome, String> {}
 
     pub(crate) fn translate_questions(
         &self,

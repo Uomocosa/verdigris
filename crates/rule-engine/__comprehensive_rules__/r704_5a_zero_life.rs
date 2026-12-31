@@ -1,8 +1,7 @@
-use crate::Game;
 use magic_vocabulary::prelude::*;
 
 /// 704.5a If a player has 0 or less life, that player loses the game.
-pub fn r704_5a_zero_life(game: Game) -> Outcome {
+pub fn r704_5a_zero_life(game: &magic_engine::Game) -> Outcome {
     game.each_player(|player| player.lose_the_game().when(player.life() <= 0))
 }
 

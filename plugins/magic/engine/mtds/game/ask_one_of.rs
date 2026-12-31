@@ -15,18 +15,15 @@ pub fn ask_one_of(
     {
         return Ok(*only);
     }
-    let player_handle = u32::try_from(player.to_bits()).unwrap_or_default();
-    let among_handles: Vec<u32> = among
-        .iter()
-        .map(|candidate| u32::try_from(candidate.to_bits()).unwrap_or_default())
-        .collect();
     let found = game
         .answers
         .iter()
         .find(|answer| {
-            answer.player == player_handle
-                && answer.among.len() == among_handles.len()
-                && answer.among.iter().all(|handle| among_handles.contains(handle))
+            u64::from(answer.player) == player.to_bits()
+                && answer.among.len() == among.len()
+                && answer.among.iter().all(|handle| {
+                    among.iter().any(|candidate| candidate.to_bits() == u64::from(*handle))
+                })
         })
         .and_then(|answer| answer.chosen.first().copied());
     found.map_or_else(

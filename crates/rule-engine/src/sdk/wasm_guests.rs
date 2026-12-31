@@ -1,3 +1,4 @@
+use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::resource::Resource;
 use derive_more::{Deref, DerefMut};
 use std::collections::HashMap;
@@ -15,6 +16,7 @@ impl WasmGuests {
         id: String,
     ) -> impl FnMut(
         bevy::prelude::MessageReader<Resolve<E>>,
+        sdk::GameSnapshot,
         bevy::ecs::system::ResMut<Self>,
     ) -> sdk::CarriedOutcome
     where
@@ -26,29 +28,41 @@ impl WasmGuests {
             + 'static,
     {
         move |mut resolves: bevy::prelude::MessageReader<Resolve<E>>,
+              snapshot: sdk::GameSnapshot,
               mut guests: bevy::ecs::system::ResMut<Self>| {
             let events: Vec<magic_vocabulary::logic::EventById> =
                 resolves.read().map(|resolve| sdk::WasmRule::by_id(&**resolve)).collect();
             if events.is_empty() {
                 return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
             }
-            Self::call_events(&mut guests, &id, &events)
+            Self::call_with_snapshot(&mut guests, &id, &events, &snapshot)
+        }
+    }
+
+    pub(crate) fn game_system_for(
+        id: String,
+        moment: magic_vocabulary::terms::EventId,
+    ) -> impl FnMut(sdk::GameSnapshot, bevy::ecs::system::ResMut<Self>) -> sdk::CarriedOutcome {
+        move |snapshot: sdk::GameSnapshot, mut guests: bevy::ecs::system::ResMut<Self>| {
+            let events = vec![magic_vocabulary::logic::EventById {
+                id: moment,
+                args: Vec::new(),
+            }];
+            Self::call_with_snapshot(&mut guests, &id, &events, &snapshot)
         }
     }
 
     pub(crate) fn life_system_for(
         id: String,
     ) -> impl FnMut(
-        bevy::prelude::MessageReader<Resolve<magic_vocabulary::events::LoseLife>>,
-        bevy::prelude::MessageReader<Resolve<magic_vocabulary::events::GainLife>>,
+        sdk::LifeLosses<'_, '_>,
+        sdk::LifeGains<'_, '_>,
+        sdk::GameSnapshot,
         bevy::ecs::system::ResMut<Self>,
     ) -> sdk::CarriedOutcome {
-        move |mut losses: bevy::prelude::MessageReader<
-            Resolve<magic_vocabulary::events::LoseLife>,
-        >,
-              mut gains: bevy::prelude::MessageReader<
-            Resolve<magic_vocabulary::events::GainLife>,
-        >,
+        move |mut losses: sdk::LifeLosses<'_, '_>,
+              mut gains: sdk::LifeGains<'_, '_>,
+              snapshot: sdk::GameSnapshot,
               mut guests: bevy::ecs::system::ResMut<Self>| {
             let mut events: Vec<magic_vocabulary::logic::EventById> =
                 losses.read().map(|resolve| sdk::WasmRule::by_id(&**resolve)).collect();
@@ -56,7 +70,7 @@ impl WasmGuests {
             if events.is_empty() {
                 return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
             }
-            Self::call_events(&mut guests, &id, &events)
+            Self::call_with_snapshot(&mut guests, &id, &events, &snapshot)
         }
     }
 }
@@ -67,20 +81,29 @@ impl WasmGuests {
     pub fn errors_for(&self, id: &str) -> Vec<String> { self.guests.get(id).map_or_else(Vec::new, |guest| guest.errors.clone()) }
 }
 
+#[atomic_delegates]
 impl WasmGuests {
-    pub(crate) fn call_events(
+    pub(crate) fn call_with_snapshot(
         guests: &mut Self,
         id: &str,
         events: &[magic_vocabulary::logic::EventById],
+        snapshot: &sdk::GameSnapshot,
     ) -> sdk::CarriedOutcome {
-        if events.is_empty() {
-            return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
-        }
+    }
+}
+
+impl WasmGuests {
+    pub(crate) fn call_game(
+        guests: &mut Self,
+        id: &str,
+        events: &[magic_vocabulary::logic::EventById],
+        game: magic_engine::Game,
+    ) -> sdk::CarriedOutcome {
         let Some(guest) = guests.guests.get_mut(id) else {
             bevy::log::error!(target: "verdigris::plugin", "{id} wasm rule: no guest loaded");
             return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
         };
-        match guest.run_events(events) {
+        match guest.run_events_game(events, game) {
             Ok(outcome) => outcome,
             Err(error) => {
                 let named = format!("{id} wasm rule: {error}");

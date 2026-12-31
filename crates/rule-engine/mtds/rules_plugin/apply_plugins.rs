@@ -61,7 +61,7 @@ pub fn apply_plugins(app: &mut App, plugins: &[sdk::Plugin]) -> Result<(), sdk::
                 let Some(placement) = sdk::RulePlacement::of(&id) else {
                     return Err(sdk::ApplyError::UnknownRule(id));
                 };
-                if placement.performed().is_none() {
+                if placement.performed().is_none() && placement.state_based().is_none() {
                     return Err(sdk::ApplyError::NotReplaceable(id));
                 }
                 remove_rule(app, placement)?;
@@ -665,15 +665,58 @@ mod tests {
     }
 
     #[test]
-    fn a_wasm_plugin_for_a_rule_with_no_event_is_refused_at_load() {
+    fn a_wasm_plugin_for_a_rule_with_no_event_and_no_state_based_moment_is_refused_at_load() {
         fn wasm_plugin(rules: &mut sdk::PluginRules) {
-            rules.replace_with_wasm("704.5j", WASM_MILL, 1_000_000);
+            rules.replace_with_wasm("119.5", WASM_MILL, 1_000_000);
         }
         let (game, [_p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([P1, P2]);
         assert_eq!(
             game.plugin_error,
-            Some(sdk::ApplyError::NotReplaceable(String::from("704.5j")))
+            Some(sdk::ApplyError::NotReplaceable(String::from("119.5")))
         );
+    }
+
+    #[test]
+    fn a_wasm_zero_toughness_rule_buries_the_disfigured_creature() -> TestResult {
+        fn wasm_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_with_wasm("704.5f", WASM_MILL, 1_000_000);
+        }
+        let (mut game, [p1, p2]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.hand([DISFIGURE]).mana_pool(mana![B]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [disfigure] = game.player(p1).cards_in(HAND).exactly::<1>(DISFIGURE)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(disfigure).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.pass_priority()?;
+        let errors = game.app.world().resource::<sdk::WasmGuests>().errors_for("704.5f");
+        assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
+        assert!(game.player(p2).cards_in(GRAVEYARD).has(GRIZZLY_BEARS));
+        Ok(())
+    }
+
+    #[test]
+    fn a_wasm_legend_rule_asks_then_buries_the_other() -> TestResult {
+        fn wasm_plugin(rules: &mut sdk::PluginRules) {
+            rules.replace_with_wasm("704.5j", WASM_MILL, 1_000_000);
+        }
+        let (mut game, [p1, ..]) = MockGame::builder().plugins(&[wasm_plugin]).players([
+            P1.battlefield([ISAMARU_HOUND_OF_KONDA, ISAMARU_HOUND_OF_KONDA]),
+            P2,
+        ]);
+        let [first, second] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(ISAMARU_HOUND_OF_KONDA)?;
+        game.play([p1.pass_priority()])?;
+        game.play([p1.keep_legendary(first)])?;
+        let errors = game.app.world().resource::<sdk::WasmGuests>().errors_for("704.5j");
+        assert_eq!(errors.len(), 0, "wasm errors: {errors:?}");
+        assert!(game.card(first).is_in(BATTLEFIELD).of(p1));
+        assert!(game.moved(second).to(GRAVEYARD).of(p1));
+        assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
+        Ok(())
     }
 
     #[test]

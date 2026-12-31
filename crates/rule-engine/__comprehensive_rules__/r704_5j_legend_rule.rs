@@ -1,5 +1,5 @@
-use crate::sdk::prelude::*;
 use magic_vocabulary::prelude::*;
+use verdigris_plugin::Waiting;
 
 /// 704.5j If two or more legendary permanents with the same name are controlled by the same
 /// player, that player chooses one of them, and the rest are put into their owners’ graveyards.
@@ -16,7 +16,7 @@ use magic_vocabulary::prelude::*;
 /// its own even though B shares a name with A//B, the group’s second card. 201.2a says when
 /// two objects have the same name; it does not partition three or more into groups, so that
 /// case is left as this grouping gives it.
-pub fn r704_5j_legend_rule(game: Game) -> Result<Outcome, Waiting> {
+pub fn r704_5j_legend_rule(game: &magic_engine::Game) -> Result<Outcome, Waiting> {
     let copies = game
         .all(permanent() & LEGENDARY)
         .group_by(|a, b| a.name() == b.name() && a.controller() == b.controller());

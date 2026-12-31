@@ -16,25 +16,17 @@ pub fn ask(game: &Game, question: &Question) -> Result<Vec<terms::Card>, Waiting
             continue;
         }
         let controller = first.controller();
-        let controller_handle = u32::try_from(controller.to_bits()).unwrap_or_default();
-        let among_handles: Vec<u32> = group
-            .iter()
-            .map(|card| u32::try_from(card.entity.to_bits()).unwrap_or_default())
-            .collect();
         let found = game.answers.iter().find(|answer| {
-            answer.player == controller_handle
-                && answer.among.len() == among_handles.len()
-                && answer.among.iter().all(|handle| among_handles.contains(handle))
+            u64::from(answer.player) == controller.to_bits()
+                && answer.among.len() == group.len()
+                && answer.among.iter().all(|handle| {
+                    group.iter().any(|card| card.entity.to_bits() == u64::from(*handle))
+                })
         });
         match found {
             Some(answer) => {
                 if let Some(card) = answer.chosen.first().and_then(|handle| {
-                    group
-                        .iter()
-                        .find(|card| {
-                            u32::try_from(card.entity.to_bits()).unwrap_or_default() == *handle
-                        })
-                        .cloned()
+                    group.iter().find(|card| card.entity.to_bits() == u64::from(*handle)).cloned()
                 }) {
                     kept.push(card);
                 }

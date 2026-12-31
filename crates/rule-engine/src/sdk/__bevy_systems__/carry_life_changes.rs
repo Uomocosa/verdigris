@@ -16,7 +16,10 @@ pub fn carry_life_changes<Out: IntoOutcome>(
 ) {
     let lost: Vec<events::LoseLife> = losses.read().map(|loss| (**loss).clone()).collect();
     let gained: Vec<events::GainLife> = gains.read().map(|gain| **gain).collect();
-    let (outcome, _questions) = out.into_outcome();
+    let (outcome, questions) = out.into_outcome();
+    for question in &questions {
+        actor.ask(question);
+    }
     actor.execute(&outcome, events::LoseLife::ID);
     for loss in lost {
         if loss.amount > 0 {
