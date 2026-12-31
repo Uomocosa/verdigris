@@ -9,13 +9,13 @@ pub fn player_snapshot_for_preview(state: testing::PlayerAreaPreviewState) -> Pl
     match state {
         testing::PlayerAreaPreviewState::OpeningSeat => {
             let mut host = EngineHost::new_two_player();
-            host.snapshot().players.first().expect("two players").clone()
+            host.snapshot(0).players.first().expect("two players").clone()
         }
         testing::PlayerAreaPreviewState::DamagedSeatWithTappedCreature => {
             let (game, players) =
                 MockGame::new([P1.life(6).battlefield_tapped([GRIZZLY_BEARS]), P2]);
             let mut host = EngineHost { game, players };
-            host.snapshot().players.first().expect("two players").clone()
+            host.snapshot(0).players.first().expect("two players").clone()
         }
     }
 }

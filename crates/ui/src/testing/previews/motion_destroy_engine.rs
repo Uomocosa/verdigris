@@ -20,7 +20,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = motion_destroy_engine();
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert!(board.players[0].hand.iter().any(|card| card.name() == "Murder"));
         assert_eq!(board.players[1].battlefield.len(), 4);
     }

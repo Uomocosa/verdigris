@@ -32,7 +32,7 @@ pub struct BoardView {
 
 impl From<EngineHost> for BoardView {
     fn from(mut engine: EngineHost) -> Self {
-        let snapshot = engine.snapshot();
+        let snapshot = engine.snapshot(0);
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let last_places = BoardMotion::placements(&snapshot, &layout);
         Self {
@@ -469,7 +469,7 @@ mod tests {
             label: label.to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(state);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -494,7 +494,7 @@ mod tests {
             label: "hovered field creature".to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::GroupedLands);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let hovered = snapshot
                     .players
                     .first()
@@ -541,7 +541,7 @@ mod tests {
             label: label.to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(state);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -599,7 +599,7 @@ mod tests {
             label: "busy board".to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -636,7 +636,7 @@ mod tests {
             label: label.to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(state);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -663,7 +663,7 @@ mod tests {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
                 let [player, _] = engine.players;
                 let _ = engine.submit(player, verdigris_rule_engine::actions::Action::PassPriority);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -688,7 +688,7 @@ mod tests {
             label: "pending discard".to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::PendingDiscard);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -721,7 +721,7 @@ mod tests {
             label: "busy board".to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::PlayableBoard);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -753,7 +753,7 @@ mod tests {
             label: "busy board".to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -795,7 +795,7 @@ mod tests {
             label: label.to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(state);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -820,7 +820,7 @@ mod tests {
             label: "hovered field creature".to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::GroupedLands);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let hovered = snapshot
                     .players
                     .first()
@@ -865,7 +865,7 @@ mod tests {
             label: label.to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(state);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -898,7 +898,7 @@ mod tests {
             label: "busy board".to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -930,7 +930,7 @@ mod tests {
             label: "busy board".to_owned(),
             build: Box::new(move |cx: &mut App| {
                 let mut engine = testing::engine_for_preview(PreviewBoardState::BusyBoard);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,
@@ -1404,7 +1404,7 @@ mod tests {
         let cache = CardImageCache::offline();
         let renderer = SvgRenderer::new(Arc::new(()));
         let mut host = testing::motion_destroy_engine();
-        let before = host.snapshot();
+        let before = host.snapshot(0);
         let players = host.players;
         let entity_named = |cards: &[CardSnapshot], name: &str| {
             cards.iter().find(|c| c.name() == name).expect(name).entity
@@ -1416,7 +1416,7 @@ mod tests {
             players[0].pass_priority(),
             players[1].pass_priority(),
         ]);
-        let after = host.snapshot();
+        let after = host.snapshot(0);
         let flight_motion = BoardMotion::from_places(
             &BoardMotion::placements(&before, &layout),
             &before,
@@ -1424,7 +1424,7 @@ mod tests {
             &layout,
         );
         let mut tap_host = testing::engine_for_preview(PreviewBoardState::BusyBoard);
-        let tap_before = tap_host.snapshot();
+        let tap_before = tap_host.snapshot(0);
         let forest = tap_before.players[0]
             .battlefield
             .iter()
@@ -1435,7 +1435,7 @@ mod tests {
             .action_for_click(tap_before.players[0].id, &forest, BATTLEFIELD)
             .expect("tap for mana");
         let _ = tap_host.submit(player, action);
-        let tap_after = tap_host.snapshot();
+        let tap_after = tap_host.snapshot(0);
         let tap_motion = BoardMotion::from_places(
             &BoardMotion::placements(&tap_before, &layout),
             &tap_before,

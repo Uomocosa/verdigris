@@ -34,7 +34,7 @@ pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
             host.game.tick();
             let [attacker, _] = host.players;
             for _ in 0..120 {
-                let board = host.snapshot();
+                let board = host.snapshot(0);
                 if board.is_game_over {
                     break;
                 }
@@ -61,12 +61,12 @@ pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
                 }
                 host.pass_all();
             }
-            let board = host.snapshot();
+            let board = host.snapshot(0);
             if let Some(action) = BoardView::attack_action(&board) {
                 let _ = host.submit(attacker, action);
             }
             for _ in 0..60 {
-                if host.snapshot().is_game_over {
+                if host.snapshot(0).is_game_over {
                     break;
                 }
                 host.pass_all();
@@ -105,7 +105,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert_eq!(board.turn_number, 1);
         assert_eq!(board.players.len(), 2);
     }
@@ -113,25 +113,25 @@ mod tests {
     #[test]
     fn preview_states_reach_their_board_situations() {
         let mut host = engine_for_preview(PreviewBoardState::PendingDiscard);
-        assert!(host.snapshot().pending_choice.is_some());
+        assert!(host.snapshot(0).pending_choice.is_some());
 
         let mut host = engine_for_preview(PreviewBoardState::GameOver);
-        assert!(host.snapshot().is_game_over);
+        assert!(host.snapshot(0).is_game_over);
 
         let mut host = engine_for_preview(PreviewBoardState::CanAttack);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert!(crate::BoardView::attack_action(&board).is_some());
 
         let mut host = engine_for_preview(PreviewBoardState::GroupedLands);
-        let mine = host.snapshot().players.into_iter().next().expect("two players");
+        let mine = host.snapshot(0).players.into_iter().next().expect("two players");
         assert_eq!(mine.battlefield.len(), 8);
 
         let mut host = engine_for_preview(PreviewBoardState::OpponentPermanents);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert!(board.players.iter().all(|player| player.battlefield.len() == 5));
 
         let mut host = engine_for_preview(PreviewBoardState::PlayableBoard);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert_eq!(board.step, turns::Step::DeclareAttackers);
         assert_eq!(board.priority_player, Some(board.players[0].id));
         let growth = board.players[0]
@@ -164,7 +164,7 @@ mod tests {
         assert!(!murder.is_playable());
 
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert_eq!(board.players[0].battlefield.len(), 11);
         assert_eq!(board.players[1].battlefield.len(), 10);
         assert_eq!(board.players.first().expect("two players").hand.len(), 7);

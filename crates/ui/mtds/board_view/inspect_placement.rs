@@ -99,7 +99,7 @@ mod tests {
     #[test]
     fn portrait_hand_card_gets_no_enlarged_card() {
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let held =
             board.players.first().expect("two players").hand.first().expect("a hand card").clone();
@@ -109,7 +109,7 @@ mod tests {
     #[test]
     fn landscape_hand_card_keeps_its_enlarged_card() {
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let held =
             board.players.first().expect("two players").hand.first().expect("a hand card").clone();
@@ -130,7 +130,7 @@ mod tests {
                 && b.y < a.y + a.height
         };
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let own = board.players.first().expect("two players");
         let creature = own
@@ -168,7 +168,7 @@ mod tests {
                 && b.y < a.y + a.height
         };
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let opponent = board.players.get(1).expect("two players");
         let creature = opponent
@@ -203,7 +203,7 @@ mod tests {
                 && b.y < a.y + a.height
         };
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let mut board = host.snapshot();
+        let mut board = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let creature = board
             .players
@@ -243,7 +243,7 @@ mod tests {
                 && b.y < a.y + a.height
         };
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let mut board = host.snapshot();
+        let mut board = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let creature = board
             .players

@@ -26,7 +26,7 @@ pub fn playable_board_engine() -> EngineHost {
     host.game.tick();
     let [player, _] = host.players;
     for _ in 0..100 {
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         if board.turn_number >= 3
             && board.active_player == Entity::from(player)
             && board.step == turns::Step::DeclareAttackers
@@ -47,7 +47,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = playable_board_engine();
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert_eq!(board.step, turns::Step::DeclareAttackers);
         assert_eq!(board.priority_player, Some(board.players[0].id));
     }

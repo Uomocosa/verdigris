@@ -16,7 +16,7 @@ pub fn try_from_card(card: &CardSnapshot, cache: &CardImageCache) -> Option<card
     }
     let printed = cache.printed(&name);
     let printed_lines: Vec<String> = printed.as_ref().map_or_else(
-        || card.rules_text(),
+        || cards::CardPicture::rules_text(card),
         |data| data.oracle_text.lines().map(str::to_owned).collect(),
     );
     let pictures = Pictures {

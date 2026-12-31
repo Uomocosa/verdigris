@@ -10,7 +10,7 @@ pub fn can_attack_engine() -> EngineHost {
     host.game.tick();
     let [player, _] = host.players;
     for _ in 0..100 {
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         if board.turn_number >= 3
             && board.active_player == Entity::from(player)
             && board.step == turns::Step::DeclareAttackers
@@ -29,7 +29,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = can_attack_engine();
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert!(board.players[0].battlefield.iter().any(crate::CardSnapshot::is_playable));
     }
 }

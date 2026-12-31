@@ -17,7 +17,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = busy_board_many_engine();
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert_eq!(board.players[0].battlefield.len(), 22);
         assert_eq!(board.players[0].hand.len(), 10);
     }

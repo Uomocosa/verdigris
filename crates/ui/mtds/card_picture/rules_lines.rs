@@ -6,9 +6,12 @@ use crate::cards;
 pub fn rules_lines(card: &CardSnapshot, printed_lines: &[String]) -> Vec<TextLine> {
     let lost = card.lost_keywords();
     let lost_all = cards::CardPicture::lost_all_abilities(card);
-    let known: Vec<String> = card
+    let printed_keywords: Vec<_> = card
         .definition
-        .keywords()
+        .as_ref()
+        .map_or_else(Vec::new, |definition| definition.keywords().collect());
+    let known: Vec<String> = printed_keywords
+        .into_iter()
         .chain(card.keywords_now())
         .chain(lost.iter().cloned())
         .map(|keyword| cards::CardPicture::keyword_words(&keyword))

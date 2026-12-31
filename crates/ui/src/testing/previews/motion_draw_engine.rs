@@ -21,7 +21,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = motion_draw_engine();
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert_eq!(board.step, verdigris_rule_engine::turns::Step::Upkeep);
         assert_eq!(board.players[0].hand.len(), 1);
     }

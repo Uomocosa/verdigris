@@ -96,7 +96,7 @@ mod tests {
     fn test_usage() {
         let layout = BoardLayout::from_viewport(1280.0, 800.0);
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         let mine = board.players.first().expect("two players");
         let rects = board_part_rects(&layout, &mine.battlefield, false);
         assert_eq!(rects.len(), 17);

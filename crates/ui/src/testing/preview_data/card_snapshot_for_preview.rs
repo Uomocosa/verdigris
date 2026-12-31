@@ -9,7 +9,7 @@ pub fn card_snapshot_for_preview(state: testing::CardPreviewState) -> CardSnapsh
     match state {
         testing::CardPreviewState::UntappedForest => {
             let mut host = EngineHost::new_two_player();
-            host.snapshot()
+            host.snapshot(0)
                 .players
                 .first()
                 .expect("two players")
@@ -22,7 +22,7 @@ pub fn card_snapshot_for_preview(state: testing::CardPreviewState) -> CardSnapsh
         testing::CardPreviewState::UntappedGrizzlyBears => {
             let (game, players) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
             let mut host = EngineHost { game, players };
-            host.snapshot()
+            host.snapshot(0)
                 .players
                 .first()
                 .expect("two players")
@@ -34,7 +34,7 @@ pub fn card_snapshot_for_preview(state: testing::CardPreviewState) -> CardSnapsh
         testing::CardPreviewState::TappedGrizzlyBears => {
             let (game, players) = MockGame::new([P1.battlefield_tapped([GRIZZLY_BEARS]), P2]);
             let mut host = EngineHost { game, players };
-            host.snapshot()
+            host.snapshot(0)
                 .players
                 .first()
                 .expect("two players")

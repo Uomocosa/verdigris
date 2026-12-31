@@ -211,7 +211,7 @@ mod tests {
     fn test_usage() {
         let mut host = EngineHost::new_two_player();
         let [player, _] = host.players;
-        let cards = host.snapshot().players.first().expect("two players").hand.clone();
+        let cards = host.snapshot(0).players.first().expect("two players").hand.clone();
         let fan = HandFan {
             cards,
             player: Entity::from(player),

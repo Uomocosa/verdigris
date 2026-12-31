@@ -38,11 +38,11 @@ mod tests {
             players: [p1, p2],
         };
         host.game.tick();
-        let before = host.snapshot();
+        let before = host.snapshot(0);
         let [bears] =
             host.game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS).expect("bears in hand");
         let _ = host.game.play([p1.cast(bears), p1.pass_priority(), p2.pass_priority()]);
-        let played = host.snapshot();
+        let played = host.snapshot(0);
         let [murder] =
             host.game.player(p1).cards_in(HAND).exactly::<1>(MURDER).expect("murder in hand");
         let [target] = host
@@ -56,7 +56,7 @@ mod tests {
             p1.pass_priority(),
             p2.pass_priority(),
         ]);
-        let destroyed = host.snapshot();
+        let destroyed = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let first = BoardMotion::from_places(
             &BoardMotion::placements(&before, &layout),
@@ -101,7 +101,7 @@ mod tests {
         };
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let mut host = EngineHost::new_two_player();
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         let state = BoardMotion {
             life: vec![LifeMotion {
                 player,

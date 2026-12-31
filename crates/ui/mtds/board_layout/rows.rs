@@ -162,8 +162,9 @@ mod tests {
             || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let plain = forest();
-        let countered =
-            PreviewCard::new(plain.definition.clone()).with_counter(PLUS_ONE_PLUS_ONE, 1).build();
+        let countered = PreviewCard::new(plain.definition.clone().expect("a face-up forest"))
+            .with_counter(PLUS_ONE_PLUS_ONE, 1)
+            .build();
         let battlefield = vec![plain.clone(), plain, countered.clone(), countered.clone()];
 
         let rows = super::rows(&layout, &battlefield);
@@ -193,7 +194,8 @@ mod tests {
         let forest =
             || testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        let tapped = PreviewCard::new(forest().definition).tapped().build();
+        let tapped =
+            PreviewCard::new(forest().definition.expect("a face-up forest")).tapped().build();
         let battlefield: Vec<CardSnapshot> =
             (0..4).map(|_| forest()).chain(std::iter::once(tapped)).collect();
 
@@ -207,7 +209,11 @@ mod tests {
                     top: forest(),
                     count: 4
                 },
-                layout::FieldSlot::Single(PreviewCard::new(forest().definition).tapped().build()),
+                layout::FieldSlot::Single(
+                    PreviewCard::new(forest().definition.expect("a face-up forest"))
+                        .tapped()
+                        .build()
+                ),
             ]
         );
     }
@@ -272,7 +278,7 @@ mod tests {
         });
         let land_creature = CardSnapshot::from_engine(
             bevy::prelude::Entity::PLACEHOLDER,
-            definition,
+            Some(definition),
             characteristics.power_toughness,
             Some(Box::new(characteristics)),
             None,

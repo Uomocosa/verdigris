@@ -20,7 +20,10 @@ pub fn lost_all_abilities(card: &CardSnapshot) -> bool {
     if !current_empty {
         return false;
     }
-    let printed = cards::Characteristics::from_printed(&card.definition, true);
+    let Some(definition) = &card.definition else {
+        return false;
+    };
+    let printed = cards::Characteristics::from_printed(definition, true);
     !printed.keywords.is_empty()
         || !printed.triggered_abilities.is_empty()
         || !printed.activated_abilities.is_empty()

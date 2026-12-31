@@ -14,13 +14,11 @@ pub fn web_start() {
 mod board_view;
 mod cards;
 mod constants;
-mod engine_host;
 mod layout;
 mod motion;
 #[path = "../mtds/mod.rs"]
 mod mtds;
 mod settings;
-mod snapshot;
 #[cfg(test)]
 mod testing;
 mod views;
@@ -31,8 +29,6 @@ pub use cards::{
     FetchedCardImage, ImageFetchError, ImageReady, PrintedCard, STACK_CARD_WIDTH,
     ScryfallImageSource, StackCard, TiltedImage,
 };
-pub use constants::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
-pub use engine_host::EngineHost;
 pub use layout::{BoardLayout, Corner, FieldRow, FieldSlot, Orientation};
 pub use motion::{
     BoardMotion, FLIGHT_MAX_TOTAL_MS, FLIGHT_MS, FLIGHT_STAGGER_MS, FlightMotion, LIFE_MS,
@@ -41,7 +37,11 @@ pub use motion::{
 };
 pub use settings::Error as SettingsError;
 pub use settings::{DownloadMode, ImageSettings, Settings, SettingsLoad};
-pub use snapshot::{BoardSnapshot, CardSnapshot, CardVisibility, CounterSnapshot, PlayerSnapshot};
+pub use verdigris_server::EngineHost;
+pub use verdigris_server::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
+pub use verdigris_server::{
+    BoardSnapshot, CardSnapshot, CardVisibility, CounterSnapshot, PlayerSnapshot,
+};
 
 pub fn run() {
     application().run(|cx: &mut App| {
@@ -59,7 +59,7 @@ pub fn run() {
         let cache = CardImageCache::from_environment(settings.images.download)
             .unwrap_or_else(CardImageCache::offline);
         let mut engine = EngineHost::new_two_player();
-        let board = engine.snapshot();
+        let board = engine.snapshot(0);
         let names: Vec<String> = board
             .players
             .iter()

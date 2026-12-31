@@ -18,7 +18,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = motion_land_engine();
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert!(board.players[0].hand.iter().any(|card| card.name() == "Forest"));
         assert_eq!(board.players[0].battlefield.len(), 4);
     }

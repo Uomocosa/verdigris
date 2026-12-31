@@ -46,7 +46,7 @@ pub fn preview_overlay_states() -> Vec<PreviewElement> {
                 cx.set_global(preview_settings);
                 cx.set_global(CardImageCache::offline());
                 let mut engine = engine_for_preview(state);
-                let snapshot = engine.snapshot();
+                let snapshot = engine.snapshot(0);
                 let view: gpui::AnyView = cx
                     .new(|_| BoardView {
                         engine,

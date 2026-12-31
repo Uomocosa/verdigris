@@ -71,7 +71,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = busy_board_engine();
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         assert_eq!(board.players.len(), 2);
         let mine = board.players.first().expect("two players");
         assert_eq!(mine.battlefield.len(), 11);

@@ -217,7 +217,7 @@ mod tests {
     fn test_usage() {
         let mut host = EngineHost::new_two_player();
         let [player, _] = host.players;
-        let snapshot = host.snapshot().players.first().expect("two players").clone();
+        let snapshot = host.snapshot(0).players.first().expect("two players").clone();
         let mut view = PlayerArea {
             player: Entity::from(player),
             life: snapshot.life,

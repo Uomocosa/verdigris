@@ -70,7 +70,7 @@ impl PreviewCard {
             self.entity.unwrap_or(Entity::PLACEHOLDER),
             CardSnapshot::from_engine(
                 self.entity.unwrap_or(Entity::PLACEHOLDER),
-                self.definition,
+                Some(self.definition),
                 self.current_power_toughness,
                 None,
                 None,

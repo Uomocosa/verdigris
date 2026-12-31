@@ -45,7 +45,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let places = BoardMotion::placements(&board, &layout);
         let place = places.first().expect("a place");

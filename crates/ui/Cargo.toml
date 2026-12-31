@@ -24,6 +24,7 @@ thiserror.workspace = true
 toml.workspace = true
 mirrorworks = { path = "../mirrorworks" }
 verdigris-rule-engine = { path = "../rule-engine", features = ["testing"] }
+verdigris-server = { path = "../server" }
 web-time.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]

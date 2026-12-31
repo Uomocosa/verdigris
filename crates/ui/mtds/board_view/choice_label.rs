@@ -46,7 +46,7 @@ mod tests {
         game.play([first.end_turn(), second.end_turn()]).expect("turn ends");
         let mut host = EngineHost { game, players };
         assert_eq!(
-            choice_label(&host.snapshot()),
+            choice_label(&host.snapshot(0)),
             Some("Player 1: discard 1 card".to_owned())
         );
     }

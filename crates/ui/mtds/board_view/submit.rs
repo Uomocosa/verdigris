@@ -10,7 +10,7 @@ pub fn submit(
     action: actions::Action,
 ) -> Option<actions::Rejected> {
     let rejected = view.engine.submit(player, action);
-    let next = view.engine.snapshot();
+    let next = view.engine.snapshot(0);
     view.advance_motion(&next);
     view.snapshot = next;
     rejected

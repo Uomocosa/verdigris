@@ -53,6 +53,9 @@ impl CardPicture {
     pub(crate) fn lost_all_abilities(card: &CardSnapshot) -> bool {}
 
     #[must_use]
+    pub(crate) fn rules_text(card: &CardSnapshot) -> Vec<String> {}
+
+    #[must_use]
     pub(crate) fn rules_lines(card: &CardSnapshot, printed_lines: &[String]) -> Vec<TextLine> {}
 
     #[must_use]
@@ -77,7 +80,11 @@ impl CardPicture {
         if shape == Shape::Battlefield && card.is_land() {
             let subtypes: Vec<cards::SubtypeId> =
                 card.current_characteristics.as_ref().map_or_else(
-                    || card.definition.type_line.subtypes.clone(),
+                    || {
+                        card.definition.as_ref().map_or_else(Vec::new, |definition| {
+                            definition.type_line.subtypes.clone()
+                        })
+                    },
                     |current| current.subtypes.listed.clone(),
                 );
             let basics: Vec<Frame> = subtypes
@@ -331,8 +338,10 @@ mod tests {
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].words, "Flying");
         assert_eq!(lines[0].change, Change::Lost);
-        let mut only_flying_lost =
-            verdigris_rule_engine::cards::Characteristics::from_printed(&card.definition, true);
+        let mut only_flying_lost = verdigris_rule_engine::cards::Characteristics::from_printed(
+            card.definition.as_ref().expect("a face-up battlefield card"),
+            true,
+        );
         only_flying_lost.keywords = vec![verdigris_rule_engine::keywords::vigilance()];
         let partial = CardSnapshot::from_engine(
             card.entity,
@@ -449,7 +458,7 @@ mod tests {
 
         let card = CardSnapshot::from_engine(
             Entity::PLACEHOLDER,
-            (GRIZZLY_BEARS.definition)(),
+            Some((GRIZZLY_BEARS.definition)()),
             None,
             None,
             None,
@@ -461,7 +470,7 @@ mod tests {
         assert!(CardPicture::try_from_card(&card, &CardImageCache::offline()).is_none());
         let hidden = CardSnapshot::from_engine(
             Entity::PLACEHOLDER,
-            (GRIZZLY_BEARS.definition)(),
+            Some((GRIZZLY_BEARS.definition)()),
             None,
             None,
             None,
@@ -563,7 +572,7 @@ mod tests {
         );
         let cache = CardImageCache::offline();
         let mut host = engine_for_preview(PreviewBoardState::BusyBoard);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         let mut keys = std::collections::HashSet::new();
         let draw_board = |keys: &mut std::collections::HashSet<u64>| {
             for player in &board.players {

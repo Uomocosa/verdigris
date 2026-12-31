@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let motion = BoardMotion::from_places(
             &BoardMotion::placements(&board, &layout),
@@ -151,7 +151,7 @@ mod tests {
             players: [p1, p2],
         };
         host.game.tick();
-        let before = host.snapshot();
+        let before = host.snapshot(0);
         let bears = before.players[0]
             .hand
             .iter()
@@ -165,13 +165,13 @@ mod tests {
             .exactly::<1>(verdigris_rule_engine::testing::GRIZZLY_BEARS)
             .expect("one bears in hand");
         let _ = host.game.play([p1.cast(held)]);
-        let on_stack = host.snapshot();
+        let on_stack = host.snapshot(0);
         assert!(
             on_stack.players[0].hand.iter().all(|card| card.entity != bears.entity),
             "the mid-flight snapshot has no hand card to match from"
         );
         let _ = host.game.play([p1.pass_priority(), p2.pass_priority()]);
-        let on_battlefield = host.snapshot();
+        let on_battlefield = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let motion = BoardMotion::from_places(
             &BoardMotion::placements(&before, &layout),
@@ -206,7 +206,7 @@ mod tests {
             players: [p1, p2],
         };
         host.game.tick();
-        let before = host.snapshot();
+        let before = host.snapshot(0);
         let [murder] =
             host.game.player(p1).cards_in(HAND).exactly::<1>(MURDER).expect("murder in hand");
         let [target] = host
@@ -220,7 +220,7 @@ mod tests {
             p1.pass_priority(),
             p2.pass_priority(),
         ]);
-        let destroyed = host.snapshot();
+        let destroyed = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let motion = BoardMotion::from_places(
             &BoardMotion::placements(&before, &layout),
@@ -244,7 +244,7 @@ mod tests {
         use verdigris_rule_engine::testing::FOREST;
 
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let before = host.snapshot();
+        let before = host.snapshot(0);
         let forest = before.players[0]
             .battlefield
             .iter()
@@ -255,7 +255,7 @@ mod tests {
             .action_for_click(before.players[0].id, forest, BATTLEFIELD)
             .expect("the forest taps for mana");
         let _ = host.submit(player, action);
-        let after = host.snapshot();
+        let after = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let motion = BoardMotion::from_places(
             &BoardMotion::placements(&before, &layout),
@@ -290,9 +290,9 @@ mod tests {
             P2.active().hand([verdigris_rule_engine::testing::FOREST]),
         ]);
         let mut host = EngineHost { game, players };
-        let before = host.snapshot();
+        let before = host.snapshot(0);
         for _ in 0..200 {
-            let board = host.snapshot();
+            let board = host.snapshot(0);
             if board.step == turns::Step::PrecombatMain
                 && board.active_player == board.players[0].id
             {
@@ -300,7 +300,7 @@ mod tests {
             }
             host.pass_all();
         }
-        let after = host.snapshot();
+        let after = host.snapshot(0);
         assert_eq!(after.step, turns::Step::PrecombatMain);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let motion = BoardMotion::from_places(
@@ -336,7 +336,7 @@ mod tests {
         use testing::{PreviewBoardState, PreviewCard, engine_for_preview};
 
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let before = host.snapshot();
+        let before = host.snapshot(0);
         let mut reordered = before.clone();
         reordered.players[0].hand.reverse();
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
@@ -383,7 +383,7 @@ mod tests {
         use testing::{PreviewBoardState, PreviewCard, engine_for_preview};
 
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let before = host.snapshot();
+        let before = host.snapshot(0);
         let mut old = before.clone();
         let mut played = before;
         old.players[0].hand = (0..6u64)
@@ -423,7 +423,7 @@ mod tests {
         use crate::testing::{PreviewBoardState, engine_for_preview};
 
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let mut old = host.snapshot();
+        let mut old = host.snapshot(0);
         let mut new = old.clone();
         let forest_at = |bits: u64, tapped: bool| {
             use bevy::prelude::Entity;
@@ -473,7 +473,7 @@ mod tests {
         use crate::testing::{PreviewBoardState, PreviewCard, engine_for_preview};
 
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let mut old = host.snapshot();
+        let mut old = host.snapshot(0);
         let mut new = old.clone();
         let forest_at = |bits: u64, tapped: bool| {
             use bevy::prelude::Entity;
@@ -524,7 +524,7 @@ mod tests {
         use crate::testing::{PreviewBoardState, engine_for_preview};
 
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let mut old = host.snapshot();
+        let mut old = host.snapshot(0);
         let mut new = old.clone();
         let forest_at = |bits: u64, tapped: bool| {
             use bevy::prelude::Entity;
@@ -584,7 +584,7 @@ mod tests {
         };
 
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let mut old = host.snapshot();
+        let mut old = host.snapshot(0);
         let mut new = old.clone();
         old.players[0].battlefield =
             forests(&[(950_001, false), (950_002, false), (950_003, false)]);
@@ -660,7 +660,7 @@ mod tests {
         };
 
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let mut old = host.snapshot();
+        let mut old = host.snapshot(0);
         let mut new = old.clone();
         old.players[0].battlefield = forests(&[
             (960_001, false),
@@ -719,7 +719,7 @@ mod tests {
         };
 
         let mut host = engine_for_preview(PreviewBoardState::Opening);
-        let mut old = host.snapshot();
+        let mut old = host.snapshot(0);
         let mut new = old.clone();
         old.players[0].battlefield = forests(&[
             (970_001, true),

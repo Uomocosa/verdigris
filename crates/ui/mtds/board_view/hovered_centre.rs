@@ -23,7 +23,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut host = testing::engine_for_preview(testing::PreviewBoardState::BusyBoard);
-        let board = host.snapshot();
+        let board = host.snapshot(0);
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let own = board.players.first().expect("two players");
         let creature = own

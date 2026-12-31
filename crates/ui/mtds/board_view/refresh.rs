@@ -9,7 +9,7 @@ pub fn refresh(
     cx: &mut Context<BoardView>,
 ) {
     let next_toast = rejected.map(|rejection| format!("{rejection:?}"));
-    let next_snapshot = view.engine.snapshot();
+    let next_snapshot = view.engine.snapshot(0);
     let changed = next_snapshot != view.snapshot || next_toast != view.toast;
     if next_snapshot != view.snapshot {
         view.advance_motion(&next_snapshot);

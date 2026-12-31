@@ -160,7 +160,7 @@ impl PreviewPointer {
 
     pub(crate) fn board_opponent_creature_point() -> Point<Pixels> {
         let (board, layout) = (
-            testing::engine_for_preview(testing::PreviewBoardState::BusyBoard).snapshot(),
+            testing::engine_for_preview(testing::PreviewBoardState::BusyBoard).snapshot(0),
             layout::BoardLayout::from_viewport(800.0, 1280.0),
         );
         let centre = BoardView::hovered_centre(
@@ -189,7 +189,7 @@ impl PreviewPointer {
 
     pub(crate) fn board_landscape_creature_point() -> Point<Pixels> {
         let (board, layout) = (
-            testing::engine_for_preview(testing::PreviewBoardState::BusyBoard).snapshot(),
+            testing::engine_for_preview(testing::PreviewBoardState::BusyBoard).snapshot(0),
             layout::BoardLayout::from_viewport(1280.0, 800.0),
         );
         let centre = BoardView::hovered_centre(

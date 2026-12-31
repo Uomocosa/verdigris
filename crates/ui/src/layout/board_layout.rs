@@ -168,7 +168,7 @@ mod tests {
                 testing::PreviewBoardState::BusyBoardMany,
             ] {
                 let mut host = testing::engine_for_preview(state);
-                let board = host.snapshot();
+                let board = host.snapshot(0);
                 for (side, player) in board.players.iter().enumerate() {
                     let is_opponent = side == 1;
                     let placed =
