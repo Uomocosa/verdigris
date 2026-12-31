@@ -13,9 +13,11 @@ Attempt<E> -> 1. Permission (may E happen?  restrictions + AsThough / Allow / Re
           -> 2. Replacement (614: does E become other events? Instead / Modify)
 Resolve<E>                  (nothing can stop E any more; only the pipeline writes it, plus the
                            unstoppable rules listed in ACTING.md §5)
-          -> 3. Perform     (the CR's default result, in the __comprehensive_rules__ system that owns E,
-                           which reads Resolve<E>; an event whose CR default is
-                           "nothing" has no such system)
+          -> 3. Perform     (the CR's default result, in the __comprehensive_rules__ rule that owns E:
+                           still in the engine, the system reads Resolve<E>; converted, the plain
+                           function receives the event and returns an Outcome the engine carries out
+                           — `verdigris-convert-rule`. An event whose CR default is
+                           "nothing" has no such rule)
           -> Did<E>         (triggers: "whenever a player draws ...")    (written by the rule that performs E)
 ```
 
@@ -123,7 +125,7 @@ add an event, restriction or value rule, register it.
    A condition on the event's own numbers is a restriction too: `DealDamage::AMOUNT.is(..)`
    (120.8 `events::deal_damage::NONZERO_DAMAGE`). The same `if event.amount == 0` in several rules is
    such a restriction.
-3. The `__comprehensive_rules__` system that owns the action writes `Attempt<E>` instead of acting directly; the pipeline decides; the owning system reads `Resolve<E>` and performs only what comes out.
+3. The `__comprehensive_rules__` rule that owns the action writes `Attempt<E>` instead of acting directly; the pipeline decides; the owning rule performs only what comes out (still in the engine it reads `Resolve<E>`; converted, it receives the event — `verdigris-convert-rule`).
 4. Register the event (section 2).
 
 **A card that changes a rule**: pick the target (whole event, one restriction, or a value) and the

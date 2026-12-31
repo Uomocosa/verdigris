@@ -165,7 +165,8 @@ For every new card, keyword or rule:
    in its own file, quoting the CR, with its `test_usage`.
 5. **Engine last.** A new block only needs engine code when it is a new *kind* of thing (a new
    event the pipeline must announce, a new `Condition` atom `eval` must answer, a trigger moment no
-   trigger rule reads yet). Never special-case a card in a `__comprehensive_rules__` system.
+   trigger rule reads yet). Never special-case a card in a rule — a converted rule function or a
+   still-in-engine system (`verdigris-convert-rule` point 7).
 6. **Red first** (`verdigris-style` §6): extend an existing test with the new card, see it fail
    for the right reason, then make it pass.
 7. **Report** any new block (event, definition, filter atom, condition atom, builder) so the user
@@ -289,7 +290,7 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
 | a `TriggerEvent` variant per trigger word (`Blocks`, `Dies`, `CreatureAttacks`) | `subject.provided(DEFINITION)` |
 | an event per case (`PlayLand`, `TapAttacker`) | the general event + a Filter / `cause` |
 | a `bool` parameter (`has_flying: bool`, `combat: bool`) | a Filter, a Condition or a `cause` |
-| a `__comprehensive_rules__` system that names a card or a keyword | a rule change on the card / keyword |
+| a rule that names a card or a keyword (a converted function, or a `__comprehensive_rules__` system still in the engine) | a rule change on the card / keyword |
 | a helper that returns "everything this rule needs" | `verdigris-rules-style` §14.3 |
 
 ## 7. Trigger words

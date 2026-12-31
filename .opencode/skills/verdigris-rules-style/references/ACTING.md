@@ -22,6 +22,8 @@ effect would reuse the helper and bypass cards like Platinum Angel.
 ## 6. One writer per outcome
 
 Only the system that performs an event writes its result; every other rule sends it a message.
+Still-in-engine writers are listed here; a converted rule (119.3, 701.17a, 701.26b today) returns
+the `Outcome` and the engine wrapper carries it out (`verdigris-convert-rule`).
 
 | Outcome | Only writer |
 |---|---|

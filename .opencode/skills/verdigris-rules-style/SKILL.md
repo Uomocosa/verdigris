@@ -22,6 +22,16 @@ noticed at every event; 117.5/704.3 the order before priority; 613.1 characteris
 look-back). A fix that only makes a test pass while the engine still differs from that rule is a named CR difference
 in the rule file's `# Notes` and in your report. Never reorder systems to get green.
 
+## Two forms of a rule
+
+A rule **still in the engine** (`crates/rule-engine/__comprehensive_rules__/`) is a Bevy system, or a
+small chain of them: everything below is about that form. A rule **already converted**
+(`plugins/magic/rules/__comprehensive_rules__/`) is a plain function returning `Outcome` — how it
+reads, what it receives and how it lands is `verdigris-convert-rule`, and nothing below tells you to
+write it with `Query`, `Commands` or `MessageReader`. The pipeline ideas here (announce, replace,
+perform, `Did`) still say what the engine does around a converted rule; the system shapes do not
+apply to it.
+
 ## 0. MUST read first
 
 1. `references/CHANGEABLE_RULES.md`, **in full**: events, the pipeline, `RuleChange`.
@@ -33,7 +43,7 @@ in the rule file's `# Notes` and in your report. Never reorder systems to get gr
 
 Section numbers are the same in every file, so "rules-style §12" is in ACTING.md.
 
-The example all sections refer to is `crates/rule-engine/__comprehensive_rules__/r104_2a_wins_when_opponents_left.rs`:
+The example all sections refer to is a rule still in the engine, `crates/rule-engine/__comprehensive_rules__/r104_2a_wins_when_opponents_left.rs`:
 
 ```rust
 /// 104.2a A player still in the game wins the game if that player’s opponents have all left the
@@ -149,8 +159,10 @@ file; its text is quoted on the rule that owns the event.
 **How to check:** delete one sub-rule in your head. If the general system no longer makes sense or
 compiles, it named a case.
 
-One file per CR rule. The `pub fn` named after the file is the rule's system or, if the sentence needs
-several, it returns them `.chain()`ed; those systems are private in the same file. A different CR rule
+One file per CR rule. Still in the engine, the `pub fn` named after the file is the rule's system
+or, if the sentence needs several, it returns them `.chain()`ed; those systems are private in the same
+file. Converted, it is a plain function returning `Outcome` (private helpers of the rule may sit in
+the same file): `verdigris-convert-rule`, "From old file to landed". A different CR rule
 is a different file: 502.3 announces the untap, 701.26b says what untapping does. An old combined `rA_rB_..` file is split when it is refactored; the file keeps the id that says what is performed. A sentence that says WHEN and one that says WHAT HAPPENS are two rules (500.4 announces that pools empty, 106.4 performs the loss); an id with no performer of its own (510.2 "dealt simultaneously") goes under `# See also` of the rule that performs it. A keyword sentence that only says "can't" (702.12b indestructible) is a card-side change in its keyword file's `abilities` (`__keywords__/r702_12b_indestructible.rs`), like haste and vigilance, and its text goes under `# See also` of the performing rule; an id whose sentence only conditions or repeats
 the other gets no file, its text moves under `# See also` (in a `__comprehensive_rules__` file) or `# Restates` (in
 a `__keywords__` file) and the file is renamed. Text under `# See also` / `# Restates` is quoted word for word like the main quote, with no explanation added. Every id in the file name keeps
@@ -170,7 +182,7 @@ outcome (`r120_3` writes `Did`, so a trigger on damage). A general file that onl
    settles §2: §2 is for questions several rules ask.
 3. **Moving the body into a helper is not a refactor.** If the helper still does the checks, the
    complexity only moved. Remove it: give it to an event's restrictions, the pipeline or the shared choice.
-4. A new `SystemParam` names each query it reads as its own field (`stack::Targeting`), and holds
+4. (Still-in-engine rules.) A new `SystemParam` names each query it reads as its own field (`stack::Targeting`), and holds
    `rules::Rules` only to ask `answers.legal(..)`; it never digs data out of `Rules`' queries.
    SystemParams may pass up to 512 bytes (`clippy.toml`); a Bevy handle is moved once per system run.
 5. Repeated struct literals get a constructor that reads as the CR phrase
@@ -242,7 +254,7 @@ for player in players.still_in_the_game() {
 }
 ```
 
-A moment system may take read-only `SystemParam`s. It runs once per frame, however many messages came.
+A moment system (still-in-engine rules) may take read-only `SystemParam`s. It runs once per frame, however many messages came.
 
 A message compared with ONE fixed value is a moment too: `.run_if(turns::Step::Draw.begins())`
 (Good: `r504_1_draw_step`; Bad: `if **step != turns::Step::X { continue; }`).

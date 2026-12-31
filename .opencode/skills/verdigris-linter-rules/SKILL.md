@@ -7,13 +7,15 @@ description: Use before writing or reviewing a `__comprehensive_rules__` file or
 
 `ENFORCED` rules fail `just lint` today. `WILL_BE_ENFORCED` rules are followed by hand now; the linter will check them later. No verdigris-lint code is written until the user says go (AGENTS rule 10).
 
+Two forms sit under these rules. A rule still in the engine (`crates/rule-engine/__comprehensive_rules__/`) is a Bevy system or a `.chain()` of them, and VRDG009–VRDG013 below describe that form. A converted rule (`plugins/magic/rules/__comprehensive_rules__/`) is a plain function returning `Outcome` (`verdigris-convert-rule`); where a rule below names the system form, it means the still-in-engine one.
+
 ## VRDG001 rule_file_name · ENFORCED
 
 Every `.rs` file directly inside `__comprehensive_rules__/`, `__keywords__/` or the configured `__restrictions__/` (except `mod.rs`) is named `r<id>(_r<id>)*_<slug>.rs`. (AGENTS rule 1; rules-style §11.)
 
 ## VRDG002 rule_one_system · ENFORCED
 
-Every `__comprehensive_rules__/` file holds exactly one `pub fn` named after the file stem: the system itself, or a fn returning the `.chain()` of private systems in that file (the linter accepts both). (AGENTS rule 1; rules-style §11.)
+Every `__comprehensive_rules__/` file holds exactly one `pub fn` named after the file stem: still in the engine, the system itself, or a fn returning the `.chain()` of private systems in that file (the linter accepts both); converted, a plain rule function returning `Outcome` or `Result<Outcome, Waiting>`, with private helpers of the rule allowed in the same file (`plugins/magic/rules/__comprehensive_rules__/r119_3_life_loss.rs`). (AGENTS rule 1; rules-style §11; `verdigris-convert-rule`.)
 
 WILL_BE_ENFORCED wording: one file per CR rule; the `pub fn` named after the file is the rule's system or returns the `.chain()` of the private systems in the same file (`crates/rule-engine/__comprehensive_rules__/r508_1f_tap_attackers.rs:12`). The linter's logic already accepts this; only its text changes.
 
@@ -25,7 +27,7 @@ Every `__comprehensive_rules__/` system fn's and every `__keywords__/` file's pu
 
 ## VRDG004 rule_registered · ENFORCED
 
-Every `__comprehensive_rules__/` system is declared in `__comprehensive_rules__/mod.rs` and registered on the app outside `__comprehensive_rules__/` as `S::S`. (rules-style §11.)
+Every `__comprehensive_rules__/` system is declared in `__comprehensive_rules__/mod.rs` and registered on the app outside `__comprehensive_rules__/` as `S::S`. A converted rule is declared in `plugins/magic/rules/__comprehensive_rules__/mod.rs` and registered under its old registration site through the engine wrapper matching its shape (`verdigris-convert-rule`, "From old file to landed" step 5). (rules-style §11.)
 
 ## VRDG005 rule_tests · ENFORCED
 
@@ -83,7 +85,7 @@ pub fn r502_3_untap_perform(
 }
 ```
 
-Good — `crates/rule-engine/__comprehensive_rules__/r701_26b_untap.rs:10`:
+Good, still in the engine — `crates/rule-engine/__comprehensive_rules__/r701_26b_untap.rs:10` was its shape before conversion:
 
 ```rust
 pub fn r701_26b_untap(
@@ -100,6 +102,8 @@ pub fn r701_26b_untap(
     }
 }
 ```
+
+Converted today, 701.26b does not look like that at all: `plugins/magic/rules/__comprehensive_rules__/r701_26b_untap.rs:11` holds `pub fn r701_26b_untap(untap: Untap) -> Outcome` and nothing else outside its tests. VRDG009 is about which rule file owns the default, in either form; it does not ask a converted rule to become a system.
 
 How the linter will check it: flag any `__comprehensive_rules__/*_perform.rs`; require the CR rule that names the action to own the system performing its default.
 

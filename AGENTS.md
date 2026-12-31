@@ -59,6 +59,7 @@ If a git hook fails on your own change, fix it; for any other cause, stop and re
 - Load the `verdigris-testing` skill before writing, moving, merging, deleting or reviewing a test here; it is the only home for test rules.
 - Load the `verdigris-vocabulary` skill before adding a card, card effect, keyword, trigger or rule change: it maps Oracle words to the building blocks (events, definitions, filters, conditions, effects, rule changes) and says when a new block is allowed.
 - Read the `verdigris-linter-rules` skill before touching `__comprehensive_rules__/`; it lists the enforced and future verdigris lint rules.
+- Load the `verdigris-convert-rule` skill before converting a rule, or writing or reviewing one in `plugins/magic/rules/__comprehensive_rules__/`; it is the one page for a converted rule.
 - Before touching `__comprehensive_rules__/`, game actions, card effects or rule-changing cards, read `.opencode/skills/verdigris-rules-style/SKILL.md` and its `references/CHANGEABLE_RULES.md` in full (open the files even if you can't load skills).
 
 ## Refactor candidates
@@ -89,9 +90,9 @@ After: <code or one sentence>
 
 ## Verdigris rules
 
-1. One file per CR rule, `crates/rule-engine/__comprehensive_rules__/r<num>[_<letter>]_<slug>.rs`; its doc comment quotes the CR text (docs/MagicCompRules-20250919.txt). The `pub fn` named after the file is the rule's system or, if the sentence needs several, it returns them `.chain()`ed; those systems are private in the same file. A different CR rule is a different file: 502.3 announces the untap, 701.26b says what untapping does.
+1. One file per CR rule: `crates/rule-engine/__comprehensive_rules__/r<num>[_<letter>]_<slug>.rs` while the rule is still in the engine, `plugins/magic/rules/__comprehensive_rules__/r<num>[_<letter>]_<slug>.rs` once converted (`verdigris-convert-rule` says which form a rule is in and how it moves); its doc comment quotes the CR text (docs/MagicCompRules-20250919.txt). Still in the engine, the `pub fn` named after the file is the rule's system or, if the sentence needs several, it returns them `.chain()`ed; those systems are private in the same file. Converted, it is a plain function returning `Outcome` (or `Result<Outcome, Waiting>`). A different CR rule is a different file: 502.3 announces the untap, 701.26b says what untapping does.
 2. Card text is the syntax. A `CardDefinition` reads like the printed Oracle text: use the card's own words (`YOU`, `OPPONENT`, `ANY`, `target`, `HAND.of(YOU)`, `damage(3)`, `destroy()`). Never rewrite card text into engine terms in a card definition; if a card can't be written that way, the syntax grows to fit it.
-3. Card definitions describe; the engine (`__comprehensive_rules__` systems) orchestrates. Relative words (YOU, OPPONENT, ANY) are resolved against the controller at rule time and must work for any number of players (2+).
+3. Card definitions describe; the engine (`__comprehensive_rules__` rules — systems still in the engine, plain functions once converted) orchestrates. Relative words (YOU, OPPONENT, ANY) are resolved against the controller at rule time and must work for any number of players (2+).
 4. Game state is absolute: a real card is in a real zone entity (`InZone(zone)` + `Owner(player)`), never a relative zone.
 5. A rule system only reads world state and writes messages/choices/components. No time, no randomness except a seeded `GameRng` resource, no input.
 6. Tests are mainly `MockGame` scenarios, and a bug fix starts RED by extending an existing test: see `verdigris-testing`.

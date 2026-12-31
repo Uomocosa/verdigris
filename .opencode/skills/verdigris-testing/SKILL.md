@@ -85,7 +85,7 @@ Each scenario is tested at exactly one level (RATIONALE §21, SMELLS S12):
 | Level | Where | What it tests |
 |---|---|---|
 | Method | `mtds/…` `test_usage` | how to call it, one minimal case; honest corners as `#[rstest]` |
-| Rule | `__comprehensive_rules__/` with `MockGame`, no `test_usage` | one rule at a time, the smallest setup that shows it |
+| Rule | `__comprehensive_rules__/` with `MockGame`, no `test_usage` (the folder in `crates/rule-engine/` still in the engine, or in `plugins/magic/rules/` once converted) | one rule at a time, the smallest setup that shows it; a converted rule also has a test that runs it from WASM (`verdigris-convert-rule`, "From old file to landed" step 6) |
 | Keyword | `crates/rule-engine/tests/keywords/<keyword>.rs` with `MockGame` | a keyword's behaviour, wherever its cost or effect is paid or lands |
 | Scenario | `tests/` (planned, does not exist yet) | several rules interacting, an expected outcome, detailed asserts |
 

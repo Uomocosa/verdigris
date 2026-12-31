@@ -14,6 +14,8 @@ description: Use before writing, editing or reviewing any Rust code or test in v
    `references/SMELLS.md` (verdigris-specific; they extend the fleet ones).
 3. Read `AGENTS.md` "Verdigris rules" 1–12.
 4. For rule systems, game actions, card effects and rule-changing cards: `verdigris-rules-style`.
+   For a rule already converted to `plugins/magic/rules/__comprehensive_rules__/` (or being
+   converted): `verdigris-convert-rule`, which also says when a rule counts as converted.
 5. For any new card, effect, keyword, trigger or static: `verdigris-vocabulary` (which building
    blocks to mix, and when a new event / definition / filter is allowed).
 6. For any test (writing, moving, merging, deleting or reviewing): `verdigris-testing`
@@ -61,6 +63,12 @@ Tests live in `verdigris-testing` §1-2.
 Levels, names and fixtures live in `verdigris-testing` §3.
 
 ## 5. Derived characteristics (CR 613)
+
+Still-in-engine rules: the examples and smells below are Bevy systems with `Query` filters. A
+converted rule never writes a query: it receives `&Game` (or an event, or `&Events`) and reads
+characteristics through the Game's words (filters like `creature() & toughness().is(at_most(0))`),
+which the engine translates (`verdigris-convert-rule`). The invariant below — derived components are
+written only by the layers — holds for both forms.
 
 Game objects have SOURCE components (written by actions/effects: `CardDefinition`, `InZone`,
 `Owner`, `Controller`, `Damage`, `Tapped`, `Counters`, `ContinuousEffect` entities) and
