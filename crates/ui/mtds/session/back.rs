@@ -4,6 +4,7 @@ use verdigris_server::ClientMessage;
 use crate::online::{Connect, JoinState, Screen, StoredSeatAction};
 
 pub fn back(session: &mut Session) {
+    session.change_serial = session.change_serial.saturating_add(1);
     match session.screen {
         Screen::Waiting => {
             if session.is_connected {

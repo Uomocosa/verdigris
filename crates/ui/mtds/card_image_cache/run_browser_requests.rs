@@ -8,6 +8,8 @@ use std::sync::Mutex;
 use futures::StreamExt as _;
 use futures::channel::mpsc::UnboundedReceiver;
 
+#[cfg(target_family = "wasm")]
+use crate::Session;
 use crate::cards::{self, CardImageCache};
 
 pub async fn run_browser_requests(
@@ -22,7 +24,6 @@ pub async fn run_browser_requests(
     }
     #[cfg(target_family = "wasm")]
     {
-        let source = cards::RemoteImageSource::relative();
         let pending = Arc::new(Mutex::new(BTreeSet::<String>::new()));
         let finished = Arc::new(Mutex::new(BTreeSet::<String>::new()));
         while let Some(request) = requests.next().await {
@@ -40,7 +41,16 @@ pub async fn run_browser_requests(
             }
             let task_cache = cache.clone();
             let task_client = Arc::clone(&client);
-            let task_source = source.clone();
+            let task_source = Session::with_global(|session| {
+                if session.base.is_empty() {
+                    cards::RemoteImageSource::relative()
+                } else {
+                    cards::RemoteImageSource::with_base_url(format!(
+                        "{}/cards/by-name/",
+                        session.base.trim_end_matches('/')
+                    ))
+                }
+            });
             let task_pending = Arc::clone(&pending);
             let task_finished = Arc::clone(&finished);
             let task_background = background.clone();

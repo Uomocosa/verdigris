@@ -13,147 +13,16 @@
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     color: #ddd; background: #000; font: 16px system-ui, sans-serif; text-align: center; padding: 1em; z-index: 40;
   }
-  .edge { position: fixed; inset: 11px; border: 1px solid #d9b56abf; pointer-events: none; z-index: 5; }
-  .screen {
-    position: fixed; inset: 0; display: flex; overflow-y: auto; background: #0000004d;
-    opacity: 0; pointer-events: none; transition: opacity 150ms ease; z-index: 20;
-  }
-  .screen.show { opacity: 1; pointer-events: auto; }
-  .screen-inner { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 26px 16px; }
-  .panel { background: #14181cf2; border: 1.5px solid #c9a24a99; border-radius: 14px; box-shadow: 0 12px 40px #000000ab; }
-  .primary {
-    border: none; width: 100%; border-radius: 12px; background: linear-gradient(#f08a34, #b9500f);
-    box-shadow: 0 5px 14px #000000ab, inset 0 1.5px #ffffff88, inset 0 -3px #00000044;
-    font: 800 23px Alegreya, Georgia, serif; color: #fff; display: flex; align-items: center; justify-content: center;
-    min-height: 50px; cursor: pointer; padding: 6px 14px;
-  }
-  .quiet {
-    border: none; border-radius: 8px; background: linear-gradient(#3b4048, #23272d);
-    box-shadow: 0 2px 6px #00000099, inset 0 1.5px #ffffff45;
-    font: 600 13px Inter, system-ui, sans-serif; color: #fff; display: flex; align-items: center; justify-content: center;
-    min-height: 32px; padding: 8px 14px; cursor: pointer;
-  }
-  .label { font: 600 12px Inter, system-ui, sans-serif; color: #e0e0e099; margin-bottom: 8px; }
-  h2 { font: 800 24px Alegreya, Georgia, serif; color: #f3ead0; }
-  .title { font: 700 52px Cinzel, Georgia, serif; color: #f3ead0; letter-spacing: 3px; text-shadow: 0 3px 14px #000; }
-  .cols { display: flex; gap: 20px; align-items: stretch; }
-  .new-game { width: 440px; padding: 22px 24px; }
-  .waiting-games { width: 340px; padding: 22px 24px; }
-  .row { display: flex; gap: 10px; }
-  .tile {
-    flex: 1; border: 1.5px solid #e0e0e026; border-radius: 10px; padding: 12px 14px; background: #ffffff08;
-    text-align: left; cursor: pointer; color: #e0e0e099; font: 500 12px Inter, system-ui, sans-serif;
-  }
-  .tile b { display: block; font: 800 19px Alegreya, Georgia, serif; color: #f3ead0; }
-  .tile span { font: 500 12px Inter, system-ui, sans-serif; color: #e0e0e099; }
-  .tile.on { border-color: #d9b56a; background: #c9a24a1f; }
-  .pips { float: right; display: flex; gap: 4px; margin-top: 3px; }
-  .pip {
-    width: 17px; height: 17px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-    font: 700 11px Inter, system-ui, sans-serif; color: #fff; border: 1px solid #00000055;
-  }
-  .pip-W { background: #d8c57a; color: #5b4d12; } .pip-U { background: #2f6fb2; } .pip-B { background: #4a4a52; }
-  .pip-R { background: #b23a2a; } .pip-G { background: #2e7d46; }
-  .game { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #e0e0e026; padding: 11px 0; }
-  .game b { font: 700 15px Inter, system-ui, sans-serif; letter-spacing: 2px; color: #f3ead0; display: block; }
-  .game span { font: 500 12px Inter, system-ui, sans-serif; color: #e0e0e099; }
-  .empty-waiting { font: 500 13px Inter, system-ui, sans-serif; color: #e0e0e099; padding: 11px 0; }
-  .wait-panel { width: 480px; padding: 28px 30px; text-align: center; }
-  .link {
-    margin: 16px 0; border: 1.5px solid #e0e0e040; border-radius: 8px; padding: 11px 12px;
-    font: 500 13px Inter, system-ui, sans-serif; color: #f3ead0; background: #0b0d10aa;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .wait-note { font: 500 14px Inter, system-ui, sans-serif; margin-top: 8px; color: #e0e0e0bf; }
-  .wait-line { margin-top: 16px; font: 500 13px Inter, system-ui, sans-serif; color: #e0e0e099; }
-  .dots { margin-bottom: 16px; }
-  .dots i { display: inline-block; width: 8px; height: 8px; background: #d9b56a; transform: rotate(45deg); margin: 0 6px; animation: diamond 1.2s infinite; }
-  .dots i:nth-child(2) { animation-delay: 0.2s; }
-  .dots i:nth-child(3) { animation-delay: 0.4s; }
-  @keyframes diamond { 0%, 100% { opacity: 0.25; } 20% { opacity: 1; } 40% { opacity: 0.25; } }
-  .closed-text { font: 500 14px Inter, system-ui, sans-serif; margin: 14px 0 20px; color: #e0e0e0bf; }
-  #toast {
-    position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 30; display: none;
-    background: #14181cf2; border: 1.5px solid #c9a24a99; border-radius: 20px; padding: 9px 20px;
-    font: 600 15px Inter, system-ui, sans-serif; color: #ffd98a; max-width: 92vw; text-align: center;
-  }
-  #lost {
-    position: fixed; inset: 0; z-index: 15; display: none; background: #00000073; pointer-events: auto;
-  }
-  #lost.show { display: block; }
-  #lost .pill {
-    position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); white-space: nowrap;
-    background: #14181cf2; border: 1.5px solid #c9a24a99; border-radius: 20px; padding: 10px 22px;
-    font: 600 15px Inter, system-ui, sans-serif; color: #ffd98a;
-  }
   #elements { position: fixed; inset: 0; z-index: 10; pointer-events: none; overflow: hidden; }
   #elements button {
     position: absolute; background: transparent; border: none; padding: 0; margin: 0; opacity: 0;
     pointer-events: none; -webkit-appearance: none; appearance: none;
   }
   #elements .zone { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
-  @media (max-width: 600px) {
-    .edge { inset: 5px; }
-    .screen-inner { justify-content: flex-start; margin: 0 auto; padding: 46px 16px 24px; gap: 22px; width: 100%; }
-    .title { font-size: 36px; }
-    .cols { flex-direction: column; width: 100%; gap: 14px; }
-    .new-game, .waiting-games, .wait-panel { width: 100%; padding: 18px; }
-    .quiet { min-height: 44px; font-size: 14px; }
-    .tile { padding: 14px 12px; }
-    .primary { min-height: 50px; }
-  }
 </style>
 </head>
 <body>
 <div id="loading">Loading…</div>
-<div class="edge"></div>
-
-<div id="screen-start" class="screen">
-  <div class="screen-inner">
-    <div class="title">VERDIGRIS</div>
-    <div class="cols">
-      <div class="panel new-game">
-        <h2 style="margin-bottom:16px">New game</h2>
-        <div class="label">Format</div>
-        <div class="row" id="format-tiles"></div>
-        <div class="label" style="margin-top:18px">Your deck</div>
-        <div class="row" id="deck-tiles"></div>
-        <button type="button" class="primary" style="margin-top:22px" data-action="create" aria-label="Create game">Create game</button>
-      </div>
-      <div class="panel waiting-games">
-        <h2 style="margin-bottom:14px">Waiting for a player</h2>
-        <div id="waiting-list"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="screen-waiting" class="screen">
-  <div class="screen-inner">
-    <div class="panel wait-panel">
-      <div class="dots"><i></i><i></i><i></i></div>
-      <h2>Waiting for the other player</h2>
-      <div class="wait-note">Send this link. Whoever opens it joins your game.</div>
-      <div class="link" id="wait-link"></div>
-      <button type="button" class="primary" data-action="copy" aria-label="Copy link"><span id="copy-label">Copy link</span></button>
-      <div class="wait-line" id="wait-line"></div>
-      <button type="button" class="quiet" style="margin:16px auto 0" data-action="back" aria-label="Back">Back</button>
-    </div>
-  </div>
-</div>
-
-<div id="screen-closed" class="screen">
-  <div class="screen-inner">
-    <div class="panel wait-panel">
-      <h2>Game closed</h2>
-      <div class="closed-text" id="closed-text"></div>
-      <button type="button" class="primary" data-action="back" aria-label="Back to the start page">Back to the start page</button>
-    </div>
-  </div>
-</div>
-
-<div id="lost"><div class="pill">Connection lost. Trying again…</div></div>
-<div id="toast" role="status"></div>
 <div id="elements"></div>
 <div id="game-state" hidden></div>
 
@@ -168,6 +37,8 @@
   let ws = null;
   let deliberateClose = false;
   let lastBoardJson = "";
+  let lastElements = [];
+  let lastLink = "";
   const now = () => performance.now();
 
   function drain() {
@@ -185,7 +56,14 @@
     ws = new WebSocket(scheme + location.host + basePath + "/socket");
     ws.binaryType = "arraybuffer";
     ws.onopen = () => { mod.online_socket_opened(now()); drain(); poll(); };
-    ws.onmessage = (event) => { mod.online_socket_message(new Uint8Array(event.data), now()); drain(); poll(); };
+    ws.onmessage = (event) => {
+      mod.online_socket_message(new Uint8Array(event.data), now());
+      drain();
+      poll();
+      // The gpui view redraws itself on the message; read its new
+      // elements once it had a frame to publish them.
+      requestAnimationFrame(() => requestAnimationFrame(() => poll()));
+    };
     ws.onclose = () => {
       if (deliberateClose) { deliberateClose = false; return; }
       mod.online_socket_closed(now()); poll();
@@ -200,30 +78,25 @@
     try { old.close(); } catch (_) {}
   }
 
+  // Copying runs from the waiting panel's click on the canvas: the
+  // click itself (via the canvas hit test below) calls this in the
+  // same task, so the browser's transient activation still counts.
+  // With the clipboard API it works on https and localhost; the
+  // fallback selects a filled textarea and uses execCommand.
   function doCopy(text) {
+    lastLink = text;
     const fallback = () => {
       let ok = false;
-      const linkEl = document.getElementById("wait-link");
       try {
-        const range = document.createRange();
-        range.selectNodeContents(linkEl);
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
         ok = document.execCommand("copy");
-        selection.removeAllRanges();
+        area.remove();
       } catch (_) { ok = false; }
-      if (!ok) {
-        try {
-          const area = document.createElement("textarea");
-          area.value = text;
-          area.style.position = "fixed"; area.style.opacity = "0";
-          document.body.appendChild(area);
-          area.select();
-          ok = document.execCommand("copy");
-          area.remove();
-        } catch (_) { ok = false; }
-      }
       if (!ok) mod.online_copy_failed();
       poll();
     };
@@ -245,7 +118,7 @@
     set("data-revision", state.revision);
     set("data-turn", state.turn);
     set("data-step", state.step);
-    set("data-life", (state.life || []).join(","));
+    set("data-life", (state.life || []).filter((v) => v !== null && v !== undefined).join(","));
     set("data-life-you", state.life_you);
     set("data-life-opponent", state.life_opponent);
     set("data-active-seat", state.active_seat);
@@ -258,7 +131,8 @@
   function renderElements(board) {
     const host = document.getElementById("elements");
     host.innerHTML = "";
-    for (const item of board.elements || []) {
+    lastElements = board.elements || [];
+    for (const item of lastElements) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.tabIndex = -1;
@@ -268,6 +142,10 @@
       if (item.owner) btn.dataset.owner = item.owner;
       btn.dataset.tapped = String(!!item.tapped);
       btn.dataset.attacking = String(!!item.attacking);
+      if (item.action) btn.dataset.action = item.action;
+      if (item.index !== null && item.index !== undefined) btn.dataset.index = String(item.index);
+      if (item.code) btn.dataset.code = item.code;
+      if (item.data_name) btn.dataset.name = item.data_name;
       if (item.rect) {
         btn.style.left = item.rect[0] + "px";
         btn.style.top = item.rect[1] + "px";
@@ -289,92 +167,22 @@
     }
   }
 
-  function renderStart(state) {
-    const formats = document.getElementById("format-tiles");
-    formats.innerHTML = "";
-    (state.formats || []).forEach((format, index) => {
-      const tile = document.createElement("button");
-      tile.type = "button";
-      tile.className = "tile" + (format.selected ? " on" : "");
-      tile.dataset.action = "format";
-      tile.dataset.index = String(index);
-      tile.setAttribute("aria-label", format.label);
-      tile.innerHTML = "<b></b><span></span>";
-      tile.querySelector("b").textContent = format.label;
-      tile.querySelector("span").textContent = format.sub;
-      formats.appendChild(tile);
-    });
-    const decks = document.getElementById("deck-tiles");
-    decks.innerHTML = "";
-    (state.decks || []).forEach((deck) => {
-      const tile = document.createElement("button");
-      tile.type = "button";
-      tile.className = "tile" + (deck.selected ? " on" : "");
-      tile.dataset.action = "deck";
-      tile.dataset.name = deck.name;
-      tile.setAttribute("aria-label", deck.name);
-      const pips = (deck.symbols || []).map((s) => `<span class="pip pip-${s}">${s}</span>`).join("");
-      tile.innerHTML = `<span class="pips">${pips}</span><b></b><span></span>`;
-      tile.querySelector("b").textContent = deck.name;
-      decks.appendChild(tile);
-    });
-    const list = document.getElementById("waiting-list");
-    list.innerHTML = "";
-    if (!state.waiting_games || state.waiting_games.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "empty-waiting";
-      empty.textContent = "No game is waiting. Create one.";
-      list.appendChild(empty);
-    } else {
-      for (const game of state.waiting_games) {
-        const row = document.createElement("div");
-        row.className = "game";
-        const text = document.createElement("div");
-        text.innerHTML = "<b></b><span></span>";
-        text.querySelector("b").textContent = game.code;
-        text.querySelector("span").textContent = game.format;
-        const join = document.createElement("button");
-        join.type = "button";
-        join.className = "quiet";
-        join.dataset.action = "join";
-        join.dataset.code = game.code;
-        join.setAttribute("aria-label", "Join " + game.code);
-        join.textContent = "Join";
-        row.appendChild(text);
-        row.appendChild(join);
-        list.appendChild(row);
-      }
-    }
-  }
-
   function apply(state) {
     if (state.store_seat) sessionStorage.setItem("verdigris-seat", JSON.stringify(state.store_seat));
     if (state.forget_seat) sessionStorage.removeItem("verdigris-seat");
     if (state.address) history.replaceState(null, "", basePath + state.address);
+    if (state.link) lastLink = state.link;
+    const node = document.getElementById("game-state");
+    node.dataset.connectionLost = String(!!state.connection_lost);
+    if (state.closed_text) node.dataset.closedText = state.closed_text;
+    else node.removeAttribute("data-closed-text");
     if (state.copy_text) doCopy(state.copy_text);
-    document.getElementById("screen-start").classList.toggle("show", state.screen === "start");
-    document.getElementById("screen-waiting").classList.toggle("show", state.screen === "waiting");
-    document.getElementById("screen-closed").classList.toggle("show", state.screen === "closed");
-    document.getElementById("lost").classList.toggle("show", !!state.connection_lost);
-    const toast = document.getElementById("toast");
-    if (state.toast && state.screen !== "board") {
-      toast.textContent = state.toast;
-      toast.style.display = "block";
-    } else {
-      toast.style.display = "none";
-    }
-    renderStart(state);
-    document.getElementById("wait-link").textContent = state.link || "";
-    document.getElementById("wait-line").textContent = state.waiting_line || "";
-    document.getElementById("copy-label").textContent = state.copy_label || "Copy link";
-    document.getElementById("closed-text").textContent = state.closed_text || "";
     setState(state.state);
     if (state.board) {
       const boardJson = JSON.stringify(state.board);
       if (boardJson !== lastBoardJson) {
         lastBoardJson = boardJson;
         renderElements(state.board);
-        window.dispatchEvent(new Event("resize"));
       }
     }
     if (state.reconnect) {
@@ -393,16 +201,29 @@
     drain();
   }
 
+  // A click on a screen button lands on the canvas (the elements are
+  // click-through). Hit-test the published rectangles here, in the
+  // click's own task, and call the same Rust functions the old
+  // panels used. Board clicks have no action and are left to gpui.
   document.addEventListener("click", (event) => {
-    const target = event.target.closest("[data-action]");
-    if (!target || !mod) return;
-    const action = target.dataset.action;
-    if (action === "format") mod.online_choose_format(Number(target.dataset.index));
-    else if (action === "deck") mod.online_choose_deck(target.dataset.name);
+    if (!mod) return;
+    const tag = (event.target && event.target.tagName) || "";
+    if (tag !== "CANVAS") return;
+    let hit = null;
+    for (const item of lastElements) {
+      if (!item.action || !item.rect) continue;
+      const [x, y, w, h] = item.rect;
+      if (event.clientX >= x && event.clientX < x + w && event.clientY >= y && event.clientY < y + h) hit = item;
+    }
+    if (!hit) return;
+    const action = hit.action;
+    if (action === "format") mod.online_choose_format(Number(hit.index || 0));
+    else if (action === "deck") mod.online_choose_deck(hit.data_name);
     else if (action === "create") mod.online_create_game();
-    else if (action === "join") mod.online_join_game(target.dataset.code);
+    else if (action === "join") mod.online_join_game(hit.code);
     else if (action === "copy") mod.online_copy_link(now());
     else if (action === "back") mod.online_back();
+    else return;
     drain();
     poll();
   });

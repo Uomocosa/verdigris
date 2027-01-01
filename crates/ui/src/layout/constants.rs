@@ -347,6 +347,14 @@ pub const PORTRAIT_MIDLINE_CENTRE_RIGHT_DISTANCE: f32 = 160.0;
 /// Design y of the portrait info and "New game" buttons, below the opponent's creatures.
 pub const PORTRAIT_MIDLINE_BUTTON_Y: f32 = 340.0;
 
+/// Design height of the portrait info, "New game" and "Concede" buttons: at a
+/// 390-wide phone (scale 0.4875) this is about 42 real pixels, at least 40.
+pub const PORTRAIT_MIDLINE_BUTTON_HEIGHT: f32 = 86.0;
+
+/// Design left edge of the portrait "New game" button, right of the square
+/// portrait info button with one gap between them.
+pub const PORTRAIT_NEW_GAME_BUTTON_X: f32 = 122.0;
+
 /// Design y of the midline, midway between the two creature rows.
 pub const MIDLINE_Y: f32 = 301.0;
 

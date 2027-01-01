@@ -64,5 +64,11 @@ mod tests {
         let _ = concede_button(Rc::new(|_, _, _| {}), &layout, false);
         let rect = super::BoardView::concede_rect(&layout);
         assert!(rect.y > new_game.y + new_game.height);
+        let phone = BoardLayout::from_viewport(390.0, 844.0);
+        let rect = super::BoardView::concede_rect(&phone);
+        assert!(
+            rect.height >= 40.0,
+            "the portrait Concede button is at least 40px: {rect:?}"
+        );
     }
 }

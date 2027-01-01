@@ -13,13 +13,14 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
     let (resolver, hovered, pressed) = BoardView::card_handlers(cx);
     let (on_pass, on_next, on_attack, on_confirm, on_new) = BoardView::button_handlers(cx);
     let (on_concede, on_move, on_damage, on_stack) = BoardView::move_handlers(cx);
-    let (width, height) = (
-        f32::from(window.viewport_size().width),
-        f32::from(window.viewport_size().height),
-    );
+    let viewport = window.viewport_size();
+    let (width, height) = (f32::from(viewport.width), f32::from(viewport.height));
     let layout = BoardLayout::from_viewport(width, height);
     view.sync_from_online();
     view.last_layout.clone_from(&layout);
+    if view.online_is_empty_table() {
+        return BoardView::online_empty_root(&layout, width, height, about.escape.clone());
+    }
     let (hidden, life, pulse_elapsed, life_elapsed) = view.expire_motion(width, height);
     BoardView::begin_motion_if_pending(view);
     let annotated = view.annotated_view();
@@ -49,12 +50,8 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
         BoardView::action_bar_for(view, &layout, on_pass, on_next, on_attack, on_confirm);
 
     let concede_armed = view.concede_armed();
-    let damage_left = view
-        .view
-        .moves
-        .iter()
-        .any(|candidate| candidate.kind == verdigris_server::MoveKind::Damage)
-        .then(|| view.damage_left());
+    let has_damage = view.view.moves.iter().any(|c| c.kind == verdigris_server::MoveKind::Damage);
+    let damage_left = has_damage.then(|| view.damage_left());
     let mut root = div()
         .size_full()
         .relative()
@@ -104,6 +101,9 @@ pub fn render(view: &mut BoardView, window: &Window, cx: &Context<BoardView>) ->
     root = root.children(BoardView::end_overlays(
         view, &layout, window, cx, &about, &first_run,
     ));
+    if view.is_online() {
+        root = root.children(BoardView::online_overlay(width, height));
+    }
     root
 }
 

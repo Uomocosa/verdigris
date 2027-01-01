@@ -51,22 +51,22 @@ pub fn ui_json(session: &mut Session) -> String {
     let is_lost = !session.is_connected
         && session.code.is_some()
         && matches!(session.screen, Screen::Board | Screen::Waiting);
-    let board = if session.screen == Screen::Board {
-        Some(json!({
-            "elements": session.board_elements.iter().map(|element| json!({
-                "name": element.name,
-                "place": element.place,
-                "card": element.card,
-                "owner": element.owner,
-                "tapped": element.is_tapped,
-                "attacking": element.is_attacking,
-                "rect": element.rect,
-            })).collect::<Vec<_>>(),
-            "zones": session.zones_json(),
-        }))
-    } else {
-        None
-    };
+    let board = Some(json!({
+        "elements": session.board_elements.iter().map(|element| json!({
+            "name": element.name,
+            "place": element.place,
+            "card": element.card,
+            "owner": element.owner,
+            "tapped": element.is_tapped,
+            "attacking": element.is_attacking,
+            "rect": element.rect,
+            "action": element.action,
+            "index": element.index,
+            "code": element.code,
+            "data_name": element.data_name,
+        })).collect::<Vec<_>>(),
+        "zones": session.zones_json(),
+    }));
     let link = session.code.as_ref().map(|code| format!("{}/game/{code}", session.base));
     let value = json!({
         "screen": screen_name,

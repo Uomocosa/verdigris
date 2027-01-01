@@ -57,6 +57,10 @@ pub fn publish_clickables(session: &mut Session, clickables: &[views::Clickable]
                 clickable.rect.width,
                 clickable.rect.height,
             ]),
+            action: None,
+            index: None,
+            code: None,
+            data_name: None,
         });
     }
     if elements != session.board_elements {

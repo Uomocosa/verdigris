@@ -4,6 +4,7 @@ use verdigris_rule_engine::turns;
 
 use crate::cards;
 use crate::layout;
+use crate::online;
 use crate::views::{self, CardClickResolver, CardClickTarget};
 use crate::{
     BoardLayout, BoardMotion, CardView, FlightMotion, LIST_LINE_HEIGHT, LifeMotion, MotionClock,
@@ -228,6 +229,7 @@ impl BoardView {
 #[atomic_delegates]
 impl BoardView {
     pub fn start_card_image_refresh(&mut self, cx: &Context<Self>) {}
+    pub fn start_online_notify(&mut self, cx: &Context<Self>) {}
     pub fn click_card(&mut self, target: &CardClickTarget, cx: &mut Context<Self>) {}
     pub fn activate_clickable(
         &mut self,
@@ -257,6 +259,7 @@ impl BoardView {
 impl BoardView {
     pub fn concede_armed(&mut self) -> bool { self.concede_until_us.is_some_and(|deadline| self.now_us() <= deadline) }
     #[must_use] pub fn is_online(&self) -> bool { self.source_kind == views::SourceKind::Online }
+    #[must_use] pub fn online_spacer(height: f32) -> gpui::AnyElement { gpui::div().w_full().h(gpui::px(height)).into_any_element() }
 }
 
 impl BoardView {
@@ -503,6 +506,94 @@ impl BoardView {
     pub(crate) fn corners(layout: &BoardLayout) -> gpui::AnyElement {}
     pub(crate) fn edge(layout: &BoardLayout) -> gpui::AnyElement {}
     pub(crate) fn mat(layout: &BoardLayout) -> gpui::AnyElement {}
+    pub(crate) fn online_is_empty_table(&self) -> bool {}
+    pub(crate) fn online_empty_root(
+        layout: &BoardLayout,
+        width: f32,
+        height: f32,
+        escape: views::KeyDownHandler,
+    ) -> gpui::Div {
+    }
+    pub(crate) fn online_snapshot() -> views::OnlineSnapshot {}
+    pub(crate) fn online_overlay(width: f32, height: f32) -> Option<gpui::AnyElement> {}
+    pub(crate) fn online_start_panel(
+        snapshot: &views::OnlineSnapshot,
+        width: f32,
+        height: f32,
+    ) -> (gpui::AnyElement, Vec<online::PageElement>) {
+    }
+    pub(crate) fn online_waiting_panel(
+        snapshot: &views::OnlineSnapshot,
+        width: f32,
+        height: f32,
+    ) -> (gpui::AnyElement, Vec<online::PageElement>) {
+    }
+    pub(crate) fn online_closed_panel(
+        snapshot: &views::OnlineSnapshot,
+        width: f32,
+        height: f32,
+    ) -> (gpui::AnyElement, Vec<online::PageElement>) {
+    }
+    pub(crate) fn online_panel(rect: layout::Rect) -> gpui::Div {}
+    pub(crate) fn online_primary_button(label: &str) -> gpui::AnyElement {}
+    pub(crate) fn online_quiet_button(label: &str, width: f32, height: f32) -> gpui::AnyElement {}
+    pub(crate) fn online_element(
+        name: &str,
+        action: &str,
+        rect: layout::Rect,
+        index: Option<u32>,
+        code: Option<String>,
+        data_name: Option<String>,
+    ) -> online::PageElement {
+    }
+    pub(crate) fn online_heading(text: &str) -> gpui::AnyElement {}
+    pub(crate) fn online_label(text: &str) -> gpui::AnyElement {}
+    pub(crate) fn online_tile(
+        label_text: &str,
+        sub: &str,
+        selected: bool,
+        symbols: &[String],
+        width: f32,
+        height: f32,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn online_start_layout(
+        snapshot: &views::OnlineSnapshot,
+        width: f32,
+        height: f32,
+    ) -> views::OnlineStartLayout {
+    }
+    pub(crate) fn online_tile_x(layout: &views::OnlineStartLayout, index: usize) -> f32 {}
+    pub(crate) fn online_start_elements(
+        snapshot: &views::OnlineSnapshot,
+        layout: &views::OnlineStartLayout,
+    ) -> Vec<online::PageElement> {
+    }
+    pub(crate) fn online_new_game_panel(
+        snapshot: &views::OnlineSnapshot,
+        layout: &views::OnlineStartLayout,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn online_games_panel(
+        snapshot: &views::OnlineSnapshot,
+        layout: &views::OnlineStartLayout,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn online_waiting_layout(width: f32, height: f32) -> views::OnlineWaitingLayout {}
+    pub(crate) fn online_centred(
+        text: &str,
+        height: f32,
+        size: f32,
+        colour: gpui::Hsla,
+        alegreya: bool,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn online_waiting_div(
+        snapshot: &views::OnlineSnapshot,
+        layout: &views::OnlineWaitingLayout,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn online_pill(text: &str, width: f32, x: f32, y: f32) -> gpui::AnyElement {}
     pub(crate) fn midline(layout: &BoardLayout) -> gpui::AnyElement {}
     pub(crate) fn table_image(path: &std::path::Path) -> Option<std::sync::Arc<gpui::RenderImage>> {
     }
@@ -871,6 +962,25 @@ mod tests {
         .collect();
         let scene = testing::preview_scene("board_view", Kind::App, elements);
         scene.run(&config).expect("board view PNG previews");
+    }
+
+    #[test]
+    fn online_screens_png_preview() {
+        let config = testing::preview_config(1280, 800);
+        let scene =
+            testing::preview_scene("online_screens", Kind::App, testing::online_screen_states());
+        scene.run(&config).expect("online screens PNG previews at 1280x800");
+    }
+
+    #[test]
+    fn online_screens_portrait_png_preview() {
+        let config = testing::preview_config(390, 844);
+        let scene = testing::preview_scene(
+            "online_screens_portrait",
+            Kind::App,
+            testing::online_screen_states(),
+        );
+        scene.run(&config).expect("online screens PNG previews at 390x844");
     }
 
     #[test]

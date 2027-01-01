@@ -6,6 +6,7 @@ use crate::online::{JoinState, Screen, StoredSeatAction};
 
 pub fn handle_server(session: &mut Session, message: ServerMessage, now_ms: u64) {
     session.now_ms = now_ms;
+    session.change_serial = session.change_serial.saturating_add(1);
     match message {
         ServerMessage::WaitingGames { games } => {
             let mut games = games;

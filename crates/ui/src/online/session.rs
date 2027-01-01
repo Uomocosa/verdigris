@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use atomic_delegate_macros::atomic_delegates;
 use verdigris_server::{ClientMessage, GameFormat, ServerMessage, View, WaitingGame};
 
+use crate::BoardView;
 use crate::StoredSeat;
 use crate::online::{
     Connect, JoinState, PageElement, RETRY_FIRST_MS, RETRY_LATER_MS, RETRY_SECOND_MS,
@@ -39,6 +40,10 @@ pub struct Session {
     pub join_state: JoinState,
     pub board_elements: Vec<PageElement>,
     pub last_poll: String,
+    pub change_serial: u64,
+    pub notified_serial: u64,
+    pub board_app: Option<gpui::AsyncApp>,
+    pub board_entity: Option<gpui::WeakEntity<BoardView>>,
 }
 
 impl Default for Session {
@@ -79,6 +84,10 @@ impl Session {
             join_state: JoinState::None,
             board_elements: Vec::new(),
             last_poll: String::new(),
+            change_serial: 0,
+            notified_serial: 0,
+            board_app: None,
+            board_entity: None,
         }
     }
 }
@@ -128,7 +137,7 @@ impl Session {
     pub fn ui_json(&mut self) -> String {}
 
     #[must_use]
-    pub fn state_json(&self) -> Option<serde_json::Value> {}
+    pub fn state_json(&self) -> serde_json::Value {}
 
     #[must_use]
     pub fn zones_json(&self) -> Vec<serde_json::Value> {}
@@ -137,9 +146,19 @@ impl Session {
     pub fn formats_json(&self) -> Vec<serde_json::Value> {}
 
     pub fn with_global<T>(work: impl FnOnce(&mut Session) -> T) -> T {}
+
+    pub fn register_board(&mut self, app: gpui::AsyncApp, entity: gpui::WeakEntity<BoardView>) {}
+
+    pub fn notify_board(&mut self) -> bool {}
 }
 
 impl Session {
+    pub fn publish_screen_elements(&mut self, elements: Vec<PageElement>) {
+        if self.board_elements != elements {
+            self.board_elements = elements;
+        }
+    }
+
     pub fn handle_bytes(&mut self, bytes: &[u8], now_ms: u64) {
         if let Some(message) = ServerMessage::from_bytes(bytes) {
             self.handle_server(message, now_ms);
@@ -147,6 +166,7 @@ impl Session {
     }
 
     pub fn choose_deck(&mut self, name: String) {
+        self.change_serial = self.change_serial.saturating_add(1);
         if self.decks.contains(&name) {
             self.deck = Some(name);
         }
@@ -198,7 +218,7 @@ mod tests {
     use verdigris_server::{ClientMessage, GameFormat, MagicMatch, ServerMessage, WaitingGame};
 
     use super::Session;
-    use crate::online::Screen;
+    use crate::online;
 
     #[test]
     fn test_usage() {
@@ -228,7 +248,7 @@ mod tests {
             },
             10,
         );
-        assert_eq!(session.screen, Screen::Waiting);
+        assert_eq!(session.screen, online::Screen::Waiting);
         let poll = session.ui_json();
         assert!(poll.contains("http://x.test/SECRET/game/K7QF"), "{poll}");
         assert!(poll.contains("\"store_seat\""), "{poll}");
@@ -242,7 +262,7 @@ mod tests {
         let view = game.view(0);
         let revision = view.revision;
         session.handle_server(ServerMessage::View(Box::new(view)), 30);
-        assert_eq!(session.screen, Screen::Board);
+        assert_eq!(session.screen, online::Screen::Board);
         assert_eq!(
             session.board_view().expect("a board view").revision,
             revision
@@ -287,7 +307,7 @@ mod tests {
             },
             5_100,
         );
-        assert_eq!(session.screen, Screen::Start);
+        assert_eq!(session.screen, online::Screen::Start);
         assert_eq!(session.code, None);
         assert!(session.ui_json().contains("\"forget_seat\":true"));
     }
@@ -308,7 +328,7 @@ mod tests {
             },
             10,
         );
-        assert_eq!(session.screen, Screen::Start);
+        assert_eq!(session.screen, online::Screen::Start);
         assert_eq!(session.toast.as_deref(), Some("That game is already full."));
         session.handle_server(
             ServerMessage::Closed {
@@ -316,10 +336,10 @@ mod tests {
             },
             20,
         );
-        assert_eq!(session.screen, Screen::Closed);
+        assert_eq!(session.screen, online::Screen::Closed);
         assert_eq!(session.closed_text.as_deref(), Some("The game crashed."));
         session.back();
-        assert_eq!(session.screen, Screen::Start);
+        assert_eq!(session.screen, online::Screen::Start);
         assert!(session.ui_json().contains("\"reconnect\":true"));
     }
 

@@ -3,6 +3,7 @@ use crate::online;
 
 pub const fn socket_closed(session: &mut Session, now_ms: u64) {
     session.now_ms = now_ms;
+    session.change_serial = session.change_serial.saturating_add(1);
     session.is_connected = false;
     session.connect = online::Connect::No;
     if session.code.is_some() && session.seat.is_some() {

@@ -16,6 +16,7 @@ mod motion_draw_engine;
 mod motion_kind;
 mod motion_land_engine;
 mod motion_life_engine;
+mod online_screen_states;
 mod playable_board_engine;
 mod preview_card_tap;
 mod preview_config;
@@ -52,6 +53,7 @@ pub use motion_life_engine::motion_life_engine;
 pub use stack_board::stack_board;
 pub use target_question_board::target_question_board;
 
+pub use online_screen_states::online_screen_states;
 pub use playable_board_engine::playable_board_engine;
 pub use preview_card_tap::PreviewCardTap;
 pub use preview_config::preview_config;

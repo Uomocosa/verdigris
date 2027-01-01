@@ -33,7 +33,10 @@ pub use basic::handlers::{
     CardClickResolver, CardClickTarget, ClickHandler, DamageResolver, DownloadModeHandler,
     HoverResolver, KeyDownHandler, MoveResolver, PressResolver, PressTarget, StackResolver,
 };
-pub use basic::structs::{AboutHandlers, Clickable, FirstRunHandlers};
+pub use basic::structs::{
+    AboutHandlers, Clickable, FirstRunHandlers, OnlineDeck, OnlineFormat, OnlineSnapshot,
+    OnlineStartLayout, OnlineWaitingGame, OnlineWaitingLayout,
+};
 pub use count_stack::CountStack;
 pub use download_choice::DownloadChoice;
 pub use first_run_dialog::FirstRunDialog;

@@ -29,24 +29,28 @@ pub fn online_start(base: String, link_code: String, stored_seat: String, now_ms
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn online_socket_opened(now_ms: f64) {
     Session::with_global(|session| session.socket_opened(now_ms as u64));
+    Session::with_global(|session| session.notify_board());
 }
 
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn online_socket_message(bytes: Vec<u8>, now_ms: f64) {
     Session::with_global(|session| session.handle_bytes(&bytes, now_ms as u64));
+    Session::with_global(|session| session.notify_board());
 }
 
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn online_socket_closed(now_ms: f64) {
     Session::with_global(|session| session.socket_closed(now_ms as u64));
+    Session::with_global(|session| session.notify_board());
 }
 
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn online_tick(now_ms: f64) {
     Session::with_global(|session| session.tick(now_ms as u64));
+    Session::with_global(|session| session.notify_board());
 }
 
 #[cfg(target_family = "wasm")]
@@ -73,42 +77,49 @@ pub fn online_choose_format(index: u32) {
         verdigris_server::GameFormat::OneVsOne
     };
     Session::with_global(|session| session.choose_format(format));
+    Session::with_global(|session| session.notify_board());
 }
 
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn online_choose_deck(name: String) {
     Session::with_global(|session| session.choose_deck(name));
+    Session::with_global(|session| session.notify_board());
 }
 
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn online_create_game() {
     Session::with_global(|session| session.create_game());
+    Session::with_global(|session| session.notify_board());
 }
 
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn online_join_game(code: String) {
     Session::with_global(|session| session.join_game(code));
+    Session::with_global(|session| session.notify_board());
 }
 
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn online_back() {
     Session::with_global(|session| session.back());
+    Session::with_global(|session| session.notify_board());
 }
 
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn online_copy_link(now_ms: f64) {
     Session::with_global(|session| session.copy_link(now_ms as u64));
+    Session::with_global(|session| session.notify_board());
 }
 
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn online_copy_failed() {
     Session::with_global(|session| session.copy_failed());
+    Session::with_global(|session| session.notify_board());
 }
 
 #[path = "__basic__/mod.rs"]
@@ -168,14 +179,17 @@ pub fn run() {
         let mut board_view = BoardView::online_board();
         #[cfg(not(target_family = "wasm"))]
         let mut board_view = BoardView::local_game();
-        let names: Vec<String> = board_view
-            .view
-            .players
-            .iter()
-            .flat_map(|seat| seat.library.iter().chain(seat.hand.iter()))
-            .map(|card| card.name().to_owned())
-            .collect();
-        cache.prefetch(&names);
+        #[cfg(not(target_family = "wasm"))]
+        {
+            let names: Vec<String> = board_view
+                .view
+                .players
+                .iter()
+                .flat_map(|seat| seat.library.iter().chain(seat.hand.iter()))
+                .map(|card| card.name().to_owned())
+                .collect();
+            cache.prefetch(&names);
+        }
         cx.set_global(cache);
         views::Fonts::register(cx);
         let bounds = Bounds::centered(None, size(px(1280.0), px(800.0)), cx);
@@ -188,6 +202,7 @@ pub fn run() {
                 cx.new(move |cx| {
                     board_view.is_first_run_open = is_first_run;
                     board_view.start_card_image_refresh(cx);
+                    board_view.start_online_notify(cx);
                     board_view
                 })
             },

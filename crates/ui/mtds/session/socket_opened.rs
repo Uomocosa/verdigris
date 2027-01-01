@@ -4,6 +4,7 @@ use verdigris_server::ClientMessage;
 
 pub fn socket_opened(session: &mut Session, now_ms: u64) {
     session.now_ms = now_ms;
+    session.change_serial = session.change_serial.saturating_add(1);
     session.is_connected = true;
     session.connect = Connect::No;
     session.retry_at_ms = None;

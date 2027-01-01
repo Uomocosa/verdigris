@@ -6,6 +6,7 @@ pub fn create_game(session: &mut Session) {
     if !session.is_connected || session.code.is_some() {
         return;
     }
+    session.change_serial = session.change_serial.saturating_add(1);
     session.join_state = online::JoinState::Creating;
     session.toast = None;
     session.outgoing.push_back(ClientMessage::CreateGame {

@@ -3,6 +3,7 @@ use crate::online;
 use verdigris_server::ClientMessage;
 
 pub fn join_game(session: &mut Session, code: String) {
+    session.change_serial = session.change_serial.saturating_add(1);
     if !session.is_connected || session.code.is_some() {
         return;
     }

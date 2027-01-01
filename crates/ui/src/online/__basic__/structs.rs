@@ -16,4 +16,8 @@ pub struct PageElement {
     pub is_tapped: bool,
     pub is_attacking: bool,
     pub rect: Option<[f32; 4]>,
+    pub action: Option<String>,
+    pub index: Option<u32>,
+    pub code: Option<String>,
+    pub data_name: Option<String>,
 }

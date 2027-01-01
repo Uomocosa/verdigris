@@ -1,7 +1,10 @@
 use crate::layout;
 
 pub fn info_button_rect(layout: &layout::BoardLayout) -> layout::Rect {
-    let side = layout::MIDLINE_BUTTON_HEIGHT * layout.scale;
+    let side = match layout.orientation {
+        layout::Orientation::Landscape => layout::MIDLINE_BUTTON_HEIGHT * layout.scale,
+        layout::Orientation::Portrait => layout::PORTRAIT_MIDLINE_BUTTON_HEIGHT * layout.scale,
+    };
     let (design_y, vertical) = match layout.orientation {
         layout::Orientation::Landscape => (layout::MIDLINE_Y, layout::VerticalAnchor::Centre),
         layout::Orientation::Portrait => (
@@ -42,6 +45,15 @@ mod tests {
         );
         let portrait = BoardLayout::from_viewport(800.0, 1280.0);
         let rect = info_button_rect(&portrait);
-        assert_eq!((rect.x, rect.y), (28.0, 340.0));
+        assert_eq!(
+            (rect.x, rect.y, rect.width, rect.height),
+            (28.0, 340.0, 86.0, 86.0)
+        );
+        let phone = BoardLayout::from_viewport(390.0, 844.0);
+        let rect = info_button_rect(&phone);
+        assert!(
+            rect.height >= 40.0,
+            "the portrait info button is at least 40px: {rect:?}"
+        );
     }
 }
