@@ -46,6 +46,10 @@ pub fn deck_condition_matches(
                 magic_vocabulary::terms::Characteristic::ManaValue => {
                     Some(i32::try_from(definition.front().cost.mana_value()).unwrap_or(i32::MAX))
                 }
+                magic_vocabulary::terms::Characteristic::Loyalty => definition
+                    .front()
+                    .loyalty
+                    .map(|loyalty| i32::try_from(loyalty).unwrap_or(i32::MAX)),
             });
             value.is_some_and(|value| comparison.holds(value))
         }

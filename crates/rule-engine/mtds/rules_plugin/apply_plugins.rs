@@ -64,7 +64,10 @@ pub fn apply_plugins(
                 let Some(placement) = plugins::RulePlacement::of(&id) else {
                     return Err(plugins::ApplyError::UnknownRule(id));
                 };
-                if placement.performed().is_none() && placement.game_only_cause().is_none() {
+                if placement.performed().is_none()
+                    && placement.game_only_cause().is_none()
+                    && placement.game_and_events().is_none()
+                {
                     return Err(plugins::ApplyError::NotReplaceable(id));
                 }
                 remove_rule(app, placement)?;

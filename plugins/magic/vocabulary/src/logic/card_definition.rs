@@ -125,8 +125,8 @@ impl CardDefinition {
     /// # Notes
     ///
     /// 306.5d loyalty abilities (rule 606) are not modelled yet: no loyalty ability can be
-    /// written on a card today. 306.8 damage to a planeswalker removing loyalty counters is
-    /// not modelled yet, and neither is the 704.5i state-based action for loyalty 0.
+    /// written on a card today. Damage removing loyalty counters (120.3c) and the 704.5i
+    /// state-based action for loyalty 0 are modelled.
     #[must_use]
     pub fn from_planeswalker(
         name: impl Into<terms::CardName>,

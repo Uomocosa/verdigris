@@ -20,6 +20,7 @@ pub struct Actor<'w, 's> {
     pub life_losses: MessageWriter<'w, Attempt<events::LoseLife>>,
     pub life_gains: MessageWriter<'w, Attempt<events::GainLife>>,
     pub wins: MessageWriter<'w, Attempt<events::WinGame>>,
+    pub counter_removals: MessageWriter<'w, Attempt<events::RemoveCounters>>,
     pub asks: MessageWriter<'w, actions::Ask>,
     pub performed: ResMut<'w, StateBasedActionsPerformed>,
     pub contents: Query<'w, 's, &'static zones::ZoneContents>,

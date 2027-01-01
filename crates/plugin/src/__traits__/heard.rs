@@ -1,4 +1,4 @@
-use magic_vocabulary::events::{GainLife, LoseGame, LoseLife, Mill, Tap, Untap};
+use magic_vocabulary::events::{DealDamage, GainLife, LoseGame, LoseLife, Mill, Tap, Untap};
 use magic_vocabulary::logic::ArgValue;
 use magic_vocabulary::logic::EventById;
 use magic_vocabulary::logic::event::Event as _;
@@ -66,6 +66,26 @@ impl Heard for Tap {
             _ => Self::ID,
         };
         Some(Self { permanent, cause })
+    }
+}
+
+impl Heard for DealDamage {
+    fn heard(event: &EventById) -> Option<Self> {
+        if event.id != Self::ID {
+            return None;
+        }
+        let source = event.arg(Self::SOURCE).and_then(ArgValue::entity)?;
+        let recipient = event.arg(Self::RECIPIENT).and_then(ArgValue::entity)?;
+        let cause = match event.arg(Self::CAUSE) {
+            Some(ArgValue::Event(cause)) => *cause,
+            _ => Self::ID,
+        };
+        Some(Self {
+            source,
+            recipient,
+            amount: event.amount()?,
+            cause,
+        })
     }
 }
 

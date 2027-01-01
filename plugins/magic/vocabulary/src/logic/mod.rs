@@ -72,6 +72,7 @@ pub mod mana_type;
 pub mod may_be_commander_with;
 pub mod may_be_turned_face_up;
 pub mod may_cast_from;
+pub mod object_counters;
 pub mod objects_group;
 pub mod outcome;
 pub mod permission;
@@ -183,6 +184,7 @@ pub use mana_type::ManaType;
 pub use may_be_commander_with::MayBeCommanderWith;
 pub use may_be_turned_face_up::MayBeTurnedFaceUp;
 pub use may_cast_from::MayCastFrom;
+pub use object_counters::{HasCounters, ObjectCounters};
 pub use objects_group::ObjectsGroup;
 pub use outcome::Outcome;
 pub use permission::{

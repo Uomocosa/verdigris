@@ -1,6 +1,7 @@
 use bevy::prelude::{App, Entity};
 
 use crate::cards;
+use crate::counters;
 use crate::damage;
 use crate::players;
 use crate::testing;
@@ -14,6 +15,7 @@ pub fn spawn_tapped_battlefield(
 ) {
     for definition in setup.tapped_battlefield.iter().cloned() {
         let is_token = definition.name.is_empty() || definition.name.ends_with(" Token");
+        let loyalty = definition.loyalty;
         let mut spawned = app.world_mut().spawn((
             definition,
             zones::InZone(battlefield),
@@ -23,6 +25,11 @@ pub fn spawn_tapped_battlefield(
             damage::Damage(0),
             cards::Tapped,
         ));
+        if let Some(loyalty) = loyalty {
+            let mut held = counters::Counters::default();
+            held.add(magic_vocabulary::LOYALTY, loyalty);
+            spawned.insert(held);
+        }
         if is_token {
             spawned.insert(cards::Token);
         }

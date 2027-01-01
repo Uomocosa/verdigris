@@ -41,7 +41,7 @@ pub use conditions::{
     by_ability, cards_in_hand, cards_in_library, cost_of, could_begin_to_cast, count, counters,
     damage, day_night_is, each, entering_choice, exactly, exiled_this_turn, forbid, greater_than,
     happened, has, has_keyword, has_priority, haunted_by, is, land_play_available, less_than, life,
-    linked_to, main_phase, mana_value, never, paid_with, points_to, power, related_to,
+    linked_to, loyalty, main_phase, mana_value, never, paid_with, points_to, power, related_to,
     represented_by_card, same_name_as, speed, stack_empty, step_is, tapped_creature_power,
     toughness, was_cast_from, zone_is,
 };

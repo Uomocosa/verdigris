@@ -64,11 +64,14 @@ body from memory or from a sketch.
    `Fn(&Events) -> R`, or `Fn(&Game, &Events) -> R`, where `R` is `Outcome` or
    `Result<Outcome, Waiting>`. The converted rules use exactly these: mill, tap and untap take their
    event by value, 119.3 takes `&Events` and puts its two private functions together with
-   `once_per` (each private function takes `&LoseLife` / `&GainLife`), and the others take `&Game`.
+   `once_per` (each private function takes `&LoseLife` / `&GainLife`), 120.3c takes `(&Game,
+   &Events)` and reads its `DealDamage` events with `once_per`, and the others take `&Game`.
+   A `(&Game, &Events)` rule also gets those events natively (`game_and_events_rule` beside
+   `game_rule`/`event_rule`) and from WASM, without writing a second `Did` for them.
    A `Did<…>`, `Attempt<…>` or `Vec<…>` parameter has no converted example yet: if a rule seems to
    need one, that is a missing word to show the user (step 3 below), not a shape to invent in the
    rule file. A per-event rule also needs its event in `crates/plugin/src/__traits__/heard.rs`
-   (`Mill`, `LoseLife`, `GainLife`, `Tap`, `Untap`, `LoseGame` today); an event that is not heard needs that
+   (`Mill`, `LoseLife`, `GainLife`, `Tap`, `Untap`, `LoseGame`, `DealDamage` today); an event that is not heard needs that
    word first, shown to the user like any new word.
 6. **A rule says what happens; the engine does it.** No queries, commands, logs or bookkeeping.
 7. **No card, keyword or special case by name in a general rule.** It belongs to that card or keyword.
@@ -100,6 +103,7 @@ Cite these files; their signatures are the example, not a sketch to copy by hand
 | Rule | File | Receives | Returns |
 |---|---|---|---|
 | 119.3 life loss | `plugins/magic/rules/__comprehensive_rules__/r119_3_life_loss.rs` | `&Events` | `Outcome` |
+| 120.3c damage to a planeswalker | `plugins/magic/rules/__comprehensive_rules__/r120_3c_damage_to_a_planeswalker.rs` | `(&Game, &Events)` | `Outcome` |
 | 507.1 defending player | `plugins/magic/rules/__comprehensive_rules__/r507_1_choose_defending_player.rs` | `&Game` | `Result<Outcome, Waiting>` |
 | 701.17a mill | `plugins/magic/rules/__comprehensive_rules__/r701_17a_mill.rs` | `Mill` | `Outcome` |
 | 701.26a tap | `plugins/magic/rules/__comprehensive_rules__/r701_26a_tap.rs` | `Tap` | `Outcome` |
@@ -107,6 +111,7 @@ Cite these files; their signatures are the example, not a sketch to copy by hand
 | 704.5a zero life | `plugins/magic/rules/__comprehensive_rules__/r704_5a_zero_life.rs` | `&Game` | `Outcome` |
 | 704.5c poison | `plugins/magic/rules/__comprehensive_rules__/r704_5c_poison.rs` | `&Game` | `Outcome` |
 | 704.5f zero toughness | `plugins/magic/rules/__comprehensive_rules__/r704_5f_zero_toughness.rs` | `&Game` | `Outcome` |
+| 704.5i zero loyalty | `plugins/magic/rules/__comprehensive_rules__/r704_5i_zero_loyalty.rs` | `&Game` | `Outcome` |
 | 704.5j legend rule | `plugins/magic/rules/__comprehensive_rules__/r704_5j_legend_rule.rs` | `&Game` | `Result<Outcome, Waiting>` |
 | 704.5k world rule | `plugins/magic/rules/__comprehensive_rules__/r704_5k_world_rule.rs` | `&Game` | `Outcome` |
 
@@ -117,7 +122,10 @@ Words these rules use, all of which exist today (check before using any word a s
 constants `TAPPED` and `DEFENDING_PLAYER_STATE` in `constants.rs` — the state word is the constant,
 never a Filter, and the defending-player state is not called `DEFENDING_PLAYER` (that name is taken).
 Life goes through `player.life().decrease(amount)` / `.increase(amount)`
-(`plugins/magic/vocabulary/src/logic/player_life.rs`). A player question is `choose` on the player
+(`plugins/magic/vocabulary/src/logic/player_life.rs`); an object's counters go through
+`object.counters(KIND).decrease(amount)`, carried out as `Attempt<RemoveCounters>`
+(`plugins/magic/vocabulary/src/logic/object_counters.rs`), and loyalty is the
+characteristic `loyalty()` beside `power()`/`toughness()`. A player question is `choose` on the player
 (or on an optional player) asked with `game.ask(...)`; grouping is `group_by(...)`, and putting
 objects somewhere is `put(...).into(...)` with `top(...).of(...)` for the top of a zone. `Events`
 gives `once_per(...)` for "this function, once per event of its kind" (`crates/plugin/src/events.rs`).
@@ -192,7 +200,10 @@ follow the same list once per rule.
    `crates/rule-engine/src/plugins/__bevy_systems__/untap_system.rs`); an `&Events` life rule through
    `life_rule(...)` in the same pipeline file; a state-based `&Game` rule through `game_rule(...)`
    in `crates/rule-engine/mtds/rules_plugin/add_state_based_systems.rs`; a step-started `&Game` rule
-   through `step_rule(...)` in `crates/rule-engine/mtds/rules_plugin/add_step_started_systems.rs`.
+   through `step_rule(...)` in `crates/rule-engine/mtds/rules_plugin/add_step_started_systems.rs`;
+   a `(&Game, &Events)` rule through `game_and_events_rule(...)` beside `game_rule(...)` (120.3c in
+   `crates/rule-engine/mtds/rules_plugin/resolution_setup_pipeline.rs`), which reads the events
+   from `Resolve<E>` and writes no `Did<E>` of its own.
    Do not invent a new registration site or a new wrapper for a conversion.
 6. **Test it from WASM**: the rule file keeps (or gains) a test that replaces the rule with the
    built guest — `MockGame::builder().plugins(&[wasm_plugin])` with `replace_with_wasm("<CR id>",

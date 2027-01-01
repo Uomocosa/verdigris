@@ -26,6 +26,11 @@ pub fn replace_with_wasm(rules: &mut plugins::PluginRules, id: &str, wasm: &[u8]
                 plugins::RuleCarry::StateBased(cause) => {
                     plugins::PluginRules::install_game_wasm(app, schedule, set, &owned_id, cause);
                 }
+                plugins::RuleCarry::GameAndEvents(cause, event) => {
+                    plugins::PluginRules::install_game_and_events_wasm(
+                        app, schedule, set, &owned_id, cause, event,
+                    );
+                }
                 plugins::RuleCarry::AtStepStart(cause, step) => {
                     plugins::PluginRules::install_step_wasm(
                         app, schedule, set, &owned_id, cause, step,

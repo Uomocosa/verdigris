@@ -55,6 +55,11 @@ pub const fn toughness() -> terms::Characteristic {
 }
 
 #[must_use]
+pub const fn loyalty() -> terms::Characteristic {
+    terms::Characteristic::Loyalty
+}
+
+#[must_use]
 pub fn name_is(name: &str) -> logic::Condition {
     logic::Condition::NameIs(terms::CardName(name.to_owned()))
 }

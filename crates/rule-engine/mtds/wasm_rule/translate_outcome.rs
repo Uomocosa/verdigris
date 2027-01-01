@@ -31,6 +31,7 @@ pub fn translate_outcome(wasm: &plugins::WasmRule, outcome: &Outcome) -> Result<
                         | magic_vocabulary::events::LoseLife::ID
                         | magic_vocabulary::events::GainLife::ID
                         | magic_vocabulary::events::WinGame::ID
+                        | magic_vocabulary::events::RemoveCounters::ID
                 ) {
                     return Err(format!(
                         "{} wasm rule: the guest named unknown event {:?}: refused",

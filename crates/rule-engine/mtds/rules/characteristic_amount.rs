@@ -38,11 +38,14 @@ pub fn characteristic_amount<E: Event>(
     if characteristic == terms::Characteristic::ManaValue {
         return answers.characteristics(entity, true).mana_value;
     }
+    if characteristic == terms::Characteristic::Loyalty {
+        return answers.characteristics(entity, true).loyalty.unwrap_or(0);
+    }
     answers.characteristics(entity, true).power_toughness.map_or(0, |power_toughness| {
         let found = match characteristic {
             terms::Characteristic::Power => power_toughness.power,
             terms::Characteristic::Toughness => power_toughness.toughness,
-            terms::Characteristic::ManaValue => 0,
+            terms::Characteristic::ManaValue | terms::Characteristic::Loyalty => 0,
         };
         u32::try_from(found).unwrap_or(0)
     })

@@ -52,6 +52,7 @@ mod tests {
             keywords: Vec::new(),
             power: Some(2),
             toughness: Some(2),
+            loyalty: None,
             world_since: None,
         };
         let bears = Permanent {
@@ -67,13 +68,41 @@ mod tests {
             keywords: Vec::new(),
             power: Some(2),
             toughness: Some(0),
+            loyalty: None,
+            world_since: None,
+        };
+        let beleren = Permanent {
+            handle: 12,
+            names: vec![CardName::from("Space Beleren")],
+            controller: 1,
+            owner: 1,
+            face_down: false,
+            types: vec![CardType::Planeswalker],
+            supertypes: Vec::new(),
+            subtypes: Vec::new(),
+            colors: Vec::new(),
+            keywords: Vec::new(),
+            power: None,
+            toughness: None,
+            loyalty: Some(0),
             world_since: None,
         };
         let game = Game {
-            permanents: vec![legendary, bears],
+            permanents: vec![legendary, bears, beleren],
             ..Game::default()
         };
-        assert_eq!(all(&game, permanent()).len(), 2);
+        assert_eq!(all(&game, permanent()).len(), 3);
+        assert_eq!(
+            all(
+                &game,
+                magic_vocabulary::card_text::planeswalker()
+                    & magic_vocabulary::card_text::loyalty()
+                        .is(magic_vocabulary::card_text::exactly(0))
+            )
+            .len(),
+            1,
+            "306.5: a non-planeswalker has no loyalty to be exactly 0"
+        );
         let legends = all(&game, permanent() & LEGENDARY);
         assert_eq!(legends.len(), 1);
         assert_eq!(legends.first().map(|card| card.name().names.len()), Some(1));

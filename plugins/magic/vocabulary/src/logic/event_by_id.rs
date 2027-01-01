@@ -34,6 +34,36 @@ impl EventById {
         }
     }
 
+    /// Removing `amount` counters of `kind` from `recipient` (122.3).
+    #[must_use]
+    pub fn remove_counters(
+        recipient: bevy::prelude::Entity,
+        kind: terms::CounterId,
+        amount: u32,
+    ) -> Self {
+        Self {
+            id: events::RemoveCounters::ID,
+            args: vec![
+                (
+                    events::RemoveCounters::RECIPIENT,
+                    logic::ArgValue::Entity(recipient),
+                ),
+                (
+                    events::RemoveCounters::KIND,
+                    logic::ArgValue::Counter(kind),
+                ),
+                (
+                    events::RemoveCounters::AMOUNT,
+                    logic::ArgValue::Amount(amount),
+                ),
+                (
+                    events::RemoveCounters::CAUSE,
+                    logic::ArgValue::Event(events::RemoveCounters::ID),
+                ),
+            ],
+        }
+    }
+
     /// The value of one named argument, if the event carries it.
     #[must_use]
     pub fn arg(&self, id: terms::ArgId) -> Option<&logic::ArgValue> {

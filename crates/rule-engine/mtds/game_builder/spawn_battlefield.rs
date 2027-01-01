@@ -1,6 +1,7 @@
 use bevy::prelude::{App, Entity};
 
 use crate::cards;
+use crate::counters;
 use crate::damage;
 use crate::players;
 use crate::testing;
@@ -17,6 +18,7 @@ pub fn spawn_battlefield(
     for definition in setup.battlefield.iter().flatten().cloned() {
         let is_token = definition.name.is_empty() || definition.name.ends_with(" Token");
         let name = definition.name.clone();
+        let loyalty = definition.loyalty;
         let mut spawned = app.world_mut().spawn((
             definition,
             zones::InZone(battlefield),
@@ -25,6 +27,11 @@ pub fn spawn_battlefield(
             cards::EnteredUnder(player),
             damage::Damage(0),
         ));
+        if let Some(loyalty) = loyalty {
+            let mut held = counters::Counters::default();
+            held.add(magic_vocabulary::LOYALTY, loyalty);
+            spawned.insert(held);
+        }
         spawned_cards.push((name, spawned.id()));
         if is_token {
             spawned.insert(cards::Token);
@@ -34,6 +41,7 @@ pub fn spawn_battlefield(
         let owner = entities.get(owner_seat.saturating_sub(1)).copied().unwrap_or(player);
         let is_token = definition.name.is_empty() || definition.name.ends_with(" Token");
         let name = definition.name.clone();
+        let loyalty = definition.loyalty;
         let mut spawned = app.world_mut().spawn((
             definition,
             zones::InZone(battlefield),
@@ -42,6 +50,11 @@ pub fn spawn_battlefield(
             cards::EnteredUnder(player),
             damage::Damage(0),
         ));
+        if let Some(loyalty) = loyalty {
+            let mut held = counters::Counters::default();
+            held.add(magic_vocabulary::LOYALTY, loyalty);
+            spawned.insert(held);
+        }
         spawned_cards.push((name, spawned.id()));
         if is_token {
             spawned.insert(cards::Token);

@@ -13,5 +13,6 @@ pub enum RuleCarry {
     Performed(&'static str),
     StateBased(&'static str),
     AtStepStart(&'static str, Step),
+    GameAndEvents(&'static str, &'static str),
     Generic,
 }

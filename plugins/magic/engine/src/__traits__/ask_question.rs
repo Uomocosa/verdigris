@@ -162,6 +162,7 @@ mod tests {
             keywords: Vec::new(),
             power: Some(2),
             toughness: Some(2),
+            loyalty: None,
             world_since: None,
         };
         let mut game = Game {
@@ -310,6 +311,7 @@ mod tests {
             keywords: Vec::new(),
             power: Some(2),
             toughness: Some(2),
+            loyalty: None,
             world_since: None,
         };
         let mut game = Game {

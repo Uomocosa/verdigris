@@ -101,6 +101,16 @@ impl PluginRules {
     ) {
     }
 
+    pub(crate) fn install_game_and_events_wasm(
+        app: &mut App,
+        schedule: plugins::RuleSchedule,
+        set: &'static str,
+        guest_id: &str,
+        cause: &'static str,
+        event: &str,
+    ) {
+    }
+
     pub(crate) fn install_step_wasm(
         app: &mut App,
         schedule: plugins::RuleSchedule,

@@ -1,9 +1,20 @@
+use std::collections::HashMap;
+
+use bevy::prelude::Entity;
+
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::plugins;
 
 pub type Plugin = fn(&mut plugins::PluginRules);
+
+pub type GameRuleState = (
+    HashMap<Entity, u32>,
+    HashMap<u32, Entity>,
+    u32,
+    Vec<plugins::PendingQuestion>,
+);
 
 pub type CarriedOutcome = (
     magic_vocabulary::logic::Outcome,

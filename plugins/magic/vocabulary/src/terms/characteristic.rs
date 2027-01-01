@@ -16,6 +16,11 @@ pub enum Characteristic {
     /// 202.3. The mana value of an object is a number equal to the total amount of mana in its
     /// mana cost, regardless of color.
     ManaValue,
+    /// 306.5. Loyalty is a characteristic only planeswalkers have.
+    ///
+    /// 306.5c The loyalty of a planeswalker on the battlefield is equal to the number of
+    /// loyalty counters on it.
+    Loyalty,
 }
 
 #[rustfmt::skip]

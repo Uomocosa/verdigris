@@ -21,5 +21,6 @@ pub struct Permanent {
     pub keywords: Vec<terms::KeywordId>,
     pub power: Option<i32>,
     pub toughness: Option<i32>,
+    pub loyalty: Option<u32>,
     pub world_since: Option<u64>,
 }

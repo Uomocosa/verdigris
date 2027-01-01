@@ -29,11 +29,13 @@ pub fn translate_pick_characteristic(
         rules::Characteristic::Power => "Power",
         rules::Characteristic::Toughness => "Toughness",
         rules::Characteristic::ManaValue => "ManaValue",
+        rules::Characteristic::Loyalty => "Loyalty",
     };
     let other_name = match of.characteristic {
         rules::Characteristic::Power => "Power",
         rules::Characteristic::Toughness => "Toughness",
         rules::Characteristic::ManaValue => "ManaValue",
+        rules::Characteristic::Loyalty => "Loyalty",
     };
     let translated = vec![
         Literal::Pos(Atom {

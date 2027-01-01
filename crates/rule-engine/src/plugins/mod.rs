@@ -27,7 +27,8 @@ pub use basic::structs::Seen;
 pub(crate) use basic::type_aliases::CarriedOutcome;
 pub use basic::type_aliases::Plugin;
 pub(crate) use basic::type_aliases::{
-    BattlefieldPermanents, DidWriter, LifeGains, LifeLosses, ResolveReader, TappedQuery,
+    BattlefieldPermanents, DidWriter, GameRuleState, LifeGains, LifeLosses, ResolveReader,
+    TappedQuery,
 };
 pub use depth_guard::DepthGuard;
 pub use depth_limited_deserializer::{DepthLimitedDeserializer, MAX_DEPTH};

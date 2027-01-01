@@ -13,11 +13,11 @@ pub use crate::logic::{
     CardRequest, Cards, CastPrototyped, Choose, Chooser, Comparison, ComponentIdentity,
     ComponentRef, Condition, Controllers, Cost, Counters, Damage, Dealt, Definition, DefinitionRef,
     Designations, Effect, EffectiveColors, EntityComponent, Event, EventArgs, EventPattern,
-    EventRule, Filter, Forbidden, ForbiddenEventRule, Gets, Groups, HookEvent, Hooked, Keyword,
-    KeywordRuleChange, LandType, LandsPlayedThisTurn, Limit, Mana, ManaFromSymbolError, ManaType,
-    MayBeTurnedFaceUp, ObjectsGroup, Outcome, Phase, PlayerQuestion, Players, PlayersGroup, Put,
-    PutArg, PutObjects, Question, RatherThan, RestrictionId, State, Step, TokenDefinition, Top,
-    TurnOrder, TypeLine, ValueRule, Would, You,
+    EventRule, Filter, Forbidden, ForbiddenEventRule, Gets, Groups, HasCounters, HookEvent, Hooked,
+    Keyword, KeywordRuleChange, LandType, LandsPlayedThisTurn, Limit, Mana, ManaFromSymbolError,
+    ManaType, MayBeTurnedFaceUp, ObjectCounters, ObjectsGroup, Outcome, Phase, PlayerQuestion,
+    Players, PlayersGroup, Put, PutArg, PutObjects, Question, RatherThan, RestrictionId, State,
+    Step, TokenDefinition, Top, TurnOrder, TypeLine, ValueRule, Would, You,
 };
 pub use crate::terms;
 pub use crate::terms::arg_ref::{

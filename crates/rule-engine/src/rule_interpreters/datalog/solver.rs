@@ -1499,6 +1499,34 @@ impl Solver {
     }
 }
 
+impl Solver {
+    pub(crate) fn loyalty_fact(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
+        if let Some(loyalty) = answers.characteristics(entity, true).loyalty {
+            let _ = facts.add(
+                Self::CHARACTERISTIC,
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Sym("Loyalty"),
+                    Value::Int(i64::from(loyalty)),
+                ],
+            );
+        }
+    }
+
+    pub(crate) fn considered_loyalty_fact(facts: &mut Facts, card: Entity, loyalty: Option<u32>) {
+        if let Some(loyalty) = loyalty {
+            let _ = facts.add(
+                Self::CONSIDERED_CHARACTERISTIC,
+                vec![
+                    Value::Entity(card.to_bits()),
+                    Value::Sym("Loyalty"),
+                    Value::Int(i64::from(loyalty)),
+                ],
+            );
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use magic_vocabulary::logic::ComponentIdentity;
@@ -1524,8 +1552,10 @@ mod tests {
     use crate::testing::P2;
     use crate::testing::TestResult;
     use crate::testing::WALKING_CORPSE;
+    use bevy::prelude::Entity;
     use frogmyr::Facts;
     use frogmyr::Rel;
+    use frogmyr::Term;
     use frogmyr::Value;
 
     #[test]
@@ -1612,6 +1642,52 @@ mod tests {
             );
         })
         .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn loyalty_facts_name_the_planeswalkers_loyalty() -> TestResult {
+        use crate::testing::SPACE_BELEREN;
+
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([SPACE_BELEREN]), P2]);
+        let [beleren] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPACE_BELEREN)?;
+        game.pass_priority()?;
+        let _ = game.read_rules(|answers, _legal| {
+            let mut facts = Facts::default();
+            Solver::loyalty_fact(&answers.rules, &mut facts, *beleren);
+            assert!(facts.contains(
+                &Solver::CHARACTERISTIC,
+                &[
+                    Value::Entity(beleren.to_bits()),
+                    Value::Sym("Loyalty"),
+                    Value::Int(3),
+                ]
+            ));
+        });
+        let card = Entity::from_bits(7);
+        let mut facts = Facts::default();
+        Solver::considered_loyalty_fact(&mut facts, card, Some(3));
+        assert!(facts.contains(
+            &Solver::CONSIDERED_CHARACTERISTIC,
+            &[
+                Value::Entity(card.to_bits()),
+                Value::Sym("Loyalty"),
+                Value::Int(3)
+            ]
+        ));
+        let mut facts = Facts::default();
+        Solver::considered_loyalty_fact(&mut facts, card, None);
+        assert_eq!(
+            facts.matching(
+                &Solver::CONSIDERED_CHARACTERISTIC,
+                &[
+                    Term::Val(Value::Entity(card.to_bits())),
+                    Term::Val(Value::Sym("Loyalty")),
+                    Term::Var("N"),
+                ]
+            ),
+            Vec::<&Vec<Value>>::new()
+        );
         Ok(())
     }
 }

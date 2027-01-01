@@ -41,6 +41,7 @@ pub mod may_cast_from;
 pub mod may_pay;
 pub mod modification;
 pub mod move_to_zone;
+pub mod object_counters;
 pub mod objects_group;
 pub mod outcome;
 pub mod owned_zone_name;

@@ -81,6 +81,12 @@ const PLACEMENTS: &[PlacementRow] = &[
         &[("120.3a", RuleSchedule::Update)],
     ),
     (
+        "120.3c",
+        RuleSchedule::Update,
+        RuleCarry::GameAndEvents("120.3c/damage-to-a-planeswalker", "damage"),
+        &[("120.3c", RuleSchedule::Update)],
+    ),
+    (
         "120.3e",
         RuleSchedule::Update,
         RuleCarry::Generic,
@@ -758,6 +764,12 @@ const PLACEMENTS: &[PlacementRow] = &[
         &[("122.3", RuleSchedule::StateBasedActions)],
     ),
     (
+        "704.5i",
+        RuleSchedule::StateBasedActions,
+        RuleCarry::StateBased("704.5i/zero-loyalty"),
+        &[("704.5i", RuleSchedule::StateBasedActions)],
+    ),
+    (
         "704.5j",
         RuleSchedule::StateBasedActions,
         RuleCarry::StateBased("704.5j/legend-rule"),
@@ -1121,10 +1133,23 @@ impl RulePlacement {
         matching > 0
     }
 
+    pub const fn game_and_events(&self) -> Option<(&'static str, &'static str)> {
+        match self.carry {
+            RuleCarry::GameAndEvents(cause, event) => Some((cause, event)),
+            RuleCarry::Performed(_)
+            | RuleCarry::StateBased(_)
+            | RuleCarry::AtStepStart(_, _)
+            | RuleCarry::Generic => None,
+        }
+    }
+
     pub const fn performed(&self) -> Option<&'static str> {
         match self.carry {
             RuleCarry::Performed(event) => Some(event),
-            RuleCarry::StateBased(_) | RuleCarry::AtStepStart(_, _) | RuleCarry::Generic => None,
+            RuleCarry::StateBased(_)
+            | RuleCarry::AtStepStart(_, _)
+            | RuleCarry::GameAndEvents(_, _)
+            | RuleCarry::Generic => None,
         }
     }
 
@@ -1137,7 +1162,7 @@ impl RulePlacement {
             {
                 Some(self.id)
             }
-            RuleCarry::Performed(_) | RuleCarry::Generic => None,
+            RuleCarry::Performed(_) | RuleCarry::GameAndEvents(_, _) | RuleCarry::Generic => None,
         }
     }
 }

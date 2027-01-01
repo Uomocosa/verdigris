@@ -13,6 +13,7 @@ pub fn add_state_based_systems(app: &mut App) {
         (
             Rule("704.5f"),
             Rule("122.3"),
+            Rule("704.5i"),
             Rule("704.5j"),
             Rule("704.5k"),
             Rule("704.5a"),
@@ -22,7 +23,8 @@ pub fn add_state_based_systems(app: &mut App) {
     app.add_systems(
         StateBasedActions,
         (
-            plugins::bevy_systems::ingest_answered::ingest_answered,
+            (
+                plugins::bevy_systems::ingest_answered::ingest_answered,
             plugins::bevy_systems::game_rule::game_rule(
                 magic_rules::comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
                 "704.5f/zero-toughness",
@@ -35,7 +37,16 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r122_3_remove_counters::r122_3_remove_counters()
                 .in_set(Rule("122.3")),
             plugins::bevy_systems::game_rule::game_rule(
-                magic_rules::comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule,
+                magic_rules::comprehensive_rules::r704_5i_zero_loyalty::r704_5i_zero_loyalty,
+                "704.5i/zero-loyalty",
+                "704.5i",
+            )
+            .in_set(Rule("704.5i")),
+            )
+            .chain(),
+            (
+                plugins::bevy_systems::game_rule::game_rule(
+                    magic_rules::comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule,
                 "704.5j/legend-rule",
                 "704.5j",
             )
@@ -68,6 +79,8 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r903_10a_commander_damage::r903_10a_commander_damage().in_set(Rule("903.10a")),
             comprehensive_rules::r903_9a_commander_returns_to_command_zone::r903_9a_commander_returns_to_command_zone().in_set(Rule("903.9a")),
             comprehensive_rules::r704_5u_sector_designations::r704_5u_sector_designations().in_set(Rule("704.5u")),
+            )
+            .chain(),
         )
             .chain(),
     );
@@ -114,7 +127,7 @@ mod tests {
         );
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
-            Some(27)
+            Some(28)
         );
         assert_eq!(
             app.get_schedule(TriggerStack).map(Schedule::systems_len),

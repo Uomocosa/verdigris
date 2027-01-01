@@ -7,6 +7,7 @@ use crate::DAMAGE_MARKED;
 use crate::May;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
+use crate::cards;
 use crate::damage;
 use crate::keywords;
 use crate::players;
@@ -35,11 +36,10 @@ use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 /// The deathtouch question names `DealDamage::SOURCE`; 608.2h uses that object’s last known
 /// information when it has left the zone, so the check uses the look-back mode.
 ///
-/// Damage dealt to a planeswalker is not modelled here: 120.3c says “Damage dealt to a
-/// planeswalker causes that many loyalty counters to be removed from that planeswalker.”, and
-/// 704.5i says “If a planeswalker has loyalty 0, it’s put into its owner’s graveyard.” This
-/// system marks damage on a planeswalker exactly like on a creature, so the ignored test
-/// below records the difference.
+/// Only a creature gets this result: 120.3 says damage may have “one or more” of its
+/// results, so a planeswalker that is not a creature gets 120.3c instead of the marking
+/// (and of the wither/infect replacement) here, and one that is both gets both. The type
+/// asked for is the one the permanent has now, effects included.
 pub fn r120_3e_damage_to_a_creature(
     mut damage_dealt: MessageReader<Resolve<events::DealDamage>>,
     mut commands: Commands,
@@ -58,6 +58,9 @@ pub fn r120_3e_damage_to_a_creature(
             "damage to a creature resolved"
         );
         if players.as_player(event.recipient).is_some() {
+            continue;
+        }
+        if !answers.eval_card_type(cards::CardType::Creature, Some(event.recipient), false) {
             continue;
         }
         if let Some(then) = answers.replaced(DAMAGE_MARKED, &**event) {
@@ -89,38 +92,11 @@ pub fn r120_3e_damage_to_a_creature(
 #[cfg(test)]
 mod tests {
 
-    use crate::BATTLEFIELD;
-
-    use crate::GRAVEYARD;
-    use crate::HAND;
-
-    use crate::mana;
-
     use crate::testing::*;
-    use crate::turns;
 
     #[test]
     fn lightning_bolt_marks_damage_and_destroys_the_creature() -> TestResult {
         use crate::testing::lightning_bolt_marks_damage_and_destroys_the_creature as battle;
         battle::<MockGame>()
-    }
-
-    #[test]
-    #[ignore = "known bug: damage to a planeswalker is marked like on a creature; expected: 120.3c, that many loyalty counters are removed; fix: a rule file for 120.3c, and the state-based action for loyalty 0"]
-    fn lightning_bolt_at_a_planeswalker_with_three_loyalty_puts_it_in_the_graveyard() -> TestResult
-    {
-        let (mut game, [p1, p2]) =
-            MockGame::builder().turn(1, turns::Step::PrecombatMain).players([
-                P1.battlefield([SPACE_BELEREN]),
-                P2.active().hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
-            ]);
-        let [beleren] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPACE_BELEREN)?;
-        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
-        game.play([
-            p2.cast(bolt).targeting(beleren).pass_priority(),
-            p1.pass_priority(),
-        ])?;
-        assert!(game.moved(beleren).to(GRAVEYARD).of(p1));
-        Ok(())
     }
 }

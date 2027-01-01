@@ -60,6 +60,7 @@ where
             keywords: current.keywords.iter().map(|keyword| keyword.id).collect(),
             power: current.power_toughness.map(|pt| pt.power),
             toughness: current.power_toughness.map(|pt| pt.toughness),
+            loyalty: current.loyalty,
             world_since: world_since.map(|since| **since),
         });
     }

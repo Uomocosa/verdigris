@@ -16,6 +16,12 @@ pub fn eval_characteristic<E: EventArgs>(
     look_back: bool,
 ) -> bool {
     let characteristic_value = |characteristic, entity| {
+        if characteristic == rules::Characteristic::Loyalty {
+            return answers
+                .characteristics(entity, look_back)
+                .loyalty
+                .map(|loyalty| i32::try_from(loyalty).unwrap_or(i32::MAX));
+        }
         if characteristic == rules::Characteristic::ManaValue {
             return answers.definitions.get(entity).ok().map(|_| {
                 i32::try_from(answers.characteristics(entity, look_back).mana_value)
@@ -53,7 +59,7 @@ pub fn eval_characteristic<E: EventArgs>(
             .and_then(|effective| match characteristic {
                 rules::Characteristic::Power => Some(effective.power),
                 rules::Characteristic::Toughness => Some(effective.toughness),
-                rules::Characteristic::ManaValue => None,
+                rules::Characteristic::ManaValue | rules::Characteristic::Loyalty => None,
             })
     };
     let Some(value) = viewpoint.and_then(|subject| characteristic_value(characteristic, subject))

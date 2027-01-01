@@ -80,6 +80,7 @@ pub fn form_facts(
             Value::Int(i64::from(considered.mana_value)),
         ],
     );
+    datalog::Solver::considered_loyalty_fact(facts, card, considered.loyalty);
     let colors = last_known.map_or_else(|| considered.colors.clone(), |known| known.colors.clone());
     for color in &colors {
         add_pair!(

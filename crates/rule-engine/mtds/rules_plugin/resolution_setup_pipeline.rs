@@ -4,6 +4,7 @@ use bevy::ecs::system::ScheduleSystem;
 use crate::Rule;
 use crate::comprehensive_rules;
 use crate::events;
+use crate::plugins;
 use crate::rules;
 
 pub fn resolution_setup_pipeline() -> ScheduleConfigs<ScheduleSystem> {
@@ -67,6 +68,11 @@ pub fn resolution_setup_pipeline() -> ScheduleConfigs<ScheduleSystem> {
                 (
                     comprehensive_rules::r120_3_damage_results::r120_3_damage_results.in_set(Rule("120.3")),
                     comprehensive_rules::r120_3a_damage_to_a_player::r120_3a_damage_to_a_player .in_set(Rule("120.3a")),
+                    plugins::bevy_systems::game_and_events_rule::game_and_events_rule::<events::DealDamage, _, _>(
+                        magic_rules::comprehensive_rules::r120_3c_damage_to_a_planeswalker::r120_3c_damage_to_a_planeswalker,
+                        "120.3c/damage-to-a-planeswalker",
+                        "120.3c",
+                    ) .in_set(Rule("120.3c")),
                     comprehensive_rules::r120_3e_damage_to_a_creature::r120_3e_damage_to_a_creature .in_set(Rule("120.3e")),
                 )
                     .chain(),

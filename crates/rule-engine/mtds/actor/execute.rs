@@ -36,6 +36,24 @@ pub fn execute(actor: &mut plugins::Actor, outcome: &Outcome, cause: rules::Even
                     actor.life_gains.write(Attempt(events::GainLife { player, amount }));
                 }
             }
+            Action::Event { event } if event.id == events::RemoveCounters::ID => {
+                let recipient = event
+                    .arg(events::RemoveCounters::RECIPIENT)
+                    .and_then(magic_vocabulary::logic::ArgValue::entity);
+                let kind = event
+                    .arg(events::RemoveCounters::KIND)
+                    .and_then(magic_vocabulary::logic::ArgValue::counter);
+                if let (Some(recipient), Some(kind), Some(amount)) =
+                    (recipient, kind, event.amount())
+                {
+                    actor.counter_removals.write(Attempt(events::RemoveCounters {
+                        recipient,
+                        kind,
+                        amount,
+                        cause,
+                    }));
+                }
+            }
             Action::Event { event } if event.id == events::WinGame::ID => {
                 if let Some(player) = event.player() {
                     actor.wins.write(Attempt(events::WinGame { player }));

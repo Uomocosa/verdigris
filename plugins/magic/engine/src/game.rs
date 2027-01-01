@@ -102,6 +102,11 @@ impl Game {
             Condition::Characteristic(Characteristic::Power, comparison) => {
                 permanent.power.is_some_and(|value| Self::compared(value, comparison))
             }
+            Condition::Characteristic(Characteristic::Loyalty, comparison) => {
+                permanent.loyalty.is_some_and(|value| {
+                    Self::compared(i32::try_from(value).unwrap_or(i32::MAX), comparison)
+                })
+            }
             _ => false,
         }
     }
@@ -189,6 +194,7 @@ mod tests {
             keywords: Vec::new(),
             power: Some(2),
             toughness: Some(2),
+            loyalty: None,
             world_since: None,
         };
         let snapshot = Game {

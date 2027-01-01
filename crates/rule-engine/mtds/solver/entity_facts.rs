@@ -107,6 +107,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 );
             }
         }
+        L::loyalty_fact(answers, facts, entity);
     }
 }
 
