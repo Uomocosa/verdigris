@@ -22,8 +22,16 @@ mod tests {
     fn test_usage() {
         let game = Game {
             players: vec![
-                PlayerSnapshot { handle: 1, life: 0 },
-                PlayerSnapshot { handle: 2, life: 5 },
+                PlayerSnapshot {
+                    handle: 1,
+                    life: 0,
+                    counters: Vec::new(),
+                },
+                PlayerSnapshot {
+                    handle: 2,
+                    life: 5,
+                    counters: Vec::new(),
+                },
             ],
             ..Game::default()
         };

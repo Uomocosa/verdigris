@@ -105,6 +105,7 @@ Cite these files; their signatures are the example, not a sketch to copy by hand
 | 701.26a tap | `plugins/magic/rules/__comprehensive_rules__/r701_26a_tap.rs` | `Tap` | `Outcome` |
 | 701.26b untap | `plugins/magic/rules/__comprehensive_rules__/r701_26b_untap.rs` | `Untap` | `Outcome` |
 | 704.5a zero life | `plugins/magic/rules/__comprehensive_rules__/r704_5a_zero_life.rs` | `&Game` | `Outcome` |
+| 704.5c poison | `plugins/magic/rules/__comprehensive_rules__/r704_5c_poison.rs` | `&Game` | `Outcome` |
 | 704.5f zero toughness | `plugins/magic/rules/__comprehensive_rules__/r704_5f_zero_toughness.rs` | `&Game` | `Outcome` |
 | 704.5j legend rule | `plugins/magic/rules/__comprehensive_rules__/r704_5j_legend_rule.rs` | `&Game` | `Result<Outcome, Waiting>` |
 | 704.5k world rule | `plugins/magic/rules/__comprehensive_rules__/r704_5k_world_rule.rs` | `&Game` | `Outcome` |

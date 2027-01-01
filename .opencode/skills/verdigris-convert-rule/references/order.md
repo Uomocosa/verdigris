@@ -43,7 +43,6 @@ Most freeing first: **(1) action-performing Outcome words + (3) event exposure/D
 - `r702_145f_nightbound.rs`:15 — reads `Did<BecomesDay>` and emits Transform attempts; needs event exposure + characteristic read + transform outcome. (1,2,3)
 - `r702_145g_nightbound.rs`:17 — reads state and emits `BecomesNight`; needs state read + become-night outcome. (1,2)
 - `r704_5b_empty_library.rs`:12 — reads `AttemptedDrawFromEmptyLibrary` flag, emits lose-game; needs player-flag read in `Game` (lose_game outcome exists). (2)
-- `r704_5c_poison.rs`:15 — reads poison counters, emits lose-game; needs player counters/poison read in `Game`. (2)
 - `r704_5g_lethal_damage.rs`:16 — reads toughness+marked damage, emits destroy; needs damage/toughness reads on permanents + `destroy` outcome. (1,2)
 - `r704_5h_deathtouch_damage.rs`:17 — reads deathtouch-damage marker+toughness, clears marker, emits destroy; needs marker read/clear + destroy outcome. (1,2)
 - `r704_5q_counter_cancellation.rs`:32 — reads +1/+1 and -1/-1 counters, emits RemoveCounters; needs counter reads on permanents + remove-counters outcome. (1,2)

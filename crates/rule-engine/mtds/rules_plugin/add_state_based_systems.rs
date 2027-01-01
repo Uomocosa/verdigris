@@ -57,7 +57,12 @@ pub fn add_state_based_systems(app: &mut App) {
             )
             .in_set(Rule("704.5a")),
             comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library.in_set(Rule("704.5b")),
-            comprehensive_rules::r704_5c_poison::r704_5c_poison.in_set(Rule("704.5c")),
+            plugins::bevy_systems::game_rule::game_rule(
+                magic_rules::comprehensive_rules::r704_5c_poison::r704_5c_poison,
+                "704.5c/poison",
+                "704.5c",
+            )
+            .in_set(Rule("704.5c")),
             comprehensive_rules::r704_3_state_based_abilities::r704_3_state_based_abilities.in_set(Rule("704.3")),
             comprehensive_rules::r714_4_sacrifice_saga::r714_4_sacrifice_saga.in_set(Rule("714.4")),
             comprehensive_rules::r903_10a_commander_damage::r903_10a_commander_damage().in_set(Rule("903.10a")),

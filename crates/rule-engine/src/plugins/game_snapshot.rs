@@ -4,6 +4,7 @@ use bevy::prelude::{Entity, Query};
 
 use crate::AnswerStore;
 use crate::StoredAnswer;
+use crate::counters;
 use crate::players;
 use crate::plugins;
 use crate::rules;
@@ -16,6 +17,7 @@ pub struct GameSnapshot<'w, 's> {
     pub turn_state: Query<'w, 's, &'static turns::TurnState>,
     pub permanents: plugins::BattlefieldPermanents<'w, 's>,
     pub answers: Query<'w, 's, &'static AnswerStore>,
+    pub counters: Query<'w, 's, &'static counters::Counters>,
 }
 
 #[atomic_delegates]

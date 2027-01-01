@@ -13,9 +13,15 @@ where
 {
     let mut players = Vec::new();
     for view in snapshot.players.still_in_the_game() {
+        let mut counters: Vec<(magic_vocabulary::terms::CounterId, u32)> = snapshot
+            .counters
+            .get(*view.id)
+            .map_or_default(|held| held.iter().map(|(kind, amount)| (*kind, *amount)).collect());
+        counters.sort_by(|(left_kind, _), (right_kind, _)| str::cmp(left_kind, right_kind));
         players.push(magic_engine::PlayerSnapshot {
             handle: handle_for(*view.id),
             life: view.life(),
+            counters,
         });
     }
     let state = snapshot.turn_state.single_inner().ok();
@@ -82,6 +88,8 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::Entity;
 
+    use crate::HAND;
+    use crate::mana;
     use crate::plugins::GameSnapshot;
     use crate::testing::*;
 
@@ -89,8 +97,15 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
-        game.play([p1.pass_priority()])?;
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([CARESS_OF_PHYREXIA]).mana_pool(mana![3, B, B]),
+            P2,
+        ]);
+        let [caress] = game.player(p1).cards_in(HAND).exactly::<1>(CARESS_OF_PHYREXIA)?;
+        game.play([
+            p1.cast(caress).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
         game.app
             .world_mut()
             .run_system_once(|snapshot: GameSnapshot| {
@@ -112,6 +127,10 @@ mod tests {
                 assert_eq!(
                     filled.permanents.first().and_then(|live| live.names.first()),
                     Some(&magic_vocabulary::terms::CardName::from("Grizzly Bears"))
+                );
+                assert_eq!(
+                    filled.players.get(1).map(|player| player.counters.clone()),
+                    Some(vec![(magic_vocabulary::POISON, 3)])
                 );
             })
             .unwrap();

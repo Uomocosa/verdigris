@@ -19,7 +19,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let player = Player::new(terms::PlayerId(Entity::from_bits(1)), 20);
+        let player = Player::new(terms::PlayerId(Entity::from_bits(1)), 20, Vec::new());
         assert_eq!(
             lose_the_game(&player).actions,
             vec![Action::lose_game(player.id)]

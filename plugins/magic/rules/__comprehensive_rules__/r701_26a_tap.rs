@@ -5,15 +5,9 @@ use magic_engine::prelude::*;
 ///
 /// # Notes
 ///
-/// A `tap()` effect writes `Attempt<Tap>` and this rule runs in the resolution-actions
-/// pipeline, not in a settle step between the instructions of a resolving spell or ability: a
-/// later instruction that asks whether the permanent is tapped still sees it untapped. No card
-/// in the pool does that yet.
+/// A later instruction of the same spell or ability still sees the permanent untapped.
 ///
-/// Tapping as a cost (`{T}`) does not go through this rule today: a tap cost is taken directly
-/// when the cost is picked or paid, with no `Did<Tap>` written, as for harmonize's tap in
-/// 601.2h ("No cast-cost part is recorded for them, so payment never re-taps them") and the
-/// `{T}`/`{Q}` activation costs in 602.2.
+/// Tapping as a cost (`{T}`) doesn't go through this rule.
 #[must_use]
 pub fn r701_26a_tap(tap: Tap) -> Outcome {
     let permanent = tap.permanent;

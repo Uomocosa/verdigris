@@ -6,6 +6,7 @@ verdigris_plugin::wasm_rules! {
     "701.26a" => magic_rules::comprehensive_rules::r701_26a_tap::r701_26a_tap,
     "701.26b" => magic_rules::comprehensive_rules::r701_26b_untap::r701_26b_untap,
     "704.5a" => magic_rules::comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
+    "704.5c" => magic_rules::comprehensive_rules::r704_5c_poison::r704_5c_poison,
     "704.5f" => magic_rules::comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
     "704.5j" => magic_rules::comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule,
     "704.5k" => magic_rules::comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule,

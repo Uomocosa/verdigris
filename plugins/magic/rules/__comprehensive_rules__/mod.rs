@@ -4,6 +4,7 @@ pub mod r701_17a_mill;
 pub mod r701_26a_tap;
 pub mod r701_26b_untap;
 pub mod r704_5a_zero_life;
+pub mod r704_5c_poison;
 pub mod r704_5f_zero_toughness;
 pub mod r704_5j_legend_rule;
 pub mod r704_5k_world_rule;

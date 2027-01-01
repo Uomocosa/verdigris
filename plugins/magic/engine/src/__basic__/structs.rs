@@ -4,6 +4,7 @@ use magic_vocabulary::terms;
 pub struct PlayerSnapshot {
     pub handle: u32,
     pub life: i32,
+    pub counters: Vec<(terms::CounterId, u32)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

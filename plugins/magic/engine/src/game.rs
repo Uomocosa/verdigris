@@ -137,8 +137,13 @@ mod tests {
                 PlayerSnapshot {
                     handle: 1,
                     life: 20,
+                    counters: Vec::new(),
                 },
-                PlayerSnapshot { handle: 2, life: 7 },
+                PlayerSnapshot {
+                    handle: 2,
+                    life: 7,
+                    counters: Vec::new(),
+                },
             ],
             active_player: Some(2),
             priority_holder: Some(1),

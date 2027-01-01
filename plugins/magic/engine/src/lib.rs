@@ -26,7 +26,7 @@ mod tests {
     fn test_usage() {
         let game = Game::default();
         assert_eq!(game.players.len(), 0);
-        let player = Player::new(terms::PlayerId(Entity::from_bits(1)), 20);
+        let player = Player::new(terms::PlayerId(Entity::from_bits(1)), 20, Vec::new());
         assert_eq!(player.life(), 20);
     }
 }

@@ -169,14 +169,17 @@ mod tests {
                 PlayerSnapshot {
                     handle: 1,
                     life: 20,
+                    counters: Vec::new(),
                 },
                 PlayerSnapshot {
                     handle: 2,
                     life: 20,
+                    counters: Vec::new(),
                 },
                 PlayerSnapshot {
                     handle: 3,
                     life: 20,
+                    counters: Vec::new(),
                 },
             ],
             permanents: vec![isamaru(10), isamaru(11)],
@@ -216,14 +219,17 @@ mod tests {
                 PlayerSnapshot {
                     handle: 1,
                     life: 20,
+                    counters: Vec::new(),
                 },
                 PlayerSnapshot {
                     handle: 2,
                     life: 20,
+                    counters: Vec::new(),
                 },
                 PlayerSnapshot {
                     handle: 3,
                     life: 20,
+                    counters: Vec::new(),
                 },
             ],
             rule_id: ChoiceId("507.1"),
@@ -262,10 +268,12 @@ mod tests {
                 PlayerSnapshot {
                     handle: 1,
                     life: 20,
+                    counters: Vec::new(),
                 },
                 PlayerSnapshot {
                     handle: 2,
                     life: 20,
+                    counters: Vec::new(),
                 },
             ],
             rule_id: ChoiceId("507.1"),
@@ -308,6 +316,7 @@ mod tests {
             players: vec![PlayerSnapshot {
                 handle: 1,
                 life: 20,
+                counters: Vec::new(),
             }],
             permanents: vec![isamaru(10), isamaru(11)],
             rule_id: ChoiceId("111.1"),
