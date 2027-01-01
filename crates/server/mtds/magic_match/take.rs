@@ -35,11 +35,16 @@ pub fn take(
         }
         selected.push(found);
     }
-    game.perform_selected(seat, amounts, &selected)?;
+    bevy::log::debug!(seat, revision, ?selected, "take: the engine performs it");
+    let result = game.perform_selected(seat, amounts, &selected);
+    bevy::log::debug!(seat, refused = ?result.as_ref().err(), "take: performed");
     game.revision = game.revision.saturating_add(1);
     game.offered = [Vec::new(), Vec::new()];
-    game.settle();
-    Ok(())
+    if result.is_ok() {
+        game.settle();
+    }
+    bevy::log::debug!(seat, revision = game.revision, "take: settled");
+    result
 }
 
 #[cfg(test)]

@@ -102,6 +102,9 @@ workspace = true
 # LELE023 · `mod.rs` holds only `mod`/`pub mod` declarations and `pub use` re-exports.
 [rules.lint.mod_rs_purity]
 workspace = true
+[[rules.lint.mod_rs_purity.exempt]]
+path = "mtds/mod.rs"
+reason = "browser-battles: lele-lint --sync-methods generates #[cfg(test)] on the pub mod lines for the test-only browser_battle/element_query/video_recorder domains (their types exist only under cfg(test)); the generated lines are kept as sync-methods wrote them."
 
 # LELE026 · No newtype around a collection (`Rooms(Vec<String>)`); wrap the element (`Room(String)`) and use…
 [rules.lint.no_collection_newtype]
@@ -150,6 +153,9 @@ workspace = true
 # LELETEST004 · No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
 [rules.lint.no_tests_in_plain_data]
 workspace = true
+[[rules.lint.no_tests_in_plain_data.exempt]]
+path = "mtds/mod.rs"
+reason = "browser-battles: same generated cfg(test) mod lines for test-only mtds domains; see mod_rs_purity exemption."
 
 # LELETEST005 · A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and…
 [rules.lint.test_module_items]

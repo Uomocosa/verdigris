@@ -15,7 +15,50 @@ pub fn mana_plan(
         return Err(MatchError::WrongSeat);
     };
     let pool = game.host.game.mana_pool(seat_player);
-    let mut counts = [
+    let any = [
+        ManaType::Color(Color::White),
+        ManaType::Color(Color::Blue),
+        ManaType::Color(Color::Black),
+        ManaType::Color(Color::Red),
+        ManaType::Color(Color::Green),
+        ManaType::Colorless,
+    ];
+    let mut slots: Vec<Vec<ManaType>> = Vec::new();
+    for symbol in cost {
+        match symbol {
+            ManaSymbol::Generic(amount) => slots.extend((0..*amount).map(|_| any.to_vec())),
+            ManaSymbol::White => slots.push(vec![ManaType::Color(Color::White)]),
+            ManaSymbol::Blue => slots.push(vec![ManaType::Color(Color::Blue)]),
+            ManaSymbol::Black => slots.push(vec![ManaType::Color(Color::Black)]),
+            ManaSymbol::Red => slots.push(vec![ManaType::Color(Color::Red)]),
+            ManaSymbol::Green => slots.push(vec![ManaType::Color(Color::Green)]),
+            ManaSymbol::Colorless => slots.push(vec![ManaType::Colorless]),
+            ManaSymbol::Hybrid(one, other) | ManaSymbol::PhyrexianHybrid(one, other) => {
+                slots.push(vec![ManaType::Color(*one), ManaType::Color(*other)]);
+            }
+            ManaSymbol::ColorlessHybrid(color)
+            | ManaSymbol::Phyrexian(color)
+            | ManaSymbol::TwoHybrid(color)
+            | ManaSymbol::Half(Some(color)) => {
+                slots.push(vec![ManaType::Colorless, ManaType::Color(*color)]);
+            }
+            ManaSymbol::Snow | ManaSymbol::Half(None) => slots.push(any.to_vec()),
+            ManaSymbol::Variable(_) | ManaSymbol::Infinity => {}
+        }
+    }
+    slots.sort_by_key(Vec::len);
+    let mut lands: Vec<(Entity, Vec<ManaType>)> = Vec::new();
+    for offer in game.mana_moves(board, seat) {
+        if let actions::Action::ActivateManaAbility { source, produces } = offer.action {
+            match lands.iter_mut().find(|(land, _)| *land == source) {
+                Some((_, makes)) => makes.push(produces),
+                None => lands.push((source, vec![produces])),
+            }
+        }
+    }
+    lands.sort_by_key(|(_, makes)| makes.len());
+    let mut sources: Vec<(Option<Entity>, Vec<ManaType>)> = Vec::new();
+    let amounts = [
         pool.white,
         pool.blue,
         pool.black,
@@ -23,91 +66,40 @@ pub fn mana_plan(
         pool.green,
         pool.colorless,
     ];
-    let color_index = |color: Color| match color {
-        Color::White => 0,
-        Color::Blue => 1,
-        Color::Black => 2,
-        Color::Red => 3,
-        Color::Green => 4,
-    };
-    let mut slots: Vec<Vec<usize>> = Vec::new();
-    for symbol in cost {
-        match symbol {
-            ManaSymbol::Generic(amount) => {
-                for _ in 0..*amount {
-                    slots.push(vec![0, 1, 2, 3, 4, 5]);
-                }
-            }
-            ManaSymbol::White => slots.push(vec![0]),
-            ManaSymbol::Blue => slots.push(vec![1]),
-            ManaSymbol::Black => slots.push(vec![2]),
-            ManaSymbol::Red => slots.push(vec![3]),
-            ManaSymbol::Green => slots.push(vec![4]),
-            ManaSymbol::Colorless => slots.push(vec![5]),
-            ManaSymbol::Hybrid(one, other) | ManaSymbol::PhyrexianHybrid(one, other) => {
-                slots.push(vec![color_index(*one), color_index(*other)]);
-            }
-            ManaSymbol::ColorlessHybrid(color)
-            | ManaSymbol::Phyrexian(color)
-            | ManaSymbol::TwoHybrid(color)
-            | ManaSymbol::Half(Some(color)) => {
-                slots.push(vec![5, color_index(*color)]);
-            }
-            ManaSymbol::Snow | ManaSymbol::Half(None) => slots.push(vec![0, 1, 2, 3, 4, 5]),
-            ManaSymbol::Variable(_) | ManaSymbol::Infinity => {}
-        }
+    for (mana, amount) in any.into_iter().zip(amounts) {
+        sources.extend((0..amount).map(|_| (None, vec![mana])));
     }
-    slots.sort_by_key(Vec::len);
-    let mut sources: Vec<(Entity, ManaType)> = Vec::new();
-    for offer in game.mana_moves(board, seat) {
-        if let actions::Action::ActivateManaAbility { source, produces } = offer.action {
-            sources.push((source, produces));
-        }
-    }
-    let source_index = |produces: ManaType| match produces {
-        ManaType::Color(color) => color_index(color),
-        ManaType::Colorless => 5,
-    };
-    let mut used: Vec<bool> = vec![false; sources.len()];
-    let mut plan: Vec<(Entity, ManaType)> = Vec::new();
-    let mut missing: u32 = 0;
-    for slot in &slots {
-        let mut paid = false;
-        for index in slot {
-            if counts.get(*index).copied().unwrap_or(0) > 0 {
-                if let Some(count) = counts.get_mut(*index) {
-                    *count = count.saturating_sub(1);
-                }
-                paid = true;
-                break;
-            }
-        }
-        if paid {
-            continue;
-        }
-        for (position, (source, produces)) in sources.iter().enumerate() {
-            if used.get(position).copied().unwrap_or(true)
-                || !slot.contains(&source_index(*produces))
-            {
-                continue;
-            }
-            if let Some(flag) = used.get_mut(position) {
-                *flag = true;
-            }
-            plan.push((*source, *produces));
-            paid = true;
-            break;
-        }
-        if !paid {
-            missing = missing.saturating_add(1);
-        }
-    }
+    sources.extend(lands.into_iter().map(|(land, makes)| (Some(land), makes)));
+    let fits: Vec<Vec<usize>> = slots
+        .iter()
+        .map(|slot| {
+            (0..sources.len())
+                .filter(|source| {
+                    sources
+                        .get(*source)
+                        .is_some_and(|(_, makes)| makes.iter().any(|mana| slot.contains(mana)))
+                })
+                .collect()
+        })
+        .collect();
+    let mut paid_by: Vec<Option<usize>> = vec![None; sources.len()];
+    let missing = (0..slots.len())
+        .filter(|slot| !MagicMatch::assign_mana_source(*slot, &fits, &mut Vec::new(), &mut paid_by))
+        .count();
     if missing > 0 {
         return Err(MatchError::Refused(format!(
             "Tap {missing} more mana first"
         )));
     }
-    Ok(plan)
+    Ok(sources
+        .iter()
+        .zip(&paid_by)
+        .filter_map(|((land, makes), slot)| {
+            let slot = slots.get((*slot)?)?;
+            let mana = makes.iter().find(|mana| slot.contains(mana))?;
+            Some(((*land)?, *mana))
+        })
+        .collect())
 }
 
 #[cfg(test)]
@@ -133,5 +125,19 @@ mod tests {
             mana_plan(&game, &board, 0, &[ManaSymbol::Infinity]),
             Ok(Vec::new())
         );
+    }
+
+    #[test]
+    fn a_two_color_land_pays_one_mana_and_is_kept_for_the_color_only_it_makes() {
+        use verdigris_rule_engine::testing::{ISLAND, P1, P2, TUNDRA};
+        let mut game = MagicMatch::from_prepared(
+            1,
+            verdigris_rule_engine::turns::Step::PrecombatMain,
+            [P1.battlefield([TUNDRA, ISLAND]), P2],
+        );
+        let board = game.host.snapshot(0);
+        let plan = |cost: &[ManaSymbol]| mana_plan(&game, &board, 0, cost).map(|plan| plan.len());
+        assert_eq!(plan(&[ManaSymbol::Blue, ManaSymbol::White]), Ok(2));
+        assert!(plan(&[ManaSymbol::Generic(1), ManaSymbol::White, ManaSymbol::Blue]).is_err());
     }
 }

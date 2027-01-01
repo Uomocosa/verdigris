@@ -41,8 +41,9 @@ impl EngineHost {
         player: testing::TestPlayer,
         action: actions::Action,
     ) -> Option<actions::Rejected> {
+        let before = self.game.rejection_count();
         let _ = self.game.act(player, action);
-        self.game.last_rejection().cloned()
+        (self.game.rejection_count() > before).then(|| self.game.last_rejection().cloned())?
     }
 }
 

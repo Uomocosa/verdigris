@@ -16,6 +16,7 @@ pub fn online_element(
         owner: None,
         is_tapped: false,
         is_attacking: false,
+        can_act: true,
         rect: Some([rect.x, rect.y, rect.width, rect.height]),
         action: Some(action.to_owned()),
         index,

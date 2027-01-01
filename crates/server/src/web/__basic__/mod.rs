@@ -5,7 +5,8 @@ pub mod type_aliases;
 
 pub use enums::{Command, FunnelOutcome, GameEventKind};
 pub use structs::{
-    ConnState, CreatedGame, FunnelStart, Game, GameEvent, LobbyInner, PageResponse, Seat,
+    ConnState, CreatedGame, FunnelStart, Game, GameEvent, LobbyInner, PageResponse, PreparedGame,
+    Seat,
 };
 pub use type_aliases::{EventSender, Outbox, WebResponse, WebSocketConnection};
 

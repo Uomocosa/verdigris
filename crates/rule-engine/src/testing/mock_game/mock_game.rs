@@ -255,6 +255,9 @@ impl MockGame {
     pub fn last_rejection(&self) -> Option<&actions::Rejected> {}
 
     #[must_use]
+    pub fn rejection_count(&self) -> usize {}
+
+    #[must_use]
     pub fn pending_choice(&self) -> Option<actions::Choice> {}
 
     pub fn play(
@@ -324,8 +327,6 @@ impl MockGame {
         expected: &[cards::CardDefinition],
     ) -> Option<String> {
     }
-
-    pub(crate) fn rejection_count(&self) -> usize {}
 
     pub(crate) fn check_pick_previews(&mut self, disagreements: &mut Vec<String>) {}
 

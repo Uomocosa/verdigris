@@ -11,27 +11,28 @@ pub fn handle_command(
 ) -> bool {
     use crate::{GameEvent, GameEventKind};
 
-    let refuse = |seat: u32, text: String| {
+    let send = |kind: GameEventKind| {
         let _sent = events.blocking_send(GameEvent {
             code: code.to_owned(),
-            kind: GameEventKind::RefusedTo { seat, text },
+            kind,
         });
+    };
+    let refuse = |seat: u32, text: String| {
+        send(GameEventKind::RefusedTo { seat, text });
         true
     };
     let send_views = |match_game: &mut MagicMatch, only_seat: Option<u32>, seats: u32| {
-        let mut views = Vec::new();
-        match only_seat {
-            Some(seat) => views.push((seat, match_game.view(seat))),
-            None => {
-                for seat in 0..seats {
-                    views.push((seat, match_game.view(seat)));
-                }
-            }
-        }
-        let _sent = events.blocking_send(GameEvent {
-            code: code.to_owned(),
-            kind: GameEventKind::Views(views),
-        });
+        let views = (0..seats)
+            .filter(|seat| only_seat.is_none_or(|only| only == *seat))
+            .map(|seat| (seat, match_game.view(seat)))
+            .collect();
+        bevy::log::debug!(
+            code,
+            ?only_seat,
+            revision = match_game.revision,
+            "views sent"
+        );
+        send(GameEventKind::Views(views));
     };
     match command {
         Command::Start {
@@ -42,22 +43,29 @@ pub fn handle_command(
             *seat_count = format.players();
             match MagicMatch::new(format, &decks, seed) {
                 Ok(match_game) => {
-                    *game = Some(match_game);
-                    if let Some(match_game) = game.as_mut() {
-                        send_views(match_game, None, *seat_count);
-                    }
+                    send_views(game.insert(match_game), None, *seat_count);
                     true
                 }
                 Err(error) => {
-                    let _sent = events.blocking_send(GameEvent {
-                        code: code.to_owned(),
-                        kind: GameEventKind::Failed {
-                            text: error.to_string(),
-                        },
+                    send(GameEventKind::Failed {
+                        text: error.to_string(),
                     });
                     false
                 }
             }
+        }
+        Command::StartPrepared {
+            turn_number,
+            step,
+            setups,
+        } => {
+            *seat_count = 2;
+            send_views(
+                game.insert(MagicMatch::from_prepared(turn_number, step, *setups)),
+                None,
+                2,
+            );
+            true
         }
         Command::Take {
             seat,
@@ -66,16 +74,14 @@ pub fn handle_command(
             amounts,
         } => game.as_mut().map_or_else(
             || refuse(seat, "The game has not started yet.".to_owned()),
-            |match_game| match match_game.take(seat, revision, &moves, &amounts) {
-                Ok(()) => {
+            |match_game| {
+                let result = match_game.take(seat, revision, &moves, &amounts);
+                if result.is_ok() {
                     last_moves.push(format!("seat {seat}: {moves:?}"));
-                    if last_moves.len() > 100 {
-                        last_moves.remove(0);
-                    }
-                    send_views(match_game, None, *seat_count);
-                    true
+                    last_moves.drain(..last_moves.len().saturating_sub(100));
                 }
-                Err(error) => refuse(seat, error.to_string()),
+                send_views(match_game, None, *seat_count);
+                result.map_or_else(|error| refuse(seat, error.to_string()), |()| true)
             },
         ),
         Command::Refresh { seat } => {

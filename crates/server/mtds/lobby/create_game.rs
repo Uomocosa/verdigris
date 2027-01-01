@@ -53,6 +53,7 @@ pub fn create_game(
             is_over: false,
             thread,
             empty_since_millis: None,
+            prepared: None,
         },
     );
     drop(inner);

@@ -41,11 +41,19 @@ pub fn join_game(
         }
         let format: GameFormat = game.format;
         let seed = Lobby::new_seed()?;
-        let dispatch_result = game.thread.send(Command::Start {
-            format,
-            decks,
-            seed,
-        });
+        let dispatch_result = if let Some(prepared) = &game.prepared {
+            game.thread.send(Command::StartPrepared {
+                turn_number: prepared.turn_number,
+                step: prepared.step,
+                setups: Box::new(prepared.setups.clone()),
+            })
+        } else {
+            game.thread.send(Command::Start {
+                format,
+                decks,
+                seed,
+            })
+        };
         inner.version = inner.version.saturating_add(1);
         drop(inner);
         return match dispatch_result {

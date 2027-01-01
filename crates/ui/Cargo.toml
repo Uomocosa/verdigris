@@ -35,6 +35,8 @@ wasm-bindgen.workspace = true
 crate-type = ["rlib", "cdylib"]
 
 [dev-dependencies]
+chromiumoxide = "=0.9.1"
+tokio = { version = "=1.54.1", features = ["rt", "time", "macros", "sync"] }
 lele-gpui-preview.workspace = true
 lele-preview-core.workspace = true
 rstest.workspace = true

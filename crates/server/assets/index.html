@@ -142,6 +142,7 @@
       if (item.owner) btn.dataset.owner = item.owner;
       btn.dataset.tapped = String(!!item.tapped);
       btn.dataset.attacking = String(!!item.attacking);
+      btn.dataset.canAct = String(!!item.can_act);
       if (item.action) btn.dataset.action = item.action;
       if (item.index !== null && item.index !== undefined) btn.dataset.index = String(item.index);
       if (item.code) btn.dataset.code = item.code;

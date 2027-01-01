@@ -613,7 +613,8 @@ impl BoardView {
 
     pub(crate) fn phase_mark(index: usize, lit: bool, scale: f32) -> gpui::AnyElement {}
 
-    pub(crate) fn win_overlay(board: &View) -> Option<gpui::AnyElement> {}
+    pub(crate) fn win_text(board: &View, is_online: bool) -> Option<String> {}
+    pub(crate) fn win_overlay(board: &View, is_online: bool) -> Option<gpui::AnyElement> {}
     pub(crate) fn about_handlers(cx: &Context<Self>) -> views::AboutHandlers {}
     pub(crate) fn info_button(on_click: views::ClickHandler, layout: &BoardLayout) -> AnyElement {}
     pub(crate) fn concede_button(
@@ -2005,6 +2006,13 @@ mod tests {
         });
         board.sync_from_online();
         assert_eq!(board.toast.as_deref(), Some("Not your move."));
+        let mut moved_on = game.view(0);
+        moved_on.revision = revision.saturating_add(1);
+        Session::with_global(|session| {
+            session.handle_server(ServerMessage::View(Box::new(moved_on)), 30);
+        });
+        board.sync_from_online();
+        assert_eq!(board.toast, None, "the message goes when the game moves on");
         Session::reset_global();
     }
 

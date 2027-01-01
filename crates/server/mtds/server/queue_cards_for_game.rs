@@ -61,7 +61,7 @@ pub fn queue_cards_for_game(server: &Server, code: &str) {
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
-    use std::sync::Arc;
+    use std::sync::{Arc, Mutex, mpsc};
 
     use crate::card_images;
     use crate::{CardImageDownloader, ClientMessage, ConnState, GameFormat, Server, ServerMessage};
@@ -71,8 +71,13 @@ mod tests {
     #[test]
     fn test_usage() {
         let dir = tempfile::tempdir().unwrap();
+        let (checked, wait_for_check) = mpsc::channel::<()>();
+        let wait_for_check = Mutex::new(wait_for_check);
         let source: Arc<dyn card_images::traits::image_source::ImageSource> =
-            Arc::new(|_name: &str| Err(card_images::ImageFetchError::Unavailable));
+            Arc::new(move |_name: &str| {
+                let _ = wait_for_check.lock().unwrap().recv();
+                Err(card_images::ImageFetchError::Unavailable)
+            });
         let downloader = Arc::new(CardImageDownloader::new(
             dir.path().to_path_buf(),
             source,
@@ -108,5 +113,6 @@ mod tests {
         assert!(server.card_images.is_queued("Grizzly Bears"));
         assert!(server.card_images.is_queued("Forest"));
         assert!(server.card_images.is_queued("Murder"));
+        drop(checked);
     }
 }

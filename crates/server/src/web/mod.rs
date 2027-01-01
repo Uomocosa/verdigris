@@ -8,7 +8,8 @@ mod tailscale;
 
 pub use basic::{
     Command, ConnState, CreatedGame, EventSender, FunnelOutcome, FunnelStart, Game, GameEvent,
-    GameEventKind, LobbyInner, Outbox, PageResponse, Seat, WebResponse, WebSocketConnection,
+    GameEventKind, LobbyInner, Outbox, PageResponse, PreparedGame, Seat, WebResponse,
+    WebSocketConnection,
 };
 pub use game_thread::GameThread;
 pub use lobby::Lobby;

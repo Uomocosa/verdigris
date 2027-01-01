@@ -5,10 +5,18 @@ default-filter = "not test(/_(png|scene|mp4)_preview(::|$)/) and not test(/_slow
 
 [test-groups]
 render = { max-threads = 2 }
+# One at a time: two browser battles overwrite each other's card picture list, and together ask Scryfall for too much
+browser-battle = { max-threads = 1 }
 
 [[profile.default.overrides]]
 filter = "test(/_(png|scene|mp4)_preview(::|$)/)"
 test-group = "render"
+
+# Ignored tests, run only when asked for; the Commander game alone takes over 12 minutes
+[[profile.default.overrides]]
+filter = "test(/::browser_battle_/)"
+test-group = "browser-battle"
+slow-timeout = { period = "60s", terminate-after = 40 }
 
 # Per-test timings/results of the last run (incl. hook runs): target/nextest/default/junit.xml in the checkout, also with CARGO_TARGET_DIR set
 [profile.default.junit]

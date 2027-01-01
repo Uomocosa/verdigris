@@ -4,8 +4,8 @@ use crate::constants::{TEXT, WIN_OVERLAY, WIN_TEXT};
 use crate::views::{GOLD_RIM, PLATE_BACKGROUND};
 use crate::{BoardView, View};
 
-pub fn win_overlay(board: &View) -> Option<AnyElement> {
-    let winner = board.winner_seat?;
+pub fn win_overlay(board: &View, is_online: bool) -> Option<AnyElement> {
+    let text = BoardView::win_text(board, is_online)?;
     Some(
         div()
             .absolute()
@@ -28,12 +28,7 @@ pub fn win_overlay(board: &View) -> Option<AnyElement> {
                     .border_color(rgba(GOLD_RIM))
                     .px(px(28.0))
                     .py(px(18.0))
-                    .child(
-                        div()
-                            .text_3xl()
-                            .text_color(rgb(WIN_TEXT))
-                            .child(format!("{} wins", BoardView::label_for(board, winner))),
-                    )
+                    .child(div().text_3xl().text_color(rgb(WIN_TEXT)).child(text))
                     .child(div().text_sm().text_color(rgb(TEXT)).child("New game to play again")),
             )
             .into_any_element(),
@@ -52,6 +47,6 @@ mod tests {
             EngineHost::new_two_player(),
             0,
         ));
-        assert!(win_overlay(&view.view).is_none());
+        assert!(win_overlay(&view.view, false).is_none());
     }
 }

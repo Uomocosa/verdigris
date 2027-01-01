@@ -20,6 +20,14 @@ pub struct Game {
     pub is_over: bool,
     pub thread: GameThread,
     pub empty_since_millis: Option<u64>,
+    pub prepared: Option<PreparedGame>,
+}
+
+#[derive(Clone)]
+pub struct PreparedGame {
+    pub turn_number: u32,
+    pub step: verdigris_rule_engine::turns::Step,
+    pub setups: [verdigris_rule_engine::testing::PlayerSetup; 2],
 }
 
 #[derive(Default)]

@@ -1,3 +1,4 @@
+pub mod browser_battle;
 mod preview_data;
 mod previews;
 

@@ -59,6 +59,7 @@ pub fn ui_json(session: &mut Session) -> String {
             "owner": element.owner,
             "tapped": element.is_tapped,
             "attacking": element.is_attacking,
+            "can_act": element.can_act,
             "rect": element.rect,
             "action": element.action,
             "index": element.index,

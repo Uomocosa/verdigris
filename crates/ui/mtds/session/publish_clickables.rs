@@ -51,6 +51,7 @@ pub fn publish_clickables(session: &mut Session, clickables: &[views::Clickable]
             owner,
             is_tapped,
             is_attacking,
+            can_act: clickable.move_number.is_some(),
             rect: Some([
                 clickable.rect.x,
                 clickable.rect.y,

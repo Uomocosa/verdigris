@@ -22,6 +22,11 @@ pub enum Command {
     Restart {
         seed: u64,
     },
+    StartPrepared {
+        turn_number: u32,
+        step: verdigris_rule_engine::turns::Step,
+        setups: Box<[verdigris_rule_engine::testing::PlayerSetup; 2]>,
+    },
     Shutdown,
 }
 

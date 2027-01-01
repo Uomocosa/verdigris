@@ -123,4 +123,31 @@ mod tests {
             Err(crate::MatchError::WrongSeat)
         );
     }
+
+    #[test]
+    fn a_refused_cast_does_not_make_the_next_one_look_refused() {
+        use verdigris_rule_engine::testing::{HOLY_STRENGTH, ISLAND, P1, P2, TOME_SCOUR, TUNDRA};
+        let mut game = MagicMatch::from_prepared(
+            5,
+            verdigris_rule_engine::turns::Step::PrecombatMain,
+            [
+                P1.battlefield([ISLAND, TUNDRA]).hand([TOME_SCOUR, HOLY_STRENGTH]),
+                P2,
+            ],
+        );
+        for (text, is_accepted) in [("Cast Holy Strength", false), ("Cast Tome Scour", true)] {
+            let view = game.view(0);
+            let cast = view.moves.iter().find(|made| made.text == text).expect(text).number;
+            let result = game.take(0, view.revision, &[cast], &[]);
+            assert_eq!(result.is_ok(), is_accepted, "{text}: {result:?}");
+            assert!(
+                game.view(0).revision > view.revision,
+                "{text}: the pages hear about it, a refused cast also taps lands"
+            );
+        }
+        assert!(
+            game.view(0).question.is_some(),
+            "Tome Scour asks its target"
+        );
+    }
 }

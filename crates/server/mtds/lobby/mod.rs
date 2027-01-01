@@ -1,6 +1,7 @@
 mod all_seat_connection_ids;
 mod all_seat_outboxes;
 mod create_game;
+mod create_prepared_game;
 mod disconnect_seat;
 mod empty;
 mod is_current_connection;
@@ -25,6 +26,7 @@ mod waiting_version;
 pub use all_seat_connection_ids::all_seat_connection_ids;
 pub use all_seat_outboxes::all_seat_outboxes;
 pub use create_game::create_game;
+pub use create_prepared_game::create_prepared_game;
 pub use disconnect_seat::disconnect_seat;
 pub use empty::empty;
 pub use is_current_connection::is_current_connection;

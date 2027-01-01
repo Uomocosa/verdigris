@@ -64,6 +64,22 @@ impl Server {
 
     pub fn printed_card(&self, name: &str) -> PageResponse {}
 
+    pub fn prepared_game_code(
+        &self,
+        turn_number: u32,
+        step: verdigris_rule_engine::turns::Step,
+        setups: [verdigris_rule_engine::testing::PlayerSetup; 2],
+    ) -> Result<String, String> {
+    }
+
+    pub fn set_seat_auto_pass(
+        &self,
+        code: &str,
+        seat: u32,
+        is_enabled: bool,
+    ) -> Result<(), String> {
+    }
+
     pub fn queue_card_images(&self, names: &[String]) {}
 
     pub fn queue_cards_for_game(&self, code: &str) {}

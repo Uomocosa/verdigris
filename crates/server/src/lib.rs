@@ -26,8 +26,8 @@ pub use snapshot::{
 };
 pub use web::{
     Command, ConnState, CreatedGame, EventSender, FunnelOutcome, FunnelStart, Game, GameEvent,
-    GameEventKind, GameThread, Lobby, LobbyInner, Outbox, PageResponse, Seat, Server, Tailscale,
-    WebResponse, WebSocketConnection,
+    GameEventKind, GameThread, Lobby, LobbyInner, Outbox, PageResponse, PreparedGame, Seat, Server,
+    Tailscale, WebResponse, WebSocketConnection,
 };
 
 #[cfg(test)]

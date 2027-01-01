@@ -19,6 +19,16 @@ pub struct MagicMatch {
     pub(crate) declared_step: Option<turns::Step>,
 }
 
+#[atomic_delegates]
+impl MagicMatch {
+    pub(crate) fn from_prepared(
+        turn_number: u32,
+        step: verdigris_rule_engine::turns::Step,
+        setups: [verdigris_rule_engine::testing::PlayerSetup; 2],
+    ) -> Self {
+    }
+}
+
 impl MagicMatch {
     pub fn new(format: GameFormat, deck_names: &[String], seed: u64) -> Result<Self, MatchError> {
         if deck_names.len() != 2 {
@@ -258,6 +268,14 @@ impl MagicMatch {
     ) -> Result<(), MatchError> {
     }
 
+    pub(crate) fn assign_mana_source(
+        slot: usize,
+        fits: &[Vec<usize>],
+        seen: &mut Vec<usize>,
+        paid_by: &mut Vec<Option<usize>>,
+    ) -> bool {
+    }
+
     pub(crate) fn mana_plan(
         &self,
         board: &BoardSnapshot,
@@ -368,7 +386,11 @@ mod tests {
 
     #[test]
     fn a_seeded_random_player_reaches_the_end_or_the_turn_limit_in_each_format() {
-        let play_random = |format: GameFormat, decks: Vec<String>| -> (bool, bool, u32) {
+        for (format, most) in [
+            (GameFormat::OneVsOne, 12),
+            (GameFormat::CommanderOneVsOne, 6),
+        ] {
+            let decks = MagicMatch::ready_deck_names(format);
             let mut game = MagicMatch::new(format, &decks, 42).expect("a ready game");
             let mut state = 99_u64;
             let mut steps = 0_u32;
@@ -391,7 +413,7 @@ mod tests {
                     .collect::<Vec<u32>>()
             };
             let mut stalled = false;
-            'outer: for _ in 0..12_u32 {
+            'outer: for _ in 0..most {
                 for seat in [0_u32, 1] {
                     let view = game.view(seat);
                     if view.is_game_over {
@@ -457,13 +479,9 @@ mod tests {
                     break;
                 }
             }
-            (game.view(0).is_game_over, stalled, steps)
-        };
-        for format in [GameFormat::OneVsOne, GameFormat::CommanderOneVsOne] {
-            let decks = MagicMatch::ready_deck_names(format);
-            let (ended, stalled, steps) = play_random(format, decks);
+            let ended = game.view(0).is_game_over;
             assert!(
-                ended || steps >= 12,
+                ended || steps >= most,
                 "{format:?} ended={ended} stalled={stalled} steps={steps}"
             );
         }

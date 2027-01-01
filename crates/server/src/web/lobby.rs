@@ -45,6 +45,15 @@ impl Lobby {
     ) -> Result<CreatedGame, String> {
     }
 
+    pub fn create_prepared_game(
+        &self,
+        turn_number: u32,
+        step: verdigris_rule_engine::turns::Step,
+        setups: [verdigris_rule_engine::testing::PlayerSetup; 2],
+        events: EventSender,
+    ) -> Result<CreatedGame, String> {
+    }
+
     pub fn waiting_games(&self) -> Vec<WaitingGame> {}
 
     pub fn waiting_version(&self) -> u64 {}

@@ -19,6 +19,7 @@ pub fn sync_from_online(view: &mut BoardView) {
         view.selected_moves.clear();
         view.pending_blocker = None;
         view.card_menu = None;
+        view.toast = None;
         view.concede_until_us = None;
         view.damage_amounts.clear();
         view.advance_motion(&next);

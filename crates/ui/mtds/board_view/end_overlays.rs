@@ -18,7 +18,7 @@ pub fn end_overlays(
     if let Some(motion_child) = BoardView::motion_part(view, window, cx) {
         elements.push(motion_child);
     }
-    if let Some(overlay) = BoardView::win_overlay(&view.view) {
+    if let Some(overlay) = BoardView::win_overlay(&view.view, view.is_online()) {
         elements.push(overlay);
     }
     if let Some(overlay) = view.about_overlay(cx, about) {
