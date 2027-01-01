@@ -1,5 +1,4 @@
-use magic_vocabulary::logic::event::Event as _;
-use magic_vocabulary::logic::{Action, Outcome, PutObjects};
+use magic_vocabulary::logic::{Action, Outcome};
 
 use crate::plugins;
 use crate::rules;
@@ -14,17 +13,9 @@ pub fn carry_outcome(
         actor.ask(question);
     }
     let performed_anything = outcome.actions.iter().any(|action| match action {
-        Action::Put {
-            objects: PutObjects::Cards(cards),
-            ..
-        } => !cards.is_empty(),
-        Action::Put {
-            objects: PutObjects::TopOf { count, .. },
-            ..
-        } => *count > 0,
-        Action::Event { event } => event.id != magic_vocabulary::events::LoseLife::ID,
         Action::ChangeNumber { delta, .. } => *delta != 0,
         Action::Becomes { .. } => true,
+        Action::Put { .. } | Action::Event { .. } => false,
     });
     actor.execute(&outcome, cause);
     if performed_anything {
@@ -35,10 +26,11 @@ pub fn carry_outcome(
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
-    use bevy::prelude::{Entity, MessageReader};
+    use bevy::prelude::{Entity, MessageReader, Res};
     use magic_vocabulary::logic::{Action, Outcome};
 
     use crate::Attempt;
+    use crate::StateBasedActionsPerformed;
     use crate::events;
     use crate::plugins::Actor;
     use crate::rules;
@@ -72,6 +64,28 @@ mod tests {
                     assert!(losses.read().any(|loss| loss.player == player));
                 },
             )
+            .unwrap();
+        game.app
+            .world_mut()
+            .run_system_once(|performed: Res<StateBasedActionsPerformed>| {
+                assert!(!**performed);
+            })
+            .unwrap();
+        game.app
+            .world_mut()
+            .run_system_once(move |mut actor: Actor| {
+                carry_outcome(
+                    &mut actor,
+                    (player.life().decrease(1), Vec::new()),
+                    rules::EventId("test/carry-outcome"),
+                );
+            })
+            .unwrap();
+        game.app
+            .world_mut()
+            .run_system_once(|performed: Res<StateBasedActionsPerformed>| {
+                assert!(**performed);
+            })
             .unwrap();
         let _ = Entity::PLACEHOLDER;
     }

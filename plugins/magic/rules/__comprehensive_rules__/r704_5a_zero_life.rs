@@ -45,6 +45,25 @@ mod tests {
     }
 
     #[test]
+    fn a_waiting_trigger_goes_on_the_stack_while_a_player_at_zero_life_cant_lose() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([PLATINUM_ANGEL, SPORE_CRAWLER]).life(0),
+            P2.hand([DOOM_BLADE]).mana_pool(mana![1, B]),
+        ]);
+        let [crawler] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPORE_CRAWLER)?;
+        let [doom_blade] = game.player(p2).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
+        game.pass_priority()?;
+        game.play([
+            p2.cast(doom_blade).targeting(crawler).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(!game.has_lost(p1));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        Ok(())
+    }
+
+    #[test]
     fn bolt_to_zero_life_loses_the_game_from_wasm() -> TestResult {
         fn wasm_plugin(rules: &mut plugins::PluginRules) {
             rules.replace_with_wasm(

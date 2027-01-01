@@ -40,15 +40,21 @@ pub fn carry_life_changes<Out: IntoOutcome>() -> impl FnMut(
         }
         asked.clear();
         actor.execute(&outcome, events::LoseLife::ID);
+        let mut performed = false;
         for loss in std::mem::take(&mut held_losses) {
             if loss.amount > 0 {
+                performed = true;
                 did_losses.write(Did(loss));
             }
         }
         for gain in std::mem::take(&mut held_gains) {
             if gain.amount > 0 {
+                performed = true;
                 did_gains.write(Did(gain));
             }
+        }
+        if performed {
+            **actor.performed = true;
         }
     }
 }
