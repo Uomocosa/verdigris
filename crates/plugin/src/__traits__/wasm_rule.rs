@@ -4,7 +4,8 @@ use magic_vocabulary::logic::event::Event;
 use crate::Call;
 use crate::Reply;
 use crate::basic::newtypes::PerEvent;
-use crate::basic::structs::{AllEvents, GameAndEvents, WholeGame};
+use crate::basic::structs::{AllEvents, GameAndEvent, GameAndEvents, Listed, WholeGame};
+use crate::basic::type_aliases::RuleList;
 use crate::events::Events;
 use crate::traits::heard::Heard;
 use crate::traits::into_reply::IntoReply;
@@ -56,6 +57,29 @@ where
             events: call.events,
         };
         self(&call.game, &events).into_reply()
+    }
+}
+
+impl<G, F> WasmRule<G, Listed> for F
+where
+    F: Fn() -> RuleList,
+{
+    fn answer(self, call: Call<G>) -> Reply {
+        let events = Events {
+            events: call.events,
+        };
+        self().iter().map(|rule| rule.answer(&events)).collect::<Outcome>().into_reply()
+    }
+}
+
+impl<G, E, F> WasmRule<G, (GameAndEvent, PerEvent<E>)> for F
+where
+    E: Heard + Event,
+    F: Fn(&G, E) -> Outcome,
+{
+    fn answer(self, call: Call<G>) -> Reply {
+        let heard = call.events.iter().filter_map(E::heard);
+        heard.map(|event| self(&call.game, event)).collect::<Outcome>().into_reply()
     }
 }
 

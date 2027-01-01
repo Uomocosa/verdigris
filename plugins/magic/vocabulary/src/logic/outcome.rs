@@ -36,13 +36,6 @@ impl Outcome {
     pub fn is_empty(&self) -> bool { self.len() == 0 }
 }
 
-#[atomic_delegates]
-impl Outcome {
-    /// This outcome with `other`'s actions after its own.
-    #[must_use]
-    pub fn plus(self, other: &Self) -> Self {}
-}
-
 impl Outcome {
     /// This outcome if `holds`, nothing if it does not (704.5a).
     #[must_use]

@@ -1,4 +1,4 @@
-pub mod r119_3_life_loss;
+pub mod r119_3_life;
 pub mod r120_3c_damage_to_a_planeswalker;
 pub mod r507_1_choose_defending_player;
 pub mod r701_17a_mill;

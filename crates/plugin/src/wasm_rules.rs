@@ -3,7 +3,10 @@ macro_rules! wasm_rules {
     (game: $game:ty; $($name:literal => $rule:path),+ $(,)?) => {
         struct Plugin;
 
-        struct GuestReads;
+        #[derive(Default)]
+        struct GuestReads {
+            asked: std::cell::RefCell<Vec<(magic_engine::Filter, Option<Vec<magic_engine::ObjectSnapshot>>)>>,
+        }
 
         impl GuestReads {
             fn ask(
@@ -34,12 +37,23 @@ macro_rules! wasm_rules {
                 &self,
                 filter: magic_engine::Filter,
             ) -> Result<Vec<magic_engine::ObjectSnapshot>, $crate::ReadError> {
-                match Self::ask(&magic_engine::GameQuestion::All(filter))? {
-                    magic_engine::GameAnswer::All(objects) => Ok(objects),
-                    other => Err($crate::ReadError::Failed(format!(
+                let earlier = self.asked.borrow().iter().position(|(asked, _)| *asked == filter);
+                if let Some(at) = earlier
+                    && let Some((_, Some(objects))) = self.asked.borrow().get(at)
+                {
+                    return Ok(objects.clone());
+                }
+                let answered = match Self::ask(&magic_engine::GameQuestion::All(filter.clone()))? {
+                    magic_engine::GameAnswer::All(objects) => objects,
+                    other => return Err($crate::ReadError::Failed(format!(
                         "the host answered the wrong question: {other:?}"
                     ))),
+                };
+                match earlier.and_then(|at| self.asked.borrow_mut().get_mut(at).map(|(_, kept)| *kept = Some(answered.clone()))) {
+                    Some(()) => {}
+                    None => self.asked.borrow_mut().push((filter, None)),
                 }
+                Ok(answered)
             }
 
             fn read_active_player(
@@ -63,7 +77,7 @@ macro_rules! wasm_rules {
                         $name => {
                             let call: $crate::Call<$game> = postcard::from_bytes(&call)
                                 .map_err(|error| format!("{}: cannot decode the call: {error}", $name))?;
-                            let reads = GuestReads;
+                            let reads = GuestReads::default();
                             let game = call.game.borrowed(&reads);
                             let call = $crate::Call {
                                 events: call.events,

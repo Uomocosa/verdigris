@@ -69,7 +69,10 @@ pub fn resolution_setup_pipeline() -> ScheduleConfigs<ScheduleSystem> {
                     comprehensive_rules::r120_3_damage_results::r120_3_damage_results.in_set(Rule("120.3")),
                     comprehensive_rules::r120_3a_damage_to_a_player::r120_3a_damage_to_a_player .in_set(Rule("120.3a")),
                     plugins::bevy_systems::game_and_events_rule::game_and_events_rule::<events::DealDamage, _, _>(
-                        magic_rules::comprehensive_rules::r120_3c_damage_to_a_planeswalker::r120_3c_damage_to_a_planeswalker,
+                        |game: &magic_engine::Game, events: &verdigris_plugin::Events| -> magic_vocabulary::logic::Outcome {
+                            let rule = magic_rules::comprehensive_rules::r120_3c_damage_to_a_planeswalker::r120_3c_damage_to_a_planeswalker;
+                            events.resolve::<events::DealDamage>().into_iter().map(|damage| rule(game, damage)).collect()
+                        },
                         "120.3c/damage-to-a-planeswalker",
                         "120.3c",
                     ) .in_set(Rule("120.3c")),

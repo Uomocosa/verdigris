@@ -5,7 +5,9 @@ mod apply_error;
 mod basic;
 pub mod events;
 mod guest;
+mod listed_rule;
 mod read_error;
+mod rules;
 #[path = "__traits__/mod.rs"]
 pub mod traits;
 mod wasm_rules;
@@ -27,8 +29,10 @@ mod mtds;
 pub use apply_error::ApplyError;
 pub use basic::constants::CARDS_RULE;
 pub use basic::structs::{Call, GuestAnswer, GuestQuestion, PendingQuestion, Reply, Waiting};
+pub use basic::type_aliases::RuleList;
 pub use events::Events;
 pub use guest::Guest;
+pub use listed_rule::ListedRule;
 pub use magic_vocabulary::logic::EventById;
 pub use read_error::ReadError;
 

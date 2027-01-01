@@ -36,7 +36,7 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
                 .pipe(plugins::bevy_systems::carry_events::carry_events::<events::Mill, magic_vocabulary::logic::Outcome>()) .in_set(Rule("701.17a")),
             (
                 plugins::bevy_systems::life_rule::life_rule(
-                    magic_rules::comprehensive_rules::r119_3_life_loss::r119_3_life_loss,
+                    magic_rules::comprehensive_rules::r119_3_life::r119_3_life,
                 )
                 .pipe(plugins::bevy_systems::carry_life_changes::carry_life_changes::<
                     magic_vocabulary::logic::Outcome,

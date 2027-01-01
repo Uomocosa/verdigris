@@ -1,6 +1,6 @@
 verdigris_plugin::wasm_rules! {
     game: magic_engine::Game;
-    "119.3" => magic_rules::comprehensive_rules::r119_3_life_loss::r119_3_life_loss,
+    "119.3" => magic_rules::comprehensive_rules::r119_3_life::r119_3_life,
     "120.3c" =>
         magic_rules::comprehensive_rules::r120_3c_damage_to_a_planeswalker::r120_3c_damage_to_a_planeswalker,
     "507.1" => magic_rules::comprehensive_rules::r507_1_choose_defending_player::r507_1_choose_defending_player,

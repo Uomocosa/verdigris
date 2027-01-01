@@ -1,5 +1,5 @@
 use magic_engine::prelude::*;
-use verdigris_plugin::Events;
+use verdigris_plugin::{RuleList, rules};
 
 /// 119.3. If an effect causes a player to gain life or lose life, that player’s life total is
 /// adjusted accordingly.
@@ -26,20 +26,18 @@ use verdigris_plugin::Events;
 /// 702.101a) is applied by the engine part that carries out an effect’s follow-up, once per loss
 /// this way with their total, after the losses are lost; this rule only adjusts the totals.
 #[must_use]
-pub fn r119_3_life_loss(events: &Events) -> Outcome {
-    events.once_per(lose_life).plus(&events.once_per(gain_life))
+pub fn r119_3_life() -> RuleList {
+    rules![lose_life, gain_life]
 }
 
 fn lose_life(loss: &LoseLife) -> Outcome {
     let player = loss.player;
-    let amount = loss.amount;
-    player.life().decrease(amount)
+    player.life().decrease(loss.amount)
 }
 
 fn gain_life(gain: &GainLife) -> Outcome {
     let player = gain.player;
-    let amount = gain.amount;
-    player.life().increase(amount)
+    player.life().increase(gain.amount)
 }
 
 #[cfg(test)]

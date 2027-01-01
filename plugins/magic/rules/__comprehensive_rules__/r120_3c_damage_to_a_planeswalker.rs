@@ -1,5 +1,4 @@
 use magic_engine::prelude::*;
-use verdigris_plugin::Events;
 
 /// 120.3c Damage dealt to a planeswalker causes that many loyalty counters to be removed from
 /// that planeswalker.
@@ -15,14 +14,10 @@ use verdigris_plugin::Events;
 /// says damage may have "one or more" of its results. No card in the pool makes a
 /// planeswalker a creature by player actions today, so that case has no test.
 #[must_use]
-pub fn r120_3c_damage_to_a_planeswalker(game: &Game, events: &Events) -> Outcome {
-    let planeswalkers = game.all(planeswalker());
-    events.once_per(|damage: &DealDamage| {
-        let recipient = damage.recipient;
-        let amount = damage.amount;
-        let is_planeswalker = planeswalkers.iter().any(|card| card.entity == recipient);
-        recipient.counters(LOYALTY).decrease(amount).when(is_planeswalker)
-    })
+pub fn r120_3c_damage_to_a_planeswalker(game: &Game, damage: DealDamage) -> Outcome {
+    let recipient = damage.recipient;
+    let is_planeswalker = game.all(planeswalker()).iter().any(|card| card.entity == recipient);
+    recipient.counters(LOYALTY).decrease(damage.amount).when(is_planeswalker)
 }
 
 #[cfg(test)]

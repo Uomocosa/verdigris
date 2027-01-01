@@ -45,6 +45,10 @@ pub struct AllEvents;
 
 pub struct GameAndEvents;
 
+pub struct Listed;
+
+pub struct GameAndEvent;
+
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Reply {
     pub outcome: Outcome,
