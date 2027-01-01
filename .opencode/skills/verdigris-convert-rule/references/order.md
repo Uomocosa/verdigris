@@ -1,6 +1,6 @@
 # Rules left to convert, in the order they were sorted
 
-Source: `report-rulesort.md` at commit `030fa20c`. Paths and line numbers below are that commit's; each file was checked against the current tree and still exists (grep the file name, do not trust the line number). The seven rules already converted are left out: 119.3 life loss, 507.1 choosing the defending player, 701.17a mill, 701.26b untap, 704.5a zero life, 704.5j the legend rule and 704.5k the world rule, all in `plugins/magic/rules/__comprehensive_rules__/`.
+Source: `report-rulesort.md` at commit `030fa20c`. Paths and line numbers below are that commit's; each file was checked against the current tree and still exists (grep the file name, do not trust the line number). The rules already converted are left out; they are all in `plugins/magic/rules/__comprehensive_rules__/` (the skill's table lists them).
 
 Read this file only when picking the next rule to convert, or when a conversion is blocked on a missing word.
 
@@ -15,12 +15,6 @@ The missing things from that sort, most freeing first. Words have landed since (
 5. **Turn/step/priority/stack control surface (advance step, give priority, schedule/pass control, add phase/turn).** Frees ~14 turn-structure/priority rules (500_*, 502_*, 504_1, 506_1/2, 103_8a, 117_3a/4, 511_3, 514_*).
 6. **Player-choice / Ask integration for interactive action flows (beyond the state-based `game.ask` already used by 704.5j): target/choose/discard/order prompts tied to player actions and stack resolution.** Frees ~20 choice-driven rules (507_1, 509_1a, 510_1 combat damage assignment, 514_1, 701_9b/12d/20a/20e/21a/23a, 702_88a/94a, 704_5u, 729_2, 903_9a, ...).
 Most freeing first: **(1) action-performing Outcome words + (3) event exposure/Did-carry contract** (together they unlock the largest simple-handler cluster: ~30 rules). Second: **(2) richer Game reads** (unlocks the SBA cluster).
-
-## Now
-
-Already in the converted shape in the engine folder; moving them is the landing work in `SKILL.md`, not a rewrite. Their rows are the sort's, trimmed.
-
-- `r704_5f_zero_toughness.rs` — reads: `game.all(creature() & toughness().is(at_most(0)))` Does: emits `put(...).into(GRAVEYARD.of(OWNER))`
 
 ## Needs something first
 
@@ -43,7 +37,6 @@ Already in the converted shape in the engine folder; moving them is the landing 
 - `r701_10a_r701_10b_double_power.rs`:35 — reads resolution + current PT and emits ModifyPowerToughness; needs PT read on object + modify-PT outcome. (1,2)
 - `r701_17a_mill_triggers.rs`:38 — reads `Did<Mill>` and pushes triggers; needs trigger-enqueue outcome/bridge. (3)
 - `r701_24a_r701_24b_r701_24e_r701_24g_shuffle.rs`:10 — reads `Resolve<Shuffle>` and shuffles library with RNG; needs randomness + zone-order mutation outcome. (4,1)
-- `r701_26a_tap.rs`:20 — reads `Resolve<Tap>`, applies tapped state; needs tap-state outcome/action. (1)
 - `r701_52a_roll_to_visit.rs`:27 — reads `Resolve<RollToVisit>` and uses RNG; needs randomness + roll outcome. (4,1)
 - `r702_145c_daybound.rs`:15 — reads `Did<BecomesNight>` and emits Transform attempts for daybound permanents; needs event exposure + permanent characteristic read + transform outcome. (1,2,3)
 - `r702_145d_daybound.rs`:17 — reads state and emits `BecomesDay` attempt; needs day/night+permanent-state read + become-day outcome. (1,2)

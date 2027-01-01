@@ -22,7 +22,8 @@ pub fn r704_5j_legend_rule(game: &Game) -> Result<Outcome, Waiting> {
         .all(permanent() & LEGENDARY)
         .group_by(|a, b| a.name() == b.name() && a.controller() == b.controller());
     let kept = game.ask(&CONTROLLER.choose(1, &copies))?;
-    Ok(put(copies.except(&kept)).into(GRAVEYARD.of(OWNER)))
+    let rest = copies.except(&kept);
+    Ok(put(rest).into(GRAVEYARD.of(OWNER)))
 }
 
 #[cfg(test)]

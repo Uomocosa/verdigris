@@ -24,7 +24,7 @@ pub fn add_state_based_systems(app: &mut App) {
         (
             plugins::bevy_systems::ingest_answered::ingest_answered,
             plugins::bevy_systems::game_rule::game_rule(
-                comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
+                magic_rules::comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
                 "704.5f/zero-toughness",
                 "704.5f",
             )

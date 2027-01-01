@@ -24,7 +24,8 @@ use magic_engine::prelude::*;
 pub fn r704_5k_world_rule(game: &Game) -> Outcome {
     let worlds = game.all(permanent() & WORLD);
     let newest = worlds.newest();
-    put(worlds.except(&newest)).into(GRAVEYARD.of(OWNER))
+    let rest = worlds.except(&newest);
+    put(rest).into(GRAVEYARD.of(OWNER))
 }
 
 #[cfg(test)]

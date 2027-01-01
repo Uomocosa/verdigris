@@ -62,13 +62,13 @@ body from memory or from a sketch.
    surface (`crates/plugin/src/__traits__/wasm_rule.rs`) takes a plain function of one of these
    shapes: one heard event by value (`Fn(E) -> Outcome`, `E` a `Heard` event), `Fn(&Game) -> R`,
    `Fn(&Events) -> R`, or `Fn(&Game, &Events) -> R`, where `R` is `Outcome` or
-   `Result<Outcome, Waiting>`. The seven converted rules use exactly these: mill and untap take their
+   `Result<Outcome, Waiting>`. The converted rules use exactly these: mill, tap and untap take their
    event by value, 119.3 takes `&Events` and puts its two private functions together with
    `once_per` (each private function takes `&LoseLife` / `&GainLife`), and the others take `&Game`.
    A `Did<…>`, `Attempt<…>` or `Vec<…>` parameter has no converted example yet: if a rule seems to
    need one, that is a missing word to show the user (step 3 below), not a shape to invent in the
    rule file. A per-event rule also needs its event in `crates/plugin/src/__traits__/heard.rs`
-   (`Mill`, `LoseLife`, `GainLife`, `Untap`, `LoseGame` today); an event that is not heard needs that
+   (`Mill`, `LoseLife`, `GainLife`, `Tap`, `Untap`, `LoseGame` today); an event that is not heard needs that
    word first, shown to the user like any new word.
 6. **A rule says what happens; the engine does it.** No queries, commands, logs or bookkeeping.
 7. **No card, keyword or special case by name in a general rule.** It belongs to that card or keyword.
@@ -78,9 +78,11 @@ body from memory or from a sketch.
    makes it unnecessary, as in `r704_5k_world_rule.rs`.
 10. **Names are nouns of the game**: `copies`, `kept`, `attacking_player`, not `result` or `filtered`.
     In a closure, the name of what comes in: `|loss|`, `|attack|`, `|died|`, not `|it|`.
-    **Name the parts first, then say the sentence**, when that makes it easier to read:
-    `let player = loss.player;`, then `player.life().decrease(amount)` (in `r119_3_life_loss.rs`).
-    A line that already reads well stays one line.
+    **Name the subject first, then say the sentence. Always, also in a one-line rule.** The first
+    line takes the subject out of the event or the game; the last line only says what happens to it:
+    `let permanent = untap.permanent;`, then `permanent.becomes(!TAPPED)`.
+    `put(..)` gets a name, never a search: `let creatures = game.all(..);`, then `put(creatures)`.
+    In `each_player(|player| ..)` the closure already names the subject.
 11. **Short notes**: the CR quote, then only differences from the CR and open cases. How the engine
     works inside doesn't belong there.
 12. **An action that changes nothing didn't happen.** Decided once in the engine, so no rule checks
@@ -100,8 +102,10 @@ Cite these files; their signatures are the example, not a sketch to copy by hand
 | 119.3 life loss | `plugins/magic/rules/__comprehensive_rules__/r119_3_life_loss.rs` | `&Events` | `Outcome` |
 | 507.1 defending player | `plugins/magic/rules/__comprehensive_rules__/r507_1_choose_defending_player.rs` | `&Game` | `Result<Outcome, Waiting>` |
 | 701.17a mill | `plugins/magic/rules/__comprehensive_rules__/r701_17a_mill.rs` | `Mill` | `Outcome` |
+| 701.26a tap | `plugins/magic/rules/__comprehensive_rules__/r701_26a_tap.rs` | `Tap` | `Outcome` |
 | 701.26b untap | `plugins/magic/rules/__comprehensive_rules__/r701_26b_untap.rs` | `Untap` | `Outcome` |
 | 704.5a zero life | `plugins/magic/rules/__comprehensive_rules__/r704_5a_zero_life.rs` | `&Game` | `Outcome` |
+| 704.5f zero toughness | `plugins/magic/rules/__comprehensive_rules__/r704_5f_zero_toughness.rs` | `&Game` | `Outcome` |
 | 704.5j legend rule | `plugins/magic/rules/__comprehensive_rules__/r704_5j_legend_rule.rs` | `&Game` | `Result<Outcome, Waiting>` |
 | 704.5k world rule | `plugins/magic/rules/__comprehensive_rules__/r704_5k_world_rule.rs` | `&Game` | `Outcome` |
 
@@ -181,7 +185,7 @@ follow the same list once per rule.
    before the tests.
 5. **Register it natively in the engine**, where the old registration was: change the path to the
    `magic_rules::comprehensive_rules::…` fn and keep the same wrapper, schedule set and arguments
-   the old registration had. Which wrapper matches the shape is visible in the seven that landed:
+   the old registration had. Which wrapper matches the shape is visible in the rules that landed:
    a per-event rule goes through `event_rule(...)` with its carry-out pipe (mill in
    `crates/rule-engine/mtds/rules_plugin/resolution_actions_pipeline.rs`, untap in
    `crates/rule-engine/src/plugins/__bevy_systems__/untap_system.rs`); an `&Events` life rule through
@@ -194,7 +198,7 @@ follow the same list once per rule.
    &wasm_guest_bytes("magic_rules_wasm").unwrap(), 1_000_000)` — repeats the smallest native
    scenario, asserts `game.plugin_error()` is `None` naming the CR id (a guest that fails to load
    must not pass as a native win), and asserts the same behaviour natively tested (see the
-   `…_from_wasm` test in each of the seven files). A converted rule without this test
+   `…_from_wasm` test in each converted rule file). A converted rule without this test
    is not done, however well the native test reads.
 7. **Check and land** as `AGENTS.md` "How to iterate" and the worker rules say: `cargo fmt`, then
    `just lint` and `just clippy` until clean, `scripts/check-quotes.py` on the changed rules, and

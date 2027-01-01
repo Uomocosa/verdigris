@@ -221,7 +221,7 @@ const PLACEMENTS: &[PlacementRow] = &[
     (
         "701.26a",
         RuleSchedule::Update,
-        RuleCarry::Generic,
+        RuleCarry::Performed("tap"),
         &[("701.26a", RuleSchedule::Update)],
     ),
     (

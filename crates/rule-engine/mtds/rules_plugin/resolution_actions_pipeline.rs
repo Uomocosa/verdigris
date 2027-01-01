@@ -90,7 +90,7 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
         ) .in_set(Rule("701.19a")),
         (
             comprehensive_rules::r701_6a_counter::r701_6a_counter.in_set(Rule("701.6a")),
-            Attempt::<events::Tap>::resolved_by(comprehensive_rules::r701_26a_tap::r701_26a_tap) .in_set(Rule("701.26a")),
+            Attempt::<events::Tap>::resolved_by(plugins::bevy_systems::event_rule::event_rule(magic_rules::comprehensive_rules::r701_26a_tap::r701_26a_tap).pipe(plugins::bevy_systems::carry_taps_untaps::carry_taps_untaps::<events::Tap, magic_vocabulary::logic::Outcome, _>(|tap: &events::Tap| tap.permanent, false)).in_set(Rule("701.26a"))),
         ),
         Attempt::<events::CopySpell>::resolved_by(
             comprehensive_rules::r707_10_copy_spell::r707_10_copy_spell(),

@@ -23,15 +23,30 @@ pub fn resolved_by<E: Event, Marker>(
 mod tests {
     use bevy::ecs::schedule::{Chain, ScheduleConfigs};
 
-    use crate::comprehensive_rules;
+    use bevy::ecs::schedule::IntoScheduleConfigs;
+    use bevy::ecs::system::IntoSystem;
+
+    use crate::Rule;
     use crate::events;
+    use crate::plugins;
 
     use super::resolved_by;
 
     #[test]
     fn test_usage() {
-        let configs =
-            resolved_by::<events::Tap, _>(comprehensive_rules::r701_26a_tap::r701_26a_tap);
+        let configs = resolved_by::<events::Tap, _>(
+            plugins::bevy_systems::event_rule::event_rule(
+                magic_rules::comprehensive_rules::r701_26a_tap::r701_26a_tap,
+            )
+            .pipe(
+                plugins::bevy_systems::carry_taps_untaps::carry_taps_untaps::<
+                    events::Tap,
+                    magic_vocabulary::logic::Outcome,
+                    _,
+                >(|tap: &events::Tap| tap.permanent, false),
+            )
+            .in_set(Rule("701.26a")),
+        );
         let ScheduleConfigs::Configs {
             configs, metadata, ..
         } = configs

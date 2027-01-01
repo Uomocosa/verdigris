@@ -70,6 +70,28 @@ impl PluginRules {
     {
     }
 
+    pub(crate) fn carry_tap<S, Out, Marker>(
+        app: &mut App,
+        schedule: plugins::RuleSchedule,
+        set: &'static str,
+        system: S,
+    ) where
+        S: IntoSystem<(), Out, Marker> + Send + 'static,
+        Out: IntoOutcome + Send + Sync + 'static,
+    {
+    }
+
+    pub(crate) fn carry_untap<S, Out, Marker>(
+        app: &mut App,
+        schedule: plugins::RuleSchedule,
+        set: &'static str,
+        system: S,
+    ) where
+        S: IntoSystem<(), Out, Marker> + Send + 'static,
+        Out: IntoOutcome + Send + Sync + 'static,
+    {
+    }
+
     pub(crate) fn install_game_wasm(
         app: &mut App,
         schedule: plugins::RuleSchedule,
@@ -124,6 +146,18 @@ impl PluginRules {
         C: bevy::ecs::schedule::IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, M>,
     {
         let after = system.after(trace_resolve::<events::Untap>);
+        Self::add_to_schedule(app, schedule, after, set);
+    }
+
+    pub(crate) fn add_after_tap<C, M>(
+        app: &mut App,
+        schedule: plugins::RuleSchedule,
+        system: C,
+        set: &'static str,
+    ) where
+        C: bevy::ecs::schedule::IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, M>,
+    {
+        let after = system.after(trace_resolve::<events::Tap>);
         Self::add_to_schedule(app, schedule, after, set);
     }
 
@@ -198,12 +232,8 @@ impl PluginRules {
                 >()),
                 set,
             ),
-            "untap" => Self::add_after_untap(
-                app,
-                schedule,
-                system.pipe(plugins::bevy_systems::carry_untaps::carry_untaps::<Out>()),
-                set,
-            ),
+            "tap" => Self::carry_tap(app, schedule, set, system),
+            "untap" => Self::carry_untap(app, schedule, set, system),
             "sacrifice" => Self::add_to_schedule(
                 app,
                 schedule,

@@ -9,7 +9,8 @@ use magic_engine::prelude::*;
 /// an untap, so a “whenever … becomes untapped” trigger does not fire for those costs.
 #[must_use]
 pub fn r701_26b_untap(untap: Untap) -> Outcome {
-    untap.permanent.becomes(!TAPPED)
+    let permanent = untap.permanent;
+    permanent.becomes(!TAPPED)
 }
 
 #[cfg(test)]
