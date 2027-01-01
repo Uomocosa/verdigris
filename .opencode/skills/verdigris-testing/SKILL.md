@@ -9,7 +9,7 @@ description: |
 # verdigris-testing
 
 The only place for verdigris test rules. `verdigris-style`, `verdigris-rules-style`
-and AGENTS "Verdigris rules" 6-8 point here; when tests run is `delta-worker` and
+and AGENTS "Verdigris rules" 6-8 point here; when tests run is `worker-core` and
 AGENTS "How to iterate", not here.
 
 ## 1. The shape: setup, look up, act, assert
