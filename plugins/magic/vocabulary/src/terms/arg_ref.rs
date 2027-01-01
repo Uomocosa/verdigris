@@ -136,6 +136,11 @@ impl From<logic::You> for ArgRef {
     fn from(_: logic::You) -> Self { events::AbilityContext::SPELL_OR_ABILITY.controller() }
 }
 
+#[rustfmt::skip]
+impl From<logic::DefendingPlayer> for ArgRef {
+    fn from(role: logic::DefendingPlayer) -> Self { *role }
+}
+
 #[atomic_delegates]
 impl ArgRef {
     /// This object gets the change (as `THIS.get(..)`, for an object named by a reference).

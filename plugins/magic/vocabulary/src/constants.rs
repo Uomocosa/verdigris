@@ -56,9 +56,9 @@ pub const CONTROLLER: logic::Chooser = logic::Chooser::Controller;
 /// 701.26b). `tapped()` stays the filter word; a state is not a filter.
 pub const TAPPED: logic::State = logic::State::of::<terms::Tapped>();
 
-/// 508.5: the defending player state a rule gives (`becomes(DEFENDING_PLAYER_STATE)`,
-/// 507.1). Named apart from `DEFENDING_PLAYER`, which is the role a card refers to.
-pub const DEFENDING_PLAYER_STATE: logic::State = logic::State::of::<terms::DefendingPlayer>();
+/// 508.5: the defending player of the source, as card text refers to them, and the state 507.1
+/// gives the chosen player (`becomes(DEFENDING_PLAYER)`).
+pub const DEFENDING_PLAYER: logic::DefendingPlayer = logic::DefendingPlayer;
 
 pub const HAND: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Hand);
 pub const BATTLEFIELD: terms::BattlefieldName =

@@ -68,9 +68,9 @@ impl Players {
     /// “[These players] other than [that player]” (702.116a): the opponents except the
     /// named one. Made on `OPPONENT`: `OPPONENT.other_than(DEFENDING_PLAYER)`.
     #[must_use]
-    pub const fn other_than(self, excluded: terms::ArgRef) -> Self {
+    pub fn other_than(self, excluded: impl Into<terms::ArgRef>) -> Self {
         match self {
-            Self::Opponents => Self::OtherThan(excluded),
+            Self::Opponents => Self::OtherThan(excluded.into()),
             _ => self,
         }
     }

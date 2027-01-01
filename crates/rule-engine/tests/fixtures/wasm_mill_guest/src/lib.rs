@@ -88,7 +88,7 @@ pub fn defending_player_rule(
     }
     let attacking_player = game.active_player().map(|player| player.id);
     let chosen = game.ask(attacking_player.choose(1, magic_vocabulary::OPPONENT))?;
-    Ok(chosen.becomes(magic_vocabulary::DEFENDING_PLAYER_STATE))
+    Ok(chosen.becomes(magic_vocabulary::DEFENDING_PLAYER))
 }
 
 pub fn mill_asking_rule(

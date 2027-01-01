@@ -5,7 +5,7 @@ use crate::logic;
 use crate::terms;
 
 /// A state a rule can give or take from an object or player (701.26b: an untapped
-/// permanent `becomes(!TAPPED)`; 507.1: the chosen player `becomes(DEFENDING_PLAYER_STATE)`).
+/// permanent `becomes(!TAPPED)`; 507.1: the chosen player `becomes(DEFENDING_PLAYER)`).
 ///
 /// A state names one component and whether it is held, so `becomes` takes a state and
 /// never a filter: `becomes(creature() | red())` does not compile.

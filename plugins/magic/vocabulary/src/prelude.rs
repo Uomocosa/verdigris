@@ -1,3 +1,4 @@
+pub use crate::DEFENDING_PLAYER;
 pub use crate::card_text;
 pub use crate::card_text::abilities::typed_trigger::TypedTrigger;
 pub use crate::card_text::cards;
@@ -21,8 +22,7 @@ pub use crate::logic::{
 };
 pub use crate::terms;
 pub use crate::terms::arg_ref::{
-    ATTACKED_PLAYER, BLOCKED_CREATURE, BLOCKING_CREATURE, DEFENDING_PLAYER, GIFT_RECIPIENT,
-    HOOKED_PLAYER, OWNER,
+    ATTACKED_PLAYER, BLOCKED_CREATURE, BLOCKING_CREATURE, GIFT_RECIPIENT, HOOKED_PLAYER, OWNER,
 };
 pub use crate::terms::{
     ALL, ActionCost, ActivatedAbility, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,

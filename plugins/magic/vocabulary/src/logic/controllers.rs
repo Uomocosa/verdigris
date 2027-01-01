@@ -25,6 +25,11 @@ impl From<terms::ArgRef> for Controllers {
 }
 
 #[rustfmt::skip]
+impl From<logic::DefendingPlayer> for Controllers {
+    fn from(role: logic::DefendingPlayer) -> Self { Self::Role(*role) }
+}
+
+#[rustfmt::skip]
 impl From<logic::Target> for Controllers {
     fn from(target: logic::Target) -> Self { Self::Target(target) }
 }

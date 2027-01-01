@@ -22,7 +22,7 @@ use verdigris_plugin::Waiting;
 pub fn r507_1_choose_defending_player(game: &Game) -> Result<Outcome, Waiting> {
     let attacking_player = game.active_player().map(|player| player.id);
     let chosen = game.ask(attacking_player.choose(1, OPPONENT))?;
-    Ok(chosen.becomes(DEFENDING_PLAYER_STATE))
+    Ok(chosen.becomes(DEFENDING_PLAYER))
 }
 
 #[cfg(test)]
