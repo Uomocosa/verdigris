@@ -4,7 +4,7 @@ use verdigris_plugin::GuestQuestion;
 use crate::players;
 use crate::plugins::bevy_systems::issue_handle::issue_handle;
 use crate::plugins::{
-    Actor, GameRuleState, GameSnapshot, WasmRule, traits::into_outcome::IntoOutcome,
+    self, Actor, GameRuleState, GameSnapshot, WasmRule, traits::into_outcome::IntoOutcome,
 };
 use crate::rules;
 
@@ -14,7 +14,8 @@ pub fn run_game_rule<F, Out>(
     state: &mut GameRuleState,
     cause: &'static str,
     id: &'static str,
-) where
+) -> Vec<plugins::PendingQuestion>
+where
     F: FnMut(&magic_engine::Game) -> Out,
     Out: IntoOutcome + Send + Sync + 'static,
 {
@@ -45,7 +46,7 @@ pub fn run_game_rule<F, Out>(
         Ok(translated) => translated,
         Err(error) => {
             bevy::log::error!(target: "verdigris::plugin", "{cause} native game rule: {error}");
-            return;
+            return Vec::new();
         }
     };
     let mut guest_questions = Vec::new();
@@ -70,18 +71,22 @@ pub fn run_game_rule<F, Out>(
     }
     if !fitting {
         bevy::log::error!(target: "verdigris::plugin", "{cause} native game rule: a question handle does not fit");
-        return;
+        return Vec::new();
     }
     let translated_questions = match guest.translate_questions(guest_questions) {
         Ok(translated) => translated,
         Err(error) => {
             bevy::log::error!(target: "verdigris::plugin", "{cause} native game rule: {error}");
-            return;
+            return Vec::new();
         }
     };
     if translated_questions.is_empty() && !asked.is_empty() {
         sets.p0().forget_asked(asked);
     }
     asked.clone_from(&translated_questions);
-    sets.p1().carry_outcome((translated, translated_questions), rules::EventId(cause));
+    sets.p1().carry_outcome(
+        (translated, translated_questions.clone()),
+        rules::EventId(cause),
+    );
+    translated_questions
 }

@@ -25,60 +25,60 @@ pub fn add_state_based_systems(app: &mut App) {
         (
             (
                 plugins::bevy_systems::ingest_answered::ingest_answered,
-            plugins::bevy_systems::game_rule::game_rule(
-                magic_rules::comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
-                "704.5f/zero-toughness",
-                "704.5f",
-            )
-            .in_set(Rule("704.5f")),
-            comprehensive_rules::r704_5g_lethal_damage::r704_5g_lethal_damage.in_set(Rule("704.5g")),
-            comprehensive_rules::r704_5h_deathtouch_damage::r704_5h_deathtouch_damage.in_set(Rule("704.5h")),
-            comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation.in_set(Rule("704.5q")),
-            comprehensive_rules::r122_3_remove_counters::r122_3_remove_counters()
-                .in_set(Rule("122.3")),
-            plugins::bevy_systems::game_rule::game_rule(
-                magic_rules::comprehensive_rules::r704_5i_zero_loyalty::r704_5i_zero_loyalty,
-                "704.5i/zero-loyalty",
-                "704.5i",
-            )
-            .in_set(Rule("704.5i")),
+                plugins::bevy_systems::game_rule::game_rule(
+                    magic_rules::comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
+                    "704.5f/zero-toughness",
+                    "704.5f",
+                )
+                    .in_set(Rule("704.5f")),
+                comprehensive_rules::r704_5g_lethal_damage::r704_5g_lethal_damage.in_set(Rule("704.5g")),
+                comprehensive_rules::r704_5h_deathtouch_damage::r704_5h_deathtouch_damage.in_set(Rule("704.5h")),
+                comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation.in_set(Rule("704.5q")),
+                comprehensive_rules::r122_3_remove_counters::r122_3_remove_counters()
+                    .in_set(Rule("122.3")),
+                plugins::bevy_systems::game_rule::game_rule(
+                    magic_rules::comprehensive_rules::r704_5i_zero_loyalty::r704_5i_zero_loyalty,
+                    "704.5i/zero-loyalty",
+                    "704.5i",
+                )
+                    .in_set(Rule("704.5i")),
             )
             .chain(),
             (
                 plugins::bevy_systems::game_rule::game_rule(
                     magic_rules::comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule,
-                "704.5j/legend-rule",
-                "704.5j",
-            )
-            .in_set(Rule("704.5j")),
-            plugins::bevy_systems::game_rule::game_rule(
-                magic_rules::comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule,
-                "704.5k/world-rule",
-                "704.5k",
-            )
-            .in_set(Rule("704.5k")),
-            comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal.in_set(Rule("704.5m")),
-            comprehensive_rules::r704_5n_equipment_illegal::r704_5n_equipment_illegal.in_set(Rule("704.5n")),
-            comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield.in_set(Rule("704.5d")),
-            comprehensive_rules::r704_5e_copy_outside_stack::r704_5e_copy_outside_stack.in_set(Rule("704.5e")),
-            plugins::bevy_systems::game_rule::game_rule(
-                magic_rules::comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
-                "704.5a/zero-life",
-                "704.5a",
-            )
-            .in_set(Rule("704.5a")),
-            comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library.in_set(Rule("704.5b")),
-            plugins::bevy_systems::game_rule::game_rule(
-                magic_rules::comprehensive_rules::r704_5c_poison::r704_5c_poison,
-                "704.5c/poison",
-                "704.5c",
-            )
-            .in_set(Rule("704.5c")),
-            comprehensive_rules::r704_3_state_based_abilities::r704_3_state_based_abilities.in_set(Rule("704.3")),
-            comprehensive_rules::r714_4_sacrifice_saga::r714_4_sacrifice_saga.in_set(Rule("714.4")),
-            comprehensive_rules::r903_10a_commander_damage::r903_10a_commander_damage().in_set(Rule("903.10a")),
-            comprehensive_rules::r903_9a_commander_returns_to_command_zone::r903_9a_commander_returns_to_command_zone().in_set(Rule("903.9a")),
-            comprehensive_rules::r704_5u_sector_designations::r704_5u_sector_designations().in_set(Rule("704.5u")),
+                    "704.5j/legend-rule",
+                    "704.5j",
+                )
+                    .in_set(Rule("704.5j")),
+                plugins::bevy_systems::game_rule::game_rule(
+                    magic_rules::comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule,
+                    "704.5k/world-rule",
+                    "704.5k",
+                )
+                    .in_set(Rule("704.5k")),
+                comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal.in_set(Rule("704.5m")),
+                comprehensive_rules::r704_5n_equipment_illegal::r704_5n_equipment_illegal.in_set(Rule("704.5n")),
+                comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield.in_set(Rule("704.5d")),
+                comprehensive_rules::r704_5e_copy_outside_stack::r704_5e_copy_outside_stack.in_set(Rule("704.5e")),
+                plugins::bevy_systems::game_rule::game_rule(
+                    magic_rules::comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
+                    "704.5a/zero-life",
+                    "704.5a",
+                )
+                    .in_set(Rule("704.5a")),
+                comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library.in_set(Rule("704.5b")),
+                plugins::bevy_systems::game_rule::game_rule(
+                    magic_rules::comprehensive_rules::r704_5c_poison::r704_5c_poison,
+                    "704.5c/poison",
+                    "704.5c",
+                )
+                    .in_set(Rule("704.5c")),
+                comprehensive_rules::r704_3_state_based_abilities::r704_3_state_based_abilities.in_set(Rule("704.3")),
+                comprehensive_rules::r714_4_sacrifice_saga::r714_4_sacrifice_saga.in_set(Rule("714.4")),
+                comprehensive_rules::r903_10a_commander_damage::r903_10a_commander_damage().in_set(Rule("903.10a")),
+                comprehensive_rules::r903_9a_commander_returns_to_command_zone::r903_9a_commander_returns_to_command_zone().in_set(Rule("903.9a")),
+                comprehensive_rules::r704_5u_sector_designations::r704_5u_sector_designations().in_set(Rule("704.5u")),
             )
             .chain(),
         )

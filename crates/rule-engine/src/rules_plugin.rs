@@ -65,9 +65,18 @@ impl RulesPlugin {
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::App;
+    use bevy::prelude::{App, Entity, Update};
+    use magic_vocabulary::events::DealDamage;
+    use magic_vocabulary::logic::Outcome;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
+    use crate::Attempt;
+    use crate::Resolve;
+    use crate::StateBasedActionsPerformed;
     use crate::actions;
+    use crate::events;
+    use crate::plugins::bevy_systems::game_and_events_rule::game_and_events_rule;
 
     use super::RulesPlugin;
 
@@ -76,5 +85,56 @@ mod tests {
         let mut app = App::new();
         app.add_plugins(RulesPlugin);
         assert!(app.world().get_resource::<actions::PendingChoice>().is_some());
+    }
+
+    #[test]
+    fn game_and_events_rule_calls_the_rule_only_when_it_hears_an_event() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let counting = calls.clone();
+        let mut app = App::new();
+        app.init_resource::<StateBasedActionsPerformed>();
+        app.add_message::<Resolve<DealDamage>>();
+        app.add_message::<Attempt<events::MoveToZone>>();
+        app.add_message::<Attempt<events::LoseGame>>();
+        app.add_message::<Attempt<events::LoseLife>>();
+        app.add_message::<Attempt<events::GainLife>>();
+        app.add_message::<Attempt<events::WinGame>>();
+        app.add_message::<Attempt<events::RemoveCounters>>();
+        app.add_message::<actions::Ask>();
+        app.add_systems(
+            Update,
+            game_and_events_rule::<DealDamage, _, _>(
+                move |_game, _events| {
+                    counting.fetch_add(1, Ordering::SeqCst);
+                    Outcome::nothing()
+                },
+                "test/game-and-events",
+                "test",
+            ),
+        );
+        app.update();
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            0,
+            "an update without events does not call the rule"
+        );
+        app.world_mut().write_message(Resolve(DealDamage {
+            source: Entity::PLACEHOLDER,
+            recipient: Entity::PLACEHOLDER,
+            amount: 1,
+            cause: magic_vocabulary::terms::EventId("test/game-and-events"),
+        }));
+        app.update();
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            1,
+            "an update with an event calls the rule once"
+        );
+        app.update();
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            1,
+            "an outcome drops the held events, so the next update does not call the rule again"
+        );
     }
 }
