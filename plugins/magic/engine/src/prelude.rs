@@ -13,7 +13,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let game = Game::default();
-        assert_eq!(game.priority_holder(), None);
+        assert_eq!(game.active_player(), None);
         let player = Player::new(terms::PlayerId(Entity::from_bits(2)), 7, Vec::new());
         assert_eq!(player.life(), 7);
     }

@@ -4,7 +4,7 @@ use magic_vocabulary::logic::{Action, EventById, Outcome};
 use magic_vocabulary::prelude::{
     EXILE, GRAVEYARD, LEGENDARY, LIBRARY, OWNER, creature, permanent, put, top,
 };
-use magic_vocabulary::terms::{ComponentId, EventId, PlayerId, Subject, Zone};
+use magic_vocabulary::terms::{ComponentId, EventId, Subject, Zone};
 use verdigris_plugin::Events;
 
 #[must_use]
@@ -74,18 +74,9 @@ pub fn zero_life_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_pl
 }
 
 pub fn world_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin::Waiting> {
-    let worlds: Vec<Entity> = game
-        .permanents
-        .iter()
-        .filter(|permanent| {
-            permanent.supertypes.contains(&magic_vocabulary::terms::Supertype::World)
-        })
-        .map(|permanent| Entity::from_bits(u64::from(permanent.handle)))
-        .collect();
-    if worlds.len() < 2 {
-        return Ok(Outcome::nothing());
-    }
-    Ok(put(worlds).into(GRAVEYARD.of(OWNER)))
+    let worlds = game.all(permanent() & magic_vocabulary::prelude::WORLD);
+    let newest = worlds.newest();
+    Ok(put(worlds.except(&newest)).into(GRAVEYARD.of(OWNER)))
 }
 
 pub fn defending_player_rule(
@@ -185,10 +176,8 @@ pub fn untap_asking_rule(
 ) -> Result<Outcome, verdigris_plugin::Waiting> {
     let mut outcomes: Vec<Outcome> = Vec::new();
     for untap in events.resolve::<Untap>() {
-        let Some(tapped) = game
-            .permanents
-            .iter()
-            .find(|permanent| u64::from(permanent.handle) == untap.permanent.to_bits())
+        let Some(tapped) =
+            game.all(permanent()).cards.into_iter().find(|card| card.entity == untap.permanent)
         else {
             continue;
         };
@@ -199,9 +188,7 @@ pub fn untap_asking_rule(
         let groups = magic_vocabulary::logic::Groups {
             groups: vec![permanents.cards],
         };
-        let chooser = magic_vocabulary::logic::Chooser::Player(PlayerId(Entity::from_bits(
-            u64::from(tapped.controller),
-        )));
+        let chooser = magic_vocabulary::logic::Chooser::Player(tapped.controller());
         let chosen = game.ask(&chooser.choose(1, &groups))?;
         outcomes.push(
             put(chosen.iter().map(|card| card.entity).collect::<Vec<Entity>>())

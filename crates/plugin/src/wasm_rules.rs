@@ -32,9 +32,9 @@ macro_rules! wasm_rules {
 
             fn read_all(
                 &self,
-                filter: &magic_engine::Filter,
+                filter: magic_engine::Filter,
             ) -> Result<Vec<magic_engine::ObjectSnapshot>, $crate::ReadError> {
-                match Self::ask(&magic_engine::GameQuestion::All(filter.clone()))? {
+                match Self::ask(&magic_engine::GameQuestion::All(filter))? {
                     magic_engine::GameAnswer::All(objects) => Ok(objects),
                     other => Err($crate::ReadError::Failed(format!(
                         "the host answered the wrong question: {other:?}"

@@ -1,10 +1,10 @@
-use bevy::prelude::{Entity, ParamSet};
+use bevy::prelude::ParamSet;
 use verdigris_plugin::GuestQuestion;
 
 use crate::players;
-use crate::plugins::bevy_systems::issue_handle::issue_handle;
 use crate::plugins::{
-    self, Actor, GameRuleState, GameSnapshot, WasmRule, traits::into_outcome::IntoOutcome,
+    self, Actor, GameRuleState, GameSnapshot, SnapshotReads, WasmRule,
+    traits::into_outcome::IntoOutcome,
 };
 use crate::rules;
 
@@ -19,11 +19,19 @@ where
     F: FnMut(&magic_engine::Game) -> Out,
     Out: IntoOutcome + Send + Sync + 'static,
 {
-    let mut handle_for = |entity: Entity| issue_handle(state, entity);
-    let game = sets.p0().fill(&mut handle_for, magic_vocabulary::terms::ChoiceId(id));
-    drop(handle_for);
-    let (outcome, questions) = rule(&game).into_outcome();
     let (by_entity, by_handle, next_handle, asked) = state;
+    let reads = SnapshotReads::new(sets.p0());
+    *reads.by_entity.borrow_mut() = std::mem::take(by_entity);
+    *reads.by_handle.borrow_mut() = std::mem::take(by_handle);
+    *reads.next_handle.borrow_mut() = *next_handle;
+    let sent = reads.snapshot.sent_game(
+        &mut |entity| reads.handle_for(entity),
+        magic_vocabulary::terms::ChoiceId(id),
+    );
+    let (outcome, questions) = rule(&sent.borrowed(&reads)).into_outcome();
+    *by_entity = reads.by_entity.into_inner();
+    *by_handle = reads.by_handle.into_inner();
+    *next_handle = reads.next_handle.into_inner();
     let guest = WasmRule {
         id: String::from("native-game-rule"),
         module: None,

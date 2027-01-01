@@ -65,11 +65,21 @@ mod tests {
     use magic_vocabulary::terms;
 
     use crate::Object;
+    use crate::ObjectSnapshot;
     use crate::Player;
     use crate::each::Each;
 
     #[test]
     fn test_usage() {
+        let snapshot = |handle, toughness| ObjectSnapshot {
+            handle,
+            names: Vec::new(),
+            controller: 1,
+            toughness: Some(toughness),
+            loyalty: None,
+            world_since: None,
+            tapped: false,
+        };
         let players = Each::new(vec![
             Player::new(terms::PlayerId(Entity::from_bits(1)), 0, Vec::new()),
             Player::new(terms::PlayerId(Entity::from_bits(2)), 5, Vec::new()),
@@ -77,8 +87,8 @@ mod tests {
         let outcome = players.with(|player| player.life() <= 0).lose_the_game();
         assert_eq!(outcome.actions.len(), 1);
         let creatures = Each::new(vec![
-            Object::new(Entity::from_bits(10), Some(0), false),
-            Object::new(Entity::from_bits(11), Some(2), false),
+            Object::new(&snapshot(10, 0)),
+            Object::new(&snapshot(11, 2)),
         ]);
         let outcome = creatures
             .with(|creature| creature.toughness() <= 0)

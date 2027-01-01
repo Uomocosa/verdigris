@@ -10,7 +10,7 @@ use magic_engine::prelude::*;
 /// 810 for additional rules for Two-Headed Giant games.)
 #[must_use]
 pub fn r704_5c_poison(game: &Game) -> Outcome {
-    game.each_player(|player| player.lose_the_game().when(player.counters(POISON) >= 10))
+    game.each(PLAYER).with(|player| player.counters(POISON) >= 10).lose_the_game()
 }
 
 #[cfg(test)]

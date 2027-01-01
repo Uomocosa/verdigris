@@ -12,8 +12,9 @@ use magic_engine::prelude::*;
 /// state-based action. See rule 704.
 #[must_use]
 pub fn r704_5i_zero_loyalty(game: &Game) -> Outcome {
-    let planeswalkers = game.all(planeswalker() & loyalty().is(exactly(0)));
-    put(planeswalkers).into(GRAVEYARD.of(OWNER))
+    game.each(planeswalker())
+        .with(|planeswalker| planeswalker.loyalty() == 0)
+        .put_into(GRAVEYARD.of(OWNER))
 }
 
 #[cfg(test)]

@@ -25,7 +25,7 @@ pub fn add_state_based_systems(app: &mut App) {
         (
             (
                 plugins::bevy_systems::ingest_answered::ingest_answered,
-                plugins::bevy_systems::borrowed_game_rule::borrowed_game_rule(
+                plugins::bevy_systems::game_rule::game_rule(
                     magic_rules::comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
                     "704.5f/zero-toughness",
                     "704.5f",
@@ -61,7 +61,7 @@ pub fn add_state_based_systems(app: &mut App) {
                 comprehensive_rules::r704_5n_equipment_illegal::r704_5n_equipment_illegal.in_set(Rule("704.5n")),
                 comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield.in_set(Rule("704.5d")),
                 comprehensive_rules::r704_5e_copy_outside_stack::r704_5e_copy_outside_stack.in_set(Rule("704.5e")),
-                plugins::bevy_systems::borrowed_game_rule::borrowed_game_rule(
+                plugins::bevy_systems::game_rule::game_rule(
                     magic_rules::comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
                     "704.5a/zero-life",
                     "704.5a",
@@ -156,14 +156,14 @@ mod tests {
         use magic_vocabulary::logic::Outcome;
         use magic_vocabulary::prelude::{GRAVEYARD, OWNER, creature};
 
-        use crate::plugins::bevy_systems::borrowed_game_rule::borrowed_game_rule;
+        use crate::plugins::bevy_systems::game_rule::game_rule;
         use crate::testing::*;
 
         let (mut game, _players) =
             MockGame::new([P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]), P2]);
         let runs = Arc::new(AtomicUsize::new(0));
         let counted = Arc::clone(&runs);
-        let system = borrowed_game_rule(
+        let system = game_rule(
             move |game: &magic_engine::Game| -> Outcome {
                 counted.fetch_add(1, Ordering::Relaxed);
                 game.each(creature())

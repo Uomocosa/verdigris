@@ -85,14 +85,23 @@ where
         spell_or_ability: Entity::PLACEHOLDER,
     };
     let mut objects = Vec::new();
-    for (entity, _controller, _owner, _face_down, _world_since) in snapshot.permanents.iter() {
+    for (entity, controller, _owner, _face_down, world_since) in snapshot.permanents.iter() {
         if !snapshot.rules.eval(&condition, &event, Some(entity)) {
             continue;
         }
         let current = snapshot.rules.characteristics(entity, false);
+        let names = if current.name.is_empty() {
+            Vec::new()
+        } else {
+            vec![current.name.clone()]
+        };
         objects.push(magic_engine::ObjectSnapshot {
             handle: handle_for(entity),
+            names,
+            controller: handle_for(current.controller.map_or(***controller, |live| *live)),
             toughness: current.power_toughness.map(|pt| pt.toughness),
+            loyalty: current.loyalty,
+            world_since: world_since.map(|since| **since),
             tapped: snapshot
                 .rules
                 .entities

@@ -88,7 +88,8 @@ impl AskQuestion for logic::PlayerQuestion {
             return Ok(None);
         };
         let in_game: Vec<terms::PlayerId> = game
-            .players
+            .read_players()
+            .unwrap_or_default()
             .iter()
             .map(|snapshot| terms::PlayerId(Entity::from_bits(u64::from(snapshot.handle))))
             .collect();
@@ -138,34 +139,27 @@ mod tests {
 
     use verdigris_plugin::GuestAnswer;
 
-    use crate::basic::structs::{Permanent, PlayerSnapshot};
     use crate::game::Game;
+    use crate::{FixedReads, ObjectSnapshot, PlayerSnapshot};
     use magic_vocabulary::CONTROLLER;
     use magic_vocabulary::logic::{Choose, Groups, Players};
     use magic_vocabulary::prelude::{LEGENDARY, permanent};
-    use magic_vocabulary::terms::{CardName, CardType, ChoiceId, PlayerId, Supertype};
+    use magic_vocabulary::terms::{CardName, ChoiceId, PlayerId};
 
     use super::AskQuestion;
 
     #[test]
     fn test_usage() {
-        let isamaru = |handle: u32| Permanent {
+        let isamaru = |handle: u32| ObjectSnapshot {
             handle,
             names: vec![CardName::from("Isamaru, Hound of Konda")],
             controller: 1,
-            owner: 1,
-            face_down: false,
-            types: vec![CardType::Creature],
-            supertypes: vec![Supertype::Legendary],
-            subtypes: Vec::new(),
-            colors: Vec::new(),
-            keywords: Vec::new(),
-            power: Some(2),
             toughness: Some(2),
             loyalty: None,
             world_since: None,
+            tapped: false,
         };
-        let mut game = Game {
+        let reads = FixedReads {
             players: vec![
                 PlayerSnapshot {
                     handle: 1,
@@ -183,9 +177,12 @@ mod tests {
                     counters: Vec::new(),
                 },
             ],
-            permanents: vec![isamaru(10), isamaru(11)],
+            objects: vec![isamaru(10), isamaru(11)],
+            ..FixedReads::default()
+        };
+        let mut game = Game {
             rule_id: ChoiceId("704.5j"),
-            ..Game::default()
+            ..Game::default().borrowed(&reads)
         };
         let copies = game.all(permanent() & LEGENDARY);
         let question = CONTROLLER.choose(
@@ -215,7 +212,7 @@ mod tests {
 
     #[test]
     fn a_player_question_is_answered_by_the_matching_answer() {
-        let mut game = Game {
+        let reads = FixedReads {
             players: vec![
                 PlayerSnapshot {
                     handle: 1,
@@ -233,8 +230,11 @@ mod tests {
                     counters: Vec::new(),
                 },
             ],
+            ..FixedReads::default()
+        };
+        let mut game = Game {
             rule_id: ChoiceId("507.1"),
-            ..Game::default()
+            ..Game::default().borrowed(&reads)
         };
         let chooser = PlayerId(Entity::from_bits(1));
         let player_question = chooser.choose(1, Players::Opponents);
@@ -264,7 +264,7 @@ mod tests {
             Ok(None),
             "nobody to ask: nothing is asked"
         );
-        let two_player_game = Game {
+        let two_player_game_reads = FixedReads {
             players: vec![
                 PlayerSnapshot {
                     handle: 1,
@@ -277,8 +277,11 @@ mod tests {
                     counters: Vec::new(),
                 },
             ],
+            ..FixedReads::default()
+        };
+        let two_player_game = Game {
             rule_id: ChoiceId("507.1"),
-            ..Game::default()
+            ..Game::default().borrowed(&two_player_game_reads)
         };
         assert_eq!(
             chooser.choose(1, Players::Opponents).ask(&two_player_game),
@@ -298,31 +301,27 @@ mod tests {
 
     #[test]
     fn two_rules_asking_about_the_same_cards_do_not_read_each_others_answer() {
-        let isamaru = |handle: u32| Permanent {
+        let isamaru = |handle: u32| ObjectSnapshot {
             handle,
             names: vec![CardName::from("Isamaru, Hound of Konda")],
             controller: 1,
-            owner: 1,
-            face_down: false,
-            types: vec![CardType::Creature],
-            supertypes: vec![Supertype::Legendary],
-            subtypes: Vec::new(),
-            colors: Vec::new(),
-            keywords: Vec::new(),
-            power: Some(2),
             toughness: Some(2),
             loyalty: None,
             world_since: None,
+            tapped: false,
         };
-        let mut game = Game {
+        let reads = FixedReads {
             players: vec![PlayerSnapshot {
                 handle: 1,
                 life: 20,
                 counters: Vec::new(),
             }],
-            permanents: vec![isamaru(10), isamaru(11)],
+            objects: vec![isamaru(10), isamaru(11)],
+            ..FixedReads::default()
+        };
+        let mut game = Game {
             rule_id: ChoiceId("111.1"),
-            ..Game::default()
+            ..Game::default().borrowed(&reads)
         };
         let copies = game.all(permanent() & LEGENDARY);
         let question = CONTROLLER.choose(

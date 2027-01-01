@@ -35,10 +35,12 @@ impl magic_engine::traits::engine_reads::EngineReads for SnapshotReads<'_, '_> {
 
     fn read_all(
         &self,
-        filter: &magic_vocabulary::logic::Filter,
+        filter: magic_vocabulary::logic::Filter,
     ) -> Result<Vec<magic_engine::ObjectSnapshot>, verdigris_plugin::ReadError> {
         let mut issue = |entity: Entity| self.handle_for(entity);
-        self.snapshot.read_all(filter, &mut issue)
+        self.snapshot.read_all(&filter, &mut issue).inspect_err(|error| {
+            bevy::log::error!(target: "verdigris::plugin", "built-in rule: {error}");
+        })
     }
 
     fn read_active_player(&self) -> Result<Option<u32>, verdigris_plugin::ReadError> {

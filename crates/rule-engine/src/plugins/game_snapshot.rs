@@ -22,7 +22,7 @@ pub struct GameSnapshot<'w, 's> {
 
 #[atomic_delegates]
 impl GameSnapshot<'_, '_> {
-    pub fn fill<F>(
+    pub fn sent_game<F>(
         &self,
         handle_for: &mut F,
         rule_id: magic_vocabulary::terms::ChoiceId,
@@ -101,27 +101,21 @@ mod tests {
                         handle
                     })
                 };
-                let game = snapshot.fill(
-                    &mut handle_for,
-                    magic_vocabulary::terms::ChoiceId("test/fill"),
-                );
-                assert_eq!(game.players.len(), 2);
-                assert_eq!(game.players.first().map(|player| player.life), Some(20));
-                let flying = game.all(creature() & with(flying().id));
+                let flying = snapshot
+                    .read_all(&(creature() & with(flying().id)), &mut handle_for)
+                    .expect("flying is answered");
                 assert_eq!(
                     flying.len(),
                     1,
-                    "613.1: Jump grants flying now, so the filled GameToBeDeleted sees it"
+                    "613.1: Jump grants flying now, so the read sees it"
                 );
-                let kept = flying.first().expect("the flying creature");
                 assert_eq!(
-                    game.permanents
-                        .iter()
-                        .find(|permanent| permanent.handle
-                            == u32::try_from(kept.entity.to_bits()).unwrap_or_default())
-                        .map(|permanent| permanent.toughness),
-                    Some(Some(2))
+                    flying.first().and_then(|creature| creature.toughness),
+                    Some(2)
                 );
+                let players = snapshot.read_players(&mut handle_for);
+                assert_eq!(players.first().map(|player| player.life), Some(20));
+                assert_eq!(players.len(), 2);
             })
             .unwrap();
         Ok(())

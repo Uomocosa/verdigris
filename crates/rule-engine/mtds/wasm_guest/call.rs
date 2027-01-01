@@ -195,4 +195,23 @@ mod tests {
         }
         Ok(())
     }
+
+    #[test]
+    fn a_wasm_rule_reads_a_board_too_large_to_copy_within_the_test_fuel() -> TestResult {
+        let (mut game, [_p1, _p2]) =
+            MockGame::builder().players([P1.battlefield([GRIZZLY_BEARS; 60]), P2]);
+        game.pass_priority()?;
+        game.app
+            .world_mut()
+            .run_system_once(|snapshot: plugins::GameSnapshot| {
+                let guest = testing::wasm_guest_bytes("wasm_mill_guest").unwrap();
+                let mut wasm = WasmRule::from_wasm_for_rule("704.5f", &guest, 1_000_000);
+                let (outcome, _questions) = wasm
+                    .run_events_game(&[], magic_engine::Game::default(), Some(&snapshot))
+                    .expect("the rule answers within the fuel");
+                assert_eq!(outcome.actions.len(), 1);
+            })
+            .unwrap();
+        Ok(())
+    }
 }
