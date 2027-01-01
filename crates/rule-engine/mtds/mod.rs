@@ -60,6 +60,7 @@ pub mod rules;
 pub mod rules_plugin;
 pub mod ruleset;
 pub mod search_check;
+pub mod snapshot_reads;
 pub mod solver;
 pub mod targeting;
 #[cfg(feature = "testing")]
@@ -73,5 +74,6 @@ pub mod turn_state;
 pub mod wasm_cards;
 pub mod wasm_guest;
 pub mod wasm_guests;
+pub mod wasm_reads;
 pub mod wasm_rule;
 pub mod zone_lookup;

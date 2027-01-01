@@ -16,6 +16,7 @@ pub fn load(wasm: &mut plugins::WasmCards) -> Result<Cards, String> {
         &wasm.rule,
         &[],
         plugins::MAX_PLUGIN_CARD_BYTES,
+        None,
     )?;
     wasm.decode_cards(&bytes)
 }

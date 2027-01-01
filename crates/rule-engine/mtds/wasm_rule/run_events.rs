@@ -57,7 +57,7 @@ pub fn run_events(
             .cloned()
             .unwrap_or_else(|| format!("{} wasm rule: no module loaded", wasm.id)));
     };
-    let bytes = plugins::WasmGuest::call(module, wasm.fuel, &wasm.rule, &input, MAX_OUTPUT)?;
+    let bytes = plugins::WasmGuest::call(module, wasm.fuel, &wasm.rule, &input, MAX_OUTPUT, None)?;
     wasm.decode(&bytes)
 }
 

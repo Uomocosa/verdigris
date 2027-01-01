@@ -166,12 +166,13 @@ impl WasmGuests {
         id: &str,
         events: &[magic_vocabulary::logic::EventById],
         game: magic_engine::Game,
+        snapshot: Option<&plugins::GameSnapshot<'_, '_>>,
     ) -> plugins::CarriedOutcome {
         let Some(guest) = guests.guests.get_mut(id) else {
             bevy::log::error!(target: "verdigris::plugin", "{id} wasm rule: no guest loaded");
             return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
         };
-        match guest.run_events_game(events, game) {
+        match guest.run_events_game(events, game, snapshot) {
             Ok(outcome) => outcome,
             Err(error) => {
                 let named = format!("{id} wasm rule: {error}");

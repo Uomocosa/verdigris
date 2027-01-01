@@ -5,6 +5,7 @@ mod apply_error;
 mod basic;
 pub mod events;
 mod guest;
+mod read_error;
 #[path = "__traits__/mod.rs"]
 pub mod traits;
 mod wasm_rules;
@@ -13,7 +14,10 @@ mod wasm_rules;
 pub mod wit {
     wit_bindgen::generate!({ inline: "
         package verdigris:plugin;
-        world plugin { export answer: func(rule: string, call: list<u8>) -> result<list<u8>, string>; }
+        world plugin {
+            import read: func(question: list<u8>) -> result<list<u8>, string>;
+            export answer: func(rule: string, call: list<u8>) -> result<list<u8>, string>;
+        }
     ", pub_export_macro: true, default_bindings_module: "verdigris_plugin::wit" });
 }
 
@@ -26,6 +30,7 @@ pub use basic::structs::{Call, GuestAnswer, GuestQuestion, PendingQuestion, Repl
 pub use events::Events;
 pub use guest::Guest;
 pub use magic_vocabulary::logic::EventById;
+pub use read_error::ReadError;
 
 #[cfg(test)]
 mod tests {

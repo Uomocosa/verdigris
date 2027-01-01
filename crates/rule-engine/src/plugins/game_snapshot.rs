@@ -26,7 +26,32 @@ impl GameSnapshot<'_, '_> {
         &self,
         handle_for: &mut F,
         rule_id: magic_vocabulary::terms::ChoiceId,
-    ) -> magic_engine::Game
+    ) -> magic_engine::Game<'static>
+    where
+        F: FnMut(Entity) -> u32,
+    {
+    }
+
+    #[must_use]
+    pub fn read_players<F>(&self, handle_for: &mut F) -> Vec<magic_engine::PlayerSnapshot>
+    where
+        F: FnMut(Entity) -> u32,
+    {
+    }
+
+    #[must_use]
+    pub fn read_all<F>(
+        &self,
+        filter: &magic_vocabulary::logic::Filter,
+        handle_for: &mut F,
+    ) -> Result<Vec<magic_engine::ObjectSnapshot>, verdigris_plugin::ReadError>
+    where
+        F: FnMut(Entity) -> u32,
+    {
+    }
+
+    #[must_use]
+    pub fn read_active_player<F>(&self, handle_for: &mut F) -> Option<u32>
     where
         F: FnMut(Entity) -> u32,
     {

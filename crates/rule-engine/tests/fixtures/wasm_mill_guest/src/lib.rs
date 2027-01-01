@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 use magic_vocabulary::events::{GainLife, LoseLife, Mill, Untap};
 use magic_vocabulary::logic::{Action, EventById, Outcome};
 use magic_vocabulary::prelude::{
-    EXILE, GRAVEYARD, LEGENDARY, LIBRARY, OWNER, at_most, creature, permanent, put, top, toughness,
+    EXILE, GRAVEYARD, LEGENDARY, LIBRARY, OWNER, creature, permanent, put, top,
 };
 use magic_vocabulary::terms::{ComponentId, EventId, PlayerId, Subject, Zone};
 use verdigris_plugin::Events;
@@ -41,7 +41,24 @@ pub fn lose_life_rule(events: &Events) -> Outcome {
 }
 
 pub fn zero_toughness(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin::Waiting> {
-    Ok(put(game.all(creature() & toughness().is(at_most(0)))).into(GRAVEYARD.of(OWNER)))
+    Ok(game
+        .each(creature())
+        .with(|creature| creature.toughness() <= 0)
+        .put_into(GRAVEYARD.of(OWNER)))
+}
+
+#[must_use]
+pub fn tapped_creatures(game: &magic_engine::Game) -> Outcome {
+    game.each(creature() & magic_vocabulary::card_text::tapped())
+        .with(magic_engine::Object::tapped)
+        .put_into(GRAVEYARD.of(OWNER))
+}
+
+#[must_use]
+pub fn untapped_creatures(game: &magic_engine::Game) -> Outcome {
+    game.each(creature() & !magic_vocabulary::card_text::tapped())
+        .with(|creature| !creature.tapped())
+        .put_into(GRAVEYARD.of(OWNER))
 }
 
 pub fn legend_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin::Waiting> {
@@ -53,7 +70,7 @@ pub fn legend_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugi
 }
 
 pub fn zero_life_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin::Waiting> {
-    Ok(game.each_player(|player| player.lose_the_game().when(player.life() <= 0)))
+    Ok(game.each(magic_vocabulary::PLAYER).with(|player| player.life() <= 0).lose_the_game())
 }
 
 pub fn world_rule(game: &magic_engine::Game) -> Result<Outcome, verdigris_plugin::Waiting> {
@@ -272,6 +289,8 @@ verdigris_plugin::wasm_rules! {
     "119.3" => life_asking_rule,
     "added:life" => lose_life_rule,
     "704.5f" => zero_toughness,
+    "test/tapped-creatures" => tapped_creatures,
+    "test/untapped-creatures" => untapped_creatures,
     "704.5j" => legend_rule,
     "704.5a" => zero_life_rule,
     "704.5k" => world_rule,

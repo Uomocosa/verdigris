@@ -7,7 +7,7 @@ pub fn fill<F>(
     snapshot: &plugins::GameSnapshot,
     handle_for: &mut F,
     rule_id: magic_vocabulary::terms::ChoiceId,
-) -> magic_engine::Game
+) -> magic_engine::Game<'static>
 where
     F: FnMut(Entity) -> u32,
 {
@@ -81,6 +81,7 @@ where
         permanents,
         answers,
         rule_id,
+        reads: None,
     }
 }
 

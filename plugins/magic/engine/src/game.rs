@@ -1,5 +1,7 @@
-use atomic_delegate_macros::atomic_delegates;
+use atomic_delegate_macros::{atomic_delegate, atomic_delegates};
 
+use crate::Each;
+use crate::basic;
 use crate::basic::structs::{Permanent, PlayerSnapshot};
 use crate::player::Player;
 use crate::traits;
@@ -8,8 +10,8 @@ use magic_vocabulary::terms;
 use verdigris_plugin::GuestAnswer;
 use verdigris_plugin::Waiting;
 
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct Game {
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct Game<'reads> {
     pub players: Vec<PlayerSnapshot>,
     pub active_player: Option<u32>,
     pub priority_holder: Option<u32>,
@@ -17,9 +19,11 @@ pub struct Game {
     pub permanents: Vec<Permanent>,
     pub answers: Vec<GuestAnswer>,
     pub rule_id: terms::ChoiceId,
+    #[serde(skip)]
+    pub reads: Option<&'reads dyn traits::engine_reads::EngineReads>,
 }
 
-impl Default for Game {
+impl Default for Game<'_> {
     fn default() -> Self {
         Self {
             players: Vec::new(),
@@ -29,20 +33,35 @@ impl Default for Game {
             permanents: Vec::new(),
             answers: Vec::new(),
             rule_id: terms::ChoiceId(""),
+            reads: None,
         }
     }
 }
 
-#[rustfmt::skip]
-impl Game {
-    #[must_use] pub fn active_player(&self) -> Option<Player> { self.active_player.and_then(|handle| self.player_of(handle)) }
+impl std::fmt::Debug for Game<'_> {
+    #[atomic_delegate(Game, Debug)]
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {}
+}
 
+impl PartialEq for Game<'_> {
+    #[atomic_delegate(Game, PartialEq)]
+    fn eq(&self, other: &Self) -> bool {}
+}
+
+impl Eq for Game<'_> {}
+
+#[rustfmt::skip]
+impl Game<'_> {
     #[must_use] pub fn priority_holder(&self) -> Option<Player> { self.priority_holder.and_then(|handle| self.player_of(handle)) }
 
+    pub fn ask<Q>(&self, question: Q) -> Result<Q::Answer, Waiting> where Q: traits::ask_question::AskQuestion { question.ask(self) }
 }
 
 #[atomic_delegates]
-impl Game {
+impl Game<'_> {
+    #[must_use]
+    pub fn active_player(&self) -> Option<Player> {}
+
     #[must_use]
     pub fn player_of(&self, handle: u32) -> Option<Player> {}
 
@@ -57,14 +76,47 @@ impl Game {
 
     #[must_use]
     pub fn all(&self, filter: Filter) -> All {}
+
+    #[must_use]
+    pub fn borrowed<'reads>(
+        &self,
+        reads: &'reads dyn traits::engine_reads::EngineReads,
+    ) -> Game<'reads> {
+    }
 }
 
 #[rustfmt::skip]
-impl Game {
-    pub fn ask<Q>(&self, question: Q) -> Result<Q::Answer, Waiting> where Q: traits::ask_question::AskQuestion { question.ask(self) }
+impl Game<'_> {
+    #[must_use] pub fn each<S>(&self, subject: S) -> Each<S::Item> where S: traits::enumerable::Enumerable { subject.each(self) }
 }
 
-impl Game {
+#[atomic_delegates]
+impl Game<'_> {
+    #[must_use]
+    pub(crate) fn read_all(
+        &self,
+        filter: &Filter,
+    ) -> Result<Vec<basic::structs::ObjectSnapshot>, verdigris_plugin::ReadError> {
+    }
+}
+
+impl Game<'_> {
+    pub(crate) fn read_players(&self) -> Result<Vec<PlayerSnapshot>, verdigris_plugin::ReadError> {
+        let Some(reads) = self.reads else {
+            return Ok(self.players.clone());
+        };
+        reads.read_players()
+    }
+
+    pub(crate) fn read_active_player(&self) -> Result<Option<u32>, verdigris_plugin::ReadError> {
+        let Some(reads) = self.reads else {
+            return Ok(self.active_player);
+        };
+        reads.read_active_player()
+    }
+}
+
+impl Game<'_> {
     #[must_use]
     pub(crate) fn holds(
         permanent: &Permanent,

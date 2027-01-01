@@ -8,7 +8,10 @@ pub fn call_with_snapshot(
 ) -> CarriedOutcome {
     let asked_before =
         guests.guests.get(id).map_or_else(Vec::new, |guest| guest.last_questions.clone());
-    let game = {
+    let borrowed = matches!(id, "704.5a" | "704.5f");
+    let game = if borrowed {
+        magic_engine::Game::default()
+    } else {
         let Some(guest) = guests.guests.get_mut(id) else {
             bevy::log::error!(target: "verdigris::plugin", "{id} wasm rule: no guest loaded");
             return (magic_vocabulary::logic::Outcome::nothing(), Vec::new());
@@ -21,7 +24,7 @@ pub fn call_with_snapshot(
             )),
         )
     };
-    let carried = WasmGuests::call_game(guests, id, events, game);
+    let carried = WasmGuests::call_game(guests, id, events, game, borrowed.then_some(snapshot));
     let (outcome, questions) = carried;
     if questions.is_empty() && !asked_before.is_empty() {
         snapshot.forget_asked(&asked_before);

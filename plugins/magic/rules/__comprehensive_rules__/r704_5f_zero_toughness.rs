@@ -4,8 +4,7 @@ use magic_engine::prelude::*;
 /// can’t replace this event.
 #[must_use]
 pub fn r704_5f_zero_toughness(game: &Game) -> Outcome {
-    let creatures = game.all(creature() & toughness().is(at_most(0)));
-    put(creatures).into(GRAVEYARD.of(OWNER))
+    game.each(creature()).with(|creature| creature.toughness() <= 0).put_into(GRAVEYARD.of(OWNER))
 }
 
 #[cfg(test)]

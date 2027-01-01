@@ -2,16 +2,22 @@ extern crate self as magic_engine;
 
 #[path = "__basic__/mod.rs"]
 mod basic;
+mod each;
 mod game;
 #[path = "../mtds/mod.rs"]
 mod mtds;
+mod object;
 mod player;
 pub mod prelude;
 #[path = "__traits__/mod.rs"]
 pub mod traits;
 
-pub use basic::structs::{Permanent, PlayerSnapshot};
+pub use basic::enums::{GameAnswer, GameQuestion};
+pub use basic::structs::{ObjectSnapshot, Permanent, PlayerSnapshot};
+pub use each::Each;
 pub use game::Game;
+pub use magic_vocabulary::logic::Filter;
+pub use object::Object;
 pub use player::Player;
 
 #[cfg(test)]

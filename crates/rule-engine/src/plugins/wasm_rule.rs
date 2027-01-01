@@ -42,6 +42,7 @@ impl WasmRule {
         &mut self,
         events: &[EventById],
         game: magic_engine::Game,
+        snapshot: Option<&plugins::GameSnapshot<'_, '_>>,
     ) -> Result<plugins::CarriedOutcome, String> {
     }
 }

@@ -12,6 +12,7 @@ pub fn run_events_game(
     wasm: &mut plugins::WasmRule,
     events: &[EventById],
     game: magic_engine::Game,
+    snapshot: Option<&plugins::GameSnapshot<'_, '_>>,
 ) -> Result<plugins::CarriedOutcome, String> {
     let handed: Vec<EventById> = events
         .iter()
@@ -51,14 +52,21 @@ pub fn run_events_game(
         game,
     })
     .map_err(|error| format!("encoding the guest input: {error}"))?;
-    let Some(module) = &wasm.module else {
+    let Some(module) = wasm.module.clone() else {
         return Err(wasm
             .errors
             .first()
             .cloned()
             .unwrap_or_else(|| format!("{} wasm rule: no module loaded", wasm.id)));
     };
-    let bytes = plugins::WasmGuest::call(module, wasm.fuel, &wasm.rule, &input, MAX_OUTPUT)?;
+    let fuel = wasm.fuel;
+    let rule_name = wasm.rule.clone();
+    let reads = snapshot.map(|snapshot| plugins::WasmReads {
+        snapshot: *snapshot,
+        guest: &mut *wasm,
+        count: 0,
+    });
+    let bytes = plugins::WasmGuest::call(&module, fuel, &rule_name, &input, MAX_OUTPUT, reads)?;
     let (outcome, questions) = wasm.decode(&bytes)?;
     wasm.last_questions.clone_from(&questions);
     Ok((outcome, questions))
@@ -85,7 +93,7 @@ mod tests {
             1_000_000,
         );
         let (outcome, questions) =
-            run_events_game(&mut wasm, &[loss], magic_engine::Game::default()).unwrap();
+            run_events_game(&mut wasm, &[loss], magic_engine::Game::default(), None).unwrap();
         assert_eq!(outcome.actions.len(), 1);
         assert_eq!(questions.len(), 0);
     }

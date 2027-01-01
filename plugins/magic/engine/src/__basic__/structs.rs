@@ -8,6 +8,13 @@ pub struct PlayerSnapshot {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct ObjectSnapshot {
+    pub handle: u32,
+    pub toughness: Option<i32>,
+    pub tapped: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Permanent {
     pub handle: u32,
     pub names: Vec<terms::CardName>,

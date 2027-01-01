@@ -3,7 +3,7 @@ use magic_engine::prelude::*;
 /// 704.5a If a player has 0 or less life, that player loses the game.
 #[must_use]
 pub fn r704_5a_zero_life(game: &Game) -> Outcome {
-    game.each_player(|player| player.lose_the_game().when(player.life() <= 0))
+    game.each(PLAYER).with(|player| player.life() <= 0).lose_the_game()
 }
 
 #[cfg(test)]

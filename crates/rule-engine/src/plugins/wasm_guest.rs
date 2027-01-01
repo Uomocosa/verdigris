@@ -1,5 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 
+use crate::plugins;
+
 pub struct WasmGuest;
 
 #[atomic_delegates]
@@ -13,7 +15,22 @@ impl WasmGuest {
         rule: &str,
         input: &[u8],
         max_output: u32,
+        reads: Option<plugins::WasmReads<'_, '_, '_>>,
     ) -> Result<Vec<u8>, String> {
+    }
+}
+
+#[atomic_delegates]
+impl WasmGuest {
+    pub(crate) fn linker<'w, 's, 'guest>(
+        engine: &wasmi::Engine,
+    ) -> Result<wasmi::Linker<plugins::HostData<'w, 's, 'guest>>, String> {
+    }
+
+    pub(crate) fn read_guest(
+        caller: &mut wasmi::Caller<'_, plugins::HostData<'_, '_, '_>>,
+        params: &[wasmi::Val],
+    ) -> Result<(), wasmi::Error> {
     }
 }
 
@@ -42,7 +59,7 @@ mod tests {
             game: magic_engine::Game::default(),
         })
         .unwrap();
-        let bytes = WasmGuest::call(&module, 1_000_000, "119.3", &input, 1_000_000).unwrap();
+        let bytes = WasmGuest::call(&module, 1_000_000, "119.3", &input, 1_000_000, None).unwrap();
         assert!(!bytes.is_empty(), "an outcomeless call still answers bytes");
         let handle_player = magic_vocabulary::terms::PlayerId(bevy::prelude::Entity::from_bits(1));
         let loss_input = postcard::to_allocvec(&verdigris_plugin::Call {
@@ -54,7 +71,7 @@ mod tests {
         })
         .unwrap();
         let loss_bytes =
-            WasmGuest::call(&module, 1_000_000, "119.3", &loss_input, 1_000_000).unwrap();
+            WasmGuest::call(&module, 1_000_000, "119.3", &loss_input, 1_000_000, None).unwrap();
         let reply: verdigris_plugin::Reply = postcard::from_bytes(&loss_bytes).unwrap();
         let outcome = reply.outcome;
         assert_eq!(
@@ -66,11 +83,11 @@ mod tests {
             }]
         );
         assert!(
-            WasmGuest::call(&module, 1_000_000, "119.3", &input, 0).is_err(),
+            WasmGuest::call(&module, 1_000_000, "119.3", &input, 0, None).is_err(),
             "over the output limit"
         );
         assert!(
-            WasmGuest::call(&module, 10, "119.3", &input, 1_000_000).is_err(),
+            WasmGuest::call(&module, 10, "119.3", &input, 1_000_000, None).is_err(),
             "out of fuel"
         );
     }
