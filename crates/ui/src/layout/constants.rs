@@ -355,6 +355,10 @@ pub const PORTRAIT_MIDLINE_BUTTON_HEIGHT: f32 = 86.0;
 /// portrait info button with one gap between them.
 pub const PORTRAIT_NEW_GAME_BUTTON_X: f32 = 122.0;
 
+/// Design width of the portrait "New game" and "Concede" buttons: room for
+/// their text at a readable size on a phone.
+pub const PORTRAIT_NEW_GAME_BUTTON_WIDTH: f32 = 176.0;
+
 /// Design y of the midline, midway between the two creature rows.
 pub const MIDLINE_Y: f32 = 301.0;
 

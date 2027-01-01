@@ -11,6 +11,9 @@ pub fn combat_offers(
     legal: &actions::LegalActions,
 ) -> Vec<ChoiceOffer> {
     let mut offers: Vec<ChoiceOffer> = Vec::new();
+    if game.declared_step == Some(board.step) {
+        return offers;
+    }
     if board.step == turns::Step::DeclareAttackers {
         for (attacker, legality) in &legal.attackers {
             if *legality == rules::Legality::Legal {

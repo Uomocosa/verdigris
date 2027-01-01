@@ -2,6 +2,7 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, rgba};
 
 use crate::BoardView;
 use crate::Session;
+use crate::layout;
 use crate::online;
 
 pub fn online_overlay(width: f32, height: f32) -> Option<AnyElement> {
@@ -31,12 +32,30 @@ pub fn online_overlay(width: f32, height: f32) -> Option<AnyElement> {
     }
     if snapshot.lost {
         let pill_w = 320.0_f32.min((width - 16.0).max(120.0));
-        root = root.child(BoardView::online_pill(
-            "Connection lost. Trying again\u{2026}",
-            pill_w,
-            (width - pill_w) / 2.0,
-            height - 140.0,
-        ));
+        let board = layout::BoardLayout::from_viewport(width, height);
+        let (centre_x, centre_y) = match board.orientation {
+            layout::Orientation::Landscape => {
+                (layout::QUESTION_CENTRE_X, layout::QUESTION_CENTRE_Y)
+            }
+            layout::Orientation::Portrait => (
+                layout::PORTRAIT_QUESTION_CENTRE_X,
+                layout::PORTRAIT_QUESTION_CENTRE_Y,
+            ),
+        };
+        let centre = board.point(
+            centre_x,
+            centre_y,
+            layout::HorizontalAnchor::Centre,
+            layout::VerticalAnchor::Centre,
+        );
+        root = root.child(div().absolute().inset_0().bg(rgba(0x0000_0080))).child(
+            BoardView::online_pill(
+                "Connection lost. Trying again\u{2026}",
+                pill_w,
+                (width - pill_w) / 2.0,
+                centre.y - 22.0,
+            ),
+        );
     }
     if snapshot.screen != online::Screen::Board
         && let Some(toast) = &snapshot.toast

@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use atomic_delegate_macros::atomic_delegates;
+use verdigris_rule_engine::turns;
 
 use crate::magic_match::{ChoiceOffer, ManaOffer, OfferedMove, PreparedMove};
 use crate::{BoardSnapshot, EngineHost, GameFormat, MatchError, MoveKind, NumberedMove, View};
@@ -15,6 +16,7 @@ pub struct MagicMatch {
     pub(crate) offered: [Vec<OfferedMove>; 2],
     pub(crate) hidden_ids: BTreeMap<u64, u64>,
     pub(crate) hidden_rng: u64,
+    pub(crate) declared_step: Option<turns::Step>,
 }
 
 impl MagicMatch {
@@ -33,6 +35,7 @@ impl MagicMatch {
             offered: [Vec::new(), Vec::new()],
             hidden_ids: std::collections::BTreeMap::new(),
             hidden_rng: seed ^ 0xE703_7ED1_A0B4_28DB,
+            declared_step: None,
         };
         game.settle();
         Ok(game)
@@ -51,6 +54,7 @@ impl MagicMatch {
             offered: [Vec::new(), Vec::new()],
             hidden_ids: std::collections::BTreeMap::new(),
             hidden_rng: 0xE703_7ED1_A0B4_28DB,
+            declared_step: None,
         }
     }
 
@@ -156,6 +160,7 @@ impl MagicMatch {
         &mut self,
         seat: u32,
         spell: bevy::prelude::Entity,
+        form: verdigris_rule_engine::actions::CastForm,
     ) -> Result<(), MatchError> {
     }
 
@@ -217,7 +222,7 @@ impl MagicMatch {
     }
 
     pub(crate) fn legal_offers(
-        &self,
+        &mut self,
         board: &BoardSnapshot,
         seat: u32,
         legal: &verdigris_rule_engine::actions::LegalActions,
@@ -236,6 +241,13 @@ impl MagicMatch {
         board: &BoardSnapshot,
         entity: bevy::prelude::Entity,
     ) -> String {
+    }
+
+    pub(crate) fn submit(
+        &mut self,
+        seat: u32,
+        action: verdigris_rule_engine::actions::Action,
+    ) -> Result<(), MatchError> {
     }
 
     pub(crate) fn perform_selected(
@@ -272,10 +284,11 @@ impl MagicMatch {
     }
 
     pub(crate) fn spell_cost(
-        &self,
+        &mut self,
         board: &BoardSnapshot,
         seat: u32,
         spell: bevy::prelude::Entity,
+        form: verdigris_rule_engine::actions::CastForm,
     ) -> Option<Vec<verdigris_rule_engine::cards::ManaSymbol>> {
     }
 
@@ -394,6 +407,9 @@ mod tests {
                         continue;
                     }
                     let pending = game.host.game.pending_choice();
+                    let may_declare = pending.is_none()
+                        && view.priority_seat == Some(seat)
+                        && game.declared_step != Some(view.step);
                     let range = match &pending {
                         Some(actions::Choice::Pick(pick)) => Some((pick.count.min, pick.count.max)),
                         Some(actions::Choice::Modes(modes)) => {
@@ -413,16 +429,13 @@ mod tests {
                         break 'outer;
                     } else if let Some((minimum, maximum)) = range {
                         (subset(real, minimum, maximum, &mut state), Vec::new())
-                    } else if pending.is_none()
-                        && view.step == turns::Step::DeclareAttackers
-                        && view.priority_seat == Some(seat)
-                    {
+                    } else if may_declare && view.step == turns::Step::DeclareAttackers {
                         let attackers: Vec<u32> = kind_numbers(&view, MoveKind::Attacker);
                         let count = u32::try_from(attackers.len()).unwrap_or(0);
                         (subset(attackers, 0, count, &mut state), Vec::new())
-                    } else if pending.is_none()
+                    } else if may_declare
                         && view.step == turns::Step::DeclareBlockers
-                        && view.priority_seat == Some(seat)
+                        && view.active_seat != seat
                     {
                         let mut seen_blockers: Vec<bevy::prelude::Entity> = Vec::new();
                         let mut first_per_blocker: Vec<u32> = Vec::new();

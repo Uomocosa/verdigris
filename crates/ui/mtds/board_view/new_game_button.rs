@@ -10,6 +10,7 @@ use crate::views;
 pub fn new_game_button(on_click: views::ClickHandler, layout: &layout::BoardLayout) -> AnyElement {
     let rect = layout.new_game_button_rect();
     let scale = layout.scale;
+    let label = "New game";
     div()
         .id("new-game-button")
         .absolute()
@@ -34,14 +35,17 @@ pub fn new_game_button(on_click: views::ClickHandler, layout: &layout::BoardLayo
         .font_family("Inter")
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(rgb(0x00ff_ffff))
-        .text_size(px(12.5 * scale))
+        .text_size(px(views::ActionBar::quiet_text_size(
+            label, rect.width, scale,
+        )))
+        .text_center()
         .px(px(8.0 * scale))
         .on_click(
             move |event: &ClickEvent, window: &mut Window, cx: &mut gpui::App| {
                 on_click(event, window, cx);
             },
         )
-        .child("New game")
+        .child(label)
         .into_any_element()
 }
 

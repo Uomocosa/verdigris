@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use gpui::App;
 
 const ALEGREYA: &[u8] = include_bytes!("../../assets/fonts/Alegreya-ExtraBold.ttf");
-const CINZEL: &[u8] = include_bytes!("../../assets/fonts/Cinzel.ttf");
+const CINZEL: &[u8] = include_bytes!("../../assets/fonts/Cinzel-Bold.ttf");
 const INTER: &[u8] = include_bytes!("../../assets/fonts/Inter.ttf");
 
 pub fn register(cx: &App) {

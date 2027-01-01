@@ -237,6 +237,8 @@ mod tests {
         let spider = find(&view, "with Giant Spider");
         let bears = find(&view, "with Grizzly Bears");
         take(&mut game, 1, view.revision, &[spider, bears], &[]).expect("declaring blockers");
+        assert!(!game.view(1).moves.iter().any(|made| made.text.contains("with Giant Spider")));
+        find(&game.view(1), "Pass");
         advance(&mut game, &|view: &View| view.question.is_some());
         let view = game.view(0);
         let numbers = vec![

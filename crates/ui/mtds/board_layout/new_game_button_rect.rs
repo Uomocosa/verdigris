@@ -13,6 +13,10 @@ pub fn new_game_button_rect(layout: &layout::BoardLayout) -> layout::Rect {
         layout::Orientation::Portrait => layout::PORTRAIT_NEW_GAME_BUTTON_X,
     };
     let placed_point = layout.point(design_x, design_y, layout::HorizontalAnchor::Left, vertical);
+    let design_width = match layout.orientation {
+        layout::Orientation::Landscape => layout::NEW_GAME_BUTTON_WIDTH,
+        layout::Orientation::Portrait => layout::PORTRAIT_NEW_GAME_BUTTON_WIDTH,
+    };
     let button_height = match layout.orientation {
         layout::Orientation::Landscape => layout::MIDLINE_BUTTON_HEIGHT * layout.scale,
         layout::Orientation::Portrait => layout::PORTRAIT_MIDLINE_BUTTON_HEIGHT * layout.scale,
@@ -24,7 +28,7 @@ pub fn new_game_button_rect(layout: &layout::BoardLayout) -> layout::Rect {
     layout::Rect {
         x: placed_point.x,
         y: top,
-        width: layout::NEW_GAME_BUTTON_WIDTH * layout.scale,
+        width: design_width * layout.scale,
         height: button_height,
     }
 }
@@ -51,7 +55,7 @@ mod tests {
         let rect = new_game_button_rect(&portrait);
         assert_eq!(
             (rect.x, rect.y, rect.width, rect.height),
-            (122.0, 340.0, 110.0, 86.0)
+            (122.0, 340.0, 176.0, 86.0)
         );
         let phone = BoardLayout::from_viewport(390.0, 844.0);
         let rect = new_game_button_rect(&phone);

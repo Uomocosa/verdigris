@@ -5,7 +5,7 @@ use crate::magic_match::{ChoiceOffer, PreparedMove};
 use crate::{BoardSnapshot, MagicMatch, MoveKind};
 
 pub fn legal_offers(
-    game: &MagicMatch,
+    game: &mut MagicMatch,
     board: &BoardSnapshot,
     seat: u32,
     legal: &actions::LegalActions,
@@ -30,14 +30,26 @@ pub fn legal_offers(
                 damage_receiver_player: None,
                 damage_total: None,
             }),
-            actions::Action::Cast { spell, .. } => {
+            actions::Action::Cast { spell, form } => {
                 let payable = game
-                    .spell_cost(board, seat, *spell)
+                    .spell_cost(board, seat, *spell, *form)
                     .is_some_and(|cost| game.mana_plan(board, seat, &cost).is_ok());
                 if payable {
+                    let way = match form {
+                        actions::CastForm::Alternative(id, _)
+                        | actions::CastForm::FaceDown(id)
+                        | actions::CastForm::Bestowed(id)
+                        | actions::CastForm::BackFace(id)
+                        | actions::CastForm::Prototype(id)
+                        | actions::CastForm::Mutating(id) => {
+                            let name = id.rsplit('/').next().unwrap_or_default();
+                            format!(" with {}", name.replace('_', " "))
+                        }
+                        _ => String::new(),
+                    };
                     offers.push(ChoiceOffer {
                         prepared: PreparedMove::Action(action.clone()),
-                        text: format!("Cast {}", game.display_name(board, *spell)),
+                        text: format!("Cast {}{way}", game.display_name(board, *spell)),
                         card: Some(spell.to_bits()),
                         kind: MoveKind::Cast,
                         target_player: None,
@@ -82,7 +94,7 @@ mod tests {
         let board = game.host.snapshot(0);
         assert_eq!(
             legal_offers(
-                &game,
+                &mut game,
                 &board,
                 0,
                 &verdigris_rule_engine::actions::LegalActions::default()

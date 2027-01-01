@@ -54,7 +54,6 @@ pub fn online_waiting_div(
             .h(px(40.0))
             .flex()
             .items_center()
-            .justify_center()
             .rounded(px(8.0))
             .border(px(1.5))
             .border_color(rgba(views::TEXT_BORDER_BUTTON))
@@ -63,7 +62,7 @@ pub fn online_waiting_div(
             .font_family("Inter")
             .text_size(px(13.0))
             .text_color(rgb(views::CREAM_TEXT))
-            .child(snapshot.link.clone().unwrap_or_default()),
+            .child(div().w_full().truncate().child(snapshot.link.clone().unwrap_or_default())),
     )
     .child(BoardView::online_spacer(16.0))
     .child(BoardView::online_primary_button(&snapshot.copy_label))

@@ -1,4 +1,4 @@
-use verdigris_rule_engine::actions;
+use verdigris_rule_engine::{actions, turns};
 
 use crate::magic_match;
 use crate::{MagicMatch, MatchError, MoveKind};
@@ -10,31 +10,31 @@ pub fn perform_selected(
     selected: &[magic_match::OfferedMove],
 ) -> Result<(), MatchError> {
     let seat_index = usize::try_from(seat).unwrap_or(0);
-    let seat_player = game.host.players.get(seat_index).copied().ok_or(MatchError::WrongSeat)?;
-    let submit = |game: &mut MagicMatch, action: actions::Action| -> Result<(), MatchError> {
-        game.host.submit(seat_player, action).map_or(Ok(()), |rejected| Err(game.refusal(rejected)))
-    };
+    if seat_index >= game.host.players.len() {
+        return Err(MatchError::WrongSeat);
+    }
     if selected.is_empty() {
         if !amounts.is_empty() {
             return Err(MatchError::UnexpectedAmounts);
         }
         let stored = game.offered.get(seat_index).cloned().unwrap_or_default();
-        let declare_step = game.host.snapshot(seat_index).step;
+        let step = game.host.snapshot(seat_index).step;
+        let undeclared = (game.declared_step != Some(step)).then_some(step);
         if stored.iter().any(|candidate| candidate.kind == MoveKind::Attacker)
-            || declare_step == verdigris_rule_engine::turns::Step::DeclareAttackers
+            || undeclared == Some(turns::Step::DeclareAttackers)
         {
-            submit(game, actions::Action::DeclareAttackers(Vec::new()))?;
+            game.submit(seat, actions::Action::DeclareAttackers(Vec::new()))?;
         } else if stored.iter().any(|candidate| matches!(candidate.kind, MoveKind::Blocker { .. }))
-            || declare_step == verdigris_rule_engine::turns::Step::DeclareBlockers
+            || undeclared == Some(turns::Step::DeclareBlockers)
         {
-            submit(game, actions::Action::DeclareBlockers(Vec::new()))?;
+            game.submit(seat, actions::Action::DeclareBlockers(Vec::new()))?;
         } else if let Some(choice) = game.host.game.pending_choice() {
             match choice {
                 actions::Choice::Pick(pick) if pick.count.min == 0 => {
-                    submit(game, actions::Action::Choose(Vec::new()))?;
+                    game.submit(seat, actions::Action::Choose(Vec::new()))?;
                 }
                 actions::Choice::Modes(mode_choice) if mode_choice.count.min == 0 => {
-                    submit(game, actions::Action::ChooseModes(Vec::new()))?;
+                    game.submit(seat, actions::Action::ChooseModes(Vec::new()))?;
                 }
                 _ => return Err(MatchError::NoMovesSelected),
             }
@@ -69,10 +69,10 @@ pub fn perform_selected(
             let magic_match::PreparedMove::Action(action) = first.prepared.clone() else {
                 return Err(MatchError::ContradictoryMoves);
             };
-            if let actions::Action::Cast { spell, .. } = action {
-                game.tap_for_cast(seat, spell)?;
+            if let actions::Action::Cast { spell, form } = action {
+                game.tap_for_cast(seat, spell, form)?;
             }
-            submit(game, action)?;
+            game.submit(seat, action)?;
         }
         "attacker" => {
             let mut attackers = Vec::new();
@@ -82,7 +82,7 @@ pub fn perform_selected(
                 };
                 attackers.push(attacker);
             }
-            submit(game, actions::Action::DeclareAttackers(attackers))?;
+            game.submit(seat, actions::Action::DeclareAttackers(attackers))?;
         }
         "blocker" => {
             let mut assignments = Vec::new();
@@ -97,11 +97,11 @@ pub fn perform_selected(
                 blockers.push(assignment.blocker);
                 assignments.push(assignment);
             }
-            submit(game, actions::Action::DeclareBlockers(assignments))?;
+            game.submit(seat, actions::Action::DeclareBlockers(assignments))?;
         }
         "damage" | "pick" | "mode" | "number" => {
             let action = game.choice_action(first_kind, amounts, selected)?;
-            submit(game, action)?;
+            game.submit(seat, action)?;
         }
         _ => return Err(MatchError::ContradictoryMoves),
     }

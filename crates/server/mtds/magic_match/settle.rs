@@ -9,10 +9,14 @@ pub fn settle(game: &mut MagicMatch) {
         if board.is_game_over || board.pending_choice.is_some() {
             break;
         }
+        if game.declared_step != Some(board.step) {
+            game.declared_step = None;
+        }
         if matches!(
             board.step,
             turns::Step::DeclareAttackers | turns::Step::DeclareBlockers
-        ) {
+        ) && game.declared_step.is_none()
+        {
             break;
         }
         let Some(priority) = board.priority_player else {

@@ -8,6 +8,8 @@ use verdigris_server::ManaCostSymbol;
 use crate::cards;
 use crate::views;
 
+const NARROW_TILE: f32 = 180.0;
+
 pub fn online_tile(
     label_text: &str,
     sub: &str,
@@ -34,17 +36,20 @@ pub fn online_tile(
                 .child(sub.to_owned()),
         );
     }
+    let is_narrow = width < NARROW_TILE && !symbols.is_empty();
     let mut row = div()
         .w(px(width))
         .h(px(height))
         .flex()
-        .flex_row()
-        .items_center()
-        .justify_between()
         .rounded(px(10.0))
         .border(px(1.5))
         .px(px(14.0))
         .child(texts);
+    row = if is_narrow {
+        row.flex_col().items_start().justify_center().gap(px(4.0))
+    } else {
+        row.flex_row().items_center().justify_between()
+    };
     if selected {
         row = row.border_color(rgb(0x00d9_b56a)).bg(rgba(0xc9a2_4a1f));
     } else {

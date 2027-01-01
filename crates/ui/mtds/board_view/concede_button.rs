@@ -15,6 +15,7 @@ pub fn concede_button(
 ) -> AnyElement {
     let rect = BoardView::concede_rect(layout);
     let scale = layout.scale;
+    let label = if armed { "Really concede?" } else { "Concede" };
     div()
         .id("concede-button")
         .absolute()
@@ -39,14 +40,17 @@ pub fn concede_button(
         .font_family("Inter")
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(rgb(0x00ff_ffff))
-        .text_size(px(12.5 * scale))
+        .text_size(px(views::ActionBar::quiet_text_size(
+            label, rect.width, scale,
+        )))
+        .text_center()
         .px(px(8.0 * scale))
         .on_click(
             move |event: &ClickEvent, window: &mut Window, cx: &mut gpui::App| {
                 on_click(event, window, cx);
             },
         )
-        .child(if armed { "Really concede?" } else { "Concede" })
+        .child(label)
         .into_any_element()
 }
 

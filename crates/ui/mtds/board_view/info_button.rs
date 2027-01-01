@@ -33,7 +33,7 @@ pub fn info_button(on_click: views::ClickHandler, layout: &layout::BoardLayout) 
         ])
         .font_family("Inter")
         .text_color(rgb(0x00ff_ffff))
-        .text_size(px(12.5 * scale))
+        .text_size(px((12.5 * scale).max(12.0)))
         .font_weight(FontWeight::SEMIBOLD)
         .on_click(
             move |event: &ClickEvent, window: &mut Window, cx: &mut gpui::App| {
