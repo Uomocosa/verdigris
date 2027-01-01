@@ -56,11 +56,7 @@ pub fn champion(object: logic::Filter) -> logic::Keyword {
 /// champion ability writes its keyword id as the exile move's `cause` (608.2), so a third
 /// permanent watching another permanent’s champion exile triggers too, and a linked exile by
 /// another ability does not.
-pub const CHAMPIONED: logic::Definition<events::MoveToZone> =
-    logic::Definition::new(CHAMPIONED_ID, default);
-
-const CHAMPIONED_ID: terms::DefinitionId = terms::DefinitionId("702.72c/championed");
-
-fn default() -> logic::Definition {
-    (put_into(EXILE) & by_ability(CHAMPION)).into()
+#[definition("702.72c/championed")]
+pub fn championed() -> Definition<events::MoveToZone> {
+    put_into(EXILE) & by_ability(CHAMPION)
 }

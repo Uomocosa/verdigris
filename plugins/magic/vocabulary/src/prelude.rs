@@ -53,6 +53,7 @@ pub use crate::terms::{activate, cast};
 pub use crate::testing;
 pub use crate::tokens::*;
 pub use crate::{card, cost, mana_symbol, modifications, pt};
+pub use vocabulary_macros::definition;
 pub use vocabulary_macros::keyword;
 
 // no test_usage necessary

@@ -88,6 +88,16 @@ pub struct MoveToZone {
     pub exiled_by: Option<terms::ExileLink>,
 }
 
+impl MoveToZone {
+    /// 400.7e: "Abilities that trigger when an object moves from one zone to another can find
+    /// the new object that it became in the zone it moved to when the ability triggered, if
+    /// that zone is a public zone." The subject of an enters-the-battlefield trigger.
+    pub const NEW_OBJECT: terms::ArgRef = terms::ArgRef::NewObjectIn {
+        object: Self::OBJECT,
+        zone: Self::TO,
+    };
+}
+
 impl Event for MoveToZone {
     const ID: terms::EventId = terms::EventId("400.6/move-to-zone");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::OBJECT);
@@ -162,10 +172,7 @@ impl MoveToZoneRoles {
 #[rustfmt::skip]
 impl From<MoveToZoneRoles> for terms::ArgRef {
     fn from(_: MoveToZoneRoles) -> Self {
-        Self::NewObjectIn {
-            object: MoveToZone::OBJECT,
-            zone: MoveToZone::TO,
-        }
+        MoveToZone::NEW_OBJECT
     }
 }
 

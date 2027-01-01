@@ -255,7 +255,7 @@ THIS.cant_be(blocked()).except_by(creature() & (has(flying()) | has(reach())))
 **A CR-defined term spelled out in card text, or reached through a builder.**
 "Attacks alone", "attacks", "lethal damage" are definitions (`verdigris-style` §10): one const per
 file under `src/definitions/` (or below the keyword fn when the keyword's own 702.x rule defines
-it), used bare, its meaning in that file's `default()`.
+it), used bare, its meaning in that file's `#[definition]` fn.
 
 ```rust
 // Bad
@@ -380,12 +380,12 @@ bevy::log::trace!(target: "verdigris::603.2", ?source, ?event, matched_event, ma
 by the CR rule it names; keep the log.
 
 **An inline definition.**
-`logic::Definition::event::<…>()` or raw event conditions bound to a `let` or passed inline in a keyword or card body, instead of named pieces combined with `&`. A CR-defined term built this way has no `DefinitionId`, so a rule change can't target it and logs can't name it (RATIONALE #15).
+`events::X::happens()` standing alone as a definition in a keyword or card body, or raw event conditions bound to a `let` or passed inline there, instead of named pieces combined with `&`. A CR-defined term built this way has no `DefinitionId`, so a rule change can't target it and logs can't name it (RATIONALE #15).
 
 ```rust
 // Bad — plugins/magic/vocabulary/src/keywords/r702_63a_vanishing.rs:38-41 (before 2026-12-08)
 let last_time_counter_removed: logic::Definition<events::RemoveCounters> =
-    logic::Definition::event::<events::RemoveCounters>()
+    events::RemoveCounters::happens()
         & events::RemoveCounters::KIND.is_counter(TIME)
         & counters(TIME).of(events::RemoveCounters::RECIPIENT).is(exactly(0));
 when(THIS.provided(last_time_counter_removed), |_| sacrifice(THIS))
@@ -393,7 +393,7 @@ when(THIS.provided(last_time_counter_removed), |_| sacrifice(THIS))
 // Good — the keyword names the definition; its meaning lives in definitions/ (or below the keyword fn)
 when(THIS.provided(last_counter_removed(TIME)), |_| sacrifice(THIS))
 ```
-**Fix:** a CR-defined term becomes a named `pub const` in `definitions/<name>.rs` (or below the keyword fn when the keyword's own 702.x rule defines it); anything else is composed from named pieces with `&` (RATIONALE #15).
+**Fix:** a CR-defined term becomes a named definition written with `#[definition(..)]` in `definitions/<name>.rs` (or below the keyword fn when the keyword's own 702.x rule defines it); anything else is composed from named pieces with `&` (RATIONALE #15).
 
 **A named helper for words no card prints.**
 `was_kicked` and `was_bargained` name printed Oracle words (702.33d, 702.166b); a helper

@@ -9,11 +9,7 @@ use crate::prelude::*;
 ///
 /// Written with its state as `ATTACKING & ISNT_BLOCKED`: the event is 509.1h, the creature
 /// becoming an unblocked creature, and “attacking” is checked on that creature.
-pub const ISNT_BLOCKED: logic::Definition<events::BecomeUnblocked> =
-    logic::Definition::new(ID, default);
-
-const ID: terms::DefinitionId = terms::DefinitionId("509.3g/isnt-blocked");
-
-const fn default() -> logic::Definition {
-    logic::Definition::event::<events::BecomeUnblocked>()
+#[definition("509.3g/isnt-blocked")]
+pub fn isnt_blocked() -> Definition<events::BecomeUnblocked> {
+    events::BecomeUnblocked::happens()
 }

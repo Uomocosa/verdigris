@@ -9,22 +9,14 @@ use crate::prelude::*;
 ///
 /// Opening is the `MoveToZone` onto the battlefield caused by `OpenAttraction` (701.51b), so
 /// a prevented or replaced entering never matches: there is no such move.
-pub const OPEN_AN_ATTRACTION: logic::Definition<events::MoveToZone> =
-    logic::Definition::new(ID, default);
-
-const ID: terms::DefinitionId = terms::DefinitionId("701.51c/open-an-attraction");
-
-fn default() -> logic::Definition {
-    (logic::Condition::EventIs(
-        events::MoveToZone::ID,
-        terms::ArgRef::NewObjectIn {
-            object: events::MoveToZone::OBJECT,
-            zone: events::MoveToZone::TO,
-        },
-    ) & logic::Condition::CausedBy(events::OpenAttraction::ID)
-        & zone_is(BATTLEFIELD).of(events::MoveToZone::TO)
-        & subtype(ATTRACTION).of(events::MoveToZone::OBJECT))
-    .into()
+#[definition("701.51c/open-an-attraction")]
+pub fn open_an_attraction() -> Definition<events::MoveToZone> {
+    let opened_onto_the_battlefield = events::MoveToZone::happens()
+        .with_subject(events::MoveToZone::NEW_OBJECT)
+        & logic::Condition::CausedBy(events::OpenAttraction::ID);
+    let attraction_on_the_battlefield = zone_is(BATTLEFIELD).of(events::MoveToZone::TO)
+        & subtype(ATTRACTION).of(events::MoveToZone::OBJECT);
+    opened_onto_the_battlefield & attraction_on_the_battlefield
 }
 
 #[cfg(test)]

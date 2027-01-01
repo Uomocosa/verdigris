@@ -16,11 +16,7 @@ use crate::prelude::*;
 /// puts a creature onto the battlefield blocking. “It will also trigger if an effect causes a
 /// creature to block the attacking creature” is covered only when the effect performs
 /// `DeclareBlocker`.
-pub const BECOME_BLOCKED_BY: logic::Definition<events::DeclareBlocker> =
-    logic::Definition::new(ID, default);
-
-const ID: terms::DefinitionId = terms::DefinitionId("509.3d/become-blocked-by");
-
-const fn default() -> logic::Definition {
-    logic::Definition::event_by::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
+#[definition("509.3d/become-blocked-by")]
+pub fn become_blocked_by() -> Definition<events::DeclareBlocker> {
+    events::DeclareBlocker::happens().with_subject(events::DeclareBlocker::ATTACKER)
 }

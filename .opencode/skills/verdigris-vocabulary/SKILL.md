@@ -181,8 +181,9 @@ Ask in this order; stop at the first "yes".
    `cause`). Never an event for one case of a verb (`PlayLand` → `Play` + `land()` filter).
 2. **Is it a term the CR defines, or a trigger word** ("dies", "blocks", "attacks alone", "combat
    damage"), used as a trigger moment or something a card says "counts as"?
-   → a new **Definition** (`verdigris-style` §10): one file, CR quote, `default()` built from
-   events (`Definition::event::<E>()`), other definitions and conditions.
+   → a new **Definition** (`verdigris-style` §10): one file, CR quote, a `#[definition(..)]` fn
+   built from events (`events::E::happens()`, `.with_subject(..)` where the subject is not the
+   event's subject), other definitions and conditions.
 3. **Is it a new quality of an object or player** (a characteristic, a status, a zone) that no
    filter atom can say? → a new **Filter atom** (one quality, never a combination).
 4. **Is it a new kind of question** about game state that no condition atom answers?
@@ -292,6 +293,7 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
 | a `bool` parameter (`has_flying: bool`, `combat: bool`) | a Filter, a Condition or a `cause` |
 | a rule that names a card or a keyword (a converted function, or a `__comprehensive_rules__` system still in the engine) | a rule change on the card / keyword |
 | a helper that returns "everything this rule needs" | `verdigris-rules-style` §14.3 |
+| a general helper that behaves differently for one value (`put_into` checking for `BATTLEFIELD`) | the helper does the same for every value; the definition adds the difference with a general word (`.with_subject(..)`) |
 
 ## 7. Trigger words
 

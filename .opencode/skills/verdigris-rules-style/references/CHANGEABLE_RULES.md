@@ -90,8 +90,9 @@ pub struct RuleChange { pub target: Target, pub change: Change }
 // statements: one verbatim CR sentence; ids cite the rule ("509.1a/untapped", "702.9b/blockers")
 pub type Restriction = rules::Statement<rules::RestrictionId>;
 
-// definitions: one const per file in plugins/magic/vocabulary/src/definitions/ (a keyword's own 702.x event sits below its keyword fn, verdigris-style §10), default meaning in its default()
-pub const LETHAL_DAMAGE: logic::Definition = logic::Definition::new(ID, default); // ID = DefinitionId("glossary/lethal-damage")
+// definitions: one const per file in plugins/magic/vocabulary/src/definitions/ (a keyword's own 702.x event sits below its keyword fn, verdigris-style §10), written with #[definition(..)], which writes the const
+#[definition("glossary/lethal-damage")]
+pub fn lethal_damage() -> Definition<events::AssignCombatDamage> { /* its default meaning */ }
 ```
 
 - `Then::Effects(Vec<logic::Effect>)` is the only result shape. `EffectPerformer` is the one
@@ -348,7 +349,7 @@ rules::Change::Hook {
 ```
 
 **A definition is widened with `Allow`.** A defined term is a `logic::Definition` const in its own
-file (`plugins/magic/vocabulary/src/definitions/lethal_damage.rs`, default meaning in its `default()`;
+file (`plugins/magic/vocabulary/src/definitions/lethal_damage.rs`, default meaning in its `#[definition]` fn;
 `verdigris-style` §10); a rule asks `Rules::defines(&LETHAL_DAMAGE, &event)` (the event's holder is the
 subject) and the keyword widens it with `THIS.counts_as(LETHAL_DAMAGE).if_(..)`. Deathtouch
 (`keywords/r702_2c_deathtouch.rs`): any nonzero amount counts as lethal. It builds:

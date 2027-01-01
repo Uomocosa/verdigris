@@ -12,6 +12,7 @@ use crate::DEAL_COMBAT_DAMAGE;
 use crate::DEAL_DAMAGE;
 use crate::DESTROY;
 use crate::DIE;
+use crate::DISCARD;
 use crate::DRAW;
 use crate::DRAW_FROM_EMPTY_LIBRARY;
 use crate::ENTER;
@@ -23,7 +24,9 @@ use crate::ISNT_BLOCKED;
 use crate::LEAVE_THE_BATTLEFIELD;
 use crate::LETHAL_DAMAGE;
 use crate::LORE_COUNTER_PUT;
+use crate::LOSE_LIFE;
 use crate::MOVE_TO_ZONE;
+use crate::MUTATES;
 use crate::OPEN_AN_ATTRACTION;
 use crate::PUT_INTO_GRAVEYARD;
 use crate::REGULAR_DAMAGE_STEP;
@@ -465,6 +468,7 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             DEAL_DAMAGE.into(),
             DESTROY.into(),
             DIE.into(),
+            DISCARD.into(),
             DRAW.into(),
             DRAW_FROM_EMPTY_LIBRARY.into(),
             ENTER.into(),
@@ -475,6 +479,8 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             LEAVE_THE_BATTLEFIELD.into(),
             LETHAL_DAMAGE.into(),
             LORE_COUNTER_PUT.into(),
+            LOSE_LIFE.into(),
+            MUTATES.into(),
             PUT_INTO_GRAVEYARD.into(),
             MOVE_TO_ZONE.into(),
             OPEN_AN_ATTRACTION.into(),

@@ -105,7 +105,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let draw: logic::Definition<events::Draw> = logic::Definition::event::<events::Draw>();
+        use crate::logic::event::Event;
+        let draw: logic::Definition<events::Draw> = events::Draw::happens();
         let pending: logic::Would<events::Draw> = logic::Would::of(creature(), draw.clone());
         assert_eq!(pending.filter, creature());
         assert_eq!(pending.holder, terms::ArgRef::Arg(events::Draw::PLAYER));

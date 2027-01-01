@@ -1,7 +1,4 @@
-use crate::ENTER;
-use crate::events;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// The controller of a permanent: by default, the player under whose control it entered the
 /// battlefield.
@@ -24,15 +21,9 @@ use crate::terms;
 /// # Notes
 ///
 /// `|` of two definitions erases their role sets, so a trigger on this definition takes `|_|`.
-pub const COME_UNDER_CONTROL: logic::Definition = logic::Definition::new(ID, default);
-
-const ID: terms::DefinitionId = terms::DefinitionId("110.2/come-under-control");
-
-fn default() -> logic::Definition {
-    ENTER
-        | logic::Definition::<logic::NoRoles>::event_by::<events::GainControl>(
-            events::GainControl::OBJECT,
-        )
+#[definition("110.2/come-under-control")]
+pub fn come_under_control() -> Definition {
+    ENTER | events::GainControl::happens()
 }
 
 #[cfg(test)]

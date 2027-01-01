@@ -74,16 +74,11 @@ mod tests {
             use magic_vocabulary::prelude::*;
             const OVERGROW: magic_vocabulary::terms::KeywordId =
                 magic_vocabulary::terms::KeywordId("moss/overgrow");
-            const OVERGROWS_ID: magic_vocabulary::terms::DefinitionId =
-                magic_vocabulary::terms::DefinitionId("moss/overgrows");
-            fn overgrows_default() -> magic_vocabulary::logic::Definition {
-                let overgrows: magic_vocabulary::logic::Definition<magic_vocabulary::events::Mill> =
-                    magic_vocabulary::logic::Definition::event::<magic_vocabulary::events::Mill>()
-                        & by_ability(OVERGROW);
-                overgrows.into()
+            #[definition("moss/overgrows")]
+            pub fn overgrows() -> magic_vocabulary::logic::Definition<magic_vocabulary::events::Mill>
+            {
+                magic_vocabulary::events::Mill::happens() & by_ability(OVERGROW)
             }
-            const OVERGROWS: magic_vocabulary::logic::Definition<magic_vocabulary::events::Mill> =
-                magic_vocabulary::logic::Definition::new(OVERGROWS_ID, overgrows_default);
             let overgrow = magic_vocabulary::logic::Keyword::from_plain(OVERGROW, {
                 let mill = whenever(THIS.provided(DEAL_COMBAT_DAMAGE), |_| YOU.mill(2));
                 magic_vocabulary::terms::IntoModifications::into_modifications(mill)

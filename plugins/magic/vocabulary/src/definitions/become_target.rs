@@ -5,13 +5,9 @@ use crate::prelude::*;
 /// The chosen objects and/or players each become a target of that spell. Abilities that trigger on
 /// that become the target wait to be put on the stack until the spell has finished being cast.
 /// (CR 601.2c)
-pub const BECOME_TARGET: logic::Definition<events::BecomeTarget> =
-    logic::Definition::new(ID, default);
-
-const ID: terms::DefinitionId = terms::DefinitionId("601.2c/become-target");
-
-const fn default() -> logic::Definition {
-    logic::Definition::event_by::<events::BecomeTarget>(events::BecomeTarget::TARGET)
+#[definition("601.2c/become-target")]
+pub fn become_target() -> Definition<events::BecomeTarget> {
+    events::BecomeTarget::happens()
 }
 
 #[cfg(test)]

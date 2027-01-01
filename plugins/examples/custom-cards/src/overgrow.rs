@@ -15,12 +15,7 @@ pub fn overgrow(n: u32) -> Keyword {
 /// `events::Mill` carries no source, only the milling player, the amount and the
 /// `cause`, so the subject is the milling player (`Mill::HOLDER`, 701.17a) and
 /// `by_ability(OVERGROW)` is what ties the mill to this keyword.
-pub const OVERGROWS: Definition<events::Mill> = Definition::new(OVERGROWS_ID, default);
-
-const OVERGROWS_ID: terms::DefinitionId = terms::DefinitionId("moss/overgrows");
-
-fn default() -> Definition {
-    let overgrows: Definition<events::Mill> =
-        Definition::event::<events::Mill>() & by_ability(OVERGROW);
-    overgrows.into()
+#[definition("moss/overgrows")]
+pub fn overgrows() -> Definition<events::Mill> {
+    events::Mill::happens() & by_ability(OVERGROW)
 }

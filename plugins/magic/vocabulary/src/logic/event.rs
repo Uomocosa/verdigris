@@ -8,6 +8,16 @@ use bevy::prelude::Entity;
 pub trait Event: EventArgs + Clone + Send + Sync + 'static {
     const ID: terms::EventId;
     const HOLDER: terms::ArgRef;
+    /// The moment an event of this type happens, to its holder: the definition a
+    /// `#[definition]` body starts from (`events::Attack::happens()`). Not
+    /// `happened(..)`, which asks whether such an event happened in the past.
+    #[must_use]
+    fn happens() -> logic::Definition<Self>
+    where
+        Self: logic::RoleSet,
+    {
+        logic::Definition::from(logic::Condition::EventIs(Self::ID, Self::HOLDER))
+    }
     /// The id of this event, including a view over a recorded event.
     #[must_use]
     fn event_id(&self) -> terms::EventId {

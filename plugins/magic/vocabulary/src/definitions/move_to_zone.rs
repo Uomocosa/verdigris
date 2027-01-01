@@ -12,7 +12,10 @@ use crate::prelude::*;
 /// its owner if it has no controller—chooses which effect to apply, and what that effect does.
 /// (Note that multiple instances of the same thing may be mutually exclusive; for example, two
 /// simultaneous “destroy” effects.) Then the event moves the object.
-pub const MOVE_TO_ZONE: logic::Definition<events::MoveToZone> = logic::Definition::new(ID, default);
+#[definition("400.6/move-to-zone")]
+pub fn move_to_zone() -> Definition<events::MoveToZone> {
+    events::MoveToZone::happens()
+}
 
 /// The object a move changes the zone of (400.6: “If an object would move from one zone to
 /// another”).
@@ -25,10 +28,4 @@ pub const fn moved_object() -> terms::ArgId {
 #[must_use]
 pub const fn moved_to() -> terms::ArgId {
     events::MoveToZone::TO
-}
-
-const ID: terms::DefinitionId = terms::DefinitionId("400.6/move-to-zone");
-
-const fn default() -> logic::Definition {
-    logic::Definition::event::<events::MoveToZone>()
 }

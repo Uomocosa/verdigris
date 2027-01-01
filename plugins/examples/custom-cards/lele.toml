@@ -270,11 +270,3 @@ reason = "Example plugin: the doc comments quote the card's rules text (510.1a/5
 [[rules.lint.no_free_functions.exempt]]
 path = "src/overgrow.rs"
 reason = "Example plugin keyword builder: overgrow(n) has no crate owner type, like a rule fn; it is the example an author copies."
-
-[[rules.verdigris.definition_named.exempt]]
-path = "src/overgrow.rs"
-reason = "Example plugin: OVERGROWS is the plugin keyword's own event definition, named and built in the keyword's file as the example an author copies."
-
-[[rules.lint.helpers_are_methods.exempt]]
-path = "src/overgrow.rs"
-reason = "Example plugin: OVERGROWS's default() builder fn stays next to the keyword it exemplifies, as an author would write it."

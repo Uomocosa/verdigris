@@ -6,12 +6,9 @@ use crate::prelude::*;
 /// copiable values. Any effects that have been applied to the face-down permanent still apply to
 /// the face-up permanent. Any abilities relating to the permanent entering the battlefield don’t
 /// trigger and don’t have any effect, because the permanent has already entered the battlefield.
-pub const TURN_FACE_UP: logic::Definition<events::TurnFaceUp> = logic::Definition::new(ID, default);
-
-const ID: terms::DefinitionId = terms::DefinitionId("708.8/turn-face-up");
-
-const fn default() -> logic::Definition {
-    logic::Definition::event_by::<events::TurnFaceUp>(events::TurnFaceUp::PERMANENT)
+#[definition("708.8/turn-face-up")]
+pub fn turn_face_up() -> Definition<events::TurnFaceUp> {
+    events::TurnFaceUp::happens()
 }
 
 #[cfg(test)]

@@ -30,17 +30,7 @@ use crate::prelude::*;
 /// `enter_the_battlefield()` filters the object as it is now, not as it would exist on the
 /// battlefield; an effect that applies to a spell or a just-created token only once it is on the
 /// battlefield is not seen. Named stopgap.
-pub const ENTER: logic::Definition<events::MoveToZone> = logic::Definition::new(ID, default);
-
-const ID: terms::DefinitionId = terms::DefinitionId("603.6a/enter");
-
-fn default() -> logic::Definition {
-    (logic::Condition::EventIs(
-        events::MoveToZone::ID,
-        terms::ArgRef::NewObjectIn {
-            object: events::MoveToZone::OBJECT,
-            zone: events::MoveToZone::TO,
-        },
-    ) & zone_is(BATTLEFIELD).of(events::MoveToZone::TO))
-    .into()
+#[definition("603.6a/enter")]
+pub fn enter() -> Definition<events::MoveToZone> {
+    put_into(BATTLEFIELD).with_subject(events::MoveToZone::NEW_OBJECT)
 }

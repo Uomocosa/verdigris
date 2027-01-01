@@ -44,17 +44,6 @@ impl<E: RoleSet> Definition<E> {
         Self(Data::Named { id, default }, PhantomData)
     }
 
-    /// The moment an event of type `Ev` happens to the subject (its holder).
-    #[must_use]
-    pub const fn event<Ev: logic::event::Event>() -> Self {
-        Self(Data::Condition(logic::Condition::EventIs(Ev::ID, Ev::HOLDER)), PhantomData)
-    }
-
-    /// The moment an event of type `Ev` happens, with `holder` (not `Ev::HOLDER`) as the subject.
-    #[must_use]
-    pub const fn event_by<Ev: logic::event::Event>(holder: terms::ArgId) -> Self {
-        Self(Data::Condition(logic::Condition::EventIs(Ev::ID, terms::ArgRef::Arg(holder))), PhantomData)
-    }
 }
 
 #[atomic_delegates]
@@ -68,6 +57,12 @@ impl<E: RoleSet> Definition<E> {
     /// read through the defaults of the named definitions inside it.
     #[must_use]
     pub fn events(&self) -> Vec<(terms::EventId, terms::ArgRef)> {}
+
+    /// This definition with `subject` as the subject of the event it starts from (also
+    /// after `&`). It does not reach inside a named definition: on one, or on a
+    /// definition with no event of its own, it panics rather than doing nothing.
+    #[must_use]
+    pub fn with_subject(&self, subject: impl Into<terms::ArgRef>) -> Self {}
 }
 
 impl<E: RoleSet> Definition<E> {
@@ -204,7 +199,10 @@ mod tests {
             logic::Condition::from(ATTACK) | !logic::Condition::from(ATTACK_ALONE)
         );
         assert_eq!(
-            Definition::<logic::NoRoles>::event::<events::Attack>(),
+            {
+                use logic::event::Event;
+                events::Attack::happens()
+            },
             Definition::from(logic::Condition::EventIs(
                 terms::EventId("508.1a/attack"),
                 terms::ArgRef::Arg(events::Attack::ATTACKER)
@@ -214,10 +212,12 @@ mod tests {
 
     #[test]
     fn a_typed_definition_erases_to_its_named_identity() {
-        const TYPED: Definition<events::Attack> = Definition::new(
-            terms::DefinitionId("test/typed-attack"),
-            Definition::event::<events::Attack>,
-        );
+        fn typed_default() -> Definition {
+            use logic::event::Event;
+            events::Attack::happens().into()
+        }
+        const TYPED: Definition<events::Attack> =
+            Definition::new(terms::DefinitionId("test/typed-attack"), typed_default);
         let erased: Definition = TYPED.into();
         assert_eq!(erased.named(), TYPED.named());
     }

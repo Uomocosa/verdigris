@@ -205,19 +205,18 @@ own file, `plugins/magic/vocabulary/src/definitions/<name>.rs`, used bare (`ATTA
 `definitions::ATTACK_ALONE` or `terms::…`). An event that a keyword's own rule (702.x) defines
 sits in that keyword's file, below the keyword fn; every other definition in `definitions/`, one
 per file. The linter doesn't check this, so the reviewer does. The file quotes the CR sentence and
-holds the term's default meaning in a private `default()`, built from other definitions and
-conditions. List the const in `DEFINITIONS` (`constants.rs`) so the rule registry knows it.
+writes the term's default meaning as the body of a `#[definition(..)]` fn — the macro writes the
+`pub const` (with its `DefinitionId`) from that fn, built from other definitions and conditions,
+starting from `events::X::happens()` and `.with_subject(..)` where the subject is not the event's
+subject. List the const in `DEFINITIONS` (`constants.rs`) so the rule registry knows it.
 
 ```rust
 // src/definitions/attacks_alone.rs
 /// 506.5. A creature attacks alone if it’s the only creature declared as an attacker during the
 /// declare attackers step.
-pub const ATTACK_ALONE: logic::Definition = logic::Definition::new(ID, default);
-
-const ID: terms::DefinitionId = terms::DefinitionId("506.5/attack-alone");
-
-fn default() -> logic::Definition {
-    ATTACK & card_text::count(card_text::attacking() & card_text::creature()).is(card_text::exactly(1))
+#[definition("506.5/attack-alone")]
+pub fn attack_alone() -> Definition<events::Attack> {
+    ATTACK & count(attacking() & creature()).is(exactly(1))
 }
 ```
 
