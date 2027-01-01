@@ -23,7 +23,7 @@ reads the page.
 The page's hidden buttons say with `data-can-act` whether clicking them does something
 now, so a test need not try cards that can't be played.
 
-The battles found four faults, fixed here:
+The battles and a try of the finished program found five faults, fixed here:
 
 - Server: a player's move could be refused for good, because an old refusal was
   reported again after every later move. Only a new refusal counts now
@@ -35,6 +35,8 @@ The battles found four faults, fixed here:
   lands that were already tapped as untapped. The view is sent after a refusal too.
   Still so: a refused cast leaves the lands tapped and the mana in the pool.
 - Page: an old message stayed on screen after the game had moved on.
+- Page: "Create game" did nothing while the page was still connecting, which takes
+  longer over the public link. The click now waits for the connection.
 
 The steps of a move and of a battle are logged:
 `RUST_LOG=verdigris_ui=debug,verdigris_server=debug`.

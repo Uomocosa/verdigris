@@ -1,7 +1,7 @@
 use crate::Session;
 use crate::online;
 
-pub const fn socket_closed(session: &mut Session, now_ms: u64) {
+pub fn socket_closed(session: &mut Session, now_ms: u64) {
     session.now_ms = now_ms;
     session.change_serial = session.change_serial.saturating_add(1);
     session.is_connected = false;
@@ -12,6 +12,10 @@ pub const fn socket_closed(session: &mut Session, now_ms: u64) {
         session.retry_at_ms = Some(now_ms.saturating_add(delay));
     } else {
         session.retry_at_ms = None;
+        session.outgoing.clear();
+        if session.join_state == online::JoinState::Creating {
+            session.join_state = online::JoinState::None;
+        }
     }
 }
 

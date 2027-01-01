@@ -224,6 +224,20 @@ mod tests {
     fn test_usage() {
         let mut session = Session::new();
         session.start("http://x.test/SECRET".to_owned(), None, None, 0);
+        session.create_game();
+        session.socket_closed(0);
+        assert_eq!(session.take_outgoing(), None);
+        session.create_game();
+        session.create_game();
+        assert_eq!(session.connect, online::Connect::Yes);
+        session.socket_opened(0);
+        assert!(matches!(
+            session.take_outgoing(),
+            Some(ClientMessage::CreateGame { .. })
+        ));
+        assert_eq!(session.take_outgoing(), None);
+
+        session.start("http://x.test/SECRET".to_owned(), None, None, 0);
         session.socket_opened(0);
         assert_eq!(session.take_outgoing(), None);
         session.handle_server(
